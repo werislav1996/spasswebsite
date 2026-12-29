@@ -1,5 +1,6 @@
 import {neu120} from '../arsenal120.js'
 import {neu128} from '../arsenal128.js'
+import {neu142} from '../arsenal142.js'
 import {neu138} from '../arsenal138.js'
 import {neu136} from '../arsenal136.js'
 import {neu12} from './arsenal112-liste.mjs'
@@ -26,14 +27,18 @@ const {specialArms}=await import('../beute.js')
 const images=Object.fromEntries(['ted','diana','lara','martin'].map(k=>[k,{width:30,height:40}]))
 const scene=new THREE.Scene(),crew=cast(scene,images,newGame())
 const kinds=Object.keys(GUNS)
-const neu=[...neu136,...neu138,...neu128,...neu120,...neu12,...neu37,...neu16,'fern','flamer','mp5','uzi','sg550','akm','m82','gl','rocket','taser','eagle','sechser','rotation','quad','gatling',
+const neu=[...neu136,...neu138,...neu142,...neu128,...neu120,...neu12,...neu37,...neu16,'fern','flamer','mp5','uzi','sg550','akm','m82','gl','rocket','taser','eagle','sechser','rotation','quad','gatling',
  'g18','b93','p90','vector','mp7','bizon','scar','aug','famas','g36c','vss','spas','aa12','m60','mg42','harpoon']
 assert.deepEqual(new Set(kinds),new Set(['pistol','compact','dual','mp','carbine','double','bow','revolver','rifle',
  'pump','lmg','lever','nail','bar','flare','shield','rivet',...neu]))
 for(const id of kinds){
  const model=specialArms.includes(id)||neu.includes(id)?benchModel(id,{},false,true):droppedModel(id)
  const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3())
- assert(size.toArray().every(x=>Number.isFinite(x)&&x>.01&&x<(id==='m82'?1.65:1.3)),id)
+ // S18 und M2 haben schon als Grundmodelle 1919 bzw. 1555 mm
+ // Nennlänge. Nur die Längsachse einschliesslich Anbauten ist länger.
+ const lang=({s18:2.204,m2:1.654})[id]
+ assert(size.toArray().every((x,i)=>Number.isFinite(x)&&x>.01&&
+  (i===2&&lang?Math.abs(x-lang)<.01:x<(id==='m82'?1.65:1.3))),id)
 }
 for(const op of [null,...Object.keys(editions)]){
  const s=newGame(false,op),seen=new Set()

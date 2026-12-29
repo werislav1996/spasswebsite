@@ -18,7 +18,7 @@ const zeit=(t,max)=>Number.isFinite(t)&&t>=0&&t<=max
 const bool=v=>typeof v==='boolean'
 const schwer=id=>id==='quad'||id==='gatling'
 export function exemplare(s){
- return [...s.w.slots,s.w.outgoing?.gun,...Object.values(s.items),...s.enemies.flatMap(e=>[e?.drop?.gun,e?.sideDrop?.gun,e?.rearm?.gun])]
+ return [...s.w.slots,s.w.outgoing?.gun,...(Array.isArray(s.abgelegt142)?s.abgelegt142.map(q=>q?.gun):[]),...Object.values(s.items),...s.enemies.flatMap(e=>[e?.drop?.gun,e?.sideDrop?.gun,e?.rearm?.gun])]
 }
 const frueher=id=>['revolver','compact'].includes(id)
 function basis(g){
@@ -169,7 +169,9 @@ function zweitesMagazin(id,typ,n,aktiv,sorten){
  return ['g36c','sg550'].includes(id)&&zahl(n,30)&&bool(aktiv)&&(sorten===undefined||
   Array.isArray(sorten)&&sorten.length===n&&sorten.every(k=>validLoad(id,null,k)))
 }
+import {geraetGueltig142} from './drohnendienst142.js'
 export function pruefeWaffe(g,s,platz=-1){
+ if(!g||!geraetGueltig142(g,s))return false
  if(!s.sw&&(g?.dienst!==undefined||g?.herkunft!==undefined))return false
  if(!basis(g)||Object.hasOwn(g,'daempfer')||!zweitesMagazin(g.id,g.magazine,g.zweitMag,g.zweitAktiv,g.zweitRounds)||!pruefeUnterlauf(g,s.t)||!schwererBestand(g,s)||!validAmmo(g,variantFor(s.w,g))||!zahl(g.left,capacity(g))||!bool(g.leftLoaded)||
     !zahl(g.leftSpent,['revolver','saa','rsh12','judge'].includes(g.id)?capacity(g):0)||!g.leftLoaded&&(g.left||g.leftSpent||g.leftFireAt)||
@@ -178,6 +180,9 @@ export function pruefeWaffe(g,s,platz=-1){
  if(Object.hasOwn(g,'detail')!==hatDetail(g.id))return false
  if(g.baureihe!==baureihe(g.id))return false
  if(g.pause138!==undefined&&(g.id!=='gotthard'||!zeit(g.pause138,s.t+2.301)))return false
+ if(g.glas142!==undefined&&(g.id!=='shield'||!zahl(g.glas142,3)))return false
+ if(g.stand142!==undefined&&(g.id!=='steinwaechter'||g.stand142!==true))return false
+ if(g.salven142!==undefined&&(g.id!=='metalstorm'||![1,3,6].includes(g.salven142)))return false
  if(g.abgestellt138!==undefined&&(g.id!=='shield'||g.abgestellt138!==true))return false
  if(g.id==='tomahawk'?!bool(g.beil136):g.beil136!==undefined)return false
  if(g.id==='lemat'?!zahl(g.schrot,1)||!zahl(g.schrotReserve,8):g.schrot!==undefined||g.schrotReserve!==undefined)return false

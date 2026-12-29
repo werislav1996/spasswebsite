@@ -97,7 +97,7 @@ for(const id of neu136){
  const folge=typ('shot')
  assert.deepEqual(folge.map(a=>a.ziel136.id),[0,2,3,4])
  assert.equal(s.energy,80);assert.equal(g.mag,8)
- assert(folge.every((a,i)=>!i||a.serial===folge[i-1].serial+1&&a.time>folge[i-1].time))
+ assert(folge.every((a,i)=>!i||a.serial===folge[i-1].serial+1&&a.time===folge[i-1].time))
  assert.equal(w.marken136,undefined)
 }
 {

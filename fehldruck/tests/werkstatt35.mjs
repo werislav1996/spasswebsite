@@ -18,7 +18,7 @@ for(const id of ids32d){
 }
 assert.deepEqual(Object.keys(details35).sort(),[...ids35].sort())
 assert.equal(new Set(ids35.map(id=>details35[id].options[1].label)).size,ids35.length)
-assert.equal(kitIds.length,138)
+assert.equal(kitIds.length,142)
 assert.deepEqual(Object.keys(kitDetails).sort(),[...kitIds].sort())
 
 function finde(teil,test){

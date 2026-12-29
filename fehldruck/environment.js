@@ -75,7 +75,12 @@ function steckbolzen(s,b,pos,normal){
 }
 import {glasbruch} from './swiss-glas.js'
 import {durchbruch} from './swiss-thun-sperren.js'
+import {bruch142} from './trennwand142.js'
 export function impact(s,hit,a,emit,cosmetic=true){
+ if(hit.body?.kind==='planke142'){
+  if(a.id!=='saw'||a.staerke>=2)bruch142(s,hit.body,hit.at,a,emit)
+  return
+ }
  if(glasbruch(s,hit,emit))return
  const {body:b,at:pos}=hit,{mat,damageId:id}=b,kind=b.bruchgut?'shelf':b.kind,normal=normalAt(b,pos)
  if(pos.x>111.25&&pos.x<112.8&&pos.z<47.66&&pos.z>46&&pos.y<2.16)ignite(s,pos,emit)

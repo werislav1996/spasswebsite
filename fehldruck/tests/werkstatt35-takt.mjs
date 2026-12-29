@@ -31,7 +31,7 @@ function pruefen(id,c,variant=null,handwahl=false){
  const gun=w.slots[0]=plan.gun
  if(akimbo)assert(gun.left&&gun.mag,ort)
  const s={t:4,w,p:{x:0,y:0,z:0,ground:true,speed:0,eye:1.65,pitch:0,yaw:0,hp:100}}
- const schuesse=[],salve=fireMode==='burst',automatisch=fireMode==='auto'||fireMode==='dualauto'
+ const schuesse=[],salve=fireMode==='burst'||id==='metalstorm',automatisch=fireMode==='auto'||fireMode==='dualauto'
  const wechsel=akimbo&&!handwahl&&!(id==='b93'&&salve)
  const paar=salve||automatisch||wechsel
  let nachdruecken=-1
@@ -80,6 +80,6 @@ for(const id of modelle)for(const fireMode of fireModes(id))for(const akimbo of 
   pruefen(id,{...config({id},variant),fireMode,akimbo},variant)
  }
 }
-assert.deepEqual([geändert-neu,[...abweichungen].filter(id=>!neu128.includes(id)).length],[37,23])
-assert.deepEqual([modelle.length,grund,geändert,abweichungen.size],[138,232,42,28])
+assert.deepEqual([geändert-neu,[...abweichungen].filter(id=>!neu128.includes(id)).length],[38,24])
+assert.deepEqual([modelle.length,grund,geändert,abweichungen.size],[142,236,43,29])
 console.log({modelle:modelle.length,grund,geändert,betroffen:abweichungen.size,proben,folgen})

@@ -62,7 +62,7 @@ function magazine(a,witness,types){
  for(const k of types)if(k!=='standard'){
   const part=teil(g,'Magazin · '+k);part.userData.magazine=k;
   const n=capacity({id:a.id,magazine:k});
-  const griff=a.neu?.serie128||a.neu?.serie138?magazin100(part,a,n,witness,k):a.neu?.serie136?null:sonderMagazin(part,a,n,k,witness);
+  const griff=a.neu?.serie128||a.neu?.serie142||a.neu?.serie138?magazin100(part,a,n,witness,k):a.neu?.serie136?null:sonderMagazin(part,a,n,k,witness);
   if(griff)a.holds[k]=griff;
   else if(k==='beltDrum'||k==='compactDrum'||k==='drum'&&['m92','m1911','p08','p210','fg42','mac10','vz61','bren'].includes(a.id))a.holds[k]=trommel(part,a,n);
   else if(a.neu?.hundert&&k!=='twin')a.holds[k]=magazin100(part,a,n,witness,k);
@@ -76,7 +76,7 @@ function magazine(a,witness,types){
   part.visible=false;
  }
 }
-const schiene={gotthard:[-39,-305],gaemse:[-36,-218],javelin:[-28,-257],intervention:[-26,-318],billard:[-22,-237],m2:[-37,-393],luchs:[-24,-309],rsh12:[-19,-171],snake:[-24,-308],martini:[-28,-365],fg42:[-29,-321],tkb059:[-35,-258],ash12:[-36,-237],f2000:[-37,-243],thompson:[-19,-261],sg553:[-25,-259],m14ebr:[-31,-301],g28:[-30,-312],ksg:[-58,-273],nail:[-53,-231],b93:[-27,-137],mp7:[-36,-164],aug:[-30,-198],famas:[-37,-179],vector:[-34,-218],scar:[-36,-344],g36c:[-33,-317],aa12:[-35,-314],harpoon:[-19,-308],sechser:[-31,-352],m60:[-39,-389],lmg:[-36,-362],rocket:[-42,-259],flamer:[-36,-291],mp:[-27,-214],mp5:[-32,-240],uzi:[-38,-148],carbine:[-26,-306],sg550:[-33,-332],
+const schiene={steinwaechter:[-28,-364],gletscher:[-27,-273],metalstorm:[-36,-308],gotthard:[-39,-305],gaemse:[-36,-218],javelin:[-28,-257],intervention:[-26,-318],billard:[-22,-237],m2:[-37,-393],luchs:[-24,-309],rsh12:[-19,-171],snake:[-24,-308],martini:[-28,-365],fg42:[-29,-321],tkb059:[-35,-258],ash12:[-36,-237],f2000:[-37,-243],thompson:[-19,-261],sg553:[-25,-259],m14ebr:[-31,-301],g28:[-30,-312],ksg:[-58,-273],nail:[-53,-231],b93:[-27,-137],mp7:[-36,-164],aug:[-30,-198],famas:[-37,-179],vector:[-34,-218],scar:[-36,-344],g36c:[-33,-317],aa12:[-35,-314],harpoon:[-19,-308],sechser:[-31,-352],m60:[-39,-389],lmg:[-36,-362],rocket:[-42,-259],flamer:[-36,-291],mp:[-27,-214],mp5:[-32,-240],uzi:[-38,-148],carbine:[-26,-306],sg550:[-33,-332],
  akm:[-30,-303],rotation:[-42,-343],rivet:[-31,-285]};
 // Die Stützhand hängt am bewegten Griff. Dessen Klemmbacken müssen
 // die Unterkante der jeweils montierten Auflage berühren.

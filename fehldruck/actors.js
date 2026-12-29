@@ -1265,6 +1265,24 @@ export function cast(scene,images,s,stage=scene){
   r.loot.position.set(at.x,at.y,at.z)
   r.loot.rotation.set(.91*(1-u),at.yaw??e.id*1.753,.34*(1-u),'YXZ')
  }
+ // Abgelegte Hauptwaffen sind echte Werkstattmodelle inklusive Visier,
+ // Magazin und Unterlauf. Nur in einem sichtbaren Umkreis Modelle aufbauen.
+ const bodenPool=[]
+ function eigeneWaffen(s){
+  let n=0
+  for(const q of s.abgelegt142||[]){
+   if(dist(s.p,q)>23)continue
+   const r=bodenPool[n]??=joint(stage)
+   n++
+   const id=modellnummer(s.w,q.gun)
+   if(r.userData.exemplar!==id){
+    r.clear();r.add(abgelegt(s.w,q.gun));r.userData.exemplar=id
+    r.name='Ablage · '+q.gun.id
+   }
+   r.position.set(q.x,q.y-.055,q.z);r.rotation.y=q.yaw;r.visible=true
+  }
+  for(;n<bodenPool.length;n++)bodenPool[n].visible=false
+ }
  const rigs=[],pool=[],ted=cat(scene,images),van=delivery(scene,images)
  const lara=person(joint(scene,85,5,27.52),'lara',images)
  lara.root.name='Lara';lara.root.rotation.y=Math.PI
@@ -1356,6 +1374,7 @@ export function cast(scene,images,s,stage=scene){
  }
  select(s)
  function update(s,dt,options={}){
+  eigeneWaffen(s)
   const {t,flags:f,p}=s
   const infrarot=waermeSicht(s,options.camera)
   const auge=infrarot&&s.sw?.seat!=='ac'?eyes(p):null

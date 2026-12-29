@@ -1,3 +1,5 @@
+import {installation142} from './installation142.js'
+import {trennwaende142} from './trennwand142.js'
 import {sicht} from './impact-pose.js'
 import {werkhof,ausserhalbHof} from './werkhof-plan.js'
 import {holmbreite} from './swiss-treppen.js'
@@ -181,14 +183,15 @@ function collisionMap({solids,decks,ramps,rails,treppensperren=[],treppenteile=[
 const original=collisionMap({solids,decks,ramps,rails})
 const uebungshof=collisionMap(hof)
 const extraMaps=new Map(),swissMaps=new WeakMap()
-let hofgeometrie
+let hofgeometrie,bahngeometrie
 function geometry(s){
  if(s.hof)return hofgeometrie??=collisionMap(werkhof,true)
+ if(s.schwer142)return bahngeometrie??=collisionMap(s.schwer142.karte)
  if(trainingsplatz(s))return uebungshof
  if(!s.op)return original
  if(s.sw){
   const m=karte(s.op)
-  if(!swissMaps.has(m))swissMaps.set(m,collisionMap({...m,solids:m.solids.concat(m.glasteile,m.standteile,m.anlagen,tunnelprofil(m))},true))
+  if(!swissMaps.has(m))swissMaps.set(m,collisionMap({...m,solids:m.solids.concat(m.glasteile,m.standteile,m.anlagen,tunnelprofil(m),installation142(m),trennwaende142(m))},true))
   return swissMaps.get(m)
  }
  if(!extraMaps.has(s.op))extraMaps.set(s.op,collisionMap(editions[s.op]))
@@ -209,6 +212,8 @@ export function machineBoxes(s){
  return boxes
 }
 export function obstacle(s,b){
+ if(b.kind==='planke142'&&s.holz142?.[b.planke142]>=120)return null
+ if(b.kind==='installation142'&&s.installation142?.[b.art]!=null)return null
  if(b.werkTeil&&!s.sw?.werk)return null
  if(b.door!=null&&s.sw){
   const u=s.sw.doors[b.door].open
@@ -265,10 +270,12 @@ const empty=[]
 export const overlaps=(b,x,y,z,r,h)=>b&&b.high>y+.23&&b.low<y+h&&x>b.left-r&&x<b.right+r&&z>b.back-r&&z<b.front+r
 export function stand(s,x,y,z,r=.33,h=1.77,pass=null){
  const {grid}=geometry(s),f=floorAt(x,z,y,s)
+ if(s.schwer142)for(const b of s.schwer142.boxen)if(overlaps(b,x,y,z,r,h))return false
+ if(s.schaum142)for(const b of s.schaum142)if(overlaps(b,x,y,z,r,h))return false
  const deckung=s.schild138
  if(deckung&&y<deckung.y+1.32&&y+h>deckung.y){
   const dx=x-deckung.x,dz=z-deckung.z,c=Math.cos(deckung.yaw),sn=Math.sin(deckung.yaw)
-  if(Math.abs(dx*c+dz*sn)<.58+r&&Math.abs(dx*sn-dz*c)<.045+r)return false
+  if(Math.abs(dx*c+dz*sn)<(deckung.breit142?1.06:.58)+r&&Math.abs(dx*sn-dz*c)<.045+r)return false
  }
  if(f<0||f>y+.39)return false
  for(const base of grid.get(Math.floor(x/4)+Math.floor(z/4)*1048576)||empty){
@@ -285,7 +292,7 @@ export function stand(s,x,y,z,r=.33,h=1.77,pass=null){
  }
  if(s.command&&overlaps(tacticSolid(s),x,y,z,r,h))return false
  if(s.hof)return !s.hof.wagen.some(v=>v.hp>0&&v.box&&overlaps(v.box,x,y,z,r,h))
- if(s.op||trainingsplatz(s))return true
+ if(s.op||s.schwer142||trainingsplatz(s))return true
  if(z>18&&z<23||z>48&&z<52){
   const boxes=machineBoxes(s)
   if(overlaps(z<24?boxes.roll:boxes.conveyor,x,y,z,r,h))return false
@@ -360,7 +367,7 @@ export function flightObstacles(s,state){
   const q=obstacle(s,b)
   if(q)before.set(b,q)
  }
- if(!s.hof&&!s.op&&!trainingsplatz(s)){state.truck=truckBox(s);state.machine=machineBoxes(s)}
+ if(!s.hof&&!s.schwer142&&!s.op&&!trainingsplatz(s)){state.truck=truckBox(s);state.machine=machineBoxes(s)}
  state.panel=s.command?tacticSolid(s):null
 }
 // Die beiden Flächen jeder Achse können sich unterschiedlich schnell
@@ -395,14 +402,18 @@ export function wall(s,p,v,range=80,previous,durchGlas=false,skipId=null,skipSup
    if(t<limit){body=teil;limit=t}
   }
  }
+ if(s.schwer142)for(const b of s.schwer142.boxen)if(!skipVehicle||skipVehicle!==b.fahrzeug)check(b)
+ if(s.schaum142)for(const b of s.schaum142)check(b)
  // Derselbe gedrehte Schild blockiert Geschosse, Sicht und Laufwege.
  const deckung=s.schild138
  if(deckung){
   const dx=p.x-deckung.x,dz=p.z-deckung.z,c=Math.cos(deckung.yaw),sn=Math.sin(deckung.yaw)
   const a={x:dx*c+dz*sn,y:p.y-deckung.y,z:dx*sn-dz*c}
   const r={x:1/(v.x*c+v.z*sn||1e-10),y:q.y,z:1/(v.x*sn-v.z*c||1e-10)}
-  const t=slab(a,r,{left:-.58,right:.58,low:0,high:1.32,back:-.045,front:.045},limit)
-  if(t<limit){
+  const breite=deckung.breit142?1.06:.58
+  const t=slab(a,r,{left:-breite,right:breite,low:0,high:1.32,back:-.045,front:.045},limit)
+  const offen=deckung.glas142>=3&&Math.abs(a.x+t/r.x)<.395&&Math.abs(a.y+t/r.y-1.07)<.092
+  if(t<limit&&!offen){
    limit=t
    body={...deckung,kind:'deckschirm',mat:'metal',dynamic:true,w:1.16,h:1.32,d:.09}
   }
@@ -424,7 +435,7 @@ export function wall(s,p,v,range=80,previous,durchGlas=false,skipId=null,skipSup
   if(u<0||u>dd||(X*dz-Z*dx)**2>dd*w.w*w.w/4)continue
   limit=t;body=w.belag
  }
- if(!s.hof&&!s.op&&!trainingsplatz(s)){
+ if(!s.hof&&!s.schwer142&&!s.op&&!trainingsplatz(s)){
   const boxes=machineBoxes(s),old=previous?.machine
   check(boxes.roll,old?.roll);check(boxes.conveyor,old?.conveyor);if(boxes.bundle)check(boxes.bundle,old?.bundle)
   check(truckBox(s),previous?.truck)

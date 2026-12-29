@@ -9,6 +9,12 @@ function covered(s){
 }
 export function shieldImpact(s,pos,emit){
  s.w.guardHit=s.t
+ const g=s.w.slots[s.w.slot],a=eyes(s.p),r=shieldWindow(g,s.w.aim)
+ const rechts=(pos.x-a.x)*Math.cos(s.p.yaw)+(pos.z-a.z)*Math.sin(s.p.yaw)
+ if(Math.abs(rechts-r.right)<r.width/2+.006&&Math.abs(pos.y-a.y-.52*Math.tan(s.p.pitch)-r.up)<r.height/2+.006){
+  g.glas142=Math.min(3,(g.glas142||0)+1)
+  emit({type:'impact',mat:'glass',pos,force:5})
+ }
  sound(emit,'shield',pos);emit({type:'impact',mat:'metal',pos,force:6})
 }
 // Das Visier liegt 52 cm vor den Augen. Die Masse der Öffnung kommen
@@ -24,7 +30,7 @@ export function guardPlane(s,start,v,d,eye){
  const up=start.y+v.y*t-eye.y-.52*Math.tan(p.pitch)
  if(right<-.57||right>.31||up>.22||up< -1.38)return
  const r=shieldWindow(s.w.slots[s.w.slot],s.w.aim)
- if(Math.abs(right-r.right)<r.width/2&&Math.abs(up-r.up)<r.height/2)return
+ if(s.w.slots[s.w.slot].glas142>=3&&Math.abs(right-r.right)<r.width/2&&Math.abs(up-r.up)<r.height/2)return
  return t
 }
 export function intercept(s,src,emit){

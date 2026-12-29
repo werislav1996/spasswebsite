@@ -1,3 +1,4 @@
+import {flugwind142} from './wetter142.js'
 import {zubehoerFlug,elektromagnet} from './technik138.js'
 import {gueltigeSpuren} from './faehrte51.js'
 import {abflug136,seitenwind136} from './spezial136.js'
@@ -66,6 +67,7 @@ const envelopes=new Map()
 // Die ursprüngliche Grenze von 95 m schnitt den erweiterten Kai, den
 // Rollenhof und hinter der Werkstatt mehr als die Hälfte des Zugs ab.
 export function inMap(s,q){
+ if(s.schwer142)return q.x>=-4&&q.x<=108&&q.z>=-4&&q.z<=174&&q.y>=-2&&q.y<=165
  if(s.sw){
   const [x,y,z]=spielorte[s.op].bounds
   return q.x>=x[0]&&q.x<=x[1]&&q.y>=-2&&q.y<=y[1]+300&&q.z>=z[0]&&q.z<=z[1]
@@ -109,6 +111,7 @@ export function launchBolt(s,a,origin,target){
  const len=distance(origin,target)
  if(!(len>1e-7))return false
  const v={x:(target.x-origin.x)/len,y:(target.y-origin.y)/len,z:(target.z-origin.z)/len}
+ flugwind142(s,a.id,origin,v,speed)
  const {x,y,z}=origin,quad=a.id==='quad'
  s.projectiles.push({...start,x,y,z,origin:{x,y,z},vx:v.x*speed,vy:v.y*speed+lift,vz:v.z*speed,
    born:s.t,age:0,damage:a.damage,owner:'player',alt:!!a.alt,range:a.range,
@@ -270,7 +273,7 @@ function validClock(s,q,max){
    q.age<=(q.owner==='guard'?elapsed:elapsed/FOKUS.rate)+.035
 }
 export const bulletSpeed=120
-export const instant=new Set([...neu63.filter(id=>!flightItem(id)),'g18','b93','p90','vector','mp7','bizon','scar','aug','famas','g36c','vss','spas','aa12','m60','mg42','repetier','automatik','pistol','compact','eagle','revolver','mp','mp5','uzi','carbine','sg550','akm',
+export const instant=new Set([...neu63.filter(id=>id!=='alpenblick'&&id!=='gletscher'&&!flightItem(id)),'g18','b93','p90','vector','mp7','bizon','scar','aug','famas','g36c','vss','spas','aa12','m60','mg42','repetier','automatik','pistol','compact','eagle','revolver','mp','mp5','uzi','carbine','sg550','akm',
  'lmg','rifle','fern','m82','lever','double','pump','rotation','shield','gatling'])
 const service=new Set(['pistol','mp','compact','carbine','revolver','lever','lmg','rifle','pump','double'])
 const feldwaffen=new Set(['uzi','sg550','akm'])

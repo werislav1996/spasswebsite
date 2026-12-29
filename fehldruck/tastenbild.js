@@ -93,7 +93,7 @@ export function tastenbild(s,q,mobile){
    a={icon:'fire',text:q?q.boost?'Aktiv':'Boost':frei?'Feuer':Math.ceil(rest)+' s',locked:!frei}
   }else if(key==='swap'&&v?.kind==='ac')a={icon:'zoom',text:['15°','5°','53°'][v.stufe]}
   else if(key==='swap'&&v?.kind==='tank')a={icon:'zoom',text:['3×','6×','1×'][v.stufe??0]}
-  else if(key==='reload'&&(s.boden138||s.drohne136))a={icon:'reload',text:s.boden138?.heim?'Manuell':s.boden138||s.drohne136.spion?'Rückruf':'Abbruch'}
+  else if(key==='reload'&&(s.boden138&&g.id==='murmeltier'||s.drohne136))a={icon:'reload',text:s.drohne136?(s.drohne136.spion?'Rückruf':'Abbruch'):s.boden138.heim?'Manuell':'Rückruf'}
   else if(key==='reload'&&v?.kind==='tank')a={icon:'thermal',text:v.waerme?'Tag':'Wärme'}
   else if(key==='alt'){
    a=u||b

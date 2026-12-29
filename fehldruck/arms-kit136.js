@@ -1,10 +1,12 @@
 import {PI,K,coal,iron,steel,brass,cyl,rod,bevel,box,ring,screw} from './arms-mesh.js'
 import {teil} from './arms-serie.js'
+import {details142} from './werkstatt-142.js'
 import {details138} from './werkstatt-138.js'
 import {details136} from './werkstatt-136.js'
 
 // Gehäusebreite am Aufnahmepunkt, Höhe, Tiefe und Teilung der Anzeige.
 const lager={
+ steinwaechter:[43,2,-78,8],gletscher:[42,7,-104,7],metalstorm:[48,7,-133,6],alpenblick:[142,7,-58,3],
  murmeltier:[150,0,-39,6],gotthard:[40,6,-97,8],
  chronos:[21,10,-59,5],gaemse:[34,11,-54,6],javelin:[114,66,-92,8],
  intervention:[32,6,-153,7],tomahawk:[19,-8,-53,1],billard:[34,19,-95,5],
@@ -15,7 +17,7 @@ export function kit136(f,{riegel}){
  const {a,q,t}=f,{id}=a,[x,y,z,n]=lager[id],l=Math.max(48,n*8+10)
  const c=f.c=t?0x263842:0x816c47,ak=f.akzent=t?0x67f4df:0xffc055
  for(const s of [-1,1]){
-  const rand=s>0?(id==='murmeltier'?48:id==='hornisse'?41:id==='javelin'?67:x):x
+  const rand=s>0?(id==='alpenblick'?41:id==='murmeltier'?48:id==='hornisse'?41:id==='javelin'?67:x):x
   bevel(q,c,s*rand,y-5,z,12,32,l+18,6)
   for(const d of [-1,1])screw(q,s*(rand+6),y,z+d*(l/2+3),3.1)
   for(let i=0;i<(t?6:3);i++)box(q,t?iron:steel,s*(rand+6),y-12,z+(i-(t?2.5:1))*7,3,9,4,.33)
@@ -26,7 +28,7 @@ export function kit136(f,{riegel}){
  riegel(f,x+7,y-(rund?26:13),z)
  if(!t)return
  f.detailBau=(_,neu)=>{
-  const p=neu(q,(details136[id]??details138[id]).options[1].label,-x-8,y+1,z)
+  const p=neu(q,(details136[id]??details138[id]??details142[id]).options[1].label,-x-8,y+1,z)
   if(rund){
    bevel(p,K,0,0,0,9,34,35,6)
    ring(p,iron,-5,0,0,14,2,0,PI/2)
@@ -46,6 +48,8 @@ export function kit136(f,{riegel}){
    const w=v.waffe
    let anzahl=n
    switch(id){
+   case 'gletscher':case 'alpenblick':case 'steinwaechter':anzahl=n*g.mag/v.cap;break
+   case 'metalstorm':anzahl=g.salven142||3;break
    case 'murmeltier':anzahl=n*v.akku138;break
    case 'gotthard':anzahl=n*v.ladung138;break
    case 'chronos':anzahl=w.marken136?.length||n*g.mag/v.cap;break
@@ -72,7 +76,16 @@ function achse(p,y,z,r,name){
  screw(rad,-3,0,0,r*.46)
  return rad
 }
+function schieber(p,name,span){
+ const q=teil(p,name,-9,-7,-span)
+ box(q,brass,0,0,0,5,6,7)
+ return (g,v,d,b)=>{q.position.z=span*(2*(g.id==='metalstorm'?(g.salven142||3)/6:g.mag/v.cap)-1)-4*b}
+}
 const mechanik={
+ steinwaechter:p=>schieber(p,'Steinwächter · Gurtstand',28),
+ gletscher:p=>schieber(p,'Gletscher · Druckstufe',24),
+ metalstorm:p=>schieber(p,'Metal Storm · Salvenlänge',20),
+ alpenblick:p=>schieber(p,'Alpenblick · Einsatzmarke',9),
  murmeltier(p){
   const q=achse(p,3,-30,8,'Murmeltier · Akkustand')
   rod(q,brass,[0,0,0],[0,0,10],2)

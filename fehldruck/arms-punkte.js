@@ -7,6 +7,7 @@ import {gedaempft,festerLauf,festeMündung} from './werkstatt-teile.js';
 // Gemeinsame Beschläge der Seiten- und Unterbauschienen in Millimetern.
 // Der Abstand bezieht sich auf die Frontfläche des unveränderten Laufes.
 const schienen={
+ steinwaechter:[-58,-8,431],gletscher:[-53,-10,221],metalstorm:[-68,-11,244],alpenblick:[55,-11,78],
  murmeltier:[-66,-74,117],gotthard:[-56,-20,463],
  chronos:[0,-42,47],gaemse:[-53,-16,128],javelin:[-98,-6,258],intervention:[-48,-4,398],tomahawk:[0,-42,39],billard:[-49,-11,150],hornisse:[-63,-57,146],m2:[-71,-5,1133],
  luchs:[-52,-29,236],nitro:[-47,-22,284],rsh12:[-39,-10,69],judge:[0,-42,57],alien:[0,-38,34],axe:[-40,-23,156],af2011:[0,-42,45],snake:[-62,-11,185],
@@ -49,6 +50,7 @@ export function shieldWindow(g,aim=0){
 // Aussenbreite. Bei abgeflachten Gehäusen folgen die freie Höhe über
 // der Laufachse und die Tiefe darunter. Visierlinie und Laser bleiben frei.
 const muendungen={
+ steinwaechter:[211,63],gletscher:[76,47],metalstorm:[96,98],alpenblick:[68,36],
  murmeltier:[71,32],gotthard:[198,65],
  chronos:[117,37],gaemse:[113,59],javelin:[156,161],intervention:[202,58,21,38],tomahawk:[93,34],billard:[137,68],hornisse:[71,32],m2:[214,67,32,40],
  nitro:[173,81,21,25],rsh12:[145,54,22,33],judge:[117,42],alien:[105,32],axe:[133,44],af2011:[124,55,16,20],snake:[159,83,20,22],
@@ -180,6 +182,7 @@ export const schienenSitz={
 // Montagepunkte in Körperkoordinaten. Die Kit-Unterlaufträger benutzen
 // dieselbe Schiene für Handgriffe und Waffenmodule.
 export const kitSitz={
+ steinwaechter:[-31,-362],gletscher:[-26,-273],metalstorm:[-34,-308],alpenblick:[-29,-136],
  murmeltier:[-26,-203],gotthard:[-38,-336],
  chronos:[-15,-137],gaemse:[-38,-220],javelin:[-29,-266],intervention:[-26,-310],tomahawk:[-15,-134],billard:[-24,-248],hornisse:[-27,-163],m2:[-38,-397],
  luchs:[-26,-305],nitro:[-24,-290],rsh12:[-20,-168],judge:[-12,-163],alien:[-15,-138],axe:[-26,-223],af2011:[-15,-158],snake:[-29,-304],

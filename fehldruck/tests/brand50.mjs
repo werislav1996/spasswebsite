@@ -109,7 +109,7 @@ for(const id of [...modelle,'repetier','automatik','werfer']){
   anzahl++
  }
 }
-assert.equal(anzahl,77)
+assert.equal(anzahl,78)
 for(const [id,load] of [['flamer','normal'],['pistol','fire'],['pump','dragon']]){
  const {s,e,at,emit}=szene()
  fireZone(s,{id,load},at,emit)

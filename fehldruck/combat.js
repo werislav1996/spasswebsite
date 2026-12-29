@@ -1,3 +1,9 @@
+import {installation142,anlagentreffer142,wasserlauf142,lichtverlust142} from './installation142.js'
+import {wurfwind142,wetterSicht142} from './wetter142.js'
+import {karte} from './swiss-karte.js'
+import {bruch142,trennwaende142} from './trennwand142.js'
+import {loeschen142,feldschritt142,start142,durchblick142,ausloeser142,schaum142,schaden142,reagiere142} from './feld142.js'
+import {treffer142,druck142 as druckBahn142,tickSchwer142} from './schwer142.js'
 import {bolzentreffer,verbinde138,schritt138,trennen138} from './technik138.js'
 import {startBoden138,fahrt138} from './bodendrohne138.js'
 import {blutbeginn,spurTakt} from './faehrte51.js'
@@ -555,7 +561,11 @@ function körpertreffer(a){
 }
 function contactHit(s,hit,a,emit,cosmetic=true,velocity,group,flight){
  const {at,victim:e}=hit
+ if(hit.body?.kind==='installation142')anlagentreffer142(s,hit.body,a,emit,loeschen142)
  if(e&&e.antritt>flight?.born)return
+ if(hit.body?.kind==='schaum142'||hit.body?.kind==='deckschirm')schaden142(s,hit,a,emit)
+ if(s.schwer142&&hit.body?.bahn142&&treffer142(s,hit,a,emit))return
+ if(a.id==='gotthard'&&a.origin)s.lichtbogen142={von:copy(a.origin),nach:copy(at),bis:s.t+.18}
  if(a.id==='saw'&&trennen138(s,hit,a,emit,impact))return
  if(a.id==='luchs'&&bolzentreffer(s,flight,hit,velocity,emit))return
  if(a.id==='harpoon'&&verbinde138(s,flight,hit,emit))return
@@ -632,7 +642,7 @@ function contactHit(s,hit,a,emit,cosmetic=true,velocity,group,flight){
  }
  const fire=a.load==='fire'||a.load==='dragon'
  if(fire&&!e&&(hit.body?.floor||['paper','wood','concrete'].includes(hit.body?.mat)))fireZone(s,a,src,emit)
- if(hit.panel)return
+ if(hit.panel||hit.body?.kind==='installation142')return
  if(a.id==='nail'||a.id==='bar')sound(emit,a.id+'Hit',at)
  if(!e){
   if(hit.body?.fahrzeug&&s.hof)wagenTreffer(s,hit.body.fahrzeug,a.damage,a.id,at,emit,a.load)
@@ -819,6 +829,13 @@ function explode(s,a,at,source,emit,direct,velocity,flug,fläche,contact,erlaubt
  const klasse=a.id==='gm94'?2:!small?3:reach<1?1:2
  const effect=d=>Math.max(0,1-d/reach)
  sound(emit,'explode',pos,{klasse,ball});notice(s,src,s.sw?Math.min(220,100+reach*14):laut,false,'explosion')
+ if(s.sw)for(const b of installation142(karte(s.op))){
+  if(len(b,src)<reach&&clear(s,src,b,.23))anlagentreffer142(s,b,{damage:power},emit,loeschen142)
+ }
+ if(s.sw)for(const b of trennwaende142(karte(s.op))){
+  if(len(b,src)<reach&&clear(s,src,b,.22))bruch142(s,b,b,{staerke:3},emit)
+ }
+ if(s.schwer142)druckBahn142(s,src,reach,power,emit,fläche)
  druckstoss(s,src,reach,impuls*9)
  emit({type:'boom',pos,id:a.id,ball,klasse,small,mat:fläche?.mat,normal:fläche?.w?normalAt(fläche,at):null,serial:a.serial,load:a.load,tube:a.tube,hand:a.hand})
  for(const e of s.enemies){
@@ -997,6 +1014,8 @@ export function shot(s,a,emit){
  const links=a.zweiterUrsprung
  const zweite=links?freierLauf(s,start,{...a,origin:links},kinetisch,false,emit):muendung
  if(!muendung&&!zweite)return
+ if(a.id==='gletscher'){schaum142(s,a,emit,aimHit);return}
+ if(a.id==='alpenblick'){start142(s,a,emit);return}
  if(a.id==='gaemse')return
  if(a.id==='murmeltier'){startBoden138(s,a,emit);return}
  if(a.id==='hornisse'){startDrohne(s,a,emit);return}
@@ -1097,7 +1116,8 @@ function incoming(s,q,r,span,previous,emit){
  if(durchtritt(s,stop,r,emit))return incoming(s,q,r,span,previous,emit)
  passing(s,q,r,v,eye,stop.d,emit)
  if(stop.body){
-  impact(s,stop,{id:q.item},emit,r.index<2)
+  if(stop.body.kind==='installation142')anlagentreffer142(s,stop.body,q,emit,loeschen142)
+  else impact(s,stop,{id:q.item},emit,r.index<2)
   return 'stop'
  }
  Object.assign(r,add(r,v,span))
@@ -1125,6 +1145,8 @@ function outgoing(s,q,r,span,previous,group,emit){
   if(hit.victim||r.through||!hit.body.penetrable)return false
   const sheet=passageThrough(s,hit,v,a)
   if(!sheet)return false
+  if(q.item==='gotthard')s.lichtbogen142={von:copy(q.origin),nach:copy(hit.at),bis:s.t+.23}
+  durchblick142(s,q,hit.at,v,sheet)
   Object.assign(r,hit.at);r.sheet=sheet;left-=hit.d
  }
  return inMap(s,r)
@@ -1181,6 +1203,7 @@ function spezialSchritt(s,emit){
  const ausloesen=w.zuenden120&&g?.id==='sticky'
  delete w.zuenden120
  if(s.haft120?.length){
+  const paar=ausloeser142(s)
   const alt=s.haft120,wahl=alt[(w.wahl138||0)-1]
   s.haft120=alt.filter(q=>{
    const wagen=q.wagen&&s.sw?.konvoi?.find(v=>v.id===q.wagen)
@@ -1189,17 +1212,21 @@ function spezialSchritt(s,emit){
     if(inMap(s,p))Object.assign(q,copy(p))
    }
    const nah=q.scharf138<=s.t&&s.enemies.some(e=>active(s,e)&&!e.board&&!e.resigned&&len(q,e)<2.75&&clear(s,q,{x:e.x,y:e.y+.94,z:e.z},.05,false,q.wagen))
-   if(!nah&&(!ausloesen||wahl&&q!==wahl))return true
+   if(!(paar&&(paar.a===q.serial||paar.b===q.serial))&&!nah&&(!ausloesen||wahl&&q!==wahl))return true
    const at=copy(q),body=wagen?{fahrzeug:wagen.id}:null
    contactHit(s,{at,side:at,body},{id:'sticky',origin:at,fern:true,damage:116,serial:q.serial,load:q.load,hand:'R'},emit,true,{x:0,y:1,z:0})
    return false
   })
+  if(paar||s.laserpaar142&&s.haft120.length!==alt.length)delete s.laserpaar142
   if(w.wahl138>0&&s.haft120.length!==alt.length)w.wahl138=0
  }
 }
 export function fly(s,dt,emit,own=dt){
  if(s.w?.slots){
   spezialSchritt(s,emit)
+  if(s.schwer142)tickSchwer142(s,dt,emit)
+  if(s.installation142&&dt>0)wasserlauf142(s,loeschen142)
+  feldschritt142(s,dt,emit,{aimHit,contactHit,injure,notice})
   schritt138(s,dt)
   kampf136(s,dt,emit,{injure,breakShield,active,aimHit})
   if(s.boden138)fahrt138(s,own,emit,{aimHit,contactHit,injure,inMap,hurt,notice})
@@ -1216,6 +1243,7 @@ export function fly(s,dt,emit,own=dt){
   if(!dt)return true
   const age=s.t-q.born,guard=q.item==='guardGrenade',bomb=q.item==='grenade'||guard
   if(age<=0)return true
+  wurfwind142(s,q,dt)
   q.vy-=15*dt
   const speed=Math.hypot(q.vx,q.vy,q.vz),v={x:q.vx/(speed||1),y:q.vy/(speed||1),z:q.vz/(speed||1)}
   const hit=guard?wall(s,q,v,speed*dt):aimHit(s,q,v,speed*dt),at=hit.at
@@ -1441,7 +1469,7 @@ function sense(s,e,dt,emit){
   (schicht.pose==='tragen'||e.wartet!=null&&['lesen','schrauben','fenster'].includes(schicht.pose))
  const looking=Math.abs(angle(face(e,p)-e.yaw))<(alerted?1.75:arbeitet?.68:1.14)
  const a=eyes(e),b=eyes(p)
- const sight=sightFactor(s,e)
+ const sight=sightFactor(s,e)*wetterSicht142(s,e)*(lit?1:1-.48*lichtverlust142(s,b))
  e.visible=!!f.shot&&sight>.08&&(d<(villa&&p.crouch?.64:1.7)||looking&&d<limit*sight)&&gasClear(s,a,b)&&smokeFree(s,a,b)&&clear(s,a,b,.03,!!s.sw)
  if(!boss&&!e.visible&&e.state==='patrol'&&t>e.checkBody)rounds(s,e,a,emit)
  if(e.visible){
@@ -1579,7 +1607,7 @@ export function fireBack(s,e,src,aim,boss,emit,job){
      whiz={at,detail:{id,miss,side}}
     }
    }
-   if(hit.body)impact(s,hit,{id},emit,i<2)
+   if(hit.body){schaden142(s,hit,{id,damage},emit);impact(s,hit,{id},emit,i<2)}
   }
  }
  if(raysInFlight){
@@ -1676,6 +1704,7 @@ function entscheidungen(s,dt,emit,auftrag){
   if(!wachbetrieb(s)){if(e.id===1)e.x=22+3*Math.sin(t);if(e.id===2)e.x=20+2.8*Math.sin(t*.6);continue}
   if(!s.hof&&e.kind==='boss'&&!s.flags.swap&&!s.duel)continue
   if(s.flags.bossDead){if(t-s.victoryAt<5)order(s,e,e.home,3,dt,emit);else e.walk=0;continue}
+  if(reagiere142(s,e,dt,emit))continue
   if(auftrag&&auftrag(s,e,dt,emit))continue
   if(e.stun>t&&e.impact?.last?.load==='soft'){e.walk=0;continue}
   if(versorgung(s,e,dt,emit,order))continue

@@ -9,6 +9,7 @@ import {griff42} from './waffen42.js'
 // gehört nur zur ersten Stufe. Die Griffschale bleibt separat hörbar.
 const stimmen={
  ...stimmen29fgh,
+ steinwaechter:[153,1824,40],metalstorm:[238,3378,23],gletscher:[328,1571,19],alpenblick:[317,2427,14],
  gotthard:[117,3541,36],murmeltier:[216,2791,27],
  chronos:[540,3106,15],gaemse:[339,1632,31],javelin:[151,1167,55],intervention:[172,2071,47],
  tomahawk:[423,2264,18,1],billard:[263,1729,28],hornisse:[673,3481,11],m2:[153,1419,39],

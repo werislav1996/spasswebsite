@@ -2,6 +2,7 @@ import {bewegung138} from './technik138.js'
 import {bewegung136} from './mechanik136.js'
 import {steuern136,erfassen136} from './spezial136.js'
 import {lenke} from './spezial120.js'
+import {ablageText142,ablegen142,aufnehmen142,nah142,uebungswahl142} from './ablage142.js'
 import {zielId} from './eingabeart.js'
 import {koerper} from './impact-pose.js'
 import {wachwechsel,nachbesetzen} from './training.js'
@@ -12,6 +13,7 @@ import {wegHinweis} from './wegweiser.js'
 import {FOKUS,worldInput,zeitanteile,focusReady,focusLeft,resetFocus} from './fokus.js'
 import {counterTarget,stopCommand} from './dienst-einsatz.js'
 import {tickRadio,command} from './nachtfunk.js'
+import {schwereBahn,bahnText} from './schwer142.js'
 import {trialText} from './bilanz.js'
 import {staffWays,useStaff,staffTick} from './personal.js'
 import {ways,useWay,updateWays} from './nebenwege.js'
@@ -91,6 +93,10 @@ export function newGame(practice=false,op=null,plan,carry=[],difficulty){
   w.underStock=unterAusgabe(true);w.rack={}
   s.training='range'
   Object.assign(s.p,{x:18,z:64,yaw:0});s.flags.shot=true;s.flags.call=true;s.vanAt=-4;w.grenades=2
+  if(practice==='schwer'){
+   w.slots[1]=makeGun('javelin');w.slot=1
+   return schwereBahn(s)
+  }
   if(practice==='combat')return wachwechsel(s,enemies)
   for(let i=0;i<3;i++)Object.assign(foes[i],{x:[15,23,20][i],z:[54,51,56][i],yaw:Math.PI,kind:'guard'})
  }
@@ -102,6 +108,7 @@ export function objective(s){
  if(s.duel)return [s.duelName+' · '+Math.max(0,Math.ceil(90-s.t))+' s',null]
  if(s.sw)return aufgabe(s)
  if(s.op)return assignment(s)
+ if(s.schwer142)return [s.papier?'Papierprobe':bahnText(s),null]
  if(trainingsplatz(s))return [s.papier?'Papierprobe':'Freies Gefecht · Übungshof',null]
  if(s.practice)return [s.drill?trialText(s):'Schiessstand · '+grundmodelle.length+' Grundmodelle',null]
  if(!f.call)return ['Rufknopf · Diana einweisen','call']
@@ -187,11 +194,13 @@ function putDown(s){
 }
 const selection=new WeakMap(),waiting=new WeakMap()
 export function focus(s,cycle=false){
- if(s.hof)return s.hof.luft?{key:'ausstieg',text:'Luftansicht verlassen',count:1,index:1}:station(s)
+ if(s.hof)return s.hof.luft?{key:'ausstieg',text:'Luftansicht verlassen',count:1,index:1}:station(s)||nah142(s)
  if(s.p.motion||s.transit?.kind==='lift')return null
  const griff=s.sw&&handgriff(s)
  if(unbewaffnet(s)||s.sw?.seat||s.sw?.griff||amPult(s))return griff?{...griff,count:1,index:1}:null
  if(s.practice){
+  const eigene=nah142(s)
+  if(eigene)return eigene
   if(!gefecht(s)||!s.w.slots.some(g=>g?.id==='bow'))return null
   const eye=eyes(s.p)
   const i=s.bolts.findIndex(b=>len(eye,b)<2.45&&clear(s,eye,b,.09))
@@ -205,8 +214,8 @@ export function focus(s,cycle=false){
  if(griff){choices.push(griff);best=griff;lowest=-Infinity}
  const prior=selection.get(s)
  function consider(key,b,text,extra,range=2.54){
-  const ground=key==='loot'||key==='compact'||key==='vorrat'
-  if(s.sw&&(key==='loot'||s.items[key])&&!greifbar(s,b))return
+  const ground=key==='ablage142'||key==='loot'||key==='compact'||key==='vorrat'
+  if((key==='ablage142'||s.sw&&(key==='loot'||s.items[key]))&&!greifbar(s,b))return
   const hoehe=Math.abs((b.boden??b.y)-p.y)
   const d=len(a,b),flat=dist(p,b),near=ground&&flat<=1.55&&hoehe<(key==='loot'?1.32:.62)
   if((ground?flat>range||hoehe>(key==='loot'?1.6:.84):d>range)||Math.abs(b.y-a.y)>2.2)return
@@ -266,6 +275,9 @@ export function focus(s,cycle=false){
   if(e.drop&&dist(p,e.drop)<2.5)consider('loot',e.drop,offer(s.w,e.drop.gun),e.id,2.46)
   if(e.sideDrop&&dist(p,e.sideDrop)<2.5)consider('loot',e.sideDrop,offer(s.w,e.sideDrop.gun),-1-e.id,2.46)
  }
+ s.abgelegt142?.forEach((q,j)=>{
+  if(dist(p,q)<2.46)consider('ablage142',q,ablageText142(s,q),j,2.46)
+ })
  if(s.w.slots.some(g=>g?.id==='bow'&&g.reserve<maxReserve('bow')))s.bolts.forEach((b,i)=>consider('bolt',b,labels.bolt,i))
  for(const e of s.enemies)if(active(s,e)&&e.kind!=='boss'&&Math.abs(angle(face(e,p)-e.yaw))>1.87)
   consider('grip',eyes(e),labels.grip,e.id,1.93)
@@ -297,6 +309,7 @@ function use(s,target,emit){
  if(!target){if(s.held){putDown(s);sound(emit,'wood')}return}
  const {key:k,pos,extra}=target
  selection.delete(s)
+ if(k==='ablage142'){aufnehmen142(s,extra,emit);return}
  if(s.sw&&k==='vorrat'){
   const ort=inDerNaehe(s).find(f=>f.id===extra)
   if(ort)entnehmen(s,ort,emit)
@@ -751,7 +764,7 @@ function tick(s,i,dt,emit){
  if(s.pose&&s.pose.id!=='plate'&&t>=s.pose.start+s.pose.duration)s.pose=null
  if(s.op==='depot')shunt(s,dt)
  if(s.op&&s.cartTarget!=null)driveCart(s,editions[s.op].cart,dt,emit)
- if(!s.sw&&!s.hof)updateEinrichtung(s,dt,emit)
+ if(!s.schwer142&&!s.sw&&!s.hof)updateEinrichtung(s,dt,emit)
  if(s.bolts.length)moveBolts(s)
  i={...i}
  // Beim Halten oder in Zeitlupe darf die erste Aktion nicht zum neuen Ziel wandern.
@@ -798,7 +811,10 @@ function tick(s,i,dt,emit){
    const target=focus(s)
    if(t<=q.until&&q.key===target?.key&&q.extra===target.extra)i={...i,use:true}
   }
-  if(i.use&&!p.motion){
+  if(i.ablegen&&!i.inputLocked){
+   ablegen142(s,emit)
+   i={inputLocked:true}
+  }else if(i.use&&!p.motion){
    const q=focus(s)
    if(!i.touchZiel||i.touchZiel===zielId(s,q))use(s,q,emit)
   }
@@ -806,7 +822,7 @@ function tick(s,i,dt,emit){
    if(s.practice&&typeof i.slot==='number'){
     const id=uebung[i.slot]
     if(id){
-     const abgelegt=pickup(w,id,t)
+     const abgelegt=uebungswahl142(s,id)
      if(w.rack){
       delete w.rack[current(w).id]
       if(abgelegt)w.rack[abgelegt.id]=abgelegt
@@ -819,7 +835,7 @@ function tick(s,i,dt,emit){
   }
   if(!s.pose&&!i.use&&i.grenade&&w.grenades>0&&!s.held){w.grenades--;action(s,'throw',.49,'grenade');s.pose.high=!i.aim}
   else if(!s.pose&&!i.use&&i.pressed&&s.held&&s.held!=='chair'){action(s,'throw',.46,s.held);s.pose.high=!i.aim;s.held=null}
-  else if(!s.pose&&!i.use&&(i.melee||i.pressed&&s.held==='chair')){action(s,'punch',.38);s.pose.force=s.held?1.8:1}
+  else if(!s.pose&&!i.use&&(i.melee||i.pressed&&s.held==='chair')){action(s,'punch',.38);s.pose.force=s.held?1.8:current(w).id==='shield'&&current(w).alt&&!current(w).abgestellt138?2.25:1}
  }
  if(s.mode!=='play')return
  if(amPult(s)){

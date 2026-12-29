@@ -41,6 +41,10 @@ const kit={
 }
 // Bei der Dreiersalve verlangsamt der Player nur die Wiedergabe.
 const nachwuchs={
+ steinwaechter:{...nah('Gurt am Geschütz','shot',-1.06,.39,246,[0,13,-142],'gurt142'),tempo:.5},
+ gletscher:{...nah('Drucktank einsetzen','reload',-1.17,-.16,298,[0,-109,-131],'tank142'),tempo:.75},
+ metalstorm:{...nah('Dreiersalve','shot',-.64,.2,255,[0,15,-390],'salve142'),tempo:.25},
+ alpenblick:{...nah('Ziel erfassen','shot',-1.25,.36,235,[-55,35,-44],'ziel142'),tempo:.75},
  murmeltier:{...nah('Steuergerät und Start','shot',-.84,.55,294,[0,58,-166],'raupe'),tempo:.5},
  gotthard:{...nah('Spule voll aufladen','shot',-1.14,.29,334,[-26,25,-396],'vollladung'),tempo:.75},
  chronos:{...nah('Drei schnelle Einzelschüsse','shot',-1.33,.26,155,[-19,17,-85],'schnellfolge'),tempo:.5},

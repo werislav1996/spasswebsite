@@ -10,7 +10,7 @@ export function raupe138(g,load='normal'){
 export const arsenal138={
  murmeltier:{art:'tube',...profil('Bodendrohne Murmeltier',3150,'Werkzeuge',{standard:1},
   [.68,.179,1.1,.09,2.09,2.41,35,.001,.62,112],
-  'Feuer setzt die Drohne ab. Mit Bewegung fahren, mit dem Blick den Turm drehen. B wechselt zwischen Normal-, Nacht- und Wärmebild. Feuer nutzt das Modul. R ruft die Drohne zurück.',
+  'Feuer setzt die Drohne ab und nutzt ihr Modul. B wechselt die Sicht. T wechselt zwischen Wache, Folgen und Fernsteuerung. R ruft sie zurück. Nach der Bergung wartet T das Gerät.',
   {stock:'none',griff:'rubber tape wet contour',visier:'iron dot reflex',laser:true,reserve:2})},
  gotthard:{art:'stick',...profil('Elektromagnetisches Gewehr Gotthard',3650,'Präzision',{standard:6,long:9,light:4},
   [.44,.338,9.7,.42,2.12,2.61,185,.003,.99,174],

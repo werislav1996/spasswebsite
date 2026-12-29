@@ -2,6 +2,22 @@
 // Im Spiel bleiben Schaft, Front, Optik, Griff und Munition einzeln wählbar.
 const entwurf=(name,text,teile,load)=>({name,text,teile:{grip:'struktur',...teile},...(load?{load}:{})})
 const formen={
+ steinwaechter:[
+  entwurf('Feldwache','Kurzer Gurt und breite Grifffläche.',{grip:'wide',magazine:'light'}),
+  entwurf('Vorfeld','Weitsensor, Rotpunkt und vertikale Stütze.',{grip:'rubber',optic:'dot',support:'vertical',zubehoer:'sensor'},'tracer'),
+  entwurf('Passsperre','Langer Lauf und verstärktes Stativ mit Prismenoptik.',{grip:'contour',barrel:'long',optic:'prism',beschlag:'stand',laser:'on',magazine:'long'},'hard')],
+ gletscher:[
+  entwurf('Rettungsdienst','Kurzer Tank und rutschfester Griff.',{grip:'wet',magazine:'light'}),
+  entwurf('Werkfeuerwehr','Mehr Reichweite mit der Druckstufe.',{grip:'contour',optic:'dot',beschlag:'druck',laser:'light'}),
+  entwurf('Schneefächer','Fächerdüse und grosser Tank mit Zusatzgriff.',{grip:'tape',optic:'reflex',zubehoer:'duese',magazine:'long',support:'vertical',laser:'on'})],
+ metalstorm:[
+  entwurf('Viererkammer','Kurze Kassette mit sechzehn Schuss.',{grip:'rubber',magazine:'light'}),
+  entwurf('Pulsfolge','Skelettschaft, Rotpunkt und Impulsgeber.',{grip:'target',optic:'dot',schaft:'skeleton',zubehoer:'takt'},'tracer'),
+  entwurf('Feuerfront','Gekühlte Zündeinheit mit Brandgeschossen.',{grip:'tape',optic:'holo',beschlag:'kuehler',magazine:'long',laser:'on'},'fire')],
+ alpenblick:[
+  entwurf('Aussichtskanzel','Einfacher Handgriff mit vierfacher Vergrösserung.',{grip:'rubber'}),
+  entwurf('Bergspäher','Achtfache Vergrösserung mit schneller Zielerfassung.',{grip:'contour',optic:'scope',zoom:1,zubehoer:'ziel'}),
+  entwurf('Fernsicht','Kontrastfilter mit Wärmebild und Leuchte.',{grip:'wet',optic:'thermal',beschlag:'filter',laser:'light'})],
  murmeltier:[
   entwurf('Talwache','Griffiges Handgerät mit offener Visierung und MG-Modul.',{grip:'wet'}),
   entwurf('Nachtfahrt','Rumpfpanzerung, Rotpunkt und ein EMP-Störmodul.',{grip:'contour',optic:'dot',zubehoer:'panzer',laser:'light'},'emp'),

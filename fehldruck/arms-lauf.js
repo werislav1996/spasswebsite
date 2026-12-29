@@ -282,10 +282,10 @@ export function laufBild(a,g,variant,install,aktion,ramp){
   }else if(a.id==='revolver'){
    a.lauf.scale.z=1+kurz/(a.front-128);
    a.lauf.position.z=(a.lauf.scale.z-1)*128;
-  }else if(a.neu?.neu112||a.neu?.serie128||a.neu?.serie136||a.neu?.serie138){
+  }else if(a.neu?.neu112||a.neu?.serie128||a.neu?.serie136||a.neu?.serie142||a.neu?.serie138){
    // Um die Anschlussebene kürzen. Eine blosse Verschiebung würde beim
    // Öffnen der COP überstehende Rohre hinter den Patronenböden zeigen.
-   const anfang=a.neu?.serie138?76:a.neu?.serie136?(a.id==='billard'?111:76):a.neu?.serie128?(['rsh12','judge','nitro'].includes(a.id)?110:75):a.id==='piat'?417:a.id==='tkb059'?85:['cop357','gyrojet','calico'].includes(a.id)?45:71
+   const anfang=a.neu?.serie142||a.neu?.serie138?76:a.neu?.serie136?(a.id==='billard'?111:76):a.neu?.serie128?(['rsh12','judge','nitro'].includes(a.id)?110:75):a.id==='piat'?417:a.id==='tkb059'?85:['cop357','gyrojet','calico'].includes(a.id)?45:71
    a.lauf.scale.z=1+kurz/(a.front-anfang)
    a.lauf.position.z=(a.lauf.scale.z-1)*anfang
   }else a.lauf.position.z=-kurz;

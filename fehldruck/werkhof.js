@@ -234,7 +234,7 @@ export function hofEingabe(s,i,dt,emit){
    return {inputLocked:true,focusEnabled:false}
   }
  }
- return {...i,use:false,hold:false,guide:false,order:null}
+ return {...i,use:!!(i.use&&s.abgelegt142?.length),hold:false,guide:false,order:null}
 }
 export function hofSchritt(s,dt,emit){
  const h=s.hof

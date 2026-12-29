@@ -1,3 +1,4 @@
+import {sorten142,namen142} from './arsenal142.js'
 import {sorten138,namen138} from './arsenal138.js'
 import {sorten136,namen136} from './arsenal136.js'
 import {sorten128,namen128} from './arsenal128.js'
@@ -63,7 +64,7 @@ for(const [sorte,liste] of Object.entries(sorten100))
  for(const id of liste.split(' '))table[id].push(sorte)
 // Sorten der neuen Modelle. Das TKB gibt drei Patronen in einem
 // Impuls ab, seine Geschosse bilden keine Schrotgarbe.
-Object.assign(table,sorten138,sorten136,sorten128,sorten120,{
+Object.assign(table,sorten142,sorten138,sorten136,sorten128,sorten120,{
  cop357:['normal','hard','match','soft'],
  martini:['normal','hard','match','fire'],
  tkb059:['normal','hard','tracer','match'],
@@ -123,6 +124,7 @@ export const gueltigerDruck=n=>druckwerte.has(n)
 export const takesLoad=id=>Object.hasOwn(table,id)
 export const validLoad=(id,variant,type)=>(modul(id)?variant==null:id==='dual'||fitsSlot(id,1)||fitsSlot(id,0))&&loadTypes(id,variant).includes(type)
 export function loadName(id,type){
+ if(type==='normal'&&namen142[id])return namen142[id]
  if(type==='normal'&&namen138[id])return namen138[id]
  if(id==='murmeltier'&&type==='emp')return 'EMP-Störmodul'
  if(id==='murmeltier'&&type==='explosive')return 'Granatmodul'
@@ -149,7 +151,11 @@ export function loadName(id,type){
  if(id==='bow')return type==='fire'?'Brandbolzen':'Explosivbolzen'
  return loads[type][0]
 }
-export const effectOf=(id,k)=>id==='murmeltier'&&k==='normal'?'Das Maschinengewehr der Drohne feuert in kurzen und langen Stössen.':
+export const effectOf=(id,k)=>id==='gletscher'?'Schaumstrahl aus einem austauschbaren Druckbehälter.':
+ id==='alpenblick'?'Eine Zielkarte pro bestätigtem Einsatz.':
+ id==='metalstorm'&&k==='normal'?'Vier Rohre mit gestapelten Geschossen und elektronischer Zündung.':
+ id==='steinwaechter'&&k==='normal'?'Ein Gurt für den mobilen und den aufgestellten Einsatz.':
+ id==='murmeltier'&&k==='normal'?'Das Maschinengewehr der Drohne feuert in kurzen und langen Stössen.':
  id==='murmeltier'&&k==='emp'?'Das Störmodul setzt gegnerische Bordwaffen vorübergehend ausser Gefecht.':
  id==='murmeltier'&&k==='explosive'?'Granaten mit kleiner Druckwelle. Der verfügbare Vorrat steht am Handgerät.':
  id==='gotthard'&&k==='normal'?'Beim Halten lädt die Spule auf. Längeres Laden erhöht die Trefferwirkung.':

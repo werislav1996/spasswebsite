@@ -1,3 +1,4 @@
+import {zubehoer142} from './arms-142.js'
 import {zubehoer138} from './arms-138.js'
 import {zubehoer136} from './arms-136.js'
 import {zubehoer128} from './arms-128.js'
@@ -69,6 +70,7 @@ function bau(a,key,k){
  const {id,body}=a
  const p=group(id==='shield'?a.guard:body)
  p.name='Zubehör · '+(k==='hoch'?'Erhöhte Wange':teile33[id][key].label)
+ if(a.neu?.serie142){zubehoer142(a,p,k);return bake(p)}
  if(a.neu?.serie138){zubehoer138(a,p,k);return bake(p)}
  if(a.neu?.serie136){zubehoer136(a,p,k);return bake(p)}
  if(a.neu?.serie128){zubehoer128(a,p,k);return bake(p)}

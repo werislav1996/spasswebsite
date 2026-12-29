@@ -1,3 +1,4 @@
+import {wetterSicht142} from './wetter142.js'
 import {flugmodelle136} from './arms-flug136.js'
 import {fallProfil} from './dienst-sturz.js'
 import {sicht51,dauer51} from './anzeige-spuren.js'
@@ -14,6 +15,7 @@ import {torbild} from './swiss-kloten-torbild.js'
 import {klotenBlick} from './swiss-kloten-verladung.js'
 import {neuAntreten} from './training.js'
 import {baueHof} from './world-training.js'
+import {baueBahn142} from './world-schwer142.js'
 import {FREI} from './kran.js'
 import {blickfeld,projektion} from './blick.js'
 import {resetFocus,discardInput,playerBlend} from './fokus.js'
@@ -110,6 +112,7 @@ function preferences(audio,qualityChanged){
 async function boot(){
  const gl=$('view').getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'})
  if(!gl){$('loading').hidden=true;$('fail').hidden=false;return}
+ const wetterNebel142=new T.FogExp2(0x869497,0)
  const renderer=new T.WebGLRenderer({canvas:$('view'),context:gl,alpha:false})
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(67,1,.048,196),audio=createAudio()
  preferences(audio,qualityChanged)
@@ -122,7 +125,7 @@ async function boot(){
  const regen=spiegelregen(scene,story,renderer,camera)
  scene.background=story.background
  for(const light of story.children.filter(o=>o.isLight))scene.add(light)
- let west=null,besetzung=-1,edition=null,checkpoint=null,hof=null,flotte=null
+ let west=null,besetzung=-1,edition=null,checkpoint=null,hof=null,bahn142=null,flotte=null
  const finds=createFinds(scene),pickups=createPickups(story,scene),fx=createFX(scene,flugmodelle136),arms=createArms({vorladen:false}),strip=contactStrip(renderer,scene,actors,camera,audio)
  const hud=createHUD(camera,audio,images,pages,photo,files(story,photo)),controls=input(()=>s,()=>options,pause)
  const dt=1/120
@@ -154,7 +157,9 @@ async function boot(){
   besetzung=-1;$('game').classList.toggle('werkhof',!!s.hof);$('game').classList.remove('hofLuft','hofPredator');$('hofHud').hidden=!s.hof
   if(training&&!hof)hof=baueHof(scene)
   if(hof)hof.root.visible=training
-  story.visible=!s.hof&&!s.op&&!training;actors.select(s)
+  if(s.schwer142&&!bahn142)bahn142=baueBahn142(scene,s.schwer142.karte)
+  if(bahn142)bahn142.root.visible=!!s.schwer142
+  story.visible=!s.schwer142&&!s.hof&&!s.op&&!training;actors.select(s)
   if(edition?.id!==s.op){
    flotte?.dispose();flotte=null
    edition?.dispose()
@@ -164,16 +169,16 @@ async function boot(){
     flotte=fahrzeuge.fuhrpark(scene,camera,map,edition.kit,renderer)
    }else edition=s.op?buildEdition(scene,s.op,images):null
   }
-  $('view').setAttribute('aria-label',s.hof?'Werkhof West · Verteidige das HQ':training?'Freies Gefecht im Übungshof':s.op?editions[s.op].zone:'Das Druckhaus Morgenrot in Zürich-West')
+  $('view').setAttribute('aria-label',s.schwer142?'Zielgelände für schwere Waffen':s.hof?'Werkhof West · Verteidige das HQ':training?'Freies Gefecht im Übungshof':s.op?editions[s.op].zone:'Das Druckhaus Morgenrot in Zürich-West')
  }
  function trainingStart(combat){
-  begin(neuAntreten(fresh(null,combat?'combat':true),s))
+  begin(neuAntreten(fresh(null,combat==='schwer'?'schwer':combat?'combat':true),s))
  }
  function retry(){
   if(s.hof){überleben();return}
   if(s.duel){logbook.rematch(s);return}
   if(s.drill){begin(prepareTrial(fresh(null,true),s.drill.id));return}
-  if(s.practice){trainingStart(trainingsplatz(s));return}
+  if(s.practice){trainingStart(s.schwer142?'schwer':trainingsplatz(s));return}
   const next=structuredClone(checkpoint||load()||fresh())
   if(s.sw){
    next.sw.breach=0;delete next.sw.griff
@@ -240,6 +245,7 @@ async function boot(){
    // Die erste Zielzeile kommt aus demselben Auftrag wie Hilfe und Pause.
    last=performance.now()
   }
+  else if(s.schwer142)hud.event(s,{type:'hint',text:'160 m · Bewegliche Ziele und zerstörbare Wände · '+(controls.mobile()?'⇄ halten':'Waffenrad öffnen'),duration:4})
   else if(trainingsplatz(s))hud.event(s,{type:'hint',text:controls.mobile()?'⇄ halten · Waffe wählen oder umbauen':(options.bulletTime?'Z Fokus   /   ':'')+'U Umbauen   /   Mausrad · Waffen',duration:3.2})
   else if(s.practice&&!s.drill)hud.event(s,{type:'hint',text:controls.mobile()?'⇄ halten · Waffe wählen oder umbauen':'U Umbauen · Mausrad für die Waffenauswahl'})
  }
@@ -259,7 +265,8 @@ async function boot(){
   const training=trainingsplatz(s)
   $('planPause').hidden=!s.sw
   $('trainingChoice').hidden=!s.practice
-  $('rangeMode').hidden=!training&&!s.drill
+  $('heavyMode').hidden=!!s.schwer142
+  $('rangeMode').hidden=!s.schwer142&&!training&&!s.drill
   $('backToBench').hidden=training||!!s.drill
   $('backToBench').textContent=s.papier?.vorher||s.papier?.serie.length?'Mit Blatt A zur Werkstatt':'Zur 3D-Werkstatt'
   $('combatMode').hidden=training
@@ -342,6 +349,7 @@ async function boot(){
   try{$('benchOpen').click()}finally{werkstatt.vonProbe=false}
  })
  on('combatMode',()=>trainingStart(true))
+ on('heavyMode',()=>trainingStart('schwer'))
  function trainingLabel(){
   const enabled=s.trainingDamage!==false
   $('trainingDamage').textContent='Spielerschaden · '+(enabled?'Ein':'Aus')
@@ -568,7 +576,8 @@ async function boot(){
    flotte.update(s,delta,options)
   }
   else{camera.updateProjectionMatrix();camera.updateMatrixWorld()}
-  if(hof?.root.visible)hof.update(s,options)
+  if(bahn142?.root.visible)bahn142.update(s,options)
+  else if(hof?.root.visible)hof.update(s,options)
   else if(!west&&!edition){world.update(s,delta,options);papers(s);night(s,options)}
   pickups.update(s,delta)
   options.versteckt51=sicht51(s,options)
@@ -581,7 +590,13 @@ async function boot(){
   // HUD und Menüs liegen auf einer eigenen Zeichenfläche.
   renderer.domElement.classList.toggle('waermevisier',waermeVisier(s))
   renderer.domElement.classList.toggle('nachtvisier',nachtVisier(s))
+  const wetter=wetterSicht142(s),nebel=scene.fog
+  if(wetter<1){
+   const f=1-wetter
+   wetterNebel142.density=.045*f;scene.fog=wetterNebel142
+  }
   renderer.render(scene,camera)
+  if(wetter<1)scene.fog=nebel
   if(title)return
   if(umbau){
    arms.render(renderer,{...s,montage:umbau},0,options)

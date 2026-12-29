@@ -198,7 +198,7 @@ export function rahmenWahl(a,key='none'){
  if(!rahmen[key]){
   const gruppe=group(a.body)
   gruppe.name='Gehäuse · '+gehaeuse[id][key][0]
-  if(a.neu?.spezial||a.neu?.serie128||a.neu?.serie136||a.neu?.serie138){
+  if(a.neu?.spezial||a.neu?.serie128||a.neu?.serie136||a.neu?.serie142||a.neu?.serie138){
    schale100(gruppe,a,key)
    if(key==='kitmodern'||key==='kittaktik')baueKit(gruppe,a,key)
   }

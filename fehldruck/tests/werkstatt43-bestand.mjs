@@ -46,6 +46,6 @@ for(const id of modelle){
  }
  assert.deepEqual(g,original)
 }
-assert.equal(modelle.length,138)
+assert.equal(modelle.length,142)
 assert(pruefungen>1000&&starr>10000)
 console.log({modelle:modelle.length,bilder,pruefungen,starr})

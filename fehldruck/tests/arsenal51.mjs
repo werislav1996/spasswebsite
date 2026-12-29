@@ -12,7 +12,7 @@ import {validImpact} from '../impact-bestand.js'
 import {gueltigesDetail} from '../impact-zonen.js'
 import {spurTakt,gueltigeSpuren} from '../faehrte51.js'
 const vorlage=newGame(),dt=1/120
-assert.equal(new Set(modelle).size,138)
+assert.equal(new Set(modelle).size,142)
 let direkt=0,ton=0,treffer=0,ohne=[],sonstige=[]
 for(const id of modelle){
  const s=structuredClone(vorlage),e=s.enemies[0],events=[],emit=a=>events.push(a)
@@ -51,6 +51,6 @@ for(const id of modelle){
  if(kontakt)ton++
 }
 assert.deepEqual(sonstige,["taser"])
-assert.deepEqual(ohne,["flare","flamer","sticky","gaemse","hornisse"])
-assert.equal(direkt,132);assert.equal(ton,132);assert.equal(treffer,133)
+assert.deepEqual(ohne,["flare","flamer","sticky","gaemse","hornisse","gletscher","alpenblick"])
+assert.equal(direkt,134);assert.equal(ton,134);assert.equal(treffer,135)
 console.log({direkt,ton,treffer,ohne,sonstige})

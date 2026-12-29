@@ -1,6 +1,8 @@
 // Der Zustand gehört zum laufenden Einsatz. Die Werkstatt speichert nur Teile.
 import {andocken138,bodenBlick138,bodenGueltig138,heimweg138,route138,rueckruf138,spur138,steuerung138} from './bodendrohne138.js'
-import {add,angle,clamp,eyes,face,len,vec,wall,smokeFree} from './space.js'
+import {manuell142,warten142} from './drohnendienst142.js'
+import {raupe138} from './arsenal138.js'
+import {add,angle,clamp,dist,eyes,face,len,vec,wall,smokeFree} from './space.js'
 import {fahrzeugMasse,vorOrt} from './swiss-fahrzeugrahmen.js'
 import {funk136} from './arsenal136.js'
 import {aktiv} from './schwer.js'
@@ -13,12 +15,12 @@ const punkt=e=>({x:e.x,y:e.y+1.15-(e.duck||0),z:e.z})
 const norm=v=>Math.hypot(v.x,v.y,v.z)
 const differenz=(a,b)=>({x:b.x-a.x,y:b.y-a.y,z:b.z-a.z})
 const einheit=v=>{const n=norm(v)||1;return {x:v.x/n,y:v.y/n,z:v.z/n}}
-const fahrzeuge=s=>s.sw?.konvoi??s.hof?.wagen??[]
+const fahrzeuge=s=>s.sw?.konvoi??s.hof?.wagen??s.schwer142?.wagen??[]
 function wagen(v){
  const h=fahrzeugMasse(v.kind).h
  return {x:v.x,y:(v.y??0)+h*.46,z:v.z}
 }
-const lebt=(s,v)=>!!v&&v.hp>0&&(s.hof?!!v.box:vorOrt(v))
+const lebt=(s,v)=>!!v&&v.hp>0&&(s.hof||s.schwer142?!!v.box:vorOrt(v))
 function zielpunkt(s,z){
  if(z.wagen!=null){
   const v=fahrzeuge(s).find(v=>v.id===z.wagen)
@@ -47,7 +49,24 @@ export function suche136(s,von,yaw,pitch,reichweite=148,nurPersonen=false){
  for(const e of s.enemies)if(aktiv(s,e)&&!e.board)kandidat(punkt(e),{id:e.id,generation:e.generation??0},false)
  return best
 }
+// Die Aufklärung speichert die Identität. Nachbesetzte Positionen, Wracks
+// oder ein abgelaufener Datenlink dürfen kein neues Ziel ergeben.
+export function peilziel142(s){
+ const z=s.peil142,p=z?.bis>s.t&&zielpunkt(s,z)
+ return p?{...z,p}:null
+}
+export function moerser142(s,von){
+ const z=peilziel142(s)
+ if(z?.system!=='mortar')return null
+ const r=dist(von,z.p),dy=z.p.y-von.y,v2=27*27,g=14
+ const rest=v2*v2-g*(g*r*r+2*dy*v2)
+ if(r<1||rest<0)return null
+ const pitch=Math.atan2(v2+(s.w.hoch120?1:-1)*Math.sqrt(rest),g*r)
+ if(r/(27*Math.cos(pitch))>4)return null
+ return {yaw:face(von,z.p),pitch}
+}
 export function erfassen136(s,dt,emit){
+ if(s.peil142&&!peilziel142(s))delete s.peil142
  const {w,t,p}=s,g=waffe(s)
  if(g?.id!=='javelin'||w.aim<.47||w.outgoing||w.reload||!g.mag||s.sw?.seat){
   if(w.sucher136)delete w.sucher136
@@ -70,7 +89,7 @@ const inLuft=s=>s.projectiles?.find(q=>q.item==='javelin'&&q.serial===s.kamera13
 const letzteRakete=s=>s.projectiles?.findLast(q=>q.item==='javelin')
 export function kamera136(s){
  if(!s.p?.hp||s.sw?.seat||s.w?.outgoing)return null
- if(s.boden138)return bodenBlick138(s)
+ if(manuell142(s))return bodenBlick138(s)
  const d=s.drohne136
  if(d&&waffe(s)?.id==='hornisse')return {...d,art:'fpv',fov:78}
  if(s.kamera136==null||waffe(s)?.id!=='javelin')return null
@@ -79,7 +98,13 @@ export function kamera136(s){
  return {...kopie(q),yaw:Math.atan2(q.vx,-q.vz),pitch:Math.atan2(q.vy,Math.hypot(q.vx,q.vz)),art:'lenk',fov:79}
 }
 export function schussbereit136(s,g,emit){
- return !(s.boden138||s.drohne136||s.kamera136!=null&&inLuft(s))
+ if(g.id==='murmeltier'&&g.geraet142){
+  const a=g.geraet142,u=raupe138(g)
+  if(a.schaden>=u.panzer||a.verbraucht>=u.limit-1){
+   hinweis(emit,'Murmeltier · T zur Wartung');return false
+  }
+ }
+ return !(manuell142(s)||s.boden138&&g.id==='murmeltier'||s.drohne136||s.kamera136!=null&&inLuft(s))
 }
 export function zusatz136(s,g,emit){
  const {id}=g,{w,p,t}=s
@@ -117,7 +142,21 @@ function trennen(s,emit,text){
  if(text)hinweis(emit,text)
 }
 export function steuern136(s,i,dt,emit){
- if(s.boden138)return steuerung138(s,i,emit)
+ const g=waffe(s)
+ if(s.boden138&&(manuell142(s)||g?.id==='murmeltier'))return steuerung138(s,i,emit)
+ if(i.under&&g&&!s.drohne136&&s.kamera136==null&&!s.w.reload&&!s.w.outgoing&&!s.w.install&&!s.held&&!s.transit&&!s.sw?.seat){
+  if(g.id==='murmeltier'&&g.geraet142){
+   if(s.t>=s.w.ready)warten142(s,g,emit)
+   return {inputLocked:true}
+  }
+  if((g.id==='javelin'||g.id==='mortar')&&peilziel142(s)){
+   const z=s.peil142
+   z.system=z.system===g.id?'':g.id
+   hinweis(emit,z.system?'Hornisse · Ziel übernommen':'Manuelles Zielen')
+   griff(s,emit,g.id,z.system?'erfasst':'mode')
+   return {inputLocked:true}
+  }
+ }
  if(!s.drohne136&&s.kamera136==null)return i
  const d=s.drohne136,wechsel=i.slot!=null||i.wheel
  if(!kamera136(s)||i.cancel||wechsel||!d&&i.alt||i.reload&&!d?.spion){
@@ -130,15 +169,33 @@ export function steuern136(s,i,dt,emit){
  d.yaw=angle(d.yaw+(i.dx||0)*.83);d.pitch=clamp(d.pitch+(i.dy||0)*.83,-1.48,1.48)
  if(!i.fire&&!i.pressed)d.bereit=true
  const ausloesen=d.bereit&&i.pressed&&d.zeit>.22
- if(i.alt||ausloesen&&d.spion){
-  const z=suche136(s,d,d.yaw,d.pitch,68,true)
+ if(i.alt||ausloesen&&d.spion||i.under&&!peilziel142(s)){
+  const z=suche136(s,d,d.yaw,d.pitch,105)
   if(z){
-   s.enemies[z.id].markUntil=s.t+5
+   s.peil142={...z,bis:s.t+24,system:''}
+   if(z.id!=null)s.enemies[z.id].markUntil=s.t+24
    griff(s,emit,'hornisse','erfasst')
   }
-  hinweis(emit,z?'Ziel markiert':'Kein freies Ziel')
+  hinweis(emit,z?'Ziel markiert · T umkreisen':'Kein freies Ziel')
  }
  if(ausloesen&&!d.spion)d.ausloesen=true
+ if(i.under&&peilziel142(s)){
+  d.kreisen142=!d.kreisen142
+  hinweis(emit,d.kreisen142?'Hornisse · umkreisen und verfolgen':'Hornisse · Freiflug')
+ }
+ if(d.kreisen142){
+  const z=peilziel142(s)
+  if(z){
+   const r=dist(d,z.p)
+   d.yaw=face(d,z.p);d.pitch=clamp(Math.atan2(z.p.y-d.y,r),-1.48,1.48)
+   const radial=add({x:0,y:clamp(z.p.y+3-d.y,-2,2),z:0},vec(d.yaw),clamp(r-6,-3,6))
+   d.schub=add(radial,vec(d.yaw+Math.PI/2),3.2)
+   s.peil142.bis=s.t+24
+   if(z.id!=null)s.enemies[z.id].markUntil=s.t+24
+   return {inputLocked:true}
+  }
+  d.kreisen142=false;hinweis(emit,'Hornisse · Ziel verloren')
+ }
  const vor=vec(d.yaw,d.pitch),seite=vec(d.yaw+Math.PI/2)
  const delta=add({x:0,y:(i.jump?1:0)-(i.crouch?1:0),z:0},vor,i.z||0)
  const v=add(delta,seite,i.x||0)
@@ -177,6 +234,9 @@ export function flugDrohne(s,dt,emit,aimHit,contactHit,inMap){
  const v=d.schub??{x:0,y:0,z:0},weg=norm(v)*dt
  const dir=weg?einheit(v):vec(d.yaw,d.pitch)
  const hit=aimHit(s,d,dir,weg+.13)
+ if(d.kreisen142&&!d.ausloesen&&(hit.body||hit.victim)){
+  d.kreisen142=false;delete d.schub;hinweis(emit,'Kreisbahn blockiert · Freiflug');return
+ }
  if(d.ausloesen||weg&&d.zeit>.18&&(hit.body||hit.victim)&&!d.spion){
   if(!hit.body&&!hit.victim)hit.at=kopie(d)
   hit.side=kopie(d)
@@ -210,7 +270,8 @@ export function abflug136(s,a,origin,target,start){
   return target
  }
  if(a.id==='javelin'){
-  const z=w.sucher136
+  const m=peilziel142(s)
+  const z=m?.system==='javelin'&&len(origin,m.p)<=148?{...m,fortschritt:1,stabil:1}:w.sucher136
   const ziel=z?.fortschritt===1&&zielpunkt(s,z)
   if(ziel)start.ziel136=z.wagen!=null?{wagen:z.wagen}:{id:z.id,generation:z.generation}
   if(ziel&&z.wagen!=null&&z.stabil===1)start.stabil138=true
@@ -282,6 +343,11 @@ export function flugstand136(s,xyz){
  if(!bodenGueltig138(s,xyz))return false
  const liegt=(x,a,b)=>Number.isFinite(x)&&x>=a&&x<=b
  const punkt=p=>p&&['x','y','z'].every(k=>Number.isFinite(p[k]))
+ const marke=s.peil142
+ if(marke!==undefined&&(!marke||!punkt(marke.p)||!liegt(marke.bis,0,t+24.01)||
+   !['','mortar','javelin'].includes(marke.system)||
+   !(marke.wagen!=null?fahrzeuge(s).some(v=>v.id===marke.wagen):Number.isInteger(marke.id)&&s.enemies[marke.id]&&Number.isInteger(marke.generation))))return false
+ if(d?.kreisen142!==undefined&&typeof d.kreisen142!=='boolean')return false
  if(s.abwehr138!==undefined&&(!Array.isArray(s.abwehr138)||s.abwehr138.length>64||
   !s.abwehr138.every(a=>a&&liegt(a.bis,0,t+12.01)&&fahrzeuge(s).some(v=>v.id===a.id))))return false
  if(s.projectiles?.some(q=>q.item==='javelin'&&q.stabil138!=null&&q.stabil138!==true))return false

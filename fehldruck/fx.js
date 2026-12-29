@@ -1,3 +1,7 @@
+import {ablageBild142} from './ablage142.js'
+import {welt142,stellung142} from './anzeige142.js'
+import {anlagenBild142} from './installation142.js'
+import {weltSchwer142} from './schwer142.js'
 import {welt138} from './anzeige138.js'
 import {auswurf51} from './sturz-zeug.js'
 import {feucht51} from './faehrte51.js'
@@ -207,7 +211,7 @@ function stencil(){
 export function createFX(scene,flugmodelle){
   const sprites=stencil(),tr=new T.Object3D(),up=new T.Vector3(0,1,0),dir=new T.Vector3(),color=new T.Color();
   const root=new T.Group();root.name='Druckfarbe und Hülsen';scene.add(root);
-  const flug136=flugmodelle?.(root)
+  const flug136=flugmodelle?.(root),turm142=stellung142(root)
   const teile51=auswurf51(root)
   const pools=[];
   const beaconLight=new T.PointLight(0xffbe5c,0,10,1.7);
@@ -1612,6 +1616,12 @@ export function createFX(scene,flugmodelle){
     bolzen.ende();
     flug136?.update(s,line,austritt,leuchtmarke)
     welt138(s,{line,put,bits,glows,blob})
+    turm142(s)
+    const feld={line,put,bits,glows,blob}
+    welt142(s,feld)
+    ablageBild142(s,feld)
+    if(s.schwer142)weltSchwer142(s,feld)
+    if(s.sw)anlagenBild142(s,feld,options.motion||options.flash)
     for(const q of s.harpunen??[]){
       if(t>=q.bis)continue
       const end={x:q.x+.37,y:q.y+.18,z:q.z+.28}
@@ -1653,7 +1663,7 @@ export function createFX(scene,flugmodelle){
   }
   function leuchtmarke(b){put(glows,b.x,b.y,b.z,.21,.16,.21,0xf49746)}
   function reset() {
-    flug136?.reset()
+    flug136?.reset();turm142(null)
     teile51.reset()
     ausgabe.start();ausgabe.ende();bolzen.start();bolzen.ende();wartend=false;
     jet.visible=false;wellen.length=0;pin=0;pave?.reset()

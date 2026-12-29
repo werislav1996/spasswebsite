@@ -8,6 +8,7 @@ import {schwingung,stoss,puffer} from './arsenal100.js'
 
 // Grundkörper und Beschlag in Hz, Nachklang in ms, Helligkeit des Anschlags.
 const doppelspiel={
+ steinwaechter:[164,2264,43,.27],metalstorm:[345,3152,36,.37],gletscher:[419,1854,32,.41],alpenblick:[442,2134,29,.39],
  gotthard:[169,2717,34,.37],murmeltier:[276,1988,22,.54],
  chronos:[648,3479,14,.68],gaemse:[305,1652,23,.39],javelin:[132,1031,51,.22],intervention:[201,1844,44,.52],
  tomahawk:[456,2122,19,.47],billard:[287,1568,26,.31],hornisse:[714,3297,11,.72],m2:[138,1654,29,.38],

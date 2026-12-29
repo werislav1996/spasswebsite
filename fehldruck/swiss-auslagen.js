@@ -109,7 +109,14 @@ const einsatz8=[
  [8,'Materialgang','m2',-209.6,-74.89,0]
 ]
 const prototypen=[[11,'Prüfhalle','murmeltier',21,15.94,0],[13,'Lieferhof','gotthard',-61,97.94,0]]
-export const bestueckung=n=>[...plan[n],...reserveschraenke(n),...kisten(n,arsenal,3),...kisten(n,nachtrag,4),...kisten(n,bestOf,5),...kisten(n,spezial,6),...kisten(n,doppelspiel,7),...kisten(n,einsatz8,8),...kisten(n,prototypen,9)]
+// Feste, nachträgliche Fächer haben eigene Raumschlüssel.
+const feld142=[
+ [2,'Motorenprüfung','gletscher',174.58,236.92,3],
+ [7,'Bauhof','steinwaechter',-217.58,55.92,0],
+ [13,'Werkstattfenster','alpenblick',62.58,29.92,3],
+ [11,'Kulissenbau','metalstorm',1268.08,11.58,2]
+]
+export const bestueckung=n=>[...plan[n],...reserveschraenke(n),...kisten(n,arsenal,3),...kisten(n,nachtrag,4),...kisten(n,bestOf,5),...kisten(n,spezial,6),...kisten(n,doppelspiel,7),...kisten(n,einsatz8,8),...kisten(n,prototypen,9),...kisten(n,feld142,10)]
 export function auslagen(m){
  m.waffenorte??={}
  m.auslagen=[]

@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import {probe,rig} from './animationsprobe.mjs'
 import {getrennt} from './werkstatt-kontakt.mjs'
+import {neu142} from '../arsenal142.js'
 import {neu138} from '../arsenal138.js'
 import {neu136} from '../arsenal136.js'
 import {neu128} from '../arsenal128.js'
@@ -53,7 +54,7 @@ function sicht(p){
  if(hit!==glas)fehler.push([p.id,p.g.barrel,p.g.optic,'Sicht',hit?.parent.name])
  achsen++
 }
-for(const id of [...alle112,...neu120,...neu128,...neu136,...neu138]){
+for(const id of [...alle112,...neu120,...neu128,...neu136,...neu138,...neu142]){
  const basis=zusammen(id)
  for(const gehaeuse of ['none','kittaktik']){
   const c={...basis,gehaeuse}
@@ -106,6 +107,6 @@ for(const id of [...alle112,...neu120,...neu128,...neu136,...neu138]){
  assert(!sichtbar(serie,m=>m.name.startsWith('Zubehör · ')).length,id+' Rückbau')
 }
 console.log({kombis,phasen,achsen,lichtwege,magazine,fehler:fehler.length})
-assert.equal(kombis,828)
+assert.equal(kombis,852)
 assert.equal(magazine,64)
 assert.deepEqual(fehler,[])

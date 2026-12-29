@@ -117,7 +117,8 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
   setConfig(probe,{...config(probe),magazine:'standard',optic:'iron',zoom:0})
  // Modus und Zuführung der Nahaufnahme gehören ausschliesslich zum
  // Vorführstück. Das gespeicherte Profil bleibt auch beim Spulen intakt.
- const spulenZeit=id==='gotthard'&&art==='shot'?Math.ceil(ladeDauer138(probe)*hz*(wechsel==='vollladung'?1.04:.57)):0
+ if(wechsel==='salve142')probe.salven142=3
+ const spulenZeit=id==='alpenblick'&&art==='shot'?Math.ceil(1.14*hz):id==='gotthard'&&art==='shot'?Math.ceil(ladeDauer138(probe)*hz*(wechsel==='vollladung'?1.04:.57)):0
  const schnellfolge=wechsel==='schnellfolge'&&id==='chronos'
  const abbau=wechsel==='abbau'&&id==='m2'
  const lafette=abbau||wechsel==='lafette'&&id==='m2'
@@ -172,6 +173,7 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
  }
  const schnell=art==='reload'&&wechsel==='schnell'&&wechselwahl(current(w))
  const s={t:start,practice:true,w,p:{x:0,y:0,z:0,ground:true,speed:0,eye:1.65,pitch:0,yaw:0,hp:100}}
+ if(id==='alpenblick'){s.schaufenster142=true;s.flags={}}
  if(wahl||salve)s.probenStart=start
  const anfang=structuredClone(w)
  const dt=1/hz

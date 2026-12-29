@@ -1,3 +1,4 @@
+import {neu142} from './arsenal142.js'
 import {neu138} from './arsenal138.js'
 import {neu136} from './arsenal136.js'
 import {neu128} from './arsenal128.js'
@@ -28,6 +29,10 @@ import {atlas} from './swiss-atlas.js'
 
 // Alternative Bezeichnungen führen alle zum selben Exemplar.
 const suchnamen={
+ steinwaechter:['Stativgeschütz','Geschütz','Sentry','Wachgeschütz'],
+ gletscher:['Schaumwerfer','Schaumkanone','Schaumstrahl'],
+ metalstorm:['Metal Storm','Vierfachkassette','Dreiersalve','Sechsersalve'],
+ alpenblick:['Fernglas','Zielgerät','Zielmarkierer','Beobachter'],
  murmeltier:['Kampfdrohne','Bodenplattform','Raupenantrieb','Nachtsicht','Wärmebild','UGV','Drohne','Rückruf'],
  gotthard:['Magnetgewehr','Ladegewehr','Induktionsgewehr','Railgun','Spule','Aufladen'],
  chronos:['Fokuspistole','Bullet Time','Zeitlupe'],gaemse:['Enterhaken','Seilwerfer','Gämse','Grappling Hook','Seilbahn'],
@@ -60,6 +65,7 @@ for(const [klasse,ids] of klassen)for(const id of ids){
  const namen=[id,GUNS[id].name,klasse,...(suchnamen[id]??[])]
  const kit=kitIds.includes(id)
  if(neu136.includes(id))namen.push('Einsatz 8','Arsenal 136','Neu','Version40','Version41','Version42','Version43')
+ if(neu142.includes(id))namen.push('Feldausrüstung','Arsenal 142','Neu')
  if(neu138.includes(id))namen.push('Prototypen','Arsenal 138','Neu')
  if(neu128.includes(id))namen.push('Doppelspiel','Arsenal 128','Version38','Version39','Neu')
  if(neu120.includes(id))namen.push('Spezial 8','Version34','Neu')
@@ -68,7 +74,7 @@ for(const [klasse,ids] of klassen)for(const id of ids){
  if(traeger(id))namen.push('Unterlaufmodul')
  if(modernisiert[id])namen.push('Modernisiert')
  if(freieUmbauten[id])namen.push('Freier Umbau')
- if(!frei32[id]&&!neu138.includes(id)&&!neu136.includes(id)&&!neu128.includes(id)&&!neu120.includes(id)&&!neu112.includes(id))namen.push(frei29a[id]?'2.9a':ids29b.includes(id)?'2.9b':'2.9c')
+ if(!frei32[id]&&!neu142.includes(id)&&!neu138.includes(id)&&!neu136.includes(id)&&!neu128.includes(id)&&!neu120.includes(id)&&!neu112.includes(id))namen.push(frei29a[id]?'2.9a':ids29b.includes(id)?'2.9b':'2.9c')
  if(ids32a.includes(id))namen.push('3.2a')
  if(ids32c.includes(id))namen.push('3.2c')
  if(ids32d.includes(id))namen.push('3.2d')
@@ -116,8 +122,8 @@ for(const [klasse,ids] of klassen)for(const id of ids){
  index.set(id,orte)
 }
 // Neue Nummern folgen auf den vorhandenen Bestand. Die Auswahl bleibt nach Klasse gruppiert.
-const bisher=[...index.keys()].filter(id=>!neu138.includes(id)&&!neu136.includes(id)&&!neu128.includes(id)&&!neu120.includes(id)&&!neu100.includes(id)&&!neu112.includes(id))
-export const modelle=[...bisher,...neu100,...neu112,...neu120,...neu128,...neu136,...neu138]
+const bisher=[...index.keys()].filter(id=>!neu142.includes(id)&&!neu138.includes(id)&&!neu136.includes(id)&&!neu128.includes(id)&&!neu120.includes(id)&&!neu100.includes(id)&&!neu112.includes(id))
+export const modelle=[...bisher,...neu100,...neu112,...neu120,...neu128,...neu136,...neu138,...neu142]
 // Zusammengehörige Fachbegriffe müssen ein einzelnes Teil beschreiben.
 // «SD Kurz» darf z.B. nicht durch SD Lang plus Kurzlauf erfüllt sein.
 const fachbegriffe=new Map([
@@ -203,7 +209,8 @@ export function modellsuche(box,wechsel,stop,sammlung,ortWechsel){
  feld.oninput=()=>{
   // «Gotthard» findet auch Fundorte am Pass. Bei exakter Eingabe
   // direkt das Gewehr wählen und die übrigen Treffer stehen lassen.
-  if(norm(feld.value)==='gotthard')wahl='gotthard'
+  const exakt=modelle.find(id=>norm(id)===norm(feld.value))
+  if(exakt)wahl=exakt
   zeigen()
  }
  feld.onkeydown=e=>{

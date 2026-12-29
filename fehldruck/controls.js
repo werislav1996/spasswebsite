@@ -138,7 +138,7 @@ function weaponWheel(getState){
   for(const b of document.querySelectorAll('#touch > button[data-aus="1"]')){
    const key=b.dataset.key
    if(['reload','grenade','jump','crouch'].includes(key))
-    aktionen.push({key,icon:key,text:{reload:s.boden138?.heim?'Manuell':s.boden138||s.drohne136?.spion?'Rückruf':s.drohne136?'Abbruch':'Nachladen',grenade:'Granate',jump:'Springen',crouch:'Ducken'}[key]})
+    aktionen.push({key,icon:key,text:{reload:g.id==='murmeltier'&&s.boden138?(s.boden138.heim?'Manuell':'Rückruf'):s.drohne136?.spion?'Rückruf':s.drohne136?'Abbruch':'Nachladen',grenade:'Granate',jump:'Springen',crouch:'Ducken'}[key]})
   }
   for(const a of aktionen){
    const b=document.createElement('button')
@@ -254,7 +254,7 @@ export function input(getState,getOptions,pause){
   const o=getOptions(),n=.0046
   send(e,'dx',x*n);send(e,'dy',y*n*(o.invert?1:-1))
  }
- const bindings={KeyM:'optik',KeyK:'koppeln',KeyT:'under',KeyJ:'diveTap',KeyH:'guide',KeyZ:'slowPress',KeyX:'cycleFocus',KeyF:'use',KeyR:'reload',KeyI:'inspect',KeyU:'umbau',KeyG:'grenade',KeyV:'melee',KeyB:'alt',Space:'jump',KeyC:'crouch',ControlLeft:'crouch',ControlRight:'crouch'}
+ const bindings={Backspace:'ablegen',KeyM:'optik',KeyK:'koppeln',KeyT:'under',KeyJ:'diveTap',KeyH:'guide',KeyZ:'slowPress',KeyX:'cycleFocus',KeyF:'use',KeyR:'reload',KeyI:'inspect',KeyU:'umbau',KeyG:'grenade',KeyV:'melee',KeyB:'alt',Space:'jump',KeyC:'crouch',ControlLeft:'crouch',ControlRight:'crouch'}
  addEventListener('keydown',e=>{
   if(!playing()||e.isComposing||e.code==='KeyI'&&(e.altKey||e.metaKey||e.ctrlKey))return
   benutzt('tastatur')

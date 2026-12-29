@@ -6,7 +6,7 @@ const gurt={grip:.07,lid:.18,out:.34,insert:.53,belt:.63,lock:.76,boltBack:.89,b
 const kippen={grip:.1,open:.19,eject:.27,insert:.52,lock:.67,latch:.83};
 const bild={
  g3:{...magazin,boltBack:.18,boltForward:.84},
- m2:gurt,mg34:gurt,m1919:gurt,mag58:gurt,rpd:gurt,
+ steinwaechter:gurt,m2:gurt,mg34:gurt,m1919:gurt,mag58:gurt,rpd:gurt,
  mp5:{...magazin,boltBack:.18,boltForward:.84},
  m82:{...magazin,boltBack:.817,boltForward:.92},
  pkm:gurt,lmg:gurt,m60:gurt,mg42:gurt,gl:kippen,flare:kippen,

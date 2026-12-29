@@ -112,7 +112,7 @@ export function kennfarben(a){
   plakette(a.case.g,'altkasten',0,-30,92,0,1.92);
   plakette(a.nextCase.g,'neu',0,-30,92,0,1.92);
  }
- if(a.chamber)binde(a.chamber,'lager',5.8,8);
+ if(a.chamber)binde(a.chamber,'lager',a.pruefradius142?a.pruefradius142+.45:5.8,a.pruefradius142?4:8);
  for(const part of a.mag?.children||[])if(part.userData.magazine){
   const top=part.getObjectByName('Zubringerpatrone'),fenster=part.getObjectByName('Sichtpatronen')?.parent;
   binde(top,'mag',a.id==='rotation'?10:6.6,7);

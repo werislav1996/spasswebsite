@@ -2,6 +2,8 @@ import {haende,gehfaehig} from './impact-pose.js'
 import {einstiege,posten,streifen} from './trainingshof.js'
 import {gefecht,trainingsplatz} from './trainingsart.js'
 import {clear,dist,eyes,face,path,stand} from './space.js'
+import {bergen142} from './drohnendienst142.js'
+import {setRounds} from './munition.js'
 import {resetTrigger} from './weapons.js'
 import {resetFocus} from './fokus.js'
 
@@ -57,11 +59,13 @@ export function nachbesetzen(s,spawn){
 // abgelaufenen Zeitmarken aus dem vorherigen Versuch mitnehmen.
 export function neuAntreten(next,alt){
  if(!alt?.practice||alt.drill)return next
- const w=next.w
+ const w=next.w,nextGeschuetz=w.slots[1]
  w.slots=structuredClone(alt.w.slots)
  w.slot=alt.w.slot
  w.underStock=structuredClone(alt.w.underStock)
  w.rack=structuredClone(alt.w.rack||{})
+ for(const q of alt.abgelegt142||[])w.rack[q.gun.id]=structuredClone(q.gun)
+ delete next.schild138;delete next.turm142;delete next.boden138;delete next.peil142
  w.optic=w.slots[w.slot].zoom
  for(const g of [...w.slots,...Object.values(w.rack)])if(g){
   for(const k of ['fireAt','leftFireAt','nextAt'])g[k]=Math.max(0,(g[k]||0)-alt.t)
@@ -73,8 +77,17 @@ export function neuAntreten(next,alt){
     u.ready=Math.max(0,u.pump+.52);delete u.pause
    }
   }
+  if(g.funk142!=null&&g.funk142===alt.boden138?.serial){
+   bergen142(g,alt.boden138);setRounds(g,[alt.boden138.load])
+  }
+  delete g.funk142
   if(g.id==='gatling')Object.assign(g,{thermalAt:0,motor:false,spin:0})
-  delete g.heat;delete g.heatedAt
+  delete g.heat;delete g.heatedAt;delete g.stand142;delete g.abgestellt138;delete g.pause138
+ }
+ if(next.schwer142&&w.slots[w.slot]?.id==='pistol'&&!w.slots[1]){
+  w.slots[1]=w.rack.javelin??nextGeschuetz
+  delete w.rack.javelin
+  w.slot=1;w.optic=w.slots[1].zoom
  }
  next.trainingDamage=alt.trainingDamage!==false
  return next
