@@ -720,6 +720,22 @@ function mount(rig,s,a,view){
         a.spare.visible=weg>(istTrommel(change.before.magazine)||istTrommel(change.after.magazine)?.369:.275);
         a.spare.position.set(x-side*131*ein,y-abstand*ein,ziel[2]+(change.magPhase!=null?52:-68)*ein);
         a.spare.rotation.set(-.26*ein,-side*ein*(id==='rotation'?.96:.31),-.32*ein);
+        // Beim Umbau auf derselben Achse aus dem Schacht wie beim Laden.
+        // Zuerst gerade lösen, erst ausserhalb des Gehäuses schwenken.
+        if(id==='fg42'||id==='calico'){
+          const bewegen=(teil,t)=>{
+            const frei=ramp(t,.37,1);
+            if(id==='fg42'){
+              teil.position.set(x-197*t,y-94*frei,z+42*frei);
+              teil.rotation.set(0,-.32*frei,.39*frei);
+            }else{
+              teil.position.set(x-133*frei,y+162*t,z+27*frei);
+              teil.rotation.set(0,.33*frei,.21*frei);
+            }
+          };
+          bewegen(a.mag,aus);
+          bewegen(a.spare,ein);
+        }
         loadedRounds(a.spareFeeder,soll,nach);
       }
     }

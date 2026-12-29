@@ -403,7 +403,7 @@ export function ausgabeHands(a,g,v,main,off,track){
     if(before.magazine!==after.magazine&&a.spare&&!a.gurtDeckel){
      const hold=a.holds[after.magazine],phase=now.magPhase??seq;
      const trommel=istTrommel(before.magazine)||istTrommel(after.magazine);
-     if(trommel)track(off.g,a.mag,...a.holds[before.magazine],.21,.23,.69,pulse(phase,.01,.109,.301,.368));
+     if(trommel||id==='fg42'||id==='calico')track(off.g,a.mag,...a.holds[before.magazine],.21,.23,.69,pulse(phase,.01,.109,.301,.368));
      track(off.g,a.spare,...hold,.16,.21,.74,pulse(phase,trommel?.36:.26,.395,.64,now.magPhase!=null?.789:.69));
      if(now.magPhase==null)track(off.g,a.mag,...hold,.18,.21,.66,pulse(seq,.66,.692,.734,.85));
     }

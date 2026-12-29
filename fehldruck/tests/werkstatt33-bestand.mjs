@@ -5,6 +5,7 @@ import {pathToFileURL} from 'node:url'
 import {resolve} from 'node:path'
 import {decodeProfiles} from '../werkstatt-profil.js'
 import {restore} from '../save.js'
+import {neueSorte33} from '../munition.js'
 import {alle112} from './arsenal112-liste.mjs'
 const quelle=process.argv[2]?pathToFileURL(resolve(process.argv[2])+'/'):new URL('../',import.meta.url)
 const {newGame}=await import(new URL('mission.js',quelle))
@@ -39,6 +40,14 @@ for(const id of alle112){
   }
   const vorher=alt(s),nachher=restore(JSON.stringify(vorher),s.op)
   assert(nachher,id+' '+phase)
+  // Von 3.2b kommt bei sieben Modellen genau ein leeres Reservefach
+  // hinzu. Auch der Munitionsstand vor dem Einrasten muss dazu passen.
+  const sorte=neueSorte33(id),g=vorher.w.slots[w.slot]
+  if(sorte&&g.baureihe===4){
+   g.baureihe=7
+   g.stock[sorte]=0
+   if(vorher.w.install?.ammo)vorher.w.install.ammo.stock[sorte]=0
+  }
   for(const k of ['slots','mods','install']){
    if(vorher.w[k]!=null)assert.deepEqual(alt(nachher.w[k]),vorher.w[k],id+' '+k)
    else assert.equal(nachher.w[k],vorher.w[k])

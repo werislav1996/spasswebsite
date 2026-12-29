@@ -40,7 +40,7 @@ for(const [klasse,ids] of klassen)for(const id of ids){
  const namen=[id,GUNS[id].name,klasse,...(suchnamen[id]??[])]
  const kit=kitIds.includes(id)
  if(neu120.includes(id))namen.push('Arsenal 120','Spezial 8','Neu')
- if(neu112.includes(id))namen.push('Best of 12','Arsenal 112','Neu')
+ if(neu112.includes(id))namen.push('Best of 12','Arsenal 112','Neu','Version33')
  if(kit)namen.push(kitVersion(id),'Modernisierungskit',kits[id].kitmodern.name)
  if(traeger(id))namen.push('Unterlaufmodul')
  if(modernisiert[id])namen.push('Modernisiert')
@@ -84,7 +84,7 @@ for(const [klasse,ids] of klassen)for(const id of ids){
 const bisher=[...index.keys()].filter(id=>!neu120.includes(id)&&!neu100.includes(id)&&!neu112.includes(id))
 export const modelle=[...bisher,...neu100,...neu112,...neu120]
 function suchworte(suche){
- return suche.replace(/\b2\.8\b/g,'Version28').replace(/\b(kapitel|nr\.?)\s*(\d{1,2})\b/gi,(_,k,n)=>k+n.padStart(2,'0'))
+ return suche.replace(/\b3\.3\b/g,'Version33').replace(/\b2\.8\b/g,'Version28').replace(/\b(kapitel|nr\.?)\s*(\d{1,2})\b/gi,(_,k,n)=>k+n.padStart(2,'0'))
   .split(/\s+/).map(norm).filter(Boolean)
 }
 // Alle Begriffe müssen auf denselben Fundort passen. Auch die Karte

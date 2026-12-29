@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {neu12 as neu112} from './arsenal112-liste.mjs'
 import {config,setConfig,fitsSlot,groups} from '../ausruestung.js'
 import {makeGun,updateWeapons,current,capacity,commitConfig,cartridge,transfer,weaponSpec,applyDefault,muzzle} from '../weapons.js'
-import {setRounds,loadTypes,roundsOf,initialAmmo} from '../munition.js'
+import {setRounds,loadTypes,roundsOf,initialAmmo,neueSorte33} from '../munition.js'
 import {pruefeWaffe,pruefeMontage} from '../waffen-bestand.js'
 import {validProjectiles,bulletSpeed} from '../flugbahn.js'
 import {panzerwirkung} from '../swiss-panzerwirkung.js'
@@ -52,6 +52,29 @@ function spiel(id){
  return {s,w,g,tick,speichern,laden,ereignis,emit}
 }
 assert.equal(neu112.length,12)
+// 3.2b kann auch mitten in einer Sonderladung gespeichert worden sein.
+// Beim ersten Laden wird nur das fehlende Fach leer ergänzt.
+for(const id of neu112){
+ const neu=neueSorte33(id)
+ if(!neu)continue
+ const {s,w,g,tick}=spiel(id)
+ g.selected=loadTypes(id)[2]
+ setRounds(g,[])
+ tick({reload:true})
+ assert(w.reload?.ammo,id)
+ g.baureihe=4
+ delete g.stock[neu]
+ delete w.reload.ammo.stock[neu]
+ const vorher=structuredClone(g.stock)
+ const neuGeladen=restore(JSON.stringify(s),s.op)
+ assert(neuGeladen,id+' 3.2b')
+ const kopie=current(neuGeladen.w)
+ assert.deepEqual(kopie.stock,{...vorher,[neu]:0})
+ assert.deepEqual(neuGeladen.w.reload.ammo.stock,kopie.stock)
+ assert.deepEqual(current(restore(JSON.stringify(neuGeladen),s.op).w),kopie)
+ delete g.stock[g.selected]
+ assert.equal(restore(JSON.stringify(s),s.op),null,id+' unvollständiger Altbestand')
+}
 for(const id of neu112){
  const {s,w,g,tick,speichern,laden,ereignis}=spiel(id)
  const preis=id==='tkb059'?3:1

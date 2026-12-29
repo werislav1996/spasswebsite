@@ -6,6 +6,10 @@ import {einzeln100} from '../arsenal100-mechanik.js'
 import {setRounds} from '../munition.js'
 import {laeufe,schaefte} from '../werkstatt-teile.js'
 import {laufDelta} from '../arms-punkte.js'
+import {sdLauf} from '../werkstatt-sd.js'
+// Der integrierte Dämpfer verlängert die Mündung, während die Aufnahmen
+// für Visier, Zweibein und Spannhebel auf der Serienposition bleiben.
+const schienenVersatz=g=>sdLauf(g.barrel)?0:laufDelta(g)
 const ids=Object.keys(W.GUNS).filter(id=>id!=='dual')
 const korrigiert=['p90','bizon','m60','mg42','flamer','pump','spas','lever','sechser']
 const rund=x=>+x.toFixed(6)
@@ -238,13 +242,15 @@ for(const id of ids){
    setConfig(g,{...c,barrel});p.draw()
    if(f){
     nearMatrix(matrix(hand('L'),f),kontakt)
-    nah(anker.position.z,f.position.z)
+    // Bei den Vorwärtspumpen sitzt der Griff am beweglichen Schlitten,
+    // sein Montageanker dagegen am Gehäuse. Beide im Waffenraum vergleichen.
+    nah(lokal(anker,b).z,lokal(f,b).z)
    }
-   if(id==='p90')nah(optik.position.z,z-laufDelta(g)*.84*14/29)
+   if(id==='p90')nah(optik.position.z,z-schienenVersatz(g)*.84*14/29)
    if(id==='aug'||id==='eagle')nah(optik.position.z,z)
    if(id==='famas'){
     const fuss=b.getObjectByName('Stützfuss')
-    const d=laufDelta(g)
+    const d=schienenVersatz(g)
     nah(fuss.position.z,-236-d*(d<0?.48:.84))
     if(support==='bipod')nah(anker.position.z,fuss.position.z)
    }
@@ -275,7 +281,7 @@ for(const id of ['pistol','g18','b93','compact','eagle','shield'])for(const barr
 for(const barrel of laeufe('mp5')){
  const p=probe('mp5',60,{barrel});p.fill(0);p.step({reload:true})
  p.phase(p.w.reload,.15)
- const d=laufDelta(p.g)
+ const d=schienenVersatz(p.g)
  nah(lokal(hand('L'),p.b.getObjectByName('Spannhebel')).z,-218-d*(d<0?.48:.84)*46/108)
 }
 for(const id of ['pump','spas'])for(const barrel of laeufe(id)){

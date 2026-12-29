@@ -20,6 +20,8 @@ def check(browser, url, touch):
         page.goto(url,wait_until="domcontentloaded")
         click('#archiveButton')
         click('#benchOpen')
+        page.fill('#benchSearch','3.3')
+        assert sorted(page.locator('#benchGun option').evaluate_all('os=>os.map(o=>o.value)'))==sorted(IDS)
         page.fill('#benchSearch','Best of 12')
         assert sorted(page.locator('#benchGun option').evaluate_all('os=>os.map(o=>o.value)'))==sorted(IDS)
         for nr,key in enumerate(IDS,101):
@@ -41,6 +43,7 @@ def check(browser, url, touch):
         click('#benchFrei')
         click('#benchUebernehmen')
         assert 'frei112'==part('gehaeuse').input_value()
+        assert part('schaft' if touch else 'magazine').input_value()==('draht' if touch else 'twin')
         assert page.evaluate('bench.scrollWidth<=bench.clientWidth'), page.evaluate('''()=>
             Array.from(bench.querySelectorAll('*')).filter(el=>el.getBoundingClientRect().right>bench.getBoundingClientRect().right)
               .map(el=>el.id||el.className||el.tagName).slice(0,10)''')

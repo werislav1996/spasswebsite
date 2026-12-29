@@ -4,6 +4,16 @@ import {PI,K,coal,iron,steel,nickel,white,red,brass,wood,leather,group,facette,b
 const T=globalThis.THREE;
 const huelle=new T.BoxGeometry();
 const kunststoff=new T.MeshBasicMaterial({color:0x8af2cf,transparent:true,opacity:.22,depthWrite:false,side:T.DoubleSide});
+const rohrwand=new T.CylinderGeometry(1,1,1,24,1,true)
+export function klarsichtRohr(g,x,y,z,r,l){
+ const q=new T.Mesh(rohrwand,kunststoff)
+ q.name='Klarsichtröhre'
+ q.position.set(x,y,z)
+ q.rotation.x=PI/2
+ q.scale.set(r,l,r)
+ q.renderOrder=2
+ g.add(q)
+}
 export function klarsicht(g,x,y,z,w,h,d){
  const q=new T.Mesh(huelle,kunststoff);q.name='Klarsichthülle';
  q.position.set(x,y,z);q.scale.set(w,h,d);q.renderOrder=2;g.add(q);

@@ -174,7 +174,7 @@ function erweitere(fach,serie,teile){
 const optics=erweitere('optic',serienOptiken,{
  reflex:'mp5',
  panorama:'fg42 ash12 tkb059 f2000 gm94 neostead calico pistol compact eagle revolver g18 b93 mp mp5 uzi p90 vector mp7 bizon carbine sg550 akm lever lmg scar aug famas g36c m60 pump double rotation spas aa12 nail rivet harpoon fmg9 m14ebr g28 sks stgw57 mp9 ksg g11 sw500 pkm c96 benelli shockwave six12 fal g3 sg553 mag58',
- variable:'martini fg42 tkb059 f2000 carbine sg550 akm lever lmg scar aug famas g36c m60 rifle fern m82 vss svd m14ebr g28 sg550sn sks k31 stgw57 pkm fal g3 sg553 m95 wa2000 mag58 mosin',
+ variable:'martini fg42 tkb059 f2000 ash12 neostead carbine sg550 akm lever lmg scar aug famas g36c m60 rifle fern m82 vss svd m14ebr g28 sg550sn sks k31 stgw57 pkm fal g3 sg553 m95 wa2000 mag58 mosin',
  thermal:'rifle vss svd m14ebr sg550sn scar sg550 carbine sg553'
 })
 const grips=erweitere('grip',serienGriffe,{
@@ -519,16 +519,20 @@ export function groups(g,variant=g.variant??null){
    if(id==='rotation'&&serie)return o(key,'Serientrommel · '+n,'12 Plätze im abnehmbaren Rundmagazin.')
    if(id==='saw')return o(key,(serie?'Standardtank':'Grosser Tank')+' · '+n,serie?'Leichter Tank für kurze Einsätze.':'Mehr Treibstoff, längerer Tankwechsel.')
    if(id==='throwing')return o(key,(serie?'Dreiersatz':'Fünfersatz')+' · '+n,serie?'Drei Messer am Griff.':'Zwei zusätzliche Halter am Griff.')
-   if(id==='tkb059')return o(key,(serie?'Serie':gross?'Lang':'Kurz')+' · '+n,'Drei Reihen mit je '+n/3+' Patronen. Eine volle Salve verbraucht drei Stück.')
+   if(key==='clear'){
+    const art={gm94:'Sichtröhre',neostead:'Sichtröhren',calico:'Klarsichtschnecke',tkb059:'Klarsichtblock'}
+    return o(key,(art[id]??'Transparent')+' · '+(id==='neostead'?'2 × '+n/2:n),'Füllstand und Ladeweg bleiben sichtbar.')
+   }
+   if(id==='tkb059')return o(key,(serie?'Serie':gross?'Lang':key==='stick'?'Überlang':'Kurz')+' · '+n,'Drei Reihen mit je '+n/3+' Patronen. Eine volle Salve verbraucht drei Stück.')
    if(id==='neostead')return o(key,(serie?'Serie':'Lang')+' · 2 × '+n/2,'Zwei Röhren für je '+n/2+' Patronen. Die Röhren öffnen gemeinsam.')
    if(id==='gm94')return o(key,(serie?'Kurze Röhre':'Lange Röhre')+' · '+n,'Röhre über dem Lauf. Granaten einzeln nachlegen.')
+   if(id==='calico'&&key==='light')return o(key,'Kompaktschnecke · '+n,'Kurzer Magazinzylinder. Schnellerer Wechsel und weniger Vorrat.')
    if(id==='calico')return o(key,(serie?'Kurze Schnecke':'Lange Schnecke')+' · '+n,serie?'Oben eingesetzter Magazinzylinder.':'Doppelte Kapazität. Ein Wechsel dauert länger.')
    if(id==='mg34')return o(key,(serie?'Gurttrommel':gross?'Grosser Kasten':'Leichter Kasten')+' · '+n,
     serie?'Seitliche Trommel mit Serienkapazität.':gross?'Mehr Platz, langsamer im Anschlag und beim Wechsel.':'Kompakter olivgrüner Kasten. Schneller im Anschlag und beim Wechsel.')
    if(key==='coupled')return o(key,'Doppelmagazin · 2 × 30','Zwei getrennte Bestände. Der Wechsel schwenkt den zweiten Kasten ein.')
    if(key==='curve')return o(key,'Bogenmagazin · '+n,'Gebogener Kasten. Beim Wechsel schwenkt die Stützhand das Magazin ein.')
    if(key==='stick')return o(key,'Überlang · '+n,'Tiefer Magazinboden. Die Hand zieht das Magazin weiter nach unten.')
-   if(key==='clear')return o(key,'Transparent · '+n,'Füllstand und Ladeweg bleiben sichtbar.')
    if(key==='pack')return o(key,'Rucksack · '+n,'Grösserer Vorrat am Tragegestell.')
    if(key==='extra')return o(key,(id==='rivet'?'Grosskassette':'Extralang')+' · '+n,'Mehr Platz. Ein Umbau erzeugt keine Munition.')
    if(key==='cassette')return o(key,'Bolzenkassette · '+n,'Ein Bolzen auf der Schiene, drei im Vorrat. Die Sehne spannt sich nach jedem Schuss.')

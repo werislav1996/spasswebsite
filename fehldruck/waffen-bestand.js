@@ -3,7 +3,7 @@ import {art100,huelsen100} from './arsenal100-mechanik.js'
 // Das Schema der Waffen ist unabhängig von armory (Dienstplan und Fahrzeuge).
 // Es wird ausschliesslich an der frisch geparsten Kopie umgestellt.
 import {pruefeUnterlauf,pruefeModule} from './unterlauf-bestand.js'
-import {retired,initialAmmo,validAmmo,takesLoad,validLoad,storeAmmo,loadTypes,bisherigeSorten,neueSorte28,neueSorte29fg,zusatzSorte} from './munition.js'
+import {retired,initialAmmo,validAmmo,takesLoad,validLoad,storeAmmo,loadTypes,bisherigeSorten,neueSorte28,neueSorte29fg,neueSorte33,zusatzSorte} from './munition.js'
 import {GUNS,preference,makeGun,baureihe,variantFor,capacity,maxReserve,installDuration,planGun,drumReload,pruefeWechsel} from './weapons.js'
 import {rahmenNachtragen,canPair,upgradeGun,validConfig,config,fitsSlot,setConfig,migrateConfig} from './ausruestung.js'
 import {migrateMods,alteProfile,bisherigeProfile,profilOhneForm,entferneForm} from './werkstatt-profil.js'
@@ -387,7 +387,9 @@ export function altbestand(s){
 // Auch der Stand vor einem laufenden Wechsel gehört zu diesem Exemplar.
 function sortenNachtragen(g,w){
  const neu=zusatzSorte(g.id)
- if(neu){
+ if(neueSorte33(g.id)){
+  if(g.baureihe!==4)return true
+ }else if(neu){
   const vor29fg=g.baureihe===5&&neueSorte28(g.id)&&neueSorte29fg(g.id)
   if(!vor29fg&&g.baureihe!==(neu63.includes(g.id)?3:undefined))return true
  }else if(!art100(g.id)||g.baureihe!==3)return true
