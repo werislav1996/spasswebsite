@@ -1,10 +1,12 @@
-import {bolzenTempo,flightProfiles} from './flugbahn.js'
+import {aimHit} from './combat.js'
+import {leiterwaffe} from './streuung.js'
+import {bolzenTempo,flightProfiles,flightProfile} from './flugbahn.js'
 import {unterName} from './unterlauf.js'
 import {papierRuhe} from './training.js'
 import {loadName} from './munition.js'
 import {vec} from './space.js'
 import {naechste,richtungen,schussbild} from './streuung.js'
-import {current,weaponSpec,messweite,cartridge} from './weapons.js'
+import {muzzle,muzzleBlocked,current,weaponSpec,messweite,cartridge} from './weapons.js'
 import {groups} from './ausruestung.js'
 import {aktiveHand} from './handwahl.js'
 import {handVorrat} from './arsenal112-mechanik.js'
@@ -51,8 +53,47 @@ function gesperrteHaende(c,g,kandidaten,r){
   c.fillText(h+(geladen?' ×':' 0'),(h==='L'?-1:1)*(r+21),0)
  }
 }
+// Teilstriche für waagerechten Abschuss. Kein Ziel- oder Einschlagmarker.
+export function leiter(c,profil,f,h){
+ const {gravity,speed,lift,maxRange}=profil
+ c.save()
+ c.strokeStyle=c.fillStyle='#f5fff9'
+ c.shadowColor='#061414';c.shadowBlur=3
+ c.font='bold 11px monospace';c.textAlign='left';c.textBaseline='middle'
+ c.lineWidth=1.5;c.beginPath()
+ for(const d of [-1,1]){c.moveTo(d*5,0);c.lineTo(d*20,0)}
+ c.moveTo(0,-14);c.lineTo(0,-5);c.fillRect(-1,-1,2,2)
+ let last=0
+ for(const m of [10,15,20,25,30,35,40,50,60,75,100,125,150]){
+  const y=f*(gravity*m/(2*speed*speed)-lift/speed)
+  if(m>maxRange||y>h*.4)break
+  if(y-last<12)continue
+  const b=m%25===0?10:6
+  c.moveTo(0,last+3);c.lineTo(0,y)
+  c.moveTo(-b,y);c.lineTo(b,y)
+  c.fillText(String(m),14,y);last=y
+ }
+ c.stroke();c.restore()
+}
+
+// Einmal je Bild für Handkamera und HUD. Absehen auf die Laufachse,
+// nicht auf den späteren Einschlag des fallenden Geschosses legen.
+export function laufziel(s,camera){
+ const w=s.w,g=current(w),id=g.under?.active?g.support:g.id
+ if(w.inspect||w.reload||w.outgoing||w.sprint>.45||s.pose||w.aim>=.77)return
+ const a=zielhand(s)
+ if(!a?.laufblick)return
+ const von=muzzle(s,a.hand),richtung=vec(a.yaw,a.pitch)
+ const hit=aimHit(s,von,richtung,weaponSpec(w,g,a.hand).range)
+ const punkt=camera.position.clone().copy(hit.at).project(camera)
+ if(!Number.isFinite(punkt.x+punkt.y)||punkt.z>1)return
+ return {x:punkt.x,y:punkt.y,zu:muzzleBlocked(s,a.hand),id}
+}
 export function fadenkreuz(c,s,camera,h,aim){
  const g=current(s.w),modul=g.under?.active,id=modul?g.support:g.id
+ if(s.w.reload||s.w.sprint>.45||s.w.outgoing)return
+ const leiterbild=leiterwaffe(id),profil=leiterbild&&flightProfile(id,modul?g.under.rounds[0]:cartridge(s.w,g))
+ const f=h/(2*Math.tan(camera.fov*Math.PI/360))
  // Die Schutzscheibe hat keinen Zielpunkt. Kreis und Fächer bleiben
  // deshalb auch im vollständigen Anschlag sichtbar.
  if(id==='xm25'&&aim>=.74){
@@ -61,15 +102,9 @@ export function fadenkreuz(c,s,camera,h,aim){
   const farbe=gueltig?'#a0ffe1':'#ffca72'
   c.save()
   c.globalAlpha=Math.min(1,(aim-.74)/.15)
+  leiter(c,profil,f,h)
   c.scale(radius/160,radius/160)
-  c.strokeStyle=farbe;c.lineWidth=1.8;c.shadowColor='#061414';c.shadowBlur=2
-  c.beginPath()
-  for(let j=0;j<4;j++){
-   c.rotate(Math.PI/2);c.moveTo(6,0);c.lineTo(32,0)
-   for(let k=1;k<5;k++){c.moveTo(24+k*12,-3);c.lineTo(24+k*12,3)}
-   c.moveTo(85,62);c.lineTo(85,85);c.lineTo(62,85)
-  }
-  c.stroke();c.fillStyle=farbe;c.fillRect(-1.5,-1.5,3,3)
+  c.fillStyle=gueltig?'#a0ffe1':'#ffca72'
   c.textAlign='center';c.font='bold 14px monospace'
   const zeile=(y,text)=>{c.fillStyle='#081818e0';c.fillRect(-89,y-14,178,19);c.fillStyle=farbe;c.fillText(text,0,y)}
   zeile(-95,(g.zoom?4:2)+'×  '+(gueltig?d.toFixed(1)+' m  OK':'KEIN MESSPUNKT'))
@@ -79,14 +114,24 @@ export function fadenkreuz(c,s,camera,h,aim){
   return
  }
  const scheibe=id==='flamer'&&g.optic==='screen'
- if(aim>=.77&&!g.akimbo&&!modul&&!scheibe)return
+ if(!leiterbild&&aim>=.77&&!g.akimbo&&!modul&&!scheibe)return
  // Auch im Paar zeichnet nur die nächste Hand. Sind beide gerade leer
  // oder verdeckt, bleibt das normale Kreuz wie bei der Einzelwaffe stehen.
  const kandidaten=naechste(s)
  const a=zielhand(s,kandidaten)??(g.akimbo?schussbild(s,g,weaponSpec(s.w,g,g.turn),g.turn):null)
  if(!a)return
  const {x,y,A,B,winkel}=schirmkreis(a,-camera.rotation.y,camera.rotation.x,camera.fov,h)
- c.save();c.translate(x,y)
+ const punkt=camera.userData?.laufziel
+ c.save()
+ if(punkt?.id===id){
+  c.translate(punkt.x*h*camera.aspect/2,-punkt.y*h/2)
+  if(punkt.zu){
+   c.strokeStyle='#ff5145';c.lineWidth=2.5;c.beginPath()
+   for(const d of [-1,1]){c.moveTo(-8,8*d);c.lineTo(8,-8*d)}
+   c.stroke();c.restore();return
+  }
+ }else c.translate(x,y)
+ if(leiterbild){leiter(c,profil,f,h);c.restore();return}
  if(!g.akimbo&&!modul&&!scheibe)c.globalAlpha=Math.min(1,(.77-aim)/.44)
  const r=Math.max(4,A),flinte=a.kreis.korn>0
  c.beginPath()
@@ -110,12 +155,6 @@ export function fadenkreuz(c,s,camera,h,aim){
  }else if(id==='alien'){
   c.moveTo(-.6,0);c.lineTo(.6,0)
   for(const d of [-1,1]){c.moveTo(d*r,0);c.lineTo(d*(r+3),0)}
- }else if(id==='werfer'){
-  // Die fehlende obere Hälfte lässt die Flugbahn im Blick.
-  c.arc(0,0,Math.max(13,r),0,Math.PI)
-  for(const d of [-1,1]){c.moveTo(5*d,0);c.lineTo(18*d,0)}
-  for(let k=1;k<=3;k++){c.moveTo(-6+k,12+8*k);c.lineTo(6-k,12+8*k)}
-  c.moveTo(-1,0);c.lineTo(1,0)
  }else if(id==='flamme'){
   c.arc(0,0,Math.max(6,Math.min(10,r)),0,Math.PI*2)
  }else if(modul&&!flinte){

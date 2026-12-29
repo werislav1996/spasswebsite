@@ -1,3 +1,4 @@
+import {zoomFunk,optik,feuerlinie,schusswaerme} from './fernoptik.js'
 import {waschen53} from './spritzer52.js'
 // Bewaffnete Geräte verbleiben in Weltkoordinaten. Es gibt genau einen
 // Gurt, denselben für die Schulter, die Automatik und die Funksteuerung.
@@ -121,7 +122,7 @@ export function kamera142(s){
  if(!s.p?.hp||s.sw?.seat||s.pose||s.w?.outgoing)return
  const q=s.anflug142,d=s.turm142,r=s.durchblick142
  if(q?.live&&hand(s).id==='alpenblick')return sensor53(q)??{...blick(q,q.ziel),pitch:-1.569,fov:58,art:'anflug'}
- if(d?.fern&&hand(s).id==='steinwaechter'&&d.hp>0)return {...hoch(d,.91),yaw:d.yaw,pitch:d.pitch,art:'turm',fov:d.zoom?32:71}
+ if(d?.fern&&hand(s).id==='steinwaechter'&&d.hp>0)return optik(d,hand(s),s.t)
  if(r?.bis>s.t&&hand(s).id==='gotthard'&&focusTick(s)){
   const p=add(r.start,r.v,Math.min(r.weg,Math.max(0,s.t-r.ab)*r.weg/.22))
   return {...blick(p,add(p,r.v)),art:'durchblick',fov:81}
@@ -146,7 +147,7 @@ export function lenken142(s,i){
  if(k.art==='turm'){
   d.yaw=angle(d.yaw+(i.dx||0)*(d.zoom?.5:1))
   d.pitch=clamp(d.pitch+(i.dy||0)*(d.zoom?.5:1),-.7,.94)
-  d.feuer=!!(i.pressed||i.fire);d.zoom=!!i.aim
+  d.feuer=!!(i.pressed||i.fire);zoomFunk(d,i)
  }
  return {inputLocked:true}
 }
@@ -218,15 +219,16 @@ function geschuetz(s,d,dt,emit,api){
   d.pitch=clamp(Math.asin(clamp((ziel.y-von.y)/naechstes,-1,1)),-.7,.94)
   if(Math.abs(delta)>.045)return
  }else if(!d.feuer)return
- const v=vec(d.yaw,d.pitch),hit=api.aimHit(s,von,v,d.fern?118:radius)
- if(!d.fern&&(!gegner(s,hit.victim)||!Number.isFinite(rang53(s,d,hit.victim))||!frei142(s,von,v,hit)))return
+ const {v,hit,von:mund,zu}=feuerlinie(s,d,g,api.aimHit)
+ if(zu||!d.fern&&hit.d>radius)return
+ if(!d.fern&&(!gegner(s,hit.victim)||!Number.isFinite(rang53(s,d,hit.victim))||!frei142(s,mund,v,hit)))return
  const liste=roundsOf(g),load=liste.shift()
- setRounds(g,liste);d.ab=s.t+(d.spar53&&!d.fern?.38:.097);d.schuss=s.t;d.feuer=false
+ schusswaerme(d,s.t);setRounds(g,liste);d.ab=s.t+(d.spar53&&!d.fern?.38:.097);d.schuss=s.t;d.feuer=false
  s.stats.shots++
- const a={id:g.id,damage:42,serial:++s.w.serial,origin:von,load,hand:'R'}
- emit({type:'trace',start:von,end:hit.at,id:g.id,load:'tracer',stand142:true})
- emit({type:'raupenschuss',id:g.id,pos:von})
- api.notice(s,von,29)
+ const a={id:g.id,damage:42,serial:++s.w.serial,origin:mund,load,hand:'R'}
+ emit({type:'trace',start:mund,end:hit.at,id:g.id,load:'tracer',stand142:true})
+ emit({type:'raupenschuss',id:g.id,pos:mund})
+ api.notice(s,mund,29)
  if(hit.body||hit.victim)api.contactHit(s,hit,a,emit,true,v)
  if(!g.mag)info(emit,'Steinwächter · Gurt leer')
 }

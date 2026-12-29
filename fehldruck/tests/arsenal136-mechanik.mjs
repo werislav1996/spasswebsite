@@ -135,7 +135,14 @@ for(const art of ['gegner','schild','fund']){
  }
  schritt(feuer)
  assert.equal(w.seil136.art,art)
- zeit(100)
+ if(art==='gegner'){
+  zeit(20);assert.equal(e.z,40)
+  for(let n=0;n<22;n++)schritt({fire:true})
+  const pause=e.z;assert(pause>40)
+  zeit(30);assert.equal(e.z,pause)
+  for(let n=0;n<95&&w.seil136;n++)schritt({fire:true})
+  assert.equal(w.nahzug.id,e.id)
+ }else zeit(100)
  assert.equal(g.mag,1)
  if(art==='schild')assert.equal(e.shield,null)
  else assert(dist(p,art==='fund'?e.drop:e)<2)

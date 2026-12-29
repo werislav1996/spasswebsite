@@ -1,3 +1,4 @@
+import {zoomFunk,optik,feuerlinie,schusswaerme} from './fernoptik.js'
 // Die Kamera gehört dem Fahrzeug, Martin verbleibt während der Fernsteuerung
 // in der Spielwelt. Zurück geht es über die wirklich befahrenen Wegstücke.
 import {fracht53,entladen53} from './funk53.js'
@@ -150,8 +151,10 @@ export function steuerung138(s,i,emit){
  }
  if(!i.fire&&!i.pressed)d.bereit=true
  if(d.zeit<absetzen138)return {inputLocked:true}
- d.yaw=angle(d.yaw+(i.dx||0)*.83)
- d.pitch=clamp(d.pitch+(i.dy||0)*.83,-.95,1.27)
+ zoomFunk(d,i)
+ const faktor=d.zoom?.37:.83
+ d.yaw=angle(d.yaw+(i.dx||0)*faktor)
+ d.pitch=clamp(d.pitch+(i.dy||0)*faktor,-.95,1.27)
  d.xAchse=clamp(i.x||0,-1,1);d.zAchse=clamp(i.z||0,-1,1)
  d.schnell=!!i.sprint
  d.feuer=!!(d.bereit&&!d.heim&&(i.pressed||d.load==='normal'&&i.fire))
@@ -164,24 +167,22 @@ function lebendig(s){
 export function bodenBlick138(s){
  const d=s.boden138
  if(!d||!manuell142(s)||!lebendig(s))return null
- return {x:d.x,y:d.y+.324,z:d.z,yaw:d.yaw,pitch:d.pitch,art:'kette',fov:d.kamera<34?61:82}
+ return optik(d,hand(s),d.zeit)
 }
 function feuern(s,d,emit,{aimHit,contactHit,notice}){
  const mg=d.load==='normal',spreng=d.load==='explosive'
  if(!d.feuer||!d.vorrat||d.heim||d.zeit-d.schuss<(mg?.098:spreng?.84:.59))return
- const von={...ort(d),y:d.y+.324},v=vec(d.yaw,d.pitch)
- const hit=aimHit(s,von,v,mg?73:56)
- // Waffe und Kamera haben dieselbe hindernisgeprüfte Blickachse. Kein
- // Treffer hinter dem Fahrgestell und keine Sprengwirkung im Nahbereich.
- if(hit.d<.32||spreng&&(hit.d<3.1||len(hit.at,s.p)<3.1)){
+ const {von,v,hit,zu}=feuerlinie(s,d,geraet142(s),aimHit)
+ if(zu)return
+ if(spreng&&(hit.d<3.1||len(hit.at,s.p)<3.1)){
   if(spreng)hinweis(emit,'Nahbereich · Sprengmodul gesichert')
   return
  }
- d.schuss=d.zeit;d.vorrat--
+ schusswaerme(d,d.zeit);d.schuss=d.zeit;d.vorrat--
  const a={id:'murmeltier',origin:von,load:d.load,damage:mg?35:spreng?92:0,
   serial:d.serial,hand:'R',owner:'player',yaw:d.yaw,pitch:d.pitch}
  if(!mg) d.feuer=false
- const start=add(von,v,.24)
+ const start=von
  emit({type:'trace',id:a.id,start,end:hit.at,load:mg?'tracer':d.load})
  if(mg||spreng)emit({type:'raupenschuss',id:mg?'mp':'gl',pos:von})
  else sound(emit,'shortCircuit',von)
@@ -311,7 +312,7 @@ export function fahrt138(s,dt,emit,api){
   if(d.heim||folge&&!d.ziel142)d.yaw=angle(d.yaw+clamp(angle(d.richtung-d.yaw),-dt*5,dt*5))
  }
  fracht53(s,d,emit)
- if(d.dienst==='wache'||d.dienst==='folge')wachen142(s,d,dt,api,{...ort(d),y:d.y+.324})
+ if(d.dienst==='wache'||d.dienst==='folge')wachen142(s,d,dt,api,{...ort(d),y:d.y+.257})
  feuern(s,d,emit,api)
  gegenwehr(s,d,emit)
  if(d.hp<=0){

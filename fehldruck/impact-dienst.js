@@ -22,6 +22,8 @@ function loeschen(s,e,w,dt,emit){
  unterbrechen(e);e.walk=0
  if(w.posture==='fall')return true
  if(w.posture==='roll'){
+  if(w.wurf&&w.rollUntil>t)return true
+  delete w.wurf
   if(w.rollUntil<=t||!e.burn){
    if(abloeschen(s,e))sound(emit,'hilfe51',{x:e.x,y:e.y,z:e.z},{action:'doused',target:e.id})
    delete w.rollUntil;delete w.rollYaw

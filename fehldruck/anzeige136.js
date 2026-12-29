@@ -117,11 +117,16 @@ export function anzeige136(s,g,c,breite,h,project,text,muzzle,mobil,hitze,pause)
    }
   }else zeile(klein?'FLUGKAMERA':'FLUGKAMERA · B zurück')
  }else if(w.seil136||id==='gaemse'){
+  if(w.nahzug?.bis>t&&!w.seil136)zeile(mobil?'Nahkampf · Umwerfen':'V · Umwerfen')
   if(w.seil136||w.aim>.48){
    const a=w.seil136||(p.ground&&!p.motion&&anker(s,auge,v,zug136(g).weite))
    if(a){
     rahmen(project(a.ziel),10,gruen)
-    zeile(zugart[a.art]+' · '+Math.round(len(auge,a.ziel))+' m')
+    if(a===w.seil136&&a.art==='gegner'){
+     const status=a.blockiert?'BLOCKIERT':a.rollt?'ZIEHEN':'EINGEHAKT'
+     zeile(status+' · '+len(auge,a.ziel).toFixed(1)+' m',a.blockiert?rot:gruen)
+     text(mobil?'Feuer halten · Lösen':'LMB halten · B lösen',mitte,hoehe+19,12,gruen)
+    }else zeile(zugart[a.art]+' · '+Math.round(len(auge,a.ziel))+' m')
    }else zeile('Kein Anker',gelb)
   }
  }else if(id==='chronos'&&(w.marken136||focusLeft(s)>0)){
@@ -181,12 +186,7 @@ export function anzeige136(s,g,c,breite,h,project,text,muzzle,mobil,hitze,pause)
   }
   if(w.einschlag136?.bis>t)rahmen(project(w.einschlag136),7,gelb)
  }else if(id==='billard'&&w.aim>.52&&g.mag&&!w.reload){
-  const pfad=vorschau136(s,g,muzzle(s))
-  for(const a of pfad){
-   if(a.prall||a.ende)rahmen(project(a),7,a.prall?gelb:gruen)
-   else punkt(project(a),a.nach?gelb:gruen,2)
-  }
-  zeile(w.direkt136?'DIREKT':pfad.some(a=>a.prall)?'ABPRALL':'AUFSCHLAG')
+  text(w.direkt136?'DIREKT':'ABPRALL',mitte,y-42,12,gruen)
  }
  c.restore()
 }

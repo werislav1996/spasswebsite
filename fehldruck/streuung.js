@@ -1,10 +1,17 @@
 // Winkel in Radiant. Auf der Ebene senkrecht zur mittleren Schussrichtung
 // addieren sich die Varianzen von Ladungsmitte und einzelnem Korn.
 import {mitLaser,schlittenFaktoren,wirksamerSchaft} from './werkstatt-teile.js'
+import {handlich} from './arms-100-daten.js'
+import {instant} from './flugbahn.js'
 import {vec} from './space.js'
 import {handVorrat} from './arsenal112-mechanik.js'
 import {breath,weaponKick,weaponSpec,current,muzzleBlocked} from './weapons.js'
 
+export const leiterwaffe=id=>['gl','sechser','gm94','xm25','werfer','billard','mortar'].includes(id)
+export function laufblick(s,g,id){
+ return !!s.flags&&!s.papier&&!g.akimbo&&(leiterwaffe(id)||instant.has(id)&&!handlich(id)&&
+  !['shield','pistol','compact','eagle','revolver','g18','b93','corner','uzi','mp7','gaemse','hornisse','murmeltier'].includes(id))
+}
 const q90=Math.sqrt(2*Math.log(10))
 // Gegenüber dem Einzelmodell steigt die Abweichung je Hand. Der enge
 // Grundkegel der P210 bleibt erhalten, schwere Paare verlangen mehr Ruhe.
@@ -59,7 +66,12 @@ export function schussbild(s,g,spec,hand='R',time=s.t){
  const sigma=Math.hypot(cone,center)
  const drift=breath(s,false)
  const recoil=weaponKick(s,.5,false)
- return {yaw:p.yaw+drift.yaw+sustained*.011,pitch:p.pitch+drift.pitch+recoil+sustained*.018+(id==='compact'&&g.fireMode==='burst'&&shock>.12?.012:0),
+ // Kleine, zeitbasierte Bewegung. Modell und Absehen nutzen dasselbe
+ // Schussbild, auch bei schwankender Bildrate und reduziertem Wanken.
+ const lauf=laufblick(s,g,id)&&a<.77
+ const gang=lauf&&!w.reducedMotion?.004*clamp((p.speed||0)/3.2)*(1-smooth(a/.77)):0
+ const phase=(s.moveTime??time)*8
+ return {...(lauf?{laufblick:true}:{}),yaw:p.yaw+gang*Math.sin(phase)+drift.yaw+sustained*.011,pitch:p.pitch+gang*.63*Math.cos(phase*2)+drift.pitch+recoil+sustained*.018+(id==='compact'&&g.fireMode==='burst'&&shock>.12?.012:0),
   spread:sigma/.515,kreis:{mitte:center,korn:cone,radius:Math.atan(q90*sigma),...(charge&&!under&&g.bau53?.form?{form:g.bau53.form}:{})},ruhig}
 }
 export function naechste(s){

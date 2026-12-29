@@ -115,6 +115,9 @@ export function chronos136(s,g,i,emit,schuss){
 // Die Leine hängt an einer konkreten Waffe. Während des Flugs der
 // Spielfigur darf ein Seitenwaffenschuss die Leine nicht stillschweigend
 // auffüllen. Eine manuelle Platzwahl hat Vorrang vor dem automatischen Rückzug.
+function bergbar(e){
+ return e.hp<=0&&e.dead>=0&&!e.board&&!e.verschüttet&&!e.escaped&&!e.drillAbsent&&!e.onCall
+}
 function loesen(s,emit,zurueck=true){
  const {w}=s,r=w.seil136
  if(!r)return
@@ -127,7 +130,7 @@ function loesen(s,emit,zurueck=true){
   // der Haken den Weg bereits auf der Flugbahn zurückgelegt.
   if(r.art!=='leer'||s.t-r.start<.39){
    const kreis=2*Math.PI
-   const phase=(s.t-r.start)*(r.art==='leer'?kreis/.42:r.tempo)%kreis
+   const phase=(r.laufzeit??(s.t-r.start))*(r.art==='leer'?kreis/.42:r.tempo)%kreis
    const auszug=hakenweg(s.t-r.start,false,r.art==='leer')
    w.einholen136={start:s.t,ziel:ort(r.ziel),slot:r.slot,phase,auszug}
   }
@@ -140,11 +143,11 @@ export function anker(s,von,richtung,reichweite,zugart=s.zug53){
  const wand=wall(s,von,richtung,reichweite)
  let d=wand.d,ziel
  for(const e of s.enemies){
-  if(sicht(s,e)&&e.kind!=='boss'){
+  if(sicht(s,e)||bergbar(e)){
    const hit=schnitt(e,s.t,von,richtung,d)
    if(hit){
     d=hit.d
-    ziel={...form(e),art:e.shield?'schild':'gegner',ziel:add(von,richtung,d)}
+    ziel={...form(e),art:e.shield&&e.kind!=='boss'&&e.hp>0?'schild':'gegner',ziel:add(von,richtung,d)}
    }
   }
   for(const platz of ['drop','sideDrop']){
@@ -205,11 +208,11 @@ export function haken136(s,g,emit){
 function seilzug(s,dt,emit,api){
  const {p,w,t}=s,r=w.seil136
  if(!r)return
- if(!p.hp||w.slots[r.slot]?.id!=='gaemse'||s.sw?.seat||s.transit||p.motion||t-r.start>(schwebt53(r)?20:r.art==='wagen'?16:5)){
+ if(!p.hp||w.slots[r.slot]?.id!=='gaemse'||s.sw?.seat||s.transit||p.motion||t-r.start>(schwebt53(r)?20:r.art==='wagen'?16:r.art==='gegner'?30:5)){
   loesen(s,emit,false);return
  }
  if(t-r.start<.09)return
- if(!r.rollt){
+ if(!r.rollt&&r.art!=='gegner'){
   r.rollt=true;schritt(s,'gaemse','winde',emit)
   if((r.art==='zug'||schwebt53(r))&&w.slots[0]&&w.slot!==0)select(w,0,t)
  }
@@ -245,9 +248,14 @@ function seilzug(s,dt,emit,api){
  const e=s.enemies[r.id]
  if(!passt(e,r)){loesen(s,emit);return}
  const fund=r.art==='fund',obj=fund?e[r.platz]:e
- if(!obj||!fund&&!api.active(s,e)||dist(obj,p)>44){loesen(s,emit);return}
+ if(!obj||!fund&&!api.active(s,e)&&!bergbar(e)||dist(obj,p)>44){loesen(s,emit);return}
  r.ziel=fund?ort(obj):koerper(e,t).chest
- if(!clear(s,eyes(p),r.ziel)){loesen(s,emit);return}
+ if(!clear(s,eyes(p),r.ziel)){
+  r.blockiert=(r.blockiert||0)+dt
+  if(r.blockiert>.35)loesen(s,emit)
+  return
+ }
+ delete r.blockiert
  if(!fund&&!r.treffer){
   r.treffer=true
   emit({type:'signalHit',id:'gaemse',target:e.id})
@@ -256,18 +264,36 @@ function seilzug(s,dt,emit,api){
   if(e.shield&&e.kind!=='boss')api.breakShield(s,e,emit)
   loesen(s,emit);return
  }
- if(!fund){
-  e.stun=Math.max(e.stun||0,t+.34);e.wind=0;e.aim=null;e.route=[]
- }
  const d=dist(obj,p),ende=fund?1:1.65
- if(d<=ende+.02){loesen(s,emit);return}
- const k=Math.min(d-ende,dt*r.tempo*(fund?1:.65))/d
+ let tempo=r.tempo
+ if(!fund){
+  if(e.kind==='boss'&&e.hp>0){
+   e.stun=Math.max(e.stun||0,t+.25);e.wind=0;e.aim=null
+   loesen(s,emit);return
+  }
+  if(!r.ziehen){delete r.rollt;return}
+  if(!r.rollt){r.rollt=true;schritt(s,'gaemse','winde',emit)}
+  r.laufzeit=(r.laufzeit||0)+dt
+  tempo=(!e.hp?5:e.kind==='heavy'?1.5:e.armor?3:e.kind==='melee'?8:6)*r.tempo/11
+  if(e.hp){
+   e.stun=Math.max(e.stun||0,t+.18);e.wind=0;e.aim=null;e.route=[]
+  }
+ }
+ const fertig=()=>{
+  if(!fund&&e.hp&&r.gezogen)w.nahzug={...form(e),bis:t+1.35}
+  loesen(s,emit)
+ }
+ if(d<=ende+.02){fertig();return}
+ const k=Math.min(d-ende,dt*tempo)/d
  move(s,obj,(p.x-obj.x)*k,(p.z-obj.z)*k,fund?.12:.33)
- if(dt>0&&dist(obj,p)>=d-.00001)loesen(s,emit)
+ const rest=dist(obj,p)
+ if(rest<d-.00001){
+  if(!fund)r.gezogen=true
+  if(rest<=ende+.02)fertig()
+ }else if(dt>0)loesen(s,emit)
 }
 
 // Linke Hand: am Druckpunkt abfangen oder beim kurzen Loslassen werfen.
-// Die rechte Hand behält ihren eigenen Pistolenstand und ihre Schussfolge.
 function beilwurf(s,g,emit){
  const {w,p,t}=s
  if(!g.beil136||s.beil136)return
@@ -405,6 +431,10 @@ export function handgriff136(s,g,emit,i){
 export function bewegung136(s,i,dt,emit){
  const {p,w,t}=s,g=aktuell(w)
  if(w.seil136){
+  if(w.seil136.art==='gegner'){
+   w.seil136.ziehen=!!i.fire&&!i.inputLocked
+   if(!w.seil136.ziehen)delete w.seil136.rollt
+  }
   const wechsel=i.slot!=null||i.wheel||i.use||s.transit||p.motion
   if(i.alt||i.cancel||wechsel||i.jump&&schwebt53(w.seil136)){
    loesen(s,emit,!wechsel);i={...i,alt:false}
@@ -476,6 +506,7 @@ export function deckungsfeuer136(s,r,v,hit,position,id='m2',serial=0){
 export function kampf136(s,dt,emit,api){
  const {w}=s
  if(w.m2Abbau136&&s.t-w.m2Abbau136.start>=.37)delete w.m2Abbau136
+ if(w.nahzug&&w.nahzug.bis<s.t)delete w.nahzug
  if(w.einholen136&&s.t-w.einholen136.start>=.2)delete w.einholen136
  if(w.bergen136!=null&&s.t-w.bergen136>=.48)delete w.bergen136
  if(w.seil136)seilzug(s,dt,emit,api)

@@ -511,7 +511,7 @@ export function input(getState,getOptions,pause){
    i.dx=(i.dx||0)/factor;i.dy=(i.dy||0)/factor
   }
   if(i.wheel){
-   if(s.sw?.seat==='ac'||s.sw?.seat==='tank'||s.hof?.luft?.art==='ac')i.zoomStep=-Math.sign(i.wheel)
+   if(s.turm142?.fern||s.boden138?.dienst==='hand'||s.drohne136||s.sw?.seat==='ac'||s.sw?.seat==='tank'||s.hof?.luft?.art==='ac')i.zoomStep=-Math.sign(i.wheel)
    else if(!(s.sw?.n===3&&s.sw.seat))i.slot=nextWeapon(s,i.wheel)
    delete i.wheel
   }

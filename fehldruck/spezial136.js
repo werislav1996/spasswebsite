@@ -1,3 +1,4 @@
+import {zoomFunk} from './fernoptik.js'
 // Der Zustand gehört zum laufenden Einsatz. Die Werkstatt speichert nur Teile.
 import {merken53} from './funk53.js'
 import {andocken138,bodenBlick138,bodenGueltig138,heimweg138,route138,rueckruf138,spur138,steuerung138} from './bodendrohne138.js'
@@ -94,7 +95,7 @@ export function kamera136(s){
  if(!s.p?.hp||s.sw?.seat||s.w?.outgoing)return null
  if(manuell142(s))return bodenBlick138(s)
  const d=s.drohne136
- if(d&&waffe(s)?.id==='hornisse')return {...d,art:'fpv',fov:78}
+ if(d&&waffe(s)?.id==='hornisse')return {...d,art:'fpv',fov:d.zoom?(d.stufe===2?19:32):78}
  if(s.kamera136==null||waffe(s)?.id!=='javelin')return null
  const q=inLuft(s)
  if(!q)return null
@@ -169,7 +170,9 @@ export function steuern136(s,i,dt,emit){
  if(!d)return {inputLocked:true}
  if(d.spion&&i.reload)rueckruf138(d,emit)
  if(d.heim)return {inputLocked:true}
- d.yaw=angle(d.yaw+(i.dx||0)*.83);d.pitch=clamp(d.pitch+(i.dy||0)*.83,-1.48,1.48)
+ zoomFunk(d,i)
+ const faktor=d.zoom?.37:.83
+ d.yaw=angle(d.yaw+(i.dx||0)*faktor);d.pitch=clamp(d.pitch+(i.dy||0)*faktor,-1.48,1.48)
  if(!i.fire&&!i.pressed)d.bereit=true
  const ausloesen=d.bereit&&i.pressed&&d.zeit>.22
  if(i.alt||ausloesen&&d.spion||i.under&&!peilziel142(s)){

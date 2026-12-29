@@ -76,7 +76,7 @@ function seil(a,g,v){
  // Bis zur nächsten vollen Umdrehung nachlaufen, ohne beim Übergang
  // zwischen Weltmodell und Handkamera die Spule zurückzuschnappen.
  const kreis=2*Math.PI
- const winkel=r?r.art==='leer'?kreis*d/.42:d*r.tempo:
+ const winkel=r?r.art==='leer'?kreis*d/.42:(r.art==='gegner'?r.laufzeit||0:d)*r.tempo:
   w.einholen136?((w.einholen136.phase||0)-kreis)*(1-ramp(t-w.einholen136.start,0,.2)):0
  f.spule.rotation.x=winkel+p*kreis+2.4*v.test-.68*kontrolle
  f.haken.visible=!!v.reload||abflug||ende>=0&&(!!g.mag||r?.art==='leer')

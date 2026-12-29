@@ -54,7 +54,7 @@ export function kit136(f,{riegel}){
    case 'murmeltier':anzahl=n*v.akku138;break
    case 'gotthard':anzahl=n*v.ladung138;break
    case 'chronos':anzahl=w.marken136?.length||n*g.mag/v.cap;break
-   case 'gaemse':if(w.seil136)anzahl=1+Math.floor((v.t-w.seil136.start)*9)%n;break
+   case 'gaemse':if(w.seil136)anzahl=1+Math.floor((w.seil136.art==='gegner'?w.seil136.laufzeit||0:v.t-w.seil136.start)*9)%n;break
    case 'javelin':anzahl=w.sucher136?n*w.sucher136.fortschritt:g.mag?n:0;break
    case 'tomahawk':anzahl=g.beil136!==false?1:0;break
    case 'billard':if(w.direkt136)anzahl=1;break

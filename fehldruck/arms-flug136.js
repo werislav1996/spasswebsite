@@ -76,7 +76,7 @@ export function flugmodelle136(root){
   arme[1].rotation.y=-winkel
   hinten.copy(q.position).addScaledVector(richtung,-.061)
   mitte.lerpVectors(von,hinten,.5)
-  mitte.y-=Math.min(.3,.012*weg)*(1-u*.81)
+  mitte.y-=Math.min(.3,.012*weg)*(r.art==='gegner'&&!r.rollt?1:1-u*.81)
   line(von,mitte,.014,0x4b4334)
   line(mitte,hinten,.012,0xbfa478)
  }

@@ -26,7 +26,7 @@ import {glasbruch} from './swiss-glas.js'
 import {gangStart,gangSchritt,haltepunkt,chefSchritt} from './gang.js'
 import {brandPanik} from './brand.js'
 import {verletzt} from './impact-dienst.js'
-import {reaktion,treffer,exponiert,unterbrechen,profile} from './impact.js'
+import {zustand,lage,reaktion,treffer,exponiert,unterbrechen,profile} from './impact.js'
 import {koerper,schnitt,ort,grob,seite,haende,gehfaehig,angeschlagen,unten,regulaer} from './impact-pose.js'
 import {markiereImpuls,trefferKlang,salvoKlang} from './trefferklang.js'
 import {wachbetrieb,verwundbar,trainingsplatz} from './trainingsart.js'
@@ -551,7 +551,10 @@ export function sprintContact(s,e,emit){
 export function push(s,emit,force=1){
  const p=s.p
  sound(emit,'punch')
- for(const e of s.enemies)if(active(s,e)&&len(p,e)<2.65&&Math.abs(angle(face(p,e)-p.yaw))<1.02&&clear(s,eyes(p),eyes(e))){
+ const zug=s.w.nahzug,z=zug&&s.enemies[zug.id]
+ const wurf=z&&zug.bis>=s.t&&(z.generation??0)===zug.generation&&!s.held&&
+  Math.abs(angle(face(p,z)-p.yaw))<.48
+ for(const e of wurf?[z,...s.enemies.filter(q=>q!==z)]:s.enemies)if(active(s,e)&&len(p,e)<2.65&&Math.abs(angle(face(p,e)-p.yaw))<1.02&&clear(s,eyes(p),eyes(e))){
   if(e.kind==='boss'&&e.hp<=115&&dist(e,point(spots.press))<4.6){
    injure(s,e,999,eyes(e),'press',emit,{owner:'player',environment:true});sound(emit,'press',e);return
   }
@@ -559,6 +562,15 @@ export function push(s,emit,force=1){
   injure(s,e,33*force,{...e,y:e.y+1},s.held==='chair'?'chair':'punch',emit,{owner:'player'})
   if(e.kind!=='boss'||!e.shield){e.fall=dir;e.pushOwner='player';e.push=6.12*force*(e.kind==='boss'?.42:1);e.fallFrom=e.y;e.route=[];e.think=0}
   e.stun=s.t+(e.kind==='boss'?.21:.6)
+  if(wurf&&e===z&&e.hp>0){
+   delete s.w.nahzug
+   const w=zustand(s,e)
+   if(w.posture==='stand'){
+    unterbrechen(e);e.stun=s.t+.93;e.push=2.6
+    w.posture='roll';w.rollYaw=dir;w.rollUntil=s.t+.85;w.space=lage(s,e);w.wurf=true
+    delete e.tactic;delete e.rearm;delete e.assisting
+   }
+  }
   if(s.held==='chair'&&--s.durability<=0){s.held=null;sound(emit,'wood',e)}
   break
  }
@@ -1065,7 +1077,7 @@ export function shot(s,a,emit){
   // können sich im Flug bewegen, die gespeicherte Richtung bleibt gleich.
   const vektoren=directions.map((dir,i)=>{
    const von=laufStart(origin,reihe,i,links,a.pellets)
-   const end=aimHit(s,start,dir,a.range).at,d=len(von,end)
+   const end=aimHit(s,a.laufblick?von:start,dir,a.range).at,d=len(von,end)
    return d<.00001?dir:{x:(end.x-von.x)/d,y:(end.y-von.y)/d,z:(end.z-von.z)/d}
   })
   // Garben nutzen bei Normalzeit und Fokus exakt dieselbe Abtastung ab der
@@ -1087,7 +1099,8 @@ export function shot(s,a,emit){
   const faktor=origin===links?zweite:muendung
   if(!faktor)continue
   const lauf=a.id==='double'?(origin===links?1:a.lauf):(a.lauf??i)
-  let hit=aimHit(s,start,dir,a.range),target=hit.at
+  const basis=a.laufblick?origin:start
+  let hit=aimHit(s,basis,dir,a.range),target=hit.at
   if(flightItem(a.id)){
    if(a.id==='mortar')target=add(origin,vec(a.yaw,a.pitch),a.range)
    if(!launchBolt(s,a,origin,a.id==='quad'&&a.target&&s.w.lockOn?.p||target)&&(hit.body||hit.victim))contactHit(s,hit,a,emit,true,dir)
@@ -1101,14 +1114,14 @@ export function shot(s,a,emit){
    }}
   const korn={glasFaktor:faktor}
   if(kinetisch&&hit.body?.damageId&&hit.body.kind==='sglass'){
-   hit=schussbahn(s,start,dir,a.range,emit,korn)
+   hit=schussbahn(s,basis,dir,a.range,emit,korn)
    target=hit.at
   }
-  deckungsfeuer136(s,start,dir,hit,position,a.id,a.serial)
+  deckungsfeuer136(s,basis,dir,hit,position,a.id,a.serial)
   const ladung=korn.glasFaktor<1?{...a,initial:a.initial??a.damage,glasFaktor:korn.glasFaktor,damage:nachGlas(a.damage,korn)}:a
-  if(panelHit(s,start,dir,hit.d,ladung,emit))continue
-  vorbeiflug53(s,start,dir,hit,ladung,active)
-  if(!hit.victim)nachstoss(s,start,dir,hit.d,ladung,emit)
+  if(panelHit(s,basis,dir,hit.d,ladung,emit))continue
+  vorbeiflug53(s,basis,dir,hit,ladung,active)
+  if(!hit.victim)nachstoss(s,basis,dir,hit.d,ladung,emit)
   if(a.id==='gotthard'||a.load==='dragon'||a.load==='tracer')emit({type:'trace',id:a.id,hand:a.hand,carrier:a.carrier,start:origin,end:target,load:a.load,lauf,fromChamber:a.fromChamber,alt:a.alt})
   if(hit.victim||hit.body){
    if((!i||reihe||links&&i===a.pellets/2)&&a.id!=='bar'&&a.id!=='saw'&&a.id!=='gotthard'&&hit.victim&&a.load!=='dragon'&&a.load!=='tracer')emit({type:'trace',id:a.id,hand:a.hand,carrier:a.carrier,start:origin,end:target,lauf,fromChamber:a.fromChamber,alt:a.alt,...(a.load&&a.load!=='normal'?{load:a.load}:{})})

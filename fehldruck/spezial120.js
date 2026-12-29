@@ -141,19 +141,8 @@ export function anzeige120(s,g,c,w,h,project,text,muzzle){
    c.fillRect(m-29+j*10,y+34,8,4)
   }
  }else if(id==='mortar'&&s.w.aim>.4&&!s.w.reload){
-  const von=muzzle(s),paar=vorschau53(s,von,peilziel142(s)),punkte=bogenlinie(s,von,paar??null)
-  let ende
-  c.fillStyle=farbe
-  for(const p of punkte){
-   const b=project(p)
-   if(b.visible)c.fillRect(b.x-1,b.y-1,3,3)
-   ende=b
-  }
-  const punkt=punkte.at(-1),d=Math.hypot(punkt.x-von.x,punkt.z-von.z)
-  if(ende.visible){
-   c.strokeStyle=farbe;c.lineWidth=2;c.beginPath();c.ellipse(ende.x,ende.y,12,6,0,0,Math.PI*2);c.stroke()
-  }
-  text((paar?(s.w.salvenziel53?'2/2 FLACH':'1/2 HOCH'):s.w.hoch120?'HOCH':'FLACH')+'   '+Math.round(d)+' m',m,y+58,14,farbe)
+  const paar=vorschau53(s,muzzle(s),peilziel142(s))
+  text(paar?(s.w.salvenziel53?'2/2 FLACH':'1/2 HOCH'):s.w.hoch120?'HOCH':'FLACH',m,y-42,14,farbe)
  }
  c.restore()
 }

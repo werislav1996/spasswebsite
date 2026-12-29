@@ -972,6 +972,17 @@ function mount(rig,s,a,view){
   feldpose138(a,g,anim);
   poseFeld53(a,g,w,aim,front,t);
   if(a.schlittenSerie)a.points.slide.position.z+=a.slide.position.z;
+  if(view.laufziel&&!view.menu&&!view.install&&!dual&&!loading&&!drop&&!view.laufziel.zu){
+    // Den Lauf der separaten Handkamera durch denselben Bildpunkt
+    // führen. Der Griff bleibt am Schulteranschlag, die Hände folgen.
+    const ziel=view.laufziel,f=Math.tan(view.fov*PI/360),tiefe=1750;
+    const mund=laufspitze(a,0);
+    const achse=V().set(mund.x,mund.y,0).applyQuaternion(body.quaternion).add(body.position);
+    const v=V().set(ziel.x*f*view.ratio*tiefe,ziel.y*f*tiefe,-tiefe).sub(achse).normalize();
+    const vorher=V().set(0,0,-1).applyQuaternion(body.quaternion);
+    const korrektur=new T.Quaternion().setFromUnitVectors(vorher,v);
+    body.quaternion.premultiply(new T.Quaternion().slerp(korrektur,1-ramp(aim,.12,.85)));
+  }
   body.updateMatrixWorld(true);
   if(a.messer)track(main.g,body,side*3,a.height,-16,-PI/2,0,0);
   else track(main.g,body,side*3,-66,8,-.13,0,0);
@@ -1370,7 +1381,7 @@ export function createArms({vorladen=true}={}){
       traeger(g.id)){
       install.magPhase=install.phase*(.69/.326);
     }
-    const view={menu,install,airtime:landed<0?-1:move-landed,pair:g.akimbo,ratio:aspect,left:menu?.left??options.leftHanded,width:canvas.width,height:canvas.height,fov:camera.fov,aim,free,amount,strike,heavy:!!w.swing?.alt||!!w.contact?.alt,u,fit,step,bob,raise,reach,run:w.sprint*free,
+    const view={menu,install,laufziel:options.laufziel,airtime:landed<0?-1:move-landed,pair:g.akimbo,ratio:aspect,left:menu?.left??options.leftHanded,width:canvas.width,height:canvas.height,fov:camera.fov,aim,free,amount,strike,heavy:!!w.swing?.alt||!!w.contact?.alt,u,fit,step,bob,raise,reach,run:w.sprint*free,
       lag:(clamp((yaw-p.yaw)*2+.5)-.5-.12*dive*(p.motion?.side||0))*sway,nod:(clamp((pitch-p.pitch)*2+.5)-.5)*sway,
       shake:pulse(t-(p.hurt??-1),0,.035,.062,.22)*amount,
       drop:Math.max(w.outgoing?.drop||0,1-ramp(t-w.draw,0,.14),s.practice||s.op?0:1-ramp(t,1.64,1.93)),

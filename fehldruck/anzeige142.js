@@ -13,7 +13,7 @@ export function stellung142(root){
  let ding,teile,stand,gurt
  return function(s){
   const d=s?.turm142
-  const g=d&&!d.fern&&s.w.slots.find(a=>a?.id==='steinwaechter'&&a.stand142)
+  const g=d&&(!d.fern||!d.zoom)&&s.w.slots.find(a=>a?.id==='steinwaechter'&&a.stand142)
   if(!g){if(ding)ding.visible=false;return}
   if(!ding){ding=feldgeschuetz142();root.add(ding)}
   if(!teile||teile.some(k=>stand[k]!==g[k])){
@@ -119,6 +119,7 @@ export function anzeige142(s,g,c,w,h,project,text,mobile){
  const t=s.t,k=kamera142(s),m=w/2,n=h/2,f=mobile?12:15
  funkHud53(s,g,project,text,w,h,f,mint,ocker)
  const titel=(a,b=mint)=>text(a,m,n-h*.176,f,b,0,.64*w)
+ if(k?.art==='turm')return
  if(k){
   const u=k.art==='anflug',d=s.turm142
   c.save();c.strokeStyle=mint;c.lineWidth=1.5
@@ -133,7 +134,6 @@ export function anzeige142(s,g,c,w,h,project,text,mobile){
    liveTitel(auftraege53[id].name.toUpperCase()+' · '+Math.ceil(q.dauer+q.start-t)+' s'+(id==='ac'?' · '+q.rest53+' Schuss':''))
    if(id==='ac'||id==='predator')text(id==='ac'?'Blick lenkt · Zielen zoomt · Feuer':'Mit Blick zum Einschlag steuern',m,n+h*.151,f,ocker,0,.63*w)
   }
-  else if(k.art==='turm')liveTitel('STEINWÄCHTER · '+d.hp+' HP · '+g.mag+' Schuss')
   else titel('GOTTHARD · DURCHSCHLAG')
   return
  }

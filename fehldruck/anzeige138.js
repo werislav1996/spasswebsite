@@ -45,8 +45,7 @@ export function welt138(s,{line,put,bits,glows,blob}){
   put(glows,a.x,a.y,a.z,.12,.12,.12,0x29ffcb)
  }
  const q=s.boden138
- // Vorderkante und Rohr liegen aus Sicht des kleinen Kamerakopfes vor
- // der Raupe. Bei aktivem Videobild nur die Mündungsbeleuchtung zeigen.
+ // Die Optik sitzt oberhalb der Lafette. Zoom blendet das Rohr aus.
  if(q){
   const v=vec(q.richtung),seite=vec(q.richtung+Math.PI/2)
   const rohr=vec(q.yaw,q.pitch),turm=punkt(q,.257),spitze=add(turm,rohr,.43)
@@ -64,6 +63,13 @@ export function welt138(s,{line,put,bits,glows,blob}){
    line(turm,spitze,q.load==='normal'?.034:.063,0x192026)
    const linse=add(punkt(q,.32),rohr,.09)
    put(blob,linse.x,linse.y,linse.z,.071,.061,.074,q.kamera?0x489aa9:0x212121)
+  }
+  else if(!q.zoom){
+   const hub=q.schuss<0?0:.027*clamp(1-(q.zeit-q.schuss)/.09)
+   const ende=add(spitze,rohr,-hub),breite=q.load==='normal'?.034:.063
+   line(turm,ende,breite,0x273330)
+   line(add(ende,rohr,-.095),add(ende,rohr,-.036),breite*1.32,0x59635a)
+   line(add(ende,rohr,-.029),ende,breite*1.15,0x171c20)
   }
   if(q.schuss>=0&&q.zeit-q.schuss<.058)put(glows,spitze.x,spitze.y,spitze.z,.128,.115,.149,q.load==='emp'?0x54e9ff:0xff9444)
  }

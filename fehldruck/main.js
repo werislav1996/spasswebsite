@@ -65,7 +65,7 @@ import {load} from './save.js'
 import {fresh,newPlus,vermerkeFund,collect,collected,score,discretion,variants,checkpoint as persist} from './progress.js'
 import {secondShift} from './zweite-schicht.js'
 import {archive} from './archive.js'
-import {vorlage} from './zielbild.js'
+import {laufziel,vorlage} from './zielbild.js'
 import {touchLayout} from './touch-layout.js'
 import {unbewaffnet} from './swiss-auftakt.js'
 import {materialausgabe} from './montage.js'
@@ -647,7 +647,9 @@ async function boot(){
   options.versteckt51=sicht51(s,options)
   actors.update(s,delta,{...options,camera,spielansicht:true,viewHeight:renderer.domElement.height})
   const inHand=!unbewaffnet(s)&&frei&&!umbau&&!title&&!end&&!final&&!crane&&s.mode==='play'
-  const outlet=inHand?arms.outlet(renderer,s,delta,options,camera,fx.auswurfOffen()):null
+  camera.userData.laufziel=inHand&&!fernbild?laufziel(s,camera):null
+  const handOptionen=camera.userData.laufziel?{...options,laufziel:camera.userData.laufziel}:options
+  const outlet=inHand?arms.outlet(renderer,s,delta,handOptionen,camera,fx.auswurfOffen()):null
   fx.update(s,delta,options,outlet,clamp(lag/dt),inHand?arms.austritt:null,inHand?arms.auswurf:null)
   if(story.visible)world.surveillance(renderer,scene,s,options)
   regen(s,options)
@@ -670,7 +672,7 @@ async function boot(){
   }
   if(frei&&!end&&!final&&!crane)strip.render(s,options)
   if(hand)arms.render(renderer,{...s,pose:{id:'use',start:s.sw.adlerauge.drohnen.aktiv.ab,duration:.21}},delta,options)
-  if(!fernbild&&!unbewaffnet(s)&&frei&&!end&&!final&&!crane&&s.mode!=='dead')arms.render(renderer,s,delta,options)
+  if(!fernbild&&!unbewaffnet(s)&&frei&&!end&&!final&&!crane&&s.mode!=='dead')arms.render(renderer,s,delta,handOptionen)
   if(s.sw?.n===2)torbild(renderer,scene,camera,s)
   hud.draw(s,options,controls.mobile())
   if(s.hof)hofUI.anzeigen(s)
