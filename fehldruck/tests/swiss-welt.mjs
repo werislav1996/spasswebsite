@@ -50,7 +50,16 @@ for(let n=1;n<=13;n++){
   assert.ok(m.solids.includes(p),p.room)
   assert.equal(p.kind,'sprop')
   assert.ok(Number.isFinite(p.x+p.y+p.z+p.w+p.d+p.h+p.angle),p.type)
-  assert.ok(m.rooms.some(r=>r.name===p.room&&Math.abs(p.y-p.h/2-r.y)<.001),p.room)
+  // Im Stadtausbau gehören auch offene Plätze zu benannten Wegpunkten.
+  const boden=p.y-p.h/2
+  if(p.stadt54){
+   const ort=m.nodes[p.room]
+   assert.ok(ort&&m.links[ort.i].length&&Math.abs(ort.y-boden)<.001,p.room)
+   for(const dx of [-.5,.5])for(const dz of [-.5,.5]){
+    const y=untergrund(m,p.x+dx*p.w,p.z+dz*p.d,boden)
+    assert.ok(Math.abs(y-boden)<.001,id+' '+p.type+' in '+p.room+' · Auflage')
+   }
+  }else assert.ok(m.rooms.some(r=>r.name===p.room&&Math.abs(boden-r.y)<.001),p.room)
   assert.ok(!m.solids.some(b=>b!==p&&ueberschneidung(p,b,b.kind==='sdoor'?.76:0)),id+' '+p.type+' in '+p.room)
  }
  for(const q of [m.start,m.exit,...m.doors]){

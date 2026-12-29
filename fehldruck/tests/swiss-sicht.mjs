@@ -25,11 +25,18 @@ for(const [n,raum,art,x,y,z] of [[4,'Schnitt','fern',9.043914,12,3.499035],[8,'F
   continue
  }
  assert.equal(s.sw.evidence,true,raum+' zugewandt')
+ const beleg=n===4?'Original gesichert':'Kopie gesichert'
+ assert.equal(meldung.filter(t=>t.includes(beleg)).length,1)
  const fort=lesen(JSON.stringify(s))
  assert(fort?.sw.evidence)
- const vorher=meldung.length
- step(fort,{},1/120,e=>{if(e.type==='hint')meldung.push(e.text)})
- assert.equal(meldung.length,vorher)
+ // Im Filmarchiv wird die Nachtschicht erst im nächsten Takt alarmiert.
+ // Die Sicherungsmeldung selbst darf nach dem Laden nicht erneut kommen.
+ const vorher=meldung.length,danach=[]
+ tick({})
+ step(fort,{},1/120,e=>{if(e.type==='hint')danach.push(e.text)})
+ assert.deepEqual(danach,meldung.slice(vorher))
+ assert.equal(danach.length,n===8?1:0)
+ if(n===8)assert.match(danach[0],/^Nachtschicht rückt über die Nottreppe vor/)
 }
 const villa=newGame(false,'swiss04')
 for(const x of [3,4.1,5.4,6.4,7.27]){

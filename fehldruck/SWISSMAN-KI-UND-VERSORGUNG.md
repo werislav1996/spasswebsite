@@ -98,7 +98,7 @@ In 30 der 72 Läufe fing die Rüstung insgesamt 342 Schadenspunkte ab. Kein Lauf
 
 ## Fehlversuche und Belastung
 
-Im Zürcher [Fehlversuch](tests/swiss-neuversuch.mjs) nimmt der Spieler 30 von 60 Patronen im Hof, erreicht den dritten Kontrollpunkt, verfehlt zehnmal absichtlich und stirbt nach insgesamt 130 Punkten Schaden. Nach dem Laden stehen Gesundheit und Rüstung wieder bei 100 und 30, die MP bei 30 + 150. Beim Rückweg liegen weiterhin 30 Patronen im Hof. Fünf Schüsse, Nachladen und erneute Entnahme lassen 25 übrig.
+Im Zürcher [Fehlversuch](tests/swiss-neuversuch.mjs) erreicht der Spieler den dritten Kontrollpunkt vor den Parkfeldern und speichert nach der Entnahme am Dienstwagen erneut. Er schiesst zehnmal absichtlich daneben und stirbt in der Tiefgarage. Beim Laden hat er wieder 100 Gesundheit, 30 Rüstung und 30 Schuss in der MP5. Auf Normal bleiben 180 Patronen in Reserve und das Paket ist leer. Auf Leicht erreicht die MP5 mit Doppeltrommel die Reservegrenze von 350. Die [Teilentnahme am Dienstwagen](SWISSMAN-ZUERICH-FUNDE.md) lässt 118 Patronen im Paket, nach dem zweiten Griff noch 71.
 
 Sechs zusätzliche Durchläufe mit `--spaet` verzögern die erste Reaktion nach einer Gefechtspause auf 0,75 bis 1,24 Sekunden. Der Testspieler verzieht das Visier für 39 von 119 Takten. Alle sechs erreichten das Ziel. Die Spalten für Entnahmen zählen nur die festen Vorräte.
 

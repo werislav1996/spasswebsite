@@ -172,8 +172,8 @@ function slip(m){
   box(x,8.12,131,.21,.32,9.84,gruen,6)
   box(x,7.921,131,.19,.074,3.13,creme,12)
  }
- for(const x of [140,158,175]){
-  const z=x===140?134.5:127.98
+ // Die mittlere Trommel steht vor dem Motor an der Werkstattwand.
+ for(const [x,z] of [[140,134.5],[158,128.25],[175,127.98]]){
   bau('Leinentrommel',x,4,z,1.48,1.25,.96,blech)
   for(const y of [4.23,4.85])box(x,y,z,1.52,.115,.995,stahl,6)
   for(let j=0;j<8;j++)detail('halo',x-.46+j*.132,4.7,z-.02,1.1,1.1,.21,holz,19,0,R)

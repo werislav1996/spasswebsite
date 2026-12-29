@@ -11,6 +11,7 @@ import {gang} from '../swiss-wege.js'
 import {dist,face,eyes,path,stand} from '../space.js'
 import {fundorte,menge,entnehmen,sammeln,ladeAuslagen,uebernehmeFunde} from '../swiss-versorgung.js'
 import {greifbar,patronen,take} from '../beute.js'
+import {maxReserve} from '../weapons.js'
 import {zielId} from '../eingabeart.js'
 
 const m=karte('swiss01'),stufen=['easy','normal','hard'],still=()=>{}
@@ -118,8 +119,10 @@ for(const [i,d] of stufen.entries()){
  }
  // Eine bereits nach Waffe gebundene Packung übersteht die Umbenennung.
  const a=aktiv(start(d)),mittel=fundorte(a).find(f=>f.raum==='Papierlager'&&f.typ==='ammo')
- stelle(a,mittel);a.w.slots[1].reserve=147
+ const mp=a.w.slots[1],grenze=maxReserve(mp.id)
+ stelle(a,mittel);mp.reserve=grenze-3
  assert.equal(entnehmen(a,mittel),3)
+ assert.equal(mp.reserve,grenze)
  const vorwechsel=structuredClone(a.sw.vorrat)
  a.items={};delete a.sw.auslagen
  a.sw.vorrat.funde=Object.fromEntries(fundorte(a).map(f=>[f.altId,vorwechsel.funde[f.id]]))

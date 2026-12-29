@@ -1,7 +1,4 @@
-import {neu37} from './arsenal100-liste.mjs'
-import {neu12} from './arsenal112-liste.mjs'
-import {neu16} from './arsenal63-liste.mjs'
-import {neu47} from '../werkstatt-teile.js'
+import {alle142} from './arsenal142-liste.mjs'
 import {werkhofStart} from '../werkhof.js'
 import {angebot,buchen} from '../werkhof-handel.js'
 // Lokale Erreichbarkeit und tatsächliche F-Aktion. Den zusammenhängenden Weg
@@ -34,6 +31,7 @@ function setup(key){
   if(s.stage>1){f.entry=true;s.vanAt=1}
   if(s.stage>3||key==='plate')f.proof=true
   if(s.stage>3)f.plate=true
+  if(s.stage===5||key==='stop'||key==='swap')f.side=true
   if(s.stage===5||key==='swap')f.stopped=true
   if(s.stage===5)f.swap=true
   if(key==='press')Object.assign(s.enemies.at(-1),{x:38.6,y:0,z:55,hp:70,shield:null})
@@ -114,12 +112,19 @@ for(const [key,location] of Object.entries(spots)){
 assert.deepEqual(errors,[])
 // Von der regulären Startposition zu allen Ausgaben. Keine Positionssprünge.
 // Die Wachen bleiben am Posten, damit der Lauf nur die Erreichbarkeit misst.
-const stellen={mp5:[48,53],uzi:[11,74],gl:[61,82],gatling:[47,61],quad:[47,65],sg550:[11,48],akm:[24,74],
- eagle:[38,81],sechser:[23,53],rotation:[16,67],m82:[53,43],rocket:[24,48],taser:[14,8]}
+const stellen={
+ tower:{mp5:[48,53]},
+ depot:{uzi:[11,74],gl:[61,82],gatling:[47,61],taser:[109,71]},
+ server:{sg550:[11,48]},
+ vault:{eagle:[38,81]},
+ port:{sechser:[23,53],akm:[24,74],m82:[53,43],quad:[47,65]},
+ sturm:{rotation:[16,67],rocket:[24,48]},
+ hotel:{taser:[14,8]}
+}
 for(const [op,orte] of Object.entries(ausgaben))for(const id of Object.keys(orte)){
  const s=newGame(false,op),{p,w}=s,b=ausgabeort(s,id)
  for(const e of s.enemies)e.stun=240
- const [x,z]=stellen[id],y=b.y>5?5:0,q={x,y,z}
+ const [x,z]=stellen[op][id],y=b.y>5?5:0,q={x,y,z}
  const weg=path(s,p,q,18000,.33)
  assert(weg.length&&dist(weg.at(-1),q)<.01&&Math.abs(weg.at(-1).y-y)<.01,id+' Zugang')
  for(const ziel of weg){
@@ -187,7 +192,8 @@ for(const [op,key,id] of [['server','bonus5','flamer'],['server','sg550','sg550'
 // sind in der Materialausgabe des Werkhofs zugänglich.
 const kampagne='akm bar bow carbine compact double dual eagle fern flare flamer gatling gl lever lmg m82 mp mp5 nail pistol pump quad revolver rifle rivet rocket rotation sechser sg550 shield taser uzi'
 assert.deepEqual([...seen].sort(),kampagne.split(' ').sort())
-for(const id of [...neu47,...neu16,...neu37,...neu12]){
+for(const id of alle142){
+ if(seen.has(id))continue
  const s=werkhofStart(newGame(),31)
  Object.assign(s.hof,{shop:'schrank',geld:10000})
  const platz=angebot(s,id).slot

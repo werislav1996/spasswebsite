@@ -188,8 +188,18 @@ if(s.sw.bergung){
  assert(!s.sw.bergung.offen&&hint.some(t=>t.includes('wiederhergestellt')))
 }else assert(s.sw.protokoll.some(q=>q.aktion==='Fortsetzung'))
 console.log('Sendung', {kontakt,blockiert,weiter,ende})
-for(const [id,route] of [['R1',['Busrondell','Haltekante']],['R3',['Abschlepphof','Torbogen','Rangierfeld','Brückenkopf']]]){
- const v=wagen(s,id),log=s.sw.protokoll.filter(q=>q.id===v.id)
+// Auf dem schnellen Weg kommt kein Funkspruch aus A oder B durch.
+// Beim zweiten Anlauf erst nach dem Funkspruch der Bootswache schiessen.
+assert(!s.sw.funk.A&&!s.sw.funk.B)
+assert.equal(wagen(s,'R1').zustand,'bereit')
+const alarm=start()
+bis(alarm,0,undefined,(q,i)=>{
+ if(!q.sw.funk.A)i.fire=i.pressed=false
+ return wagen(q,'R1').zustand==='abgesetzt'
+})
+assert.equal(alarm.sw.reserve[0].quelle,alarm.sw.funk.A.quelle)
+for(const [spiel,id,route] of [[alarm,'R1',['Busrondell','Haltekante']],[s,'R3',['Abschlepphof','Torbogen','Rangierfeld','Brückenkopf']]]){
+ const v=wagen(spiel,id),log=spiel.sw.protokoll.filter(q=>q.id===v.id)
  assert.equal(v.fahrt,v.kurs.length)
  assert.equal(v.door,1)
  assert.equal(v.zustand,'abgesetzt')

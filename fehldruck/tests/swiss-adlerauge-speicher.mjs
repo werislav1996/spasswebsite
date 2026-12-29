@@ -9,6 +9,7 @@ import {fresh} from '../progress.js'
 import {fundorte,erreichbar,entnehmen,menge,pruefeVorrat} from '../swiss-versorgung.js'
 import {spielorte} from '../extras.js'
 import {stand} from '../space.js'
+import {maxReserve} from '../weapons.js'
 
 const basis='nassfutter.fehldruck.swissman.v1.'
 const profil=(alt,ende=false)=>{
@@ -144,12 +145,16 @@ for(const stufe of ['easy','normal','hard']){
   }
   assert(ok,f.id)
   if(f.fach==='M82 West'){
-   s.w.slots[2].reserve=16
+   const gewehr=s.w.slots[2],grenze=maxReserve(gewehr.id)
+   gewehr.reserve=grenze-2
    assert.equal(entnehmen(s,f),2)
+   assert.equal(gewehr.reserve,grenze)
    assert.equal(menge(s,f),6)
    assert(pruefeVorrat(s))
    const geladen=lesen(JSON.stringify(s))
    assert(geladen);assert.equal(menge(geladen,f),6)
+   assert.equal(geladen.w.slots[2].reserve,grenze)
+   assert.equal(entnehmen(geladen,f),0)
   }
  }
 }

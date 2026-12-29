@@ -45,7 +45,19 @@ for(let n=1;n<=12;n++){
    fussweg(w.a.name+' → '+w.b.name,w.a,w.b)
    fussweg(w.b.name+' → '+w.a.name,w.b,w.a)
   }
-  assert.equal(m.podeste.filter(p=>!p.ortsbelag).length,4)
+  // Neben den vier Galeriepodesten gibt es drei neue Bodenfelder im Zollbereich.
+  const podeste=m.podeste.filter(p=>!p.ortsbelag)
+  assert.deepEqual(podeste.map(p=>p.name).sort(),[
+   'Podest Nord','Ostpodest Nord','Podest Süd','Ostpodest Süd','Sperrgepäck','Zollkontrolle','Dienstausgang'
+  ].sort())
+  for(const p of podeste){
+   const q=m.nodes[p.name]
+   assert(q.y===p.y&&q.phase===p.phase,p.name+' · Anschluss')
+   for(const {x,z} of [p,q]){
+    assert.equal(untergrund(m,x,z,p.y),p.y,p.name+' · Boden')
+    assert(stand(s,x,p.y,z,.34),p.name+' · begehbar')
+   }
+  }
   assert(m.ortsfelder.some(p=>p.name==='Personalflur'))
  }
  const achse={2:['Schalter','Fluggastbrücke'],5:['Laubengang','Laderampe'],

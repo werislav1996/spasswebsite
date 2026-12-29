@@ -68,7 +68,10 @@ const keineTueren=[
  '12/Glasbrücke/N','12/Setzerei/S','12/Zeitungsbüro/S','12/Dachatelier/S','12/Dachatelier/S'
 ]
 assert.deepEqual(vorfall.filter(q=>!q.frei).map(q=>[q.n,q.raum,q.seite].join('/')).sort(),keineTueren.sort())
-// Die Öffnung am Hallenpodest führt jetzt über den Prüfsteg zur Halle.
+// Das zusätzliche Probentor in Thun muss genau auf der Wegachse begehbar sein.
+const tor=karte(kennung(11)).nodes.Probentor
+assert(vorfall.some(q=>q.n===11&&q.raum==='Kulissenbau'&&q.seite==='W'&&
+ q.wand===tor.x&&q.y===tor.y&&q.frei&&q.pos===tor.z),'Probentor · Durchgang in beide Richtungen')
 // Pro Kapitel prüfen, damit sich ein fehlender und ein zusätzlicher nicht aufheben.
-assert.deepEqual(folge.map(n=>vorfall.filter(q=>q.n===n).length),[74,62,39,107,52,43,42,77,78,56,38,42,63])
+assert.deepEqual(folge.map(n=>vorfall.filter(q=>q.n===n).length),[74,62,39,107,52,43,42,77,78,56,38,43,63])
 console.log(vorfall.length-keineTueren.length,'beidseitig begehbare Wandausschnitte,',keineTueren.length,'Fenster und Brüstungen.')

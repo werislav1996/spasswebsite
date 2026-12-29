@@ -146,9 +146,16 @@ for(let n=1;n<=13;n++){
   assert.equal(s.w.slots[platz],alt,k+' Tausch')
   assert.equal(s.items[k],ablegen,k+' Rücklage')
   assert.deepEqual(inventar(s),vorher)
-  // Die erste gegnerische Salve am Westfenster sperrt das Speichern.
-  // Am Fach in Deckung gehen und den echten Kontrollpunkt abwarten.
-  if(n===13)for(let i=0;i<120*8&&!sicher(s);i++)tick(s,{crouch:true})
+  if(n===13&&!sicher(s)){
+   // Am Lieferhof steht man vor dem Fenster der Pförtnerloge. Hinter
+   // der Wandecke bleibt das Fach für den Rücktausch in Reichweite.
+   if(f.raum==='Lieferhof'){
+    assert.equal(lesen(JSON.stringify(s)),null,k+' Speichersperre unter Beschuss')
+    gerade(s,{x:-62.6,z:99.6})
+   }
+   // Ducken ist ein Umschalter. Bis zum Ende der Salve geduckt bleiben.
+   for(let i=0;i<120*8&&!sicher(s);i++)tick(s,{crouch:!p.crouch})
+  }
   assert(sicher(s),k+' Speicherfenster')
   s=gueltig(s)
   if(ablegen){
