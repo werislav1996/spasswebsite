@@ -44,7 +44,7 @@ near(top.p.x,24)
  }
  assert.equal(back.p.hp,19);assert.equal(back.energy,75)
  assert(back.w.slots.every(g=>!g||!g.reserve))
- assert.deepEqual(pending(back),['lift'])
+ assert.deepEqual(pending(back),['ausweis'])
 }
 // Bei beweglichen Zielen müssen sichtbare Fracht, Kollisionskörper und
 // F-Hinweis der Fahrt folgen. Auch in der Kurve bleibt die Spur frei.

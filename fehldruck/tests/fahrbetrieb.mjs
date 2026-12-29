@@ -94,7 +94,9 @@ function roundtrip(s,keys){
 for(const halten of [true,false]){
  const s=init('vault',25,58)
  tick(s,120)
- assert(events.some(e=>e.key==='vaultWarn'))
+ assert(events.some(e=>e.name==='gateWarn'))
+ assert(events.some(e=>e.text?.includes('Nordtor')))
+ assert(!events.some(e=>e.key==='vaultWarn'),'Kein vorzeitiger Auftrag zum Kundensaal')
  assert.deepEqual(s.bankTore,[0,0])
  tick(s,430)
  assert.deepEqual(s.bankTore,[0,1])
@@ -109,7 +111,7 @@ for(const halten of [true,false]){
  assert.equal(!!events.find(e=>e.name==='gateStop'&&e.pos[0]===51),true)
  roundtrip(s,['bankTore','toreAb'])
  Object.assign(s.p,{x:48,z:56})
- s.flags.duplicate=true
+ Object.assign(s.flags,{eingang:true,konto:true,schliessfach:true,duplicate:true})
  tick(s,1700)
  assert.equal(s.bankTore[0],1)
  assert.equal(kunde(s,1).x>51,halten)

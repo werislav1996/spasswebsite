@@ -4,6 +4,7 @@ import {clamp,face,dist,len,clear,sound,add,vec,eyes,smokeFree,flightObstacles} 
 import {active,injure,aimHit,rememberGuards} from './combat.js'
 import {wagenTreffer} from './werkhof-fahrzeuge.js'
 import {verzeichnis} from './werkhof-wellen.js'
+import {randX,randZ,kanalZ} from './werkhof-plan.js'
 import {station} from './werkhof-handel.js'
 import {resetTrigger} from './weapons.js'
 import {resetFocus} from './fokus.js'
@@ -130,7 +131,7 @@ export function luftSchritt(s,i,dt,emit){
   }else{
    const b=blick(h),k=ac?Math.tan(b.fov*Math.PI/360)*102:a.zoom?18:56
    const rechts=vec(b.yaw+Math.PI/2),vor=vec(b.yaw),dx=(i.dx||0)*k,dz=(i.dy||0)*k
-   a.x=clamp(a.x+rechts.x*dx+vor.x*dz,-44,44);a.z=clamp(a.z+rechts.z*dx+vor.z*dz,-38,49)
+   a.x=clamp(a.x+rechts.x*dx+vor.x*dz,-randX,randX);a.z=clamp(a.z+rechts.z*dx+vor.z*dz,-randZ,kanalZ+3)
    if(ac)bordUhren(a,dt)
    else erfassen(s,a)
    const feuern=ac?bordAbzug(a,{...i,zoomCycle:i.optik||i.zoomCycle},dt,emit):

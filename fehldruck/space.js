@@ -533,7 +533,7 @@ export function path(s,from,to,budget=450,r=.32){
   for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){
    const x=p.x+dx,z=p.z+dz,mx=p.x+dx*.5,mz=p.z+dz*.5,my=hoehe(mx,mz,s.sw?hoehe(p.x+.25*dx,p.z+.25*dz,p.y):p.y)
    const y=hoehe(x,z,s.sw?hoehe(p.x+.75*dx,p.z+.75*dz,my):my)
-   const key=s.sw?x+z*16384+Math.round(y)*268435456:x+z*128+Math.round(y)*32768,g=p.g+(dx*dz?1.415:1)
+   const key=s.sw||s.hof?x+z*16384+Math.round(y)*268435456:x+z*128+Math.round(y)*32768,g=p.g+(dx*dz?1.415:1)
    if((seen.get(key)??Infinity)<=g||Math.abs(y-p.y)>.63||!frei(x,s.sw?y:my,z)||!frei(mx,s.sw?my:p.y,mz))continue
    if(dx*dz&&(!frei(x,p.y,p.z)||!frei(p.x,p.y,z)))continue
    seen.set(key,g)

@@ -109,7 +109,8 @@ export function shiftPiece(k,b,moving,m){
   end()
   moving.push((s,_,u)=>{
    const rescued=s.flags.praege||s.flags.seefunk
-   const t=s.finalAt??s.t,v=Math.min(1,4*u)
+   const stopp=s.actionAt?.praege??s.actionAt?.seefunk
+   const t=stopp??s.t,v=stopp==null?0:Math.min(1,4*(s.t-stopp))
    teeth[0].rotation.x=t*6-(s.flags.seefunk?v*11:0);teeth[1].rotation.x=-teeth[0].rotation.x
    // Der Prägestempel ist zu dick für die Walzen. Sie greifen immer wieder daneben.
    const free=ease(Math.min(1,3*v)),fall=ease(Math.max(0,(v-.33)/.67))
@@ -152,7 +153,8 @@ export function shiftPiece(k,b,moving,m){
   moving.push((s,_,u)=>{
    trolley.position.z=bag.position.z=ring.position.z=gepaeckZ(s)
    lid.position.z=trolley.position.z-.54;lid.rotation.x=-ease(Math.min(1,3*u))*1.89
-   ring.visible=!s.flags.gepaeck
+   ring.visible=!!s.flags.billet&&!s.flags.gepaeck
+   bag.visible=lid.visible=!s.flags.gepaeck||s.mode==='finale'
   })
  }else if(kind==='wall'){
   const oak=m.id==='villa'||m.id==='hotel',panel=(at,H,c,margin=.09)=>box(x,at,z,w+(wide?0:margin),H,d+(wide?margin:0),c)
@@ -261,6 +263,15 @@ function see(k,z,level){
 }
 function bahnhof(k,m,moving){
  const {box,wire,begin,end,flat,sign,cyl,ell,halo}=k
+ const [x,y,z]=m.spots.billet
+ box(x,y,z,1.04,1.33,.14,blue,6)
+ sign('GEPÄCK',x,y+.38,z+.08,.88,.26,0,white,blue)
+ box(x,y,z+.08,.72,.19,.04,black)
+ const schein=begin(x,y,z)
+ box(x,y-.08,z+.22,.48,.023,.28,paper)
+ box(x,y-.063,z+.29,.48,.008,.05,red)
+ end()
+ moving.push(s=>schein.visible=!s.flags.billet)
  box(34.5,-.2,38,69,.4,76,0xb2aea3,3)
  for(const x of [22.51,24.29])flat(x,.026,27,.14,54,steel,6)
  for(const x of [21.49,25.31])flat(x,.028,27,.12,54,gold,11)

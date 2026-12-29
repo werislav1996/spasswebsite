@@ -1,5 +1,5 @@
 import {waermeVisier} from './swiss-waerme.js'
-import {werkhof} from './werkhof-plan.js'
+import {werkhof,kanalZ} from './werkhof-plan.js'
 import {torbild} from './swiss-hallentore.js'
 import {waffenlicht,pressKit,black,charcoal,slate,steel,light,paper,white,red,petrol} from './world-ink.js'
 import {stairwork} from './world.js'
@@ -48,7 +48,7 @@ function ersatzteile({box,cyl},x,y,z){
 function einfahrt({box,flat,sign},{x,z,w,quer,a}){
  // u entlang der Einfahrt, t zum Hof. Licht statt einer festen Schranke,
  // damit der Anmarsch und die Schusslinie durch das Tor offen bleiben.
- const winkel=quer?0:a*R
+ const winkel=quer?(a>0?0:P):a*R
  const B=(u,y,t,b,h,d,c,stil=6)=>box(x+(quer?u:a*t),y,z+(quer?a*t:u),quer?b:d,h,quer?d:b,c,stil)
  const F=(u,y,t,b,d,c,stil=4)=>flat(x+(quer?u:a*t),y,z+(quer?a*t:u),quer?b:d,quer?d:b,c,stil)
  F(0,.016,.42,w,1.34,charcoal)
@@ -77,11 +77,45 @@ export function baueWerkhof(scene){
  scene.background=new T.Color(0xe7d5ba)
  const k=pressKit(root),{box,cyl,flat,shade,wire,sign,ell}=k
  k.uniforms.weather.value.set(4,1,0)
- const farbe={zufahrt:slate,halle:blau,hq:red,lager:gelb,steg:steel,wasch:petrol}
+ const farbe={zufahrt:slate,halle:blau,hq:red,lager:gelb,steg:steel,wasch:petrol,spedition:rost,kanal:petrol,turm:red}
  const schild=(wort,x,y,z,w,h,a=0,bg=black,fg=paper)=>sign(wort,x,y,z,w,h,a,fg,bg,0,0,54)
- box(0,-.21,-20,205,.4,118,0x525960,4)
- flat(0,-.18,47,212,16,0x315466,4)
- flat(0,-.23,71,205,32,0x736e64,5)
+ box(0,-.21,-12,205,.4,156,0x525960,4)
+ box(-65,-.21,74,54,.4,16,0x525960,4)
+ flat(32,-.18,kanalZ,140,16,0x315466,4)
+ flat(0,-.23,kanalZ+24,205,32,0x736e64,5)
+ // Anlieferung, Verschiebegleis und nummerierte Containerbuchten.
+ for(const z of [-16,19])for(const a of [-1,1]){
+  for(let j=0;j<8;j++)flat((42+4.2*j)*a,.016,z,2.2,.12,paper,12)
+  for(const d of [-1,1])flat(a*56,.012,z+d*3.1,37,.085,gelb,12)
+ }
+ for(let j=0;j<14;j++)flat(-45,.012,23+j*3,.1,1.6,paper,12)
+ for(const z of [-56,27,47])for(const x of [-69,67])
+  for(let j=0;j<4;j++)flat(x,.01,z+3*j,6,.1,paper,12)
+ for(const z of [-39,-58])for(const x of [12,22])
+  flat(x,.014,z,6,.11,gelb,12)
+ for(const x of [-57,-55.5])box(x,0,-10,.13,.06,96,steel)
+ for(let j=0;j<29;j++)box(-56.25,-.01,-55+3*j,3.8,.054,.37,0x785446)
+ for(const [x,z] of [[-58,34],[-22,40]])flat(x,.012,z,x===-58?18:28,x===-58?18:4,light,5)
+ for(const z of [38.25,41.75]){
+  flat(-22,.02,z,28,.12,gelb)
+  cyl(-22,2.75,z,.115,28,.115,rost,6,0,0,R)
+ }
+ for(let j=0;j<6;j++)box(-34+4.8*j,2.92,40,1.7,.08,.22,white,12)
+ for(const a of [-1,1])schild('VERSORGUNG',-22+a*14.22,3.13,40,4.6,.45,a*R,petrol)
+ schild('06   KANALWACHE',42,6.13,35.96,6,.61,P,red)
+ sign('TURM   ↑',21.88,.032,39.5,2.85,.81,-R,black,gelb,0,-R)
+ for(const i of [-1,1])for(const a of [-1,1]){
+  wire(42+i*3.5,4.7,40+a*3.5,42+i*2,6,40+a*3.5,.16,steel,'beam')
+  wire(42+i*3.5,4.7,40+a*3.5,42+i*3.5,6,40+a*2,.16,steel,'beam')
+ }
+ schild('04   SPEDITION',-48.72,5.13,34,9,.68,R,rost)
+ schild('04   SPEDITION',-58,5.13,43.29,9,.68,0,rost)
+ schild('ZÜRICH WEST   /   TOR SÜD',-60,3.4,65.14,7.2,.85,P,rost)
+ for(const a of [-1,1]){
+  schild('05   CONTAINER',a*42,3.42,-65.16,8,.81,0,petrol)
+  schild(a<0?'BETRIEBSWEG   W':'LIEFERGASSE   O',75.16*a,2,1,6.3,1.14,-a*R,a<0?blau:gelb,a<0?paper:black)
+  schild('HQ   ↑',75.16*a,1.52,-25,2,.58,-a*R,red)
+ }
  for(const [x,z,w,d] of [[0,7,16,12],[-30,0,19,22],[31,0,14,22],[0,29,14,12]])flat(x,0,z,w,d,light,5)
  for(const a of [-1,1]){
   flat(a*16,.003,7,16,3,0xb4afa0,3)
@@ -107,7 +141,8 @@ export function baueWerkhof(scene){
  }
  for(const b of werkhof.solids){
   const {art,x,y,z,w,h,d}=b,c=farbe[art],lang=w>d
-  if(art==='wange'||art==='unterbau')continue
+  if(art==='wange')continue
+  if(art==='unterbau'){box(x,y-.1,z,w,h,d,slate,6);continue}
   if(b.low<.25||y===h/2)shade(x+.28,.015,z+.21,w+.71,d+.59)
   if(c){
    box(x,y,z,w,h,d,c,6)
@@ -115,7 +150,28 @@ export function baueWerkhof(scene){
    box(x,y+h/2+.03,z,w-.4,.06,d-.4,art==='hq'?0xb04b3e:art==='lager'?0xb99358:0x637b86,7)
    if(['hq','lager','halle'].includes(art)){
     sign(({hq:'HQ',halle:'01',lager:'02'})[art],x,y+.21,z,6,4,0,white,c,0,-R)
-    for(let j=-1;j<=1;j++)box(x+w*.34,y+.34,z+j*2.42,1.32,.39,1.27,slate,6)
+    for(const i of [-1,1]){
+     flat(x,y+.201,z+i*(d*.5-.35),w-.72,.1,gelb,12)
+     flat(x+i*(w*.5-.35),y+.201,z,.1,d-.7,gelb,12)
+    }
+   }
+  }else if(art==='lüftung'){
+   box(x,y,z,w,h,d,slate,6)
+   box(x,y+h/2,z,w+.04,.07,d+.04,light,6)
+   for(const i of [-1,1])for(let j=0;j<6;j++)box(x,y-.37+j*.15,z+i*d*.51,w-.23,.063,.052,charcoal)
+   for(const i of [-1,1])cyl(x+i*w*.23,y+h/2+.06,z,.55,.045,.55,black)
+  }else if(art==='fracht'){
+   const farbe=[rost,petrol,blau,gruen][Math.abs(x+z)%4]
+   const lagen=h>4?2:1
+   for(let i=0;i<lagen;i++){
+    const m=h/lagen,mitte=(i+.5)*m
+    box(x,mitte,z,w,m-.05,d,i?slate:farbe,6)
+    for(const a of [-1,1]){
+     for(let j=-5;j<=5;j++)
+      box(x+(lang?j:a*1.51),mitte,z+(lang?a*1.51:j),lang?.12:.065,m-.14,lang?.065:.12,steel,6)
+     box(x,mitte-m*.46,z,w+.06,.14,d+.06,charcoal)
+     schild('SBB   /   CARGO',x+(lang?0:a*1.56),mitte+.4,z+(lang?a*1.56:0),3.8,.69,lang?a>0?0:P:a*R,petrol)
+    }
    }
   }else if(art==='sturz'){
    // Die unteren 76 cm belegt das gerollte Tor mit Antrieb und Lichtleiste.
@@ -205,9 +261,15 @@ export function baueWerkhof(scene){
  for(const grenze of werkhof.sperrlinien)einfahrt(k,grenze)
  for(const [l,r,z,b,y] of werkhof.decks)box((l+r)/2,y-.12,(b+z)/2,r-l,.23,b-z,steel,7)
  stairwork(k,werkhof.ramps,werkhof.rails,true)
- for(const [l,r,a,b] of werkhof.ramps)for(let i=0;i<24;i++){
-  const h=4*(1-(i+.5)/24)
-  box((l+r)/2,h/2-.1,a+(b-a)*(i+.5)/24,r-l-.08,h,(b-a)/24,slate,6)
+ // Wegweisung am Treppenfuss, an der HQ-Innenwand und an jedem Steg.
+ for(const [x,z,yaw] of [[5.5,-10.4,P],[-5.5,24.4,0],[-56,5.5,-R],[58.4,-3.5,R]]){
+  sign('DACH   ↑',x,.032,z,2.85,.81,yaw,black,gelb,0,-R)
+ }
+ schild('DACH AUSSEN   →',-5.5,2.06,12.78,3,.6,P,gelb,black)
+ schild('DACH AUSSEN   ↗',5.2,3.2,1.21,3,.6,0,gelb,black)
+ for(const a of [-1,1]){
+  sign(a<0?'01   ↑':'02   ↑',a*6.32,4.33,7,2.85,.91,-a*R,black,gelb,0,-R)
+  sign('HQ   ↑',a<0?-22:25.5,a<0?6.35:8.15,7,2.85,.91,a*R,white,red,0,-R)
  }
  for(const a of [-1,1]){
   for(const x of [8.6,15.8])for(const z of [-13,-9,-5])flat(x*a,.008,z,3.7,.11,paper,12)
@@ -230,8 +292,6 @@ export function baueWerkhof(scene){
  box(23.79,6.43,0,.22,1.25,9.9,gelb)
  schild('EINGANG  →',19.92,1.32,-2.34,3.2,.56,-R,gelb,black)
  box(20,1.32,-2.34,.14,.67,3.36,slate)
- box(17.8,3.55,7.5,.14,.62,4.2,gelb)
- schild('02   LAGER',17.72,3.55,7.5,4.12,.56,-R,gelb,black)
  schild('GALERIE',19.92,4.7,-7.35,2.46,.5,-R,black)
  box(20,4.69,-7.35,.12,.57,2.54,slate)
  schild('SALZ  /  03',-26.76,2.65,-26.8,4.1,.64,R)
@@ -242,8 +302,6 @@ export function baueWerkhof(scene){
  for(const a of [-1,1]){
   box(-30,2.35,5.4+a*2.5,1.47,.23,.92,gelb)
   box(-30,3.85,5.4+a*2.5,.94,.32,.89,blau)
-  box(-14.15,3.53,7+a*1.5,12.86,.34,.21,blau)
-  box(21,3.75,7.5+a*2.35,6.42,.24,.19,gelb)
   box(4*a,3.84,2.8,.12,.32,.12,steel);box(4*a,3.84,10,.12,.32,.12,steel)
   for(const z of [25.91,32.09]){
    box(3.98*a,2.22,z,.91,.95,.41,petrol)
@@ -263,34 +321,27 @@ export function baueWerkhof(scene){
  for(let j=0;j<8;j++)box(4,.14,-25.58-j*.66,3.96,.28,.64,j%2?paper:charcoal)
  for(const a of [-1,1])box(a*9.6,4.91,-33,.59,.29,.59,gelb,12)
  schild('ZÜRICH WEST   /   TOR NORD',4,2.41,-25.63,3.34,.47,0,blau)
- for(const a of [-1,1])for(const z of [-28.1,29.2]){
-  box(43.65*a,2,z,.2,1.25,6.6,a<0?blau:gelb)
-  schild(a<0?'BETRIEBSWEG   W':'LIEFERGASSE   O',43.53*a,2,z,6.3,1.14,-a*R,a<0?blau:gelb,a<0?paper:black)
- }
  schild('WASCHPLATZ',0,4.28,25.35,6.6,.73,P,petrol)
  box(0,4.27,25.49,8.5,.86,.16,petrol)
  for(let i=0;i<2;i++)for(let j=0;j<28;j++)flat(-3+j*.22,.018,27+i*4,.165,.6,charcoal,7)
  for(let j=0;j<7;j++)box(-30+j*.5,1.57,-10.72,.11,.65,.15,j%2?red:steel)
  for(let j=0;j<8;j++)box(1.65,1.28+j*.46,-28,.12,.48,.16,j%2?paper:red)
- for(const z of [10,-23.45])for(const x of [-43.67,43.67])schild('HQ',x,1.52,z,1.45,.72,x>0?-R:R,red)
- // Baugleis, Fahrdraht und Blockrand ausserhalb des Rundwegs.
- box(-68,14,-27,6.2,28,19,0x71818b,5)
- for(const x of [-59,-57.5])box(x,0,0,.16,.23,130,steel)
- for(let j=0;j<25;j++)box(-58,.01,-45+4*j,4,.16,.37,0x785446)
+ // Silhouette jenseits der Werksmauer und des Kanals.
+ box(-94,14,-27,6.2,28,19,0x71818b,5)
  for(let i=0;i<21;i++){
   const x=-92+i*9,y=10+(i*37)%23
   for(const a of [-1,1]){
-   const z=a*(67+i%3*7)
+   const z=a*(93+i%3*7)
    box(x,y/2,z,9.2,y,14,i%3?0x857e74:0x81939d,5)
    for(let l=3;l<y-1;l+=3.4)box(x,l,z-a*7.05,7.8,1.4,.13,i%4?slate:0xc69e62,6)
   }
   if(i%3)for(const a of [-1,1]){
-   const p=a*(55+i%4),z=x*.57
+   const p=a*(88+i%4),z=x*.57
    cyl(p,2,z,.24,4,.24,0x563d30)
    ell(p,4.9,z,1.8+i%2,2+i%3,2,0x52664e)
   }
  }
- box(52,20,-55,12,40,10,blau,6)
+ box(59,20,-82,12,40,10,blau,6)
  k.finish()
  const modelle=new Map()
  return {root,update(s,opt){

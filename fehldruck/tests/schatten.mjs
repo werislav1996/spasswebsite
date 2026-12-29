@@ -58,17 +58,19 @@ function use(key){
 }
 // Die Rückwand der Loge führt von der Westtreppe hinter die Archivschränke.
 advance({crouch:true})
-sneak([29,47],[1,47],[1,20],[2.5,20],[2.5,5],[1,5],[1,1],[25,1],[25,7],[29,7],[29,2]);use('lift');wait(4.64)
+sneak([29,47],[1,47],[1,31]);use('ausweis')
+sneak([1,20],[2.5,20],[2.5,5],[1,5],[1,1],[23,1]);use('negativ')
+sneak([25,1],[25,7],[29,7],[29,2]);use('lift');wait(4.64)
 assert.equal(s.stage,3)
 run([29,5.85],[24,5.85]);sneak([22,2],[7,2])
 if(geist){advance({slowPress:true});assert(s.focusUsed)}
-sneak([1,2],[1,26])
+sneak([1,2],[1,6]);use('regie');sneak([1,26])
 // Auf Schwer dreht sich der Posten vor der Dachtreppe früher um.
 if(s.difficulty==='hard'){sneak([2.5,26]);run([2.5,40])}
 else sneak([4,26],[4,40])
 sneak([1,40],[1,1],[27,1],[27,9.3]);use('air')
 assert.equal(s.mode,'finale');wait(6.2)
-assert.equal(s.mode,'report');assert.deepEqual(checkpoints,[1,2,3,4])
+assert.equal(s.mode,'report');assert.deepEqual(checkpoints,[1,1,2,2,3,3,4])
 assert(!s.retries&&!s.stats.alarms)
 assert.equal(s.stats.kills,0)
 assert.equal(s.stats.detections||0,0)

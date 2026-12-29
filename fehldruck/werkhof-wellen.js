@@ -41,7 +41,7 @@ export const verzeichnis={
 }
 export const typen=Object.keys(verzeichnis)
 export const fern=id=>['sniper','ausguck','flak','fernwache'].includes(id)
-export const richtungen=['Nord','West','Ost']
+export const richtungen=['Nord','West','Ost','Süd']
 function zahl(seed,n,k){
  let x=seed^Math.imul(n,1597334677)^Math.imul(k+1,3812015801)
  x=Math.imul(x^x>>>16,0x7feb352d);x=Math.imul(x^x>>>15,0x846ca68b)
@@ -54,7 +54,7 @@ export function plan(seed,n){
  })
  if(n%5===0)pflicht.push('shield',n>=10?'heavy':'breach')
  if(n%10===0)pflicht.push(n>=20?'tank':'escort','riegel')
- const menge=6+2*(n-1),haupt=n<3?0:zahl(seed,n,0)%3
+ const menge=6+2*(n-1),haupt=n<3?0:zahl(seed,n,0)%richtungen.length
  const normal=typen.filter(id=>verzeichnis[id][0]<=n&&verzeichnis[id][2]<=75&&!fern(id)&&id!=='radio')
  const schwer=typen.filter(id=>verzeichnis[id][0]<=n&&verzeichnis[id][2]===150&&!fern(id))
  const budget=Math.max(0,Math.floor(menge/5)-pflicht.filter(id=>verzeichnis[id][2]>=150).length)
@@ -66,7 +66,7 @@ export function platz(p,k){
  const {seed,n,haupt,pflicht}=p,r=zahl(seed,n,k+1),j=k-pflicht.length
  const pool=p.schwer.length&&j>=0&&j%5===0&&j/5<p.budget?p.schwer:p.normal
  const id=pflicht[k]||pool[r%pool.length]
- const front=richtungen[(haupt+Math.floor(k/2)%Math.min(n,3))%3]
+ const front=richtungen[(haupt+Math.floor(k/2)%Math.min(n,richtungen.length))%richtungen.length]
  const weg=n<3?0:n===3&&front==='West'?1:(r>>>10)&1
  return {id,front,weg,sabotage:!fern(id)&&id!=='radio'&&id!=='boss'&&(k%3===0||k===1),platz:(r>>>12)%5}
 }

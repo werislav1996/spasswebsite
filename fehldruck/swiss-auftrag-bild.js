@@ -6,16 +6,16 @@ const namen={car1:'Geländewagen',car2:'Werkstattwagen',tank:'Panzer',heli:'Heli
 // Keine Uhr an der Figur, kein Timer beim Laden. Wenn mehrere Etappen im
 // selben Takt fallen, kommt nur der abschliessende Auftrag hier an.
 export function auftragszeile(){
- let id=null,vorher=null,zeit=0
+ let id=null,vorher=null,zeit=0,hilfe=null
  function reset(){
-  id=vorher=null;zeit=0
+  id=vorher=hilfe=null;zeit=0
   for(const key of ['auftrag','fahrzustand','abwehr','anflug'])$(key).hidden=true
  }
  function zeige(s,auftrag,warnung,mobile,pad,belegt){
   const [text,,,neu,status]=auftrag,jetzt=s.uiTime??s.t
   const delta=Math.max(0,jetzt-(vorher??jetzt))
   vorher=jetzt
-  if(id!==neu){id=neu;zeit=0}
+  if(id!==neu){id=neu;zeit=0;hilfe=null}
   const v=eigeneFahrt(s),aktiv=s.mode==='play',kampf=aktiv&&v&&namen[v.id]&&v.maxHP>1
   const leiste=$('fahrzustand'),alarm=$('anflug'),taste=$('abwehr'),feld=$('auftrag')
   leiste.hidden=!kampf
@@ -39,21 +39,22 @@ export function auftragszeile(){
     'ZIELERFASSUNG'+(w.lock>1?' × '+w.lock:''))
   }
   const ziel=$('goal')
-  label(ziel.firstElementChild,mobile?'Auftrag':v?.pave?.station==='bug'?'⇧ H · Auftrag':'H · Auftrag')
+  label(ziel.firstElementChild,mobile?'Auftrag':pad?'LT + ↑ · Auftrag':v?.pave?.station==='bug'?'⇧ H · Auftrag':'H · Auftrag')
   label(ziel.lastElementChild,status||'')
   ziel.title=text
   ziel.setAttribute('aria-label',text)
-  const frei=aktiv&&!belegt&&alarm.hidden&&!neu.endsWith('/intro')&&zeit<3.2
+  const dauer=hilfe?4.2:3.2
+  const frei=aktiv&&!belegt&&alarm.hidden&&!neu.endsWith('/intro')&&zeit<dauer
   feld.hidden=!frei
   if(frei){
-   label(feld,text)
+   label(feld,hilfe||text)
    feld.dataset.id=neu
    zeit+=delta
-   feld.style.opacity=Math.max(0,Math.min(1,zeit/.16,(3.2-zeit)/.24))
+   feld.style.opacity=Math.max(0,Math.min(1,zeit/.16,(dauer-zeit)/.24))
   }
   return !alarm.hidden
  }
- return {zeige,reset,abrufen(){zeit=0}}
+ return {zeige,reset,abrufen(hinweis=null){zeit=0;hilfe=hinweis}}
 }
 
 // Der Blick der tatsächlich gezeichneten Kamera zählt auch am Fahrzeug.
@@ -71,7 +72,7 @@ export function raute(c,kamera,b,bild,breite,hoehe,abstand,schrift,s,fokus){
   const f=1/Math.max(Math.abs(x)/rx,Math.abs(y)/ry,1e-8)
   x*=f;y*=f
  }
- const station=!!s.sw.seat
+ const station=!!s.sw?.seat
  if(station&&!rand&&Math.hypot(x,y)<Math.min(84,hoehe*.18))return
  const farbe='#ffce66',r=8
  c.save()
@@ -89,7 +90,7 @@ export function raute(c,kamera,b,bild,breite,hoehe,abstand,schrift,s,fokus){
  c.strokeStyle=farbe;c.lineWidth=2;c.strokeRect(-r,-r,r*2,r*2)
  c.restore()
  const stock=!station&&Math.abs(dy)>2.15?(dy>0?'↑ ':'↓ '):''
- const oben=s.sw.n===1&&stock&&b.y>=12?' · 3. OG':''
+ const oben=s.sw?.n===1&&stock&&b.y>=12?' · 3. OG':''
  schrift(stock+Math.round(d)+' m'+oben,0,y<0?29:-17,15,farbe)
  c.restore()
 }

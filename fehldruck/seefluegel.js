@@ -11,13 +11,16 @@ export const zimmer=[
 export function seefluegel(plan,ort,werk){
  const m=ort(plan,'hotel','Seehotel','Kein Gast in 107','Utoquai',59,64,[24,0,2.7,P],['mp','revolver'],
  ['Réception','Etage 1 · 107','Seebalkon','Dachgarten'],
- 'Jemand hat für Diana eingecheckt. Folge der roten Kameraleitung vom Glaslift bis zum Empfänger im Dachgarten.',
+ 'Prüfe Dianas Eintrag an der Réception. Fahr mit dem Glaslift zu Zimmer 107, sichere die Aufnahme und folge der roten Leitung zum Empfänger im Dachgarten.',
  'Die Buchungen kommen aus einem Rechenzentrum unter dem See. Ein Bild reicht für eine perfekte Unterschrift.',
  [[[13,0,19,'guard'],[37,0,23,'guard'],[29,0,31,'radio'],[8,0,11,'melee']],
  [[17,5,26,'melee'],[33,5,27,'guard'],[11,5,30,'guard'],[11,5,37,'radio']],
  [[25,5,36,'guard'],[25,5,41,'guard'],[42,5,34,'shield'],[33,5,36,'melee']],
  [[33,10,7,'guard'],[17,10,15,'melee'],[13,10,5,'guard'],[5,10,18,'radio']]],
- [[[['hotelLift',24,0,24.2,'Lift','Kameraleitung · Glaslift','Zur Etage 1 fahren']]],[],[],[[['antenne',6,10,6,'Dach','Rotes Kamerakabel · Dachgarten','Empfänger zurückverfolgen']]]])
+ [[[['buch',16,1.27,15.52,'Gästebuch','Réception · Eintrag prüfen','Dianas Zimmernummer nachschlagen']],
+   [['hotelLift',24,0,24.2,'Lift','Kameraleitung · Glaslift','Zur Etage 1 fahren',0]]],
+  [[['linse',18.1,6.03,38.14,'107','Zimmer 107 · Kamera am Schreibtisch','Aufnahme sichern']]],
+  [],[[['antenne',6,10,6,'Dach','Rotes Kamerakabel · Dachgarten','Empfänger zurückverfolgen',0]]]])
  const {block,wall,sign,decks,ramps}=m
  function quer(y,z,a,b,tor,w=1.24,key){
   if(tor===undefined){wall((a+b)/2,y,z,b-a,.22);return}

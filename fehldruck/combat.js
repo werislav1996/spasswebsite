@@ -136,7 +136,14 @@ export function pullToCover(s,e){
    if(score>best){best=score;target={...q,y:floor}}
   }
  }
- if(target){e.dragFrom=start;Object.assign(e,target)}
+ if(target){
+  // Die Fallphysik schreibt den Standort beim nächsten Takt aus den
+  // Fusskontakten zurück. Die gespeicherte Ruhepose ist schon relativ.
+  for(const n of e.bodyFall?.nodes??e.bodyFall?.simple??[]){
+   n.x+=target.x-start.x;n.y+=target.y-start.y;n.z+=target.z-start.z
+  }
+  e.dragFrom=start;Object.assign(e,target)
+ }
 }
 import {hoeren53} from './umwelt53.js'
 export function notice(s,where,radius,quiet=false,art='sound',schuetze=-2){

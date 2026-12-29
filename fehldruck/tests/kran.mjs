@@ -12,6 +12,7 @@ import {stand,clear,path,dist} from '../space.js'
 const dt=1/120
 function pult(regeln=[]){
  const s=newGame(false,'port')
+ Object.assign(s.flags,{zollschein:true,plombenNr:true,kranCode:true})
  Object.assign(s.p,{x:48,y:5,z:55,yaw:Math.PI,pitch:-.11})
  s.stage=s.checkpoint=3;s.t=s.uiTime=10;s.energy=75;s.rules=regeln
  assert.equal(focus(s)?.key,'crane')

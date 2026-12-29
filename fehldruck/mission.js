@@ -76,9 +76,8 @@ export function newGame(practice=false,op=null,plan,carry=[],difficulty){
  if(op){
   if(op==='depot')s.shuntTime=0
   const m=editions[op],[x,y,z,yaw]=m.spawn
-  if(m.chronik)s.schichtWeg=1
-  else {s.einsatzWeg=1;s.lineTime=0}
-  if(op==='server')s.flags.kaltA=s.flags.kaltB=true
+  if(m.chronik)s.schichtWeg=2
+  else {s.einsatzWeg=1;s.auftragsplan=1;s.lineTime=0}
   s.op=op;s.items={bonus5:makeGun(specials[op][0])};s.flags.shot=true
   Object.assign(s.p,{x,y,z,yaw})
   for(const id of Object.keys(ausgaben[op]||{}))s.items[id]=makeGun(id)
@@ -122,19 +121,29 @@ export function objective(s){
   }
   return f.remoteEntry?['Durchs offene Rolltor',[23,1,31]]:['Rollenannahme · Hinter der Rampe','entrance']
  }
- if(s.stage===2){
-  if(p.y<4)return p.z<14?['Nordtreppe zum Steg',[25,6,8]]:p.z<24&&p.x>26?['Leiter am Steg','ladder']:['Haken oder Nordtreppe','hook']
+ // Auch nach einem Sturz vom Steg wieder zum richtigen Aufgang führen.
+ if(s.stage===2||!f.plate&&p.x<64){
+  if(p.z<5&&p.x<30)return ['Wartungstreppe · Zum Steg',[30.9,6,3]]
+  if(p.y<4.9)return p.z<14?['Nordtreppe zum Steg',[25,6,8]]:p.z<24&&p.x>26?['Leiter am Steg','ladder']:['Haken oder Nordtreppe','hook']
+  if(p.z<10&&p.x<29)return ['Am Geländer nach rechts',[31,6,8]]
   return p.z<15?['Auf den Maschinensteg',[31,6,18]]:['Über den Steg zur Redaktion',[65,6,18]]
  }
- if(!f.proof)return ['Leuchttisch im Fotolabor','table']
+ if(!f.proof){
+  if(p.x<81&&p.z>12&&p.z<23)return ['Redaktion · Durch die Glastür',[83,6,18]]
+  if(p.z<21&&p.x>=81&&p.x<97)return ['Fotolabor · Durch den roten Eingang',[89,6,23.3]]
+  return ['Leuchttisch im Fotolabor','table']
+ }
  if(!f.plate)return [s.t-s.proofAt<1.05?'Lara gibt die Platte frei':'Beweisplatte am Ausgabefach','plate']
  if(f.service&&!f.side&&p.x>=64&&p.y>3&&p.z<32){
   if(p.x>=81&&p.z>20)return ['Wartung 09 · Fotoausgang',[89,6,19]]
   if(p.x>=81)return ['Wartung 09 · In die Redaktion',[79.6,6,18]]
   return ['Durch Laras Wartungstür',[76,6,32.4]]
  }
+ if(!f.side&&p.x>=91&&p.x<=97&&p.z>40&&p.z<58)return ['Osttreppe · Hinunter zum Versand',[94,1.2,59]]
+ if(!f.side&&f.calledTed&&!f.ted&&p.x>=64&&p.y>3)return ['Ted öffnet das Gitter',[66,6,38]]
  if(!f.side&&p.x>=64&&p.y>3)return p.z<32?['In die Plattenkammer',[89,6,34]]:f.ted?['Durch Teds Gitter',[62,6,38]]:['Ted rufen oder Osttreppe','ted']
- if(!f.side&&p.x>=64)return ['Zum Falzwerk',[62,1,54]]
+ if(!f.side&&p.x>=64)return p.z>56&&p.x>90?['Versand · Zwischen den Paletten durch',[88.6,1,54.1]]:['Zum Falzwerk',[62,1,54]]
+ if(!f.stopped&&!f.started&&p.y>.3&&p.z>=36&&p.z<=40&&p.x<64)return ['Westtreppe · Vom Steg zum Falzwerk',[36.4,1.2,38]]
  if(!f.stopped&&!f.started)return ['Turm 02 anhalten','stop']
  if(!f.swap)return ['Platte einsetzen','swap']
  if(!f.bossDead){
@@ -169,13 +178,13 @@ export function available(s,key){
  switch(key){
  case 'entrance':return !f.entry&&!f.remoteEntry
  case 'newspaper':return f.started
- case 'plate':return f.proof&&!f.plate&&!(s.t-s.proofAt<1.05)
- case 'table':return !f.plate
- case 'hook':case 'ladder':return s.p.y<2
- case 'ted':return !f.ted&&!f.calledTed
- case 'stop':return f.plate&&!f.stopped&&!f.started
- case 'swap':return f.stopped&&!f.swap
- case 'start':return f.bossDead&&!f.started
+ case 'plate':return s.stage===3&&f.proof&&!f.plate&&!(s.t-s.proofAt<1.05)
+ case 'table':return s.stage===3&&!f.plate
+ case 'hook':case 'ladder':return f.entry&&s.p.y<2
+ case 'ted':return f.plate&&!f.ted&&!f.calledTed
+ case 'stop':return f.plate&&f.side&&!f.stopped&&!f.started
+ case 'swap':return f.plate&&f.stopped&&!f.swap
+ case 'start':return f.swap&&f.bossDead&&!f.started
  case 'bundle':return f.swap&&!f.bossDead&&!f.bundle
  case 'press':return f.swap&&!f.bossDead&&s.enemies.at(-1).hp<=115
  default:return !f[key]
@@ -739,7 +748,7 @@ function tick(s,i,dt,emit){
   if(offen!==!!s.papier){emit({type:'paperSwitch'});return}
  }
  if(s.papier)i={...i,grenade:false,melee:false,use:false}
- if(!s.hof&&i.guide&&!i.inputLocked&&!s.practice&&!s.duel)emit({type:'hint',text:s.sw?aufgabe(s)[0]:wegHinweis(s),auftrag:!!s.sw,duration:4.2})
+ if(!s.hof&&i.guide&&!i.inputLocked&&!s.practice&&!s.duel)emit({type:'hint',text:s.sw?aufgabe(s)[0]:wegHinweis(s),auftrag:true,duration:4.2})
  const bewegung={...sprungEingabe(s,i)}
  i=worldInput(s,bewegung,dt,emit)
  const takt=zeitanteile(s,dt,i)

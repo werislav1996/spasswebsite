@@ -1,3 +1,4 @@
+import {injure} from '../combat.js'
 // Zielpfeile, Fahrplan, Alarm und die sichtbaren Trefferflächen getrennt
 // von den vorgegebenen Laufwegen der vollständigen Gefechtsfahrten prüfen.
 import assert from 'node:assert/strict'
@@ -15,6 +16,7 @@ const ziel=s=>objective(s)[1]
 const neu=(op,d='normal')=>newGame(false,op,undefined,[],d)
 {
  const s=neu('port')
+ Object.assign(s.flags,{zollschein:true,plombenNr:true})
  const a={x:41,y:1.65,z:24},b={x:74,y:1.65,z:39.4},d=dist(a,b)
  const schutz=wall(s,a,{x:(b.x-a.x)/d,y:0,z:(b.z-a.z)/d},d).body
  assert.equal(schutz?.kind,'crate','Die Ladung deckt den Weg zur Nordrampe')
@@ -52,6 +54,7 @@ const neu=(op,d='normal')=>newGame(false,op,undefined,[],d)
  for(let i=0;i<70*120;i++)step(s,{},dt,emit)
  assert.deepEqual([s.p.x,s.p.z,s.stage,s.checkpoint,speicher],[7,84,1,1,[]])
  assert.match(fahrAnzeige(s),/Halt Hardturm/)
+ Object.assign(s.flags,{dienstplan:true,speisung:true,signal:true})
  ort(s,51.4,0,34.65)
  assert.match(objective(s)[0],/Einsteigen/)
  extraEvents(s,emit);extraEvents(s,emit)
@@ -61,6 +64,8 @@ const neu=(op,d='normal')=>newGame(false,op,undefined,[],d)
 {
  const s=neu('tunnel'),funk=[]
  const emit=e=>{if(e.type==='say'&&e.key==='tunnel4')funk.push(e.key)}
+ Object.assign(s.flags,{laufzettel:true,weichenplan:true,verdichter:true})
+ s.actionAt={verdichter:52}
  s.t=s.lineAt=s.lineTime=68
  ort(s,56,0,10)
  assert(ziel(s)[2]>s.p.z&&ziel(s)[1]>5,'Am Fuss der Treppe zur Galerie')
@@ -76,8 +81,11 @@ const neu=(op,d='normal')=>newGame(false,op,undefined,[],d)
  assert.match(fahrAnzeige(s),/R 17.*ca\./)
  s.t=s.lineAt=s.lineTime=editions.tunnel.delivery.duration
  extraEvents(s,emit);extraEvents(s,emit)
- assert.deepEqual(funk,['tunnel4'])
+ assert.deepEqual(funk,[],'Vor der Freigabe keine Anweisung zum Abschicken')
  assert.match(fahrAnzeige(s),/An der Endstation/)
+ s.flags.carriage=s.flags.freigabe=true
+ extraEvents(s,emit);extraEvents(s,emit)
+ assert.deepEqual(funk,['tunnel4'])
  const fortsetzung=laden(s)
  assert(fortsetzung?.flags.kapselGemeldet)
  extraEvents(fortsetzung,emit)
@@ -85,6 +93,7 @@ const neu=(op,d='normal')=>newGame(false,op,undefined,[],d)
 }
 {
  const s=neu('vault'),m=editions.vault
+ Object.assign(s.flags,{eingang:true,konto:true,schliessfach:true})
  s.enemies=[];s.lineAt=s.t=s.lineTime=17
  assert(!clear(s,{x:55,y:1.65,z:54},{x:71,y:1.65,z:35}),'Sichtschutz am Seitengang')
  assert(clear(s,{x:77,y:1.65,z:34},{x:77,y:1.65,z:55}),'Mittlere Gasse bleibt einsehbar')
@@ -106,6 +115,8 @@ const neu=(op,d='normal')=>newGame(false,op,undefined,[],d)
 }
 {
  const s=neu('bahnhof')
+ assert.match(objective(s)[0],/Gepäckschein/)
+ s.flags.billet=true
  assert.match(objective(s)[0],/Schalter/)
  s.flags.emilWeg=true
  assert.match(objective(s)[0],/Dienstweg/)
@@ -114,7 +125,7 @@ const neu=(op,d='normal')=>newGame(false,op,undefined,[],d)
  ort(s,36,5,24)
  assert.deepEqual(ziel(s),[36,1.2,10])
  const h=neu('hotel')
- h.flags.hotelLift=true
+ h.flags.hotelLift=h.flags.buch=h.flags.linse=true
  for(const z of [17,19,22,25,26.9]){
   ort(h,9.5,(z-17)*.5,z)
   assert(ziel(h)[2]>z,'Gästetreppe zeigt aufwärts')
@@ -156,8 +167,10 @@ for(const [op,start,flags,angekommen] of [
  if(start)ort(s,...start)
  s.enemies=[]
  Object.assign(s.flags,flags)
+ if(op==='bahnhof')s.flags.billet=true
+ if(op==='hotel')s.flags.buch=s.flags.linse=true
  if(op==='server')s.klappe=1
- if(op==='tunnel')s.lineTime=70
+ if(op==='tunnel'){s.lineTime=70;Object.assign(s.flags,{laufzettel:true,weichenplan:true,verdichter:true})}
  for(let i=0;i<3500&&!angekommen(p);i++){
   const [x,,z]=ziel(s),dx=x-p.x,dz=z-p.z,r=Math.hypot(dx,dz)
   if(r<.05)break
@@ -186,6 +199,9 @@ for(const [n,d] of ['easy','normal','hard'].entries()){
   s.stats.alarms=1
   if(op==='villa'){
    ort(s,39,0,36.9)
+   Object.assign(s.flags,{loge:true,buchwand:true,satzkasten:true})
+   s.actionAt={loge:0,buchwand:0,satzkasten:0}
+   for(const e of s.enemies)if(e.slot>=12)injure(s,e,500,eyes(e),'baton',emit,{ko:true})
    schichtAktion(s,'ausgabe',emit)
   }
   extraEvents(s,emit);extraEvents(s,emit)

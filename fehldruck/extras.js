@@ -41,10 +41,10 @@ const P=Math.PI,R=P/2
 function tower(){
  const m=plan({
   name:'Hochhaus',title:'Über den Dächern',zone:'Verlagsturm',width:58,depth:59,
-  lead:'Das Studio sendet Martins Nachruf. Lara hat das echte Interview auf die Reserveleitung gelegt. Schalte oben am Mast um.',
+  lead:'Hol den Ausweis in der Westloge und such das Original im Archiv. Gib die Reserveleitung in der Direktion frei und schalte am Mast um.',
   result:'Ganz Zürich hört das ungeschnittene Interview.',
   spawn:[29,0,45,0],guns:['mp','pump'],sections:['18 · Sky-Lobby','19 · Archiv','20 · Direktion','21 · Sendemast'],
-  steps:[[],[['lift']],[],[['air']]],
+  steps:[[['ausweis']],[['negativ'],['lift']],[['regie']],[['air']]],
   patrols:[
    [[23,0,31,'guard'],[38,0,29,'guard'],[12,0,17,'radio'],[8,0,30,'melee'],[47,0,13,'guard'],[32,0,9,'guard']],
    [[9,5,10,'guard'],[14,5,27,'radio'],[33,5,36,'guard'],[44,5,38,'melee'],[51,5,12,'guard'],[29,5,11,'shield']],
@@ -184,6 +184,9 @@ function tower(){
  block('duct',25.48,15,7.66,.89,1.61,5.38)
  block('mast',29,15,7,3,13,3)
  verlag(m)
+ task('ausweis',2.44,0,31,'Westloge · Dienstausweis holen','Ausweis der Direktion nehmen','LOGE',-R)
+ task('negativ',22.84,5,2.77,'Archiv · Originalband sichern','Interview aus Fach 09 nehmen','BAND')
+ task('regie',2.41,10,6.14,'Direktion · Westregie','Interview auf Reserve legen','REGIE',-R)
  task('air',29,15,9.18,'Mast · Auf Reserve umschalten','Reserveleitung auf Sendung','RESERVE')
  sign('91,7 MHz   /   RESERVE',29,18.2,8.6,4.8,.61,0)
  return m
@@ -192,10 +195,10 @@ function tower(){
 function depot(){
  const m=plan({
   name:'Tramdepot',title:'Die letzte Neun',zone:'Depot West',width:112,depth:88,
-  lead:'Linie 9 rollt mit den falschen Zeitungen zum Ausfahrsignal. Brems im Führerstand oder stell das Signal vom Stellwerk aus auf Halt.',
+  lead:'Linie 9 rollt mit den falschen Zeitungen los. Hol den Dienstplan, schalte den Strom am Gleisfeld ein und sperre die Ausfahrt. Bremse im Führerstand.',
   result:'Linie 9 bleibt im Depot. Keine einzige Zeitung erreicht den Kiosk.',
   spawn:[7,0,84,0],guns:['carbine','revolver'],sections:['Wagenhalle','Gleisfeld','Stellwerk','Abstellgleis'],
-  steps:[[],[],[['signal']],[['tram']]],
+  steps:[[['dienstplan']],[['speisung']],[['signal']],[['tram']]],
   patrols:[
    [[39,0,66,'guard'],[58,0,65,'guard'],[11,0,67,'radio'],[19,0,77,'melee'],[79,0,65,'guard'],[86,0,74,'radio'],[46,0,49,'sniper']],
    [[14,0,42,'guard'],[7,0,24,'shield'],[27,0,13,'guard'],[43,0,26,'radio'],[67,0,11,'melee'],[80,0,38,'guard'],[88,0,20,'guard']],
@@ -260,6 +263,8 @@ function depot(){
  }
  sign('STELLWERK  09',47,8.5,47.21,12,1.38,0)
  montage(m)
+ task('dienstplan',12.58,0,72,'Wagenhalle · Dienstplan holen','Schaltplan der Linie 9 nehmen','PLAN')
+ task('speisung',31,0,46,'Gleisfeld · Strom einschalten','Stellwerk mit Strom versorgen','STROM')
  task('signal',44,5,34,'Stellwerk · Sperrsignal','Ausfahrt sperren','HALT')
  m.spots.tram=[54,1.33,55.1];m.tasks.tram={title:'Linie 9 · Im Führerstand bremsen',label:'Fahrhebel auf Notbremse',tag:'09'}
  sign('LINIE 9  /  ÜBER DIE GRUBE  →',47,3.86,76.54,6.85,.49,0)
@@ -273,10 +278,10 @@ function depot(){
 function port(){
  const m=plan({
   name:'Güterhafen',title:'Schwarze Fracht',zone:'Werdhölzli',width:96,depth:99,
-  lead:'Der Portalkran steckt über dem Südkai fest. Klinke die Druckplatten vom Glasausleger aus und erreiche Dianas Beiboot.',
+  lead:'Hol den Frachtbrief beim Zoll und prüfe die Plombe im Containerhof. Schalte den Kran frei, klinke die Druckplatten aus und erreiche Dianas Beiboot.',
   result:'Die Druckplatten bleiben am Kai. Die MS Morgenrot legt ohne die Fracht ab.',
   spawn:[10,0,85,0],guns:['rifle','mp'],sections:['Zollhof','Verlad','Portalkran','Südsteg'],
-  steps:[[],[],[['crane']],[['boat']]],
+  steps:[[['zollschein']],[['plombenNr']],[['kranCode'],['crane']],[['boat']]],
   patrols:[
    [[9,0,67,'guard'],[25,0,64,'radio'],[52,0,72.1,'guard'],[44,0,57,'melee'],[11,0,39,'guard'],[37,0,32,'guard'],[19,0,18,'sniper']],
    [[57,0,20,'guard'],[84,0,13,'radio'],[90,0,29,'guard'],[76,0,52,'shield'],[69,0,67,'melee'],[88,0,75,'guard']],
@@ -319,6 +324,9 @@ function port(){
   block('freight',x,0,z,w,h,d,'wood',{dynamic:'freight',sweepX:6,serial})
  }
  for(const x of [39.6,59])for(const z of [69,79])block('gantry',x,0,z,.78,14,.77)
+ task('zollschein',17.55,0,72,'Zollhof · Frachtbrief sichern','Frachtbrief der Morgenrot nehmen','ZOLL')
+ task('plombenNr',34.25,0,65,'Verlad · Container 17 prüfen','Plombennummer abgleichen','NR 17',-R)
+ task('kranCode',51.6,5,37.8,'Kranbrücke · Last freigeben','Nummer 17 ins Lastregister eintragen','K 04')
  task('crane',48,5,56.15,'Glasausleger · Last ausklinken','Last ausklinken','K 04',P)
  m.spots.crane[1]=6.5 // Kontrolllampe über dem Taster, im Blick zur Ladung
  m.tasks.crane.boden=5

@@ -4,7 +4,9 @@
 
 Im Hauptmenü steht **Kampagne · SWISSMAN** an erster Stelle. Unter **Sondermissionen** findest du die **Erstausgabe**, die **Zweite Schicht** und die fünf **Einzeleinsätze**. Jede Gruppe zeigt ihren eigenen Fortschritt. Die Stufe stellst du oben in der Auswahl ein.
 
-**[Überleben · Werkhof West](WERKHOF.md)** ist direkt spielbar. Verteidige das Funkaggregat im HQ. Mit **F** öffnest du am Schrank den Einkauf und gegenüber den Leitstand. **H** startet eine Welle vorzeitig. Nur die persönliche Bestwelle bleibt erhalten.
+Die **goldene SWISSMAN-Raute** zeigt auch in den Sondermissionen die Richtung, Entfernung und Höhenlage des nächsten Ziels. Am Bildschirmrand weist ein Pfeil zum Ziel ausserhalb des Blickfelds. Drücke **H** oder **LT + ↑** oder tippe auf **Auftrag**, um dir den Weg erklären zu lassen. An gesperrten Stationen siehst du, was noch fehlt.
+
+**[Überleben · Werkhof West](WERKHOF.md)** ist direkt spielbar. Verteidige das Funkaggregat im HQ. Über die Nord- und Südtreppe kommst du auf das HQ-Dach und über zwei Stege weiter zur Fahrzeughalle und zum Lager. Mit **F** öffnest du am Schrank den Einkauf und gegenüber den Leitstand. **H** startet eine Welle vorzeitig. Nur die persönliche Bestwelle bleibt erhalten.
 
 **[FEHLDRUCK 5.3 · Trefferlabor](UPDATE-5.3.md)** ergänzt Trefferfolgen, Spuren und Gegnerreaktionen für alle 142 Waffen. Öffne unter **Üben → Pause** das Trefferlabor. Dort kannst du jede Ladung ausprobieren und den letzten Treffer mit Zeitlupe und freier Kamera untersuchen.
 
@@ -321,7 +323,8 @@ Am Archivschloss, am Leuchttisch und beim Lesen der drei Indizien ruht die Spiel
 2. **Die Rotation** – Links an den Papierrollen zur Nordtreppe oder rechts zum Wartungshaken. Die Leiter ist eine weitere Möglichkeit, den Steg zu erreichen. Der Doppelanschlag der Presse kaschiert leise Schritte. Auf Laras Zeichen ducken.
 3. **Der Rand des Bildes** – Durch die Redaktion oder über die Küche zum Fotolabor. Am Leuchttisch die Maske nach rechts ziehen. Vor der Abholung der Beweisplatte lässt sich das ganze Bild erneut ansehen. Der direkte Weg durch die Plattenkammer ist immer offen. Wer vorher im Archiv die Kostenstelle auf dem Registerauszug liest, bekommt nach der Plattenabholung von Lara den Zugang zur Wartungstür 09. Verlasse das Fotolabor nach Norden und halte dich in der Redaktion links. Wer die Tür benutzt, umgeht den Lautsprecher. Diana lenkt die Postwache ab. Das Kopierprotokoll und die Korrekturfahne liefern Hintergründe zur Fälschung. F und «Zurück» schliessen die Leseansicht.
 4. **Spätausgabe** – Ted am Gitter rufen oder die Osttreppe in den Versand nehmen. Turm 02 anhalten und die Platte am Fach wechseln. Weggehen, F oder Feuern unterbricht den Vorgang. Danach kann man neu ansetzen. Erst wenn die Platte einrastet, schliesst der Korrektor das innere Versandtor. Die Lichtschranke stoppt es bei belegter Schwelle.
-5. **Redaktionsschluss** – Beim roten Suchstrahl seitlich ausweichen oder in Deckung gehen. Beide hellen Scharniere treffen, den Korrektor flankieren oder das Papierbündel lösen, während er darunter steht. Nach dem Schildbruch läuft er die Westtreppe hinunter. Der vorgehaltene Stempel schützt Kopf und Brust. Beim Ausholen zur Seite gehen und nach einem Fehlschlag kontern. An den Arbeitstischen bleibt der Stempel kurz in der Platte stecken. Für den Pressenabschluss den geschwächten Gegner an die Makulaturpresse locken und dort F drücken. Alternativ mit der Waffe abschliessen. Nach dem Sieg öffnet das Versandtor. Den Hebel mit ▲ umlegen, die Zeitungen zu Dianas Ladeluke verfolgen, zur Strasse hinausgehen und am Kiosk die echte Ausgabe nehmen.
+5. **Redaktionsschluss** – Beim roten Suchstrahl seitlich ausweichen oder in Deckung gehen. Beide hellen Scharniere treffen, den Korrektor flankieren oder das Papierbündel lösen, während er darunter steht. Nach dem Schildbruch läuft er die Westtreppe hinunter. Der vorgehaltene Stempel schützt Kopf und Brust. Beim Ausholen zur Seite gehen und nach einem Fehlschlag kontern. An den Arbeitstischen bleibt der Stempel kurz in der Platte stecken. Für den Pressenabschluss den geschwächten Gegner an die Makulaturpresse locken und dort F drücken. Alternativ mit der Waffe abschliessen.
+6. **Die echte Ausgabe** – Nach dem Sieg öffnet das Versandtor. Den Hebel mit ▲ umlegen, die Zeitungen zu Dianas Ladeluke verfolgen, zur Strasse hinausgehen und am Kiosk die echte Ausgabe nehmen.
 
 Die fünf Abschnittsanfänge und der Sieg bilden sechs Kontrollpunkte. Der letzte Eintrag nach dem Sieg setzt vor dem Starthebel wieder ein. Der Spielstand liegt unter `nassfutter.fehldruck.v2`, die Einstellungen unter `nassfutter.fehldruck.options.v1`. Bei gesperrtem Speicher bleibt der Kontrollpunkt im aktuellen Tab verfügbar, bis die Seite neu lädt. Beim Tod übernimmt das Spiel den letzten gültigen Stand. «Neue Ausgabe» bestätigt das Überschreiben, «Noch einmal» startet aus dem Abspann direkt neu.
 
@@ -329,7 +332,7 @@ Die fünf Abschnittsanfänge und der Sieg bilden sechs Kontrollpunkte. Der letzt
 
 ## Einzeleinsätze
 
-Alle fünf Einsätze sind direkt anwählbar. In jedem gibt es ein Ziel und bis zu vier Abschnitte für die Wiederaufnahme. Du kannst früher ans Ziel gelangen und einen Kontrollpunkt auslassen. Die Raute folgt auch einem fahrenden Wagen oder weist auf den nächsten Aufgang. Für einen Weghinweis drücke H, halte LT und drücke das Steuerkreuz nach oben oder tippe auf den Auftrag. Mit F oder der Aktionstaste am Bildschirm bedienst du das Gerät in Reichweite.
+Alle fünf Einsätze sind direkt anwählbar. Jeder Einsatz hat vier Abschnitte und mehrere Pflichtziele. Du kannst dich frei bewegen. Ein vorzeitig erreichter Kontrollpunkt schaltet die späteren Geräte erst frei, wenn du ihre Voraussetzungen erfüllt hast. Die Swissman-Raute folgt dem aktuellen Ziel, etwa einem fahrenden Wagen, oder weist auf den nächsten Aufgang. Wenn du eine Wache überwältigen musst, genügt auch ein lautloser Griff oder eine Entwaffnung. Für einen Weghinweis drücke H, halte LT und drücke das Steuerkreuz nach oben oder tippe auf den Auftrag. Mit F oder der Aktionstaste am Bildschirm bedienst du das Gerät in Reichweite.
 
 Beim Tod oder über **Pause → Letzter Kontrollpunkt** geht es vom letzten Abschnitt aus weiter. Tippe auf den Namen, um den angezeigten Abschnitt auf der gewählten Stufe fortzusetzen. Für einen frischen Durchgang wählst du **Neu starten** und bestätigst die Rückfrage. Esc oder **Abbrechen** erhält den letzten Stand. Unter **Erstausgabe → Fortsetzen** öffnest du das Druckhaus mit der gespeicherten Stufe. Alle Schlusssequenzen lassen sich mit F, der Leertaste, Esc oder der Schaltfläche überspringen.
 
@@ -337,11 +340,11 @@ Ein gelber Kasten schaltet mit F das Licht des beschrifteten Bereichs. Dunkle We
 
 Wind, Lift, Tram, Schiffshorn und Maschinen übertönen in ihrer Nähe zeitweise deine Schritte. Die Einblendung benennt die Quelle. Auf dem Marmorboden der Bank sind Schritte deutlicher zu hören. Wachen achten auf verschwundene Kollegen, melden Sichtkontakt per Funk und ziehen sich bei Verletzungen zurück.
 
-- **Hochhaus – Über den Dächern.** Lara speist das echte Interview in die Reserveleitung ein. Über die Loge, den Empfang oder die Technik zu einer der Seitentreppen. Auf 19 durch die Regale zum Glaslift, in der Kabine die 20 drücken. Du kannst unterwegs nachladen und die Waffe wechseln. Die Anmeldung ruft den Werksschutz auf den Plan. Nach der Glocke links oder rechts hinter den Kopierer oder am Schild vorbei nach vorn. Beide Treppen in der Direktion führen zum Dach. Leg den Hebel am Mast um.
-- **Tramdepot – Die letzte Neun.** Die Anzeige oben links zeigt die Fahrzeit bis zum Endhalt. Steig durch eine offene Doppeltür ein und bremse vorn im Führerstand. Wenn du die Neun verpasst, kannst du in Hardturm zusteigen oder oben im Stellwerk das Ausfahrsignal auf Halt stellen.
-- **Güterhafen – Schwarze Fracht.** Zwei Rampen und der Geräteschuppen führen auf die Kranbrücke. An der Nordrampe bietet die Fracht Deckung. Zwischen den Holmen der drei Stege kannst du hindurchschiessen. Im Glasausleger einmal F, A am Controller oder die Benutzen-Taste auf dem Bildschirm drücken. Die Druckplatten fallen auf den Kai. Über die Südrampe oder den Maschinenaufgang geht es zu Dianas Beiboot. Wer ohne Todesopfer spielt, sieht die Fracht von Anfang an über der abgesperrten Nachbarbucht.
-- **Posttunnel – Unter der Sihl.** Folge dem Wagen R 17 am roten Gleis oder überhole ihn auf der Galerie. Nimm die adressierte Kapsel unterwegs oder an der Endstation an dich und schick sie über die Rohrpost zur Bank.
-- **Banktresor – Das zweite Buch.** Fang das Doppelbuch unterwegs ab oder geh direkt in den Kundensaal. Dann beschleunigt der Wagen und fährt am Nordtor langsam genug für die Übergabe. Am Schalter kannst du das Buch auch später noch abholen. Leg es unter die Dokumentenkamera. Auf der Anzeigetafel sehen die Kunden, wohin die fehlenden 3 000 Franken gingen.
+- **Hochhaus – Über den Dächern.** Hol den Ausweis hinter der Westloge und geh über eine der Seitentreppen auf die 19. Nimm das Interview aus Fach 09 und drücke im Glaslift die 20. Du kannst unterwegs nachladen und die Waffe wechseln. Die Anmeldung ruft den Werksschutz auf den Plan. Nach der Glocke links oder rechts hinter den Kopierer oder am Schild vorbei nach vorn. Lege das Interview in der Westregie auf die Reserveleitung. Beide Treppen in der Direktion führen zum Dach. Leg den Hebel am Mast um.
+- **Tramdepot – Die letzte Neun.** Hol den Dienstplan an der Werkbank und schalte auf dem Gleisfeld den Strom ein. Sperre die Ausfahrt im Stellwerk und steig durch eine offene Doppeltür ein. Zieh vorn im Führerstand die Bremse. Wenn du die Neun verpasst, findest du sie in Hardturm.
+- **Güterhafen – Schwarze Fracht.** Nimm den Frachtbrief am Zollschalter, überwältige eine Wache des Zollhofs und prüfe die Plombe von Container 17. Zwei Rampen und der Geräteschuppen führen auf die Kranbrücke. Gib die Nummer dort ins Lastregister ein. An der Nordrampe bietet die Fracht Deckung. Zwischen den Holmen der drei Stege kannst du hindurchschiessen. Im Glasausleger einmal F, A am Controller oder die Benutzen-Taste auf dem Bildschirm drücken. Die Druckplatten fallen auf den Kai. Über die Südrampe oder den Maschinenaufgang geht es zu Dianas Beiboot. Wer ohne Todesopfer spielt, sieht die Fracht von Anfang an über der abgesperrten Nachbarbucht.
+- **Posttunnel – Unter der Sihl.** Hol den Laufzettel am Sortiertisch und stelle die Weiche auf R 17. Jetzt kannst du die Kapsel abfangen oder zuerst eine Wache der Druckkammer überwältigen und auf der Galerie den Verdichter starten. Er braucht acht Sekunden für sechs Bar. Der Wagen wartet am Endhalt. Überwältige eine Wache der Endstation, löse die Sperre und schick die Kapsel zur Bank.
+- **Banktresor – Das zweite Buch.** Lies die Kapsel aus und suche im Kontenarchiv die Fachnummer. Sichere das Doppelbuch vom Wagen und den Beleg aus Schliessfach 17 in beliebiger Reihenfolge. Verpasst du den Wagen, wartet er am Schalter. Überwältige im Tresor und im Kundensaal je eine Wache. Leg das Buch unter die Kamera und flieh durch den Personalgang.
 
 ## Archiv und Steuerung
 
@@ -361,17 +364,19 @@ Unter **Optionen → Touch-Tasten verschieben** kannst du bis zu 14 Direktaktion
 
 [Am 21. Dezember überprüfte Fahrten](tests/STUFEN.md) umfassen 84 Abschlüsse auf drei Stufen mit präzisen und ungenauen Eingaben.
 
-### Laufzeiten in der Simulation
+### Laufzeiten der Einzeleinsätze in der Simulation
 
-`node tests/sondereinsaetze.mjs` spielt beide Wege mit automatischer Wegsuche und präzisem Zielen auf Normal ohne Fokus. Gemessen ist die Spielzeit bis zum Auslösen des Schlussbilds. Auf dem zweiten Weg bleibt die Figur im Visier, nimmt die jeweils andere Treppe oder Rampe, nutzt das Stellwerk oder wartet am Endhalt. Die rund fünf Minuten für einen ersten erfolgreichen Durchgang sind ein Richtwert für den noch ausstehenden Spieltest mit Menschen.
+`node tests/sondereinsaetze.mjs` spielt beide Wege mit automatischer Wegsuche und präzisem Zielen auf Normal ohne Fokus. Gemessen ist die Spielzeit bis zum Auslösen des Schlussbilds. Auf dem zweiten Weg bleibt die Figur im Visier, nimmt die jeweils andere Treppe oder Rampe oder wartet am Endhalt. Die Tabelle zeigt die Zeiten vor und nach Einführung der Pflichtziele. Die Spielzeit für einen ersten Durchgang mit Menschen bleibt zu prüfen.
 
-| Einsatz | Direkt | Zweiter Weg |
-| --- | ---: | ---: |
-| Hochhaus | 1:09,70 | 1:36,14 |
-| Tramdepot | 0:26,49 | 0:38,11 |
-| Güterhafen | 1:08,65 | 1:50,03 |
-| Posttunnel | 1:02,22 | 1:43,70 |
-| Banktresor | 1:01,77 | 1:46,88 |
+| Einsatz | Direkt vorher | Direkt jetzt | Zweiter Weg vorher | Zweiter Weg jetzt |
+| --- | ---: | ---: | ---: | ---: |
+| Hochhaus | 1:09,70 | 1:16,55 | 1:36,14 | 2:45,54 |
+| Tramdepot | 0:26,49 | 1:09,56 | 0:38,11 | 1:56,20 |
+| Güterhafen | 1:08,65 | 1:03,72 | 1:50,03 | 2:03,41 |
+| Posttunnel | 1:02,22 | 1:39,94 | 1:43,70 | 2:58,82 |
+| Banktresor | 1:01,77 | 1:16,99 | 1:46,88 | 3:02,71 |
+
+Mit `node tests/auftragsfolge.mjs` prüfst du die Sperren, die Wachen und die Übernahme früherer Transportstände. `python -B tests/sonder-hud.py` prüft in Chromium auf drei Bildschirmgrössen die Auftragszeile, die Raute, den Randpfeil und die Sperre an der Rohrpost.
 
 ## Dateien und Suchanker
 
@@ -416,6 +421,12 @@ node fehldruck/tests/fokus.mjs
 python -B -X utf8 fehldruck/tests/fokus.py
 node fehldruck/tests/sondereinsaetze.mjs tower --fokus
 node fehldruck/tests/sondereinsaetze.mjs
+node fehldruck/tests/auftragsfolge.mjs
+node fehldruck/tests/sonder-druckhaus.mjs
+node fehldruck/tests/schicht-rauten.mjs
+node fehldruck/tests/zweite-schicht.mjs
+node fehldruck/tests/werkhof-dach.mjs
+python -B -X utf8 fehldruck/tests/sonder-hud.py
 node fehldruck/tests/beute.mjs
 node fehldruck/tests/dienst.mjs
 python -B -X utf8 fehldruck/tests/einweisen.py --gpu

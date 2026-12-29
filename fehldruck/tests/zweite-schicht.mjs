@@ -34,7 +34,7 @@ function run(id,reverse=false){
  for(let i=0;i<4*120;i++)step(start,{},dt)
  assert.equal(start.p.hp+start.p.armor,130,'Zeit zur Orientierung am Start')
  assert.equal(save(s),false)
- assert.equal(available(s,m.steps.at(-1).at(-1)[0]),id!=='hotel')
+ assert.equal(available(s,m.steps.at(-1).at(-1)[0]),false)
  const drive=blickfahrt(id,reverse)
  let tick=0,shots=0,lastEnemy=null,react=0
  const emit=e=>{
@@ -56,7 +56,7 @@ function run(id,reverse=false){
    assert.deepEqual(JSON.stringify(back.enemies.map(wache)),JSON.stringify(s.enemies.map(wache)),id+' / Wachplan bei '+s.stage)
    cuts.push([frames.length,s.stage])
    if(checkpoint.stage!==checks.at(-1))checks.push(checkpoint.stage)
-   else assert(id==='server'&&checkpoint.flags.bankrot||id==='villa'&&checkpoint.flags.druckLaeuft)
+   else assert(['gepaeck','linse','kaltA','kaltB','bankrot','bremse','seefunk','satzkasten','ausgabe'].some(k=>s.actionAt?.[k]===s.t))
   }
   assert.notEqual(e.type,'save','Kampagne nicht überschreiben')
  }
@@ -141,6 +141,7 @@ function run(id,reverse=false){
  }
  switch(id){
   case 'bahnhof':{
+   use('billet')
    if(reverse){
     via(16,0,59)
     via(11,0,50)
@@ -161,15 +162,23 @@ function run(id,reverse=false){
    }
    assert.equal(assignmentPoint(s,'gepaeck')[2]>6,reverse)
    use('gepaeck',false)
+   assert.equal(s.mode,'play')
+   use('fach')
+   via(18,0,10);via(18,5,24)
+   use('perron')
    break
   }
   case 'hotel':
+   use('buch')
    if(reverse){via(38,0,17);via(44,0,17);via(44,0,29);via(32,0,30)}
    else{
     if(anbau){via(19,0,19);via(20,0,36);via(20,0,41);via(31,0,58);via(41,0,42);via(42,0,29)}
     via(19,0,29)
    }
    use('hotelLift')
+   via(21,5,35);via(20,5,38)
+   use('linse',false)
+   if(reverse||!process.argv.includes('--glas'))via(21,5,30)
    if(reverse){via(10,5,30);via(10,5,41);via(6,5,41);via(6,7.5,34);via(6,10,27)}
    else if(process.argv.includes('--glas')){
     via(21,5,35);via(20,5,38)
@@ -189,7 +198,10 @@ function run(id,reverse=false){
    }else {via(42,5,30);via(42,5,41);via(39,5,41);via(39,7.5,36);via(39,10,27)}
    use('antenne');break
   case 'server':
-   via(24,0,reverse?12:57);via(42,0,reverse?12:57)
+   via(16,0,51);use('strom',false)
+   via(24,0,reverse?12:57)
+   use(reverse?'kaltA':'kaltB')
+   via(42,0,reverse?12:57)
    use('bankrot')
    assert(s.flags.bankrot&&s.mode==='play'&&s.flags.notnetz)
    assert.equal(available(s,'bankrot'),false)
@@ -216,24 +228,29 @@ function run(id,reverse=false){
    break
   case 'zug':{
    const x=reverse?4:1
-   via(x,0,193);via(x,0,190);via(2,0,177)
+   via(2,0,196);use('post',false)
+   via(x,0,193);via(x,0,190);use('luke');via(2,0,177)
    assert(s.flags.wagenAb&&s.wagenWeg>0,'Postwagen hat sich nach dem Umstieg gelöst')
    if(reverse){
     via(3,0,175);via(3,3.2,165);via(2,3.2,100);via(2,3.2,66);via(3,3.2,33);via(3,0,23)
    }else{
     for(const [a,b] of [[1,165],[2,150],[2,128],[3,115],[4,108],[2,94],[1,82],[1,67],[3,54],[2,40],[1,27]])via(a,0,b)
    }
-   via(3,0,20);via(4,0,10)
+   use('bremse');via(3,0,20);via(4,0,10)
    use('brief');break
   }
   case 'sturm':
+   use('stromkai');use('ketteA')
    via(30.5,5,12);via(44,5,12)
    via(44,5,25);via(47,5,25);via(47,5,27);via(50,5,27);via(50,5,34);via(50,5,36)
    if(!reverse)via(59,5,36)
    else if(anbau){via(65,5,37);via(65,7.69,46);via(65,10,55)}
    else{via(44,5,40);via(44,7.69,48);via(44,10,55)}
-   use(reverse?'seefunk':'praege');break
+   use(reverse?'seefunk':'praege')
+   if(reverse){via(54,10,55);via(65,10,54);via(65,5,38);via(64,5,36)}
+   use('original');break
   case 'villa':
+   use('loge')
    if(anbau){
     via(22,0,70);via(12,0,74);via(12,3.5,60);via(4,3.5,54);via(4,0,42)
     if(!reverse){via(16,0,38);via(16,0,28);via(12,0,20);via(11,0,10)}
@@ -242,6 +259,8 @@ function run(id,reverse=false){
     use('buchwand')
     for(let n=0;n<74;n++)fight()
    }else via(47,0,46)
+   use('satzkasten')
+   via(51,0,26);via(46,0,35)
    use('ausgabe')
    assert(s.flags.druckLaeuft&&s.mode==='play'&&!available(s,'probe'))
    assert(resumeMission(id,difficulty).flags.druckLaeuft)

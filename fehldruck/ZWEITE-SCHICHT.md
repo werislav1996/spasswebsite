@@ -15,18 +15,20 @@ Ist noch keine Ausgabe archiviert, beginnt die Geschichte mit Emils Koffer. Lieg
 
 Der Start übernimmt Schwierigkeitsgrad, Ausrüstung und gewählte Aufträge. Die Aufträge bleiben für die Dauer der Schicht gleich. Die drei Schwierigkeitsgrade haben getrennte Verläufe. Die Ausrüstung kann vor dem nächsten Kapitel im Archiv angepasst werden.
 
-Gesichert wird am Kapitelanfang und beim ersten Betreten eines höheren Abschnitts auf festem Boden. Das Ziel ist auch vor dem vierten Abschnitt benutzbar. Beim Auswurf von Band 04 und beim Anlaufen des Privatdrucks entsteht je eine zusätzliche Sicherung. Sie gewährt keine Vorräte. Ein übersprungener Abschnitt löst keine nachträgliche Versorgung aus. Zurücklaufen gibt weder Nachschub noch Fokusenergie. Nach einem Kapitel bleibt die nächste Station freigeschaltet, auch wenn das Spiel während des Berichts geschlossen wird. **Neue Schicht** zeigt vor dem Überschreiben die Auswahl der Ausgangsgeschichte. Die bisherige Schicht bleibt bis zum tatsächlichen Start erhalten.
+Gesichert wird am Kapitelanfang und beim ersten Betreten eines höheren Abschnitts auf festem Boden. Ein Abschnittswechsel überspringt keine Aufgabe. Zusätzliche Sicherungen auf festem Boden halten die Abholung von Emils Koffer, die Aufnahme in 107, den Kühlring, Band 04, die Zugbremse, den Rücklauf im Steuerhaus, den Drucksatz und den Druckstart fest. Sie gewähren keine Vorräte. Ein übersprungener Abschnitt löst keine nachträgliche Versorgung aus. Zurücklaufen gibt weder Nachschub noch Fokusenergie. Nach einem Kapitel bleibt die nächste Station freigeschaltet, auch wenn das Spiel während des Berichts geschlossen wird. **Neue Schicht** zeigt vor dem Überschreiben die Auswahl der Ausgangsgeschichte. Die bisherige Schicht bleibt bis zum tatsächlichen Start erhalten.
 
 ## Die Strecke
 
 | Kapitel | Aufgaben und Besonderheiten | Musik |
 | --- | --- | --- |
-| Zürich HB | Reisende weisen nach Gleis 2 und gehen bei Gefahr in Deckung. Der Pendelzug versperrt den Blick quer durch die Halle. Über die Rolltreppe bleibt der Weg frei. Mit Emils Hilfe lässt sich der rote Wagen noch unterwegs über den Dienstweg abfangen. Wer zu spät kommt, findet ihn an der Ausgabe. | Umsteigen in Zürich |
-| Seehotel | Vom Glaslift der roten Leitung aus Zimmer 107 über die Osttreppe bis in den Dachgarten folgen. Laras Kontakt öffnet die Westtür ohne Glasbruch. Die Fronten der Ostgalerie und des Seebalkons lassen sich öffnen. Bei Alarm kann ein Posten vom Balkon die Scheibe einschlagen und von dort in die Galerie kommen. | Walzer ohne Gäste |
-| Rechenzentrum | Im Norden geben die Tanks Deckung. Auf dem kürzeren Südring bricht die Kühlleitung. Zum Auswerfen des roten Bands direkt an Laufwerk 04 gehen. Dann unter dem Schott hindurch oder seitlich daran vorbei zur gelben Laderampe und oben in den Lastenlift laufen. | Kalte Reserve |
-| Güterzug 40 | Der Postwagen hängt sich nach dem Warnsignal ab. Beide gelben Übergänge führen ins Innere des nächsten Wagens. Später führen zwei Rampen aufs Dach und wieder hinunter. In der Zugleitung den Schiffsnamen an Diana funken. | Vierzig Achsen |
-| Industriehafen | Der Sturm schiebt den Zugang zur Möwe seitwärts. In der Mitte des Stegs bleiben und sich bei Böen ducken. Den Prägestempel am Notgriff herausziehen oder im Steuerhaus den Rücklauf einschalten. Beides rettet das Original. | Fallender Druck |
-| Villa am Zürichberg | Im Musikzimmer die Bücherwand verschieben oder durchs offene Archiv gehen. Dianas Gegendarstellung drucken. Bei Alarm rücken Wachen aus dem Bibliotheksflügel an. Den ersten Bogen rechts am Auslagebrett nehmen oder hinter den Walzen auf die fertige Auflage warten. | Dianas Handschrift |
+| Zürich HB | Gepäckschein am Automaten lösen. Emils Wagen im Westen abfangen oder an Gleis 2 abwarten. Den Koffer an der Ausgabe öffnen, die Rolltreppe hochgehen und auf dem Perron den Beleg einwerfen. | Umsteigen in Zürich |
+| Seehotel | An der Réception im Gästebuch nachsehen. Mit dem Glaslift zur ersten Etage fahren und in Zimmer 107 die Kamera am Schreibtisch prüfen. Über die Ostgalerie, den Seebalkon oder Laras Westtür zum Empfänger im Dachgarten gelangen. | Walzer ohne Gäste |
+| Rechenzentrum | Netzersatz am Generator starten und Kühlring A oder B zuschalten. Im Norden bieten die Tanks Deckung, im Süden tritt Kühlmittel aus. Band 04 sichern und über die Laderampe oder die Wartungsgalerie zum Lastenlift entkommen. | Kalte Reserve |
+| Güterzug 40 | Frachtschein am Postsack nehmen und die Nummer am Sortiertisch abgleichen. Über das Dach oder durch die Wagen zur Luftbremse gelangen. Eine Wache der Zugleitung überwältigen und den Schiffsnamen an Diana funken. | Vierzig Achsen |
+| Industriehafen | Strom am Kai einschalten und mit dem Drehkran die Deckwache ablenken. Über den schwankenden Steg die Möwe entern. Den Vernichter am Notgriff stoppen oder im Steuerhaus den Rücklauf einschalten. Eine Deckwache überwältigen und das Original aus dem Einzug holen. | Fallender Druck |
+| Villa am Zürichberg | Lieferbuch der Gartenloge prüfen. Über die Bücherwand oder das offene Archiv den Satzkasten erreichen. Die Wachen im Drucksaal ausschalten und die Gegendarstellung drucken. Bei Alarm rückt die Bibliothekswache an. Den ersten Bogen rechts am Auslagebrett nehmen oder die gesamte Auflage abwarten. | Dianas Handschrift |
+
+Die Wachen lassen sich auch ohne Todesopfer überwältigen. Wer schon auf dem Hinweg die zuständigen Wachen ausschaltet, kann später sofort handeln. Die Zielraute zeigt die nächste Aufgabe oder den noch zu sichernden Posten. In älteren Sicherungen bleiben bereits erfolgte Liftfahrten, Zugtrennungen und Druckstarts erhalten.
 
 Nach dem Rechenzentrum lässt sich das Band versiegeln oder an die Redaktion geben. Im zweiten Fall öffnet ein ehemaliger Setzer den direkten Zugang durch das Archiv der Villa. Nach dem Druck entscheidet Diana über die Zukunft der Zeitung. Die beiden Entscheidungen ergeben vier unterschiedliche Schlusstexte. Der Abspann kann über den Titel erneut gelesen werden.
 
@@ -34,7 +36,7 @@ Nach dem Rechenzentrum lässt sich das Band versiegeln oder an die Redaktion geb
 
 Am HB stehen 12 Wachen, im Seehotel 13, im Rechenzentrum 12 und in der Villa 14 einschliesslich der Reserve. Die fünf Reisenden am HB zählen separat. Im Güterzug sind es auf Leicht, Normal und Schwer 12, 13 und 14 Wachen, im Industriehafen 13, 14 und 15. Frühere Spielstände behalten ihre damalige Besetzung und die Positionen der Posten.
 
-Der Zielpfeil am HB berücksichtigt Emils Dienstweg, die öffentlichen Rolltreppen und den Nordaufgang aus der Unterführung. Im Hotel weist er nach der Liftfahrt zur Ostgalerie oder zu Laras Westtür. Im Rechenzentrum zeigt er bei geschlossenem Schott den näheren Durchgang und im Maschinenraum den Aufstieg zur Wartungsgalerie.
+Der Zielpfeil am HB berücksichtigt Emils Dienstweg, die öffentlichen Rolltreppen und den Nordaufgang aus der Unterführung. Im Hotel weist er nach der Liftfahrt zuerst zu Zimmer 107 und nach der Beweissicherung zu den Dachtreppen. Im Rechenzentrum zeigt er bei geschlossenem Schott den näheren Durchgang und im Maschinenraum den Aufstieg zur Wartungsgalerie.
 
 ### 07 · Zürich HB
 
@@ -91,7 +93,7 @@ Der Zielpfeil am HB berücksichtigt Emils Dienstweg, die öffentlichen Rolltrepp
 
 **Notnetz.** Nach dem Druckverlust schaltet das Licht im Maschinenraum um. Die Wolke am Südring behindert rund sechs Sekunden lang die Sicht und kehrt alle 9,6 Sekunden zurück. Mit dem Band wechselt das Leck zur Rückleitung an der Rampe. Das Schott beginnt 2,1 Sekunden nach dem Auswurf zu schliessen. Die Lichtschranke wartet auf Personen im Durchgang. Auch bei ganz geschlossenem Schott bleiben beide Seitengänge offen. Die Entscheidung über die Namen erfolgt erst nach der Flucht.
 
-**Umstieg.** Zwischen Warnung und Trennung liegen mindestens 3,8 Sekunden. Solange Martin oder eine lebende Wache auf dem Postwagen oder dem Übergang steht, bleibt die Kupplung zu. Danach fahren Sicherungsgitter hoch und der Wagen fällt sichtbar zurück. Der Boden zwischen den Wagen ist dann unpassierbar. Der Postwagen ist für den weiteren Weg entbehrlich.
+**Umstieg.** Zwischen Warnung und Trennung liegen mindestens 3,8 Sekunden. Die Kupplung bleibt zu, bis Martin den Frachtschein hat und der Postwagen samt Übergang frei von lebenden Personen ist. Danach fahren Sicherungsgitter hoch und der Wagen fällt sichtbar zurück. Der Boden zwischen den Wagen ist dann unpassierbar. Der Postwagen ist für den weiteren Weg entbehrlich.
 
 **Möwe.** Die Brücke trägt ihre Fahrgäste seitwärts mit. Die Böen versetzen einen geduckten Martin deutlich weniger. Oben im Steuerhaus steht auf Leicht eine Wache, ab Normal sind es zwei. Auf dem Deck rücken bei Alarm bis zu drei freie Wachen zu den Zugängen vor.
 
@@ -135,6 +137,7 @@ Befehle im Verzeichnis `fehldruck` ausführen.
 
 ```powershell
 node tests/schicht-akte.mjs
+node tests/schicht-rauten.mjs
 node tests/schicht-ereignisse.mjs
 node tests/schicht-raeume.mjs
 node tests/sondermissionen.mjs
@@ -155,7 +158,7 @@ Die Fahrten in Node spielen Bewegungen, Zielwechsel, Schüsse, Nachladen und Ben
 
 Die Browsertests benötigen Python, Playwright und Chrome. Sie übernehmen aufgezeichnete Eingaben und kontrollieren den Bildtakt. Die Menüs werden angeklickt oder angetippt. In jedem Kapitel wird nach der letzten erreichten Sicherung die Seite neu geladen und die Fahrt an dieser Stelle fortgesetzt. Mit `--shots <Ordner>` werden Aufnahmen der Kapitel und Übergänge abgelegt. `--touch` verwendet Chromes Geräteemulation.
 
-## Prüfung des Seeflügels und der Anbauten
+## Frühere Prüfung des Seeflügels und der Anbauten
 
 Ausgangspunkt des Umbaus war `18cd5fd`. Die Zimmer, Türen und Bäder stehen in `seefluegel.js`, die zugehörige Ausstattung in `welt-seefluegel.js`. Für Bahnhof, Pumpenhalle, Möwe und Villa gehören `schicht-anbauten.js` und `welt-anbauten.js` zusammen. Die Grundrisse und Aufnahmen aus gleicher Augenhöhe liegen in den [Werkplänen](previews/grundrisse/index.html#hotel/5).
 

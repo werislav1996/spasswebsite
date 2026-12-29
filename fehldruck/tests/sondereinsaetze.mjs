@@ -432,7 +432,6 @@ function run(id,reverse=false){
    // Neben der offenen Tür mitlaufen, dann im Innenraum zum Fahrhebel.
    const car=()=>tramPose(s,54).z
    if(late){
-    for(let n=0;n<9500&&s.lineTime<(missed?46/.78:31.3);n++)fight()
     assert(s.flags.weiterfahrt)
     if(missed)assert.equal(car(),18)
    }
@@ -446,7 +445,7 @@ function run(id,reverse=false){
    assert(s.p.z<car()-7.35)
    return
   }
-  if(through&&id==='vault'&&!reverse){
+  if(key==='konto'){
    go({x:25,y:0,z:58})
    // Beim Queren das Schussfeld durchlaufen, statt für jeden neuen
    // Sichtkontakt stehen zu bleiben. Der Seitengang liegt zwischen 54 und 60.
@@ -461,6 +460,7 @@ function run(id,reverse=false){
    go({x:77,y:0,z:34})
    for(let i=0;i<15000&&(deliveryPose(m,s).x<51||deliveryPose(m,s).z<25);i++)fight()
    assert(deliveryPose(m,s).x>51)
+   return
   }
   if(reverse){
    // Der lange Weg führt durch die Galerie, in der Bank direkt in den Saal.
@@ -515,7 +515,7 @@ function run(id,reverse=false){
    assert.equal(s.stage,4,'Kundensaal an der vorderen Tür')
   }
  }
- const actions=id==='depot'?[[[reverse?'signal':'tram']]]:m.steps
+ const actions=m.steps
  for(const [n,section] of actions.entries()){
   if(id==='tower'&&n===1)go({x:reverse?54:4,y:5,z:5})
   if(fluegel&&id==='tower'&&n===1)fluegelweg(5,[8,49],[19,49],[30,49],[36,55],[46,51])
@@ -538,17 +538,19 @@ function run(id,reverse=false){
    for(let k=0;k<210;k++)fight()
   }
   for(const group of section)for(const key of reverse?[...group].reverse():group){
-   if(key==='tram'||m.delivery?.key===key)intercept(key)
-   if(key==='crane'){
+   if(key==='tram'||m.delivery?.key===key||key==='konto'&&through&&!reverse)intercept(key)
+   if(key==='kranCode'){
     if(reverse)go({x:48,y:0,z:7})
     go(reverse?{x:48,y:5,z:28}:{x:33,y:5,z:49})
    }
    if(key==='boat')go(reverse?{x:74.5,y:0,z:62}:{x:55,y:0,z:74})
    const b=point(assignmentPoint(s,key)),to={x:b.x,y:Math.round(b.y-1.2),z:b.z}
    trace(id,key,s.t.toFixed(2),s.p.hp,s.p.armor)
+   if(key==='negativ')to.z=1
    if(key==='lift')to.z=2
    if(key==='crane')to.z=55
    if(key!=='tram'&&m.delivery?.key!==key)go(to)
+   if(key==='signal'&&late)for(let n=0;n<9500&&s.lineTime<(missed?46/.78:31.3);n++)fight()
    while(s.pose)fight()
    const aim=()=>advance({dx:angle(face(s.p,b)-s.p.yaw),dy:Math.atan2(b.y-eyes(s.p).y,dist(s.p,b))-s.p.pitch})
    if(restricted)drive.ausrichten(s,advance,()=>point(assignmentPoint(s,key)))
@@ -568,7 +570,7 @@ function run(id,reverse=false){
      }
     }
     const ort=[s.p.x,s.p.y,s.p.z,s.p.yaw,s.p.pitch,s.p.hp,s.stats.shots]
-    advance({use:true})
+    advance({use:true,aktion:key})
     assert.equal(s.mode,'crane')
     let dauer=0
     while(s.mode==='crane'&&dauer<310){advance();dauer++}
@@ -583,7 +585,7 @@ function run(id,reverse=false){
      assert.equal(s.kranTreffer,2)
      assert(vorher.every(e=>e.verschüttet&&!e.hp))
     }
-   }else advance({use:true})
+   }else advance({use:true,aktion:key})
    assert.notEqual(s.mode,'lock')
    if(key==='lift'){
     assert.equal(s.transit.kind,'lift')
@@ -599,7 +601,7 @@ function run(id,reverse=false){
    assert.ok(s.flags[key],key)
   }
  }
- if(id==='tower')assert.deepEqual(checks,[1,2,3,4])
+ if(id==='tower')assert.deepEqual(checks,[1,1,2,2,3,3,4])
  if(mehrfach){
   assert(abgaenge>0&&s.flags.crane)
   const wertung=requirements(s).find(job=>job.id==='geist')

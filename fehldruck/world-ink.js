@@ -238,7 +238,7 @@ void main(){
   }
   c*=light;
   float fog=weather.x==4.?smoothstep(42.,149.,d):smoothstep(10.,82.,d);
-  if(weather.x==4.)c=mix(c,vec3(.906,.835,.729),smoothstep(59.,115.,d));
+  if(weather.x==4.)c=mix(c,vec3(.906,.835,.729),smoothstep(75.,180.,d));
   else c=mix(c,vec3(.57,.578,.565),fog*.82);
   gl_FragColor=vec4(c,alpha);
 }`;

@@ -153,7 +153,7 @@ def drive(b,url,tape,output,encoder):
     page.goto(url)
     page.wait_for_selector('#menu:visible',timeout=60000)
     page.click('#sonder');page.click('#special');page.click('#tower');page.click('#ausgabeplan .red')
-    page.evaluate('frames=>proof.reach(frames)',tape['frames'][:tape['cuts'][1]])
+    page.evaluate('frames=>proof.reach(frames)',tape['frames'][:tape['cuts'][tape['stages'].index(3)]])
     results=[]
     for dive in [False,True]:
         page.evaluate('dive=>proof.begin(dive)',dive)

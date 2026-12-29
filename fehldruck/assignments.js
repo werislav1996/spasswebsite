@@ -22,6 +22,7 @@ function bankFahrt(m,s){
 export function fahrAnzeige(s){
  const t=s.lineTime??0
  if(s.op==='depot'){
+  if(s.flags.signal)return 'Linie 9 · Ausfahrt gesperrt'
   if(t>=endhalt)return 'Linie 9 · Halt Hardturm'
   const rest=endhalt-t+Math.max(0,28-Math.max(10,t))*(1/langsam-1)
   return 'Linie 9 · '+(s.flags.weiterfahrt?'Hardturm':'Endhalt')+' in ca. '+Math.ceil(rest)+' s'
@@ -47,17 +48,42 @@ export function assignmentPoint(s,k){
  }
  return m.spots[k]
 }
+// Ortswechsel lösen weiterhin die Abschnittssicherung aus. Nur erledigte
+// Handgriffe öffnen die nächste Gruppe, auch bei einem Abstecher zum Ende.
+const ablauf=Object.fromEntries(Object.entries(editions).map(([id,m])=>[id,m.steps.flat()]))
+function naechste(s){
+ for(const gruppe of ablauf[s.op]){
+  if(gruppe.some(k=>!s.flags[k]))return gruppe.filter(k=>!s.flags[k])
+ }
+ return []
+}
+// Den Wachdienst vor Ort durchbrechen. Auch eine lautlose Überwältigung
+// oder eine Aufgabe zählt. Versprengte Einzelne muss niemand suchen.
+const sichern={
+ plombenNr:[1,'Zollhof'],verdichter:[3,'Druckkammer'],freigabe:[4,'Endstation'],
+ schliessfach:[3,'Tresor'],publish:[4,'Kundensaal'],brief:[4,'Zugleitung'],original:[3,'Möwe']
+}
+export function wache(s,key){
+ const vorgabe=sichern[key]
+ if(!vorgabe)return
+ let nah,abstand=Infinity
+ for(const e of s.enemies??[]){
+  if(e.group!==vorgabe[0])continue
+  if(!e.hp||e.ko||e.resigned||e.escaped||e.disarmed)return
+  const d=Math.hypot(e.x-s.p.x,e.y-s.p.y,e.z-s.p.z)
+  if(d<abstand){nah=e;abstand=d}
+ }
+ return nah
+}
+const druckzeit=s=>Math.max(0,8-(s.t-(s.actionAt?.verdichter??0)))
+function gesperrt(s,key){
+ return key==='freigabe'&&druckzeit(s)>0||wache(s,key)
+}
 export function pending(s){
- const m=editions[s.op],f=s.flags
+ const m=editions[s.op]
  if(m.chronik)return schichtPending(s)
  if(s.mode==='report'||s.mode==='finale')return []
- switch(s.op){
- case 'tower':return f.lift?['air']:['lift']
- case 'depot':return ['tram','signal']
- case 'port':return f.crane?['boat']:['crane']
- case 'tunnel':return f.carriage?['sendTube']:['carriage']
- case 'vault':return f.duplicate?['publish']:['duplicate']
- }
+ return naechste(s).filter(k=>!gesperrt(s,k))
 }
 
 // Der Weg hinter den Beratungszimmern knickt im Südosten ab. Erst
@@ -77,18 +103,53 @@ export function assignment(s){
  if(s.transit?.kind==='lift')return ['20 · Kabine beim Werksschutz gemeldet',null]
  if(s.op==='tower'&&s.openAt!=null&&s.t-s.openAt<2.6&&s.p.z<8)return ['Hinterhalt · Seitlich in Deckung',null]
  const near=([x,y,z])=>Math.hypot(x-p.x,z-p.z)
- const keys=pending(s)
+ const keys=naechste(s)
  if(!keys.length)return [m.title,null]
- const k=s.op==='depot'&&(p.y>.5||s.lineTime>47&&Math.abs(p.x-54)>6)?'signal':keys[0]
+ // Wagen schon in Reichweite? Vorbeifahrende Fracht darf man vor dem
+ // stationären Auftrag nehmen, sonst weist die Raute zuerst zur Anlage.
+ const wagen=m.delivery?.key
+ const k=keys.includes(wagen)&&near(assignmentPoint(s,wagen))<7&&p.y<1?wagen:keys[0]
+ if(m.delivery){
+  const terminal=s.op==='tunnel'?'sendTube':'publish'
+  if(near(m.spots[terminal])<3&&!s.flags[terminal]&&k!==terminal)
+   return ['Gesperrt · '+m.tasks[k].title,assignmentPoint(s,k)]
+ }
+ if(k==='freigabe'&&druckzeit(s)>0)return ['Verdichter läuft · Noch '+Math.ceil(druckzeit(s))+' s',m.spots.verdichter]
+ const gegner=wache(s,k)
  const target=assignmentPoint(s,k),y=m.tasks[k].boden??target[1]-1.24
- if(k==='tram'){
+ if(gegner&&near(target)<15&&Math.abs(p.y-y)<2)
+  return [sichern[k][1]+' · Eine Wache überwältigen',[gegner.x,gegner.y+1.36,gegner.z]]
+ if(k==='tram'&&p.y<.5){
   const car=tramPose(s,54)
   if(Math.abs(p.x-54)>1.52||p.z<car.z-10||p.z>car.z+21.68){
    const door=car.z+(p.z>car.z+10.7?16.65:p.z>car.z?4.75:-4.75)
-   return [s.lineTime>=endhalt?'Hardturm · Einsteigen oder zum Stellwerk':'Linie 9 · Einsteigen oder Signal sperren',[54,1.36,door]]
+   return [s.lineTime>=endhalt?'Hardturm · Einsteigen und bremsen':'Linie 9 · Einsteigen und bremsen',[54,1.36,door]]
   }
  }
  if(s.op==='tunnel'){
+  // Die Galerie ist in beiden Richtungen begehbar. Beim Zurücklaufen
+  // weder den frühen Querstollen noch die Dachtreppe als Endziel anzeigen.
+  if(target[0]<47){
+   if(p.x>54&&p.z>80)return ['Zum Querstollen',[53,1.24,86]]
+   if(p.x>=47&&p.z>80)return ['Zurück zur Sortierung',[46,1.24,86]]
+   if(p.z>80)return ['Zurück zur Sortierung',[31,1.24,79]]
+   if(p.x>47&&p.z>40&&p.y<.2)return ['Durch den Querstollen zurück',[p.x>54?53:50.5,1.24,p.x>54?76:86]]
+   if(p.x>=54&&p.x<=58&&p.z>=9&&p.z<=29)return ['Zur Postbahn hinunter',[56,1.24,9]]
+   if(p.y>4.8)return ['Galerie · Zur Postbahn',[56,6.24,28]]
+   if(p.x>47)return ['Zurück zur Postbahn',[46,1.24,19]]
+   if((p.z<42)!==(target[2]<42))return ['Durch die Verladung',[18,1.24,target[2]<42?41:43]]
+   return [m.tasks[k].title,target]
+  }
+  if(k==='verdichter'){
+   if(p.y>4.8&&p.z<=36){
+    if(p.x<54&&p.z>33.1)return ['Pumpen · Zur Galerie',[50.5,6.24,32]]
+    if(p.x<74)return ['Galerie · Zum Verdichter',[75,6.24,32]]
+    return [m.tasks[k].title,target]
+   }
+   if(p.x>=96&&p.x<=100&&p.z>36&&p.z<55)return ['Zur Galerie hinauf',[98,6.24,35]]
+   if(p.x>=54&&p.z>40&&p.y<4.9)return ['Zur Galerie hinauf',[98,1.24,54]]
+   if(p.x>=47&&p.z<=40&&p.y<.1&&!(p.x>=54&&p.x<=58&&p.z>=9&&p.z<28))return ['Postbahn · Zur Westtreppe',[56,1.24,10]]
+  }
   // Über das Pumpenpodest weiter zur Galerie. An der Schwelle wäre die
   // nächste Treppe sonst genau die, auf der man gerade heraufgekommen ist.
   if(p.y>4.8&&p.x<54&&p.z>=33.1&&p.z<=43)return ['Pumpen · Zur Galerie',[50.5,6.24,32]]
@@ -120,7 +181,12 @@ export function assignment(s){
  if(k==='duplicate'&&p.x>51&&p.z>24&&s.lineTime<m.uebergabe.von){
   return ['Express · Am Nordtor abfangen',[80,1.24,32]]
  }
- if(s.op==='vault'&&p.x<51&&p.z>60)return ['Durchs Portal zum Transport',[25,1.24,60]]
+ if(s.op==='vault'&&p.x>51&&p.z>24&&target[0]<51&&target[2]>60)return ['Durch den Personalgang',[97,1.24,87]]
+ if(s.op==='vault'&&p.x>51&&p.z>24&&target[0]<51)return ['Zum Nordtor zurück',[80,1.24,23]]
+ if(s.op==='vault'&&p.z<24&&target[2]>24&&target[0]<51)return ['Zurück ins Archiv',[24,1.24,25]]
+ if(s.op==='vault'&&p.x<51&&p.z<60&&p.z>=24&&target[2]<24)return ['Archiv · Durchs Tresortor',[24,1.24,23]]
+ if(s.op==='vault'&&p.x<51&&p.z<60&&target[2]>60&&target[0]<51)return ['Zur Kapselstelle',[25,1.24,61]]
+ if(s.op==='vault'&&p.x<51&&p.z>60&&target[2]<60)return ['Durchs Portal zum Transport',[25,1.24,60]]
  if(s.op==='vault'&&p.x<51&&p.z>24&&target[0]>51&&target[2]>27){
   if((s.bankTore?.[0]??0)>.25)return ['Seitengang zu · Durch den Tresor',[24,1.24,24]]
   return ['Rechts zum Kundensaal',[51,1.24,57]]
@@ -140,7 +206,7 @@ export function assignment(s){
    const score=on?-1:near(at)
    if(score<best){route=on||score<1.7?end:at;best=score}
   }
-  if(route&&s.op==='tower')return [k==='lift'?'Seitentreppe · 19 Archiv':'Zum Mast · Dachtreppe 21',route]
+  if(route&&s.op==='tower')return [(up?'Aufgang · ':'Abgang · ')+m.tasks[k].title,route]
   if(route&&k==='signal')return ['Zum Stellwerk · Signal auf Halt',route]
   if(route)return [(s.op==='port'?'Rampe ':'Treppe ')+(up?'hinauf · ':'hinunter · ')+m.tasks[k].tag,route]
  }
@@ -149,12 +215,34 @@ export function assignment(s){
 }
 
 const hint=(emit,text)=>emit({type:'hint',text})
+// Gesprochene Arbeitsanweisungen erst beim Freischalten des jeweiligen
+// Ziels. Der Spieler kann die zugehörige Halle schon vorher betreten.
+const nachAktion={
+ negativ:'tower2',speisung:'depot3',signal:'depot1',plombenNr:'port2',
+ kranCode:'port3',weichenplan:'tunnel1',konto:'vault1',schliessfach:'vault2'
+}
+const anweisung=new Set(Object.values(nachAktion))
+const bestaetigung={
+ ausweis:'Ausweis der Direktion erhalten',negativ:'Originalband gesichert',regie:'Reserveleitung bereit',
+ dienstplan:'Schaltplan der Neun erhalten',speisung:'Stellwerk unter Strom',
+ signal:'Ausfahrt gesperrt · Zum Führerstand der Neun',
+ zollschein:'Frachtbrief gesichert · Container 17',plombenNr:'Plombe bestätigt',kranCode:'Kran freigegeben',
+ laufzettel:'Laufzettel erhalten · Auftrag R 17',weichenplan:'Weiche auf R 17 gestellt',
+ carriage:'R 17 · Adressiert an die Rentenbank',verdichter:'Verdichter läuft · Acht Sekunden bis zum Betriebsdruck',
+ freigabe:'Rohrpost bereit · Sechs Bar',
+ eingang:'Sicherheitscode gelesen',konto:'Kontoeintrag gefunden · Schliessfach 17',
+ schliessfach:'Originalbeleg gesichert',duplicate:'Doppelbuch gesichert',
+ publish:'Übertragung bestätigt · Raus durch den Personalgang'
+}
 function funk(s,emit,end=false){
- if(!end&&s.op==='tunnel'&&s.stage===4){
-  if(s.flags.kapselGemeldet||!s.flags.carriage&&!deliveryPose(editions.tunnel,s).stopped)return
-  s.flags.kapselGemeldet=true
+ const f=s.flags,key=end&&s.op==='depot'&&f.weiterfahrt?'depotWeiter':s.op+(end?'Final':s.stage)
+ if(anweisung.has(key)||key==='tower4'&&!f.regie||key==='depot4'&&(f.signal||!f.speisung)||
+    key==='tunnel2'&&!f.laufzettel||key==='vault4'&&!f.schliessfach)return
+ if(key==='tunnel4'){
+  if(f.kapselGemeldet||!f.freigabe)return
+  f.kapselGemeldet=true
  }
- emit({type:'say',key:end&&s.op==='depot'&&s.flags.weiterfahrt?'depotWeiter':s.op+(end?'Final':s.stage),interrupt:end})
+ emit({type:'say',key,interrupt:end})
 }
 // Normale und schwere Einsätze greifen nur bei knappen Vorräten ein.
 // Die Reserve bleibt im Sparauftrag knapp, Sanitätsverbote gelten auch hier.
@@ -173,7 +261,7 @@ export function nachschub(s){
  }
 }
 // Abschnitte sind Rücksetzpunkte. Jeder wird höchstens einmal versorgt.
-// Der nächste Handgriff hängt ausschliesslich vom Zustand des Geräts ab.
+// Der nächste Handgriff hängt von den tatsächlich erledigten Aufgaben ab.
 export function reached(s,stage,emit){
  if(stage<=s.stage||s.transit||!s.p.ground)return
  s.checkpoint=s.stage=stage
@@ -209,10 +297,12 @@ export function perform(s,key,emit){
  ;(s.actionAt??={})[key]=t
  s.pose={id:'use',start:t,duration:.4};resetTrigger(s.w)
  sound(emit,'task',assignmentPoint(s,key),key)
- if(key===m.delivery?.key){
-  hint(emit,key==='carriage'?'R 17 · Adressiert an die Rentenbank':'Doppelbuch gesichert · Zur Dokumentenkamera')
-  emit({type:'extraSave'})
- }else finish(s,emit)
+ if(!naechste(s).length)return finish(s,emit)
+ if(nachAktion[key]&&!(key==='schliessfach'&&s.flags.duplicate))emit({type:'say',key:nachAktion[key]})
+ if(key==='verdichter')alarmStreife(s,emit,[[84,5,33],[94,5,32],[68,5,31]],e=>e.group===3||e.group===4)
+ if(key==='publish')alarmStreife(s,emit,[[92,0,78],[85,0,81],[95,0,74]],e=>e.group===4)
+ hint(emit,bestaetigung[key]??'Erledigt · '+m.tasks[key].label)
+ emit({type:'extraSave'})
 }
 
 // Beim Schliessen hat die Lichtschranke Vorrang. Der Fahrplan wartet
@@ -256,7 +346,7 @@ export function shunt(s,dt){
  // Bei den beiden Werkzeugquerungen gilt Langsamfahrt. lineTime bleibt
  // dieselbe Positionsuhr wie in bestehenden Kontrollpunkten.
  const tempo=s.lineTime>10&&s.lineTime<28?langsam:1
- if(!s.duel)roll(s,dt*tempo,line,endhalt)
+ if(!s.duel&&!s.flags.signal)roll(s,dt*tempo,line,endhalt)
  const prev=s.shuntTime??s.t-dt
  s.shuntTime=prev+dt;s.shuntHeld=false
  for(const p of [s.p,...s.enemies]){
@@ -287,6 +377,10 @@ export function liftTravel(s,u){
 export function extraEvents(s,emit){
  if(editions[s.op].chronik)return schichtEvents(s,emit)
  if(!s.flags.briefed){s.flags.briefed=true;funk(s,emit)}
+ if(s.op==='port'&&s.flags.crane&&!s.flags.pierStreife){
+  s.flags.pierStreife=true
+  alarmStreife(s,emit,[[86,0,76],[91,0,81],[82,0,79]],e=>e.group===2||e.group===4)
+ }
  if(s.op==='tower')towerEvents(s,emit)
  const {p,op,flags:f}=s,m=editions[op]
  if(op==='depot'){
@@ -304,11 +398,11 @@ export function extraEvents(s,emit){
   }
   if(cab.z<41)f.weiterfahrt=true
   if(f.weiterfahrt&&cab.z<31&&!f.nachfahrt&&Math.abs(p.x-54)>2.3){
-   f.nachfahrt=true;emit({type:'say',key:'depotSpaet'})
-   hint(emit,'Hardturm · Am Halt einsteigen oder Stellwerk benutzen')
+   f.nachfahrt=true;if(f.speisung&&!f.signal)emit({type:'say',key:'depotSpaet'})
+   hint(emit,'Hardturm · Erst die Ausfahrt sperren, dann einsteigen')
   }
   // Die Ankunft allein darf weder speichern noch Nachschub vergeben.
-  if(s.lineTime>=endhalt&&p.y<.25&&Math.abs(p.x-54)<4.5&&p.z>cab.z-12&&p.z<cab.z+23)reached(s,4,emit)
+  if((f.signal||s.lineTime>=endhalt)&&p.y<.25&&Math.abs(p.x-54)<4.5&&p.z>cab.z-12&&p.z<cab.z+23)reached(s,4,emit)
   else if(p.y===5&&p.x<=94)reached(s,3,emit)
   else if(p.x>94||p.z<72||Math.abs(p.x-54)<1.3&&Math.abs(p.z-cab.z)<10)reached(s,2,emit)
  }else if(op==='port'){

@@ -164,7 +164,7 @@ if __name__=='__main__':
    path=Path(tmp)/'fahrt.json'
    subprocess.run(['node',str(GAME/'tests/sondereinsaetze.mjs'),'tower','--out',str(path)],check=True)
    route=json.loads(path.read_text('utf8'))
-   tape=route['frames'][:route['cuts'][1]]
+   tape=route['frames'][:route['cuts'][route['stages'].index(3)]]
   Thread(target=host.serve_forever,daemon=True).start()
   browser=pw.chromium.launch(channel='chrome',args=['--enable-gpu','--use-angle=d3d11'] if args.gpu else ['--use-angle=swiftshader','--enable-unsafe-swiftshader'])
   graphics(browser)

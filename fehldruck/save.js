@@ -389,7 +389,23 @@ function assignmentProgress(s,m){
       if(s.t>s.openAt+.26)f.warnLeft=f.warnRight=true
     }
   }
-  if(op==='depot'&&(f.tram||f.signal)||op==='tunnel'&&f.sendTube||op==='vault'&&f.publish)return false
+  // Aus älteren Sicherungen nur bereits absolvierte, unumkehrbare
+  // Übergänge übernehmen. Die blosse Abschnittsnummer genügt nicht.
+  if(s.auftragsplan===undefined){
+    if(op==='tower'&&f.lift)f.ausweis=f.negativ=true
+    if(op==='port'&&f.crane)f.zollschein=f.plombenNr=f.kranCode=true
+    if(op==='tunnel'&&f.carriage)f.laufzettel=f.weichenplan=true
+    if(op==='vault'&&f.duplicate)f.eingang=f.konto=true
+    s.auftragsplan=1
+  }
+  const gruppen=m.steps.flat()
+  if(s.auftragsplan!==1||gruppen.at(-1).every(key=>f[key]))return false
+  let offen=false
+  for(const gruppe of gruppen){
+    if(offen&&gruppe.some(key=>f[key]))return false
+    if(gruppe.some(key=>!f[key]))offen=true
+  }
+  if(op==='tunnel'&&f.verdichter&&s.actionAt?.verdichter==null)return false
   if(op==='port'&&(f.boat||!!f.crane!==(stage===4)||!!f.radio!==!!f.crane||
       s.hoist!=null&&!between(s.hoist,0,1)||f.crane&&s.hoist!==1))return false
   if(op==='port'){

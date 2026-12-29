@@ -6,7 +6,7 @@
 
 Wähle **Überleben → Einsatz starten**. Im Erdgeschoss der Disposition steht das beschädigte Funkaggregat hinter dem Tresen. Es hat 1’000 Punkte. Du hast eine Korrex 9, Reserve und 1’000 Credits. Die erste Gruppe kommt von Norden. Die Vorbereitung dauert 30 Sekunden. Mit **H**, **LT + ↑** oder der roten Schaltfläche rufst du die nächste Welle früher.
 
-- **Westwand** · Am Waffenschrank öffnet **F** das Angebot für 100 Modelle. Eine MP kostet ab 600 Credits, eine Flinte ab 700, ein Gewehr ab 900. Du kannst die Belegung der beiden Hauptplätze und des Seitenplatzes vor dem Kauf prüfen. Für bereits getragene Waffen zeigt der Schrank den Preis der fehlenden Reserve der gewählten Munitionssorte. Beim Einkauf läuft die Zeit weiter.
+- **Westwand** · Am Waffenschrank öffnet **F** das Angebot für 142 Modelle. Eine MP kostet ab 600 Credits, eine Flinte ab 700, ein Gewehr ab 900. Du kannst die Belegung der beiden Hauptplätze und des Seitenplatzes vor dem Kauf prüfen. Für bereits getragene Waffen zeigt der Schrank den Preis der fehlenden Reserve der gewählten Munitionssorte. Beim Einkauf läuft die Zeit weiter.
 - **Ostwand** · Am Leitstand wählst du während einer Welle mit **F** die Luftunterstützung. Der Spieler bleibt am Pult verwundbar. Verlasse die Kamera mit **F**, **Esc**, der Aktionstaste oder **Verlassen**. **P** pausiert das Spiel.
 - **Am Aggregat** · Unterbrich die Sabotage durch einen Treffer auf den Angreifer. Nach 2,5 Sekunden ungestörter Arbeit in Reichweite mit freier Sicht verliert das HQ 85 Punkte. Nach einer Welle hast du 20 Sekunden Zeit. Für 300 Credits reparierst du bis zu 150 Punkte. Du kannst eine offene Reparatur auch in der nächsten Pause nachholen.
 
@@ -18,11 +18,20 @@ Für besiegte Gegner erhältst du je nach Rolle 50, 75, 150 oder 350 Credits. F�
 
 Beide Systeme bleiben bis zum Verlassen oder Wellenende aktiv. Danach muss das verwendete System 30 Sekunden warten. Der andere Einsatz bleibt unabhängig verfügbar. Eine Pause oder ein unterbrochener Tab friert die Zeit ein. Bereits abgefeuerte Geschosse fliegen im laufenden Spiel weiter.
 
+## Wege durch den erweiterten Hof
+
+Der Werkhof misst jetzt 150 × 130 m. Das HQ steht zwischen der Fahrzeughalle 01 im Westen und dem Materiallager 02 im Osten. Auf der Nordseite des HQ führt die Treppe rechts der Eingangstür aufs Dach, wenn du aus dem HQ trittst. Die zweite Treppe liegt hinter der Westhälfte des HQ. Folge den gelben Bodenmarkierungen **DACH**.
+
+- Vom HQ-Dach führen zwei Stahlstege zu den Nachbardächern. Die Lüftungsgeräte bieten Deckung. Von der Westseite der Fahrzeughalle und der Ostseite des Lagers kommst du über Aussentreppen zurück in den Hof. Die bestehende Galerie im Lager bleibt unabhängig erreichbar.
+- In der Nordhälfte bieten die Containergassen Deckung. Im Südwesten liegt die Spedition 04. Der überdeckte Versorgungsgang unter dem Verlad führt vom Zufahrtsweg der Spedition zum Waschplatz. An der südöstlichen Kanalwache 06 gelangst du über die Aussentreppe auf die Plattform.
+- Achte ab der vierten Welle auf alle vier Seiten. Zwei Wege je Front führen zum Aggregat. Die Südgruppe rückt über die Spedition oder durch den Versorgungsgang vor. Fahrzeuge können im Norden oder Süden einbiegen. Die Schiffe patrouillieren im Kanal hinter der Südwand.
+- Fernschützen können alle drei Dächer besetzen. Auch Begleitschutz folgt dir nach oben. Die Saboteure am Boden greifen weiterhin das Aggregat an. Die Treppen sind der schnellste Weg zurück in die Disposition.
+
 ## Navigation und Zustand
 
 - `index.html` bei `#actions`, `main.js` bei `dialog`, `launch`, `keepProgress` und `menu`. SWISSMAN liest die Reihenfolge aus `swiss-reihenfolge.js`, einschliesslich 7 → 13 → 8. `sondermenue.js` zeigt Erstausgabe, Zweite Schicht und Einzeleinsätze. Die entsprechenden Quellen sind `names`, `folge` in `schicht-orte.js` und `editions` in `extras.js`. Die Einzelmissionen bleiben Hochhaus, Tramdepot, Güterhafen, Posttunnel und Banktresor.
 - `werkhof.js` bei `werkhofStart`, `hofEingabe`, `hofAuftrag`, `hofSchritt` und `rest`. Der Zustand liegt in `s.hof` innerhalb der vorhandenen Schleife in `main.js` und `mission.js`. Aktive Sekunden kommen aus der Bildzeit, die Bewegungsphysik aus den Simulationsschritten. Der Lauf hat weder Kampagnen-ID noch Missionskontrollpunkt. Nur die beste **vollständig überstandene** Welle wird unter `nassfutter.fehldruck.werkhof.v1` gespeichert. Bei blockiertem Speicher bleibt sie in der Sitzung.
-- `werkhof-plan.js` definiert die knapp 88 × 76 m grosse Spielfläche, drei abgewinkelte Zufahrten, je zwei Wege, den südlichen Wartungsweg, HQ-Türen und zwei Treppen. `world-werkhof.js` baut die Szene, `space.js` und `layout.js` verwenden die gleichen Flächen für Navigation, Körper und Sichtstrahlen. Die Galerie liegt vier Meter über dem Hof. Die beiden Treppen haben durchgehende Kollisionsrampen.
+- `werkhof-plan.js` definiert die 150 × 130 m grosse Spielfläche, vier Angriffsrichtungen mit je zwei Bodenwegen, vier Dachrouten, die Kanalwache und sechs Lichtschranken. `world-werkhof.js` baut die Szene, `space.js` und `layout.js` verwenden die gleichen Flächen für Navigation, Körper und Sichtstrahlen. Die Galerie liegt vier Meter über dem Hof. Die Treppen und Stege haben durchgehende Kollisionsrampen.
 - `werkhof-handel.js` bei `angebot` und `buchen`, `werkhof-luft.js` bei `startLuft`, `blick`, `luftSchritt` und `endeLuft`. Die Bordsteuerung verwendet `swiss-bord.js`. `werkhof-anzeige.js` und `werkhof.css` stellen Einkauf, Warnungen, Zeit und Ergebnis dar.
 
 ## Gegner und Rotation
@@ -31,7 +40,7 @@ Beide Systeme bleiben bis zum Verlassen oder Wellenende aktiv. Danach muss das v
 
 Die Abnahme vergleicht die Rollen mit `feldposten` in `dienst.js` sowie `posten`, `ersatz`, `luftposten` und `luftbesetzung` in `swiss-dienstplan.js`. Die zusätzlichen Rollen sind in `tests/werkhof.mjs` einzeln aufgeführt. Eine wiederkehrende Namensvariante, ein ziviles Fahrzeug oder eine Kulisse vergrössert die Liste nicht.
 
-Pro Welle gibt es 6 + 2 × (Welle − 1) Plätze und höchstens zwei zusätzliche Verstärkungen. Die gleichzeitig aktive Anzahl steigt von sechs auf 18. Es gibt höchstens einen Boss, ein Fahrzeug und zwei Fernangreifer gleichzeitig. Alle fünf Wellen kommt ein Schwerpunkt, alle zehn ein Grossangriff. **Ab** nennt den ersten garantierten Einsatz und **Takt** den garantierten Abstand in Wellen. Dazwischen können zusätzliche Rollen aus dem jeweiligen Budget erscheinen. **Hof** bezeichnet die wechselnden geschützten Fusswege aus Nord, West und Ost. Die Fahrzeuge folgen den getrennten Wegen aus `werkhof-fahrzeuge.js`.
+Pro Welle gibt es 6 + 2 × (Welle − 1) Plätze und höchstens zwei zusätzliche Verstärkungen. Die gleichzeitig aktive Anzahl steigt von sechs auf 18. Es gibt höchstens einen Boss, ein Fahrzeug und zwei Fernangreifer gleichzeitig. Alle fünf Wellen kommt ein Schwerpunkt, alle zehn ein Grossangriff. **Ab** nennt den ersten garantierten Einsatz und **Takt** den garantierten Abstand in Wellen. Dazwischen können zusätzliche Rollen aus dem jeweiligen Budget erscheinen. **Hof** bezeichnet die wechselnden geschützten Fusswege aus Nord, West, Ost und Süd. Die Fahrzeuge folgen den getrennten Wegen aus `werkhof-fahrzeuge.js`.
 
 | ID | Ab | Takt | Cr | Zugang | Verhalten | Gegenmittel |
 | --- | ---: | ---: | ---: | --- | --- | --- |
@@ -58,19 +67,19 @@ Pro Welle gibt es 6 + 2 × (Welle − 1) Plätze und höchstens zwei zusätzlich
 | `leader` | 9 | 5 | 150 | Hof | Wachleitung mit Visier und Schutzplatten | Visier brechen |
 | `kommandant` | 9 | 5 | 150 | Hof | Kommandant fordert Hilfe an | Funk unterbrechen |
 | `boss` | 10 | 5 | 350 | Hof | Korrektor, Schild und schwerer Nahkampf | Scharnier, seitlich ausweichen |
-| `car` | 10 | 6 | 350 | Nord | Bewaffneter Verfolger | Motor |
-| `van` | 11 | 6 | 350 | Nord | Truppentransport | Vor dem Halt stoppen |
-| `apc` | 11 | 5 | 350 | Nord | Schützenpanzer mit Salven | Werfer am Heck |
-| `tank` | 12 | 5 | 350 | Nord | Panzer mit angekündigtem Geschütz | Turm oder Heck |
+| `car` | 10 | 6 | 350 | Nord oder Süd | Bewaffneter Verfolger | Motor |
+| `van` | 11 | 6 | 350 | Nord oder Süd | Truppentransport | Vor dem Halt stoppen |
+| `apc` | 11 | 5 | 350 | Nord oder Süd | Schützenpanzer mit Salven | Werfer am Heck |
+| `tank` | 12 | 5 | 350 | Nord oder Süd | Panzer mit angekündigtem Geschütz | Turm oder Heck |
 | `boat` | 12 | 6 | 350 | Kanal | Patrouille am Kanal | Distanzfeuer |
 | `heli` | 13 | 5 | 350 | Luft | Angriffsheli im Überflug | MG oder Werfer |
-| `snow` | 13 | 6 | 350 | Nord | Raupe der Winterdienste | Sprengschaden |
-| `bus` | 13 | 6 | 350 | Nord | Mannschaftsbus | Vor der Landung stoppen |
+| `snow` | 13 | 6 | 350 | Nord oder Süd | Raupe der Winterdienste | Sprengschaden |
+| `bus` | 13 | 6 | 350 | Nord oder Süd | Mannschaftsbus | Vor der Landung stoppen |
 | `transportheli` | 14 | 6 | 350 | Luft | Luftlandung | Vor dem Absetzen treffen |
 | `ferry` | 14 | 6 | 350 | Kanal | Truppenfähre | Ufer sichern |
-| `tractor` | 14 | 6 | 350 | Nord | Flugfeldschlepper mit Sicherung | Motor |
-| `truck` | 15 | 6 | 350 | Nord | Nachschublaster ruft eine Sicherung | Vor der Entladung stoppen |
-| `tow` | 15 | 6 | 350 | Nord | Bergungswagen mit schwerer Eskorte | Werfer |
+| `tractor` | 14 | 6 | 350 | Nord oder Süd | Flugfeldschlepper mit Sicherung | Motor |
+| `truck` | 15 | 6 | 350 | Nord oder Süd | Nachschublaster ruft eine Sicherung | Vor der Entladung stoppen |
+| `tow` | 15 | 6 | 350 | Nord oder Süd | Bergungswagen mit schwerer Eskorte | Werfer |
 | `flak` | 15 | 5 | 150 | Hof | Erfasst die Luftoptik und stört die Zielmarkierungen | Vom Boden ausschalten |
 
 ## FAMAS F1
@@ -98,6 +107,9 @@ Im Verzeichnis `fehldruck/` ausführen. Das Spiel wird statisch ausgeliefert. F�
 
 ```powershell
 node tests/werkhof.mjs
+node tests/werkhof-dach.mjs
+node tests/werkhof-tore.mjs
+node tests/werkhof-predator.mjs
 node tests/werkhof-gefecht.mjs
 node tests/arsenal47-bild.mjs
 node tests/dienst.mjs
@@ -108,6 +120,12 @@ python -B -X utf8 tests/werkhof-browser.py "$env:TEMP/werkhof" --gpu --runde
 python -B -X utf8 tests/famas-profil.py "$env:TEMP/famas"
 python -B -X utf8 tests/browser.py --gpu --mode both --shots "$env:TEMP/fehldruck"
 ```
+
+Die Prüfung `werkhof-dach.mjs` kontrolliert alle Treppen und Stege mit Spielerbewegung und KI in beiden Richtungen. Sie prüft ausserdem den Aufstieg und Abstieg von vier Fernschützen, die Deckung unter den Dächern und die Fahrzeugspuren im Norden und Süden.
+
+### Archiv der ursprünglichen Karte
+
+Die verlinkten Bilder und Messwerte dokumentieren den Stand vor der Vergrösserung.
 
 - **[Wellenprotokoll](previews/werkhof/wellen.txt)** · Drei Seeds mit je 30 Wellen, alle 37 Rollen bis einschliesslich Welle 15. Jede Zeile enthält Plan, tatsächliche Eintritte, aktives Maximum, Rest vor dem Phasenwechsel und Figurenzahl. Die Prüfung entfernt Gegner gezielt. Sie prüft ausserdem die Zeitgrenzen mit 30 und 144 Schritten pro Sekunde, beide Aktivierungsreihenfolgen, Abbruch, Lufttreffer, Dachschutz, Handel und Niederlagen.
 - **[Gefechtsprotokoll](previews/werkhof/gefecht.txt)** · Die Wellen 1, 4, 7, 10–15, 20 und 30 laufen mit echter Bewegungs- und Kampflogik und vorgegebenen Treffern nach dem Anmarsch. Im separaten Versuch ohne Verteidigung fiel das HQ nach 43,49 Spielsekunden. Die vier Sprints bis zum Aggregat dauerten 8,41 bis 10,93 Sekunden. Die Wegsuche prüfte Radien von 0,32, 0,34 und 0,46 m.

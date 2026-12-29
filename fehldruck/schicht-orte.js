@@ -36,8 +36,10 @@ export function druckVerzug(s){
 function ort(plan,id,name,title,zone,width,depth,spawn,guns,sections,lead,result,patrols,jobs){
  const steps=jobs.map(part=>part.map(group=>group.map(([key])=>key)))
  const m=plan({id,chronik:true,name,title,zone,width,depth,spawn,guns,sections,lead,result,patrols,steps})
- for(const segment of jobs)for(const group of segment)for(const [key,x,y,z,tag,title,label,angle=0] of group)
-  if(key==='gepaeck'){m.spots[key]=[x,y+1.04,z];m.tasks[key]={tag,title,label,angle}}
+ // Handgriffe an bestückten Möbeln brauchen keinen zweiten Kollisionskörper.
+ // Bei einem Pult gibt y das Bodenniveau an, sonst den Punkt am Objekt.
+ for(const segment of jobs)for(const group of segment)for(const [key,x,y,z,tag,title,label,angle] of group)
+  if(angle===undefined){m.spots[key]=[x,y,z];m.tasks[key]={tag,title,label,angle:0}}
   else m.task(key,x,y,z,title,label,tag,angle)
  return m
 }
@@ -65,13 +67,16 @@ function wand(m,z,y,from,to,gap,w,key){
 function bahnhof(plan){
  const m=ort(plan,'bahnhof','Zürich HB','Das zweite Billett','Landesmuseum',69,76,[27,0,72,-.36],['carbine','pump'],
  ['Billettschalter','Gepäckhalle','Perron','Gleis 2'],
- 'Ein roter Wagen bringt Emils Gepäck zum Nachtzug. Fang ihn in der Westhalle ab oder nimm die Rolltreppe zur Gepäckausgabe an Gleis 2.',
+ 'Hol den Gepäckschein am Schalter. Fang Emils Wagen in der Westhalle ab oder warte an Gleis 2. Lass dort den Koffer öffnen und entkomm über den Perron.',
  'Im Koffer liegt eine Rechnung vom Seehotel. Sie ist auf Dianas Namen ausgestellt.',
  [[[17,0,56,'radio'],[38,0,52,'guard'],[30,0,50,'melee'],[8,0,46,'guard']],
  [[11,5,27,'guard'],[23,5,25,'melee'],[33,5,31,'guard'],[48,5,29,'radio']],
  [[39,0,17,'guard'],[18,0,14,'melee'],[31,0,21,'shield'],[47,0,11,'guard']],
  [[9,0,9,'guard'],[28,0,6,'radio'],[17,0,7,'guard'],[5,0,23,'melee']]],
- [[],[],[],[[['gepaeck',9.65,0,6,'E. Keller','Gleis 2 · Gepäckwagen abfangen','Emils Koffer vom Wagen nehmen']]]])
+ [[[['billet',27,1.35,65.35,'Beleg','Billettschalter · Gepäckschein holen','Emils Gepäckschein nehmen']]],
+  [[['gepaeck',9.65,1.04,6,'E. Keller','Gleis 2 · Gepäckwagen abfangen','Emils Koffer vom Wagen nehmen']]],
+  [[['fach',14.6,1.57,7.8,'Ausgabe','Gleis 2 · Koffer an der Ausgabe öffnen','Schloss mit dem Beleg entsperren']]],
+  [[['perron',26.9,6.24,25.1,'Perron','Perron · Beleg abgeben und einsteigen','Beleg einwerfen und einsteigen']]]])
  m.boundary(0,1.22,'rim')
  // Gleis 1 schneidet die Halle unter dem Fussgängersteg. Hinter dem
  // Prellbock bleibt immer ein vier Meter breiter Durchgang zum Dienstweg.
@@ -101,13 +106,16 @@ function hotel(plan){return seefluegel(plan,ort,werk)}
 function server(plan){
  const m=ort(plan,'server','Rechenzentrum','Die kalte Kopie','Seewasserwerk',81,63,[8,0,59,.49],['rifle','mp'],
  ['Netzersatz','Kühlringe','Wasserkammer','Bandarchiv'],
- 'Im alten Seewasserwerk läuft die Nachtschicht weiter, auch wenn niemand einstempelt. Hol das rote Band aus Laufwerk 04 und entkomm über die Laderampe. Im Norden bieten die Tanks Deckung. Im Süden zischt Kühlmittel aus dem Rohr.',
+ 'Starte den Netzersatz und schalte einen Kühlring zu. Im Norden bieten die Tanks Deckung, im Süden zischt Kühlmittel. Hol das rote Band aus Laufwerk 04 und entkomm über die Laderampe.',
  'Von jedem Namen gibt es jetzt zwei Fassungen. Du bestimmst, wer die echten Namen erfährt.',
  [[[18,0,45,'guard'],[10,0,36,'guard'],[9,0,28,'radio'],[19,0,17,'melee']],
  [[25,0,15,'shield'],[30,0,27,'guard'],[34,0,39,'melee'],[32,0,57,'radio']],
  [[42,0,49,'guard'],[53,0,41,'guard'],[62,0,22,'melee'],[48,0,15,'radio']],
  [[55,5,7,'guard'],[35,5,7,'shield'],[18,5,8,'guard'],[13,5,16,'melee']]],
- [[],[],[],[[['bankrot',56,0,42,'Band 04','Laufwerk 04 · Rotes Band','Band auswerfen']]]])
+ [[[['strom',16.18,1.47,49.24,'Netz','Netzersatz · Generator starten','Notstrom einschalten']]],
+  [[['kaltA',31,0,8.6,'A','Nordtanks · Kühlring A einschalten','Kühlring A zuschalten',0],
+    ['kaltB',31,0,61.5,'B','Südleitung · Kühlring B einschalten','Kühlring B zuschalten',P]]],
+  [],[[['bankrot',56,0,42,'Band 04','Laufwerk 04 · Rotes Band','Band auswerfen',0]]]])
  m.boundary(0,11.4);m.wall(8,0,53,9,.5)
  for(const x of [22,41]){m.wall(x,0,4,.52,8);m.wall(x,0,33.5,.52,37);m.wall(x,0,61,.52,4)}
  for(const [x,z] of [[6,38],[15,27],[6,23],[34,19],[28,32],[34,45],[47,39],[55,33],[49,22],[47,10]])
@@ -133,13 +141,17 @@ function zug(plan){return gueterzug(plan,ort)}
 function sturm(plan){
  const m=ort(plan,'sturm','Industriehafen','Die letzte Fähre','Tiefenbrunnen',69,72,[8,0,68,.44],['lmg','rifle'],
  ['Kai West','Drehkran','MS Möwe','Aktenvernichter'],
- 'Auf der Möwe läuft der Aktenvernichter. Zieh das Original am roten Notgriff heraus oder schalte im Steuerhaus auf Rücklauf.',
+ 'Schalte am Kai den Kran frei und schwenke ihn über die Möwe. Stoppe den Vernichter am Notgriff oder per Rücklauf im Steuerhaus. Hol das Original aus dem Einzug.',
  'Die Unterschrift auf dem geretteten Blatt führt direkt zum Verleger am Zürichberg.',
  [[[16,0,54,'guard'],[10,0,44,'guard'],[23,0,31,'melee'],[7,0,24,'radio']],
  [[29,0,49,'guard'],[25,0,28,'shield'],[15,0,9,'radio'],[35,0,12,'guard']],
  [[45,5,14,'guard'],[61,5,19,'guard'],[52,5,33,'radio'],[63,5,37,'melee']],
  [[53,5,47,'shield'],[62,5,54,'guard'],[58,5,61,'guard'],[48,5,57,'melee']]],
- [[],[],[],[[['praege',61,5,35,'NOT-AUS','Möwe · Vernichter stoppen','Papier aus dem Einzug ziehen'],['seefunk',54,10,66,'RÜCKLAUF','Steuerhaus · Einzug umkehren','Einzug rückwärts laufen lassen',P]]]])
+ [[[['stromkai',14.3,0,48.5,'KAI 3','Kai West · Kran mit Strom versorgen','Hauptschalter umlegen',0]]],
+  [[['ketteA',27,0,33,'KRAN','Drehkran · Last zur Möwe schwenken','Last schwenken und Deckwache ablenken',0]]],
+  [[['praege',61,5,35,'NOT-AUS','Möwe · Vernichter stoppen','Roten Notgriff ziehen',0],
+    ['seefunk',54,10,66,'RÜCKLAUF','Steuerhaus · Einzug umkehren','Einzug rückwärts laufen lassen',P]]],
+  [[['original',61,6.45,35.3,'Vertrag','Möwe · Vertrag aus dem Einzug retten','Geprägtes Original herausziehen']]]])
  m.boundary(0,1.22,'rim')
  m.wall(8,0,62,10,.58,3)
  for(const [x,z,w,d] of [[6,51,7,10],[20,58,5,11],[20,38,8,11],[8,16,7,7],[33,42,5,9],[17,17,6,12]])m.block('container',x,0,z,w,3.51,d)
@@ -168,13 +180,16 @@ function sturm(plan){
 function villa(plan){
  const m=ort(plan,'villa','Villa am Zürichberg','In eigener Sache','Zürichberg',64,79,[32,0,60,-.71],['lever','mp'],
  ['Gartenloge','Musikzimmer','Geheimgang','Privatdruckerei'],
- 'Jemand hat versucht, Diana aus ihrer eigenen Geschichte zu streichen. Schiebe im Musikzimmer die Bücherwand auf oder nutze den Zugang des Setzers. In der Privatdruckerei ist Dianas Gegendarstellung schon gesetzt.',
+ 'Lies das Lieferbuch an der Gartenloge. Geh über die Bücherwand oder den Zugang des Setzers zum Satzkasten. Sichere die Druckerei und drucke Dianas Gegendarstellung.',
  'Unter der Gegendarstellung steht zum ersten Mal Dianas eigener Name.',
  [[[13,0,46,'guard'],[46,0,42,'guard'],[24,0,39,'radio'],[56,0,54,'melee']],
  [[11,0,30,'guard'],[22,0,24,'melee'],[14,0,10,'guard'],[24,0,10,'radio']],
  [[35,0,14,'guard'],[44,0,8,'melee'],[56,0,12,'shield'],[48,0,21,'guard']],
  [[46,0,30,'radio'],[53,0,42,'guard'],[38,0,39,'guard'],[40,0,26,'melee']]],
- [[],[[['buchwand',28,0,12,'Bibliothek','Bibliothek · Zum Privatsaal','Bücherwand verschieben']]],[],[[['ausgabe',39,0,35.5,'AUFLAGE','Privatdruckerei · Dianas Gegendarstellung','Gegendarstellung drucken']]]])
+ [[[['loge',25.05,1.27,53.23,'Lieferbuch','Gartenloge · Lieferbuch prüfen','Eintrag des Setzers lesen']]],
+  [[['buchwand',28,0,12,'Bibliothek','Bibliothek · Zum Privatsaal','Bücherwand verschieben',0]]],
+  [[['satzkasten',59.01,1.33,15.51,'Satz','Privatarchiv · Drucksatz abholen','Dianas Drucksatz nehmen']]],
+  [[['ausgabe',39,0,35.5,'AUFLAGE','Privatdruckerei · Dianas Gegendarstellung','Gegendarstellung drucken',0]]]])
  // Das erste Exemplar rutscht auf das Auslagebrett rechts der Walzen.
  m.spots.probe=[42.62,1.23,36.15]
  m.tasks.probe={tag:'Abzug',title:'Am Auswurf · Erste Zeitung greifen',label:'Ersten Abzug nehmen',angle:0}

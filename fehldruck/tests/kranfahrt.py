@@ -68,7 +68,7 @@ def play(browser, url, tape, device):
         return page.evaluate('a=>kai.route(a)',inputs)
     def key(n,on):
         page.evaluate('([n,on])=>Object.assign(virtualPad.buttons[n],{pressed:on,value:+on})',[n,on])
-    start=next(j for j,i in enumerate(tape) if i.get('use'))
+    start=next(j for j,i in enumerate(tape) if i.get('aktion')=='crane')
     before=ride(tape[:start])
     assert before[0]=='play' and before[-1]==3,before
     if pad:

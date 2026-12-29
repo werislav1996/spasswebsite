@@ -66,13 +66,17 @@ for(const id of Object.keys(allEditions))for(const rules of [['spar'],['ueberleb
 // Seitentür kann der Lauf direkt von der Loge in den Drucksaal wechseln.
 {
  const s=startKapitel(act(5,'bund','offen')),events=[],emit=e=>events.push(e)
- assert.deepEqual(schichtPending(s),['buchwand','ausgabe'])
+ assert.deepEqual(schichtPending(s),['loge'])
+ schichtAktion(s,'loge',emit)
+ assert.deepEqual(schichtPending(s),['satzkasten','buchwand'])
  Object.assign(s.p,{x:47,z:46,hp:13,armor:0})
  s.energy=75
  schichtEvents(s,emit)
  assert.equal(s.stage,4);assert.equal(s.p.hp,60)
  assert.equal(events.filter(e=>e.type==='extraSave').length,1)
- assert.equal(schichtZiel(s)[1],editions.villa.spots.ausgabe)
+ assert.match(schichtZiel(s)[0],/Satzkasten/)
+ schichtAktion(s,'ausgabe',emit)
+ assert(!s.flags.druckLaeuft)
  checkpoint(s)
  const copy=resumeMission(s.op,'normal')
  assert(copy&&!copy.flags.buchwand&&copy.flags.presseWeg)
@@ -82,7 +86,7 @@ for(const id of Object.keys(allEditions))for(const rules of [['spar'],['ueberleb
  assert.equal(copy.p.hp,11);assert.equal(copy.energy,75)
  assert.equal(events.filter(e=>e.type==='extraSave').length,1)
 }
-// Ein früh abgefangener Wagen löst sofort das Finale aus. Beim Warten
+// Auch ein früh abgefangener Wagen braucht den Gepäckschein. Beim Warten
 // stehen Räder, Kollision und Zielmarke an derselben Position.
 {
  const s=fresh('bahnhof',false,[]),emit=()=>{}
@@ -98,11 +102,17 @@ for(const id of Object.keys(allEditions))for(const rules of [['spar'],['ueberleb
  s.transit={kind:'vault'};s.t+=1/120;schichtEvents(s,emit)
  assert(gepaeckZ(s)<vorSprung)
  delete s.transit
+ schichtAktion(s,'gepaeck',emit)
+ assert(!s.flags.gepaeck)
+ schichtAktion(s,'billet',emit)
  assert.equal(schichtZiel(s)[1][2],gepaeckZ(s))
  assert(!stand(s,9.65,0,gepaeckZ(s)))
  assert(restore(JSON.stringify(s),s.op))
  assert(!restore(JSON.stringify({...s,gepaeckZeit:s.t+10}),s.op))
  schichtAktion(s,'gepaeck',emit)
+ assert.equal(s.mode,'play');assert.deepEqual(schichtPending(s),['fach'])
+ schichtAktion(s,'perron',emit);assert.equal(s.mode,'play')
+ schichtAktion(s,'fach',emit);schichtAktion(s,'perron',emit)
  assert.equal(s.mode,'finale');assert.deepEqual(schichtPending(s),[])
 }
 // In einem früheren Abschnitt 4 war das Band bereits ausgeworfen.
@@ -118,6 +128,29 @@ for(const id of Object.keys(allEditions))for(const rules of [['spar'],['ueberleb
  assert.match(schichtZiel(copy)[0],/Ausgeworfenes Band/)
  const back=restore(JSON.stringify(copy),s.op)
  assert(back&&back.flags.bandBereit&&back.energy===0)
+}
+// Selbst ein erreichter letzter Abschnitt ersetzt keine der Pflichtaktionen.
+for(const id of folge){
+ const s=fresh(id,false,[]),m=editions[id],ziel=m.steps.at(-1).at(-1)[0]
+ s.stage=s.checkpoint=4
+ schichtAktion(s,ziel,()=>{})
+ assert.equal(s.mode,'play',id)
+ assert(!s.flags[ziel],id+' · Abschluss gesperrt')
+ assert.deepEqual(schichtPending(s),m.steps[0][0],id+' · Erstes Ziel bleibt aktiv')
+}
+// Der alte Stand liegt hinter der Kupplung. Bei der Migration muss der
+// Frachtschein mitkommen, aber kein einziger neuer Endauftrag.
+{
+ const s=fresh('zug',false,[])
+ s.schichtWeg=1;s.t=12;s.stage=s.checkpoint=2;s.p.z=150
+ const alt=restore(JSON.stringify(s),s.op)
+ assert(alt?.flags.post&&alt.flags.luke)
+ assert.deepEqual(schichtPending(alt),['bremse'])
+ assert.deepEqual(restore(JSON.stringify(alt),s.op)?.flags,alt.flags)
+ delete alt.flags.luke
+ delete alt.actionAt.luke
+ alt.flags.bremse=true;alt.actionAt.bremse=6
+ assert(!restore(JSON.stringify(alt),s.op),'Reihenfolge auch beim Laden prüfen')
 }
 // Für das Ohr der Wachen zählt der gerenderte Zug im selben Abschnitt.
 const platform=fresh('bahnhof',false,[])

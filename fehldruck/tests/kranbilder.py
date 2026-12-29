@@ -42,7 +42,7 @@ def aufnahme(browser, url, tape, out, ruhig):
     page.click('#sonder');page.click('#special')
     page.click('#port');page.click('#ausgabeplan .red')
     page.wait_for_selector('#game:visible')
-    start=next(i for i,f in enumerate(tape) if f.get('use'))
+    start=next(i for i,f in enumerate(tape) if f.get('aktion')=='crane')
     stop=len(tape)
     bilder=[
         ('01-kanzel',start), ('02-knopf',start+15), ('03-ausklinken',start+36),

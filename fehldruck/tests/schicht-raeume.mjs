@@ -35,7 +35,7 @@ for(const id of folge){
   const q=alt(id)
   Object.assign(q.p,{x:b.x,y,z:b.z})
   if(id==='hotel'&&y===5){
-   q.stage=q.checkpoint=2;q.flags.cabinRide=q.flags.hotelLift=true
+   q.stage=q.checkpoint=2;q.flags.buch=q.flags.cabinRide=q.flags.hotelLift=true;q.actionAt={buch:0,hotelLift:0}
   }
   const name=id+' / '+(b.ausbau||b.kind)
   assert(stand(q,b.x,y,b.z,.308,1.74,v=>v.mobiliar),name+' war zuvor frei')
@@ -50,7 +50,7 @@ for(const id of folge){
   const neu=newGame(false,id)
   Object.assign(neu.p,q.p)
   if(id==='hotel'&&y===5){
-   neu.flags.cabinRide=neu.flags.hotelLift=true;neu.stage=neu.checkpoint=2
+   neu.flags.buch=neu.flags.cabinRide=neu.flags.hotelLift=true;neu.actionAt={buch:0,hotelLift:0};neu.stage=neu.checkpoint=2
   }
   assert(!reload(neu),name+' aktuelle Stände im Möbel sind ungültig')
   stellen++

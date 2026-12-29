@@ -50,7 +50,8 @@ function bank(s,dt,emit){
  if(s.toreAb==null){
   if(s.p.z>62)return
   s.toreAb=s.t;s.bankTore=[0,0]
-  sound(emit,'gateWarn',[51,2,57]);ansage(emit,'vaultWarn')
+  sound(emit,'gateWarn',[51,2,57])
+  emit({type:'hint',text:'Nordtor schliesst kurz · Danach sperrt der Seitengang'})
  }
  const age=s.t-s.toreAb
  if(!f.schott&&age>9.8){f.schott=true;sound(emit,'gateWarn',[51,2,57])}

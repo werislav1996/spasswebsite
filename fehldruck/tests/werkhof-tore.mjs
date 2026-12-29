@@ -9,7 +9,7 @@ const punkt=(q,u,t,y=0)=>({
  x:q.x+(q.quer?u:q.a*t),z:q.z+(q.quer?q.a*t:u),y
 })
 const still=()=>{}
-assert.equal(werkhof.sperrlinien.length,5)
+assert.equal(werkhof.sperrlinien.length,6)
 for(const q of werkhof.sperrlinien){
  for(const u of q.quer?[-4,4]:[-2,0,2]){
   const innen=punkt(q,u,1.4),aussen=punkt(q,u,-1.4)
@@ -43,4 +43,4 @@ for(const q of werkhof.hallentore){
  for(const dy of [-.1,.1])
   assert.equal(clear(s,punkt(q,0,-.5,q.h+dy),punkt(q,0,.5,q.h+dy)),dy<0)
 }
-console.log('Fünf Zufahrten, freie Anmarschwege und',wege,'Tordurchgänge geprüft')
+console.log('Sechs Zufahrten, freie Anmarschwege und',wege,'Tordurchgänge geprüft')

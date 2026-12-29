@@ -181,11 +181,11 @@ def play(p,url,id,source,touch_mode):
     last=1
     stages=tape['stages']
     assert stages and len(stages)==len(tape['cuts']) and stages==sorted(stages)
-    if id=='tower':assert stages==[2,3,4]
+    if id=='tower':assert stages==[1,2,2,3,3,4]
     for stage,cut in zip(stages,tape['cuts']):
         assert advance(last,cut)[:3]==[id,'play',stage]
         last=cut
-        if id=='tower' and stage==3:
+        if id=='tower' and cut==tape['cuts'][stages.index(3)]:
             # Die Tür ist noch zu. Die gleiche Aufnahme muss auch direkt
             # nach dem Neuladen an den beiden Kopierern vorbeiführen.
             p.reload();ready(p);click('#sonder');click('#special');click('#'+id)

@@ -34,6 +34,12 @@ export const contacts={
  lift:['shutter'],air:['lever','tapeStart'],signal:['lever','alarm'],tram:['lever','airValve'],
  crane:['chainLoad','coupler'],boat:['airValve'],carriage:['latch','capsuleCatch'],sendTube:['capsuleSend'],
  duplicate:['latch','paper1'],publish:['camera','register'],
+ ausweis:['latch'],negativ:['paper1'],regie:['lever'],dienstplan:['paper1'],speisung:['breakerOff'],
+ zollschein:['paper2'],plombenNr:['latch'],kranCode:['lever'],laufzettel:['paper1'],weichenplan:['lever'],
+ verdichter:['airValve'],freigabe:['latch'],eingang:['paper1'],konto:['paper2'],schliessfach:['latch'],ausgang:['lever'],
+ billet:['paper1'],fach:['latch'],perron:['paper3'],buch:['paper2'],linse:['latch'],strom:['breakerOff'],
+ kaltA:['lever'],kaltB:['lever'],post:['paper1'],luke:['latch'],bremse:['airValve'],
+ stromkai:['breakerOff'],ketteA:['lever'],original:['paper2'],loge:['latch'],satzkasten:['paper1'],
  gepaeck:['latch','paper3'],hotelLift:['shutter'],antenne:['squelch','verified'],
  bankrot:['tapeStart','latch'],brief:['paper3','radio'],praege:['lever','latch'],seefunk:['breakerOff','roller'],
  buchwand:['paper2','gateOpen'],ausgabe:['verified','roller'],probe:['latch','paper3']

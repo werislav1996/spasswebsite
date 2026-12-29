@@ -23,7 +23,7 @@ window.film={
  start(){
   const q=newGame(false,'tower')
   q.t=q.uiTime=32;q.stage=q.checkpoint=2
-  Object.assign(q.flags,{riding:true,post:true,shieldSet:true,fake:true,briefed:true})
+  Object.assign(q.flags,{ausweis:true,negativ:true,riding:true,post:true,shieldSet:true,fake:true,briefed:true})
   Object.assign(q.p,{x:29,y:10,z:2.25,yaw:Math.PI,pitch:0})
   begin(q,false)
   options.mobile=true;options.low=true;scale=1;resize()

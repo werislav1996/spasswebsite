@@ -164,18 +164,18 @@ export function buildEdition(scene,id,images){
    if(key==='air'||key==='publish'){
     // Masthebel und Dokumentenkamera sind fest montiert.
     for(const j of [-1,1])box(x+j*.39,hi+.13,z,.035,.02,.53,gold,12)
-   }else if(['buch','fracht','brief','ausgabe','satz','post','billet'].includes(key)){
+   }else if(['ausweis','dienstplan','zollschein','laufzettel','eingang','konto','schliessfach','buch','fracht','brief','ausgabe','satz','post','billet'].includes(key)){
     for(let i=0;i<4;i++)box(x,hi+.15+.034*i,z,.52,.033,.38,paper,0,0,i*.095)
     box(x,hi+.289,z,.42,.02,.07,red)
-   }else if(['bankrot','linse','original','reel'].includes(key)){
+   }else if(['negativ','bankrot','linse','original','reel'].includes(key)){
     box(x,hi+.2,z,.86,.14,.56,black)
     for(const j of [-1,1]){
      cyl(x+j*.205,hi+.28,z,.36,.05,.36,light)
      cyl(x+j*.205,hi+.32,z,.1,.06,.1,ox)
     }
-   }else if(['stromkai','ketteA','ketteB','weiche','bremse','kaltA','kaltB','signal'].includes(key)){
+   }else if(['speisung','kranCode','weichenplan','verdichter','freigabe','stromkai','ketteA','ketteB','weiche','bremse','kaltA','kaltB','signal'].includes(key)){
     wire(x,hi+.08,z,x+.26,hi+.58,z,.07,black);cyl(x+.26,hi+.58,z,.12,.36,.12,red,0,R)
-   }else if(['seefunk','antenne','loge','radio','studio'].includes(key)){
+   }else if(['regie','seefunk','antenne','loge','radio','studio'].includes(key)){
     cyl(x,hi+.36,z,.05,.54,.05,slate)
     ell(x,hi+.68,z,.26,.35,.26,black)
     box(x,hi+.47,z,.39,.17,.38,red)

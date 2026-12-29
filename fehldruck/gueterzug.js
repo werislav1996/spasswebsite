@@ -8,13 +8,16 @@ export function gueterzug(plan,ort){
  const {breite:w,mitte:x,dach:y,kupplung:k,ende:d}=bahn
  const m=ort(plan,'zug','Güterzug 40','Fahrt ohne Halt','Zimmerbergtunnel',w,d,[x,0,d-3,-.18],['pump','compact'],
  ['Postwagen','Werkstatt und Fracht','Bremsstand','Zugleitung'],
- 'Die zweite Vertragshälfte fährt zum Hafen. Funke Diana den Schiffsnamen aus der Zugleitung. Am Bremsstand treffen sich Innenweg und Dachweg.',
+ 'Lies den Frachtschein im Postwagen, prüfe den Zielcode an der Sortierung und erreiche über Dach oder Innenweg den Bremsstand. Gib den Schiffsnamen per Funk durch.',
  'Der Frachtbrief nennt ein Schiff ohne Heimathafen. Die Möwe soll die Verträge ausser Landes bringen.',
  [[[1,0,187,'melee'],[3,0,178,'guard'],[1,0,162,'guard'],[3,0,153,'radio']],
  [[3,0,137,'guard'],[3,y,148,'melee'],[2,y,103,'guard'],[1,y,68,'guard']],
  [[1,0,67,'guard'],[2,0,41,'melee'],[3,0,36,'shield'],[2,0,23,'guard']],
  [[1,0,15,'radio'],[4,0,12,'melee'],[3,0,6,'guard'],[1,0,5,'guard']]],
- [[],[],[],[[['brief',x,0,1.4,'Kabine','Zugleitung · Schiffsname durchgeben','Frachtfunk an Diana übertragen']]]])
+ [[[['post',x,1.46,195.09,'Bahnpost','Postwagen · Frachtschein am Postsack','Frachtschein nehmen']]],
+  [[['luke',3.78,1.07,180,'Fracht','Sortiertisch · Zielcode abgleichen','Siegelnummer prüfen']]],
+  [[['bremse',.67,1.38,21,'Bremse','Bremsstand · Güterzug abbremsen','Luftbremse betätigen']]],
+  [[['brief',x,0,1.4,'Kabine','Zugleitung · Schiffsname durchgeben','Frachtfunk an Diana übertragen',0]]]])
  const {block,sign,cover,wall,ramps,decks,rails}=m
  const post={dynamic:'schicht',nachlauf:true,sweepZ:48}
  const fach=(art,...a)=>block('ausbau',...a.slice(0,6),a[6]||'wood',{ausbau:art,...a[7]})

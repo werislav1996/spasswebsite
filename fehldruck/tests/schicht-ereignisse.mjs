@@ -31,9 +31,11 @@ const reload=s=>restore(JSON.stringify(s),s.op)
  assert(!smokeFree(s,{x:30,y:1.6,z:53},{x:32,y:1.6,z:58}))
  assert(smokeFree(s,{x:30,y:1.6,z:9},{x:32,y:1.6,z:12}))
  assert.equal(events.filter(e=>e.key==='kuehlB').length,1)
- // Die frühe Ankunft am Laufwerk ist gültig, selbst ohne erreichte Zwischenstände.
+ // Die frühe Ankunft am Laufwerk ersetzt weder Strom noch Kühlung.
  Object.assign(s.p,{x:56,z:43.5})
- schichtAktion(s,'bankrot',emit)
+ schichtAktion(s,'bankrot',emit);assert(!s.flags.bankrot)
+ schichtAktion(s,'strom',emit);assert.deepEqual(schichtPending(s),['kaltA','kaltB'])
+ schichtAktion(s,'kaltB',emit);schichtAktion(s,'bankrot',emit)
  assert.equal(s.mode,'play');assert.equal(s.stage,1)
  assert.match(schichtZiel(s)[0],/Laderampe/)
  const cp=reload(s)
@@ -68,7 +70,7 @@ const reload=s=>restore(JSON.stringify(s),s.op)
 }
 {
  const s=ctx('hotel',18,5,38.76)
- Object.assign(s.flags,{hotelLift:true,cabinRide:true})
+ Object.assign(s.flags,{buch:true,hotelLift:true,cabinRide:true});s.actionAt={buch:1,hotelLift:2}
  s.stage=s.checkpoint=2;s.t=20
  assert(!stand(s,18,5,39.7))
  shot(s,{id:'pistol',pellets:1,origin:eyes(s.p),yaw:Math.PI,pitch:0,damage:38,seed:39,spread:0,range:10},emit)
@@ -82,7 +84,7 @@ const reload=s=>restore(JSON.stringify(s),s.op)
 }
 for(const unterbrochen of [false,true]){
  let s=ctx('hotel',24,5,25.6),e=s.enemies.find(q=>q.posten==='hotel/Balkonfront')
- Object.assign(s.flags,{hotelLift:true,cabinRide:true})
+ Object.assign(s.flags,{buch:true,hotelLift:true,cabinRide:true});s.actionAt={buch:1,hotelLift:2}
  s.stage=s.checkpoint=2;s.t=20
  tick(s,schichtEvents,16)
  assert(!s.flags.ueberBalkon&&!s.damage.balkon2)
@@ -108,7 +110,7 @@ for(const unterbrochen of [false,true]){
 }
 for(const zustand of ['ko','dead','escaped','resigned']){
  const s=ctx('hotel',24,5,25.6),e=s.enemies.find(q=>q.posten==='hotel/Balkonfront')
- Object.assign(s.flags,{hotelLift:true,cabinRide:true})
+ Object.assign(s.flags,{buch:true,hotelLift:true,cabinRide:true});s.actionAt={buch:1,hotelLift:2}
  s.stage=s.checkpoint=2;s.t=20;s.stats.alarms=1
  if(zustand==='ko'||zustand==='dead')injure(s,e,500,eyes(e),'rifle',emit,{ko:zustand==='ko'})
  else e[zustand]=true
@@ -121,7 +123,8 @@ for(const zustand of ['ko','dead','escaped','resigned']){
  assert(s.flags.zugTrennt&&!s.flags.wagenAb)
  assert(stand(s,1,0,192)&&stand(s,3.6,0,192))
  const e=s.enemies[0]
- s.p.z=189;e.z=194
+ s.p.z=189;tick(s,trennung,2);assert(!s.flags.wagenAb)
+ schichtAktion(s,'post',emit);e.z=194
  tick(s,trennung,100);assert(!s.flags.wagenAb)
  e.z=187;tick(s,trennung,461)
  assert(s.flags.wagenAb&&s.wagenWeg>9)
@@ -135,6 +138,7 @@ for(const zustand of ['ko','dead','escaped','resigned']){
 }
 for(const ko of [false,true]){
  const s=ctx('zug',2.3,0,189),e=s.enemies.find(q=>q.kind==='guard')
+ schichtAktion(s,'post',emit)
  Object.assign(e,{x:2.3,y:0,z:196});s.t=7
  injure(s,e,770,{x:2.3,y:1.25,z:196},'rifle',emit,{ko})
  const anfang=e.drop.z
@@ -159,10 +163,36 @@ for(const ko of [false,true]){
  assert(!stand(s,37,5,10+s.stegVersatz))
  assert.equal(reload(s).stegVersatz,s.stegVersatz)
  assert(!reload({...s,stegVersatz:2}))
+ assert.deepEqual(schichtPending(s),['stromkai'])
+ schichtAktion(s,'stromkai',emit);schichtAktion(s,'ketteA',emit)
  assert.deepEqual(schichtPending(s),['praege','seefunk'])
+}
+// Lautlose Überwältigung ersetzt eine Tötung auch bei den späten Aufträgen.
+for(const [id,keys,gruppe,ziel] of [
+ ['zug',['post','luke','bremse'],4,'brief'],
+ ['sturm',['stromkai','ketteA','praege'],3,'original']
+]){
+ const s=newGame(false,id)
+ for(const k of keys)schichtAktion(s,k,emit)
+ schichtAktion(s,ziel,emit)
+ assert.equal(s.mode,'play')
+ assert(!schichtPending(s).includes(ziel))
+ const e=s.enemies.find(e=>e.group===gruppe)
+ injure(s,e,500,eyes(e),'baton',emit,{ko:true})
+ assert(e.ko&&schichtPending(s).includes(ziel))
+ schichtAktion(s,ziel,emit)
+ assert.equal(s.mode,'finale')
+}
+function druckFreigabe(s){
+ Object.assign(s.flags,{loge:true,buchwand:true,satzkasten:true})
+ s.actionAt={loge:0,buchwand:0,satzkasten:0}
+ schichtAktion(s,'ausgabe',emit)
+ assert(!s.flags.druckLaeuft,'Druckwachen sperren die Maschine')
+ for(const e of s.enemies)if(e.slot>=12)injure(s,e,500,eyes(e),'baton',emit,{ko:true})
 }
 for(const ausfall of [1,2]){
  const s=ctx('villa',39,0,36.9)
+ druckFreigabe(s)
  s.t=10;s.stage=s.checkpoint=4;s.stats.alarms=1
  const posten=s.enemies.filter(e=>e.posten.startsWith('villa/Bibliotheksflügel'))
  injure(s,posten[0],170,eyes(posten[0]),'baton',emit,{ko:true})
@@ -177,6 +207,7 @@ for(const ausfall of [1,2]){
 }
 for(const alarm of [false,true]){
  const s=ctx('villa',39,0,36.9)
+ druckFreigabe(s)
  s.stage=s.checkpoint=4;s.t=10;s.stats.alarms=Number(alarm)
  const start=s.enemies.map(({x,y,z})=>[x,y,z])
  schichtAktion(s,'ausgabe',emit)
@@ -201,6 +232,7 @@ for(const alarm of [false,true]){
 }
 {
  const s=ctx('villa',39,0,36.9)
+ druckFreigabe(s)
  s.stats.alarms=1
  const wachen=['West','Ost'].map(seite=>s.enemies.find(e=>e.posten==='villa/Bibliotheksflügel '+seite))
  // Voralarm und der Lauf aus den echten Garnisonen brauchen Zeit.

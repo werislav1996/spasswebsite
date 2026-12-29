@@ -36,12 +36,12 @@ import {spielorte as editions} from './extras.js'
 import {deployed} from './dienst.js'
 import {trainingsplatz} from './trainingsart.js'
 import {FOKUS,focusLeft,focusAllowed,focusReady,focusGain} from './fokus.js'
-import {pending,assignmentPoint,fahrAnzeige} from './assignments.js'
+import {assignmentPoint,fahrAnzeige,pending} from './assignments.js'
 import {documents} from './spuren.js'
 import {focus,objective,available,names,itemPosition} from './mission.js'
 import {spots} from './layout.js'
 import {gasClear} from './wirkung.js'
-import {point,eyes,dist,angle,face,clear,clamp,smokeFree} from './space.js'
+import {point,eyes,dist,len,angle,face,clear,clamp,smokeFree} from './space.js'
 import {GUNS,muzzle,heatAt,reserveOf,loadName,current,weaponView,weaponSpec,loads,cartridge,takesLoad} from './weapons.js'
 import {lines,spokenLines} from './dialogue.js'
 const $=id=>document.getElementById(id),T=globalThis.THREE
@@ -82,7 +82,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    dialog=[];until=0;$('bubble').hidden=true;audio.endSpeech?.()
   }
   if(e.type==='say'&&e.key==='boss')hintAt=0
-  if(e.auftrag){zeile.abrufen();return}
+  if(e.auftrag){zeile.abrufen(s.sw?null:e.text);return}
   if(e.type==='hint'){
    if(e.kloten){wegtext=null;hintAt=0}
    else meldung(e.text,e.duration??2.42)
@@ -244,17 +244,16 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    'Der letzte Kontrollpunkt wird geladen.'
   $('puzzle').hidden=true
   if(['lock','table'].includes(s.mode))evidence(s)
-  const clock=f.started?'05:00':f.bossDead?'04:59':['','04:47','04:49','04:51','04:54','04:57'][s.stage]
-  const map=editions[s.op]
-  $('game').classList.toggle('einsatz',!!s.sw)
-  if(!s.sw)label($('goal').firstElementChild,map?fahrAnzeige(s)??map.sections[s.stage-1]:s.probe53?'TREFFERLABOR · '+s.probe53.tempo*100+' %':trainingsplatz(s)?s.papier?'PAPIERPROBE':'FREIES GEFECHT':s.practice?'ÜBEN':(s.plus?'NG+  ':'')+'0'+s.stage+'   /   '+clock)
+  const map=editions[s.op],einsatz=!(s.hof||s.practice||s.duel)
+  $('game').classList.toggle('einsatz',einsatz)
+  if(!einsatz)label($('goal').firstElementChild,s.hof?'WERKHOF WEST':s.probe53?'TREFFERLABOR · '+s.probe53.tempo*100+' %':trainingsplatz(s)?s.papier?'PAPIERPROBE':'FREIES GEFECHT':s.practice?'ÜBEN':'DUELL')
   const papier=s.practice&&!s.drill&&!s.probe53
   $('game').classList.toggle('papierProbe',!!s.papier)
   $('game').classList.toggle('zeitpruefung',!!s.drill)
   const compare=!s.papier?'Auf Papier vergleichen':!s.papier.vorher&&s.papier.serie.length?'A behalten · B starten':'Papier weglegen'
   const tip=!s.papier?'Papier antippen':!s.papier.vorher&&s.papier.serie.length?'Blatt B starten':'Papier weglegen'
-  $('game').classList.toggle('swissTouch',!!s.sw&&mobile)
-  if(!s.sw){
+  $('game').classList.toggle('swissTouch',einsatz&&mobile)
+  if(!einsatz){
    label($('goal').lastElementChild,s.probe53?'Pause → Wiederholung':!papier?goal:mobile?tip:'O · '+compare)
    $('goal').title=papier?compare:'Weghinweis abrufen'
    $('goal').removeAttribute('aria-label')
@@ -342,6 +341,19 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    }
   }
   if(s.pose?.id==='plate')$('prompt').textContent=['Greifen','Entriegeln','Ausheben','Einschieben','Verriegeln','Geschlossen'][s.plateStep]
+  // An einer gesperrten Station keine F-Aktion anbieten. Der Hinweis
+  // benutzt dasselbe aktuelle Ziel wie die Raute, auch bei einer Umkehr.
+  if(map&&!s.sw&&!s.duel&&s.mode==='play'&&!s.pose&&!s.transit&&$('prompt').hidden&&s.w.aim<.4){
+   for(const key of Object.keys(map.tasks)){
+    if(f[key])continue
+    const b=point(assignmentPoint(s,key))
+    if(len(a,b)>2.68||!project(b).visible||pending(s).includes(key)||!clear(s,a,b,.63))continue
+    const el=$('prompt')
+    el.hidden=false
+    label(el,goal.startsWith('Gesperrt · ')?goal:'Gesperrt · '+goal)
+    break
+   }
+  }
   // Ein während der Abfahrt angeforderter Weghinweis behält seinen
   // eigenen Text und Ablaufzeitpunkt, auch wenn die Anzeige belegt ist.
   if(!verladung&&wegtext!=null){label($('hint'),wegtext);wegtext=null}
@@ -354,12 +366,19 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   }else $('hint').hidden=!!s.papier||!!an&&leere&&['Leer · Nachladen','Kein Vorrat'].includes($('hint').textContent)||(s.uiTime??t)>=hintAt||!!s.w.inspect||s.pose?.id==='plate'
   $('salvage').classList.toggle('klotenFund',s.sw?.n===2&&mobile&&!$('hint').hidden)
   bubble(s,mobile)
-  if(s.sw){
-   const warnung=flugwarnung(s)
+  if(einsatz){
+   const warnung=s.sw&&flugwarnung(s)
    const text=$('hint')
    if(!text.hidden&&text.textContent.startsWith('Kontrollpunkt · '))text.hidden=true
    const blockiert=!text.hidden||!$('bubble').hidden||s.w.aim>.35||!!s.w.inspect||amPult(s)||!$('weaponWheel').hidden
-   const alarm=zeile.zeige(s,auftrag,warnung,mobile,pad,blockiert)
+   // Die Fahrzeit und die Uhr im Druckhaus ändern sich unabhängig vom Ziel.
+   let zeilenAuftrag=auftrag
+   if(!s.sw){
+    const clock=f.started?'05:00':f.bossDead?'04:59':['','04:47','04:49','04:51','04:54','04:57'][s.stage]
+    const status=map?fahrAnzeige(s)??map.sections[s.stage-1]:(s.plus?'NG+  ':'')+'0'+s.checkpoint+' / '+clock
+    zeilenAuftrag=[goal,target,goal,(s.op||'druckhaus')+'/'+s.checkpoint+'/'+goal,status]
+   }
+   const alarm=zeile.zeige(s,zeilenAuftrag,warnung,mobile,pad,blockiert)
    if(alarm)for(const b of warnung.ziele){
     const q=project(b),rot=b.art==='rakete',farbe=rot?'#ff8461':'#ffdc88'
     const x=b.x-camera.position.x,y=b.y-camera.position.y,z=b.z-camera.position.z,m=camera.matrixWorld.elements
@@ -421,13 +440,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    // Auf der Achse der Verladung liegen R17 und später die Rücklichter
    // direkt hinter der Raute. Beim Herangehen sinkt sie zum Einstieg ab.
    const frei=s.sw?.n===2&&(einstieg||s.stage===5)?Math.min(1,Math.max(0,(d-3.25)/6))*Math.max(42,h*.085):0
-   if(s.sw){
-    if(view.aim<.4&&!s.w.inspect)raute(c,camera,b,project(b),w,h,frei,text,s,currentFocus)
-   }else if(d>2.33&&view.aim<.4&&!(f.swap&&!f.bossDead))marker(b,true,(einstieg?'Einstieg · ':'')+Math.round(d)+' m',frei)
-  }
-  if(map&&!s.sw&&target&&view.aim<.4)for(const key of pending(s)){
-   const location=assignmentPoint(s,key),b=point(location)
-   if(location!==target&&dist(b,point(target))>.2&&Math.abs(b.y-a.y)<2&&dist(b,p)>2.33)marker(b,false,map.tasks[key].tag)
+   if(view.aim<.4&&!s.w.inspect&&!(f.swap&&!f.bossDead))raute(c,camera,b,project(b),w,h,frei,text,s,currentFocus)
   }
   if(!s.hof&&!s.practice&&s.w.aim<.5)for(const [key,pos] of Object.entries(map?.spots||spots)){
    if(key===target||map?.tasks[key]||!available(s,key))continue

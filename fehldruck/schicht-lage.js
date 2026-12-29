@@ -122,7 +122,7 @@ export function trennung(s,emit){
  if(!f.wagenAb){
   // Beide Brücken bleiben ausgelegt, solange jemand im Postwagen oder
   // auf der Schwelle steht. Eine gescheiterte Flucht trennt niemanden ab.
-  if(p.z>k-.91||s.transit||s.enemies.some(e=>(e.hp>0||e.state==='ko')&&e.z>k-.91))return
+  if(!f.post||p.z>k-.91||s.transit||s.enemies.some(e=>(e.hp>0||e.state==='ko')&&e.z>k-.91))return
   f.wagenAb=true;s.trennungAt=t
   sound(emit,'crash',{x,y:.55,z:k})
   zuruf(s,emit,'zugAb')

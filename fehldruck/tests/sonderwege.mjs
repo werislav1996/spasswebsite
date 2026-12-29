@@ -46,6 +46,7 @@ for(const id of ['tower','depot','tunnel','vault']){
  if(id==='tower'){
   folge(0,[20,51],[16,54],[10,54],[8,46],[20,51],[38,50],[44,54],[48,54],[47,46])
   folge(5,[54,6],[46,50],[36,54],[30,49],[19,49],[8,49],[7,45],[29,2])
+  Object.assign(s.flags,{ausweis:true,negativ:true})
   perform(s,'lift',()=>{})
   for(let i=0;i<535;i++)step(s,{},1/120)
   assert.equal(p.y,10)

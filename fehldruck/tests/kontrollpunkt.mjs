@@ -35,6 +35,7 @@ function use(s,key){
 // zwischen den Etagen weiter, die Wache unten bleibt im Explosionsradius.
 {
  const s=newGame(false,'tower'),events=[]
+ Object.assign(s.flags,{ausweis:true,negativ:true})
  Object.assign(s,{t:7,stage:2,checkpoint:2})
  Object.assign(s.p,{x:29,y:5,z:2.05,yaw:0,pitch:-1.19})
  for(const e of s.enemies)e.stun=20

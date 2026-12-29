@@ -5,10 +5,10 @@ const P=Math.PI,R=P/2
 export function tunnel(plan){
  const m=plan({
   name:'Posttunnel',title:'Unter der Sihl',zone:'Sihlpost · Nachtverlad',width:112,depth:92,
-  lead:'Der rote Wagen bringt die adressierte Kapsel zur Endstation. Fang ihn ab oder überhole ihn auf der Galerie. Schick R 17 zur Bank.',
+  lead:'Hol den Laufzettel und stelle die Postbahn auf R 17. Fang die Kapsel ab und starte den Verdichter auf der Galerie. Erst bei sechs Bar kannst du sie zur Bank schicken.',
   result:'Die Kapsel R 17 ist im Gewölbe angekommen. Dort liegt das zweite Buch.',
   spawn:[23,0,76,0],guns:['pump','carbine'],sections:['Nachtverlad','Postbahn','Druckkammer','Rohrpost R 17'],
-  steps:[[],[['carriage']],[],[['sendTube']]],
+  steps:[[['laufzettel']],[['weichenplan']],[['verdichter','carriage']],[['freigabe'],['sendTube']]],
   patrols:[
    [[14,0,66,'guard'],[30,0,63,'guard'],[40,0,70,'radio'],[8,0,51,'melee'],[27,0,47,'shield'],[38,0,50,'guard']],
    [[10,0,32,'guard'],[29,0,35,'radio'],[38,0,27,'shield'],[25,0,17,'guard'],[9,0,12,'melee'],[32,0,5,'sniper']],
@@ -64,6 +64,10 @@ export function tunnel(plan){
  for(const [x,z,w,d] of [[66,55,7,2],[75,64,3,3],[57.5,62,4.4,3],[87,48,5,2],[98,66,4,2],[65,73,3,5]])cover(x,0,z,w,d)
  for(const [x,z] of [[58,50],[81,57],[90,71]])block('sorter',x,0,z,3,3.81,8.6)
  nachtpost(m)
+ task('laufzettel',27.2,0,64,'Nachtverlad · Laufzettel holen','Auftrag R 17 aus dem Postfach nehmen','R 17')
+ task('weichenplan',28,0,22,'Postbahn · R 17 anwählen','Weiche zur Druckkammer stellen','WEICHE')
+ task('verdichter',79,5,34.95,'Druckkammer · Auf der Galerie starten','Verdichter auf sechs Bar stellen','6 BAR',P)
+ task('freigabe',87,0,60,'Endstation · Sperre lösen','Sicherung der Rohrpost öffnen','FREI')
  task('sendTube',74,0,76,'Endstation · Kapsel zur Bank schicken','Kapsel einlegen und abschicken','SENDEN',P)
  return m
 }
@@ -71,10 +75,10 @@ export function tunnel(plan){
 export function vault(plan){
  const m=plan({
   name:'Banktresor',title:'Das zweite Buch',zone:'Rentenbank · Hauptsitz',width:117,depth:95,
-  lead:'Das Doppelbuch fährt durch den Tresor. Fang den Transport ab oder erwarte ihn im Kundensaal. Lege es unter die Dokumentenkamera.',
+  lead:'Lies R 17 aus und finde die Kontonummer im Archiv. Sichere den Beleg im Tresor und das Doppelbuch vom Wagen. Zeige beides der Bank und flieh durch den Personalausgang.',
   result:'Die Kunden sehen die fehlenden 3 000 Franken auf der Tafel. Sie können ihre Renten zurückfordern.',
   spawn:[23,0,82,0],guns:['rifle','revolver'],sections:['Kapselstelle','Kontenarchiv','Banktresor','Kundensaal'],
-  steps:[[],[['duplicate']],[],[['publish']]],
+  steps:[[['eingang']],[['konto']],[['schliessfach','duplicate']],[['publish'],['ausgang']]],
   patrols:[
    [[12,0,74,'guard'],[33,0,75,'guard'],[43,0,71,'radio'],[7,0,64,'melee'],[24,0,66,'shield']],
    [[17,0,51,'guard'],[34,0,54,'radio'],[9,0,39,'melee'],[26,0,36,'shield'],[43,0,31,'sniper'],[37,0,41,'guard']],
@@ -127,6 +131,10 @@ export function vault(plan){
   block('diskret',x,.91,z-.73,6.81,1.13,.128,'wood')
  }
  banktrakt(m)
+ task('eingang',28.75,0,72,'Kapselstelle · R 17 auslesen','Sicherheitscode aus R 17 lesen','R 17')
+ task('konto',17.6,0,31,'Kontenarchiv · Fachnummer suchen','Eintrag im Kontobuch prüfen','KONTO')
+ task('schliessfach',54,0,15,'Tresor · Schliessfach 17 öffnen','Originalbeleg einstecken','FACH 17')
+ task('ausgang',94.45,0,84.8,'Kundensaal · Zum Personalausgang','Über den Personalgang fliehen','AUS',P)
  task('publish',77,0,69,'Kundensaal · Dokumentenkamera','Doppelbuch unter die Kamera legen','KAMERA',P)
  return m
 }
