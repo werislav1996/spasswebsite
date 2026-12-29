@@ -5,6 +5,7 @@ import {klarsichtMagazin} from './arms-serie.js'
 import {wechselMarken} from './arms-zeit.js'
 
 const klar={
+ gyrojet:[43,42,13],fg42:[134,82,17.5],ash12:[111,89,20.5],f2000:[179,71,20.5],
  uzi:[164,36,16],rotation:[144,79,21],
  ppsh:[167,46,17],thompson:[149,43,16],mp40:[170,44,16],mac10:[142,41,15],vz61:[100,37,15],
  fal:[144,76,21],an94:[174,55,18],stg44:[182,58,18],g3:[145,74,21],
@@ -18,6 +19,7 @@ const klar={
 }
 // Höhe, Tiefe, halbe Breite, Richtung der gebogenen Unterkante.
 const kurve={
+ fg42:[188,82,17.5,.57],ash12:[179,89,20.5,.54],f2000:[192,71,20.5,.68],
  ppsh:[201,45,17,.91],thompson:[196,45,18,.59],mp40:[205,42,16,.71],vz61:[149,36,15,.92],
  fal:[206,75,21,.63],an94:[222,56,18,.93],stg44:[220,59,18,1.13],g3:[197,75,21,.72],
  sg553:[188,56,17,.84],m1918:[212,78,21,.64],
@@ -27,6 +29,7 @@ const kurve={
 }
 // Bei der P226, P229 und Eagle liegt der Modellursprung am Griffboden.
 const lang={
+ gyrojet:[80,42,13,0],
  shield:[183,36,14,94],p08:[98,34,13,0],m1911:[103,34,14,0],m92:[129,34,14,0],
  p210:[104,34,13,0],mac10:[160,40,16,0],vz61:[179,37,15,0],mp40:[246,42,16,0],thompson:[249,45,17,0],
  pistol:[202,38,14,94],compact:[179,36,14,94],eagle:[212,45,17,94],
@@ -34,6 +37,17 @@ const lang={
  vector:[219,43,17,0],mp9:[165,42,15,0],fmg9:[152,42,15,0]
 }
 export function sonderMagazin(g,a,n,k,witness){
+ if(a.id==='fg42'&&(k==='clear'||k==='curve')){
+  // Die Einsteckrichtung und der Greifpunkt drehen gemeinsam nach links.
+  const quer=group(g)
+  quer.name='Seitenzuführung'
+  quer.rotation.z=-Math.PI/2
+  const [x,y,z]=kasten(quer,a,n,k,witness)
+  return [y,-x,z]
+ }
+ return kasten(g,a,n,k,witness)
+}
+function kasten(g,a,n,k,witness){
  const {id,side}=a
  // Der schräge Schacht der AN-94 bleibt bei allen Kastenformen erhalten.
  if(id==='an94'&&['clear','curve'].includes(k))g.rotation.z=.11
@@ -42,6 +56,7 @@ export function sonderMagazin(g,a,n,k,witness){
   g.userData.plakette=[-(b+3)*side,-h+16,0,-side*Math.PI/2]
   return klarsichtMagazin(g,a,n,h,d,b)
  }
+ if(id==='tkb059')return // Der Dreifachblock hat drei eigene Zubringer.
  const rund=k==='curve'
  if(!rund&&k!=='stick')return
  const [h,d,b,wert]=rund?kurve[id]:lang[id]
@@ -107,8 +122,9 @@ export function sonderMagazin(g,a,n,k,witness){
 const ramp=(x,l,r)=>{const t=Math.max(0,Math.min(1,(x-l)/(r-l)));return t*t*(3-2*t)}
 export function ladebogen(a,g,r,t){
  if(!r||r.fromCase||r.kind==='koppeln')return
- const k=g.magazine,hinten=a.magHinten&&a.magHome===a.magHinten
- if(!hinten&&!['curve','stick','twin'].includes(k))return
+ const k=g.magazine,versetzt=a.magHinten&&a.magHome===a.magHinten
+ if(!versetzt&&!['curve','stick','twin'].includes(k))return
+ const hinten=versetzt||['ash12','f2000','tkb059'].includes(g.id)
  const {mag,spare,side}=a
  const {out,lock}=wechselMarken(g.id)
  const doppel=k==='twin',kurve=k==='curve',lang=k==='stick'
@@ -116,6 +132,12 @@ export function ladebogen(a,g,r,t){
  const halten=!a.neu&&!doppel&&alt&&!r.fast
  function fuehren(p,weg,phase){
   const bogen=Math.sin(Math.PI*phase),vor=weg?1:-1
+  if(g.id==='fg42'){
+   p.position.x-=42*bogen
+   p.position.z+=36*vor*bogen
+   p.rotation.y+=.34*vor*bogen
+   return
+  }
   // Am Heck wird das Magazin unterhalb des Schachts seitlich gefasst.
   // Vorziehen in Richtung Griff würde es durch das Handgelenk schieben.
   const breite=hinten?(doppel?112:76):doppel?76:kurve?42:lang?26:17

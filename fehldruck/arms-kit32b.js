@@ -20,7 +20,7 @@ export const anker32b={
  gyrojet:[-22,24,-47],gm94:[-19,80,-63],fg42:[-47,7,-134],ash12:[-39,-32,116],
  piat:[-43,12,-314],calico:[-33,56,29],f2000:[45,13,-205],neostead:[-35,39,29]
 }
-export function schale32b(f,{riegel,beweglich}){
+export function schale32b(f,{riegel,beweglich,schiene}){
  const {a,q,t}=f,{id,neu:n}=a
  const [w,y,z,l,h,farbe,signal]=sitz[id]
  const c=f.c=t?farbe:0x817973,ak=f.akzent=t?signal:messing
@@ -146,6 +146,7 @@ export function schale32b(f,{riegel,beweglich}){
    break
   }
   case 'ash12':{
+   schiene(f)
    wangen(q,34,0,-253,172,58)
    wangen(q,36,-32,116,121,21)
    plus(q,d=>{
@@ -187,6 +188,7 @@ export function schale32b(f,{riegel,beweglich}){
    break
   }
   case 'f2000':{
+   schiene(f)
    wangen(q,39,-16,-221,117,30)
    const p=mit(n.klappe,'Klappenrand')
    bevel(p,ak,6,-23,0,8,7,68,3)

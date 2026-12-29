@@ -83,6 +83,9 @@ function einzeln(a,g,v){
   const distanz=68*pumpen
   f.pumpe.position.z=-modell100[id].hand-distanz
   f.verlaengert.visible=g.magazine==='long'
+  f.mantel33.visible=g.magazine!=='clear'
+  f.fenster33.visible=!f.mantel33.visible
+  if(f.fenster33.visible)for(const [i,patrone] of f.fuellung.entries())patrone.visible=i<g.mag
   slide.position.z=distanz
   b.rotation.x+=.09*pumpen*v.view.amount
   b.rotation.z-=.21*loading

@@ -721,6 +721,22 @@ function mount(rig,s,a,view){
         a.spare.visible=weg>(istTrommel(change.before.magazine)||istTrommel(change.after.magazine)?.369:.275);
         a.spare.position.set(x-side*131*ein,y-abstand*ein,ziel[2]+(change.magPhase!=null?52:-68)*ein);
         a.spare.rotation.set(-.26*ein,-side*ein*(id==='rotation'?.96:.31),-.32*ein);
+        // Beim Umbau auf derselben Achse aus dem Schacht wie beim Laden.
+        // Zuerst gerade lösen, erst ausserhalb des Gehäuses schwenken.
+        if(id==='fg42'||id==='calico'){
+          const bewegen=(teil,t)=>{
+            const frei=ramp(t,.37,1);
+            if(id==='fg42'){
+              teil.position.set(x-197*t,y-94*frei,z+42*frei);
+              teil.rotation.set(0,-.32*frei,.39*frei);
+            }else{
+              teil.position.set(x-133*frei,y+162*t,z+27*frei);
+              teil.rotation.set(0,.33*frei,.21*frei);
+            }
+          };
+          bewegen(a.mag,aus);
+          bewegen(a.spare,ein);
+        }
         loadedRounds(a.spareFeeder,soll,nach);
       }
     }
@@ -813,7 +829,8 @@ function mount(rig,s,a,view){
     for(const e of w.events)if(e.id===id&&e.type==='case')anim.kanalStand++;
   }
   if(a.limbs)anim.drawTime=drawTime;
-  if(id==='lemat'&&w.mode)anim.umschalten=ramp(t-w.mode.start,0,w.mode.duration);
+  if(s.probenStart!=null)anim.zeit32c=t-s.probenStart;
+  if((id==='lemat'||id==='g18')&&w.mode)anim.umschalten=ramp(t-w.mode.start,0,w.mode.duration);
   const work=workPose(a,g,w,t,anim);
   if(work)toolPose(a,g,w,t,work);
   ausgabePose(a,g,w,t,anim);
@@ -1004,7 +1021,7 @@ function mount(rig,s,a,view){
   if(!dual||partner)serienHand(a,g,anim,off,track);
   if(a.neu&&(!dual||partner)&&!reload?.fromCase)hand63(a,g,anim,main,off,track);
   unterHand(a,g,anim,main,off,track);
-  if(a.mp29&&(ist29a(g.gehaeuse)||a.id==='mp7'&&a.rahmenAktiv?.userData.kit))handMP29(a,g,anim,main,off,track);
+  if(a.mp29&&(ist29a(g.gehaeuse)||(a.id==='mp7'||a.id==='fmg9')&&a.rahmenAktiv?.userData.kit))handMP29(a,g,anim,main,off,track);
   kitHand(a,g,anim,main,off,track);
   if(anim.freiKontakt)handFrei32(a,anim,main,off,track);
   if(main.glieder)handarbeit(a,anim,main,off,!dual||partner);

@@ -75,11 +75,12 @@ function magazine(a,witness,types){
   part.visible=false;
  }
 }
-const schiene={tkb059:[-35,-258],ash12:[-36,-237],f2000:[-37,-243],thompson:[-19,-261],sg553:[-25,-259],m14ebr:[-31,-301],g28:[-30,-312],ksg:[-58,-273],nail:[-53,-231],b93:[-27,-137],mp7:[-36,-164],aug:[-30,-198],famas:[-37,-179],vector:[-34,-218],scar:[-36,-344],g36c:[-33,-317],aa12:[-35,-314],harpoon:[-19,-308],sechser:[-31,-352],m60:[-39,-389],lmg:[-36,-362],rocket:[-42,-259],flamer:[-36,-291],mp:[-27,-214],mp5:[-32,-240],uzi:[-38,-148],carbine:[-26,-306],sg550:[-33,-332],
+const schiene={martini:[-28,-365],fg42:[-29,-321],tkb059:[-35,-258],ash12:[-36,-237],f2000:[-37,-243],thompson:[-19,-261],sg553:[-25,-259],m14ebr:[-31,-301],g28:[-30,-312],ksg:[-58,-273],nail:[-53,-231],b93:[-27,-137],mp7:[-36,-164],aug:[-30,-198],famas:[-37,-179],vector:[-34,-218],scar:[-36,-344],g36c:[-33,-317],aa12:[-35,-314],harpoon:[-19,-308],sechser:[-31,-352],m60:[-39,-389],lmg:[-36,-362],rocket:[-42,-259],flamer:[-36,-291],mp:[-27,-214],mp5:[-32,-240],uzi:[-38,-148],carbine:[-26,-306],sg550:[-33,-332],
  akm:[-30,-303],rotation:[-42,-343],rivet:[-31,-285]};
 // Die Stützhand hängt am bewegten Griff. Dessen Klemmbacken müssen
 // die Unterkante der jeweils montierten Auflage berühren.
 const unterkante={
+ martini:{holz:-37,steg:-32,sport:-43},fg42:{holz:-38,rippen:-36,loch:-36},
  tkb059:{loch:-39,rippen:-38,steg:-41},ash12:{steg:-43,sport:-48,rippen:-40},f2000:{steg:-44,sport:-49,rippen:-41},
  sg553:{steg:-40,sport:-46,rippen:-36},thompson:{holz:-38}};
 const ende={fern:296,m82:299,rifle:257,sechser:260,gl:260,rocket:198,bow:245};
@@ -106,6 +107,11 @@ function stuetze(a,k){
  if(Object.hasOwn(modulForm,k))return baueUnterlauf(a,k);
  if(['bridge','vertical','kurz','fold','angled','schraeg','loop','carrier'].includes(k)){
   const griff=vordergriff(a,k,y,z);
+  if(id==='gm94'||id==='neostead'){
+   a.neu.pumpe.add(griff);
+   griff.position.set(0,-26,0);
+   return griff;
+  }
   if(kurzSitz[id]&&k!=='carrier'&&k!=='loop'){
    // An der abgeschrägten Unterseite trägt ein Schuh die ganze Klemmplatte.
    // Er ist Teil des Griffs und wird beim Wechsel mit ihm abgenommen.
@@ -290,7 +296,9 @@ export function ausstatten(a,g,w){
  for(const k in a.supports){
   const teil=a.supports[k];
   teil.visible=support===k&&(!g.akimbo||k==='fold');
-  if(schiene[id]&&teil.userData.vordergriff&&k!=='carrier'&&k!=='loop'){
+  if((id==='gm94'||id==='neostead')&&teil.userData.vordergriff){
+   teil.position.y=teil.userData.sitz[1]=({holz:-39,sport:-46,rippen:-37})[g.vorderschaft]??-26;
+  }else if(schiene[id]&&teil.userData.vordergriff&&k!=='carrier'&&k!=='loop'){
    const [y,z]=kit||kurz||schiene[id];
    if(a.griffaufnahmen?.[k])a.griffaufnahmen[k].visible=!!kurz&&!kit;
    teil.position.y=teil.userData.sitz[1]=kit?y:unterkante[id]?.[g.vorderschaft]??y;
@@ -319,10 +327,10 @@ export function ausstatten(a,g,w){
  const p=a.points;
  if(a.mag){
   const [x,y,d]=a.magHold;
-  p.magazine.position.set(x,a.magHome[1]+y,a.magHome[2]+d);
+  p.magazine.position.set(a.magHome[0]+x,a.magHome[1]+y,a.magHome[2]+d);
  }else{
   const ort={quad:[-121,49,148],gatling:[-174,-106,-157],lmg:[-83,-112,-125],pump:[-13,-28,-452],
-   lever:[-13,-15,-482],nail:[-23,-112,-167]};
+   lever:[-13,-15,-482],nail:[-23,-112,-167],gm94:[-26,53,-273],neostead:[-36,39,-191]};
   p.magazine.position.set(...(ort[id]||[0,-52,-87]));
  }
  const ladung={gatling:[-121,52,-156],sechser:[-68,-23,-175],bow:[-12,28,-245],double:[-16,21,-133],

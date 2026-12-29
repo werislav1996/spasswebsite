@@ -51,12 +51,16 @@ Die 32 neuen Zuführungen umfassen acht erste Trommeln, neun kompaktere Trommeln
 
 Gespeicherte ältere Entwürfe behalten ihre bisherigen Teile. Die beiden neuen Plätze bleiben beim Laden zunächst leer.
 
+## Die zwölf jüngsten Modelle
+
+Die Suche **3.3** zeigt die Modelle 101 bis 112. Mit **Freier Umbau** siehst du für jedes Modell eine eigene Kombination. Die [Übersicht pro Waffe](ARSENAL112.md#waffenwerkstatt-33) erklärt die zusätzlichen Griffe, Schäfte, Ladungen und 14 weiteren Magazin- und Röhrenvarianten.
+
 ## Automatische Prüfungen
 
 Im Verzeichnis `fehldruck` lassen sich die Prüfungen für die neuen Teile wiederholen.
 
 ```sh
-node --test tests/werkstatt-sd*.mjs tests/werkstatt33.mjs tests/werkstatt33-{bestand,bild,einsatz,ladungen}.mjs
+node --test tests/werkstatt-sd*.mjs tests/werkstatt33.mjs tests/werkstatt33-{arsenal112,bestand,bild,einsatz,ladungen}.mjs
 python -B tests/werkstatt33.py
 node --test tests/werkstatt34-*.mjs
 python -B tests/werkstatt34.py

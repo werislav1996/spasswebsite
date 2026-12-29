@@ -35,7 +35,7 @@ for(const n of folge){
  assert.deepEqual(lesen(JSON.stringify(jetzt))?.items,jetzt.items,op+' zweites Laden')
 }
 assert.deepEqual(funde.sort(),[...neu12].sort())
-assert.equal(neu12.flatMap(id=>loadTypes(id)).length,52)
+assert.equal(neu12.flatMap(id=>loadTypes(id)).length,59)
 for(const id of neu12)assert(treffer('Laser','112').includes(id),id)
 
 // Die zweite Kammer darf weder den Preis noch die Reserve der Trommel übernehmen.
@@ -58,4 +58,4 @@ s.w.slots[slot].alt=false
 assert(buchen(s,'lemat'))
 assert.equal(s.w.slots[slot].schrotReserve,8)
 assert(s.w.slots[slot].reserve>3)
-console.log('13 Übernahmen aus Ausgabe 4, 12 Fundorte, Laserfilter, 52 Ladungen und beide LeMat-Reserven geprüft.')
+console.log('13 Übernahmen aus Ausgabe 4, 12 Fundorte, Laserfilter, 59 Ladungen und beide LeMat-Reserven geprüft.')

@@ -1,4 +1,6 @@
+import {ids32c} from '../werkstatt-32c.js'
 // node tests/werkstatt32a.mjs
+import {belag} from '../werkstatt-belag.js'
 import {waffenklassen} from '../werkstatt-klassen.js'
 import assert from 'node:assert/strict'
 import {neu120} from '../arsenal120.js'
@@ -37,6 +39,7 @@ assert.deepEqual(treffer('Zeigermanometer'),['rivet'])
 assert.deepEqual(treffer('Sattelleder'),['w1887'])
 let vorlagen=0,staende=0,proben=0,teile=0
 for(const id of modelle){
+ assert(belag(id),id+' · Griffbelag der Werkstatt')
  const formen=['serie',false,true,'frei','kitmodern','kittaktik']
  const varianten=new Set()
  for(const art of formen){
@@ -45,14 +48,14 @@ for(const id of modelle){
   assert.deepEqual(decodeProfiles({version:9,mods}),mods)
   applyDefault({mods},g)
   assert.deepEqual(config(g),p.config,id+' '+art)
-  assert.equal(!!sonderproben(g).length,acht.includes(id)&&art==='frei'||kit.includes(id)&&art==='kittaktik'||(neu12.includes(id)||neu120.includes(id))&&['kitmodern','kittaktik'].includes(art))
+  assert.equal(!!sonderproben(g).length,acht.includes(id)&&art==='frei'||(kit.includes(id)||ids32c.includes(id))&&art==='kittaktik'||(neu12.includes(id)||neu120.includes(id))&&['kitmodern','kittaktik'].includes(art))
   varianten.add(JSON.stringify(p))
   vorlagen++
  }
  assert.equal(varianten.size,6,id)
 }
 assert.equal(vorlagen,720)
-for(const id of [...ids,...neu12,...neu120]){
+for(const id of [...ids,...neu12,...neu120,...ids32c]){
  const frei=acht.includes(id),p=entwurf(id,null,frei?'frei':'kittaktik')
  const s=newGame(false,'tower'),w=s.w
  s.t=5;w.slot=fitsSlot(id,1)?1:0
@@ -159,5 +162,5 @@ for(const id of [...ids,...neu12,...neu120]){
  assert(!groups(g).some(r=>r.key==='detail'))
  wechsel(config({id}))
 }
-assert.equal(proben,52)
+assert.equal(proben,79)
 console.log({modelle:modelle.length,vorlagen,proben,teile,staende})

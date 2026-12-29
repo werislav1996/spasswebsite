@@ -325,9 +325,10 @@ function pruefbewegung(a,g,v,art,ab,bis){
  if(!ziehen)return
  // Die Teller werden vom Zapfen gehoben, die SIX12 gleitet quer,
  // ein Kippmagazin bleibt beim Vorzeigen an der vorderen Kante.
- const kipp=kippwinkel[id]||0
+ const kipp=a.neu.neu112&&g.magazine==='curve'?.27:kippwinkel[id]||0
  if(id==='fg42'){
-  mag.position.x-=48*test
+  mag.position.x-=(g.magazine==='curve'?66:48)*test
+  mag.rotation.y+=kipp*blick
   mag.rotation.z+=.16*blick
  }else if(art==='cassette'){
   mag.position.x-=68*test
@@ -338,9 +339,10 @@ function pruefbewegung(a,g,v,art,ab,bis){
  }else if(art==='top'){
   mag.position.y+=38*test
   mag.rotation.x+=kipp*test*.55
+  if(id==='calico')mag.rotation.z+=(g.magazine==='clear'?.55:.19)*blick
  }else{
   const schwer=istTrommel(g.magazine)
-  const hub=griff?26:schwer?29:art==='curved'?21:37
+  const hub=a.neu.neu112&&g.magazine==='stick'?49:griff?26:schwer?29:art==='curved'?21:37
   mag.position.y-=hub*test
   mag.position.z+=kipp*58*test
   mag.rotation.x-=(kipp*.68+(griff?.082:0))*test

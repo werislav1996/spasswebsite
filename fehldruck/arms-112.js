@@ -4,6 +4,7 @@ import {PI,K,coal,iron,steel,nickel,leather,brass,box,cyl,barrel,ring,rod,bevel,
 import {form} from './arms-form31.js'
 import {teil} from './arms-serie.js'
 import {modell100} from './arms-100-daten.js'
+import {dreifachblock,wendel,rohrmagazin} from './arms-33.js'
 const seiten=[-1,1],blau=0x3a505f,grau=0x6b7379,gruen=0x475845,oliv=0x6d704e,nuss=0x743c23
 const rille=(p,x,y,z,n,abstand,h,farbe=coal,winkel=.18)=>{
  for(const s of seiten)for(let j=0;j<n;j++)
@@ -110,12 +111,12 @@ function pumpe(a){
  if(neo){
   f.scharnier=teil(b,'Röhrenscharnier',0,39,-327)
   const q=f.rohrlager=teil(f.scharnier,'Kipplager',0,-39,327)
+  rohrmagazin(a,q)
   q.add(f.verlaengert)
   f.wahl=teil(q,'Röhrenwahl',0,49,123)
   bevel(f.wahl,steel,0,0,0,16,14,15,4)
   for(const s of seiten){
    const x=s*18
-   barrel(q,blau,39,-106,17,442,x)
    barrel(q,K,39,116,13,4,x)
    ring(q,steel,x,39,118,14,1.5)
    barrel(f.verlaengert,iron,39,-344,17,40,x)
@@ -124,7 +125,7 @@ function pumpe(a){
   bevel(q,iron,0,57,-99,17,11,415,3)
   schiene(q,66,-54,204)
  }else{
-  barrel(b,blau,53,-235,24,191)
+  rohrmagazin(a,b)
   barrel(f.verlaengert,iron,53,-366,24,78)
   barrel(f.verlaengert,coal,53,-397,26,14)
   f.klappe=teil(b,'Ladeklappe',0,73,-147)
@@ -391,8 +392,9 @@ export function schale112(q,a){
 export function magazin112(p,a,n,witness,k,patrone){
  const {id}=a,f=teil(p,'Magazinkörper'),top=teil(f,'Zubringerpatrone')
  if(id==='calico'){
-  const l=n>50?333:248
-  barrel(f,coal,0,0,30,l)
+  const l=n>50?333:n<50?184:248
+  if(k==='clear')wendel(f,n,l)
+  else barrel(f,coal,0,0,30,l)
   for(const s of seiten){
    const z=s*l/2
    barrel(f,iron,0,z,31,17)
@@ -406,8 +408,7 @@ export function magazin112(p,a,n,witness,k,patrone){
   bevel(f,blau,0,-24,-65,27,24,32,6)
   top.position.set(0,-35,-65)
   patrone(top,5,32)
-  const w=witness(f,10,-31,20,0,40,27)
-  w.userData.felder=10
+  if(k!=='clear')witness(f,10,-31,20,0,40,27).userData.felder=10
   return [-26,9,31]
  }
  if(k==='drum'&&(id==='ash12'||id==='f2000')){
@@ -428,6 +429,7 @@ export function magazin112(p,a,n,witness,k,patrone){
  const h=kurz?21+(n-6)*6:drei?49+n*2.4:id==='ash12'?47+n*6.4:44+n*4.5
  const d=kurz?42:id==='ash12'?89:seitlich?82:71
  const breite=drei?79:kurz?26:seitlich?35:41
+ if(drei&&k==='clear')return dreifachblock(f,top,n,h,d)
  if(seitlich)f.rotation.z=-PI/2
  bevel(f,coal,0,-h*.5,0,breite,h,d,kurz?4:7)
  bevel(f,iron,0,-h,0,breite+3,10,d+3,4)
@@ -441,8 +443,7 @@ export function magazin112(p,a,n,witness,k,patrone){
   for(const z of [-.37,.37])box(f,iron,s*breite/2,-h/2,z*d,5,h-21,6)
   if(id==='ash12')for(let i=0;i<5;i++)box(f,blau,s*breite/2,-h*(.19+i*.15),0,5,5,d-27)
  }
- const schau=k==='clear'
- witness(f,n,-breite/2-1,-4,0,h-9,schau?52:kurz?12:21,false,schau?breite+2:0)
+ witness(f,n,-breite/2-1,-4,0,h-9,kurz?12:21)
  if(seitlich)return [-h*.67,9,0]
  return [-breite/2,-h*.63,0]
 }

@@ -1,7 +1,8 @@
-// 3.2a · Die freien Stücke und die austauschbaren Beschläge des zweiten Kits.
+// 3.2a / 3.2c · Die freien Stücke und die austauschbaren Beschläge des zweiten Kits.
 // Schuss und Handgriff erhalten eine Materialantwort in derselben Stimme.
 // Nur Bewegungen ohne eigenes Spielereignis brauchen zusätzliche Kontakte.
 import {frei32,hatDetail} from '../werkstatt-32a.js'
+import {hatKlang32c,antwort32c,kontakte32c} from './werkstatt32c.js'
 import {schwingung,stoss,puffer} from './arsenal100.js'
 
 // Grundkörper und Beschlag in Hz, Nachklang in ms, Helligkeit des Anschlags.
@@ -16,14 +17,16 @@ const material={
  flamer:[221,932,24,.29],bar:[157,564,16,.13],shield:[205,1529,35,.47],
  harpoon:[484,1661,19,.65]
 }
+const praefix=id=>hatKlang32c(id)?'32c_':'32a_'
 function ausfuehrung(g){
  if(!g)return
  if(g.gehaeuse==='frei32'&&Object.hasOwn(frei32,g.id))return 'frei'
- if(g.gehaeuse==='kittaktik'&&hatDetail(g.id)&&
+ if(g.gehaeuse==='kittaktik'&&(hatDetail(g.id)||hatKlang32c(g.id))&&
    (g.detail==='plus'||g.id==='bar'&&['kappe','band'].includes(g.detail)))return g.detail
 }
 
 function antwort(x,id,art,k){
+ if(hatKlang32c(id))return antwort32c(x,id,k)
  const [f,h,ms,rau]=material[id],d=ms*.001,seed=h*103
  const schuss=k==='schuss',ab=schuss?.009:.001
  const weich=k==='grip'||k==='swing'||k==='ansetzen'||k==='loesen'
@@ -134,12 +137,12 @@ function mischen(ctx,clips,key,basis,id,art,k,kraft){
 export function schuss32(ctx,clips,take,g,leise){
  const art=ausfuehrung(g)
  if(!art||!clips.has(take))return take
- const key='32a_'+g.id+'_'+art+'_'+take
+ const key=praefix(g.id)+g.id+'_'+art+'_'+take
  mischen(ctx,clips,key,clips.get(take),g.id,art,'schuss',leise?.21:.36)
  return key
 }
 
-const pegel={loesen:.39,sitz:.59,vor:.45,zurueck:.37,ruhen:.34,druck:.49,ablauf:.37,aufrollen:.31}
+const pegel={anschlag:.43,loesen:.39,sitz:.59,vor:.45,zurueck:.37,ruhen:.34,druck:.49,ablauf:.37,aufrollen:.31}
 export function griff32(ctx,clips,e,g,alt,einbau){
  const {id,action}=e
  if(!g||g.id!==id||action==='ping'||action==='ready')return null
@@ -149,9 +152,10 @@ export function griff32(ctx,clips,e,g,alt,einbau){
  const k=e.phase32||((montage||e.montage)?action==='lock'?'rast':'ansetzen':
   id==='garand'&&action==='boltBack'&&e.empty===false?'clip':
   action==='belt'&&!e.inspection&&e.empty===undefined?'glied':action)
- const key='32a_'+id+'_'+art+'_'+k
+ const key=praefix(id)+id+'_'+art+'_'+k
  if(e.phase32){
   if(!clips.has(key))puffer(ctx,clips,key,k==='druck'?.455:.181,x=>antwort(x,id,art,k))
+  if(k==='anschlag'||g.akimbo&&hatKlang32c(id))return {clip:key,pegel:pegel[k],oberflaeche:false,folge:k==='anschlag'}
   return {clip:key,pegel:pegel[k],oberflaeche:false,pan:k==='druck'?.11:-.18}
  }
  // Der Kipplauf nutzt die allgemeinen Handgriffe der ersten Klangbank.
@@ -174,9 +178,9 @@ export function bewegung32(){
   const {w,t}=s,{id}=g,von=Math.max(bis,t-.12)
   bis=t
   const a=w.install
-  if(!hatDetail(id))return
-  function marke(phase32,time,teil=g){
-   if(time>von&&time<=t)ton({type:'mechanic',id,action:phase32,phase32,time,hand:'L'},teil)
+  if(!hatDetail(id)&&!hatKlang32c(id))return
+  function marke(phase32,time,teil=g,hand='L'){
+   if(time>von&&time<=t)ton({type:'mechanic',id,action:phase32,phase32,time,hand},teil)
   }
   if(a?.id===id&&a.before.detail!==a.after.detail){
    const vorher={id,...a.before},danach={id,...a.after}
@@ -185,6 +189,7 @@ export function bewegung32(){
    if(ausfuehrung(danach))marke('sitz',a.start+.64*a.duration,danach)
   }
   if(!ausfuehrung(g))return
+  if(hatKlang32c(id))return kontakte32c(s,g,marke)
   if(w.inspect){
    const {start,duration}=w.inspect
    if(zweitePruefung.has(id)){

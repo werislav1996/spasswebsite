@@ -104,7 +104,8 @@ export function vorderbau(a,g,wechsel,ramp){
  a.vorn=null
  if(!serie){
   a.profile??={}
-  const p=a.vorn=a.profile[k]??=bauen(schlitten||a.body,k,m)
+  const basis=a.id==='cop357'?a.neu.block:schlitten||a.body
+  const p=a.vorn=a.profile[k]??=bauen(basis,k,m)
   p.visible=weg<.994
   p.position.set(-76*weg,y-124*weg,z+18*weg)
   p.rotation.z=-weg*.47
@@ -112,7 +113,14 @@ export function vorderbau(a,g,wechsel,ramp){
  }
  const ziel=a.points.vorderschaft
  ziel.position.set(-w-69*weg,y-124*weg,z+18*weg)
+ if(a.id==='cop357'){
+  const achse=a.neu.scharnier
+  ziel.position.sub(achse.position).applyQuaternion(achse.quaternion).add(achse.position)
+ }
  if(schlitten){
+  if(a.neu?.neu112&&a.supports[g.support]?.parent===schlitten){
+   a.points.support.position.add(schlitten.position)
+  }
   // Der Kurz- und Langrahmen skalieren den gesamten Pumpenschlitten.
   // So greift die Hand auch während eines Schalenwechsels am Anker an.
   if(a.neu?.hundert)ziel.position.multiply(schlitten.scale)

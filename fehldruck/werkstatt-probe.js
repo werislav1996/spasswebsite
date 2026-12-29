@@ -1,10 +1,10 @@
 // Eigenes Exemplar, dieselben Simulationsschritte wie im Spiel. Die Zeitachse
 // kann rückwärts laufen, ohne Munition zu buchen oder Töne erneut auszugeben.
 import {huelsen100} from './arsenal100-mechanik.js'
-import {config} from './ausruestung.js'
+import {config,setConfig} from './ausruestung.js'
 import {ausgabe} from './unterlauf.js'
 import {makeGun,commitConfig,createWeapons,current,updateWeapons,supplies,capacity,planConfig,usesMagazine} from './weapons.js'
-import {setRounds,addReserve,reserveOf} from './munition.js'
+import {roundsOf,setRounds,addReserve,reserveOf} from './munition.js'
 
 export const hz=120
 const start=4
@@ -60,7 +60,6 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
   w.underStock=ausgabe(true)
  }
  w.mods={[id]:structuredClone(profil)}
- w.optic=current(w).zoom
  // Im Spiel lädt die zweite Hand erst beim Ziehen. Die Vorschau beginnt
  // nach dieser Montage, sonst würde sie den ersten Tastendruck abfangen.
  if(!einbau&&exemplar.akimbo&&!exemplar.leftLoaded){
@@ -68,9 +67,23 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
   const paar=planConfig(w,config(exemplar,profil.variant))
   if(paar.ok)w.slots[0]=paar.gun
  }
- if(art==='reload')ladeprobe(w,wechsel)
- // Die Sonderproben verändern nur die Kopie im Vorführraum.
+ // Die Sonderproben verändern nur die Kopie im Vorführraum. Die C96
+ // braucht das feste Magazin schon vor dem Berechnen der Ladekapazität.
  const probe=current(w)
+ const wahl=wechsel==='feuerwahl'&&id==='g18'
+ const salve=wechsel==='raffica'&&id==='b93'
+ // Klappgriff und Ladestreifen brauchen im Schwenkbereich freie Sicht.
+ if(wahl)setConfig(probe,{...config(probe),akimbo:false,fireMode:'single'})
+ if(salve)setConfig(probe,{...config(probe),akimbo:false,fireMode:'burst',support:'fold',laser:'none'})
+ if(wechsel==='doppelstoss'&&id==='vector')setConfig(probe,{...config(probe),fireMode:'burst'})
+ if(wechsel==='streifen'&&id==='c96')setConfig(probe,{...config(probe),schaft:'wood',magazine:'standard',optic:'iron',zoom:0})
+ if(wechsel==='einschieben'&&id==='mp7')setConfig(probe,{...config(probe),akimbo:false,geklappt:false,schaft:'telescopic'})
+ if(wechsel==='koffer'&&id==='fmg9'){
+  setConfig(probe,{...config(probe),akimbo:false,geklappt:false,schaft:'fold',magazine:'standard',muzzle:'standard'})
+  if(probe.mag>capacity(probe))setRounds(probe,roundsOf(probe).slice(0,capacity(probe)))
+ }
+ w.optic=probe.zoom
+ if(art==='reload')ladeprobe(w,wechsel)
  const zentral=wechsel==='zentral'&&id==='lemat'
  if(zentral){probe.alt=false;probe.schrot=1}
  if(wechsel==='vier'&&id==='cop357'){
@@ -93,6 +106,7 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
  }
  const schnell=art==='reload'&&wechsel==='schnell'&&wechselwahl(current(w))
  const s={t:start,practice:true,w,p:{x:0,y:0,z:0,ground:true,speed:0,eye:1.65,pitch:0,yaw:0,hp:100}}
+ if(wahl||salve)s.probenStart=start
  const anfang=structuredClone(w)
  const dt=1/hz
  let schritt=0,abzug=Infinity
@@ -108,6 +122,7 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
   const input=einbau?{}:modul?{under:schritt===1,reload:schritt===54,
    pressed:schritt===abzug,fire:schritt>=abzug&&schritt<abzug+(exemplar.support==='flamme'?30:1)}:
    art==='aim'?{aim:schritt>=20&&schritt<159,alt:(id==='shield'||id==='corner')&&(schritt===15||schritt===175)}:
+   wahl||salve?{alt:wahl&&schritt===30,pressed:schritt===66,fire:schritt===66||wahl&&schritt>66&&schritt<96}:
    zentral?{alt:schritt===30,pressed:schritt===75,fire:schritt===75}:
    art==='shot'?{pressed:schritt===18,fire:schritt>=18&&
    (id==='compound'?schritt<110:id==='saw'?schritt<124:id==='gatling'?schritt<86:id==='flamer'?schritt<67:schritt===18)}:
@@ -121,7 +136,7 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
   while(schritt<54)tick()
   abzug=schritt+Math.ceil(w.reload.duration*hz)+20
  }
- const dauer=art==='aim'?1.9:modul?abzug/hz+1.25:art==='shot'?(['salve','strahl','kanal'].includes(wechsel)?.61:id==='gatling'?1.65:1.5):(w[art]?.start-start||dt)+(w[art]?.duration??0)+.16
+ const dauer=art==='aim'?1.9:modul?abzug/hz+1.25:art==='shot'?(['salve','strahl','kanal','zeitlupe','doppelstoss'].includes(wechsel)?.61:id==='gatling'?1.65:1.5):(w[art]?.start-start||dt)+(w[art]?.duration??0)+.16
  function zeige(zeit,emit){
   const ziel=Math.floor(Math.min(dauer,Math.max(0,zeit))*hz+1e-6)
   if(ziel<schritt){

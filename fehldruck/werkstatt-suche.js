@@ -1,6 +1,8 @@
 import {daempferStufe} from './werkstatt-33.js'
 import {neu120} from './arsenal120.js'
 import {sdModelle,sdProfile} from './werkstatt-sd.js'
+import {ids32c} from './werkstatt-32c.js'
+import {sonderproben} from './werkstatt-sonderprobe.js'
 import {waffenklassen,klasseVon,passtKlasse} from './werkstatt-klassen.js'
 import {ids32a,frei32} from './werkstatt-32a.js'
 import {kitIds,kits,kitRunden,kitVersion} from './werkstatt-kits.js'
@@ -28,7 +30,7 @@ const suchnamen={
  mac10:['Ingram M10'],ppsh:['PPsch-41'],m92:['Beretta M9'],stg44:['MP 44'],g3:['G3'],
  m1918:['Browning Automatic Rifle'],mag58:['MAG 58','M240'],dp27:['Degtjarjow','DP-28'],six12:['Prototyp']
 }
-const index=new Map(),teile=new Map()
+const index=new Map(),teile=new Map(),probentitel=new Map()
 const baugruppen=new Set(['zubehoer','beschlag','detail','grip','support','optic','magazine','gehaeuse','vorderschaft','barrel','schaft','muzzle','slide','fireMode','laser'])
 const norm=text=>text.toLowerCase().replace(/ß/g,'ss').replace(/([aou])e/g,'$1')
  .normalize('NFD').replace(/[^a-z0-9]/g,'')
@@ -39,14 +41,20 @@ for(const [klasse,ids] of klassen)for(const id of ids){
  if(id==='dual')continue
  const namen=[id,GUNS[id].name,klasse,...(suchnamen[id]??[])]
  const kit=kitIds.includes(id)
- if(neu120.includes(id))namen.push('Arsenal 120','Spezial 8','Neu')
- if(neu112.includes(id))namen.push('Best of 12','Arsenal 112','Neu')
+ if(neu120.includes(id))namen.push('Spezial 8','Neu')
+ if(neu112.includes(id))namen.push('Best of 12','Arsenal 112','Neu','Version33')
  if(kit)namen.push(kitVersion(id),'Modernisierungskit',kits[id].kitmodern.name)
  if(traeger(id))namen.push('Unterlaufmodul')
  if(modernisiert[id])namen.push('Modernisiert')
  if(freieUmbauten[id])namen.push('Freier Umbau')
  if(!frei32[id]&&!neu120.includes(id)&&!neu112.includes(id))namen.push(frei29a[id]?'2.9a':ids29b.includes(id)?'2.9b':'2.9c')
  if(ids32a.includes(id))namen.push('3.2a')
+ if(ids32c.includes(id))namen.push('3.2c')
+ const proben=sonderproben({id,gehaeuse:frei32[id]?'frei32':'kittaktik',detail:'plus'})
+ if(proben.length){
+  namen.push('Sonderprobe')
+  probentitel.set(id,proben.map(p=>norm(p.name)))
+ }
  if(runde28.includes(id))namen.push('Version28')
  if(canPair(id))namen.push('Akimbo','Waffenpaar')
  const kategorie=klasseVon.get(id)
@@ -94,7 +102,7 @@ const fachbegriffe=new Map([
  ['benotigtkitii',id=>daempferStufe[id]===2]
 ])
 function suchworte(suche){
- return suche.replace(/\b2\.8\b/g,'Version28').replace(/\b(kapitel|nr\.?)\s*(\d{1,2})\b/gi,(_,k,n)=>k+n.padStart(2,'0'))
+ return suche.replace(/\b3\.3\b/g,'Version33').replace(/\b2\.8\b/g,'Version28').replace(/\b(kapitel|nr\.?)\s*(\d{1,2})\b/gi,(_,k,n)=>k+n.padStart(2,'0'))
   .replace(/\bsd(?:[\s-]*lauf)?[\s-]+(kurz|universal|lang|schwer)\b/gi,'sd$1')
   .replace(/\bben(?:ö|oe?)tigt[\s-]*kit(?:[\s-]*(ii?|[12]))?\b/gi,(_,n='')=>'benotigtkit'+(n==='1'?'i':n==='2'?'ii':n))
   .split(/\s+/).map(norm).filter(Boolean)
@@ -102,16 +110,20 @@ function suchworte(suche){
 // Alle Begriffe müssen auf denselben Fundort passen. Auch die Karte
 // übernimmt diesen Treffer, wenn ein Modell in mehreren Kapiteln liegt.
 // Kurze Modellnummern wie 25 oder 550 sollen keine Magazin- oder Zoomwerte treffen.
-const passend=(id,worte)=>index.get(id)?.find(q=>worte.every(w=>
- fachbegriffe.has(w)?fachbegriffe.get(w)(id):
- q.begriffe.some(name=>name.includes(w))||
- w.length>=3&&/[a-z]/.test(w)&&teile.get(id).some(name=>name.includes(w))))
+// «Dreiersalve» allein sucht den wählbaren Modus. Erst «Sonderprobe
+// Dreiersalve» bezieht auch die Bezeichnungen der kurzen Filme ein.
+const passend=(id,worte)=>{
+ const filme=worte.includes('sonderprobe')&&probentitel.get(id)
+ return index.get(id)?.find(q=>worte.every(w=>
+  fachbegriffe.has(w)?fachbegriffe.get(w)(id):
+  q.begriffe.some(name=>name.includes(w))||filme&&filme.some(name=>name.includes(w))||
+  w.length>=3&&/[a-z]/.test(w)&&teile.get(id).some(name=>name.includes(w))))
+}
 export const fundTreffer=(id,suche='')=>passend(id,suchworte(suche))
 export function treffer(suche='',filter='alle',funde=new Set(),status=filter){
  const klasse=klassenwort.get(norm(suche))
  const worte=klasse?[]:suchworte(suche)
  return modelle.filter(id=>{
-  if(filter==='120'&&!neu120.includes(id))return false
   if(filter==='112'&&!neu112.includes(id))return false
   if(Object.hasOwn(kitRunden,filter)&&!kitRunden[filter].includes(id))return false
   if(!passtKlasse(id,filter)||klasse&&!passtKlasse(id,klasse))return false

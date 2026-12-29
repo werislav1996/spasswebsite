@@ -99,7 +99,15 @@ for(const [id,k] of zusatz29e)table[id]=[...table[id],k]
 const zusatz29fg=new Map([['svd','match'],['m14ebr','match'],['scar','match'],['pistol','match'],['mp','subsonic']])
 for(const [id,k] of zusatz29fg)table[id]=[...table[id],k]
 export const neueSorte29fg=id=>zusatz29fg.get(id)
-export const zusatzSorte=id=>neueSorte29fg(id)??zusatz29e.get(id)??neueSorte28(id)
+// 3.3 ergänzt die kürzeren Sortenlisten der zwölf jüngsten Modelle.
+// Die Reihenfolge der alten Munitionsfächer bleibt beim Laden erhalten.
+const zusatz33=new Map([
+ ['cop357','tracer'],['martini','tracer'],['tkb059','subsonic'],['lemat','soft'],
+ ['gyrojet','match'],['ash12','soft'],['calico','hard']
+])
+for(const [id,k] of zusatz33)table[id]=[...table[id],k]
+export const neueSorte33=id=>zusatz33.get(id)
+export const zusatzSorte=id=>neueSorte33(id)??neueSorte29fg(id)??zusatz29e.get(id)??neueSorte28(id)
 export const loadTypes=(id,variant)=>variant==='prisma'&&id==='rifle'?['hard','fire','explosive','match']:Object.hasOwn(table,id)?table[id]:standard
 export const takesLoad=id=>Object.hasOwn(table,id)
 export const validLoad=(id,variant,type)=>(modul(id)?variant==null:id==='dual'||fitsSlot(id,1)||fitsSlot(id,0))&&loadTypes(id,variant).includes(type)

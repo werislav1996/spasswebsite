@@ -120,6 +120,10 @@ export function laserOffset(g,hand='R',variant=g.variant){
  const schale=g.vorderschaft&&g.vorderschaft!=='standard'&&aufnahmen[g.id];
  const kit=kitStufe(g);
  const zusatz=kit?(g.id==='benelli'?17:['m14ebr','p90'].includes(g.id)?14:8):0;
+ // Der 93R-Klappgriff belegt unter der Front den gesamten Schwenkweg.
+ // Bei Kit II mit Griffauflage sitzt das Modul auf der Seitenlasche.
+ if(g.id==='b93'&&g.detail==='plus'&&g.support==='fold')
+  return {right:hand==='L'?.043:-.043,up:-.021,back:(z+end)/1000};
  const seite=Math.sign(x)*Math.max(Math.abs(x)+zusatz,schale?schale[2]+11:0);
  const unten=kit&&['m1911','p210'].includes(g.id)?13:kit&&g.id==='p08'?8:0;
  return {right:seite*(hand==='L'?-1:1)/1000,up:(y-unten)/1000,back:(z+end)/1000};

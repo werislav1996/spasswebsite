@@ -438,12 +438,17 @@ function schalten(a,f){
  }
  a.mp29.aktiv=f
 }
+function kofferPlus(a,g){
+ return g.detail==='plus'&&a.rahmenAktiv?.userData.kit==='kittaktik'
+}
 function koffer(a,g,v,f){
- const faltung=!v.reload&&!v.view.install&&f?.deckel?v.weight:0
+ // Kit II und freier Entwurf teilen die Gelenke, aber nicht die Platten.
+ const faltung=!v.reload&&!v.view.install&&(f?.deckel||kofferPlus(a,g))?v.weight:0
  // Das Zusatzvisier liegt flach, bevor die beiden Schalen schliessen.
  v.faltvisier=faltung*hub(v.u,.075,.19,.66,.85)
  const schliessen=faltung*hub(v.u,.13,.32,.55,.76)
  const klappe=faltung*hub(v.u,.207,.32,.55,.691)
+ v.kofferKlappe=klappe
  const alpha=schliessen*PI/2
  // Schaft dreht um den Boden des Gelenks, der Griff samt Magazin
  // nach vorn um die Querachse. Alle Teilwege sind reversibel.
@@ -510,7 +515,7 @@ export function poseMP29(a,g,v){
 export function handMP29(a,g,v,main,off,track){
  if(v.reload||v.view.install||!v.weight||g.akimbo)return
  const halten=(...u)=>v.weight*hub(v.u,...u)
- if(a.id==='fmg9'&&g.gehaeuse==='frei29'){
+ if(a.id==='fmg9'&&(g.gehaeuse==='frei29'||kofferPlus(a,g))){
   track(main.g,a.body,32,-78,27,-.32,.29,-.74,halten(.084,.18,.701,.79))
   track(off.g,a.neu.buegel,-19,21,-58,.08,.22,1.21,halten(.103,.19,.686,.789))
  }else if(a.id==='mp7'){

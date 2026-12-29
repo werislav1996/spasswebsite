@@ -11,17 +11,17 @@ const reihen=[
  ['kunststoff','Olivgrüne Griffrauten',0x31392b,0x555f45,0x22291c,0x858c6a,
   'f2000 sg550 aug stgw57 g3 sg553 fal'],
  ['gummi','Schwarzes Rippenprofil',0x151717,0x2e3434,0x101314,0x565f60,
-  'ash12 neostead eagle sw500 vector carbine scar g36c m82 pump spas aa12 rotation shield ksg benelli shockwave six12 rhino m95'],
+  'corner ash12 neostead eagle sw500 vector carbine scar g36c m82 pump spas aa12 rotation shield ksg benelli shockwave six12 rhino m95'],
  ['gummi','Graues Rippenprofil',0x252b31,0x46505b,0x1a2027,0x73808a,
-  'tkb059 gm94 mp5 p90 xm25 g11 rifle fern g28 m14ebr sg550sn hs10 an94'],
+  'sticky tkb059 gm94 mp5 p90 xm25 g11 rifle fern g28 m14ebr sg550sn hs10 an94'],
  ['textil','Olivfarbenes Gewebeband',0x292f26,0x646345,0x353c2c,0x999568,
-  'piat mp bizon lmg m60 pkm famas vss rocket quad striker mac10 mag58'],
+  'tvrocket mortar piat mp bizon lmg m60 pkm famas vss rocket quad striker mac10 mag58'],
  ['textil','Graues Gewebeband',0x252729,0x535861,0x2a3139,0x91979c,
-  'gatling sechser bow vp9 flamer'],
+  'compound gatling sechser bow vp9 flamer'],
  ['leder','Leder mit Sattelnaht',0x452815,0x844629,0x432414,0xe7c08a,
-  'bar flare'],
+  'throwing blade bar flare'],
  ['gummi','Signalgelbes Rippenprofil',0x171c20,0xd49c27,0x282925,0xffcd57,
-  'nail rivet taser harpoon']
+  'saw nail rivet taser harpoon']
 ]
 const muster=new Map()
 for(const [art,name,basis,flaeche,dunkel,hell,ids] of reihen){
