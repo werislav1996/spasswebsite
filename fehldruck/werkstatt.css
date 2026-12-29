@@ -194,12 +194,23 @@
 #benchCompare summary{cursor:pointer;padding:10px 8px;font:20px/1.1 Block,sans-serif}
 #benchCompare summary:is(:hover,:focus-visible),#benchCompare[open] summary{color:var(--mint);background:var(--ink)}
 #bench #benchCompare label{display:grid;grid-template-columns:minmax(0,1fr);padding:9px 7px}
+#bench #benchCompare [hidden]{display:none}
+#benchCompare .benchPair{display:flex;gap:5px;padding:8px 7px 0}
+#bench #benchCompare button{flex:1;min-width:0;font-size:18px;padding:6px 4px;overflow-wrap:anywhere}
+#bench #benchCompare .benchPair [aria-pressed=false]{background:#e0ded0;color:var(--ink);border:1px solid #817e73}
+#bench #benchCompare .benchPair [aria-pressed=true],#bench #benchCompare #benchPin{background:#10513c;color:white}
+#bench #benchCompare button:is(:hover,:focus-visible){color:white;background:var(--red)}
+#bench #benchCompare #benchUnpin{flex:0 0 29%}
+#benchBuilds .benchPair{padding-top:0}
 #benchCompare small{display:block;padding:8px;font:12px/1.4 Text,sans-serif}
+#bench #benchDifference{font:700 13px/1.35 Text,sans-serif;color:#104e3d}
 #benchTable{width:100%;table-layout:fixed;border-collapse:collapse;font:700 13px/1.22 Text,sans-serif;font-variant-numeric:tabular-nums}
 #benchTable th,#benchTable td{padding:7px 4px;text-align:right;border-bottom:1px solid #9c9c91;overflow-wrap:anywhere;hyphens:auto}
 #benchTable th:first-child{width:36%;text-align:left}
 #benchTable thead{background:#ddd9c9}
 #benchTable tr>:nth-child(2){color:#0d493b;background:#51aa9329}
+#benchTable .abweichung{background:#f1dea677}
+#benchTable .abweichung th{box-shadow:inset 3px 0 #a42724;padding-left:8px}
 @media(max-width:660px){
  #benchCompare{order:-2}
  #bench .benchCollection{font-size:12px}

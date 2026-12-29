@@ -1,0 +1,108 @@
+"""Suche und Vergleich im laufenden Archiv mit Maus und Touch bedienen."""
+from functools import partial
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+from shutil import which
+from threading import Thread
+from sys import argv
+from playwright.sync_api import sync_playwright
+from browser import GAME, Handler
+
+
+def pruefen(browser, url, mobil):
+    typ = 'Touch' if mobil else 'Desktop'
+    ctx = browser.new_context(viewport=dict(width=760, height=510),
+                              is_mobile=mobil, has_touch=mobil)
+    p = ctx.new_page()
+    p.set_default_timeout(60000)
+    fehler = []
+    p.on('pageerror', lambda e: fehler.append(str(e)))
+    p.on('response', lambda r: fehler.append(r.url) if r.status >= 400 else None)
+    klick = p.tap if mobil else p.click
+
+    def wahl(feld, wert):
+        p.select_option('#benchParts [data-part='+feld+']', wert)
+
+    def profil():
+        return p.evaluate("localStorage.getItem('nassfutter.fehldruck.werkstatt.v1')")
+
+    def zeilen():
+        return p.locator('#benchTable tbody tr').evaluate_all(
+            'rows => Object.fromEntries(rows.map(r=>[r.cells[0].textContent,'
+            '[r.cells[1].textContent,r.cells[2].textContent]]))')
+
+    def breite():
+        assert p.evaluate('bench.scrollWidth<=bench.clientWidth+1 && '
+                          'benchCompare.scrollWidth<=benchCompare.clientWidth+1')
+
+    try:
+        p.goto(url, wait_until='domcontentloaded')
+        klick('#archiveButton')
+        klick('#benchOpen')
+        p.set_viewport_size(dict(width=360, height=740) if mobil else dict(width=1280, height=800))
+        for text, n in [('SD Kurz', 40), ('SD Lang', 31), ('benötigt Kit I', 6),
+                        ('Benötigt Kit II', 2), ('MP5 SD Kurz', 1), ('', 112)]:
+            p.fill('#benchSearch', text)
+            assert p.locator('#benchGun option').count() == n, text
+            assert p.locator('#benchFund').inner_text(), text
+        p.select_option('#benchGun', 'mp5')
+        wahl('barrel', 'sdShort')
+        wahl('magazine', 'drum')
+        alt = profil()
+        klick('#benchCompare summary')
+        p.select_option('#benchOther', 'g28')
+        assert 'G28' in p.text_content('#benchTable thead')
+        klick('#benchCompareBuilds')
+        assert p.input_value('#benchBuild') == 'serie'
+        assert zeilen()['Lauf'] == ['Standard', 'SD Kurz']
+        for key in ['klassisch', 'modern', 'frei', 'kitmodern', 'kittaktik']:
+            p.select_option('#benchBuild', key)
+            breite()
+        klick('#benchPin')
+        assert p.input_value('#benchBuild') == 'gemerkt'
+        assert 'identisch' in p.text_content('#benchDifference')
+        klick('#benchKit [data-kit=serie]')
+        wahl('barrel', 'sdLong')
+        wahl('beschlag', 'kimme')
+        daten = zeilen()
+        assert daten['Lauf'] == ['SD Kurz', 'SD Lang']
+        assert daten['Kapazität'] == ['50', '30']
+        assert daten['Beschlag'][1] == 'Kontrastdiopter'
+        assert daten['Reichweite'][0] != daten['Reichweite'][1]
+        assert profil() == alt
+        breite()
+        if len(argv) > 1:
+            p.locator('#benchCompare').screenshot(path=Path(argv[1]) / (typ+'.png'))
+        klick('#benchVorschau')
+        assert 'identisch' in p.text_content('#benchDifference')
+        p.select_option('#benchGun', 'cop357')
+        assert p.input_value('#benchBuild') == 'serie'
+        assert p.is_hidden('#benchUnpin')
+        p.select_option('#benchGun', 'mp5')
+        assert p.input_value('#benchBuild') == 'gemerkt'
+        wahl('barrel', 'sd')
+        assert zeilen()['Lauf'] == ['SD Kurz', 'SD Universal']
+        aktualisiert = profil()
+        klick('#benchUnpin')
+        assert zeilen()['Lauf'] == ['Standard', 'SD Universal']
+        klick('#benchCompareModels')
+        assert p.input_value('#benchOther') == 'g28'
+        assert profil() == aktualisiert
+        breite()
+        assert not fehler, fehler
+        print(typ, 'Suche, Modellwechsel, Vorlagen, gemerkter Umbau und Vorschau OK', flush=True)
+    finally:
+        ctx.close()
+
+
+if __name__ == '__main__':
+    with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.parent)) as host, sync_playwright() as pw:
+        Thread(target=host.serve_forever, daemon=True).start()
+        browser = pw.chromium.launch(executable_path=which('chromium') or which('google-chrome'),
+                                     args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
+        try:
+            for mobil in (False, True):
+                pruefen(browser, f'http://127.0.0.1:{host.server_port}/fehldruck/', mobil)
+        finally:
+            browser.close()
+            host.shutdown()

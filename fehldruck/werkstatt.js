@@ -127,10 +127,27 @@ const html=`
    </section>
    <button id="benchMap" aria-haspopup="dialog" hidden></button>
    <details id="benchCompare">
-    <summary>Waffen vergleichen</summary>
-    <label>Vergleichsmodell<select id="benchOther"></select></label>
-    <table id="benchTable" aria-label="Werte beider Waffen mit den aktuellen Umbauten"></table>
-    <small>Mit deinen Umbauten · 2 × bei zwei Händen oder Röhren. Ein Strich steht für Werte, die hier entfallen.</small>
+    <summary>Waffen und Umbauten vergleichen</summary>
+    <div class="benchPair" role="group" aria-label="Vergleich wechseln">
+     <button id="benchCompareModels" aria-pressed="true">Zwei Modelle</button>
+     <button id="benchCompareBuilds" aria-pressed="false">Zwei Umbauten</button>
+    </div>
+    <label id="benchOtherLabel">Vergleichsmodell<select id="benchOther"></select></label>
+    <div id="benchBuilds" hidden>
+     <label>A · Vergleichsumbau<select id="benchBuild">
+      <option value="serie">Original</option><option value="klassisch">Klassisch</option>
+      <option value="modern">Modern</option><option value="frei">Freier Umbau</option>
+      <option value="kitmodern">Kit I · Modernisiert</option><option value="kittaktik">Kit II · Taktisch</option>
+      <option value="gemerkt" disabled>Eigener Umbau · gemerkt</option>
+     </select></label>
+     <div class="benchPair">
+      <button id="benchPin">Aktuellen Umbau als A merken</button>
+      <button id="benchUnpin" hidden>A lösen</button>
+     </div>
+     <small id="benchDifference" role="status"></small>
+    </div>
+    <table id="benchTable" aria-label="Spielwerte im Vergleich"></table>
+    <small>2 × bei zwei Händen oder Röhren. Ein Strich steht für Werte, die hier entfallen.</small>
    </details>
    <p id="benchAction"></p>
    <label>Umbau<select id="benchVariant"></select></label>

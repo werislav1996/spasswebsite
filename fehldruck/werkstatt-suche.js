@@ -1,6 +1,6 @@
 import {daempferStufe} from './werkstatt-33.js'
-import {sdModelle} from './werkstatt-sd.js'
 import {neu120} from './arsenal120.js'
+import {sdModelle,sdProfile} from './werkstatt-sd.js'
 import {waffenklassen,klasseVon,passtKlasse} from './werkstatt-klassen.js'
 import {ids32a,frei32} from './werkstatt-32a.js'
 import {kitIds,kits,kitRunden,kitVersion} from './werkstatt-kits.js'
@@ -83,20 +83,33 @@ for(const [klasse,ids] of klassen)for(const id of ids){
 // Neue Nummern folgen auf den vorhandenen Bestand. Die Auswahl bleibt nach Klasse gruppiert.
 const bisher=[...index.keys()].filter(id=>!neu120.includes(id)&&!neu100.includes(id)&&!neu112.includes(id))
 export const modelle=[...bisher,...neu100,...neu112,...neu120]
+// Zusammengehörige Fachbegriffe müssen ein einzelnes Teil beschreiben.
+// «SD Kurz» darf z.B. nicht durch SD Lang plus Kurzlauf erfüllt sein.
+const fachbegriffe=new Map([
+ ['sd',id=>!!sdModelle[id]],
+ ['sdlauf',id=>!!sdModelle[id]],
+ ...Object.entries(sdProfile).map(([key,p])=>[norm(p.name),id=>sdModelle[id]?.includes(key)]),
+ ['benotigtkit',id=>daempferStufe[id]>0],
+ ['benotigtkiti',id=>daempferStufe[id]===1],
+ ['benotigtkitii',id=>daempferStufe[id]===2]
+])
 function suchworte(suche){
  return suche.replace(/\b2\.8\b/g,'Version28').replace(/\b(kapitel|nr\.?)\s*(\d{1,2})\b/gi,(_,k,n)=>k+n.padStart(2,'0'))
+  .replace(/\bsd(?:[\s-]*lauf)?[\s-]+(kurz|universal|lang|schwer)\b/gi,'sd$1')
+  .replace(/\bben(?:ö|oe?)tigt[\s-]*kit(?:[\s-]*(ii?|[12]))?\b/gi,(_,n='')=>'benotigtkit'+(n==='1'?'i':n==='2'?'ii':n))
   .split(/\s+/).map(norm).filter(Boolean)
 }
 // Alle Begriffe müssen auf denselben Fundort passen. Auch die Karte
 // übernimmt diesen Treffer, wenn ein Modell in mehreren Kapiteln liegt.
 // Kurze Modellnummern wie 25 oder 550 sollen keine Magazin- oder Zoomwerte treffen.
 const passend=(id,worte)=>index.get(id)?.find(q=>worte.every(w=>
+ fachbegriffe.has(w)?fachbegriffe.get(w)(id):
  q.begriffe.some(name=>name.includes(w))||
- (w.length>=3&&/[a-z]/.test(w)||w==='sd')&&teile.get(id).some(name=>name.includes(w))))
+ w.length>=3&&/[a-z]/.test(w)&&teile.get(id).some(name=>name.includes(w))))
 export const fundTreffer=(id,suche='')=>passend(id,suchworte(suche))
 export function treffer(suche='',filter='alle',funde=new Set(),status=filter){
  const klasse=klassenwort.get(norm(suche))
- const worte=klasse?[]:suchworte(norm(suche)==='sd'?'SD-Lauf':suche)
+ const worte=klasse?[]:suchworte(suche)
  return modelle.filter(id=>{
   if(filter==='120'&&!neu120.includes(id))return false
   if(filter==='112'&&!neu112.includes(id))return false
