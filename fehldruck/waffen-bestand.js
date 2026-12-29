@@ -165,7 +165,7 @@ function schwererBestand(g,s){
 }
 function zweitesMagazin(id,typ,n,aktiv,sorten){
  if(typ!=='coupled')return n===undefined&&aktiv===undefined&&sorten===undefined
- return id==='g36c'&&zahl(n,30)&&bool(aktiv)&&(sorten===undefined||
+ return ['g36c','sg550'].includes(id)&&zahl(n,30)&&bool(aktiv)&&(sorten===undefined||
   Array.isArray(sorten)&&sorten.length===n&&sorten.every(k=>validLoad(id,null,k)))
 }
 export function pruefeWaffe(g,s,platz=-1){

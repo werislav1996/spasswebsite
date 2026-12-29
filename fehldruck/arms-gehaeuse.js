@@ -1,3 +1,7 @@
+import {ist29bc,mg29b} from './werkstatt-29bc.js'
+import {rahmen29b} from './arms-29b.js'
+import {rahmen29c} from './arms-29c.js'
+import {rahmenMG29} from './arms-mg29.js'
 import {ist29a,kurz29a} from './werkstatt-29a.js'
 import {rahmenKurz29} from './arms-kurz29.js'
 import {rahmenMP29} from './arms-mp29.js'
@@ -99,6 +103,13 @@ const formen={fern:awm,g18:glock,xm25}
 export function serienRahmen(a){
  const {body,id}=a
  if(!gehaeuse[id])return
+ // Bei Schild und Brechstange bleibt die tragende Form immer sichtbar.
+ if(id==='bar'||id==='shield'){
+  a.rahmenAktiv=group(body)
+  a.rahmen={none:a.rahmenAktiv}
+  a.sockel=[]
+  return
+ }
  if(!a.serienRahmen){
   const serie=a.serienRahmen=group(body)
   serie.name='Seriengehäuse'
@@ -140,6 +151,32 @@ function zusatz29a(q,a,key){
  else rahmenMP29(q,a,key)
 }
 
+// Der Aufbau folgt den vorhandenen Magazinschächten und Aufnahmen.
+// Bewegliche Beschläge werden am Gelenk ihres Grundmodells befestigt.
+const sport29b=['stgw57','rifle','svd','sks','k31','mosin','wa2000','m95','vss','sg550sn','m1918']
+function basis29bc(id,key){
+ if(id==='bar'||id==='shield')return null
+ if(id==='g11')return 'oberkanal'
+ if(id==='bow')return 'sehnenrahmen'
+ if(key!=='frei29b')return 'kurzrahmen'
+ if(id==='fal'||id==='g3')return 'bullpup'
+ if(sport29b.includes(id))return 'skelettbau'
+ if(id==='famas')return 'kurzrahmen'
+ if(id==='fern')return 'sportchassis'
+ if(['carbine','sg550','akm'].includes(id))return 'kurzrahmen'
+ return 'langrahmen'
+}
+function grundform(gruppe,a,key){
+ const {id}=a,kurz=key==='kurzrahmen'
+ if(!key)return
+ if(key===rahmen29[id]?.[0])bau29(gruppe,a)
+ else if(key===rahmen26[id]?.[0])bau26(gruppe,a,key)
+ else if(a.neu?.hundert)schale100(gruppe,a,key)
+ else if(dritteRahmen[key])dritterBau(gruppe,a,key)
+ else if(formen[id])formen[id](gruppe,kurz)
+ else rahmenBauen(gruppe,a,kurz)
+}
+
 // Teure Meshes entstehen erst bei der ersten Auswahl, dann höchstens
 // einmal pro Hand und Form. Auch die Werkbank benutzt denselben Pfad.
 export function rahmenWahl(a,key='none'){
@@ -147,15 +184,15 @@ export function rahmenWahl(a,key='none'){
  if(!rahmen)return
  if(key!=='none'&&!Object.hasOwn(gehaeuse[id],key))key='none'
  if(!rahmen[key]){
-  const gruppe=group(a.body),kurz=key==='kurzrahmen'
+  const gruppe=group(a.body)
   gruppe.name='Gehäuse · '+gehaeuse[id][key][0]
   if(ist29a(key))zusatz29a(gruppe,a,key)
-  else if(key===rahmen29[id]?.[0])bau29(gruppe,a)
-  else if(key===rahmen26[id]?.[0])bau26(gruppe,a,key)
-  else if(a.neu?.hundert)schale100(gruppe,a,key)
-  else if(dritteRahmen[key])dritterBau(gruppe,a,key)
-  else if(formen[id])formen[id](gruppe,kurz)
-  else rahmenBauen(gruppe,a,kurz)
+  else if(ist29bc(key)){
+   grundform(gruppe,a,basis29bc(id,key))
+   if(key.endsWith('c'))rahmen29c(gruppe,a,key)
+   else if(mg29b.includes(id))rahmenMG29(gruppe,a,key)
+   else rahmen29b(gruppe,a,key)
+  }else grundform(gruppe,a,key)
   if(a.mitnehmer)bake(a.mitnehmer)
   rahmen[key]=bake(gruppe)
  }

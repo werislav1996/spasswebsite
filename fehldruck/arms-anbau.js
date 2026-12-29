@@ -67,7 +67,7 @@ function magazine(a,witness,types){
    drum(part,n);a.holds[k]=[-76,-124,11];
   }else if(a.id==='flamer')a.holds[k]=tank(part,n);
   else if(a.neu)a.holds[k]=magazin63(part,a,n,witness,k);
-  else if(serie[a.id]||k==='clear')a.holds[k]=serienMagazin(part,a,n,witness,k);
+  else if(serie[a.id]||k==='clear'||k==='coupled')a.holds[k]=serienMagazin(part,a,n,witness,k);
   else a.holds[k]=lang(part,a,n,witness);
   part.visible=false;
  }

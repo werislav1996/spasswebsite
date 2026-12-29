@@ -348,7 +348,7 @@ for(const id of Object.keys(GUNS).filter(id=>id!=='dual')){
  const offen=groups(g,null).find(k=>k.key==='optic')?.options.some(q=>q.value==='iron')
  if(['bar','s18','xm25','g28','g11','wa2000','m95'].includes(id)){assert(!offen);continue}
  // Bei fester Kimme gibt es keine eigene Auswahlliste.
- if(['w1897','striker','saa','m1919','lewis','chauchat','bren','dp27','m1918','rpd'].includes(id)){
+ if(id==='saa'){
   assert(!groups(g,null).some(k=>k.key==='optic'),id)
   assert.equal(g.optic,'iron',id)
  }else assert(offen,id)

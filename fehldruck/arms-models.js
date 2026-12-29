@@ -1,3 +1,6 @@
+import {gewehre29b,ids29c} from './werkstatt-29bc.js'
+import {bau29b} from './arms-29b.js'
+import {bau29c} from './arms-29c.js'
 import {bauKurz29} from './arms-kurz29.js'
 import {bauMP29} from './arms-mp29.js'
 import {kurz29a,mp29a} from './werkstatt-29a.js'
@@ -716,5 +719,7 @@ export function firearm(parent,id,side=1){
   kennfarben(a);
   if(kurz29a.includes(id))bauKurz29(a);
   if(mp29a.includes(id))bauMP29(a);
+  if(gewehre29b.includes(id))bau29b(a);
+  if(ids29c.includes(id))bau29c(a);
   return a;
 }

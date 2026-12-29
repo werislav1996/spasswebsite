@@ -534,7 +534,7 @@ export function planGun(g,variant,c,ziehen=true,w){
     for(const k of list.splice(cap))addReserve(gun,k,1);
     setRounds(gun,list,left);
   }
-  if(g.id==='g36c'){
+  if(g.id==='g36c'||g.id==='sg550'){
     if(gun.magazine==='coupled'&&g.magazine!=='coupled'){
       const k=gun.selected??'normal',n=Math.min(30,reserveOf(gun,k));
       gun.zweitAktiv=false;setzeZweit(gun,Array(n).fill(k));addReserve(gun,k,-n);
@@ -1124,6 +1124,9 @@ function processReload(w,g,t,emit){
     const empty=!(hand==='L'?r.initialLeft:r.initial);
     const schnell=(g.id==='sw500'||g.id==='rhino')&&action==='shell'&&g.extra==='speedloader';
     emit({...event(g.id,time,action,hand),empty,variant:variantFor(w,g),
+      ...(r.kind==='koppeln'?{koppeln:true}:{}),
+      ...(g.id==='quad'&&action==='lock'?{tubes:g.tubes.slice()}:{}),
+      ...(g.id==='flare'&&action==='lock'?{load:k}:{}),
       ...(schnell?{schnell:true,erster:r.marks[r.at-2]?.[1]!=='shell'}:{}),...(kammern(g.id)&&action==='shell'?{chamber:r.marks[r.at-1][3]}:{})});
   }
 }
@@ -1153,7 +1156,7 @@ export function pruefeWechsel(w,g,t){
       gun.chambers.some(q=>!['spent','empty','live'].includes(q)))return false;
   }
   if(r.kind==='koppeln'){
-    if(g.id!=='g36c'||g.magazine!=='coupled'||r.fast||r.closing||!ganze(r.initialZweit,30)||typeof r.initialZweitAktiv!=='boolean')return false;
+    if(!['g36c','sg550'].includes(g.id)||g.magazine!=='coupled'||r.fast||r.closing||!ganze(r.initialZweit,30)||typeof r.initialZweitAktiv!=='boolean')return false;
     gun.zweitAktiv=r.initialZweitAktiv;delete gun.zweitRounds;gun.zweitMag=r.initialZweit;
     if(r.initialZweitRounds!==undefined)gun.zweitRounds=r.initialZweitRounds;
     if(!r.ammo){delete gun.rounds;delete gun.leftRounds;}

@@ -57,7 +57,7 @@ const optikTabelle={...feld63('visier'),
  quad:['iron','frame','thermal'],gl:['iron','ladder','dot'],rocket:['iron','ladder','dot','scope'],
  sechser:['iron','ladder'],flare:['iron','ladder'],taser:['iron','twin'],
  flamer:['iron','screen'],bar:['iron'],rivet:['iron','dot','prism'],gatling:['iron','dot','reflex'],
- p90:['reflex','iron','dot','holo'],aug:['carry','iron','dot','holo'],famas:['carry','iron','dot','prism'],
+ p90:['reflex','iron','dot','holo'],aug:['carry','iron','dot','holo','carryDot'],famas:['carry','iron','dot','prism'],
  g36c:['iron','dot','holo','hybrid'],vss:['iron','prism','scope'],m60:['iron','dot','prism'],
  mg42:['iron','reflex'],harpoon:['iron','ring','dot']
 }
@@ -79,7 +79,7 @@ export const trommelName=(id,k)=>id==='lewis'?'Tellermagazin':k==='coil'?'Nagelr
 const magazin={...feld63('magazine'),
  pistol:{standard:12,long:17,drum:32},compact:{standard:9,long:12,drum:24},eagle:{standard:7,long:9,drum:15},
  mp:{standard:30,long:40,drum:60,twin:90},mp5:{standard:30,long:40,drum:50},uzi:{standard:32,long:40,drum:50},
- carbine:{standard:20,long:30,drum:60},sg550:{standard:20,long:30,drum:60,clear:20},akm:{standard:30,long:40,drum:75,twin:100},
+ carbine:{standard:20,long:30,drum:60},sg550:{standard:20,long:30,drum:60,clear:20,coupled:30},akm:{standard:30,long:40,drum:75,twin:100},
  rifle:{standard:5,long:8,drum:15},m82:{standard:5,long:10,drum:15},lmg:{standard:60,long:90,drum:120},
  pump:{standard:5,long:7},lever:{standard:7,long:9},rotation:{standard:12,long:20,box:8},
  nail:{standard:15,long:22,light:10,coil:40},rivet:{standard:4,long:6,light:3,extra:8,coil:12},fern:{standard:5,long:7,drum:12},
@@ -116,7 +116,7 @@ function serienGriffe(id){
  if(arsenal63[id])return ['factory',...arsenal63[id].griff,...struktur]
  return [...new Set(['factory','rush','weight',...(paar.includes(id)||id==='taser'?['rubber']:[]),...(griffExtras[id]??[]),...struktur])]
 }
-export const traeger=id=>['sg550','carbine','akm','scar','g36c'].includes(id)
+export const traeger=id=>['sg550','carbine','akm','scar','g36c','sg553'].includes(id)
 function serienStuetzen(id){
  if(arsenal63[id])return arsenal63[id].stuetze
  if(traeger(id))return ['none','vertical','angled','schraeg','kurz',...id==='scar'?['bipod']:[],'werfer','repetier','automatik','flamme']
@@ -145,7 +145,7 @@ function erweitere(serie,teile){
 }
 const optics=erweitere(serienOptiken,{
  panorama:'pistol compact eagle revolver g18 b93 mp mp5 uzi p90 vector mp7 bizon carbine sg550 akm lever lmg scar aug famas g36c m60 pump double rotation spas aa12 nail rivet harpoon fmg9 m14ebr g28 sks stgw57 mp9 ksg g11 sw500 pkm c96 benelli shockwave six12 fal g3 sg553 mag58',
- variable:'carbine sg550 akm lever lmg scar aug famas g36c m60 rifle fern m82 vss svd m14ebr g28 sg550sn sks k31 stgw57 pkm fal g3 sg553 m95 wa2000 mag58',
+ variable:'carbine sg550 akm lever lmg scar aug famas g36c m60 rifle fern m82 vss svd m14ebr g28 sg550sn sks k31 stgw57 pkm fal g3 sg553 m95 wa2000 mag58 mosin',
  thermal:'rifle vss svd m14ebr sg550sn scar sg550 carbine sg553'
 })
 const grips=erweitere(serienGriffe,{
@@ -321,6 +321,8 @@ export function upgradeGun(g,quelle=false,loaded=false,variant=null){
 
 const o=(value,label,hint,disabled)=>disabled?{value,label,hint,disabled}:{value,label,hint}
 const visor={
+ diopterGold:['Diopter · Goldring','Warmer Kontrastring an der Lochkimme.'],
+ carryDot:['Tragegriff · Punkt','Punktabsehen für die integrierte Optik.'],
  diopter:['Diopter','Durch die Lochkimme über das Korn zielen.'],
  iron:['Offen · Kimme und Korn','Freie Sicht über die mechanische Visierung.'],
  scope:['Zielfernrohr','Glas mit zwei Zoomstufen.'],
@@ -378,7 +380,7 @@ export function groups(g,variant=g.variant??null){
   if(werte.length>1)add(feld,titel,werte.map(k=>o(k,...texte[k])))
  }
  if(sights.length>1)add('optic','Visier',sights.map(v=>
-  o(v,id==='stgw57'&&v==='iron'?'Diopter':v==='dot'&&(nurSeite.includes(id)||id==='mp9'||id==='fmg9')?'Mikro-Rotpunkt':v==='reflex'&&id==='gatling'?'Reflexrahmen mit Hitzering':v==='reflex'&&id==='p210'?'Reflexvisier · feste Brücke':v==='reflex'&&['w1887','hs10','c96','p08','vp9','m92','rhino','ppsh','thompson','mac10','vz61'].includes(id)?'Reflexvisier':visor[v][0],
+  o(v,id==='stgw57'&&v==='iron'?'Diopter':v==='dot'&&(nurSeite.includes(id)||id==='mp9'||id==='fmg9')?'Mikro-Rotpunkt':v==='reflex'&&id==='gatling'?'Reflexrahmen mit Hitzering':v==='reflex'&&id==='p210'?'Reflexvisier · feste Brücke':v==='reflex'&&['w1887','hs10','c96','p08','vp9','m92','rhino','ppsh','thompson','mac10','vz61','sks','striker','m1919','lewis','chauchat','bren','dp27','m1918','rpd'].includes(id)?'Reflexvisier':visor[v][0],
    g.akimbo?'Für die Einzelwaffe gespeichert. Bei Akimbo inaktiv.':v==='reflex'&&id==='gatling'?'Der Ring zeigt die Laufhitze an.':visor[v][1])))
  if(zusatzZoom(g.optic)){
   const texte=g.optic==='variable'?['Leuchtring 1×','Feinabsehen 6×']:g.optic==='side'?['Hauptoptik','Mikrovisier']:g.optic==='thermal'?['Übersicht 2×','Vergrössert 5×']:['Rotpunkt','Vergrösserung']
@@ -389,7 +391,7 @@ export function groups(g,variant=g.variant??null){
    o(0,values[0],'Weiteres Sichtfeld für den Überblick.'),
    o(1,values[1],id==='bow'?'Stärkere Vergrösserung.':'Ruhiger bei festem Stand im Visier.')])
  }
- if(gehaeuse[id])beschlag('gehaeuse','Gehäuse',['none',...Object.keys(gehaeuse[id])],{
+ if(gehaeuse[id])beschlag('gehaeuse',id==='bar'?'Werkzeugprofil':id==='shield'?'Schildaufbau':'Gehäuse',['none',...Object.keys(gehaeuse[id])],{
   none:['Seriengehäuse','Ursprüngliche Gehäuseform.'],...gehaeuse[id]
  })
  if(aufnahmen[id])beschlag('vorderschaft','Vorderschaft',['standard',...aufnahmen[id][5]],vorderteile)

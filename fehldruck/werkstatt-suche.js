@@ -1,5 +1,6 @@
 // Modellnummern bleiben auch bei wechselnder Treffermenge stabil.
-import {modernisiert,frei29a} from './werkstatt-vorschlag.js'
+import {ids29b,ids29c} from './werkstatt-29bc.js'
+import {modernisiert,frei29a,freieUmbauten,runde28} from './werkstatt-vorschlag.js'
 import {klassen} from './trageplan.js'
 import {config,groups,canLaser,canPair,festeMündung} from './ausruestung.js'
 import {loadTypes,loadName,takesLoad} from './munition.js'
@@ -25,7 +26,8 @@ for(const [klasse,ids] of klassen)for(const id of ids){
  if(id==='dual')continue
  const namen=[id,GUNS[id].name,klasse,...(suchnamen[id]??[])]
  if(modernisiert[id])namen.push('Modernisiert')
- if(frei29a[id])namen.push('2.9a','Freier Umbau')
+ if(freieUmbauten[id])namen.push(frei29a[id]?'2.9a':ids29b.includes(id)?'2.9b':'2.9c','Freier Umbau')
+ if(runde28.includes(id))namen.push('Version28')
  if(canPair(id))namen.push('Akimbo','Waffenpaar')
  if(dmr.has(id))namen.push('DMRs','Designated Marksman Rifle')
  const reihen=groups({id,...config({id})}).filter(r=>baugruppen.has(r.key)||r.key==='extra')
@@ -49,7 +51,7 @@ for(const [klasse,ids] of klassen)for(const id of ids){
 const bisher=[...index.keys()].filter(id=>!neu100.includes(id))
 export const modelle=[...bisher,...neu100]
 function suchworte(suche){
- return suche.replace(/\b(kapitel|nr\.?)\s*(\d{1,2})\b/gi,(_,k,n)=>k+n.padStart(2,'0'))
+ return suche.replace(/\b2\.8\b/g,'Version28').replace(/\b(kapitel|nr\.?)\s*(\d{1,2})\b/gi,(_,k,n)=>k+n.padStart(2,'0'))
   .split(/\s+/).map(norm).filter(Boolean)
 }
 // Alle Begriffe müssen auf denselben Fundort passen. Auch die Karte
@@ -62,6 +64,7 @@ export const fundTreffer=(id,suche='')=>passend(id,suchworte(suche))
 export function treffer(suche='',filter='alle',funde=new Set(),status=filter){
  const worte=suchworte(suche)
  return modelle.filter(id=>{
+  if(filter==='28'&&!runde28.includes(id)||filter==='29b'&&!ids29b.includes(id)||filter==='29c'&&!ids29c.includes(id))return false
   if(filter==='29a'&&!frei29a[id]||filter==='modern'&&!modernisiert[id]||filter==='neu'&&!neu100.includes(id)||filter==='dmr'&&!dmr.has(id)||filter==='akimbo'&&!canPair(id))return false
   if(status==='gefunden'&&!funde.has(id)||status==='offen'&&funde.has(id))return false
   return passend(id,worte)

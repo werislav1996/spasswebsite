@@ -10,7 +10,7 @@ const schienen={
  mp40:[-40,-6,201],stg44:[-46,-5,275],garand:[-41,-11,372],mg34:[-46,-7,442],
  m1911:[0,-42,41],m92:[0,-43,48],fal:[-40,-10,287],g3:[-40,-10,264],mag58:[-44,-9,396],
  // Die Leuchte der Shockwave sitzt vor dem längsten Pumpenschlitten.
- shockwave:[0,-57,48],benelli:[-34,-15,193],six12:[-39,-6,144],rhino:[0,-32,68],an94:[-37,-8,239],sg553:[-36,-8,154],
+ svd:[-36,-13,303],w1897:[-36,-28,288],shockwave:[0,-57,48],benelli:[-34,-15,193],six12:[-39,-6,144],rhino:[0,-32,68],an94:[-37,-8,239],sg553:[-36,-8,154],
  fmg9:[-35,-8,81],m14ebr:[-42,-8,166],g28:[-42,-8,156],mp9:[-35,-6,68],ksg:[-43,5,102],
  eagle:[0,-45,38],rotation:[-41,-12,128],nail:[-34,-11,78],
  pistol:[0,-45,31],compact:[0,-45,23],revolver:[0,-41,38],
@@ -29,6 +29,8 @@ export function shieldWindow(g,aim=0){
 // Aussenbreite. Bei abgeflachten Gehäusen folgen die freie Höhe über
 // der Laufachse und die Tiefe darunter. Visierlinie und Laser bleiben frei.
 const muendungen={
+ k31:[192,44],wa2000:[189,54,16,38],mosin:[229,45],m1918:[214,48],rpd:[210,54,20,30],
+ w1897:[198,50],striker:[162,59],shockwave:[128,57],six12:[154,58],
  p08:[136,32],p210:[144,35],c96:[155,36],ppsh:[183,49],thompson:[179,51,19,26],
  w1887:[176,57,19,24],hs10:[148,72,23,27],mp40:[160,42],stg44:[188,47],
  garand:[214,46,20,24],mg34:[228,58,24,30],
@@ -95,9 +97,10 @@ export function laserOffset(g,hand='R',variant=g.variant){
  return {right:seite*(hand==='L'?-1:1)/1000,up:y/1000,back:(z+end)/1000};
 }
 
-// Zentren der drei Schienen liegen relativ zum Gewehrgriff. Alle beweglichen
+// Zentren der Unterlaufschienen liegen relativ zum Gewehrgriff. Alle beweglichen
 // Teile folgen derselben lokalen Z-Achse. Ballistik und Modell teilen die Lippe.
 export const schienenSitz={
+ sg553:{y:-38,z:-186,front:464,axis:15},
  carbine:{y:-26,z:-211,front:524,axis:6},
  sg550:{y:-32,z:-232,front:623,axis:7},
  akm:{y:-35,z:-224,front:567,axis:7},

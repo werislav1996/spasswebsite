@@ -1,5 +1,6 @@
+import {ids29b,ids29c} from './werkstatt-29bc.js'
 import {neu100} from './arsenal100-profile.js'
-import {modernisiert,frei29a,vorschlaege,entwurf,geaendert} from './werkstatt-vorschlag.js'
+import {modernisiert,freieUmbauten,runde28,frei29a,vorschlaege,entwurf,geaendert} from './werkstatt-vorschlag.js'
 import {belag} from './werkstatt-belag.js'
 import {fundplaetze} from './swiss-planmarke.js'
 // Die Werkbank läuft nur bei Eingaben im geöffneten Archiv. Die Vorlage
@@ -30,7 +31,14 @@ const html=`
    <input type="search" id="benchSearch" aria-label="Modell, Teil, Munition, Klasse oder Fundort suchen" placeholder="Modell, Teil, Munition, Fundort" autocomplete="off" spellcheck="false" enterkeyhint="search">
   </label>
   <div role="group" aria-label="Modellfilter">
-   <button data-katalog="alle">Alle</button><button data-katalog="29a">2.9a · ${Object.keys(frei29a).length}</button><button data-katalog="modern">Modern · ${Object.keys(modernisiert).length}</button><button data-katalog="neu">Neu · ${neu100.length}</button><button data-katalog="akimbo">Akimbo</button><button data-katalog="dmr">DMR</button>
+   <button data-katalog="alle">Alle</button>
+   <button data-katalog="28">2.8 · ${runde28.length}</button>
+   <button data-katalog="29a">2.9a · ${Object.keys(frei29a).length}</button>
+   <button data-katalog="29b">2.9b · ${ids29b.length}</button>
+   <button data-katalog="29c">2.9c · ${ids29c.length}</button>
+   <button data-katalog="neu">Neu · ${neu100.length}</button>
+   <button data-katalog="akimbo">Akimbo</button>
+   <button data-katalog="dmr">DMR</button>
   </div>
   <output id="benchCount" aria-live="polite"></output>
  </div>
@@ -282,8 +290,8 @@ export function attachBench(onclose,testen,vorschau){
    const p=entwurf(id,null,art)
    return (!p.load||p.load===g.selected)&&passt(p.config)
   }
-  const art=aktiv?modern:frei29a[id]&&montiertAls('frei')?'frei':!!modernisiert[id]&&montiertAls(true)
-  const vorschlag=(art==='frei'?frei29a:art?modernisiert:vorschlaege)[id]
+  const art=aktiv?modern:freieUmbauten[id]&&montiertAls('frei')?'frei':!!modernisiert[id]&&montiertAls(true)
+  const vorschlag=(art==='frei'?freieUmbauten:art?modernisiert:vorschlaege)[id]
   const ziel=entwurf(id,null,art).config
   const montiert=passt(ziel)
   const titel=art==='frei'?'Freier Umbau':'Modernisiert'
@@ -298,12 +306,12 @@ export function attachBench(onclose,testen,vorschau){
   el('Liste').textContent=teile.map(t=>t.teil).join('  /  ')
   el('Liste').hidden=!teile.length
   probe.hidden=!muster
-  el('Vorschau').textContent=aktiv?'Verwerfen':frei29a[id]?'Klassisch':art?'Klassisch ansehen':montiert?'Als Entwurf öffnen':'Umbau ansehen'
+  el('Vorschau').textContent=aktiv?'Verwerfen':freieUmbauten[id]?'Klassisch':art?'Klassisch ansehen':montiert?'Als Entwurf öffnen':'Umbau ansehen'
   el('Vorschau').setAttribute('aria-pressed',String(aktiv))
   el('Modern').hidden=aktiv||!modernisiert[id]
-  el('Modern').textContent=frei29a[id]?'Modern':art?'Als Entwurf öffnen':'Modernisieren'
-  el('Frei').hidden=aktiv||!frei29a[id]
-  el('Vorschlag').classList.toggle('drei',!!frei29a[id]&&!aktiv)
+  el('Modern').textContent=freieUmbauten[id]?'Modern':art?'Als Entwurf öffnen':'Modernisieren'
+  el('Frei').hidden=aktiv||!freieUmbauten[id]
+  el('Vorschlag').classList.toggle('drei',!!freieUmbauten[id]&&!aktiv)
   el('Uebernehmen').hidden=!aktiv
  }
  el('Frei').onclick=()=>vorschauOeffnen('frei')

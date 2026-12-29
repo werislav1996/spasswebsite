@@ -2,7 +2,7 @@
 
 ## Acht Klassiker modernisieren
 
-Öffne **Archiv → 3D-Werkstatt → Modern · 36**. Wähle einen der acht Klassiker und klicke auf **Modernisieren**. Die Vorschau zeigt den kompletten Umbau samt Munition. Du kannst jedes Teil ändern und mit **Am Schiessstand testen** sofort ausprobieren. **Übernehmen** speichert den Entwurf für dieses Modell. **Verwerfen** stellt dein bisheriges Profil wieder her.
+Öffne **Archiv → 3D-Werkstatt → 2.8 · 8**. Wähle einen der acht Klassiker und klicke auf **Modernisieren**. Die Vorschau zeigt den kompletten Umbau samt Munition. Du kannst jedes Teil ändern und mit **Am Schiessstand testen** sofort ausprobieren. **Übernehmen** speichert den Entwurf für dieses Modell. **Verwerfen** stellt dein bisheriges Profil wieder her.
 
 | Modell | Das kannst du ausprobieren |
 | --- | --- |
@@ -19,7 +19,7 @@ Die beiden Akimbo-Flinten starten im modernen Entwurf als Paar. Für das Reflexv
 
 ## Licht und Laser
 
-Bei 52 Modellen findest du unter **Licht & Laser** die Auswahl **Ohne Modul**, **Laser**, **Taschenlampe** und **Kombimodul**. Bei der 10B heisst die Lampe **Integrierte Leuchte**. Im Einsatz erreichst du dieselbe Auswahl mit **U**.
+Seit [2.9b und 2.9c](WAFFENWERKSTATT-2.9bc.md) findest du bei 62 Modellen unter **Licht & Laser** die Auswahl **Ohne Modul**, **Laser**, **Taschenlampe** und **Kombimodul**. Bei der 10B heisst die Lampe **Integrierte Leuchte**. Im Einsatz erreichst du dieselbe Auswahl mit **U**.
 
 Der Lichtkegel folgt deinem Blick und erlischt beim Nachladen oder Inspizieren. Bei Akimbo bleibt seine Helligkeit gleich. Nur der Laser verringert die Streuung aus der Hüfte. Nimmst du bei einem Kombimodul den Laser über das Aktionsrad ab, bleibt das Licht an.
 

@@ -3,6 +3,9 @@ import {hauptgriff100} from './arms-100-pose.js'
 import {handlich} from './arms-100-daten.js'
 import {ladebogen} from './arms-magazine.js'
 import {vorderbau} from './arms-vorderschaft.js'
+import {pose29b} from './arms-29b.js'
+import {pose29c} from './arms-29c.js'
+import {poseMG29} from './arms-mg29.js'
 import {poseKurz29} from './arms-kurz29.js'
 import {poseMP29,handMP29} from './arms-mp29.js'
 import {ist29a,kurz29a,mp29a} from './werkstatt-29a.js'
@@ -520,7 +523,7 @@ function mount(rig,s,a,view){
   const inboard=handGuard*(short?19:33)*side+edge*(dual?42:78);
   const liftGrip=handGuard*(short?51:88);
   body.position.set(
-    side*((hipX*free+run*34)*fit+lag*31+step*9+(dual?-1:1)*loading*20+thread*15+release*28-tactical*16+roll*127)-inboard,
+    side*((hipX*free+run*34)*fit+lag*31+step*9+(dual?-1:1)*loading*20+thread*15+release*28-tactical*16+roll*127)-inboard-a.sichtX*aim,
     hipY*free-a.sight*aim-113*fitting+bob*8+nod*21+shake*12+loading*83+thread*51+raise-drop*226-run*53+liftGrip+present*(short?87:114)+seat*8-275*reach+12*tactical-15*release-16*Math.abs(edge),
     mix(hipZ,adsZ,aim)-106*fitting+pushed-22*drop-52*loading-96*present-51*thread+22*run-16*seat+handGuard*(short?57:87)+Math.abs(edge)*37+22*reloadWeight);
   body.rotation.set(
@@ -547,7 +550,7 @@ function mount(rig,s,a,view){
     body.rotation.x-=holster*.53;
     if(holster>.92)body.visible=false;
   }
-  if(id==='bren')body.position.x+=41*aim;
+  if(id==='bren'&&!a.sichtX)body.position.x+=41*aim;
   if(id==='bar'){
     body.rotation.x+=.495*free;body.rotation.y-=.183*free;body.rotation.z-=.51*free;
   }
@@ -841,6 +844,13 @@ function mount(rig,s,a,view){
   vorderbau(a,g,view.install,ramp);
   if(kurz29a.includes(id))poseKurz29(a,g,anim,w);
   else if(mp29a.includes(id))poseMP29(a,g,anim,w);
+  else if(a.b29)pose29b(a,g,anim,w,s);
+  else if(a.werk29c)pose29c(a,g,anim,w,s);
+  else if(a.mg29)poseMG29(a,g,anim,w,s);
+  if(a.pumplicht){
+    const {teil,start,z}=a.pumplicht;
+    a.laser.position.z=z+((g.gehaeuse==='modern29c'||g.gehaeuse==='frei29c')?teil.position.z-start:0);
+  }
   if(a.schlittenSerie)a.points.slide.position.z+=a.slide.position.z;
   body.updateMatrixWorld(true);
   track(main.g,body,side*3,-66,8,-.13,0,0);
@@ -1149,7 +1159,7 @@ export function createArms({vorladen=true}={}){
       }
     }
     if(install&&install.before.magazine!==install.after.magazine&&install.before.support!==install.after.support&&
-      ['carbine','sg550','akm','scar','g36c'].includes(g.id)){
+      ['carbine','sg550','akm','scar','g36c','sg553'].includes(g.id)){
       install.magPhase=install.phase*(.69/.326);
     }
     const view={menu,install,airtime:landed<0?-1:move-landed,pair:g.akimbo,ratio:aspect,left:menu?.left??options.leftHanded,width:canvas.width,height:canvas.height,fov:camera.fov,aim,free,amount,strike,heavy:!!w.swing?.alt||!!w.contact?.alt,u,fit,step,bob,raise,reach,run:w.sprint*free,

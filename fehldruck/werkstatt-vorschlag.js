@@ -1,5 +1,6 @@
 // Jede Auswahl beginnt mit der Serienausstattung des jeweiligen Modells.
 // Sie ist kein weiterer Inventargegenstand und setzt keine Freischaltung voraus.
+import {auswahl29bc,ids29b} from './werkstatt-29bc.js'
 import {auswahl29a} from './werkstatt-29a.js'
 import {config,groups,validConfig} from './ausruestung.js'
 import {loadTypes} from './munition.js'
@@ -118,7 +119,7 @@ export const vorschlaege={
 // Die acht Klassiker werden um die Vorschläge aus 2.9a ergänzt. Alle
 // verwenden die bestehenden Kennungen, Fundorte und Meisterschaften.
 const umbau=(load,text,teile)=>({...v(text,teile),load})
-export const modernisiert={
+const klassiker={
  double:umbau('bird','Am Kipplauf sitzen die Leuchte und beide farbigen Dämpferringe. Der dunkle Nussbaumschaft bleibt beim Öffnen stehen.',
   {schaft:'walnut',gehaeuse:'kippsteg',optic:'dot',muzzle:'duplex',laser:'light',extra:'holder'}),
  w1887:umbau('bird','Beide Flinten behalten ihren grossen Hebel. Wechsle auf Einzelwaffe, um das Reflexvisier zu benutzen.',
@@ -137,16 +138,25 @@ export const modernisiert={
   {optic:'dot',slide:'tactical',laser:'combo',barrel:'long',magazine:'long',muzzle:'suppressor'})
 }
 
+export const modernisiert={...klassiker}
+export const runde28=Object.keys(klassiker)
 export const frei29a={}
 for(const [id,[modern,frei]] of Object.entries(auswahl29a)){
  modernisiert[id]={...modern,teile:{...modern.teile,gehaeuse:'modern29'}}
  frei29a[id]={...frei,teile:{...frei.teile,gehaeuse:'frei29'}}
 }
 
+export const freieUmbauten={...frei29a}
+for(const [id,[modern,frei]] of Object.entries(auswahl29bc)){
+ const r=ids29b.includes(id)?'29b':'29c'
+ modernisiert[id]={...modern,teile:{...modern.teile,gehaeuse:'modern'+r}}
+ freieUmbauten[id]={...frei,teile:{...frei.teile,gehaeuse:'frei'+r}}
+}
+
 // Das Profil startet stets auf der Grundwaffe. Die Munitionswahl bleibt
 // erhalten, sofern sie zur Grundwaffe gehört. Ein Sonderumbau wird nie freigeschaltet.
 export function entwurf(id,profil,modern=false){
- const liste=modern==='frei'?frei29a:modern?modernisiert:vorschlaege
+ const liste=modern==='frei'?freieUmbauten:modern?modernisiert:vorschlaege
  const vorschlag=liste[id]
  if(!Object.hasOwn(liste,id))throw new RangeError('Unbekanntes Modell')
  const c={...config({id}),...vorschlag.teile}

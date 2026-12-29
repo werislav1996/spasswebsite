@@ -183,6 +183,7 @@ export function player(el,{arms,audio,options},repaint){
    letztes=jetzt
    t=Math.min(t+dt,film.dauer)
    const s=film.zeige(t,laeuft&&!stumm?e=>audio.waffenton(e,undefined,g):undefined)
+   audio.probeton?.(laeuft&&!stumm&&t<film.dauer?s:null)
    s.w.patina=Number(el('Patina').value)/100
    renderer.clear()
    if(arms.probe){

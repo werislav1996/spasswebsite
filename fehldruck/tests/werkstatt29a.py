@@ -1,4 +1,4 @@
-"""Alle 56 Vorschläge sowie Bearbeitung, Rückkehr vom Schiessstand und Übernahme."""
+"""Alle 184 Vorschläge aus 2.9a bis 2.9c sowie Bearbeitung, Rückkehr vom Schiessstand und Übernahme."""
 from functools import partial
 from http.server import ThreadingHTTPServer
 from pathlib import Path
@@ -43,26 +43,41 @@ def pruefen(browser, url, mobil, pfad):
             assert p.evaluate("""async()=>{
               const {entwurf}=await import('./werkstatt-vorschlag.js')
               let n=0
-              for(const {value:id} of Array.from(benchGun.options)){
-                benchGun.value=id
-                benchGun.dispatchEvent(new Event("change"))
-                for(const [button,form] of [[benchModern,true],[benchFrei,'frei']]){
-                  if(button.hidden)throw Error(id+' Auswahl fehlt')
-                  button.click()
-                  const vorlage=entwurf(id,null,form)
-                  for(const el of benchParts.querySelectorAll('select[data-part]')){
-                    const feld=el.dataset.part
-                    if(el.value!==String(vorlage.config[feld]))throw Error(id+' '+feld+' '+el.value)
+              for(const [runde,soll] of [['29a',28],['29b',42],['29c',22]]){
+                document.querySelector('[data-katalog="'+runde+'"]').click()
+                if(benchGun.options.length!==soll)throw Error(runde)
+                for(const {value:id} of Array.from(benchGun.options)){
+                  benchGun.value=id
+                  benchGun.dispatchEvent(new Event("change"))
+                  for(const [button,form] of [[benchModern,true],[benchFrei,'frei']]){
+                    if(button.hidden)throw Error(id+' Auswahl fehlt')
+                    button.click()
+                    const vorlage=entwurf(id,null,form)
+                    for(const el of benchParts.querySelectorAll('select[data-part]')){
+                      const feld=el.dataset.part
+                      const soll=feld==='underLoad'?(vorlage.underLoad??'normal'):vorlage.config[feld]
+                      if(el.value!==String(soll))throw Error(id+' '+feld+' '+el.value)
+                    }
+                    if(vorlage.load&&benchLoad.value!==vorlage.load)throw Error(id+' Ladung')
+                    if(benchMuster.hidden!==(vorlage.config.grip!=='struktur'))throw Error(id+' Griffmuster')
+                    if(benchUebernehmen.hidden||bench.scrollWidth>bench.clientWidth)throw Error(id+' Vorschau')
+                    benchVorschau.click()
+                    n++
                   }
-                  if(vorlage.load&&benchLoad.value!==vorlage.load)throw Error(id+' Ladung')
-                  if(benchMuster.hidden!==(vorlage.config.grip!=='struktur'))throw Error(id+' Griffmuster')
-                  if(benchUebernehmen.hidden||bench.scrollWidth>bench.clientWidth)throw Error(id+' Vorschau')
-                  benchVorschau.click()
-                  n++
                 }
               }
               return n
-            }""")==56
+            }""")==184
+        for runde,modell,form in [('29b','lewis','Frei'),('29c','ksg','Modern'),('29c','shield','Frei')]:
+            klick(f"[data-katalog='{runde}']")
+            p.select_option("#benchGun",modell)
+            klick("#bench"+form)
+            if modell=="shield":
+                klick("#benchViews [data-view=shield]")
+            assert p.input_value("#benchParts [data-part=gehaeuse]")==form.lower()+runde
+            bild(modell)
+            klick("#benchVorschau")
+        klick("[data-katalog='29a']")
         assert stand()==vorher
         p.select_option("#benchGun","ppsh")
         bild("Klassisch")

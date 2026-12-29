@@ -235,3 +235,28 @@ for(const support of module)for(const danach of [false,true]){
 }
 console.log('27 Brüstungsproben, Pausen vor und nach dem Pumpauswurf und sechs Ladeabbrüche bestanden.')
 console.log(zahl,'Kombinationen, 30/60/120 Hz, Ladegrenzen, Abbruch, Trägerwechsel, Sorten und 12 Kapitel geprüft.')
+
+// Das kurze SIG übernimmt alle vier Module samt getrenntem Vorrat.
+for(const support of [...module,'flamme']){
+ const {g,w,umbauen,um,laden,lesen,tick,fertig,schüsse}=rig('sg553')
+ umbauen({support,gehaeuse:'frei29b'})
+ const vor=[g.mag,g.reserve,g.selected]
+ um()
+ if(!g.under.rounds.length)laden()
+ lesen()
+ const gesamt=g.under.rounds.length+unterVorrat(w,g)
+ tick({pressed:true,fire:true})
+ for(let j=0;j<120&&!schüsse().length;j++)tick({fire:true})
+ assert.equal(schüsse()[0]?.carrier,'sg553',support)
+ assert.equal(schüsse()[0]?.id,support)
+ tick({},240);fertig();lesen()
+ assert.deepEqual([g.mag,g.reserve,g.selected],vor)
+ assert.equal(g.under.rounds.length+unterVorrat(w,g),gesamt-schüsse().length)
+ um();umbauen({support:'none'});lesen()
+ assert(!g.under)
+}
+for(const [id,magazine] of [['sg553','twin'],['sg550','coupled']]){
+ const c={...config({id}),magazine,support:'flamme'}
+ assert(!validConfig({id},null,c))
+ assert(validConfig({id},null,{...c,support:'werfer'}))
+}
