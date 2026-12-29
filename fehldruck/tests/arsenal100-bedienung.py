@@ -98,12 +98,14 @@ def pruefen(browser, url, touch):
         page.wait_for_selector('#weaponWheel:visible')
         tp.send('Input.dispatchTouchEvent', dict(type='touchEnd', touchPoints=[]))
         ids = []
-        for _ in range(20):
+        seiten = int(page.locator('#waffengruppen small').text_content().split('/')[-1])
+        for _ in range(seiten):
             models = page.locator('#sectors [data-weapon]').evaluate_all('list=>list.map(el=>el.dataset.weapon)')
             assert 4 <= len(models) <= 8
             ids.extend(models)
             page.tap('#waffengruppen [data-page="1"]')
-        assert len(set(ids)) == len(ids) == 142 and 'dual' not in ids
+        katalog = page.evaluate("async()=> (await import('./tests/arsenal142-liste.mjs')).alle142")
+        assert len(set(ids)) == len(ids) == 142 and 'dual' not in ids and sorted(ids) == sorted(katalog)
         assert page.locator('#sectors .equipped').get_attribute('data-weapon') == 'w1887'
         page.tap('#radleiste [data-rad="alt"]')
     else:
@@ -189,7 +191,7 @@ if __name__ == '__main__':
             for touch in (False, True):
                 pruefen(browser, f'http://127.0.0.1:{server.server_port}/fehldruck/', touch)
             browser.close()
-        print('Akimbo mit Maus, Touch und Standardpad sowie 142 Modelle auf 20 Seiten geprüft.')
+        print('Akimbo mit Maus, Touch und Standardpad sowie alle Modelle im Waffenrad geprüft.')
     finally:
         server.shutdown()
         server.server_close()

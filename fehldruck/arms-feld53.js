@@ -2,7 +2,7 @@
 // Alle Verschiebungen folgen der Waffe vor der Berechnung beider Hände.
 import {PI,K,coal,iron,steel,brass,box,barrel,rod,ring,bevel,bake} from './arms-mesh.js'
 import {teil} from './arms-serie.js'
-import {mp43Abstand} from './arms-punkte.js'
+import {mp43Abstand,seitenSitz} from './arms-punkte.js'
 import {seitlich53,stuetze53,hybrid53,zweibein58} from './umbau53.js'
 
 const blau=0x304756,mint=0x58eed9
@@ -16,11 +16,8 @@ function bauen(a,b,key,name,zeichne,traeger=a.body){
  if(q)q.visible=!!b
  return b?q:null
 }
-// Die seitliche Linie muss über Mündungsbremse, Deckel bzw. Teller
-// hinwegführen. Der Kameraversatz folgt demselben Montagepunkt.
-const sitz58={s18:95,m2:78,lewis:122,dp27:119}
 function prisma(q,id){
- const r=sitz58[id]??57,teller=id==='lewis'||id==='dp27'
+ const r=seitenSitz(id),teller=id==='lewis'||id==='dp27'
  const z=teller?38:-52
  const f=teil(q,'Schrägmontage',r,r,z)
  f.rotation.z=-PI/4
@@ -101,7 +98,7 @@ export function poseFeld53(a,g,w,aim,front,t){
   const t0=Math.max(0,Math.min(1,(t-(w.optikAb??-1))/.185))
   const u=aim*t0*t0*(3-2*t0)
   a.body.rotation.z+=u*PI/4
-  a.body.position.y+=(a.sight-(sitz58[a.id]??57)*Math.SQRT2)*u
+  a.body.position.y+=(a.sight-seitenSitz(a.id)*Math.SQRT2)*u
   a.body.position.x+=a.sichtX*u
  }
  const mess=bauen(a,b?.mess||hybrid53(g),'mess','Entfernungsmesser',messung)

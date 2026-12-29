@@ -4,6 +4,8 @@ import {W,rig,probe,hand,lokal,nah,V} from './animationsprobe.mjs'
 import {alle100} from './arsenal100-liste.mjs'
 import {neu12} from './arsenal112-liste.mjs'
 import {neu138} from './arsenal138-liste.mjs'
+import {anzahlRahmen} from './werkstatt29a-liste.mjs'
+import {montierbar,pruefeSuche} from './werkstatt-auswahl.mjs'
 import {newGame} from '../mission.js'
 import {restore} from '../save.js'
 import {config,groups,waehleTeil,hatZoom,validConfig,fitsSlot,canPair} from '../ausruestung.js'
@@ -161,6 +163,10 @@ for(const id of alle100){
 }
 assert.deepEqual(anzahl,{steep:45,funnel:12,skeleton:36,target:34,bridge:16,variable:29,panorama:49,thermal:16})
 assert.equal(modelle,67)
+pruefeSuche('brueckengriff',25,id=>montierbar(id,'support','bridge'))
+pruefeSuche('Wärmebild',37,id=>id==='murmeltier'||montierbar(id,'optic','thermal'))
+pruefeSuche('Wechselglas',46,id=>montierbar(id,'optic','variable'))
+pruefeSuche('Panoramavisier',75,id=>montierbar(id,'optic','panorama'))
 // Die ersten 100 und der Ausbau auf 112 behalten ihre eigenen
 // Erwartungen. Bei späteren Ausgaben zählen nur die zusätzlichen Treffer.
 const glas112=['martini','tkb059','fg42','ash12','f2000','neostead']
@@ -177,13 +183,14 @@ for(const [wort,alt,bis112,spaeter] of [
 }
 assert.deepEqual(treffer('DMR Kapitel 7 Wechselglas').sort(),['g28','svd'])
 assert.deepEqual(treffer('Glock 18 Trichtergriff'),['g18'])
-// Die drei Gehäuse aus 3.5 zusätzlich zur aktuellen Gesamtzahl einzeln prüfen.
+// Frühere und später ergänzte Gehäuse müssen dieselbe freie Sicht bieten.
 assert.deepEqual(sicht35,{
  spant:['vector','carbine','sg550','scar','g36c','rotation'],
  stufe:['mp','mp5','mp7','bizon','akm','aa12'],
  mulde:['m14ebr','g28']
 })
-assert.equal(sichtlinien,422)
+const panorama=alle100.filter(id=>groups(W.makeGun(id)).some(r=>r.key==='optic'&&r.options.some(o=>o.value==='panorama')))
+assert.equal(sichtlinien,panorama.reduce((n,id)=>n+1+anzahlRahmen(id),0))
 // Die neuen Modelle haben auch eigene Leitern, Zielrahmen und Tragebügel.
 for(const [id,[form]] of Object.entries(rahmen26)){
  const optik=groups(W.makeGun(id)).find(r=>r.key==='optic')

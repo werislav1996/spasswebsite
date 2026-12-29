@@ -1,4 +1,5 @@
 """Freie Klassiker und Kit-II-Details auf Desktop und Touch im Spiel testen."""
+from collections import Counter
 from functools import partial
 from http.server import ThreadingHTTPServer
 from pathlib import Path
@@ -27,18 +28,30 @@ def pruefen(browser, url, mobil, pfad):
         klick("#archiveButton")
         klick("#benchOpen")
         p.set_viewport_size({"width":breite,"height":hoehe})
-        assert p.evaluate(r"""()=>{
+        assert p.evaluate(r"""async()=>{
+          const {alle142,neu138,neu142}=await import('./tests/arsenal142-liste.mjs')
+          const {neu128,neu136}=await import('./tests/arsenal136-liste.mjs')
+          // Editionsfilter überlappen mit den Klassen und haben eigene Soll-Listen.
+          const serien=new Map([['142',['Feldausrüstung',neu142]],['138',['Prototypen',neu138]],
+            ['136',['Einsatz 8',neu136]],['128',['Doppelspiel',neu128]]])
           const buttons=Array.from(document.querySelectorAll('.benchSearch [data-katalog]'))
-          const alle=[]
+          const klassen=[]
+          await document.fonts.ready
           for(const b of buttons){
-            if(/\d/.test(b.textContent))throw Error(b.textContent)
-            if(['alle','akimbo'].includes(b.dataset.katalog))continue
+            const key=b.dataset.katalog,serie=serien.get(key)
+            if(serie?b.textContent!==serie[0]:/\d/.test(b.textContent))throw Error(b.textContent)
             b.click()
             if(b.scrollWidth>b.clientWidth+1)throw Error(b.textContent+' abgeschnitten')
-            alle.push(...Array.from(benchGun.options,o=>o.value))
+            if(b.getAttribute('aria-pressed')!=='true')throw Error(b.textContent+' inaktiv')
+            const ids=Array.from(benchGun.options,o=>o.value)
+            if(serie){
+              if(ids.length!==serie[1].length||!serie[1].every(id=>ids.includes(id)))throw Error(b.textContent+' '+ids)
+              serien.delete(key)
+            }else if(!['alle','akimbo'].includes(key))klassen.push(...ids)
           }
           buttons[0].click()
-          return alle.length===142&&new Set(alle).size===142&&benchGun.options.length===142
+          return !serien.size&&klassen.length===142&&new Set(klassen).size===142&&
+            alle142.every(id=>klassen.includes(id))&&benchGun.options.length===142
         }""")
         klick('[data-katalog=mp]')
         p.fill('#benchSearch','MP 40')
@@ -63,11 +76,31 @@ def pruefen(browser, url, mobil, pfad):
             else document.querySelector('[data-kit=kittaktik]').click()
             if(benchProben.hidden||benchUebernehmen.hidden)throw Error(id+' Vorlage')
             if(bench.scrollWidth>bench.clientWidth)throw Error(id+' Breite')
-            const bilder=[]
-            // Sechs taktische Vorlagen zeigen zusätzlich die drei SD-Hörproben.
-            const vergleiche=[...benchProben.children].filter(b=>b.textContent.startsWith('Knall ·')).length
-            if(vergleiche!==0&&vergleiche!==3)throw Error(id+' Klangvergleich')
-            for(const b of benchProben.children){
+            const bilder=[],tasten=[...benchProben.children]
+            // Die modellbezogenen Fahrten kommen zu den Vorlagen und Montagefilmen hinzu.
+            const detail=({garand:'Laderahmen und Verschlussweg',tkb059:'Dreifache Zuführung im Heck',
+              bar:'Querhieb bis zum Abfangen',mp:'Auswurf über dem UMP-Schacht',
+              compound:'Pfeilschaft auf die Auflage setzen',mortar:'Mündung über der Leiter'})[id]
+            const fahrten=tasten.filter(b=>b.dataset.probe76||b.dataset.probe81===id)
+            if(fahrten.length!==Number(!!detail)||detail&&fahrten[0].textContent!==detail)
+              throw Error(id+' Detailfahrt')
+            const sd=({martini:'Lang',fg42:'Schwer',ash12:'Schwer',calico:'Universal',f2000:'Universal',neostead:'Kurz'})[id]
+            const klang=tasten.filter(b=>b.textContent.startsWith('Knall ·')).map(b=>b.textContent)
+            const erwartet=sd?['Knall · Serie','Knall · Aufsatz','Knall · SD '+sd]:[]
+            if(JSON.stringify(klang)!==JSON.stringify(erwartet))throw Error(id+' Klangvergleich '+klang)
+            const arten=tasten.map(b=>{
+              const {probe76,probe81,probe86}=b.dataset
+              if(probe76===id)return 'fahrt76'
+              if(probe81===id)return 'fahrt81'
+              if(probe81)return probe81
+              if(probe86){
+                if(probe86==='stick'&&!['p210','mp9'].includes(id)||probe86==='curve'&&id!=='g3')
+                  throw Error(id+' falsche Magazinprobe '+probe86)
+                return 'fahrt86_'+probe86
+              }
+              return b.textContent.startsWith('Knall ·')?'klang':'sonder'
+            })
+            for(const b of tasten){
               b.click()
               if(benchTransport.hidden||b.getAttribute('aria-pressed')!=='true')throw Error(id+' Transport')
               const t=({cop357:.95,martini:.81,tkb059:.237,lemat:.49,gyrojet:.159,gm94:.65,
@@ -80,7 +113,7 @@ def pruefen(browser, url, mobil, pfad):
                 an94:.225,g3:2.46,sg553:1.08,sks:.90,svd:1.11,m14ebr:1.13,sg550sn:1.14,
                 rifle:.69,fern:.81,m82:.22,vss:1.19,s18:2.14,k31:.55,wa2000:1.19,mosin:.68,m95:1.50})[id]??(benchCanvas.dataset.clip==='shot'?
                 ({garand:.24,w1887:.35,harpoon:.25,quad:.28,rivet:.27,mg34:.28,gatling:.64})[id]:null)
-              benchTime.value=t??benchTime.max*.37
+              benchTime.value=b.dataset.probe81||b.dataset.probe86?benchTime.max*.37:(t??benchTime.max*.37)
               benchTime.dispatchEvent(new Event('input'))
               await new Promise(resolve=>requestAnimationFrame(()=>{
                 bilder.push(benchCanvas.toDataURL('image/png').split(',')[1])
@@ -106,25 +139,25 @@ def pruefen(browser, url, mobil, pfad):
               }
             }
             benchVorschau.click()
-            return {bilder,vergleiche}
+            return {bilder,arten}
           }
         }""")
         ids=p.evaluate("""async()=>[...(await import('./werkstatt-32a.js')).ids32a,
           ...(await import('./werkstatt-32b.js')).ids32b,...(await import('./werkstatt-32c.js')).ids32c,
           ...(await import('./werkstatt-32d.js')).ids32d,...(await import('./arsenal120.js')).neu120]""")
-        anzahl=vergleiche=0
+        anzahl=Counter()
         for id in ids:
             test=p.evaluate('id=>aufnahmen(id)',id)
-            assert len(test['bilder'])>test['vergleiche'],id
-            vergleiche+=test['vergleiche']
+            assert len(test['bilder'])==len(test['arten']) and 'sonder' in test['arten'],id
+            anzahl.update(test['arten'])
             for j,data in enumerate(test['bilder']):
                 assert len(data)>2200,(id,j)
-                anzahl+=1
                 if pfad:
                     (pfad/f"{id}-{j}-{breite}.png").write_bytes(b64decode(data))
             assert stand()==vorher and not fehler,(id,fehler)
-        assert (anzahl-vergleiche,vergleiche)==(103,18),(anzahl,vergleiche)
-        print(breite, "103 Sonderproben, 18 Klangvergleiche und alle Beschläge geprüft",flush=True)
+        assert anzahl==Counter(sonder=103,fahrt76=2,klang=18,fahrt81=4,gehaeuse=89,barrel=29,schaft=17,
+                               fahrt86_kittaktik=44,fahrt86_stick=2,fahrt86_curve=1),anzahl
+        print(breite, "103 Sonderproben, 53 Detailfahrten, 135 Montagefilme, 18 Klangvergleiche und alle Beschläge geprüft",flush=True)
         # Die Suche führt direkt zur Vorführung. Beim Teilewechsel gibt
         # der Hinweis an, wie man den Film wieder einblendet.
         p.fill('#benchSearch','3.2d')
@@ -134,9 +167,13 @@ def pruefen(browser, url, mobil, pfad):
         klick('[data-kit=kittaktik]')
         p.select_option(teil('fireMode'),'single')
         p.select_option(teil('detail'),'standard')
-        assert p.is_hidden('#benchProben') and 'Drehkammer' in p.text_content('#benchKitInfo')
+        # Beide Gehäusefilme bleiben auch ohne die Dreiersalve des Kit-Details verfügbar.
+        assert p.locator('#benchProben button').all_text_contents()==[
+            'Gehäuse lösen und wieder einsetzen','Drehkammer unter dem langen G11-Kanal']
+        assert p.is_visible('#benchProben [data-probe86=kittaktik]')
+        assert p.is_visible('#benchProben [data-probe81=gehaeuse]') and 'Drehkammer' in p.text_content('#benchKitInfo')
         p.select_option(teil('detail'),'plus')
-        klick('#benchProben button')
+        klick('#benchProben button:has-text("Drehkammer in der Dreiersalve")')
         assert p.get_attribute('#benchExtraLangsam','aria-pressed')=='true'
         assert p.text_content('#benchMarken').count('Schuss')==3
         klick('[data-clip=model]')
@@ -159,8 +196,16 @@ def pruefen(browser, url, mobil, pfad):
         p.fill('#benchSearch','')
         assert stand()==vorher
         modell('tkb059')
+        # Seit Werkstatt 5.5 zeigt Kit I das Prisma. Die Achtfachzeitlupe
+        # gehört zur Dreiersalve des taktischen Kits.
         klick('[data-kit=kitmodern]')
-        klick('#benchProben button')
+        klick('#benchProben button:has-text("Prisma über dem Dreifachblock")')
+        assert p.get_attribute('#benchCanvas','data-clip')=='aim'
+        assert p.get_attribute('#benchExtraLangsam','aria-pressed')=='false'
+        klick('[data-clip=model]')
+        klick('[data-kit=kittaktik]')
+        klick('#benchProben button:has-text("Dreiersalve in Zeitlupe")')
+        assert p.get_attribute('#benchCanvas','data-clip')=='shot'
         assert p.get_attribute('#benchExtraLangsam','aria-pressed')=='true'
         klick('[data-clip=model]')
         klick('[data-clip=inspect]')
@@ -169,9 +214,9 @@ def pruefen(browser, url, mobil, pfad):
         klick('#benchVorschau')
         modell('garand')
         klick('#benchFrei')
-        klick('#benchProben button:first-child')
+        klick('#benchProben button:has-text("Letzter Schuss")')
         assert 'Laderahmen' in p.text_content('#benchMarken')
-        klick('#benchProben button:last-child')
+        klick('#benchProben button:has-text("Clip vorzeitig wechseln")')
         assert 'Laderahmen' not in p.text_content('#benchMarken')
         klick('[data-clip=model]')
         klick('#benchVorschau')
@@ -253,7 +298,7 @@ def detail_layout(browser,url):
         p.set_viewport_size(dict(width=w,height=h))
         fehler=p.evaluate('probeKits()')
         assert not fehler,(w,h,fehler)
-    print("Zusatzteile aller 87 Modelle in zehn Fenstergrössen geprüft",flush=True)
+    print("Zusatzteile aller 142 Modelle in zehn Fenstergrössen geprüft",flush=True)
     p.close()
 
 if __name__=='__main__':

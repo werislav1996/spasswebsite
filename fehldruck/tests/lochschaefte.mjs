@@ -51,7 +51,11 @@ for(const id of Object.keys(messpunkte)){
     const bild=benchModel(id,{config:c}),inseln=getrennt(bild)
     const name=[id,typ,schaft,grip,geklappt].join(' ')
     assert.equal(inseln.length,1,name+' '+inseln.map(o=>o.name))
-    const original=grip==='factory'&&(schaft===serie.schaft||
+    // SVD und VSS versetzen den Schacht beim Heckumbau hinter die Hand. Auch beim
+    // Serienschaft ist damit der separate Griff der Schulterbrücke nötig.
+    const heck=id==='svd'&&typ==='heck46'||id==='vss'&&typ==='heck56'
+    if(heck)assert(bild.getObjectByName('mag').position.z>0,name)
+    const original=grip==='factory'&&!heck&&(schaft===serie.schaft||
       id==='fern'&&['brace','pad','precision'].includes(schaft))
     assert.equal(!!bild.getObjectByName('Lochschaftgriff'),original,name)
     assert.equal(!!bild.getObjectByName('Griff für Wechselschaft'),grip==='factory'&&!original,name)

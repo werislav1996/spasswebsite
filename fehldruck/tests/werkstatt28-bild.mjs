@@ -1,7 +1,7 @@
 // Werkstattmodell und bewegliche Teile der Handkamera.
 import assert from 'node:assert/strict'
 import {probe,lokal,nah} from './animationsprobe.mjs'
-import {canLaser,canPair} from '../ausruestung.js'
+import {canLaser,canPair,groups,config,validConfig} from '../ausruestung.js'
 import {modelle} from '../werkstatt-suche.js'
 import {entwurf} from '../werkstatt-vorschlag.js'
 const {benchModel}=await import('../arms.js')
@@ -13,9 +13,15 @@ function sichtbar(g,name,n=1){
  return teile[0]
 }
 let modelleMitLicht=0,paare=0
-for(const id of modelle.filter(canLaser)){
+const mitLaser=modelle.filter(id=>canLaser(id))
+assert.deepEqual(mitLaser,modelle.filter(id=>{
+ const g={id,...config({id})}
+ return groups(g).find(r=>r.key==='laser')?.options.some(o=>o.value==='on'&&!o.disabled)
+}))
+for(const id of mitLaser){
  // Die Werkstatt verwendet dieselben Modellteile nach einem Wechsel erneut.
  for(const laser of ['combo','light','on','none']){
+  assert(validConfig({id},null,{...config({id}),laser}),id+' '+laser)
   const m=benchModel(id,{laser})
   sichtbar(m,'Laserdiode',+(laser==='on'||laser==='combo'))
   sichtbar(m,'Taschenlampe',+(laser==='light'||laser==='combo'))
@@ -28,7 +34,8 @@ for(const id of modelle.filter(canLaser)){
   paare++
  }
 }
-assert.equal(modelleMitLicht,74)
+assert.equal(modelleMitLicht,101)
+assert.equal(paare,mitLaser.filter(canPair).length)
 for(const id of ['w1887','hs10']){
  const {config}=entwurf(id,null,true)
  const paar=benchModel(id,config)

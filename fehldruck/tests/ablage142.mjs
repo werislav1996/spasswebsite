@@ -91,11 +91,12 @@ for(let j=1;j<=13;j++){
  const s=newGame(true),slot=uebung.indexOf('murmeltier')
  taste(s,{slot});taste(s,{},95);taste(s,feuer);taste(s,{},35);taste(s,feuer)
  const neustart=neuAntreten(newGame('combat'),s)
- assert.equal(current(neustart.w).geraet142.rest.normal,79)
+ // Neustart und Rückruf müssen dieselbe gemeinsame Bordmunition behalten.
+ assert.equal(current(neustart.w).geraet142.munition,79)
  assert(!neustart.boden138&&current(neustart.w).funk142==null)
  taste(s,{reload:true});taste(s,{},173)
  const g=current(s.w)
- assert.equal(g.geraet142.rest.normal,79)
+ assert.equal(g.geraet142.munition,79)
  taste(s,{ablegen:true});taste(s,{},80)
  assert.equal(s.abgelegt142[0].gun,g)
  const w=neuAntreten(newGame(true),s).w

@@ -18,8 +18,13 @@ LAUF = """async bilder=>{
  r.setClearColor(0x635c58);
  const tafel=document.createElement('canvas'),ctx=tafel.getContext('2d');
  const check=(q,t)=>{if(!q)throw Error(t)};
- const liste=Object.keys(W.GUNS).filter(x=>x!=='dual');
- check(liste.length===47,'Anzahl');
+ const {alle142}=await import('./tests/arsenal142-liste.mjs');
+ const {alt47}=await import('./tests/arsenal63-liste.mjs');
+ const katalog=Object.keys(W.GUNS).filter(x=>x!=='dual');
+ check(katalog.length===alle142.length&&alle142.every(id=>katalog.includes(id)),'Gesamtkatalog');
+ // Dieselbe Modellgruppe wie in arsenal47-bild.mjs, in der Reihenfolge der Bildtafeln.
+ const liste=katalog.filter(id=>alt47.includes(id));
+ check(liste.length===47&&neu47.every(id=>liste.includes(id)),'Arsenal 47');
  window.pics={};
  const auswahl={
   revolver:{muzzle:'suppressor',silencer:true,laser:'on',grip:'wood'},

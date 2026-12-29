@@ -77,6 +77,9 @@ function speiche(p,top,n){
    barrel(p,nickel,59*y,s*33,4,4,59*x)
   }
  }
+ // Die zwei Führungsringe liegen hinter den Hülsenböden. Sie
+ // verbinden auch eine einzelne Patrone zwischen zwei Speichen mit dem Stern.
+ for(const r of [35,59])ring(p,iron,0,0,-26,r,4)
  reihe(p,n,(q,i)=>{
   const r=i<30?59:35,a=i<30?PI*i/15:PI*(i-30)/10
   barrel(q,brass,r*Math.cos(a),-1,5,44,r*Math.sin(a))

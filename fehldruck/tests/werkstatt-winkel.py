@@ -1,4 +1,4 @@
-"""Startansicht für alle 138 Originale, Zoom, Drehung und Wiederherstellen."""
+"""Startansicht für alle Originale, Zoom, Drehung und Wiederherstellen."""
 from functools import partial
 from http.server import ThreadingHTTPServer
 from shutil import which
@@ -45,7 +45,8 @@ def pruefen(browser, url):
         if(startwinkel('s18',true,'reload').pitch!==.66)throw Error('Nahaufnahme')
         return a
     }""")
-    assert len(winkel) == p.locator('#benchGun option').count() == 138
+    auswahl = p.locator('#benchGun option').evaluate_all('os=>os.map(o=>o.value)')
+    assert len(winkel) == 142 and sorted(winkel) == sorted(auswahl)
     for kennung in ['snake', 'double', 'nitro', 'af2011', 'quad', 'cop357', 'tkb059']:
         assert 120 < winkel[kennung] < 155, kennung
     for kennung, grad in winkel.items():
@@ -74,7 +75,7 @@ def pruefen(browser, url):
         p.select_option('#benchGun', kennung)
         assert bild() == [kennung, f'{winkel[kennung]}°  /  100 %']
     assert not fehler, fehler
-    print('138 Startansichten, Zubehörwechsel, Zoom, Zentrieren und schmale Ansicht fehlerfrei.')
+    print(len(winkel), 'Startansichten, Zubehörwechsel, Zoom, Zentrieren und schmale Ansicht fehlerfrei.')
     p.close()
 
 

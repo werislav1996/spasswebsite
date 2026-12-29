@@ -4,7 +4,7 @@ import {alt47} from './arsenal63-liste.mjs'
 import assert from 'node:assert/strict'
 import './swiss-three.mjs'
 import * as W from '../weapons.js'
-import {canPair,config,groups,setConfig,validConfig} from '../ausruestung.js'
+import {canPair,config,groups,paarConfig,setConfig,validConfig} from '../ausruestung.js'
 globalThis.document={createElement:()=>({getContext:()=>({fillText(){},drawImage(){}})})}
 const {createArms,benchModel}=await import('../arms.js')
 const rig=createArms(),gl={domElement:{width:1280,height:720},compile(){},clearDepth(){},render(){}}
@@ -13,7 +13,7 @@ const haende={R:rig.scene.getObjectByName('Hand-R'),L:rig.scene.getObjectByName(
 const ziele={vertical:[-4,-51,-2],kurz:[-4,-28,-2],angled:[-4,-38,-2],schraeg:[-7,-51,-2],fold:[-4,-51,-2],loop:[-9,0,0]}
 function aufbau(id,extra={}){
  const s={w:W.createWeapons(),t:4,practice:true,p:{x:0,y:0,z:0,ground:true,hp:100,eye:1.65,yaw:0,pitch:0,speed:0}}
- const g=s.w.slots[0]=W.makeGun(id),c={...config(g),...extra}
+ const g=s.w.slots[0]=W.makeGun(id),c=paarConfig(id,{...config(g),...extra})
  assert(validConfig(g,null,c),id+' '+JSON.stringify(extra))
  setConfig(g,c)
  if(g.akimbo){g.left=g.mag;g.leftLoaded=true}
@@ -81,7 +81,8 @@ for(const id of ids){
   vorn++
  }
  if(canPair(id)){
-  const {draw,b}=aufbau(id,{grip:'rush',akimbo:true,...(werte('support').includes('fold')?{support:'fold'}:{})})
+  const {draw,b,g}=aufbau(id,{grip:'rush',akimbo:true,...(werte('support').includes('fold')?{support:'fold'}:{})})
+  if(id==='double')assert(g.barrel==='short'&&g.schaft==='none')
   draw()
   for(const [hand,p] of [['R',b],['L',rig.scene.getObjectByName(id+'-L')]]){
    einzig(p,'griff','rush')
@@ -103,5 +104,6 @@ for(const [id,grip,support] of [['pistol','tape','none'],['mp5','contour','kurz'
  }
  assert(!s.w.reload)
 }
-assert(griffe>=47*3&&vorn>30&&paare===10&&bewegung>0)
+assert(griffe>=47*3&&vorn>30&&bewegung>0)
+assert.equal(paare,14)
 console.log({modelle:ids.length,griffe,vorn,handlagen,paare,nachladebilder:bewegung})

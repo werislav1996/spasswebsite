@@ -148,6 +148,7 @@ function handkamera(rig,w,g){
  if(g.support==='bipod')w.brace=1
  const haende=rig.probe(renderer,s,{}).filter(a=>a.body.visible)
  assert.equal(haende.length,g.akimbo?2:1,'Anzahl geführter Modelle')
+ const paarGriff=g.akimbo&&g.support!=='none'
  rig.camera.updateMatrixWorld()
  const okular=rig.scene.getObjectByName('Okular')
  for(const a of haende){
@@ -163,7 +164,9 @@ function handkamera(rig,w,g){
   if(g.carrier==='strap')assert(a.trager?.visible,'Schildträger')
   for(const [k,lager] of [['schaft',a.schulter],['support',a.supports],['extra',a.extras]]){
    const aktiv=lager[g[k]]
-   if(aktiv)assert(aktiv.visible,k+' '+g[k])
+   // Im Paar ruht der Stützgriff im Holster. Nur der Klappgriff bleibt montiert.
+   if(k==='support'&&paarGriff)assert.equal(aktiv?.visible,g.support==='fold','Akimbo '+g.support+' '+a.side)
+   else if(aktiv)assert(aktiv.visible,k+' '+g[k])
   }
   if(g.support==='bipod'){
    assert.equal(a.bipod?.length,2,'Zweibein')
@@ -180,6 +183,8 @@ function handkamera(rig,w,g){
   }
   if(g.akimbo)continue
   if(g.optic!=='iron')assert(a.sights?.[g.optic]?.g?.visible,'Visier '+g.optic)
+  const seitlich=g.optic==='side'&&g.zoom===1
+  if(seitlich)assert(!okular.visible,'Hauptoptik im Seitenanschlag aktiv')
   if(okular.visible){
    assert(okular.material.uniforms.blend.value>.99,'Okular')
    zahl.okulare++
@@ -190,12 +195,30 @@ function handkamera(rig,w,g){
    if(m.name==='Visierglas')glas.push(m)
    if(m.isMesh&&m.geometry.attributes.paint&&!m.material.defines?.INK)meshes.push(m)
   })
-  if(!glas.length)continue
+  if(!glas.length&&!seitlich)continue
   const strahl=new THREE.Raycaster()
   strahl.setFromCamera({x:0,y:0},rig.camera)
-  const hit=strahl.intersectObjects([...glas,...meshes],false)[0]?.object
+  const treffer=strahl.intersectObjects([...glas,...meshes],false),hit=treffer[0]?.object
   assert(glas.includes(hit),'Visierglas verdeckt durch '+hit?.parent.name)
+  if(seitlich){
+   // Hinter dem Glas muss die 45°-Achse auch an der Mündungsbremse vorbeiführen.
+   assert(hit===a.sights.side.lens,'Seitenvisier nicht im Anschlag')
+   const mitte=hit.getWorldPosition(new THREE.Vector3()).project(rig.camera)
+   assert(Math.hypot(mitte.x,mitte.y)<.001,'Seitenvisier ausserhalb der Bildmitte')
+   const hindernis=treffer.find(t=>t.object!==hit)
+   assert(!hindernis,'Sicht hinter dem Seitenvisier verdeckt durch '+hindernis?.object.parent.name)
+  }
   zahl.glaeser++
+ }
+ if(paarGriff){
+  // Am selben Modell muss der gespeicherte Griff bei Einzelführung wieder erscheinen.
+  const einzeln=createWeapons()
+  einzeln.mods={[g.id]:{config:waehleTeil(g,'akimbo',false)}}
+  einzeln.slots[0]=applyDefault(einzeln,makeGun(g.id))
+  assert.equal(einzeln.slots[0].support,g.support)
+  const sichtbar=rig.probe(renderer,{...s,w:einzeln},{}).filter(a=>a.body.visible)
+  assert.equal(sichtbar.length,1,'Rückkehr zur Einzelwaffe')
+  assert(sichtbar[0].supports[g.support]?.visible,'Stützgriff nach Akimbo '+g.support)
  }
 }
 function pruefen(id,rig){

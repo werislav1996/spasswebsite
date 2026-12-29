@@ -8,6 +8,7 @@ import {schonung} from '../dienst-wunden.js'
 import {gefahr,geschuetzt,gefahrBlick} from '../dienst-schutz.js'
 import {allEditions} from '../extras.js'
 import {impact} from '../environment.js'
+import {fireZone} from '../wirkung.js'
 import {dist,stand,wall} from '../space.js'
 import {restore} from '../save.js'
 import {lesen} from '../swiss-lauf.js'
@@ -139,9 +140,27 @@ for(const grund of ['regal','besetzt','feuer','gas']){
   for(const id of ['pistol','rifle'])impact(s,h,{id},still)
   assert(!geschuetzt(s,blick,schutz))
  }else if(grund==='besetzt')s.enemies[2].cover=kopie(schutz)
- else s.fireZones=[{...schutz,kind:grund==='gas'?'gas':'fire',until:13}]
+ else{
+  const quelle=grund==='gas'?{id:'gl',load:'gas'}:{id:'akm',load:'fire'}
+  fireZone(s,quelle,{...schutz,y:.048},still)
+  assert(gefahr(s,schutz),grund+' am bisherigen Deckungsplatz')
+ }
  e.route=[schutz];e.think=12
+ const abstand=dist(e,schutz)
  ai(s,dt,emit)
+ if(grund==='feuer'){
+  // Die Wache weicht dem sichtbaren Brand sofort aus. Erst außerhalb
+  // des Fluchtbereichs übernimmt die normale Deckungssuche wieder.
+  assert(dist(e,schutz)>abstand,'Wache muss sich vom Brand entfernen')
+  const frist=Math.min(s.fireZones[0].until,e.reload)
+  while(e.cover===schutz&&s.t+dt<frist){
+   assert(!e.route.includes(schutz),'Rückweg ins Feuer')
+   s.t+=dt
+   ai(s,dt,emit)
+  }
+  assert(gefahr(s,schutz),'Deckungswechsel noch während des Brands')
+  assert(dist(e,schutz)>abstand,'Abstand zum Feuer nach dem Ausweichen')
+ }
  assert.notDeepEqual(e.cover,schutz)
  assert(!e.route.includes(schutz))
  assert.equal(e.reload,13)

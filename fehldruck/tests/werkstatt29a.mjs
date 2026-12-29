@@ -1,5 +1,6 @@
 // Werkbank, Schiessstand und Einsatz müssen dasselbe Modell behalten.
 import assert from 'node:assert/strict'
+import {montierbar,pruefeKatalog,pruefeSuche} from './werkstatt-auswahl.mjs'
 import {newGame} from '../mission.js'
 import {restore} from '../save.js'
 import {applyDefault,makeGun,current,updateWeapons,commitConfig,supplies} from '../weapons.js'
@@ -16,12 +17,15 @@ import {kurz,mp,neu29a} from './werkstatt29a-liste.mjs'
 assert.deepEqual(kurz29a,kurz)
 assert.deepEqual(mp29a,mp)
 assert.deepEqual(Object.keys(frei29a),neu29a)
-assert.equal(new Set(modelle).size,112)
+pruefeKatalog()
 const auswahl=modelle.filter(id=>neu29a.includes(id))
 assert.deepEqual(treffer('','29a'),auswahl)
 assert.deepEqual(treffer('2.9a'),auswahl)
 assert.deepEqual(treffer('Freier Umbau','29a'),auswahl)
-for(const [name,n] of [['Rotpunktvisier',99],['Präzisionslauf',21],['Schnelllader',3],['Gurtkasten',4]])assert.equal(treffer(name).length,n,name)
+pruefeSuche('Rotpunktvisier',124,id=>montierbar(id,'optic','dot'))
+pruefeSuche('Präzisionslauf',26,id=>montierbar(id,'barrel','precision'))
+pruefeSuche('Schnelllader',5,id=>montierbar(id,'extra','speedloader')||montierbar(id,'zubehoer','speedloader'))
+pruefeSuche('Gurtkasten',7,id=>montierbar(id,'magazine',(o,r)=>r.label==='Gurtkasten'||/gurtkasten/i.test(o.label)))
 const namen=new Set()
 let schuesse=0,staende=0
 for(const id of neu29a)for(const art of [true,'frei']){

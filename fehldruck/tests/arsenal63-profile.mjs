@@ -39,8 +39,18 @@ assert(neu47.every(id=>alt47.includes(id)))
 assert.equal(new Set(uebung).size,143)
 assert.deepEqual(new Set(klassen.flatMap(k=>k[1])),new Set(uebung))
 const automatik=['fmg9','m14ebr','stgw57','mp9'],kurz=['sw500','c96'],paar=['mp9','fmg9']
-const lauf=['SH','CKSV','S','KSVPM','KSVHPM','KSHPM','SVPM','SVM','SPM','SHM','KSV','S','S','KSVH','SHM','SV']
-const kennung={compact61:'C',short:'K',standard:'S',long:'V',heavy:'H',precision:'P',sleeve:'M'}
+// Alle Laufarten einschliesslich SD-Läufen und der Varianten aus 7.9.
+const lauf={
+ s18:'standard heavy bund79',xm25:'compact61 short standard long sleeve',
+ fmg9:'standard flach79 sdShort',svd:'short standard long precision sleeve sd sdLong',
+ m14ebr:'short standard long heavy precision sleeve sd sdLong sdHeavy',
+ g28:'short standard heavy precision sleeve sdShort sd sdLong',
+ sg550sn:'standard long precision sleeve sd sdLong',sks:'standard long sleeve sd sdLong',
+ k31:'standard precision sleeve sd sdLong',stgw57:'standard heavy sleeve sd sdLong sdHeavy',
+ mp9:'short standard long sdShort sd',ksg:'standard flach79 sdShort',
+ g11:'standard kanal79 flach79 sd',sw500:'short standard long heavy',
+ pkm:'standard heavy sleeve sdHeavy',c96:'standard long sd sdLong'
+}
 const optiken=['scope prism thermal','scope thermal','iron dot panorama','scope iron prism side variable thermal',
  'prism iron holo scope side panorama variable thermal','scope prism side thermal panorama variable',
  'scope iron prism variable thermal','iron scope reflex panorama variable','iron diopter scope dot diopterGold variable','iron prism scope dot panorama variable',
@@ -56,7 +66,9 @@ for(const [i,id] of neu16.entries()){
  Object.assign(hof.hof,{geld:preise[i],shop:'schrank'})
  const a=angebot(hof,id)
  assert.equal(a.preis,preise[i]);assert(buchen(hof,id));assert.equal(hof.hof.geld,0)
- assert.deepEqual(hof.w.slots[a.slot],g)
+ // Die Werkhofkasse speichert den Kaufpreis auch für den Wiederverkauf.
+ assert.deepEqual(hof.w.slots[a.slot],{...g,einkauf80:preise[i]})
+ assert.equal(hof.hof.quittungen80[id],preise[i])
  assert.deepEqual([0,1,2].map(j=>fitsSlot(id,j)),[paar.includes(id)||kurz.includes(id),!kurz.includes(id),!kurz.includes(id)])
  assert.equal(canPair(id),paar.includes(id)||kurz.includes(id))
  assert.equal(canLaser(id),[...paar,'svd','c96','ksg','g28','m14ebr'].includes(id))
@@ -65,9 +77,9 @@ for(const [i,id] of neu16.entries()){
  assert.equal(g.support,id==='s18'?'bipod':'none')
  assert.equal(c.optic,optiken[i].split(' ')[0])
  assert.deepEqual(werte('optic'),optiken[i].split(' '))
- const zusaetze={s18:[5],xm25:[12],fmg9:[36,60,20],svd:[10],m14ebr:[60,20],g28:[10],sg550sn:[50],stgw57:[50,24],mp9:[40,64,15,42],g11:[30],pkm:[75]}
- assert.deepEqual(werte('magazine').map(magazine=>W.capacity({id,magazine})),[...groessen[i],...zusaetze[id]??[]])
- assert.equal(laeufe(id).map(q=>kennung[q]).join(''),lauf[i])
+ const zusaetze={s18:[5],sks:[15],k31:[9],c96:[15],xm25:[12,7],fmg9:[36,60,20],svd:[10],m14ebr:[60,20],g28:[10],sg550sn:[50],stgw57:[50,24],mp9:[40,64,15,42],g11:[30,54],pkm:[75]}
+ assert.deepEqual(werte('magazine').map(magazine=>W.capacity({id,magazine})),[...groessen[i],...zusaetze[id]??[]],id)
+ assert.deepEqual(laeufe(id),lauf[id].split(' '),id+' Laufwahl')
  assert.equal(muendungen(id).map(q=>q==='suppressor'?'d':q[0]).join(''),mund[i]+(['g11','sw500'].includes(id)?'d':''))
  for(const row of rows)assert(row.options.length>1,id+' Einzeloption '+row.key)
  const universal=[...automatik,'g11','pkm','c96'].includes(id)

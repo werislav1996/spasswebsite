@@ -6,8 +6,10 @@ import {folge,kennung,kapitel} from '../swiss-reihenfolge.js'
 import {marke,markieren,loesen,bestand,fundplaetze} from '../swiss-planmarke.js'
 import {weg} from '../swiss-wege.js'
 import {aufgabe} from '../swiss-auftrag.js'
+import {pruefeKatalog} from './werkstatt-auswahl.mjs'
 
-let orte=0,reserven=0
+let orte=0,reserven=0,nebenwege=0
+const fundwaffen=new Set()
 for(const n of folge){
  const op=kennung(n),m=karte(op),s=newGame(false,op)
  const initial=JSON.stringify(s)
@@ -16,6 +18,7 @@ for(const n of folge){
   assert.equal(f.nr,String(i+1).padStart(2,'0'))
   assert(fundplaetze(f.waffe).some(o=>o.n===n&&o.raum===f.raum&&o.index===i))
   assert(GUNS[f.waffe]&&m.nodes[f.raum])
+  fundwaffen.add(f.waffe)
   assert.equal(bestand(f),f.waffe)
   assert.equal(bestand(f,s),f.waffe)
   markieren(f)
@@ -36,11 +39,14 @@ for(const n of folge){
   s.items[f.id]=g
   assert.equal(marke(op),null)
   orte++
+  if(f.ausgabe===11)nebenwege++
   if(f.traeger==='reserve')reserven++
  }
  assert.equal(JSON.stringify(s)===initial,true,op+' verändert den Spielstand')
  console.log(kapitel(m),m.auslagen.length)
 }
-assert.equal(orte,112)
+pruefeKatalog([...fundwaffen])
+assert.equal(orte-nebenwege,154)
+assert.equal(nebenwege,11)
 assert.equal(reserven,16)
 console.log(orte,'Ablagen, davon',reserven,'Reserven')

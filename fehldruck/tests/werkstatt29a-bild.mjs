@@ -4,12 +4,13 @@ import {probe,rig,W} from './animationsprobe.mjs'
 import {neu29a} from './werkstatt29a-liste.mjs'
 import {config,groups} from '../ausruestung.js'
 import {entwurf} from '../werkstatt-vorschlag.js'
-let anzahl=0
+const geprueft=new Set()
 for(const id of neu29a){
- const opt=groups({id}).find(r=>r.key==='optic')?.options??[]
  for(const art of [true,'frei']){
   const {config}=entwurf(id,null,art)
-  for(const {value:optic} of opt){
+  const opt=groups({id,...config,akimbo:false}).find(r=>r.key==='optic')?.options??[]
+  for(const {value:optic,disabled} of opt){
+   if(disabled)continue
    if(!['dot','panorama','holo','reflex','twin'].includes(optic))continue
    const p=probe(id,60,{...config,optic,akimbo:false}),teile=[],glaeser=[]
    const name=[id,config.gehaeuse,optic].join(' ')
@@ -30,12 +31,13 @@ for(const id of neu29a){
    const eigenesTeil=new Set()
    gruppe.traverse(k=>eigenesTeil.add(k))
    assert(teile.some(q=>!eigenesTeil.has(q)&&boden.intersectsBox(new THREE.Box3().setFromObject(q))),name+' schwebt')
-   anzahl++
+   geprueft.add(name)
   }
  }
 }
-assert.equal(anzahl,124)
-console.log(anzahl,'Gläser mit freier Sicht und Kontakt am Modell')
+for(const rahmen of ['modern29','frei29'])assert(geprueft.has('mp5 '+rahmen+' reflex'))
+assert.equal(geprueft.size,126)
+console.log(geprueft.size,'Gläser mit freier Sicht und Kontakt am Modell')
 
 // Der Wechsel zwischen beiden Aufnahmen darf kein Glas ausblenden oder
 // nach der Montage abseits der Waffe stehen lassen.

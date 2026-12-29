@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict'
 import {newGame,step} from '../mission.js'
 import {modelle,treffer} from '../werkstatt-suche.js'
-import {neu100} from '../arsenal100-profile.js'
+import {neu37} from './arsenal100-liste.mjs'
+import {pruefeKatalog} from './werkstatt-auswahl.mjs'
 import {config,fitsSlot} from '../ausruestung.js'
 import {current,GUNS,makeGun,capacity} from '../weapons.js'
 import {saveProfiles} from '../werkstatt-profil.js'
@@ -11,9 +12,9 @@ import {karte} from '../swiss-karte.js'
 import {clear,eyes,face,len,stand} from '../space.js'
 import {notice} from '../combat.js'
 
-assert.equal(modelle.length,120)
+pruefeKatalog(modelle)
 assert.deepEqual(treffer('').sort(),Object.keys(GUNS).filter(id=>id!=='dual').sort())
-assert.deepEqual(treffer('','neu').sort(),[...neu100].sort())
+assert.deepEqual(treffer('','neu').sort(),[...neu37].sort())
 const dmr=['svd','m14ebr','g28','sg550sn']
 assert.deepEqual(treffer('','dmr'),dmr)
 assert.deepEqual(treffer(' DMR ','alle'),dmr)
@@ -56,7 +57,7 @@ for(const id of modelle){
  }
 }
 assert.deepEqual(bestand,vorher)
-console.log('120 Modelle, 37 Modelle aus Arsenal 100, vier DMRs, Fundorte, Profile und getrennte Übungsvorräte geprüft.')
+console.log(modelle.length,'Modelle,',neu37.length,'Modelle aus Arsenal 100, vier DMRs, Fundorte, Profile und getrennte Übungsvorräte geprüft.')
 
 // Die Glasscheibe bleibt durchsichtig. Das Rollenregal bietet Deckung
 // im Gang, nicht mehr auf der freien Seite derselben Regie.

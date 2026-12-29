@@ -22,7 +22,7 @@ globalThis.localStorage={
 assert.equal(vermerkeFund('dual'),null)
 assert.equal(vermerkeFund('unbekannt'),null)
 assert.equal(waffenfunde().size,0)
-let orte=0,neu=0
+let orte=0,neu=0,nebenwege=0
 const sammeln=new Set()
 for(const n of folge){
  const op=kennung(n),m=karte(op),start=newGame(false,op)
@@ -33,12 +33,13 @@ for(const n of folge){
  alt.sw.auslagen=2
  for(const f of m.auslagen)if(f.traeger==='arsenal'){
   neu++
+  if(f.ausgabe===11)nebenwege++
   delete alt.items[f.id]
  }
  const [a,b]=m.auslagen.map(f=>f.id)
  ;[alt.items[a],alt.items[b]]=[alt.items[b],alt.items[a]]
  const geladen=lesen(JSON.stringify(alt))
- assert.equal(geladen?.sw.auslagen,10,op)
+ assert.equal(geladen?.sw.auslagen,11,op)
  assert.deepEqual(geladen.w.slots,start.w.slots)
  for(const f of m.auslagen)assert.deepEqual(geladen.items[f.id],f.traeger==='arsenal'?start.items[f.id]:alt.items[f.id])
  assert.deepEqual(lesen(JSON.stringify(geladen)).items,geladen.items)
@@ -87,8 +88,9 @@ for(const n of folge){
   orte++
  }
 }
-assert.equal(orte,154)
-assert.equal(neu,102)
+assert.equal(nebenwege,11)
+assert.equal(orte-nebenwege,154)
+assert.equal(neu-nebenwege,102)
 assert.deepEqual(waffenfunde(),new Set(modelle))
 assert.equal(speicher.size,142)
 assert.deepEqual(treffer('','gefunden',waffenfunde()),modelle)
@@ -144,4 +146,4 @@ for(const id of modelle){
 assert.deepEqual(w,{mods:{},variant:null,load:'normal'})
 assert.equal(vergleichsdaten('g28',w).werte.Kapazität,'10')
 assert.notEqual(vergleichsdaten('g28',{...w,mods:{g28:{grip:'rubber'}}}).werte.Rückstoss,vergleichsdaten('g28',w).werte.Rückstoss)
-console.log('154 Fundorte, 102 Arsenalkisten, 13 Altstände, 142 Modelle, Sammlung und Vergleich geprüft.')
+console.log(orte,'Fundorte,',neu,'Arsenalkisten, 13 Altstände, 142 Modelle, Sammlung und Vergleich geprüft.')

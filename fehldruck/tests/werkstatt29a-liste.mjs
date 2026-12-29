@@ -18,8 +18,13 @@ const spaet=new Set(alle142.slice(100))
 const zusaetze46={striker:2,xm25:1,fern:1,intervention:1,g28:1,billard:1,m14ebr:1,svd:1}
 const zusaetze56='mp mp5 scar g36c aa12 m14ebr stgw57 vss revolver sw500 c96'.split(' ')
 const zusaetze61='rifle m82 nail rivet mp7 mp9 xm25 striker double metalstorm'.split(' ')
+const zusaetze70='vss lewis dp27 bren m1919 chauchat striker'.split(' ')
+const zusaetze80='m1918 thompson fmg9 vz61 mac10 m95 wa2000 m92 m1911 p210'.split(' ')
+const zusaetze84=['m92','m1911','p210']
+const zusaetze85=['w1887','an94','mosin']
+const rahmenrunden=[zusaetze56,zusaetze61,zusaetze70,zusaetze80,zusaetze84,zusaetze85]
 export function anzahlRahmen(id){
- const plus=(zusaetze46[id]??0)+Number(zusaetze56.includes(id))+Number(zusaetze61.includes(id))
+ const plus=(zusaetze46[id]??0)+rahmenrunden.filter(ids=>ids.includes(id)).length
  if(spaet.has(id))return 5+plus
  if(id==='bar'||id==='shield')return 4
  if(acht.includes(id))return (id==='mp40'||id==='stg44'?8:6)+plus

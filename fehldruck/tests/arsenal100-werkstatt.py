@@ -42,7 +42,11 @@ def pruefen(browser, url, mobil, pfad):
         assert p.locator('#benchGun option').count()==37
         p.fill('#benchSearch','')
         klick('[data-katalog="akimbo"]')
-        assert p.locator('#benchGun option').count()==43
+        paare=p.evaluate('''async()=>{
+          const {canPair}=await import('./ausruestung.js')
+          return (await import('./tests/arsenal142-liste.mjs')).alle142.filter(canPair)
+        }''')
+        assert len(paare)==43 and sorted(p.locator('#benchGun option').evaluate_all('os=>os.map(o=>o.value)'))==sorted(paare)
         p.fill('#benchSearch','Akimbo Pistolen')
         assert p.locator('#benchGun option').count()==17
         p.fill('#benchSearch','Flinten')

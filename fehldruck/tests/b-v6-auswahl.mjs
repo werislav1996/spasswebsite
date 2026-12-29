@@ -39,15 +39,28 @@ function laden(s){
  s=laden(s)
  const weiter=n=>{for(let k=0;k<n;k++){s.t+=dt;s.uiTime=s.t;updateWeapons(s,{},dt,leer)}}
  weiter(120);assert(select(s.w,'pistol',s.t));weiter(120)
- const g=current(s.w),n=reserveOf(g,'soft')
- assert(n>0)
+ const g=current(s.w),n=reserveOf(g),plaetze=g.mag
+ assert(n>0&&plaetze>0)
+ // Die Reserve ist gemeinsam. Bis zum Einrasten bleibt die bisherige
+ // Sorte auf jedem Magazinplatz, auch nach dem Laden des Kontrollpunkts.
+ function belegung(sorte){
+  const pistole=current(s.w)
+  assert.equal(pistole.id,'pistol')
+  assert.equal(pistole.left,0)
+  assert.equal(pistole.mag,plaetze)
+  assert.deepEqual(roundsOf(pistole),Array(plaetze).fill(sorte))
+  assert.equal(reserveOf(pistole)+pistole.mag,n+plaetze)
+ }
+ belegung('normal')
  assert(commitConfig(s.w,config(g),s.t,leer,'soft'))
  weiter(30);assert(s.w.reload);s=laden(s)
+ assert.equal(current(s.w).selected,'soft')
+ belegung('normal')
  weiter(260);s=laden(s)
+ assert(!s.w.reload)
+ belegung('soft')
  assert.equal(cartridge(s.w),'soft')
  assert.equal(loadName('pistol',cartridge(s.w)),'Betäubung')
- const waffe=current(s.w)
- assert.equal(reserveOf(waffe,'soft')+roundsOf(waffe).filter(k=>k==='soft').length,n)
  assert.equal(s.w.slots[j].id,f.waffe)
 }
 // Das reale Fenster aus swiss-v6-glas.mjs. Der erste Strahl bricht das

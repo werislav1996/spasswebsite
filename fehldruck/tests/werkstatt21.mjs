@@ -1,6 +1,7 @@
 // node tests/werkstatt21.mjs
 import assert from 'node:assert/strict'
 import {probe,W,hand,lokal} from './animationsprobe.mjs'
+import {getrennt} from './werkstatt-kontakt.mjs'
 import {newGame} from '../mission.js'
 import {restore} from '../save.js'
 import {config,groups,capacity,validConfig,fitsSlot,doppeltrommel,canPair} from '../ausruestung.js'
@@ -107,14 +108,37 @@ for(const [id,cap] of Object.entries(formen)){
  }
  if(canPair(id)){
   const q=probe(id,60,{magazine,akimbo:true})
-  q.fill(0);q.g.reserve=2*cap
-  q.step({reload:true});q.until(()=>!q.w.reload)
-  assert.deepEqual([q.g.mag,q.g.left,q.g.reserve],[cap,cap,0],id)
-  q.fill(2);q.g.reserve=2*cap
-  q.step({reload:true});q.step();q.step();q.step({reload:true})
-  q.until(()=>!q.w.reload)
-  assert.deepEqual(q.events.filter(e=>e.type==='spentMag').map(e=>e.remaining),[2,2],id)
-  assert.deepEqual([q.g.mag,q.g.left,q.g.reserve],[cap,cap,0],id)
+  const fest=id==='c96'
+  assert.equal(W.usesMagazine(id),!fest,id)
+  for(const rest of [0,2]){
+   const start=q.events.length
+   q.fill(rest);q.g.reserve=2*cap
+   q.step({reload:true})
+   if(rest){q.step();q.step();q.step({reload:true})}
+   const schnell=!!rest&&!fest
+   assert.equal(!!q.w.reload.fast,schnell,id)
+   const abwurf=()=>q.events.slice(start).filter(e=>e.type==='spentMag')
+   q.until(()=>{
+    const verloren=abwurf().reduce((summe,e)=>summe+e.remaining,0)
+    assert.equal(q.count()+verloren,2*(cap+rest),id+' Munitionsbilanz')
+    return !q.w.reload
+   })
+   assert.deepEqual(abwurf().map(e=>[e.hand,e.magazine,e.remaining]),
+    schnell?[['R',magazine,2],['L',magazine,2]]:[],id)
+   assert.deepEqual([q.g.mag,q.g.left,q.g.reserve],[cap,cap,fest?2*rest:0],id)
+   if(fest){
+    // Die C96 behält die Restpatronen. Nur der zweite Ladestreifen je Hand wird kürzer.
+    const streifen=[]
+    for(const e of q.events.slice(start)){
+     if(e.action==='insert')streifen.push([e.hand,0])
+     if(e.action==='shell'){
+      assert.equal(streifen.at(-1)?.[0],e.hand,id)
+      streifen.at(-1)[1]++
+     }
+    }
+    assert.deepEqual(streifen,[['R',10],['R',10-rest],['L',10],['L',10-rest]],id)
+   }
+  }
  }
 }
 for(const id of ['sks','k31','c96']){
@@ -163,7 +187,14 @@ for(const [id,arten] of Object.entries(extra)){
      const p=bild.getObjectByName('Schaft · '+schaft)
      assert(p,id+' '+schaft)
      if(schaft==='fold')assert.equal(Math.abs(p.quaternion.y)>.99,geklappt,id+' Klapprichtung')
-     if(schaft==='skeleton')assert(p.position.z<100,id+' Streben beginnen am Gehäuse')
+     if(schaft==='skeleton'){
+      // Beim M82 mit Heckschacht endet die Rücklaufbrücke hinter dem Magazin.
+      if(id==='m82'&&key==='heck61'){
+       assert.equal(p.position.z,213)
+       assert.equal(p.scale.z,.36)
+      }else assert(p.position.z<100,id+' Streben beginnen am Gehäuse')
+      assert.equal(getrennt(bild).length,1,id+' '+key+' Schaftanschluss')
+     }
     }
     stellungen++
    }

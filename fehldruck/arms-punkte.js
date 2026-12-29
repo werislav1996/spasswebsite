@@ -48,6 +48,10 @@ const schienen={
  scar:[-41,-8,135],aug:[-37,-4,92],famas:[-42,-7,105],g36c:[-39,-8,121],vss:[-38,-9,182],spas:[-39,-16,104],aa12:[-41,-8,143],m60:[-48,-9,144],mg42:[-41,-5,174],harpoon:[-32,-6,128],
  pump:[-35,-20,90],lmg:[-40,-7,185],lever:[-33,-19,147]
 };
+// Gleicher 45°-Sitz für die kombinierte Optik und das Feldvisier.
+// Beide Achsen müssen an Mündungsbremse, Deckel und Teller vorbeiführen.
+const sitz45={s18:95,m2:78,lewis:122,dp27:119};
+export const seitenSitz=id=>sitz45[id]??57;
 // Mitte und lichte Weite des Schildfensters in Metern im Anschlag.
 export function shieldWindow(g,aim=0){
  const gross=g.extra==='window';

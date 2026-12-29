@@ -162,7 +162,8 @@ function arsenal(key,hz){
  // F2000 speichert die erste Hülse, die TKB verschiesst drei Patronen.
  // Von den acht Spezialmodellen wirft nur der C1 eine Hülse aus.
  const huelse=feuer&&key!=='flamme'&&!['six12','g11','gyrojet','piat','f2000','harpoon','flamer','taser','rocket','quad','nail','rivet','bow',
-  'compound','tvrocket','sticky','throwing','blade','saw','mortar','luchs','gaemse','javelin','hornisse'].includes(id)
+  'compound','tvrocket','sticky','throwing','blade','saw','mortar','luchs','gaemse','javelin','hornisse',
+  'murmeltier','gotthard','gletscher','metalstorm','alpenblick'].includes(id)
  // Wegstecken und Ziehen mit echter Wechselphase.
  p.draw()
  w.slots[1]=W.makeGun(id==='pistol'?'mp':'pistol')
@@ -186,7 +187,16 @@ function arsenal(key,hz){
  }
  if(feuer){
   const shot=probe(key,hz)
-  if(id==='compound'){
+  if(id==='alpenblick'||id==='gotthard'){
+   // Das Zielgerät benutzt das freie Ziel der Werkstattvorführung.
+   // Die Spule und die Zielmarkierung lösen erst beim Loslassen aus.
+   shot.s.flags={}
+   if(id==='alpenblick')shot.s.schaufenster142=true
+   for(let i=0;i<hz*1.2;i++)shot.step({fire:true})
+   assert.equal(shot.shots().length,0,id)
+   shot.step()
+   assert.equal(shot.shots().length,1,id)
+  }else if(id==='compound'){
    // Gedrückt halten spannt die Sehne. Erst das Loslassen löst den Pfeil.
    for(let i=0;i<hz*.8;i++)shot.step({fire:true})
    assert.equal(shot.shots().length,0)

@@ -77,6 +77,10 @@ for(const id of auswahl){
   for(let i=0;i<=n;i++){
    setRounds(g,Array(i).fill(g.selected??'normal'))
    if(id==='six12'||id==='striker')g.spent=n-i
+   if(id==='thompson'){
+    const inseln=getrennt(benchModel(id,p,false,false,g))
+    assert.equal(inseln.length,1,'Speichentrommel bei '+i+' Patronen · '+inseln.map(t=>t.name))
+   }
    const a=probe(s)
    if(id==='striker'){
     assert(a.neu.korb80.visible&&!a.neu.offen75.visible&&!a.neu.aussen46.visible)

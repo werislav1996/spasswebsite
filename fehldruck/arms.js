@@ -117,6 +117,15 @@ function track(g,parent,x,y,z,rx=0,ry=0,rz=0,f=1){
   q.setFromEuler(angles.set(rx,ry,rz,'YXZ')).premultiply(basis);
   g.quaternion.slerp(q,f);
 }
+function kammergriff(hand,a,rx,ry,rz,f){
+  if(a.id==='fern')return track(hand,a.bolt,70,-25,19,rx,ry,rz,f);
+  track(hand,a.bolt,57,-16,15,rx,ry,rz,f);
+  if(a.id==='rifle'&&a.magHome===a.magHinten&&f>0&&f<1){
+    // Am Heckschacht führt die direkte Linie durch das Magazin. Beim
+    // Umgreifen nach aussen und oben ausholen, beide Griffe beibehalten.
+    hand.position.addScaledVector(tmp.set(52,28,0).applyQuaternion(a.body.quaternion),4*f*(1-f));
+  }
+}
 // Jede Prüfung hat zwei eigene Ansichten. Die erste legt den zu prüfenden
 // Beschlag frei, die zweite folgt der Hand beim Prüfen und Zurücksetzen.
 // Griffpositionen in mm, Neigung, Schwenk und Rollwinkel in Radiant.
@@ -1092,7 +1101,7 @@ function mount(rig,s,a,view){
         if(a.charger)track(off.g,a.charger,-56,4,-124,.06,.19,.94,bolt);
         else if(a.bolt){
           const angle=a.bolt.rotation.z;
-          track(main.g,a.bolt,...(id==='fern'?[70,-25,19]:[57,-16,15]),.04,.26,-.45*angle,pulse(rp,.65,.73,.921,.997));
+          kammergriff(main.g,a,.04,.26,-.45*angle,pulse(rp,.65,.73,.921,.997));
         }
         else if(short)main.thumb.rotation.x-=.63*bolt;
         else track(off.g,a.slide,-30,-4,-67,.15,.03,.82,bolt);
@@ -1111,8 +1120,8 @@ function mount(rig,s,a,view){
     }
     if(a.bolt&&!reload){
       const lift=a.bolt.rotation.z;
-      if(id==='fern')track(main.g,a.bolt,70,-25,19,.121,.29,-lift*.65,pulse(age,.093,.203,1.094,1.18));
-      else track(main.g,a.bolt,57,-16,15,.18,.31,-lift,pulse(age,.083,.19,.87,.965));
+      if(id==='fern')kammergriff(main.g,a,.121,.29,-lift*.65,pulse(age,.093,.203,1.094,1.18));
+      else kammergriff(main.g,a,.18,.31,-lift,pulse(age,.083,.19,.87,.965));
     }
     if(a.rotor&&loading){
       const {x,y,z}=a.loader.position;

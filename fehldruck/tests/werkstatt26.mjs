@@ -1,7 +1,7 @@
 // node tests/werkstatt26.mjs
 import assert from 'node:assert/strict'
+import {pruefeKatalog} from './werkstatt-auswahl.mjs'
 import './swiss-three.mjs'
-import {alle142} from './arsenal142-liste.mjs'
 import {alle100} from './arsenal100-liste.mjs'
 import {modelle,treffer} from '../werkstatt-suche.js'
 import {vorschlaege,entwurf,geaendert} from '../werkstatt-vorschlag.js'
@@ -14,10 +14,10 @@ globalThis.document={createElement:()=>({getContext:()=>({fillText(){},drawImage
 const {benchModel}=await import('../arms.js')
 const storage=new Map()
 globalThis.localStorage={getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)}
-assert.deepEqual([...modelle].sort(),[...alle142].sort())
-assert.equal(new Set(modelle.map(id=>GUNS[id].name)).size,142)
-assert.deepEqual(Object.keys(vorschlaege).sort(),[...alle142].sort())
-assert.equal(new Set(Object.values(vorschlaege).map(v=>v.text)).size,142)
+pruefeKatalog()
+assert.equal(new Set(modelle.map(id=>GUNS[id].name)).size,modelle.length)
+pruefeKatalog(Object.keys(vorschlaege))
+assert.equal(new Set(Object.values(vorschlaege).map(v=>v.text)).size,modelle.length)
 const muster=Object.fromEntries(alle100.map(id=>[id,entwurf(id)]))
 const bestand={pistol:{config:{...config({id:'pistol'}),grip:'rush'}}}
 assert(saveProfiles(bestand))
@@ -107,4 +107,4 @@ assert.deepEqual(entwurf('pistol',{load:'normal',variant:'match'}),{...muster.pi
 assert.equal(teile,240)
 assert.throws(()=>entwurf('constructor'),RangeError)
 assert.throws(()=>entwurf('unbekannt'),RangeError)
-console.log('142 Vorschläge, '+teile+' Einstellungen, 142 eindeutige Modellnamen, '+paare+' Paare, Griffgeometrie, Vorschau, Profile, Rückbau und Munitionsbilanz bestanden.')
+console.log(modelle.length+' Vorschläge mit eindeutigen Namen, '+teile+' Einstellungen für die ersten '+alle100.length+' Modelle, '+paare+' Paare, Griffgeometrie, Vorschau, Profile, Rückbau und Munitionsbilanz bestanden.')

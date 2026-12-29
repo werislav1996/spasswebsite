@@ -1,8 +1,8 @@
 import {anzahlRahmen} from './werkstatt29a-liste.mjs'
 // node tests/werkstatt26-teile.mjs
 import assert from 'node:assert/strict'
+import {montierbar,pruefeSuche} from './werkstatt-auswahl.mjs'
 import {pruefeSerie} from './werkstatt-serie.mjs'
-import {treffer} from '../werkstatt-suche.js'
 import {neu37} from './arsenal100-liste.mjs'
 import {gehaeuse} from '../werkstatt-teile.js'
 import {rahmen26,magazine26,schaefte26} from '../werkstatt-26.js'
@@ -12,8 +12,10 @@ const ids=Object.keys(rahmen26)
 assert.deepEqual([...ids,'bar','shield'].sort(),rest.slice().sort())
 for(const id of ids)assert.equal(Object.keys(gehaeuse[id]).length,anzahlRahmen(id),id)
 for(const id of ids)assert.equal(Object.keys(gehaeuse[id])[2],rahmen26[id][0])
-for(const [q,n] of Object.entries({Drahtschubschaft:30,Stummelschaft:47,Zweihandgriff:1,Kipprahmen:3}))
- assert.equal(treffer(q).length,n,q)
+pruefeSuche('Drahtschubschaft',64,id=>montierbar(id,'schaft','draht'))
+pruefeSuche('Stummelschaft',77,id=>montierbar(id,'schaft','stumpf'))
+pruefeSuche('Zweihandgriff',1,id=>montierbar(id,'grip','doublegrip'))
+pruefeSuche('Kipprahmen',3,id=>montierbar(id,'gehaeuse','kippsteg'))
 for(const id of ['double','gl','flare']){
  const p=probe(id,60,{gehaeuse:'kippsteg'})
  p.draw()
@@ -43,5 +45,6 @@ const ohne=schaefte26.none.split(' ')
 assert.equal(ohne.length,11)
 const ergebnis=pruefeSerie(rest,neu,ohne)
 const {magazine,modelle,schub,stummel,rahmengriffe}=ergebnis
-assert.deepEqual([magazine,modelle,schub,stummel,rahmengriffe],[40,53,13,22,4])
+// Elf neue Draht- und vier Stummelschäfte betreffen diese 53 Modelle.
+assert.deepEqual([magazine,modelle,schub,stummel,rahmengriffe],[40,53,24,26,4])
 console.log(ergebnis)

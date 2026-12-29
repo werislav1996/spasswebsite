@@ -40,7 +40,7 @@ import {kitIds,kits,kitRunden,kitVersion} from './werkstatt-kits.js'
 import {ids29b,ids29c} from './werkstatt-29bc.js'
 import {modernisiert,frei29a,freieUmbauten,runde28,vorlage} from './werkstatt-vorschlag.js'
 import {klassen} from './trageplan.js'
-import {config,groups,canLaser,canLight,canPair,traeger,festeMündung} from './ausruestung.js'
+import {config,groups,canLaser,canLight,canPair,traeger,festeMündung,trommelName} from './ausruestung.js'
 import {loadTypes,loadName,takesLoad} from './munition.js'
 import {GUNS} from './weapons.js'
 import {neu112} from './arsenal112-profile.js'
@@ -215,7 +215,7 @@ for(const [klasse,ids] of klassen)for(const id of ids){
  else if(canLight(id,g.gehaeuse))zubehoer.push('Taschenlampe','Leuchte','Licht')
  if(daempferStufe[id])zubehoer.push('Dämpfer benötigt Kit '+(daempferStufe[id]===1?'I':'II'))
  if(id==='rotation'||hat('magazine','compactDrum')||hat('magazine','twin')||
-    hat('magazine','drum')&&!['xm25','lewis','m60','mg42','lmg'].includes(id))zubehoer.push('Trommelmagazin')
+    hat('magazine','drum')&&['Trommel','Doppeltrommel'].includes(trommelName(id,'drum')))zubehoer.push('Trommelmagazin')
  if(hat('magazine','coupled'))zubehoer.push('Koppelmagazin')
  if(hat('magazine','beltDrum')||['lmg','mg34','rpd','m60','mg42'].includes(id))zubehoer.push('Gurttrommel')
  if(['dp27','lewis'].includes(id))zubehoer.push('Tellermagazin')

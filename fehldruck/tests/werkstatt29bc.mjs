@@ -1,6 +1,7 @@
 // Werkbank, Schiessstand und Einsatz müssen dasselbe Modell behalten.
 import assert from 'node:assert/strict'
-import {neu12} from './arsenal112-liste.mjs'
+import {pruefeKatalog} from './werkstatt-auswahl.mjs'
+import {neu12,alle112} from './arsenal112-liste.mjs'
 import {newGame} from '../mission.js'
 import {restore} from '../save.js'
 import {applyDefault,makeGun,current,updateWeapons,commitConfig,supplies} from '../weapons.js'
@@ -18,13 +19,12 @@ assert.deepEqual(ids29b,neu29b)
 assert.deepEqual(ids29c,neu29c)
 assert.deepEqual(runde28,acht)
 const alle=[...acht,...neu29a,...neu29b,...neu29c,...neu12]
-assert.equal(alle.length,112)
-assert.equal(new Set(alle).size,112)
-assert.deepEqual(alle.sort(),[...modelle].sort())
-assert.equal(Object.keys(modernisiert).length,112)
-assert.equal(Object.keys(freieUmbauten).length,112)
+assert.deepEqual(alle.sort(),[...alle112].sort())
+pruefeKatalog()
+pruefeKatalog(Object.keys(modernisiert))
+pruefeKatalog(Object.keys(freieUmbauten))
 const alleNamen=Object.keys(freieUmbauten).flatMap(id=>[modernisiert[id].name,freieUmbauten[id].name])
-assert.equal(new Set(alleNamen).size,224)
+assert.equal(new Set(alleNamen).size,2*modelle.length)
 for(const [runde,ids] of [['2.8',acht],['2.9a',neu29a],['2.9b',neu29b],['2.9c',neu29c]]){
  const auswahl=modelle.filter(id=>ids.includes(id))
  assert.deepEqual(treffer('',runde.replace('.','')),auswahl)

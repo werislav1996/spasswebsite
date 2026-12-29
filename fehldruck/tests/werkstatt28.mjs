@@ -3,14 +3,16 @@ import {sdLauf} from '../werkstatt-sd.js'
 // Nicht nur Anker vergleichen. Hier zählen die tatsächlich gezeichneten
 // Flächen der Handkamera, einschliesslich der beweglichen Anbauteile.
 import assert from 'node:assert/strict'
-import {probe,V,rig,nah} from './animationsprobe.mjs'
+import {probe,V,rig,nah,hand} from './animationsprobe.mjs'
 import {alle100} from './arsenal100-liste.mjs'
-import {groups} from '../ausruestung.js'
+import {treffer} from '../werkstatt-suche.js'
+import {config,groups} from '../ausruestung.js'
 import {laeufe,muendungen} from '../werkstatt-teile.js'
 const werte=(id,k)=>groups({id}).find(f=>f.key===k)?.options.map(o=>o.value)
 const {imHeck}=await import('../arms-rahmen.js')
 
-let laeufeGeprueft=0,huellen=0
+let laeufeGeprueft=0
+const huellen=[],klarsicht=[]
 function muendung(p){
  const b=p.b,m=b.getObjectByName('Mündungslicht').position.clone()
  m.z+=4
@@ -49,21 +51,41 @@ for(const id of ['an94','m95','w1897']){
  }
 }
 for(const id of alle100){
- if(!werte(id,'magazine')?.includes('clear'))continue
- const p=probe(id,60,{magazine:'clear'})
- const mag=p.b.getObjectByName('mag').getObjectByName('Magazin · clear')
+ // Bei Uzi und USAS-12 ist der Klarsichtkasten erst im Kit verfügbar.
+ const gehaeuse=werte(id,'magazine')?.includes('clear')?'none':'kitmodern'
+ const row=groups({id,...config({id}),gehaeuse}).find(r=>r.key==='magazine')
+ const option=row?.options.find(o=>o.value==='clear'&&!o.disabled)
+ if(!option)continue
+ if(option.label.startsWith('Klarsicht'))klarsicht.push(id)
+ const p=probe(id,60,{magazine:'clear',gehaeuse})
+ // Beim Nagler sitzt der Kasten an der beweglichen Schiene.
+ const traeger=p.b.getObjectByName(id==='nail'?'Nagelschiene':'mag')
+ const mag=traeger?.getObjectByName('Magazin · clear')
+ assert(mag,id)
  const glas=mag.getObjectByName('Klarsichthülle')
  assert(glas?.material.transparent&&glas.material.opacity<1,id)
  const reihe=mag.getObjectByName('Sichtpatronen')
  for(const n of [0,3,p.cap]){
   p.fill(n);p.draw()
+  assert(traeger.visible&&mag.visible&&glas.visible,id)
   const ist=reihe.children[0].geometry.drawRange.count/reihe.userData.indices
   assert.equal(ist,n,id)
  }
- huellen++
+ huellen.push(id)
 }
-assert.equal(huellen,34)
-console.log(laeufeGeprueft,'Mündungspositionen und',huellen,'Klarsichtmagazine geprüft')
+// Die 17 neuen Kästen aus 5.6 und 6.1 heissen „Klarsicht…“. Bei der
+// SIX12 ist die Klarsichtkassette ein Extra für die bestehende Trommel.
+const transparent=treffer('Transparent').filter(id=>alle100.includes(id))
+assert.equal(transparent.length,37)
+assert.equal(klarsicht.length,17)
+assert.deepEqual(huellen.sort(),[...transparent,...klarsicht].sort())
+// Die Fenster von Trommel und Gurtkasten gehören zu eigenen Magazinen.
+for(const [id,k] of [['ppsh','rad75'],['m1919','gurt75']]){
+ const row=groups({id,...config({id})}).find(r=>r.key==='magazine')
+ assert(row.options.some(o=>o.value===k&&!o.disabled&&o.label.startsWith('Klarsicht')),id)
+}
+assert.deepEqual(treffer('Klarsicht').filter(id=>alle100.includes(id)).sort(),[...klarsicht,'six12','ppsh','m1919'].sort())
+console.log(laeufeGeprueft,'Mündungspositionen und',huellen.length,'Klarsichtmagazine geprüft')
 
 // Der Mittelpunkt der linken Hand kann im Bild liegen, während die rechte
 // Manschette mitten durch das Magazin geht. Beide Ärmelteile lokal prüfen.
@@ -71,13 +93,59 @@ console.log(laeufeGeprueft,'Mündungspositionen und',huellen,'Klarsichtmagazine 
 const bund=rig.scene.getObjectByName('Manschette-R')
 const teile=bund.parent.children,stoff=teile[teile.indexOf(bund)-1]
 assert.equal(stoff.name,'Arbeitsärmel')
+// Die Hüllzylinder schliessen an den schmalen Ärmelenden Luft ein.
+// Bei einem Verdacht die sichtbaren Flächen beider Teile schneiden.
+function flaechen(teil){
+ const netze=[]
+ teil.updateWorldMatrix(true,true)
+ teil.traverseVisible(o=>{
+  if(!o.isMesh||!o.geometry.attributes.paint||o.material.defines?.INK)return
+  const {index,attributes,drawRange}=o.geometry
+  const ende=Math.min(index.count,drawRange.start+drawRange.count)
+  const punkte=[],dreiecke=[],box=new THREE.Box3()
+  function ecke(j){
+   const i=index.getX(j)
+   if(!punkte[i]){
+    punkte[i]=new V().fromBufferAttribute(attributes.position,i).applyMatrix4(o.matrixWorld)
+    box.expandByPoint(punkte[i])
+   }
+   return punkte[i]
+  }
+  for(let j=drawRange.start;j<ende;j+=3)dreiecke.push([ecke(j),ecke(j+1),ecke(j+2)])
+  if(dreiecke.length)netze.push({box,dreiecke})
+ })
+ assert(netze.length,teil.name+' ohne Prüfflächen')
+ return netze
+}
+const strahl=new THREE.Ray(),schnitt=new V()
+function kreuzt(a,b,dreieck){
+ strahl.origin.copy(a)
+ strahl.direction.subVectors(b,a).normalize()
+ return strahl.intersectTriangle(...dreieck,false,schnitt)&&schnitt.distanceToSquared(a)<=a.distanceToSquared(b)
+}
+function schneidet(teil,arm){
+ const seiten=flaechen(arm).flatMap(n=>n.dreiecke.map(d=>({d,box:new THREE.Box3().setFromPoints(d)})))
+ const kasten=new THREE.Box3()
+ for(const netz of flaechen(teil)){
+  const nah=seiten.filter(s=>s.box.intersectsBox(netz.box))
+  if(!nah.length)continue
+  for(const t of netz.dreiecke){
+   kasten.setFromPoints(t)
+   for(const {d,box} of nah)if(box.intersectsBox(kasten)){
+    for(let i=0;i<3;i++)if(kreuzt(t[i],t[(i+1)%3],d)||kreuzt(d[i],d[(i+1)%3],t))return true
+   }
+  }
+ }
+ return false
+}
 const punkt=new V(),lokal=new THREE.Matrix4(),inverse=new THREE.Matrix4()
 function frei(teil,arm,info){
  inverse.copy(arm.matrixWorld).invert()
  const stoffbahn=arm===stoff
  const unten=stoffbahn?-.62:-63,oben=stoffbahn?.48:2
+ let verdacht=false
  teil.traverseVisible(o=>{
-  if(!o.isMesh||!o.geometry.attributes.paint)return
+  if(verdacht||!o.isMesh||!o.geometry.attributes.paint)return
   lokal.multiplyMatrices(inverse,o.matrixWorld)
   const {attributes,index,drawRange}=o.geometry
   // Marken für verbrauchte Patronen können im Puffer verbleiben.
@@ -88,11 +156,13 @@ function frei(teil,arm,info){
    punkt.fromBufferAttribute(attributes.position,i).applyMatrix4(lokal)
    if(punkt.y<unten||punkt.y>oben)continue
    const r=stoffbahn?(punkt.y<0?62:55):51
-   if(punkt.x**2+punkt.z**2<r*r)assert.fail(info+' · '+arm.name+' · '+teil.name)
+   if(punkt.x**2+punkt.z**2<r*r){verdacht=true;break}
   }
  })
+ if(verdacht&&schneidet(teil,arm))assert.fail(info+' · '+arm.name+' · '+teil.name)
 }
 let umbauten=0,fest=0,posen=0
+const heck80={thompson:[],m1918:[]},kassetten=[]
 for(const id of alle100){
  if(id==='pump')continue // Röhrenmagazin ohne herausnehmbaren Kasten
  const rahmen=(werte(id,'gehaeuse')??[]).filter(k=>imHeck(id,k))
@@ -101,13 +171,19 @@ for(const id of alle100){
   const p=probe(id,60,{gehaeuse,magazine})
   const mag=p.b.getObjectByName('mag'),ersatz=p.b.getObjectByName('Ersatzmagazin')
   assert(mag&&ersatz,id)
+  if(gehaeuse==='heck80')heck80[id].push(magazine)
+  if(id==='six12'&&gehaeuse==='none')kassetten.push(magazine)
   if(gehaeuse==='none')fest++
   else umbauten++
-  function bild(phase){
+  const repetierer=id==='rifle'&&gehaeuse==='heck61'
+  function bild(phase,griff=false){
    p.b.updateWorldMatrix(true,true)
    for(const arm of [stoff,bund]){
     arm.updateWorldMatrix(true,false)
     for(const teil of [mag,ersatz])if(teil.visible)frei(teil,arm,id+' '+magazine+' '+phase)
+   }
+   if(griff)for(const teil of [mag,ersatz])if(teil.visible){
+    assert(!schneidet(teil,hand('R')),id+' '+magazine+' '+phase+' · Hand-R · '+teil.name)
    }
    posen++
   }
@@ -116,8 +192,17 @@ for(const id of alle100){
   p.step({reload:true})
   const r=p.w.reload
   assert(r,id)
-  for(const u of [.05,.15,.2,.22,.25,.29,.32,.36,.42,.48,.53,.56,.59,.60,.61,.62,.625,.63,.64,.65,.66,.67,.68,.69,.70,.74,.78,.8,.9,.95]){
-   p.phase(r,u);bild(u)
+  const phasen=[.05,.15,.2,.22,.25,.29,.32,.36,.42,.48,.53,.56,.59,.60,.61,.62,.625,.63,.64,.65,.66,.67,.68,.69,.70,.74,.78,.8,.9,.95]
+  if(repetierer)phasen.push(.675,.685,.695,.705,.945,.955,.96,.965,.97,.975)
+  for(const u of phasen.sort((a,b)=>a-b)){
+   p.phase(r,u);bild(u,repetierer&&(u>=.67&&u<=.71||u>=.94))
+   if(id==='svd'&&gehaeuse==='heck46'&&magazine==='twin'&&u===.74){
+    // Gegenprobe: 10 mm Richtung Mündung schneiden wirklich in die Manschette.
+    const z=mag.position.z
+    mag.position.z-=10;mag.updateWorldMatrix(true,true)
+    assert.throws(()=>frei(mag,bund,'Gegenprobe'),/Gegenprobe · Manschette-R · mag/)
+    mag.position.z=z;mag.updateWorldMatrix(true,true)
+   }
   }
   p.phase(r,1.04)
   assert.equal(p.mag(),p.cap,id)
@@ -134,6 +219,14 @@ for(const id of alle100){
    p.phase(aktion,u);bild('Inspektion '+u)
   }
   p.phase(aktion,1.05)
+  if(repetierer){
+   p.step({fire:true,pressed:true})
+   assert.equal(p.shots().length,1)
+   const t=p.shots()[0].time
+   for(const dt of [.115,.133,.145,.91,.92,.93]){
+    p.step({},t+dt-p.s.t);bild('Repetieren '+dt,true)
+   }
+  }
   if(id==='akm'){
    p.fill(3);p.g.reserve=p.cap
    p.step({reload:true})
@@ -144,6 +237,14 @@ for(const id of alle100){
   }
  }
 }
-assert.equal(umbauten,127) // Einschliesslich der neuen Zuführungen an den Heckumbauten.
-assert.equal(fest,19)
+// Für die neuen Heckschächte alle Varianten einschliesslich Speichen-
+// und Fächermagazin durchlaufen. Die SIX12 hat eine weitere Kassette.
+for(const [id,magazin] of [['thompson','speiche80'],['m1918','faecher80']]){
+ assert(heck80[id].includes(magazin),id)
+ assert.deepEqual(heck80[id],werte(id,'magazine'))
+}
+assert(kassetten.includes('wabe80'))
+assert.deepEqual(kassetten,werte('six12','magazine'))
+assert.equal(umbauten-heck80.thompson.length-heck80.m1918.length,159)
+assert.equal(fest-kassetten.length,23)
 console.log(umbauten,'Heckumbauten,',fest,'fest eingebaute Varianten,',posen,'Armhaltungen geprüft')

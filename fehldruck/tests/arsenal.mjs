@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {book} from '../bilanz.js'
 import {saveProfiles} from '../werkstatt-profil.js'
 import {setKit,fresh,newPlus,checkpoint,resumeMission,resumePlus} from '../progress.js'
-import {step} from '../mission.js'
+import {newGame,step} from '../mission.js'
 import {take} from '../beute.js'
 import {restore} from '../save.js'
 import {snapshot,checkBackup,replaceBackup} from '../sicherung.js'
@@ -342,24 +342,35 @@ for(const [id,extra] of [['revolver','speedloader'],['bow','quiver'],['flare','h
  g.akimbo=false
  assert(weaponSpec(w,g).kick<GUNS.mp5.kick)
 }
+let visierungen=0
 for(const id of Object.keys(GUNS).filter(id=>id!=='dual')){
- const g=makeGun(id),w=createWeapons(),s={t:0,w,p:{x:0,y:0,z:0,eye:1.65,yaw:0,pitch:0,ground:true,speed:0}}
- w.slots[0]=g
+ const s=id==='alpenblick'?newGame('schwer'):newGame(false,'tower')
+ const w=s.w,g=makeGun(id)
+ w.slots[w.slot]=g
+ s.t=3
+ s.p.pitch=0
  const offen=groups(g,null).find(k=>k.key==='optic')?.options.some(q=>q.value==='iron')
  if(['bar','s18','xm25','g28','g11','wa2000','m95'].includes(id)){assert(!offen);continue}
- // Bei fester Kimme gibt es keine eigene Auswahlliste.
- if(id==='saa'){
+ // Die feste Grundvisierung hat keine eigene Auswahlliste.
+ if(['saa','throwing','blade','saw'].includes(id)){
   assert(!groups(g,null).some(k=>k.key==='optic'),id)
   assert.equal(g.optic,'iron',id)
  }else assert(offen,id)
  setConfig(g,{...config(g),optic:'iron'})
  const schuesse=[]
- for(let j=0;j<135;j++){
-  s.t+=dt;updateWeapons(s,{aim:true,pressed:j===130,fire:id==='gatling'?j>=82:id==='flamer'&&j>=118},dt,e=>{if(e.type==='shot')schuesse.push(e)})
+ // Erst zielen, dann den Abzug bis zum Hochlauf bzw. zur Freigabe halten.
+ const halten=({gatling:53,flamer:17,saw:38,compound:62,gotthard:70,alpenblick:158})[id]??1
+ for(let j=-130;j<halten+24;j++){
+  // Beim automatischen Nachladen (z. B. Bogen) wird das Visier gesenkt.
+  if(j===0)assert.equal(zoom(w),1.29,id)
+  s.t+=dt
+  updateWeapons(s,{aim:true,pressed:j===0,fire:j>=0&&j<halten},dt,e=>{
+   if(e.type==='shot')schuesse.push(e)
+  })
  }
- assert.equal(zoom(w),1.29,id)
- assert.equal(schuesse.length,1,id)
- assert.equal(schuesse[0].optic,'iron')
+ assert.equal(schuesse.length,id==='af2011'?2:id==='metalstorm'?3:1,id)
+ for(const schuss of schuesse)assert.equal(schuss.optic,'iron',id)
+ visierungen++
 }
 for(const [id,variant,faktor] of [['rifle',null,4.8],['rifle','prisma',6],['m82',null,8],['fern',null,10],['bow',null,3.3]]){
  let s=start(id)
@@ -376,4 +387,4 @@ for(const [id,variant,faktor] of [['rifle',null,4.8],['rifle','prisma',6],['m82'
  lauf(s,100,{aim:true})
  assert.equal(zoom(s.w),faktor)
 }
-console.log('A–C einschliesslich Beutetausch, Magazinbilanz, Teilabbruch, acht Explosionen im Hafen, Kontrollpunkten, Griffen und '+(Object.keys(GUNS).length-6)+' offenen Visierungen bestanden.')
+console.log('A–C einschliesslich Beutetausch, Magazinbilanz, Teilabbruch, acht Explosionen im Hafen, Kontrollpunkten, Griffen und '+visierungen+' offenen Visierungen bestanden.')

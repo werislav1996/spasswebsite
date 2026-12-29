@@ -2,6 +2,8 @@ import {modul33} from '../werkstatt-33.js'
 // node tests/werkstatt29d-klang.mjs
 // Bank, echte Spielereignisse und Kontakte beider Kitstufen, ohne Audiogerät.
 import assert from 'node:assert/strict'
+import {aufnahme} from './klangvergleich.mjs'
+import {alle142} from './arsenal142-liste.mjs'
 import {readFileSync} from 'node:fs'
 import {werk} from '../audio/werk.js'
 import {arsenal42} from '../audio/arsenal42.js'
@@ -64,19 +66,23 @@ function quelle(g,take,ruhig){
  assert.equal(pcm,lese(schuss29d(ctx,clips,take,g,ruhig)))
  return pcm
 }
+assert.deepEqual([...kitIds].sort(),[...alle142].sort())
+const stufen=['kitmodern','kittaktik']
 for(const id of kitIds){
  ladeKlang100(ctx,clips,id)
  ladeLeise29bc(ctx,clips,id)
  const original=makeGun(id)
  assert.equal(schuss29d(ctx,clips,id+'0',original,false),id+'0')
  assert.equal(griff29d(ctx,clips,{id,action:'grip'},original),null)
- for(const art of ['kitmodern','kittaktik']){
+ for(const art of stufen){
   const p=entwurf(id,null,art),g=current(schiessstand(id,{[id]:p}).w)
   assert.equal(g.gehaeuse,art)
   if(g.akimbo)paare++
   for(let j=0;j<4;j++){
    const laut=quelle(g,id+j,false)
-   takes.add(laut.subarray(127,178).join())
+   const klang=aufnahme(laut)
+   assert(!takes.has(klang),id+' '+art+' · doppelte Aufnahme '+j)
+   takes.add(klang)
    if(muendungen(id).includes('suppressor')){
     const key=clips.has(id+'Quiet0')?id+'Quiet':dampedKey(id)
     const leise=quelle({...g,muzzle:'suppressor'},key+j,true)
@@ -132,10 +138,10 @@ for(const id of kitIds){
   assert(liste[0].startsWith(basis+'ansetzen')&&liste[1]===basis+'auflage'&&liste[2].startsWith(basis+'einrasten'),liste.join(' '))
  }
 }
-assert.equal(takes.size,142*2*4)
+assert.equal(takes.size,kitIds.length*stufen.length*4)
 assert.equal(gedaempft,102*2*4)
 
-for(const id of kitIds.filter(traeger))for(const gehaeuse of ['kitmodern','kittaktik'])for(const support of Object.keys(moduleNamen)){
+for(const id of kitIds.filter(traeger))for(const gehaeuse of stufen)for(const support of Object.keys(moduleNamen)){
   if(modul33[id]&&modul33[id]!==support)continue
  const p={config:config({id,gehaeuse,support})}
  const s=schiessstand(id,{[id]:p}),g=current(s.w),aktionen=[]
@@ -153,7 +159,7 @@ for(const id of kitIds.filter(traeger))for(const gehaeuse of ['kitmodern','kitta
   }else if(e.type==='shot'){
    assert.equal(e.id,support)
    const x=quelle(e,support+'0',false)
-   module.add(x.subarray(210,261).join())
+   module.add(aufnahme(x))
   }
  }
  function tick(i={},n=1){
@@ -218,4 +224,4 @@ for(const [key,b] of clips)if(key.startsWith('29d_')){
  assert(x.every(v=>Number.isFinite(v)&&Math.abs(v)<=1),key)
  assert(Math.abs(x.at(-1))<.004,key)
 }
-console.log('284 Kits,',takes.size,'Direktaufnahmen,',gedaempft,'gedämpft,',marken,'Kontakte,',paare,'Paare und',module.size,'Modulwechsel geprüft.')
+console.log(kitIds.length*stufen.length,'Kits,',takes.size,'Direktaufnahmen,',gedaempft,'gedämpft,',marken,'Kontakte,',paare,'Paare und',module.size,'Modulwechsel geprüft.')

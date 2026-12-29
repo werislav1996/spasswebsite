@@ -129,5 +129,5 @@ for(const id of alle100){
   if(sitz26.includes(id))assert.equal(schacht.position.z,0,id+' Schacht zurück')
  }
 }
-assert.equal(rahmen,690)
+assert.equal(rahmen,alle100.reduce((summe,id)=>summe+anzahlRahmen(id),0))
 console.log({rahmen,wechsel,bilder,stuetzen})

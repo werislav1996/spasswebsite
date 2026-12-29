@@ -44,10 +44,20 @@ class Probe(Handler):
         self.wfile.write(payload)
 
 
-def durchblick(p, bilder, links):
-    # Bei 140 % Zoom liegt dieses schmale Prüffeld zwischen den Endringen.
-    # Über und unter dem Seitensteg war das veränderte Papier direkt sichtbar.
-    return p.evaluate("""async ([bilder,links])=>{
+def durchblick(p, bilder, ident, winkel):
+    # Prüffelder bei 140 % Zoom, jeweils als Anteil des Canvas.
+    if ident == 'aug':
+        # Zwischen den beiden Endringen der integrierten Optik.
+        felder = [(.53 if winkel > 0 else .42, .12, .05, .11)]
+    else:
+        # Die FAMAS hat einen offenen Tragebügel mit Diopter. Der gerade
+        # obere Steg wird in der Schrägansicht kürzer. Darunter muss neben
+        # dem Spannhebel das Papier sichtbar bleiben.
+        x, breite = (.225, .33) if abs(winkel) == 90 else (.25, .27)
+        felder = [(x, .26, breite, .05), (.30, .337, .05, .017)]
+        if winkel < 0:
+            felder = [(1-x-b, y, b, h) for x, y, b, h in felder]
+    return p.evaluate("""async ([bilder,felder])=>{
       const proben=await Promise.all(bilder.map(async data=>{
         const img=new Image()
         img.src='data:image/png;base64,'+data
@@ -55,15 +65,18 @@ def durchblick(p, bilder, links):
         const c=document.createElement('canvas'),ctx=c.getContext('2d')
         const w=c.width=img.width,h=c.height=img.height
         ctx.drawImage(img,0,0)
-        return ctx.getImageData(w*(links?.53:.42),h*.12,w*.05,h*.11).data
+        return felder.map(([x,y,b,t])=>ctx.getImageData(w*x,h*y,w*b,h*t).data)
       }))
-      return proben[0].filter((v,i)=>i%4===0&&Math.abs(v-proben[1][i])>80).length
-    }""", [bilder, links])
+      return proben[0].map((feld,j)=>[
+        feld.filter((v,i)=>i%4===0&&Math.abs(v-proben[1][j][i])>80).length,feld.length/4
+      ])
+    }""", [bilder, felder])
 
 
 def seiten(p, out):
     for ident in ('aug', 'famas'):
         p.select_option('#benchGun', ident)
+        assert p.input_value('#benchParts [data-part=optic]') == 'carry', ident
         p.locator('#benchCanvas').scroll_into_view_if_needed()
         for name, winkel in [('L', 90), ('R', -90), ('SL', 55), ('SR', -55)]:
             p.click('#benchHome')
@@ -76,14 +89,19 @@ def seiten(p, out):
             p.mouse.down()
             p.mouse.move(x+dx, y-15, steps=4)
             p.mouse.up()
-            p.wait_for_function('w=>benchAngle.textContent.startsWith(w+"°")', arg=winkel % 360)
+            p.wait_for_function('w=>benchAngle.textContent.startsWith(w+"°")&&benchAngle.textContent.endsWith("140 %")',
+                                arg=winkel % 360)
             bilder = []
             for ton, farbe in [('hell', '#ebe7cf'), ('dunkel', '#152120')]:
                 p.evaluate("c=>document.querySelector('.benchStage').style.background=c", farbe)
                 bild = p.locator('#benchCanvas').screenshot(path=out/f'{ident}-{name}-{ton}.png')
                 bilder.append(base64.b64encode(bild).decode())
-            sichtbar = durchblick(p, bilder, winkel > 0)
-            assert sichtbar == 0, (ident, name, sichtbar, 'Hintergrundpixel im Visiergehäuse')
+            felder = durchblick(p, bilder, ident, winkel)
+            sichtbar, gesamt = felder[0]
+            assert gesamt > 0 and sichtbar == 0, (ident, name, sichtbar, 'Hintergrundpixel im Gehäuse')
+            if ident == 'famas':
+                offen, gesamt = felder[1]
+                assert offen == gesamt > 0, (ident, name, offen, gesamt, 'Durchgriff verdeckt')
         print(ident, 'beide Seiten und Schrägansichten', flush=True)
     p.evaluate("document.querySelector('.benchStage').style.removeProperty('background')")
     p.select_option('#benchGun', 'aug')
@@ -229,6 +247,12 @@ def schiessstand(p, out):
             p.click('#montage [data-value='+optik+']')
             p.click('#montage [data-action=ok]')
             p.wait_for_function('optik=>bank47.ok&&bank47.g.optic===optik', arg=optik)
+        # Nach einem langen Ladebild oder der Montage kann die Maussperre
+        # fehlen. Dann dient der erste Klick nur der Rückkehr ins Spiel.
+        gesperrt = "document.pointerLockElement===document.querySelector('#view')"
+        if not p.evaluate(gesperrt):
+            p.mouse.click(650, 330, button='middle')
+            p.wait_for_function(gesperrt)
         p.evaluate('bank47.bilder={};bank47.aufnahme=true')
         p.mouse.down(button='right')
         p.wait_for_function('bank47.bilder.Zielbild')

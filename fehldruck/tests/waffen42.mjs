@@ -18,7 +18,8 @@ function bildprobe(p,pruefen){
   assert(Math.abs(punkt.x)<1&&Math.abs(punkt.y)<1&&Math.abs(punkt.z)<1,p.id+' Griff am Bildrand')
   if(pruefen)for(const arm of aermel){
    const saum=arm.localToWorld(new V(0,-.65,0)).project(rig.camera)
-   assert(saum.y< -1||saum.z>1,p.id+' Ärmelende im Bild')
+   // Im Hochformat kann der Ärmel auch seitlich aus dem Bild laufen.
+   assert(Math.abs(saum.x)>1||Math.abs(saum.y)>1||Math.abs(saum.z)>1,p.id+' Ärmelende im Bild '+width+'×'+height)
   }
  }
 }

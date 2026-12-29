@@ -8,17 +8,23 @@ import {neu128} from '../arsenal128.js'
 import {neu120} from '../arsenal120.js'
 import {alle112} from './arsenal112-liste.mjs'
 import {zusammen} from './werkstatt33-faelle.mjs'
-import {config,validConfig,groups} from '../ausruestung.js'
+import {config,validConfig,groups,capacity} from '../ausruestung.js'
 import {createWeapons,applyDefault,makeGun,VARIANTS,variantFor,cartridge,planConfig} from '../weapons.js'
-import {loadTypes,takesLoad,roundsOf,reserveOf} from '../munition.js'
+import {loadTypes,takesLoad,roundsOf} from '../munition.js'
+import {patronen} from '../beute.js'
 import {decodeProfiles} from '../werkstatt-profil.js'
 import {pruefeWaffe} from '../waffen-bestand.js'
 import {sdModelle} from '../werkstatt-sd.js'
 import {daempferStufe} from '../werkstatt-33.js'
 
-function vorrat(g){
- const patronen=[...roundsOf(g),...roundsOf(g,true)]
- return Object.fromEntries(loadTypes(g.id).map(k=>[k,reserveOf(g,k)+patronen.filter(art=>art===k).length]))
+function pruefeLadung(g,load,n,gesamt,name){
+ // Nur die belegten Plätze tragen eine Sorte. Die Reserve zählt einmal
+ // zum Gesamtbestand, auch wenn ein kleineres Magazin Patronen zurückgibt.
+ assert.equal(patronen(g),gesamt,name)
+ assert.equal(g.mag,n,name)
+ assert.deepEqual(g.chamberLoads??roundsOf(g),Array(n).fill(load),name)
+ assert.deepEqual(roundsOf(g,true),[],name)
+ if(g.ksg)assert.deepEqual(g.ksg.rohre[1-g.ksg.aktiv],Array(7).fill('normal'),name)
 }
 let sorten=0,varianten=0,modelle=0,sd=0
 for(const id of [...alle112,...neu120,...neu128,...neu136,...neu138,...neu142]){
@@ -38,6 +44,7 @@ for(const id of [...alle112,...neu120,...neu128,...neu136,...neu138,...neu142]){
    const name=[id,variant,c.muzzle,c.barrel,load].join(' ')
    assert(validConfig({id},variant,c),name)
    const w=createWeapons(),g=w.slots[0]=makeGun(id)
+   const gesamt=patronen(g),geladen=Math.min(g.mag,capacity({id,...c},variant))
    const mods={[id]:{config:c,variant:variant??'',...(takesLoad(id)?{load}:{})}}
    w.mods=decodeProfiles({version:9,mods})
    assert.deepEqual(w.mods,mods,name)
@@ -45,10 +52,11 @@ for(const id of [...alle112,...neu120,...neu128,...neu136,...neu138,...neu142]){
    assert.equal(variantFor(w,g),variant,name)
    assert.deepEqual(config(g,variant),c,name)
    assert.equal(cartridge(w,g),load,name)
+   pruefeLadung(g,load,geladen,gesamt,name)
    assert(pruefeWaffe(JSON.parse(JSON.stringify(g)),{w,t:1}),name)
    const q=planConfig(w,serie)
    assert(q.ok,name+' '+q.reason)
-   assert.deepEqual(vorrat(q.gun),vorrat(g),name)
+   pruefeLadung(q.gun,load,Math.min(geladen,capacity({id,...serie},variant)),gesamt,name)
    sorten++
   }
  }

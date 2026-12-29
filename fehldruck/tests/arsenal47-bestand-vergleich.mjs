@@ -1,6 +1,6 @@
 // Erwartung aus historischen Daten, ohne den produktiven Migrationspfad.
 // Alle früheren Eigenschaften einschliesslich Füllständen bleiben im Vergleich.
-import {alt47} from './arsenal63-liste.mjs'
+import {alle142} from './arsenal142-liste.mjs'
 import {stockFor,takesLoad} from '../munition.js'
 function serienSchaft(id){
  if(['pistol','compact','eagle','revolver','taser','dual','bar','flare','nail','shield'].includes(id))return 'none'
@@ -17,10 +17,8 @@ export function aktuell(id,g,variant){
   silencer?'suppressor':'standard'
  const carrier=id==='shield'&&g.schaft==='strap'?'strap':'factory'
  if(id==='shield')alt.schaft='none'
- if(alt47.includes(id)||('carbine sg550 scar g28 bow taser gatling rocket quad xm25 nail rivet flamer bar shield harpoon '+
-  'pistol compact eagle g18 b93 c96 p08 vp9 m92 p210 revolver sw500 saa rhino '+
-  'mp mp5 uzi p90 vector mp7 bizon fmg9 mp9 ppsh thompson mac10 vz61 '+
-  'akm lever aug famas g36c stgw57 g11 fal an94 g3 sg553 sks svd m14ebr sg550sn rifle fern m82 vss s18 k31 wa2000 mosin m95').split(' ').includes(id))alt.detail='standard'
+ // Seit dem Ausbau der Kit-Details gibt es das Feld an jedem Grundmodell.
+ if(alle142.includes(id))alt.detail='standard'
  if(g.id)alt.silencer=muzzle==='suppressor'
  if(id==='gatling'&&typeof g.barrel==='number')alt.rotorIndex=g.barrel
  const neu={...alt,zubehoer:'none',beschlag:'none',laser:g.laser==='off'?'none':g.laser,barrel:'standard',slide:'standard',gehaeuse:'none',vorderschaft:'standard',carrier,muzzle}

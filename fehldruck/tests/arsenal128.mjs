@@ -106,17 +106,20 @@ for(const kapitel of folge){
  const op=kennung(kapitel),alt=newGame(false,op),m=karte(op)
  alt.difficulty='normal'
  const neu=m.auslagen.filter(f=>f.ausgabe===7)
- for(const f of neu){
+ // Seit Ausgabe 11 liegen Luchs und 93R in Kapitel 4 im jeweils anderen
+ // Fach. Die Modelle und die zu ergänzenden Fächer getrennt prüfen.
+ for(const f of m.auslagen.filter(f=>f.ausgabe<=7&&neu128.includes(f.waffe))){
+  assert.equal(alt.items[f.id].id,f.waffe)
   assert(stand(alt,f.x+Math.sin(f.winkel)*1.36,f.boden,f.z+Math.cos(f.winkel)*1.36,.34),f.waffe+' · '+f.raum)
+  funde.push(f.waffe)
  }
  for(const f of m.auslagen.filter(f=>f.ausgabe>6))delete alt.items[f.id]
  alt.sw.auslagen=6
  const jetzt=lesen(JSON.stringify(alt))
- assert.equal(jetzt?.sw.auslagen,10,op)
+ assert.equal(jetzt?.sw.auslagen,11,op)
  for(const [k,g] of Object.entries(alt.items))assert.deepEqual(jetzt.items[k],g)
  for(const f of neu){
   assert.equal(jetzt.items[f.id].id,f.waffe)
-  funde.push(f.waffe)
   const altfach=m.auslagen.find(a=>a.ausgabe<7&&jetzt.items[a.id].id!==f.waffe).id
   ;[jetzt.items[f.id],jetzt.items[altfach]]=[jetzt.items[altfach],jetzt.items[f.id]]
  }

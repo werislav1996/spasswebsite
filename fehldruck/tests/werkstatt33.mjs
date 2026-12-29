@@ -4,21 +4,50 @@ import {newGame} from '../mission.js'
 import {restore} from '../save.js'
 import {patronen} from '../beute.js'
 import {makeGun,current,commitConfig,updateWeapons,planConfig,maxReserve,cancelReload,supplies} from '../weapons.js'
-import {config,capacity,groups,validConfig,waehleTeil,fitsSlot,canPair,hatZoom} from '../ausruestung.js'
-import {setRounds,roundsOf,loadTypes,reserveOf} from '../munition.js'
+import {config,capacity,groups,validConfig,waehleTeil,fitsSlot,canPair,hatZoom,festeMündung} from '../ausruestung.js'
+import {setRounds,roundsOf,reserveOf} from '../munition.js'
 import {modelle,treffer} from '../werkstatt-suche.js'
 import {teile33,faecher33,lupe33} from '../werkstatt-zubehoer.js'
 import {daempferStufe} from '../werkstatt-33.js'
-import {sdModelle} from '../werkstatt-sd.js'
+import {montierbar,pruefeKatalog,pruefeSuche} from './werkstatt-auswahl.mjs'
+import {sdModelle,sdLauf} from '../werkstatt-sd.js'
 import {decodeProfiles} from '../werkstatt-profil.js'
 import {nachtVisier,waermeVisier} from '../swiss-waerme.js'
 import {zufuhr,zusammen} from './werkstatt33-faelle.mjs'
 const anzahl={modelle:0,teile:0,kombinationen:0,paare:0,schuesse:0,abbruch:0,staende:0}
 assert.deepEqual(Object.keys(teile33).sort(),modelle.slice().sort())
 assert.equal(Object.keys(zufuhr).length,32)
-for(const [text,n] of Object.entries({'SD-Lauf':78,SD:78,Schalldämpfer:102,'Dämpfer abnehmbar':100,
- 'fest gedämpft':2,'benötigt Kit':8,Trommelmagazin:58,Gurttrommel:10,Koppelmagazin:2,Nachtvorsatz:3}))
- assert.equal(treffer(text).length,n,text)
+pruefeKatalog()
+const fest=id=>festeMündung(id)==='suppressor'
+const abnehmbar=id=>montierbar(id,'muzzle','suppressor')
+for(const text of ['SD-Lauf','SD'])pruefeSuche(text,78,id=>montierbar(id,'barrel',o=>sdLauf(o.value)))
+pruefeSuche('Schalldämpfer',102,id=>fest(id)||abnehmbar(id))
+pruefeSuche('Dämpfer abnehmbar',100,abnehmbar)
+pruefeSuche('fest gedämpft',2,fest)
+pruefeSuche('benötigt Kit',8,id=>abnehmbar(id)&&!validConfig({id},null,{...config({id}),muzzle:'suppressor'}))
+// Fenster- und Korbtrommel bleiben fest an der Striker. Die Spiraltrommel
+// der RPD führt einen Gurt und gehört deshalb zu den Gurttrommeln.
+pruefeSuche('Trommelmagazin',59,id=>montierbar(id,'magazine',o=>/trommel/i.test(o.label)&&!/gurt/i.test(o.label)&&!['fenster75','korb80','spiral85'].includes(o.value)))
+pruefeSuche('Fenstertrommel',1,id=>montierbar(id,'magazine','fenster75'))
+// Die vollständige Beschriftung mit Kapazität ist ebenfalls ein Suchbegriff.
+for(const [id,key,name,n] of [
+ ['striker','korb80','Korbtrommel',12],['six12','wabe80','Wabenkassette',6],
+ ['thompson','speiche80','Speichentrommel',50],['m1918','faecher80','Fächermagazin',30],
+ ['c96','bruecke85','Brückenkasten',15],['sks','keil85','Keilkasten',15],
+ ['k31','rippe85','Rippenkasten',9],['rpd','spiral85','Spiraltrommel',80]
+]){
+ const label=name+' · '+n
+ assert(montierbar(id,'magazine',o=>o.value===key&&o.label===label),id)
+ assert.equal(capacity({id,magazine:key}),n,id)
+ for(const text of [name,label])pruefeSuche(text,1,k=>montierbar(k,'magazine',key))
+}
+pruefeSuche('Gurttrommel',10,id=>montierbar(id,'magazine',o=>o.value==='beltDrum'||/gurttrommel/i.test(o.label)))
+pruefeSuche('Koppelmagazin',2,id=>montierbar(id,'magazine','coupled'))
+pruefeSuche('Nachtvorsatz',3,id=>montierbar(id,'zubehoer','nacht'))
+assert.deepEqual(treffer('XM25 Trommelmagazin'),['xm25'])
+const xm25=waehleTeil(makeGun('xm25'),'magazine','drum')
+assert(validConfig({id:'xm25'},null,xm25))
+assert.equal(capacity({id:'xm25',...xm25}),8)
 for(const [id,min] of Object.entries(daempferStufe)){
  for(const [j,gehaeuse] of ['none','kitmodern','kittaktik'].entries()){
   const c={...config({id}),gehaeuse,muzzle:'suppressor'}
@@ -119,11 +148,16 @@ function pruefen(id,c,paar=false){
    g.reserve=alt
   }
  }
- const bilanz=()=>Object.fromEntries(loadTypes(id).map(k=>[k,reserveOf(g,k)+
-  [...roundsOf(g),...roundsOf(g,true)].filter(v=>v===k).length]))
- const bestand=bilanz()
+ // Beim Rückbau behalten beide Magazine ihre Ladereihenfolge. Nur die
+ // überzähligen Patronen wandern in die gemeinsame Reserve.
+ const rechts=roundsOf(g),links=roundsOf(g,true)
+ const vorrat=reserveOf(g)+(g.zweitMag??0)
  wechseln(serie);lesen()
- assert.deepEqual(bilanz(),bestand,name)
+ const cap=capacity(g)
+ assert.deepEqual(roundsOf(g),rechts.slice(0,cap),name+' rechts')
+ assert.deepEqual(roundsOf(g,true),links.slice(0,cap),name+' links')
+ const rest=Math.max(0,rechts.length-cap)+Math.max(0,links.length-cap)
+ assert.equal(reserveOf(g)+(g.zweitMag??0),vorrat+rest,name+' Reserve')
 }
 for(const id of modelle){
  const c=zusammen(id),g=makeGun(id)
@@ -155,5 +189,5 @@ for(const id of modelle){
   if(canPair(id))pruefen(id,waehleTeil({id,...c,barrel:sdModelle[id]?.[0]??'standard'},'akimbo',true),true)
  }
 }
-assert.equal(anzahl.modelle,142)
+assert.equal(anzahl.modelle,modelle.length)
 console.log(anzahl)

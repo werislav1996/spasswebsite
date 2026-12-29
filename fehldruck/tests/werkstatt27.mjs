@@ -1,21 +1,29 @@
 // node tests/werkstatt27.mjs
 import assert from 'node:assert/strict'
+import {montierbar,pruefeKatalog} from './werkstatt-auswahl.mjs'
 import {neu100} from '../arsenal100-profile.js'
-import {config,groups,validConfig,fitsSlot,canPair} from '../ausruestung.js'
+import {config,groups,validConfig,fitsSlot,canPair,festeMündung} from '../ausruestung.js'
 import {loadTypes,validAmmo,validLoad,bisherigeSorten,roundsOf,reserveOf,loadName} from '../munition.js'
 import {current,applyDefault,makeGun,commitConfig,updateWeapons,cartridge,weaponSpec} from '../weapons.js'
 import {shotNoise} from '../combat.js'
 import {newGame,step} from '../mission.js'
 import {restore} from '../save.js'
-import {treffer,modelle} from '../werkstatt-suche.js'
+import {treffer} from '../werkstatt-suche.js'
 import {saveProfiles,profiles,decodeProfiles} from '../werkstatt-profil.js'
 import {schiessstand} from '../progress.js'
 
 const storage=new Map()
 globalThis.localStorage={getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)}
 const neu=id=>loadTypes(id).filter(k=>!bisherigeSorten(id).includes(k))
-const bestand=g=>Object.fromEntries(loadTypes(g.id).map(k=>[k,reserveOf(g,k)+
- [...roundsOf(g),...roundsOf(g,true)].filter(v=>v===k).length]))
+// Die Reserve einmal zählen. Die Sorte ist an die tatsächlich belegten
+// Plätze der jeweiligen Hand gebunden.
+const bestand=g=>reserveOf(g)+g.mag+g.left
+function belegung(g,gesamt,rechts,links=[]){
+ assert.equal(bestand(g),gesamt,g.id)
+ assert.deepEqual([g.mag,g.left],[rechts.length,links.length],g.id)
+ assert.deepEqual(roundsOf(g),rechts,g.id+' rechts')
+ assert.deepEqual(roundsOf(g,true),links,g.id+' links')
+}
 let phasen=0,profile=0
 function start(id){
  const s=newGame(false,'tower'),w=s.w
@@ -34,6 +42,31 @@ function start(id){
  }
  return {s,w,g,tick,lesen,schuss}
 }
+const einzelpatronen=new Set(['w1887','hs10','benelli','w1897','striker','shockwave','saa','rhino','mosin'])
+function sortenwechsel(p,c,load){
+ const id=p.g.id,vorher=bestand(p.g),platz=Array(p.g.mag).fill('normal')
+ assert(commitConfig(p.w,c,p.s.t,undefined,load),id+' '+load)
+ p.lesen()
+ assert(p.w.reload,id+' '+load)
+ assert.equal(p.g.selected,load)
+ belegung(p.g,vorher,platz)
+ const r=p.w.reload
+ for(const [zeit,aktion] of r.marks){
+  p.tick(Math.max(0,r.start+zeit+1e-6-p.s.t))
+  p.lesen()
+  if(einzelpatronen.has(id)){
+   if(aktion==='shell'){
+    // Bei voller Belegung wechselt nur die nächste Patrone. Der
+    // Mosin-Ladestreifen füllt einen freien Platz dagegen hinten auf.
+    if(id==='mosin'&&platz.length<5)platz.push(load)
+    else platz[0]=load
+   }
+  }else if(aktion==='lock')platz.fill(load)
+  belegung(p.g,vorher,platz)
+ }
+ assert(!p.w.reload,id)
+ return platz
+}
 function altstand(s){
  const alt=JSON.parse(JSON.stringify(s)),w=alt.w,g=current(w)
  g.baureihe=3
@@ -51,10 +84,12 @@ function migrieren(s){
  phasen++
 }
 const sorten={}
-assert.equal(new Set(modelle).size,112)
+pruefeKatalog()
 assert.deepEqual(treffer('Laser Unterschall','neu'),['m1911','vp9','m92','thompson','mac10','vz61'])
 assert.deepEqual(treffer('Laser Leuchtspur','neu'),['ppsh','mp40','garand','fal','an94','stg44','mosin','g3','sg553','mg34','m1919','lewis','chauchat','bren','dp27','m1918','mag58','rpd'])
-assert.equal(treffer('Schalldaempfer','neu').length,36)
+const leise=neu100.filter(id=>festeMündung(id)==='suppressor'||montierbar(id,'muzzle','suppressor'))
+assert.equal(leise.length,36)
+assert.deepEqual(treffer('Schalldaempfer','neu'),leise)
 for(const id of neu100){
  const g=makeGun(id),c=config(g),optionen=groups(g)
  assert(neu(id).length,id)
@@ -79,42 +114,26 @@ for(const id of neu100){
    profile++
   }
   if(canPair(id)){
-   const paar=start(id),vorrat=bestand(paar.g)
+   const paar=start(id),vorrat=bestand(paar.g),rechts=Array(paar.g.mag).fill(load),links=[...rechts]
    paar.w.mods={[id]:{load,config:{...c,akimbo:true}}}
    applyDefault(paar.w,paar.g)
    paar.tick(.01);paar.lesen()
+   belegung(paar.g,vorrat,rechts)
    paar.tick(2);paar.lesen()
    assert(paar.g.left>0&&paar.g.left===paar.g.mag,id)
-   assert.deepEqual(bestand(paar.g),vorrat)
+   belegung(paar.g,vorrat,rechts,links)
    for(const hand of ['R','L']){
     paar.tick(.01,{pressed:true});paar.tick(1.5)
     const e=paar.schuss.at(-1)
     assert.deepEqual([e.hand,e.load],[hand,load])
+    if(hand==='R')rechts.shift()
+    else links.shift()
+    belegung(paar.g,vorrat-(hand==='R'?1:2),rechts,links)
    }
-   vorrat[load]-=2
-   assert.deepEqual(bestand(paar.g),vorrat)
    paar.lesen()
   }
   const p=start(id),vorher=bestand(p.g),serie=weaponSpec(p.w)
-  assert(commitConfig(p.w,c,p.s.t,undefined,load),id+' '+load)
-  p.lesen()
-  assert(p.w.reload,id+' '+load)
-  const r=p.w.reload
-  for(const [zeit] of r.marks){
-   p.tick(Math.max(0,r.start+zeit+1e-6-p.s.t))
-   p.lesen()
-   assert.deepEqual(bestand(p.g),vorher,id+' '+load)
-  }
-  // Der Ladestreifen füllt von hinten auf. Vorhandene Patronen werden
-  // in der bisherigen Reihenfolge verschossen.
-  if(id==='mosin'){
-   assert.deepEqual(roundsOf(p.g),['normal','normal','normal','normal',load])
-   for(let i=0;i<4;i++){
-    p.tick(.1,{pressed:true});p.tick(2)
-    assert.equal(p.schuss.shift().load,'normal')
-    vorher.normal--
-   }
-  }
+  const plaetze=sortenwechsel(p,c,load)
   assert.equal(cartridge(p.w),load,id)
   const spec=weaponSpec(p.w)
   if(load==='match')assert(spec.spread<serie.spread&&spec.rate>serie.rate,id)
@@ -123,7 +142,24 @@ for(const id of neu100){
   if(load==='tracer')assert(spec.spread>serie.spread,id)
   p.tick(.1,{pressed:true});p.lesen()
   assert.equal(p.schuss[0]?.load,load,id)
-  vorher[load]--;assert.deepEqual(bestand(p.g),vorher)
+  belegung(p.g,vorher-1,plaetze.slice(1))
+  if(id==='mosin'){
+   // Nach dem ersten Schuss sind vier alte Patronen übrig. Die neue
+   // kommt an fünfter Stelle und wird erst nach diesen vier verschossen.
+   const m=start(id)
+   m.tick(.1,{pressed:true});m.tick(2)
+   assert.equal(m.schuss[0]?.load,'normal')
+   sortenwechsel(m,c,load)
+   const reihe=['normal','normal','normal','normal',load]
+   belegung(m.g,vorher-1,reihe)
+   for(const [i,sorte] of reihe.entries()){
+    assert.equal(cartridge(m.w),sorte)
+    m.tick(.1,{pressed:true})
+    assert.equal(m.schuss.at(-1).load,sorte)
+    belegung(m.g,vorher-2-i,reihe.slice(i+1))
+    m.tick(2)
+   }
+  }
  }
 }
 assert.deepEqual(sorten,{match:13,bird:7,subsonic:6,tracer:18,fire:4,explosive:1,dragon:1})

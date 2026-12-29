@@ -146,7 +146,14 @@ for(const [art,barrel,magazine] of [['serie','standard','standard'],[true,'short
  assert(!bild.getObjectByName('Gurtglied 1').visible)
  g.mag=0;baue(s);assert(!gurt.visible)
  assert(!bild.getObjectByName('Gurtglied 0').visible)
- d.fern=true;assert.equal(baue(s),undefined);assert(!ding.visible)
+ // In der Fernsteuerung bleibt die Stellung im offenen Sichtfeld.
+ // Erst die vergrösserte Optik blendet das Geschütz aus.
+ d.fern=true;d.zoom=false
+ assert(baue(s).distanceTo(ruhig)<1e-6&&ding.visible&&ding.waffe.visible)
+ d.zoom=true
+ assert.equal(baue(s),undefined);assert(!ding.visible)
+ d.zoom=false
+ assert(baue(s).distanceTo(ruhig)<1e-6&&ding.visible)
  delete s.turm142;baue(s);assert(!ding.visible)
 }
 // Eine Geschützspur darf auch bei gezogener Funksteuerung niemals

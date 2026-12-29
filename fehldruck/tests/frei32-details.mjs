@@ -75,7 +75,12 @@ for(const id of ids){
  nah(winkel.angleTo(teil32.quaternion),0)
  if(id==='mp40')assert(teil(b,'Schaft · wire').rotation.y>3)
  if(id==='hs10')assert.equal(sichtbar(b,'Lichtkegel').length,0)
- if(id==='m1911')nah(teil(b,'slide').position.z,0)
+ if(id==='m1911'){
+  // Am Ende der Kontrolle gleitet der Schlitten noch in die Ruhelage.
+  assert(teil(b,'slide').position.z<10)
+  p.phase(i,1)
+  nah(teil(b,'slide').position.z,0)
+ }
 
  // Vom identischen Körper aus bauen wir zurück und wieder ein. Durch
  // den Katalog dürfen auch ausserhalb der Schale keine Altteile bleiben.

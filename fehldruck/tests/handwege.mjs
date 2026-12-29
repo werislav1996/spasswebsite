@@ -49,9 +49,17 @@ for(const id of [...ids,...Object.keys(W.MODULE)]){
  for(const n of [0,2]){
   const p=probe(id)
   if(n>=p.cap)continue
-  p.fill(n);p.step({reload:true})
+  p.fill(n)
+  const eigen=id==='alpenblick'||id==='gletscher'
+  if(eigen)p.draw()
+  const griff=eigen&&['L','R'].map(h=>matrix(hand(h),p.b))
+  p.step({reload:true})
   const {b,w,g}=p,r=w.reload
+  // Auch beim Start müssen beide Hände noch am jeweiligen Grundgriff liegen.
+  if(eigen)for(const [i,h] of ['L','R'].entries())nearMatrix(matrix(hand(h),b),griff[i])
   const extra=[.373,.38,.39,.398,.402,.43,.434,.455,.456,.69,.76]
+  // Zwischen Abwurf und Einsetzen wechselt der Tank bei 42,2 % in die Hand.
+  if(id==='gletscher')extra.push(.019,.13,.222,.279,.422,.705,.753,.948)
   const zeiten=[...new Set([...extra,...r.marks.map(m=>m[0]/r.duration)])].sort((a,b)=>a-b)
   for(const t of zeiten){
    p.phase(r,t-.000002)
@@ -67,6 +75,7 @@ for(const id of [...ids,...Object.keys(W.MODULE)]){
    marken++
   }
   assert(!w.reload)
+  if(eigen)for(const [i,h] of ['L','R'].entries())nearMatrix(matrix(hand(h),b),griff[i])
   const stand=JSON.stringify(g);p.draw();assert.equal(JSON.stringify(g),stand)
   assert(!b.getObjectByName('Ersatzmagazin')?.visible)
   if(b.getObjectByName('Gurtdeckel'))nah(b.getObjectByName('Gurtdeckel').rotation.x,0)

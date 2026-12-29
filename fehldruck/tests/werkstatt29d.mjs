@@ -1,3 +1,4 @@
+import {montierbar,pruefeSuche} from './werkstatt-auswahl.mjs'
 import {modul33} from '../werkstatt-33.js'
 import {neu142} from '../arsenal142.js'
 import {neu138} from '../arsenal138.js'
@@ -37,8 +38,8 @@ assert.deepEqual(neu29d.filter(traeger29d),traeger)
 for(const k of ['2.9d','Modernisierungskit','Laser','Kombimodul']){
  assert.deepEqual(treffer(k,'29d').sort(),neu29d.slice().sort(),k)
 }
-assert.equal(treffer('Laser').length,127)
-assert.equal(treffer('Automatikschrot').length,14)
+pruefeSuche('Laser',127,id=>montierbar(id,'laser','on'))
+pruefeSuche('Automatikschrot',14,id=>montierbar(id,'support','automatik'))
 assert.deepEqual(treffer('Unterlaufmodul','29d').sort(),traeger.slice().sort())
 const alle=[...neu29d,...neu29e,...neu29f,...neu29g,...neu29h,...neu12,...neu120,...neu128,...neu136,...neu138,...neu142]
 assert.deepEqual([...alle].sort(),[...modelle].sort())

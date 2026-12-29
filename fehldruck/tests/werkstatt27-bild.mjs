@@ -1,7 +1,9 @@
 // node tests/werkstatt27-bild.mjs
 import assert from 'node:assert/strict'
 import {probe,lokal,rig,nah} from './animationsprobe.mjs'
-import {canPair,groups} from '../ausruestung.js'
+import {sdLauf,sdProfile} from '../werkstatt-sd.js'
+import {daempferStufe} from '../werkstatt-33.js'
+import {canPair,config,groups,validConfig,waehleTeil} from '../ausruestung.js'
 import {neu100} from '../arsenal100-profile.js'
 const {benchModel}=await import('../arms.js')
 function sichtbar(g,name){
@@ -56,7 +58,24 @@ for(const id of ['m1911','m92','p210']){
 for(const id of neu100.filter(id=>groups({id}).some(r=>r.key==='muzzle'&&r.options.some(o=>o.value==='suppressor')))){
  const laeufe=groups({id}).find(r=>r.key==='barrel')?.options.map(o=>o.value)??['standard']
  for(const barrel of laeufe){
-  sitzt(id,{barrel,muzzle:'suppressor'},'Schalldämpfer')
+  const serie=config({id}),c={...serie,barrel,muzzle:'suppressor'}
+  if(sdLauf(barrel)){
+   assert(!validConfig({id},null,c),id+' zweiter Dämpfer')
+   const sd=waehleTeil({id,...serie,muzzle:'suppressor'},'barrel',barrel)
+   assert.equal(sd.muzzle,'standard')
+   assert(validConfig({id},null,sd),id+' '+barrel)
+   const row=groups({id,...sd}).find(r=>r.key==='muzzle')
+   assert(row.options.length&&row.options.every(o=>o.disabled),id)
+   const m=benchModel(id,sd)
+   sichtbar(m,'SD-Lauf · '+sdProfile[barrel].name)
+   assert(!m.getObjectByName('Schalldämpfer'),id)
+  }else{
+   const stufe=daempferStufe[id]??0
+   assert.equal(validConfig({id},null,c),stufe===0,id+' '+barrel)
+   c.gehaeuse=['none','kitmodern','kittaktik'][stufe]
+   assert(validConfig({id},null,c),id+' '+c.gehaeuse)
+   sitzt(id,c,'Schalldämpfer')
+  }
   sitze++
  }
 }

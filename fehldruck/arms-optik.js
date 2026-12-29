@@ -2,7 +2,7 @@ import {doppel128} from './arms-128-daten.js'
 import {detailAnker} from './arms-kit32.js'
 import {kitIds,kitStufe} from './werkstatt-kits.js'
 import {PI,K,iron,steel,coal,nickel,brass,red,group,box,cyl,ring,barrel,bevel,screw,wear,legend,facette,bake,rod} from './arms-mesh.js';
-import {g28Sitz,laserOffset,suppressorLength,suppressorSize} from './arms-punkte.js';
+import {g28Sitz,laserOffset,seitenSitz,suppressorLength,suppressorSize} from './arms-punkte.js';
 import {ist29a} from './werkstatt-29a.js'
 import {baueZubehoer29,zeigeZubehoer29} from './arms-zubehoer29.js'
 import {mitLaser,mitLicht} from './werkstatt-teile.js';
@@ -489,9 +489,12 @@ function sonderoptik(a,k,y,z){
  }
  if(k==='side'){
   const o=prisma(a,y,z);o.g.name='Haupt- und Seitenvisier';
-  const m=reflex({optik:o.g},'dot',0,0,true);
-  m.g.position.set(57,57-o.y,17);m.g.rotation.z=-Math.PI/4;
-  box(o.g,iron,31,-34,5,65,8,32,0,0,-.16);
+  const m=reflex({optik:o.g},'dot',0,0,true),sitz=seitenSitz(a.id);
+  m.g.position.set(sitz,sitz-o.y,17);m.g.rotation.z=-Math.PI/4;
+  // Der Steg verbindet die Prismabasis mit dem geneigten Fuss des
+  // Mikrovisiers. Seine Neigung hängt von der Höhe der Schiene ab.
+  const fuss=sitz-(m.y+1)*Math.SQRT1_2,dx=fuss-16,dy=fuss-o.y+40;
+  box(o.g,iron,16+dx/2,-40+dy/2,17,Math.hypot(dx,dy),8,32,0,0,Math.atan2(dy,dx));
   o.seite=m.g;o.lens=m.lens;return o;
  }
 }

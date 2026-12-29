@@ -14,7 +14,8 @@ const anzahl=g=>g.mag+g.left+g.reserve+(g.zweitMag??0)
 const gesamt=g=>anzahl(g)+Object.values(g.stock??{}).reduce((summe,n)=>summe+n,0)
 const schuss=e=>e.type==='shot'
 function pruefstand(id='pistol',welt=false){
- const s=welt?newGame():{p:{x:0,y:0,z:0,pitch:0,yaw:0,eye:1.65,speed:0,ground:true},w:createWeapons()}
+ // Die Zielmarkierung braucht eine freie Sichtlinie unter offenem Himmel.
+ const s=id==='alpenblick'?newGame('schwer'):welt?newGame():{p:{x:0,y:0,z:0,pitch:0,yaw:0,eye:1.65,speed:0,ground:true},w:createWeapons()}
  s.t=s.uiTime=3
  const {w}=s
  if(id!=='pistol')pickup(w,makeGun(id),2)
@@ -69,15 +70,27 @@ for(const id of Object.keys(GUNS).filter(k=>k!=='dual')){
    const laden=structuredClone(r.g)
    assert.deepEqual(JSON.parse(JSON.stringify(laden)),laden)
    assert(weaponSpec(r.w).ads>0)
-   if(id==='saw')r.weiter(38,{fire:true})
+   if(id==='alpenblick'){
+    // Ein kurzer Druck ohne abgeschlossene Zielerfassung verbraucht nichts.
+    r.weiter(1,{pressed:true,fire:true})
+    r.weiter(40)
+    assert.equal(r.schuesse().length,0,id+' kurzer Druck')
+    assert.equal(r.g.mag,laden.mag)
+    r.weiter(1,{pressed:true,fire:true})
+    r.weiter(157,{fire:true})
+    assert(r.w.punkt142?.fest,id+' bestätigt')
+    assert.equal(r.schuesse().length,0,id+' erst beim Loslassen')
+    assert.equal(r.g.mag,laden.mag)
+   }
+   else if(id==='gotthard')r.weiter(70,{fire:true})
+   else if(id==='saw')r.weiter(38,{fire:true})
    else if(id==='compound')r.weiter(62,{fire:true,pressed:true})
    else if(id==='gatling')r.weiter(50,{fire:true})
    else if(id==='flamer')r.weiter(13,{fire:true})
    else r.weiter(1,{pressed:true})
    r.weiter(40)
    const a=r.schuesse()[0]
-   // Das Fernglas markiert erst nach 650 ms mit freiem Sichtfeld ein Ziel.
-   if(id==='alpenblick'){assert(!a);assert.equal(r.g.mag,laden.mag);continue}
+   if(id==='alpenblick')assert.equal(r.g.mag,laden.mag-1,id+' bestätigte Markierung')
    assert(a,id+' fehlender Schuss')
    assert.equal(a.owner,'player')
    for(const key of Object.keys(c))assert.equal(key==='carrier'?a.shieldCarrier??'factory':a[key],c[key],id+' '+key)

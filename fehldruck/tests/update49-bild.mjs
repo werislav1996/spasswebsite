@@ -33,6 +33,8 @@ function wegweiser(root,anlagen){
  })
 }
 const scene=new THREE.Scene()
+// Zerstörbares Inventar je Karten-ID, einschliesslich der Nebenwege ab 5.4.
+const bruchbilder=[54,30,25,25,26,14,12,23,30,9,17,10,4]
 let anzahl=0,voegel=0
 for(let n=1;n<=13;n++){
  const id='swiss'+String(n).padStart(2,'0'),s=newGame(false,id),m=karte(id)
@@ -74,6 +76,7 @@ for(let n=1;n<=13;n++){
  bild(t,{motion:true})
  assert.equal(regen.visible,false)
  const ladung=m.props.filter(b=>b.bruchgut)
+ assert.equal(ladung.length,bruchbilder[n-1],id)
  const treffen=b=>impact(s,{body:b,at:{x:b.x,y:b.y,z:b.z}},{id:'pistol'},()=>{})
  for(const b of [...ladung,...m.anlagen])treffen(b)
  bild(t+.5)
@@ -95,5 +98,5 @@ for(let n=1;n<=13;n++){
  assert.equal(scene.children.length,0)
 }
 assert.equal(voegel,21)
-assert.equal(anzahl,242)
+assert.equal(anzahl,242+37)
 console.log('13 Szenen ·',voegel,'Vögel ·',anzahl,'Bruchbilder · Wetter, Warnung, Animationen und Grafikeinstellungen geprüft')

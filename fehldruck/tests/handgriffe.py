@@ -88,7 +88,7 @@ START="""
    return {id:g.id,loaded:g.mag,left:g.left,pair:g.akimbo,tool:g.optic,silent:g.silencer,
     shots:s.stats.shots,spent:g.spent,magazine:g.magazine,support:g.support,grip:g.grip,chambers:g.chambers,
     tubes:g.tubes,spin:g.spin,hot:g.hot,temp:g.temp,seek:g.seek,chamber:g.chamber,zoom:g.zoom,flight:s.projectiles.map(p=>p.item),loading:!!s.w.reload,
-    sec:s.t,hp:s.enemies[0].hp,ko:s.stats.ko,kills:s.stats.kills}
+    sec:s.t,hp:s.enemies[0].hp,ko:s.stats.ko,kills:s.stats.kills,kontakte:(s.draht53??[]).map(q=>q.id)}
   }
  }
 """
@@ -263,8 +263,13 @@ def clips(p,args):
             bild(6,aim=True)
             bild(3,aim=True,tap=True)
             kopf()
-            bild(11)
+            # Die Kartusche stellt Kontakt her. Erst der Folgeimpuls (B)
+            # setzt den ersten Posten ausser Gefecht.
+            bild(8)
+            assert last['kontakte']==[0] and not last['ko'] and not last['kills'],last
+            bild(3,alt=True)
             assert last['ko']==1 and not last['kills'],last
+            assert not last['kontakte'] and last['shots']==1,last
             bild(26,reload=True)
             bild(15,id='flare',dx=.014)
             bild(5,alt=True)

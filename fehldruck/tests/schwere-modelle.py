@@ -39,6 +39,45 @@ PROBE=r"""async bilder=>{
    for(let i=0;i<p.count;i++)probe(v.fromBufferAttribute(p,i).applyMatrix4(m));
   });
  }
+ // Acht tangentiale Kästen bilden die untere Schale. In ihrem jeweiligen
+ // lokalen Raum prüfen wir ganze Dreiecke, auch von sichtbaren Plaketten.
+ const segment=new THREE.Box3(new THREE.Vector3(-4,-12.5,-164.5),new THREE.Vector3(4,12.5,164.5));
+ const segmente=Array.from({length:8},(_,i)=>new THREE.Matrix4().makeTranslation(-61,0,0)
+  .multiply(new THREE.Matrix4().makeRotationZ((i+.5)*Math.PI/8))
+  .multiply(new THREE.Matrix4().makeTranslation(0,-25,-164)));
+ function pruefeSegmente(schale){
+  // Die Prüfkörper müssen an allen 64 Ecken mit dem gebackenen Modell übereinstimmen.
+  const punkte=[];
+  ecken(schale,schale,p=>punkte.push(p.clone()));
+  for(const lokal of segmente){
+   const lage=lokal.clone().invert();
+   for(const x of [segment.min.x,segment.max.x])for(const y of [segment.min.y,segment.max.y])
+    for(const z of [segment.min.z,segment.max.z]){
+     v.set(x,y,z).applyMatrix4(lage);
+     assert(punkte.some(p=>p.distanceTo(v)<.001),'Ladeschale weicht vom Prüfsegment ab');
+    }
+  }
+ }
+ function schalenkontakt(teil,schale,versatz=0){
+  const zurSchale=new THREE.Matrix4().makeTranslation(versatz,0,0).multiply(inv.copy(schale.matrixWorld).invert());
+  const dreieck=new THREE.Triangle();
+  let getroffen=false;
+  teil.traverseVisible(o=>{
+   if(getroffen||!o.geometry?.attributes.paint||o.material.defines?.INK)return;
+   const {index,attributes:{position},drawRange}=o.geometry;
+   const ende=Math.min(index.count,drawRange.start+drawRange.count);
+   for(const lokal of segmente){
+    m.multiplyMatrices(lokal,zurSchale).multiply(o.matrixWorld);
+    for(let j=drawRange.start;j<ende;j+=3){
+     dreieck.a.fromBufferAttribute(position,index.getX(j)).applyMatrix4(m);
+     dreieck.b.fromBufferAttribute(position,index.getX(j+1)).applyMatrix4(m);
+     dreieck.c.fromBufferAttribute(position,index.getX(j+2)).applyMatrix4(m);
+     if(segment.intersectsTriangle(dreieck)){getroffen=true;return}
+    }
+   }
+  });
+  return getroffen;
+ }
  const sheet=document.createElement('canvas'),ctx=sheet.getContext('2d');
  const side=new THREE.OrthographicCamera(-725,725,408,-408,1,4000);
  const shots=[],film=document.createElement('canvas'),spur=film.getContext('2d');
@@ -96,7 +135,8 @@ PROBE=r"""async bilder=>{
    s.t=load.start+load.duration*p;W.updateWeapons(s,{},dt);rig.render(nurPose,s,dt);
    if(f){
     if(window.schnitt)await aufnahme(s,body,p);
-    const hatch=part('Ladeluke');
+    const hatch=part('Ladeluke'),schale=part('Ladeschale');
+    if(!k)pruefeSegmente(schale);
     if(k===Math.round(.58*n)){
      // Den Zeichnungsdurchgang selbst abtasten. Ein verdeckter, weiterhin
      // geschlossener Zylinder würde diese Prüfung trotz richtiger Pose reissen.
@@ -118,11 +158,11 @@ PROBE=r"""async bilder=>{
     assert(g.mag+g.reserve===2,'Munitionsbilanz '+p);
     if(p>=.25&&p<.86){
      assert(f.visible,'Ladung ausgeblendet '+p);
+     if(schalenkontakt(f,schale))check('Schale',k);
      ecken(f,body,({x,y,z})=>{
       if(z<=1||z>=327){
        if(Math.hypot(x,y-25)<70)check('Rohrende',k);
       }else if(Math.abs(x)>=58&&Math.abs(x)<72&&y<84&&y>-31)check('Seitenwand',k);
-      else if(y<25&&Math.hypot(x,y-25)>55&&Math.hypot(x,y-25)<66)check('Schale',k);
       if(Math.abs(x)<46&&y<-39&&y>-88&&z<249)check('Unterbau',k);
      });
      ecken(f,hatch,({x,y,z})=>{if(Math.abs(x+70)<68&&Math.abs(y)<8&&Math.abs(z)<163)check('Deckel',k)});
@@ -167,7 +207,20 @@ PROBE=r"""async bilder=>{
   }
   samples[id]=n+1;
   if(bilder)shots.push([id,sheet.toDataURL().split(',')[1]]);
-  if(id==='quad'){
+  if(id==='rocket'){
+   // Jede aktive Sortenplakette muss im Sitz frei bleiben und bei einer
+   // simulierten Verschiebung um 4 mm nach links in die Schale eindringen.
+   const schale=part('Ladeschale');
+   for(const sorte of W.loadTypes(id)){
+    const q=neu(id),ladung=W.current(q.w);
+    ladung.selected=sorte;ladung.rounds=[sorte];
+    rig.render(nurPose,q,dt);
+    const marke=f.getObjectByName('Markierung · '+sorte);
+    assert(f.visible&&marke?.visible,'Fehlende Markierung '+sorte);
+    assert(!schalenkontakt(f,schale),'Ladung streift die Schale '+sorte);
+    assert(schalenkontakt(marke,schale,-4),'Eindringen der Markierung nicht erkannt '+sorte);
+   }
+  }else if(id==='quad'){
    const q=neu(id);
    for(let i=0;i<4;i++){
     q.t+=.31;W.updateWeapons(q,{pressed:true},dt);rig.render(nurPose,q,dt);

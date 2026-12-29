@@ -10,7 +10,7 @@ import {GUNS,makeGun,planGun,loadTypes} from '../weapons.js'
 import {capacity,config,validConfig,canPair,groups} from '../ausruestung.js'
 import {validAmmo} from '../munition.js'
 import {patronen} from '../beute.js'
-import {modelle,treffer} from '../werkstatt-suche.js'
+import {modelle,treffer,fundTreffer} from '../werkstatt-suche.js'
 import {katalog} from '../werkhof-handel.js'
 import {decodeProfiles} from '../werkstatt-profil.js'
 import {grundmodelle,klassen,haupt,seite,uebung} from '../trageplan.js'
@@ -64,6 +64,13 @@ for(const [id,begriff] of Object.entries({hs10:'HS-10',benelli:'M1014',w1887:'M1
  merken(id,begriff)
  assert.deepEqual(treffer(begriff),[id],begriff)
 }
+// Eine getrennte Modellnummer darf nicht mit dem Versionsfilter 4.4
+// zusammenfallen. Die Karte muss denselben Fund wie die Werkstatt zeigen.
+for(const text of ['MP 44','mp-44','MP44','MP   44','MP 44 Neuzugang']){
+ assert.deepEqual(treffer(text),['stg44'],text)
+ assert.deepEqual(modelle.filter(id=>fundTreffer(id,text)),['stg44'],text+' Fundort')
+}
+assert(treffer('4.4').includes('mp5'))
 assert.deepEqual(treffer('Winchester').sort(),['lever','w1887','w1897'])
 assert.deepEqual(treffer('Akimbo Flinten'),['double','w1887','hs10','shockwave','axe'])
 const s=newGame(false,'swiss02')

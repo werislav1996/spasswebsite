@@ -6,7 +6,7 @@ import {modelle,treffer} from '../werkstatt-suche.js'
 import {config,groups,waehleTeil,setConfig,validConfig,capacity} from '../ausruestung.js'
 import {current,makeGun,createWeapons} from '../weapons.js'
 import {schiessstand} from '../progress.js'
-import {roundsOf,setRounds,loadTypes,reserveOf} from '../munition.js'
+import {roundsOf,setRounds,reserveOf} from '../munition.js'
 import {befehle,befehl} from '../umbau53.js'
 import {drehgrenzen57} from '../werkstatt-grenzen57.js'
 import {entwurf} from '../werkstatt-vorschlag.js'
@@ -77,15 +77,25 @@ for(const magazine of ['clear','clearPair']){
 }
 const id='metalstorm',mods={metalstorm:{config:{...config({id}),magazine:'clear'}}}
 const s=schiessstand(id,mods),g=current(s.w)
-const inventar=g=>loadTypes(id).map(k=>reserveOf(g,k)+roundsOf(g).filter(q=>q===k).length)
-const vorher=inventar(g)
-for(const key of ['bauRohr0','bauRohr1','bauRohr1']){
+const vorher=reserveOf(g)+g.mag,rohre=Array(4).fill('normal')
+function kassette(q){
+ // Ein Sortenwechsel betrifft nur das gewählte Rohr. Die 24 Plätze
+ // bleiben besetzt und der gemeinsame Vorrat bleibt erhalten.
+ assert.equal(reserveOf(q)+q.mag,vorher)
+ assert.equal(q.mag,24)
+ assert.deepEqual(q.bau53.rohre,rohre)
+ assert.deepEqual(roundsOf(q),Array.from({length:24},(_,i)=>rohre[i%4]))
+}
+assert.deepEqual(roundsOf(g),Array(24).fill('normal'))
+for(const [i,sorte] of [[0,'hard'],[1,'hard'],[1,'tracer']]){
+ const key='bauRohr'+i
  assert(befehle(s,g).some(q=>q[0]===key))
  assert(befehl(s,g,key,()=>{}))
+ rohre[i]=sorte
+ kassette(g)
 }
 const probe=schiessstand(id,mods,g.bau53),kopie=current(probe.w)
-assert.deepEqual(inventar(kopie),vorher)
-assert.deepEqual(roundsOf(kopie),roundsOf(g))
+kassette(kopie)
 assert.notEqual(kopie.bau53.rohre,g.bau53.rohre)
 assert(!probe.w.mods[id].bau53&&!mods[id].bau53)
 assert.notEqual(modellnummer(s.w,g),modellnummer(s.w,{...g,salven142:6}))

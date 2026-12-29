@@ -7,19 +7,30 @@ import {lesen} from '../swiss-lauf.js'
 import {wetterlage} from '../swiss-wetter.js'
 import {swissSound} from '../swiss-kulisse-ton.js'
 import {installUmwelt} from '../audio/umwelt.js'
+import {anmelden53} from '../flug53.js'
 
 const clips=new Map(),gehoert=new Set()
+const umwelt=['ferndonner','windtuch','schneeboe','prasseln','anzeiger','lagerrasseln']
+const anflug={spion:'ueberflug53',kiste:'propeller53'}
 installUmwelt({createBuffer:(_,n)=>{
  const a=new Float32Array(n)
  return {getChannelData:()=>a}
 }},clips)
-assert.equal(clips.size,6)
+assert.deepEqual(new Set(clips.keys()),new Set([...umwelt,...Object.values(anflug)]))
 for(const [key,b] of clips){
  const a=b.getChannelData(0),sum=a.reduce((v,x)=>v+x*x,0)
  assert.ok(a.every(v=>Math.abs(v)<=1)&&sum/a.length>.0004,key)
  assert.equal(Math.abs(a[0])+Math.abs(a.at(-1)),0)
 }
 const still=()=>{},perioden=new Set(),gewitter=[],winter=[]
+// UPDATE-4.9.md in Karten-ID-Reihenfolge (Adlerauge ist swiss13).
+const bestand49=[40,26,12,23,24,13,11,23,30,9,17,10,4]
+// Zusätzliches Inventar aus den neuen Stadt- und Seewegen.
+const ausbau54={
+ 1:{Buchbinderei:7,Zeitungsschalter:7},2:{Zollkontrolle:4},
+ 3:{Teilelager:8,Waschplatz:5},4:{Pflanztisch:2},
+ 5:{Bootswerkstatt:2},6:{Motorenservice:1},7:{Passwerkstatt:1}
+}
 let anlagen=0,bruchgut=0
 function strahl(s,p,b){
  const d=Math.hypot(b.x-p.x,b.y-p.y,b.z-p.z)
@@ -84,7 +95,10 @@ for(let n=1;n<=13;n++){
  hoeren(leitung,23)
  assert.equal(ort.get('swiss/Leck'),0)
  const ladung=m.props.filter(b=>b.bruchgut)
- assert.ok(ladung.length>=4,id)
+ const neu=ausbau54[n]??{}
+ assert.equal(ladung.filter(b=>!Object.hasOwn(neu,b.room)).length,bestand49[n-1],id)
+ for(const [raum,zahl] of Object.entries(neu))
+  assert.equal(ladung.filter(b=>b.room===raum).length,zahl,id+' '+raum)
  for(const b of ladung){
   const key=b.damageId
   // Jeweils von der freien Seite auf die Mitte feuern.
@@ -117,6 +131,14 @@ for(let n=1;n<=13;n++){
 assert.equal(perioden.size,13)
 assert.deepEqual(gewitter,[1,3,4,10])
 assert.deepEqual(winter,[8,9,13])
-for(const key of clips.keys())assert.ok(gehoert.has(key),key)
-assert.equal(bruchgut,242)
-console.log('4.9 · 13 Wetterverläufe ·',anlagen,'Anlagen ·',bruchgut,'Deckungen · 6 Geräusche · Speichern und Laden')
+for(const key of umwelt)assert.ok(gehoert.has(key),key)
+// Die beiden Anfluggeräusche teilen sich die Bank mit dem Wetter.
+// Erst der Funkauftrag darf den jeweiligen Motor auslösen.
+for(const [art,key] of Object.entries(anflug)){
+ assert(!gehoert.has(key),key)
+ const s={p:{x:0,y:0,z:0},t:3,luftwahl53:art},toene=[]
+ anmelden53(s,{start:s.t,ziel:{x:10,y:0,z:-20}},e=>{if(e.type==='sound')toene.push(e.name)})
+ assert.deepEqual(toene,['radio',key],art)
+}
+assert.equal(bruchgut,242+37)
+console.log('4.9 · 13 Wetterverläufe ·',anlagen,'Anlagen ·',bruchgut,'Deckungen · 6 Umgebungs- und 2 Fluggeräusche · Speichern und Laden')

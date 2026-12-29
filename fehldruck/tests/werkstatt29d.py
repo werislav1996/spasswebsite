@@ -31,6 +31,8 @@ def pruefen(browser, url, mobil, pfad):
             p.screenshot(path=pfad/f"{name}-{breite}.png")
     try:
         p.goto(url,wait_until="domcontentloaded")
+        p.wait_for_selector('#menu:not([hidden]), #fail:not([hidden])', timeout=300000)
+        assert not p.is_visible('#fail'), p.inner_text('#fail')
         klick("#archiveButton")
         klick("#benchOpen")
         p.set_viewport_size({"width":breite,"height":hoehe})
@@ -172,6 +174,7 @@ def unterlauf_layout(browser,url):
       const {materialausgabe}=await import('./montage.js')
       const {createWeapons,makeGun}=await import('./weapons.js')
       const {kitTraeger,kitIds}=await import('./werkstatt-kits.js')
+      const {modul33}=await import('./werkstatt-33.js')
       const s={w:createWeapons(),t:5,mode:'play',p:{hp:100,ground:true}}
       const m=materialausgabe(()=>s,{flush(){},unlock(){},lock(){}},()=>{},()=>{})
       document.getElementById('loading').hidden=true
@@ -189,7 +192,9 @@ def unterlauf_layout(browser,url):
           m.view(false,true);m.lines({})
           klick('[data-value=kittaktik]');m.lines({})
           klick('[data-part=support]')
-          for(const option of [null,'werfer','automatik','repetier','flamme']){
+          // Vier spätere Kit-Träger haben je nur ein passendes Modul.
+          const module=modul33[id]?[modul33[id]]:['werfer','automatik','repetier','flamme']
+          for(const option of [null,...module]){
             if(option)klick('[data-value='+option+']')
             const verdeckt=pruefe()
             if(verdeckt.length)fehler.push([id,option,verdeckt])
@@ -204,7 +209,7 @@ def unterlauf_layout(browser,url):
         p.set_viewport_size(dict(width=w,height=h))
         fehler=p.evaluate('probeKits()')
         assert not fehler,(w,h,fehler)
-    print("Unterlauf bei acht Kit-Gewehren in zehn Fenstergrössen geprüft",flush=True)
+    print("Unterlauf bei allen Kit-Trägern in zehn Fenstergrössen geprüft",flush=True)
     p.close()
 
 if __name__=='__main__':

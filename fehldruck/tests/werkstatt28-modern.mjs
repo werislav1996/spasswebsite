@@ -6,11 +6,12 @@ import {neu138} from '../arsenal138.js'
 import {neu142} from '../arsenal142.js'
 // Werkstatt, Schiessstand, bestehende Partien und laufende Wechsel.
 import assert from 'node:assert/strict'
+import {pruefeKatalog,pruefeSuche} from './werkstatt-auswahl.mjs'
 import {newGame} from '../mission.js'
 import {restore} from '../save.js'
-import {applyDefault,makeGun,current,updateWeapons,commitConfig,specialSupply,cartridge,weaponSpec} from '../weapons.js'
+import {applyDefault,makeGun,current,updateWeapons,commitConfig,supplies,maxReserve,cartridge,weaponSpec} from '../weapons.js'
 import {config,canLaser,canLight,canPair,groups,validConfig,fitsSlot} from '../ausruestung.js'
-import {loadTypes,validAmmo,roundsOf,neueSorte28} from '../munition.js'
+import {loadTypes,validAmmo,roundsOf,neueSorte28,reserveOf} from '../munition.js'
 import {entwurf,modernisiert} from '../werkstatt-vorschlag.js'
 import {modelle,treffer} from '../werkstatt-suche.js'
 import {decodeProfiles} from '../werkstatt-profil.js'
@@ -30,11 +31,13 @@ const neu={
 import {acht,neu29a,neu29b,neu29c} from './werkstatt29a-liste.mjs'
 const alleVorlagen=[...acht,...neu142,...neu138,...neu136,...neu128,...neu120,...neu12,...neu29a,...neu29b,...neu29c]
 assert.deepEqual(Object.keys(modernisiert),alleVorlagen)
-assert.deepEqual(treffer('','modern').sort(),alleVorlagen.slice().sort())
+pruefeKatalog()
+pruefeKatalog(Object.keys(modernisiert))
+pruefeKatalog(treffer('','modern'))
 assert.deepEqual(treffer('Modernisiert'),treffer('','modern'))
-assert.equal(new Set(modelle).size,142)
-assert.equal(modelle.filter(canPair).length,43)
-assert.equal(modelle.filter(canLaser).length,101)
+pruefeSuche('Akimbo',43,canPair)
+const serienLaser=modelle.filter(id=>canLaser(id))
+assert.equal(serienLaser.length,101)
 for(const name of ['Taschenlampe','Licht'])assert.deepEqual(treffer(name),modelle.filter(id=>canLight(id,'kittaktik')))
 for(const name of ['Kombimodul','Laser'])assert.deepEqual(treffer(name),modelle.filter(id=>canLaser(id,'kittaktik')))
 function start(id,profil){
@@ -87,8 +90,14 @@ for(const [load,ids] of Object.entries(neu))for(const id of ids){
  const g=current(q.w)
  assert.deepEqual(g,{...b.g,stock:{...b.g.stock,[load]:0,...(id==='pistol'?{match:0}:{})}})
  assert.deepEqual(current(restore(JSON.stringify(q),q.op).w),g)
- specialSupply(q.w,g)
- assert(g.stock[load]>0,id)
+ // Nach der Migration bedient auch die neue Sorte dieselbe Reserve.
+ // Auffüllen darf dabei keine zusätzliche sortenreine Reserve erzeugen.
+ g.reserve=0
+ assert.equal(reserveOf(g),0,id)
+ supplies(q.w)
+ assert.equal(reserveOf(g),maxReserve(id),id)
+ assert.equal(g.stock[load],0,id)
+ assert.deepEqual(current(restore(JSON.stringify(q),q.op).w),g)
  const kaputt=current(alt.w)
  delete kaputt.stock[Object.keys(kaputt.stock)[0]]
  assert(!restore(JSON.stringify(alt),alt.op))
@@ -180,4 +189,4 @@ for(const id of modelle){
  tick(2);lesen()
  assert(!g.silencer)
 }
-console.log('8 Modernisierungen, 18 Munitionsfächer, 101 Lichtmodule, Rückbau, Akimbo und Clip-Ping geprüft.')
+console.log('8 Modernisierungen, 18 Munitionsfächer, '+serienLaser.length+' Lichtmodule, Rückbau, Akimbo und Clip-Ping geprüft.')

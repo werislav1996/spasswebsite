@@ -69,7 +69,9 @@ function gletscher(a,g,v){
   // an der Abwurfmarke nicht seitlich springen.
   if(p<out)a.mag.position.fromArray(a.magHome).y-=117*ramp(p,out-.065,out)
   if(p<lock)a.mag.rotation.y+=.81*drehung
-  if(a.spare.visible)a.spare.rotation.y+=.81*drehung
+  // Beim Abwurf greift die Hand bereits in der Tasche nach dem
+  // Ersatztank. Sein Anschluss muss schon vor dem Einblenden mitdrehen.
+  if(f.holen||a.spare.visible)a.spare.rotation.y+=.81*drehung
  }
  const stoss=hub(p,.79,.88,.894,.97)
  const druck=(1-hub(p,.069,.185,.767,.884))*(1+.05*stoss)

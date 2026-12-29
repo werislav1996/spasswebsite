@@ -2,6 +2,7 @@
 // dem Werkstatt-Cache darf einen fehlenden Beschlag nicht ersetzen.
 import assert from 'node:assert/strict'
 import {probe,hand,rig,nah,lokal} from './animationsprobe.mjs'
+import {groups} from '../ausruestung.js'
 import {kurz} from './werkstatt29a-liste.mjs'
 import {entwurf} from '../werkstatt-vorschlag.js'
 import {gehaeuse} from '../werkstatt-teile.js'
@@ -123,12 +124,18 @@ for(const id of ['compact','saa','m92']){
   nah(teil(b,'Kammermarkierungen').parent.rotation.z,0)
  }
  if(id==='m92'){
+  const magazine=groups(p.g).find(r=>r.key==='magazine').options.map(o=>o.value)
+  assert(magazine.includes('drum'))
   for(const o of [p.b,b]){
    const alle=[]
    o.traverse(q=>{if(q.name==='92FS · Magazinboden')alle.push(q.parent.userData.magazine)})
-   assert.deepEqual(alle.sort(),['drum','drum','long','long','standard','standard','stick','stick'])
+   assert.deepEqual(alle.sort(),magazine.flatMap(k=>[k,k]).sort())
    assert.equal(teil(o,'92FS · Magazinboden').parent.userData.magazine,'stick')
   }
+  const trommel=spiel(id,'frei',{magazine:'drum'})
+  assert.equal(trommel.cap,40)
+  for(const o of [trommel.b,links(id)])
+   assert.equal(teil(o,'92FS · Magazinboden').parent.userData.magazine,'drum')
  }
 }
 

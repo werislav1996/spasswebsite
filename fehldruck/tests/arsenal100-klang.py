@@ -84,7 +84,12 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), partial(Probe, directory=
       function probe(id,paar){
         const s=newGame(false,'tower'),w=s.w,g=makeGun(id)
         w.slot=1;w.slots[w.slot]=g;s.t=5
-        const tick=(i={},dt=1/120)=>{s.t+=dt;updateWeapons(s,i,dt,e=>a.waffenton(e))}
+        const tick=(i={},dauer=1/120)=>{
+          for(let j=0;j<Math.round(dauer*120);j++){
+            s.t+=1/120
+            updateWeapons(s,j?{}:i,1/120,e=>a.waffenton(e))
+          }
+        }
         if(paar){
           ok(commitConfig(w,{...config(g),akimbo:true},s.t),id+' Akimbo')
           tick({},2);tick({alt:true});tick({},.25)
@@ -111,7 +116,8 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), partial(Probe, directory=
         ok(liste.some(e=>e.name===id+'_dry'&&e.pan<0),id+' leer links')
       }
       const modelle=Object.keys(GUNS).filter(id=>id!=='dual')
-      ok(modelle.length===100,'Waffenschrank')
+      const {alle142}=await import('/tests/arsenal142-liste.mjs')
+      ok(modelle.slice().sort().join()===alle142.slice().sort().join(),'Waffenschrank')
       a.set({phoneMix:true})
       for(const id of modelle){
         const g=makeGun(id)
@@ -130,9 +136,9 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), partial(Probe, directory=
         a.waffenton({id:'mg34',type:'mechanic',action:'belt',time:2.04+k*.06})
       }
       ok(a.stats().highWater<=40&&a.play('windup'),'Klangbudget')
-      return {aufnahmen,fehler:a.stats().failed}
+      return {aufnahmen,modelle:modelle.length,fehler:a.stats().failed}
     }""")
     assert not errors and not result['fehler'], (errors,result)
-    print(result['aufnahmen'],'Schussaufrufe, Garand-Ping, Akimbo, 100 Werkstattprofile und Stimmenlimit bestanden.')
+    print(result['aufnahmen'],'Schussaufrufe, Garand-Ping, Akimbo,',result['modelle'],'Werkstattprofile und Stimmenlimit bestanden.')
     browser.close()
     host.shutdown()

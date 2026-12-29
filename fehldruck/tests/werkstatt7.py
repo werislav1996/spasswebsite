@@ -25,10 +25,23 @@ def workshop(browser, origin, mobile, shots):
         r.click("#benchOpen")
         r.visible("#benchCanvas")
         r.wait("document.querySelector('#benchAngle').textContent.includes('100 %')")
-        assert p.locator("#benchGun option").count() == 100
+        # Die angebotenen Mündungen und Kit-Sperren jeder Serienwaffe gegen
+        # die tatsächlichen Einträge im Auswahlmenü prüfen.
+        muendungen = p.evaluate('''async()=>{
+          const {alle142}=await import('./tests/arsenal142-liste.mjs')
+          const {groups,config}=await import('./ausruestung.js')
+          return Object.fromEntries(alle142.map(id=>{
+            const r=groups({id,...config({id})}).find(r=>r.key==='muzzle')
+            return [id,r?.options.map(o=>[o.value,!!o.disabled])??[]]
+          }))
+        }''')
         r.shot("Werkstatt")
         before = p.locator("#benchAngle").text_content()
+        # Im Querformat kann die Mitte der Leinwand unter dem sichtbaren
+        # Ausschnitt liegen. Vor der Drehgeste dorthin scrollen.
+        p.locator("#benchCanvas").evaluate("c=>c.scrollIntoView({block:'center',behavior:'instant'})")
         x, y = r.center("#benchCanvas")
+        assert p.evaluate("([x,y])=>document.elementFromPoint(x,y)===benchCanvas", [x,y]), (x,y)
         if mobile:
             r.fingers("Start", (x, y))
             r.fingers("Move", (x + 81, y + 21))
@@ -44,7 +57,7 @@ def workshop(browser, origin, mobile, shots):
         ids = p.locator("#benchGun option").evaluate_all("opts=>opts.map(o=>o.value)")
         werkzeuge = ["flare", "rivet", "shield", "flamer", "fern"]
         assert set(werkzeuge + ["mp5", "uzi", "sg550", "akm", "gl", "rocket", "m82", "taser", "eagle", "sechser", "rotation", "quad", "gatling"]).issubset(ids)
-        assert len(set(ids)) == len(ids) and "dual" not in ids
+        assert sorted(ids) == sorted(muendungen) and "dual" not in ids
         def teil(name):
             return p.locator(f'#benchParts select[data-part="{name}"]')
 
@@ -61,22 +74,10 @@ def workshop(browser, origin, mobile, shots):
             assert p.locator("#benchStats dd").count() >= 3
             assert teil("daempfer").count() == 0
             assert not teil("silencer").count()
-            if teil("muzzle").count():
-                werte = teil("muzzle").locator("option").evaluate_all("opts=>opts.map(o=>o.value)")
-                if name in ("double", "fmg9", "m1911", "m92", "mac10", "vz61"):
-                    assert werte == ["standard", "suppressor"]
-                elif name in ("sks", "stgw57", "ksg", "sw500", "pkm"):
-                    assert werte == ["standard", "brake", "flash", "linear"]
-                elif name in ("fal", "g3"):
-                    assert werte == ["standard", "suppressor", "brake", "flash"]
-                elif name == "mag58":
-                    assert werte == ["standard", "suppressor", "flash"]
-                elif name in ("shield", "an94", "benelli"):
-                    assert werte == ["standard", "suppressor", "brake"]
-                else:
-                    assert werte == ["standard", "suppressor", "brake", "flash", "linear"]
-                if "suppressor" in werte:
-                    daempfbar.add(name)
+            werte = teil("muzzle").locator("option").evaluate_all("os=>os.map(o=>[o.value,o.disabled])")
+            assert werte == muendungen[name], (name, werte)
+            if any(wert == "suppressor" for wert, _ in werte):
+                daempfbar.add(name)
             if name in ("vss", "vp9"):
                 assert not teil("muzzle").count() and "Schalldämpfer integriert" in p.locator("#benchAction").text_content()
             if name in ("rivet", "shield"):
@@ -85,7 +86,7 @@ def workshop(browser, origin, mobile, shots):
         # Dämpferwechsel, zwei unabhängige Stützpunkte und die Sperre
         # für den Tankwechsel in beiden Auswahlrichtungen.
         neu = ["double", "lever", "m60", "mg42", "shield"]
-        assert len(daempfbar) == 49 and set(neu + ["mag58", "benelli", "vz61"]).issubset(daempfbar)
+        assert len(daempfbar) == 100 and set(neu + ["mag58", "benelli", "vz61"]).issubset(daempfbar)
         for name in neu + ["revolver"]:
             modell(name)
             teil("muzzle").select_option("suppressor")
@@ -201,7 +202,7 @@ def workshop(browser, origin, mobile, shots):
             r.wait(f"document.querySelector('#ammo small').textContent.includes('{label}')")
             r.frames(3)
             r.check()
-        print("Werkstatt mit 100 Grundmodellen, Einzelprofilen und neuer Direktwahl geprüft", r.viewport(), flush=True)
+        print("Werkstatt mit", len(ids), "Grundmodellen, Einzelprofilen und neuer Direktwahl geprüft", r.viewport(), flush=True)
     except Exception:
         print("Fehler", r.errors, p.evaluate("window.touchTrail.slice(-12)"), p.locator("body").inner_text()[:300], flush=True)
         r.shot("Fehler-Werkstatt")
