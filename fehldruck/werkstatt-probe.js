@@ -1,3 +1,4 @@
+import {zug136} from './arsenal136.js'
 import {bestuecken128} from './mechanik128.js'
 import {belegung128} from './arsenal128.js'
 // Eigenes Exemplar, dieselben Simulationsschritte wie im Spiel. Die Zeitachse
@@ -116,8 +117,11 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
  // Modus und Zuführung der Nahaufnahme gehören ausschliesslich zum
  // Vorführstück. Das gespeicherte Profil bleibt auch beim Spulen intakt.
  const schnellfolge=wechsel==='schnellfolge'&&id==='chronos'
- const lafette=wechsel==='lafette'&&id==='m2'
- const zusatz=wechsel==='aufklaerung'&&id==='hornisse'||wechsel==='beilwurf'&&id==='tomahawk'||
+ const abbau=wechsel==='abbau'&&id==='m2'
+ const lafette=abbau||wechsel==='lafette'&&id==='m2'
+ const bergen=wechsel==='bergen'&&id==='tomahawk'
+ const seil=id==='gaemse'&&art==='shot'
+ const zusatz=wechsel==='aufklaerung'&&id==='hornisse'||bergen||wechsel==='beilwurf'&&id==='tomahawk'||
   wechsel==='direkt'&&id==='billard'
  const stoss=wechsel==='gurtstoss'&&['mg34','mg42','m1919','dp27','lewis','rpd','pkm','mag58','m60','lmg'].includes(id)
  const impuls=wechsel==='doppelstoss'&&(id==='vector'||id==='an94')||wechsel==='drehkammer'&&id==='g11'
@@ -187,7 +191,7 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
    pressed:schritt===abzug,fire:schritt>=abzug&&schritt<abzug+(exemplar.support==='flamme'?30:1)}:
    art==='aim'?{aim:schritt>=20&&schritt<159,alt:(id==='shield'||id==='corner')&&(schritt===15||schritt===175)}:
    schnellfolge?{pressed:impuls136,fire:impuls136}:
-   lafette?{alt:schritt===16,pressed:schritt===101,fire:schritt>=101&&current(s.w).mag>nachStoss}:
+   lafette?{alt:schritt===16||abbau&&schritt===167,pressed:schritt===101,fire:schritt>=101&&current(s.w).mag>nachStoss}:
    stoss?{pressed:schritt===18,fire:schritt>=18&&current(s.w).mag>nachStoss}:
    wahl||salve?{alt:wahl&&schritt===30,pressed:schritt===66,fire:schritt===66||wahl&&schritt>66&&schritt<96}:
    wirbel||vierfach?{fire:links||rechts,pressed:links||rechts,links,linksDruck:links,rechts,rechtsDruck:rechts}:
@@ -196,6 +200,33 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
    (id==='compound'?schritt<110:id==='saw'?schritt<124:id==='gatling'?schritt<86:id==='flamer'?schritt<67:schritt===18)}:
    schritt===1||schnell&&schritt===8?{[art]:true}:{}
   updateWeapons(s,input,dt,ausgabeTon)
+  // Die Werkstatt hat keine Zielobjekte oder begehbare Welt. Nur die
+  // Kopie erhält hier die Kontakte für den entsprechenden Bildtakt.
+  const w=s.w,g=current(w)
+  if(seil&&schritt===18){
+   w.seil136={start:s.t,art:'leer',slot:w.slot,tempo:zug136(g).tempo,ziel:{x:0,y:1.65,z:-12}}
+  }
+  if(seil&&schritt===69){
+   delete w.seil136
+   g.mag=1
+   emit?.({type:'mechanic',action:'loesen',time:s.t,id,hand:'L'})
+  }
+  if(bergen&&schritt===115&&s.beil136){
+   delete s.beil136
+   g.beil136=true
+   w.bergen136=s.t
+   emit?.({type:'mechanic',action:'bergen',time:s.t,id,hand:'L'})
+  }
+  if(art==='inspect'&&w.inspect){
+   const u=(s.t-w.inspect.start)/w.inspect.duration
+   if(wechsel==='fokusreihe')w.marken136=Array(Math.min(5,Math.floor(u*8))).fill(null)
+   if(wechsel==='suchlauf')w.sucher136={fortschritt:Math.min(1,u*1.46)}
+   if(wechsel==='nullpunkt')w.null136=Math.min(166,Math.floor(u*8)*33)
+  }else if(art==='inspect'){
+   delete w.marken136
+   delete w.sucher136
+   delete w.null136
+  }
  }
  // Dauer aus dem echten Ladeplan, einschliesslich Paar und Schnelllader.
  // Der zweite echte Tastendruck verkürzt nur den verbleibenden Weg.

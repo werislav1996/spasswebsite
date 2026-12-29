@@ -184,7 +184,11 @@ export function bake(g){
       geo.setAttribute(key,new T.Float32BufferAttribute(b[src],3));
     geo.setAttribute('paint',new T.Uint8BufferAttribute(b.c,4,true));
     geo.setIndex(b.i);
-    part.add(new T.Mesh(geo,stock),new T.Mesh(geo,outline));
+    // Nur der Träger bewegt sich. Beide Zeichenpässe behalten lokal
+    // die Einheitsmatrix, auch wenn sich der Träger pro Bild dreht.
+    const flaeche=new T.Mesh(geo,stock),kante=new T.Mesh(geo,outline);
+    flaeche.matrixAutoUpdate=kante.matrixAutoUpdate=false;
+    part.add(flaeche,kante);
     delete part.userData.build;
   }
   return g;

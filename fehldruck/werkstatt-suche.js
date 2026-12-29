@@ -54,7 +54,7 @@ for(const [klasse,ids] of klassen)for(const id of ids){
  if(id==='dual')continue
  const namen=[id,GUNS[id].name,klasse,...(suchnamen[id]??[])]
  const kit=kitIds.includes(id)
- if(neu136.includes(id))namen.push('Einsatz 8','Arsenal 136','Neu')
+ if(neu136.includes(id))namen.push('Einsatz 8','Arsenal 136','Neu','Version40','Version41','Version42','Version43')
  if(neu128.includes(id))namen.push('Doppelspiel','Arsenal 128','Version38','Version39','Neu')
  if(neu120.includes(id))namen.push('Spezial 8','Version34','Neu')
  if(neu112.includes(id))namen.push('Best of 12','Arsenal 112','Neu','Version33')
@@ -69,6 +69,7 @@ for(const [klasse,ids] of klassen)for(const id of ids){
  if(ids32d.includes(id)||ids35.includes(id)||umbau35[id])namen.push('Version35')
  if(ids32d.includes(id)||proben36[id])namen.push('Version36')
  const proben=[...sonderproben({id,gehaeuse:'kittaktik',detail:'plus'})]
+ if(neu136.includes(id))for(const gehaeuse of ['klassik112','modern112','frei112'])proben.push(...sonderproben({id,gehaeuse}))
  if(frei32[id])proben.push(...sonderproben({id,gehaeuse:'frei32'}))
  if(neu128.includes(id))proben.push(...sonderproben({id,gehaeuse:'frei112'}))
  if(proben.length){
@@ -125,7 +126,7 @@ const fachbegriffe=new Map([
  ['benotigtkitii',id=>daempferStufe[id]===2]
 ])
 function suchworte(suche){
- return suche.replace(/\b(spezial|einsatz)\s+8\b/gi,(_,serie)=>serie+'8').replace(/\b3\.([345689])\b/g,'Version3$1').replace(/\b2\.8\b/g,'Version28').replace(/\b(kapitel|nr\.?)\s*(\d{1,2})\b/gi,(_,k,n)=>k+n.padStart(2,'0'))
+ return suche.replace(/\b(spezial|einsatz)\s+8\b/gi,(_,serie)=>serie+'8').replace(/\b4\.([0-3])\b/g,'Version4$1').replace(/\b3\.([345689])\b/g,'Version3$1').replace(/\b2\.8\b/g,'Version28').replace(/\b(kapitel|nr\.?)\s*(\d{1,2})\b/gi,(_,k,n)=>k+n.padStart(2,'0'))
   .replace(/\b(?:sd(?:[\s-]*lauf)?|(?:schalld(?:ä|ae?)mpfer|integral)[\s-]*lauf)[\s-]*(kurz|universal|lang|schwer)(?:[\s-]*lauf)?\b/gi,'sd$1')
   .replace(/\b(ben(?:ö|oe?)tigt[\s-]*)?kit(?:[\s-]*(ii?|[12])(?!\.\d))?\b/gi,
    (_,pflicht,n='')=>(pflicht?'benotigtkit':'kit')+(n==='1'?'i':n==='2'?'ii':n))

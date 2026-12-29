@@ -1092,7 +1092,15 @@ export function benchModel(id,mods={},alt=false,cased=false,exemplar=null){
         const src=node.children[0].geometry,n=src.drawRange.count;
         if(!ladestaende.has(src))ladestaende.set(src,new Map());
         const merker=ladestaende.get(src);
-        if(!merker.has(n))merker.set(n,src.clone());
+        if(!merker.has(n)){
+          // Für jeden Füllstand nur den sichtbaren Indexbereich merken.
+          // Positionen, Farben und Indizes bleiben im selben GPU-Puffer.
+          const stand=new T.BufferGeometry();
+          stand.setIndex(src.index);
+          for(const [name,data] of Object.entries(src.attributes))stand.setAttribute(name,data);
+          stand.setDrawRange(0,n);
+          merker.set(n,stand);
+        }
         for(const mesh of node.children)if(mesh.geometry)mesh.geometry=merker.get(n);
       }
     });
@@ -1413,7 +1421,10 @@ export function createArms({vorladen=true}={}){
     const g=current(w),welle=s.fireWaves?.at(-1);
     const unten=g.support==='flamme'&&g.under?.active&&welle?.version===3&&welle.carrier===g.id;
     const jet=welle&&(unten||Number.isFinite(w.ignite)&&g.id==='flamer');
-    if(w.outgoing||!auswerfen&&!jet&&!(s.t-w.pulses.at(-1)?.time<.22))return null;
+    // Auch ein eingehakter oder zurücklaufender Greifer braucht den
+    // projizierten Anfang der Leine nach dem Ende des Schussimpulses.
+    const seil=g.id==='gaemse'&&(w.seil136||w.einholen136);
+    if(w.outgoing||!auswerfen&&!jet&&!seil&&!(s.t-w.pulses.at(-1)?.time<.22))return null;
     poseHands(renderer,s,dt,options);posed=s;welt=worldCamera;
     camera.updateMatrixWorld();
     if(!jet)return null;

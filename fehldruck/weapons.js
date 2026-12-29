@@ -1,4 +1,5 @@
-import {handgriff136,abbruch136,beilEingabe136,chronos136,haken136} from './mechanik136.js';
+import {werte41} from './teile41.js';
+import {handgriff136,abbruch136,beilEingabe136,chronos136,haken136,einklappen136} from './mechanik136.js';
 import {zusatz136,schussbereit136} from './spezial136.js';
 import {doppel128} from './arms-128-daten.js';
 import {reserve128,zwilling128,schnell128,abwerfen128,belegungGeaendert128,kammern128,drehen128,kuerzen128,entnehmen128,laeufe128,abzug128,wechseln128,laden128,bestuecken128,ladeplan128} from './mechanik128.js';
@@ -241,6 +242,7 @@ export function hauptSpec(w,g=current(w),hand,ladung){
   const tune=profilwert(w,g,'grip'),stütze=g.akimbo?'none':g.support;
   let a=loadedSpec(g.id,variant,load);
   if(zentral(g))a={...a,...zentralProfil};
+  if(g.extra!=='none'||g.id==='tomahawk')a=werte41(g,a,!!w.m2Stand136);
   if(g.id==='m2'){
     const fest=!!w.m2Stand136;
     a={...a,kick:a.kick*(fest?.42:1),spread:a.spread*(fest?.28:1)*(g.zubehoer==='schiene'?.85:1),settle:a.settle*(fest?.67:1)};
@@ -497,7 +499,8 @@ export function wechselAbbruch(w){
   if(w.events.some(umgreifen))w.events=w.events.filter(e=>!umgreifen(e));
 }
 function draw(w,t,previous){
-  delete w.m2Stand136;delete w.wurf136;
+  if(w.m2Stand136)einklappen136(w,t);
+  delete w.wurf136;
   unterPause(previous,t);
   delete w.switchUnder;delete w.triggerLock;
   if(previous.id==='gatling'){previous.motor=false;previous.spin=0;}

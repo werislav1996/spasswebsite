@@ -355,6 +355,8 @@ export function modellnummer(w,g){
  // Auch bei gleicher Füllhöhe kann der nächste Fund eine andere Sorte tragen.
  const sorten=g.ksg&&(g.zubehoer==='rohre'||g.beschlag==='modus')?
    [g.ksg.zu,...g.ksg.rohre.map(r=>r.join(','))].join('/') :
+   g.id==='tomahawk'?g.beil136!==false :
+   g.id==='billard'?!!g.spent :
    g.id==='snake'?[g.links128,g.rounds?.[0],g.rounds?.[g.links128]].join('/') :
    g.id==='judge'||g.id==='rsh12'||g.id==='nitro'?
    [g.selected,g.rounds,g.leftRounds,g.spent,g.leftSpent,g.live128,g.liveLeft128,g.chamber128,g.chamberLeft128].join('/') :

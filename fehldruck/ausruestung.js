@@ -1,3 +1,4 @@
+import {aufnahmen41,stiele41} from './teile41.js'
 import {belegung128,sorten128} from './arsenal128.js'
 import {teile33,faecher33,passt33,einzeln33,lupe33,hinweis33} from './werkstatt-zubehoer.js'
 import {daempferStufe,kitSperre} from './werkstatt-33.js'
@@ -200,7 +201,9 @@ function extras(id,variant,form){
 }
 const paarOhneSchaft=['rsh12','judge','alien','axe','af2011']
 // Freiraum für Tank und Magazin in beiden Wechselrichtungen prüfen.
+const polsterHinweis='Das Schulterpolster benötigt einen Schaft.'
 export function sperrgrund(id,c){
+ if(id==='billard'&&c.schaft==='none'&&c.beschlag==='polster')return polsterHinweis
  if(c.akimbo&&paarOhneSchaft.includes(id)&&c.schaft!=='none')return 'Akimbo benötigt zwei Waffen ohne Schulterstütze.'
  if(id==='rsh12'&&c.schaft==='none'&&c.support!=='none')return 'Der Stützgriff benötigt den Karabinerrahmen.'
  if(c.akimbo&&faecher33.some(k=>einzeln33(id,c[k])))return 'Dieses Teil benötigt die freie Stützhand.'
@@ -294,6 +297,7 @@ export function waehleTeil(g,key,value,variant=g.variant??null){
    }
   }
  }
+ if(g.id==='billard'&&key==='schaft'&&value==='none'&&c.beschlag==='polster')c.beschlag='none'
  if(key==='schaft'&&!klappbar(value))c.geklappt=false
  if(key==='akimbo'&&value)for(const k of faecher33)if(einzeln33(g.id,c[k]))c[k]='none'
  if((key==='optic'||faecher33.includes(key)||key==='gehaeuse')&&!fern.includes(g.id)&&!hatZoom({id:g.id,...c}))c.zoom=0
@@ -617,7 +621,8 @@ export function groups(g,variant=g.variant??null){
   rubber:['Gummiert','Fängt den Rückstoss ab. Etwas schwerer im Anschlag.']
  })
  const ruht='Bei Akimbo im Holster. Wirkt wieder an der Einzelwaffe.'
- beschlag('support',serienTraeger(id)||kitTraeger(id)&&kitStufe(g)||mp.includes(id)||id==='rotation'?'Unterlauf':'Stützhand',supports(id,g.gehaeuse),{
+ if(id==='tomahawk')beschlag('support','Beilstiel',supports(id,g.gehaeuse),stiele41)
+ else beschlag('support',serienTraeger(id)||kitTraeger(id)&&kitStufe(g)||mp.includes(id)||id==='rotation'?'Unterlauf':'Stützhand',supports(id,g.gehaeuse),{
   none:['Ohne','Unveränderte Haltung.'],
   vertical:[id==='rivet'?'Schwerer Stützgriff':'Senkrecht',g.akimbo?ruht:id==='rivet'?'Ruhigerer Rücklauf, langsameres Anlegen.':'Ruhiger bei langen Folgen, langsamer im Anschlag.'],
   schraeg:['Schräggriff',g.akimbo?ruht:'Schneller im Visier. Weniger Halt bei Dauerfeuer als mit dem senkrechten Griff.'],
@@ -635,7 +640,10 @@ export function groups(g,variant=g.variant??null){
   angled:['Handstopp',g.akimbo?ruht:'Schnellere Rückkehr nach kurzen Folgen.'],
   bipod:['Zweibein','Ruhiger bei echter Auflage. Keine Wirkung in Bewegung.']
  })
- if(variant!=='prisma'||(g.optic??grundOptik(id))==='scope')beschlag('extra',id==='six12'?'Wechselkassette':'Ausbau',extras(id,variant,g.gehaeuse),{
+ if(aufnahmen41[id]){
+  const [titel,optionen]=aufnahmen41[id]
+  beschlag('extra',titel,extras(id,variant,g.gehaeuse),optionen)
+ }else if(variant!=='prisma'||(g.optic??grundOptik(id))==='scope')beschlag('extra',id==='six12'?'Wechselkassette':'Ausbau',extras(id,variant,g.gehaeuse),{
   ...ausbauText,
   none:['Standard','Bisherige Funktion.'],
   holder:[id==='taser'?'Kartuschenhalter':'Patronenhalter','Schnellerer Wechsel aus vorhandener Reserve.'],
@@ -652,6 +660,7 @@ export function groups(g,variant=g.variant??null){
   const {value,label}=teile33[id][key]
   const option=o(value,label,hinweis33(value,id))
   if(g.akimbo&&einzeln33(id,value))option.disabled='Nur bei Einzelführung verfügbar.'
+  if(id==='billard'&&value==='polster'&&g.schaft==='none')option.disabled=polsterHinweis
   const opts=[o('none','Ohne','Serienausführung.'),option]
   if(value==='wange')opts.push(o('hoch','Erhöhte Wange','Zusätzliche Höhe für grosse Zielgläser.'))
   add(key,key==='zubehoer'?'Zubehör':'Beschlag',opts)

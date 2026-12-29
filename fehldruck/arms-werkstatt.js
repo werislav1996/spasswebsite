@@ -12,15 +12,15 @@ import {schaefte,klappbar,einschiebbar} from './werkstatt-teile.js';
 import {halterVorrat} from './munition.js';
 const minze=0x61d7c5,gelb=0xffbf38,dunkel=0x334353,s=[-1,1];
 const fest112=['tkb059','ash12','piat','f2000','neostead']
-const abstand={alien:36,af2011:36,rsh12:36,cop357:35,martini:47,tkb059:229,lemat:35,gyrojet:35,gm94:47,fg42:47,ash12:235,piat:173,calico:35,f2000:242,neostead:204,
+const abstand={chronos:31,alien:36,af2011:36,rsh12:36,cop357:35,martini:47,tkb059:229,lemat:35,gyrojet:35,gm94:47,fg42:47,ash12:235,piat:173,calico:35,f2000:242,neostead:204,
  shockwave:152,p08:33,m1911:34,m92:34,p210:34,compact:35,mp9:49,fmg9:50,s18:65,hs10:212,six12:212,wa2000:228,m95:256,m60:75,ksg:224,xm25:221,g11:220,c96:19,shield:29,eagle:35,pistol:40,revolver:51,g18:37,b93:39,mp:38,mp5:46,mp7:42,uzi:47,nail:41,
  p90:196,aug:277,famas:345,quad:313,rocket:181,flamer:138,fern:78,m82:76};
-const anschlag={alien:223,af2011:239,rsh12:246,luchs:298,cop357:161,martini:324,lemat:202,gyrojet:198,gm94:282,fg42:289,calico:230,
+const anschlag={chronos:206,alien:223,af2011:239,rsh12:246,luchs:298,cop357:161,martini:324,lemat:202,gyrojet:198,gm94:282,fg42:289,calico:230,
  p08:201,m1911:195,m92:209,p210:194,c96:230,compact:176,mp9:203,fmg9:217,mac10:188,vz61:177,mp40:217,fern:290,xm25:221,shield:181,eagle:197,pistol:185,revolver:199,g18:172,b93:212,mp:168,mp5:222,mp7:184,uzi:232,
  nail:169,scar:309,vector:255,bizon:258,spas:306,m60:324,mg42:317,harpoon:261};
 function schaft(a,k){
  const {id,body}=a,alt=a.serieSchaft,start=abstand[id]??43,ende=anschlag[id]??266;
- const schmal=['cop357','lemat','gyrojet','calico','p08','m1911','m92','p210','c96','compact','pistol','revolver','g18','b93','nail','shield','eagle'].includes(id);
+ const schmal=['chronos','cop357','lemat','gyrojet','calico','p08','m1911','m92','p210','c96','compact','pistol','revolver','g18','b93','nail','shield','eagle'].includes(id);
  if(k==='none'||k==='factory'&&(alt||['fern','shield','rocket','m82'].includes(id))||k==='body'&&id!=='vss')return;
  const fest=['pad','precision','heavy','brace'].includes(k);
  const gehtBis=fest&&(fest112.includes(id)||['hs10','six12','wa2000','m95','ksg','g11','xm25','fern','m82','quad','rocket','p90','aug','famas'].includes(id)||alt);
@@ -53,7 +53,7 @@ function schaft(a,k){
   }
   return p
  }
- if(['alien','af2011','rsh12'].includes(id))p.position.y=-25;
+ if(['chronos','alien','af2011','rsh12'].includes(id))p.position.y=-25;
  if(id==='luchs'&&k==='skeleton'){
   // Die offene Wange lässt den Blick durch zwei Dreiecke frei.
   const l=ende-z

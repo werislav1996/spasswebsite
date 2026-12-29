@@ -1,3 +1,4 @@
+import {flugmodelle136} from './arms-flug136.js'
 import {waermeVisier,nachtVisier} from './swiss-waerme.js'
 import {sensor} from './spezial120.js'
 import {werkhofStart} from './werkhof.js'
@@ -110,7 +111,7 @@ async function boot(){
  scene.background=story.background
  for(const light of story.children.filter(o=>o.isLight))scene.add(light)
  let west=null,besetzung=-1,edition=null,checkpoint=null,hof=null,flotte=null
- const finds=createFinds(scene),pickups=createPickups(story,scene),fx=createFX(scene),arms=createArms({vorladen:false}),strip=contactStrip(renderer,scene,actors,camera,audio)
+ const finds=createFinds(scene),pickups=createPickups(story,scene),fx=createFX(scene,flugmodelle136),arms=createArms({vorladen:false}),strip=contactStrip(renderer,scene,actors,camera,audio)
  const hud=createHUD(camera,audio,images,pages,photo,files(story,photo)),controls=input(()=>s,()=>options,pause)
  const dt=1/120
  const playtest=new URLSearchParams(location.search).get('spieltest')==='1'?observe(names):null

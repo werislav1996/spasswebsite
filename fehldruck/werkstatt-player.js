@@ -1,5 +1,6 @@
 import {sdLauf,sdProfile} from './werkstatt-sd.js'
 import {sonderproben} from './werkstatt-sonderprobe.js'
+import {neu136} from './arsenal136.js'
 import {neu128} from './arsenal128.js'
 import {kitStufe} from './werkstatt-kits.js'
 import {config,setConfig,usasTrommel,istTrommel} from './ausruestung.js'
@@ -11,7 +12,7 @@ import {fenster,werkzeug} from './auswurf.js'
 const austritt=id=>werkzeug(id)||id==='luchs'
 const beimLaden=new Set(['rhino','saa','striker','sw500','revolver','flare','gl','sechser','double','rsh12','judge','nitro'])
 const namen={
- aufstellen:'Lafette aufstellen',abbauen:'Lafette lösen',wurf:'Beil werfen',bergen:'Beil aufnehmen',haken:'Haken abschiessen',winde:'Einholen',
+ aufstellen:'Lafette aufstellen',abbauen:'Lafette lösen',wurf:'Beil werfen',bergen:'Beil aufnehmen',markieren:'Markieren',loesen:'Haken lösen',haken:'Haken abschiessen',winde:'Einholen',
  suppressor:'Montage',underSwitch:'Unterlauf wählen',underOpen:'Modul öffnen',underInsert:'Patrone einsetzen',
  underMag:'Modul laden',underClose:'Modul schliessen',underPump:'Repetieren',
  abwurf:'Abwurf',halten:'Behalten',abflug:'Austritt',shot:'Schuss',eject:'Auswurf',grip:'Greifen',ready:'Bereit',insert:'Einsetzen',open:'Öffnen',
@@ -215,7 +216,7 @@ export function player(el,{arms,audio,options},repaint){
    g=exemplar;profil=p
    knoepfe[1].textContent=g.id==='bar'?'Schlag':'Schuss'
    knoepfe[2].disabled=g.id==='bar'
-   const rahmen=neu128.includes(g.id)&&['klassik112','modern112','frei112'].includes(g.gehaeuse)
+   const rahmen=(neu128.includes(g.id)||neu136.includes(g.id))&&['klassik112','modern112','frei112'].includes(g.gehaeuse)
    for(const b of knoepfe){
     if(b.dataset.clip==='install')b.hidden=!rahmen&&!kitStufe(g)&&g.gehaeuse!=='frei32'&&!sdLauf(g.barrel)
     if(b.dataset.clip==='under')b.hidden=!g.under

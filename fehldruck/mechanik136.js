@@ -1,4 +1,5 @@
 import {zug136} from './arsenal136.js'
+import {aufnahmen41,stiele41} from './teile41.js'
 import {add,angle,clear,clamp,dist,eyes,face,len,move,smokeFree,stand,vec,wall} from './space.js'
 import {floorAt} from './layout.js'
 import {koerper,schnitt,zonen} from './impact-pose.js'
@@ -80,6 +81,13 @@ function loesen(s,emit,zurueck=true){
  if(r.art==='zug'&&Math.abs(floorAt(s.p.x,s.p.z,s.p.y,s)-s.p.y)<.05)s.p.ground=true
  if(g?.id==='gaemse'){
   g.mag=1
+  // Die Leine läuft nach dem Lösen optisch aus. Beim Fehlschuss hat
+  // der Haken den Weg bereits auf der Flugbahn zurückgelegt.
+  if(r.art!=='leer'||s.t-r.start<.39){
+   const kreis=2*Math.PI
+   const phase=(s.t-r.start)*(r.art==='leer'?kreis/.42:r.tempo)%kreis
+   w.einholen136={start:s.t,ziel:ort(r.ziel),slot:r.slot,phase}
+  }
   if(zurueck&&r.art==='zug'&&w.slot===0&&!w.reload&&!w.install&&!s.sw?.seat)select(w,r.slot,s.t)
  }
  schritt(s,'gaemse','loesen',emit)
@@ -134,6 +142,7 @@ function seilpunkt(a,b,u){
 export function haken136(s,g,emit){
  const {w,p,t}=s
  if(!s.flags||s.papier)return
+ delete w.einholen136
  const {weite,tempo}=zug136(g)
  const von=eyes(p),richtung=vec(p.yaw,p.pitch)
  const ziel=p.ground&&!p.motion&&!s.transit&&!s.sw?.seat&&anker(s,von,richtung,weite)
@@ -198,7 +207,9 @@ function beilwurf(s,g,emit){
  const {w,p,t}=s
  if(!g.beil136||s.beil136)return
  const v=vec(p.yaw,p.pitch),a=eyes(p)
- s.beil136={...a,vx:24*v.x,vy:24*v.y+.66,vz:24*v.z,start:t,bis:t+21,ruht:false}
+ s.beil136={...a,vx:24*v.x,vy:24*v.y+.66,vz:24*v.z,start:t,bis:t+21,ruht:false,
+  extra:g.extra,support:g.support}
+ delete w.bergen136
  delete w.konter136
  g.beil136=false;w.wurf136=t;w.ready=t+.25
  schritt(s,g.id,'wurf',emit,'L')
@@ -275,11 +286,18 @@ function beilSchritt(s,dt,emit,{injure,aimHit}){
  }
  if(t>=q.bis||q.ruht&&dist(p,q)<(traeger.zubehoer==='schlaufe'?3:1.65)&&Math.abs(p.y-q.y)<2.4&&clear(s,eyes(p),q,.09)){
   traeger.beil136=true;delete s.beil136
+  if(g===traeger)w.bergen136=t
   schritt(s,'tomahawk','bergen',emit,'L');hinweis(emit,'Beil wieder bereit')
  }
 }
+export function einklappen136(w,t){
+ // Den Stand sofort lösen, die Drehung der Stützen jedoch auch nach
+ // einem abgebrochenen Aufbau von der aktuellen Stellung zurückführen.
+ w.m2Abbau136={start:t,anteil:clamp((t-w.m2Stand136.start)/.37)}
+ delete w.m2Stand136
+}
 function abbauen(s,emit){
- delete s.w.m2Stand136
+ einklappen136(s.w,s.t)
  schritt(s,'m2','abbauen',emit)
 }
 export function schutz136(s,src,amount){
@@ -310,6 +328,7 @@ export function handgriff136(s,g,emit,i){
      wall(s,eyes(p),vec(p.yaw,p.pitch),1.37).body)){
    hinweis(emit,'M2 · auf freier, ebener Fläche anhalten');return true
   }
+  delete w.m2Abbau136
   w.m2Stand136={...ort(p),yaw:p.yaw,start:t}
   schritt(s,g.id,'aufstellen',emit)
  }
@@ -366,6 +385,9 @@ export function deckungsfeuer136(s,r,v,hit,position){
 }
 export function kampf136(s,dt,emit,api){
  const {w}=s
+ if(w.m2Abbau136&&s.t-w.m2Abbau136.start>=.37)delete w.m2Abbau136
+ if(w.einholen136&&s.t-w.einholen136.start>=.2)delete w.einholen136
+ if(w.bergen136!=null&&s.t-w.bergen136>=.48)delete w.bergen136
  if(w.seil136)seilzug(s,dt,emit,api)
  if(w.konter136&&w.hieb136==null&&s.t>w.konter136.bis)delete w.konter136
  if(w.hieb136!=null||s.beil136)beilSchritt(s,dt,emit,api)
@@ -381,6 +403,11 @@ export function gueltig136(s){
  if(w.folge136!==undefined&&(w.folge136!==true||!w.marken136?.length))return false
  if(w.markeAb136!==undefined&&(!w.marken136||!Number.isFinite(w.markeAb136)||w.markeAb136<0||w.markeAb136>t+.04))return false
  if(a!==undefined&&(g.id!=='m2'||!ort(a)||!zeit(a.start)||!Number.isFinite(a.yaw)||len(a,s.p)>.4))return false
+ const ab=w.m2Abbau136,ein=w.einholen136
+ if(ab!==undefined&&(a||!zeit(ab?.start)||!Number.isFinite(ab.anteil)||ab.anteil<0||ab.anteil>1))return false
+ if(ein!==undefined&&(r||!zeit(ein?.start)||!ort(ein.ziel)||!Number.isInteger(ein.slot)||ein.slot<0||ein.slot>=w.slots.length||
+    !Number.isFinite(ein.phase)||ein.phase<0||ein.phase>=Math.PI*2))return false
+ if(w.bergen136!==undefined&&!zeit(w.bergen136))return false
  if(r!==undefined){
   if(!r||!ort(r.ziel)||!zeit(r.start)||r.rollt!==undefined&&r.rollt!==true||r.treffer!==undefined&&r.treffer!==true||!Number.isInteger(r.slot)||w.slots[r.slot]?.id!=='gaemse'||w.slots[r.slot].mag||
      ![11,15].includes(r.tempo)||!['zug','schild','gegner','fund','leer'].includes(r.art))return false
@@ -389,6 +416,8 @@ export function gueltig136(s){
   }else if(r.art!=='leer'&&!referenz(r)||r.art==='fund'&&!['drop','sideDrop'].includes(r.platz))return false
  }
  if(q!==undefined&&(!ort(q)||!zeit(q.start)||q.bis!==q.start+21||typeof q.ruht!=='boolean'||
+    q.extra!==undefined&&(typeof q.extra!=='string'||!Object.hasOwn(aufnahmen41.tomahawk[1],q.extra))||
+    q.support!==undefined&&(typeof q.support!=='string'||!Object.hasOwn(stiele41,q.support))||
     !['vx','vy','vz'].every(k=>Number.isFinite(q[k])&&Math.abs(q[k])<=60)||
     !w.slots.some(v=>v?.id==='tomahawk'&&!v.beil136)))return false
  if(w.konter136!==undefined&&(g.id!=='tomahawk'||!g.beil136||!referenz(w.konter136)||

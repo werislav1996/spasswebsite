@@ -47,13 +47,13 @@ for(const id of ids){
   assert.deepEqual(config(g),p.config,label)
   const rows=groups(g),{teile,werte}=vergleichsdaten(id,{mods})
   if(id==='gaemse'){
-   assert.equal(werte.Seillänge,g.beschlag==='haken'?'42 m':'34 m')
+   assert.equal(werte.Seillänge,(g.beschlag==='haken'?42:34)+({eisgriff:-2,felszahn:2}[g.extra]??0)+' m')
    assert.equal(werte.Seilzug,g.zubehoer==='winde'?'15 m/s':'11 m/s')
    assert(!('Direktschaden' in werte))
   }
   if(id==='hornisse'){
-   assert.equal(werte.Flugradius,g.zubehoer==='antenne'?'125 m':'82 m')
-   assert.equal(werte.Flugzeit,g.beschlag==='akku'?'27 s':'18 s')
+   assert.equal(werte.Flugradius,(g.zubehoer==='antenne'?125:82)+({fachwerk:9,sprint:-7}[g.extra]??0)+' m')
+   assert.equal(werte.Flugzeit,(g.beschlag==='akku'?27:18)+({fachwerk:-2,sprint:2}[g.extra]??0)+' s')
    assert(!('Direktschaden' in werte))
   }
   formen.add(g.gehaeuse)
@@ -85,7 +85,7 @@ for(const id of ids){
    }
   }
   const extra=sonderproben(g)
-  assert.equal(extra.length,Number(String(stufe).startsWith('kit')))
+  assert.equal(extra.length,stufe==='serie'?0:stufe==='kittaktik'?2:1,label)
   for(const {art,wechsel} of ['shot','reload','aim','inspect','install'].map(art=>({art})).concat(extra)){
    const film=vorfuehrung(g,p,art,wechsel),ablauf=film.ablauf(),events=[]
    const ende=structuredClone(film.zeige(film.dauer,e=>events.push(e)))

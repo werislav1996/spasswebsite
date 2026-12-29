@@ -2,6 +2,7 @@ import {join} from './arms-mesh.js'
 import {imHeck} from './arms-rahmen.js'
 import {usasTrommel,istTrommel} from './ausruestung.js'
 import {wechselMarken} from './arms-zeit.js'
+import {finger136} from './arms-136-pose.js'
 
 const ramp=(t,a,b)=>{
  const x=Math.min(1,Math.max(0,(t-a)/(b-a)))
@@ -95,6 +96,7 @@ export function handarbeit(a,v,main,off,freieHand){
   off.glieder[1].mitte.rotation.y-=.31*halten
   off.glieder[2].ende.rotation.y-=.44*halten
  }
+ if(a.neu?.serie136)finger136(a,v,main,off)
 }
 
 const ende=new globalThis.THREE.Vector3()

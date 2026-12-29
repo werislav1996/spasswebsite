@@ -199,9 +199,10 @@ function stencil(){
   return texture;
 }
 
-export function createFX(scene){
+export function createFX(scene,flugmodelle){
   const sprites=stencil(),tr=new T.Object3D(),up=new T.Vector3(0,1,0),dir=new T.Vector3(),color=new T.Color();
   const root=new T.Group();root.name='Druckfarbe und Hülsen';scene.add(root);
+  const flug136=flugmodelle?.(root)
   const pools=[];
   const beaconLight=new T.PointLight(0xffbe5c,0,10,1.7);
   beaconLight.name='Licht des Leuchtsatzes';beaconLight.visible=false;root.add(beaconLight);
@@ -1569,25 +1570,7 @@ export function createFX(scene){
     }
     for(const q of s.projectiles)missile(s,q,options,austritt);
     bolzen.ende();
-    const seil=s.w?.seil136,beil=s.beil136
-    if(seil){
-      const von=current(s.w)?.id==='gaemse'?muzzle(s):add(eyes(s.p),vec(s.p.yaw-.63,-.65),.42)
-      const d=len(von,seil.ziel),u=clamp((t-seil.start)/.085)*clamp((seil.art==='leer'?.42-t+seil.start:1)/.3)
-      const tip={x:von.x+(seil.ziel.x-von.x)*u,y:von.y+(seil.ziel.y-von.y)*u,z:von.z+(seil.ziel.z-von.z)*u}
-      const mitte={x:(von.x+tip.x)/2,y:(von.y+tip.y)/2-Math.min(.3,.012*d)*(1-u*.81),z:(von.z+tip.z)/2}
-      line(von,mitte,.018,0x4b4334);line(mitte,tip,.014,0xbfa478)
-      line(tip,add(tip,vec(s.p.yaw,1.1),.12),.039,steelColor)
-      put(blob,tip.x,tip.y,tip.z,.073,.055,.078,0xf69231)
-    }
-    if(beil){
-      const a=beil.ruht?.27:(t-beil.start)*19,dir=vec(Math.atan2(beil.vx,-beil.vz),a)
-      const h=add(beil,dir,.18),griff=add(beil,dir,-.27),kante=vec(Math.atan2(beil.vx,-beil.vz),a+Math.PI/2)
-      line(h,griff,.039,0x794023);line(griff,add(griff,dir,.16),.048,charcoal)
-      line(add(h,kante,-.06),add(h,kante,.16),.081,steelColor)
-      const schneide=add(h,kante,.15)
-      line(add(schneide,dir,-.086),add(schneide,dir,.063),.04,white)
-      if(beil.ruht)put(glows,h.x,h.y,h.z,.15,.15,.15,0xf49746)
-    }
+    flug136?.update(s,line,austritt,leuchtmarke)
     for(const q of s.harpunen??[]){
       if(t>=q.bis)continue
       const end={x:q.x+.37,y:q.y+.18,z:q.z+.28}
@@ -1627,7 +1610,9 @@ export function createFX(scene){
       if(m===spots||m===scars)m.geometry.getAttribute('offset').needsUpdate=true;
     }
   }
+  function leuchtmarke(b){put(glows,b.x,b.y,b.z,.21,.16,.21,0xf49746)}
   function reset() {
+    flug136?.reset()
     ausgabe.start();ausgabe.ende();bolzen.start();bolzen.ende();wartend=false;
     jet.visible=false;wellen.length=0;pin=0;pave?.reset()
     for(const q of stuck)q.actor=null;

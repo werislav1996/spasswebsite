@@ -7,6 +7,7 @@ import {behalten,menge} from './arms-ladung.js';
 const beidseits=[-1,1];
 // Mitte unter dem Magazinschacht, Radius, Tiefe, Farbe, Akzent.
 const form={
+ chronos:[-71,39,47,0x384655,0x6ceefa],
  p08:[-57,40,46],m1911:[-55,38,45],m92:[-62,43,49],p210:[-53,38,43],
  mac10:[-83,48,56],vz61:[-74,44,48],bren:[-92,58,73],fg42:[-86,52,71],
  mp40:[-89,52,54],fal:[-97,52,72],an94:[-93,53,58],stg44:[-98,54,63],
@@ -33,8 +34,9 @@ const form={
 };
 // Nur die quer eingebauten Rollen zeigen den Deckel zur freien Hand.
 // Alle anderen nutzen die Laufachse und ihren eigenen Greifpunkt am Rand.
-const laengsachse=new Set(['fern','xm25','fmg9','svd','m14ebr','g28','sg550sn','stgw57','mp9']);
+const laengsachse=new Set(['chronos','fern','xm25','fmg9','svd','m14ebr','g28','sg550sn','stgw57','mp9']);
 const schacht={
+ chronos:[31,42,4],
  pkm:[0,0],m1919:[0,0],mag58:[0,0],
  xm25:[62,93],fmg9:[30,42],svd:[42,75],m14ebr:[42,75],
  g28:[42,75],sg550sn:[42,75],stgw57:[42,75],mp9:[30,42],

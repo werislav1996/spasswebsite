@@ -39,8 +39,7 @@ const kit={
  shield:[nah('Fensterrahmen','inspect',3,.18,202),hand('Schild heben')],
  harpoon:[nah('Seilrolle','shot',-1.52,.12,102)]
 }
-// Die beiden neuen Kitstufen nutzen dieselben Kameras. Die Spielzeit
-// bleibt auch bei der Dreiersalve unverändert, nur der Player läuft langsamer.
+// Bei der Dreiersalve verlangsamt der Player nur die Wiedergabe.
 const nachwuchs={
  chronos:{...nah('Drei schnelle Einzelschüsse','shot',-1.33,.26,155,[-19,17,-85],'schnellfolge'),tempo:.5},
  gaemse:{name:'Greifhaken abschiessen',art:'shot',kamera:'hand',wechsel:'greifhaken',tempo:.5},
@@ -92,8 +91,60 @@ const freiesGehäuse={
  af2011:nah('Beide Reihen wechseln','reload',-1.07,-.47,335,[0,-124,18]),
  snake:nah('Bullpup von unten laden','reload',-.98,-.56,387,[-27,-129,156])
 }
-export const detailProben={...proben36,...proben32c,...proben32d}
+// Die Kamera folgt dem gewählten Umbau. Die drei Gehäuse behalten alle
+// frei montierten Teile. Der vierte Film zeigt die Mechanik von Kit II.
+const handgriff=(name,wechsel)=>({name,art:'shot',kamera:'hand',tempo:.5,wechsel})
+const einsatz={
+ chronos:[
+  nah('Griff und Schlitten prüfen','inspect',-1.42,.38,154,[-14,-18,-73]),
+  nah('Magazin von unten einsetzen','reload',-1.31,-.42,190,[-15,-89,-7],'taktisch'),
+  {...nah('Rücklauf unter der Brücke','shot',1.35,.38,109,[0,19,-67]),tempo:.125},
+  nah('Fünf Fokusmarken setzen','inspect',-1.54,.16,68,undefined,'fokusreihe')],
+ gaemse:[
+  nah('Greifer kontrollieren','inspect',-1.1,.47,143,[0,25,-318]),
+  nah('Seiltrommel nachladen','reload',-1.25,.39,188,[-43,4,-161]),
+  handgriff('Haken auswerfen und einholen','rueckzug'),
+  {...nah('Winde und Führungsrolle','shot',-1.49,.19,91,undefined,'rueckzug'),tempo:.5}],
+ javelin:[
+  nah('Rohr und Schulterauflage','inspect',1.21,-.39,294,[0,31,-122]),
+  nah('Endkappe am Startrohr','reload',-.97,.28,372,[0,67,-594],'startrohr'),
+  nah('Suchereinheit prüfen','inspect',-1.35,.41,222,[-93,69,-122]),
+  nah('Sucherring einrasten','inspect',-1.54,.04,82,undefined,'suchlauf')],
+ intervention:[
+  {...nah('Auswurf von oben','shot',1.25,.85,165,[0,35,-124],'verschluss'),tempo:.5},
+  nah('Magazinschacht von unten','reload',-1.19,-.57,213,[0,-72,-150],'taktisch'),
+  nah('Offenen Rahmen prüfen','inspect',1.31,.33,269,[0,12,-176]),
+  nah('Höhenturm verstellen','inspect',-1.56,.1,61,undefined,'nullpunkt')],
+ tomahawk:[
+  {name:'Beil und Griff prüfen',art:'inspect',kamera:'hand'},
+  nah('Pistole nachladen','reload',1.38,-.24,171,[0,-69,9],'taktisch'),
+  handgriff('Werfen und Beil bergen','bergen'),
+  {...nah('Fangbügel beim Bergen','shot',-1.48,.14,73,undefined,'bergen'),tempo:.5}],
+ billard:[
+  nah('Kipplauf öffnen','inspect',-1.33,.44,245,[0,13,-177]),
+  nah('Granate einlegen','reload',-.86,.53,192,[0,42,-108]),
+  {...nah('Hülse auswerfen','reload',-.79,.54,176,[0,39,-74],'ausziehen'),tempo:.5},
+  nah('Kippsegment beim Laden','reload',-1.51,.19,89,undefined,'ausziehen')],
+ hornisse:[
+  {name:'Steuerknüppel prüfen',art:'inspect',kamera:'hand'},
+  nah('Ausleger entfalten','reload',-1.46,1.22,268,[0,61,-175]),
+  {...nah('Rotoren beim Abheben','shot',-1.16,.58,281,[0,116,-268],'aufklaerung'),tempo:.125},
+  nah('Dockschloss einrasten','reload',-1.57,.11,90)],
+ m2:[
+  nah('Patronengurt einlegen','reload',-1.19,1.09,246,[-35,29,-152]),
+  {...nah('Gurtvorschub im Feuerstoss','shot',-1.44,.46,167,[-48,32,-166],'lafette'),tempo:.5},
+  {...nah('Dreibein auf- und abbauen','shot',-1.16,-.21,571,[0,-170,-341],'abbau'),tempo:.5},
+  {...nah('Vorschubklinke im Takt','shot',-1.46,.11,94,undefined,'lafette'),tempo:.5}]
+}
+export const detailProben={...proben36,...proben32c,...proben32d,
+ ...Object.fromEntries(Object.entries(einsatz).map(([id,filme])=>[id,filme[3]]))}
 export function sonderproben(g){
+ const filme=einsatz[g.id]
+ if(filme){
+  const i=['klassik112','modern112','frei112'].indexOf(g.gehaeuse)
+  if(i>=0)return [filme[i]]
+  if(g.gehaeuse==='kittaktik'&&g.detail==='plus')return [filme[3],nachwuchs[g.id]]
+ }
  if(g.gehaeuse==='frei112'&&Object.hasOwn(freiesGehäuse,g.id))return [freiesGehäuse[g.id]]
  if((g.gehaeuse==='kitmodern'||g.gehaeuse==='kittaktik')&&Object.hasOwn(nachwuchs,g.id))return [nachwuchs[g.id]]
  if(g.gehaeuse==='frei32')return frei[g.id]??[]

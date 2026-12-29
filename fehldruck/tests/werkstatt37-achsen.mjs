@@ -5,6 +5,7 @@ import './swiss-three.mjs'
 import {config,groups,validConfig,setConfig,waehleTeil} from '../ausruestung.js'
 import {laufDelta,aufsatzLaenge} from '../arms-punkte.js'
 import {modelle} from '../werkstatt-suche.js'
+import {neu136} from '../arsenal136.js'
 import {neu128} from '../arsenal128.js'
 import {umbau35} from '../werkstatt-formen35.js'
 import {makeGun,createWeapons} from '../weapons.js'
@@ -27,7 +28,8 @@ for(const id of modelle){
   rig.camera.updateMatrixWorld()
   return a
  }
- const rahmen=neu128.includes(id)?optionen(config({id}),'gehaeuse'):['none','kittaktik',umbau35[id]].filter(Boolean)
+ const neu=neu128.includes(id)||neu136.includes(id)
+ const rahmen=neu?optionen(config({id}),'gehaeuse'):['none','kittaktik',umbau35[id]].filter(Boolean)
  for(const gehaeuse of rahmen){
   const grund=wahl(config({id}),'gehaeuse',gehaeuse)
   for(const barrel of optionen(grund,'barrel')){
@@ -39,11 +41,14 @@ for(const id of modelle){
     if(Math.abs(a.points.muzzle.position.z-z)>.001||Math.abs(a.flash.position.z+4-z)>.001)
      fehler.push([id,gehaeuse,barrel,muzzle,z,a.points.muzzle.position.z,a.flash.position.z])
     lauf++
-    if(!neu128.includes(id))continue
+    if(!neu&&(barrel!==grund.barrel||muzzle!==grund.muzzle))continue
     // Ab der jeweiligen Austrittsfläche darf der Strahl weder den
     // Vordergriff noch den Laufmantel oder den Mündungsaufsatz treffen.
-    for(const support of optionen(c,'support')){
-     const zubehoer={...c,support,laser:'combo'}
+    for(const support of neu?optionen(c,'support'):[grund.support]){
+     const art=optionen(c,'laser')
+     const laser=['combo','light','on'].find(k=>art.includes(k))
+     if(!laser||id==='shield')continue
+     const zubehoer={...c,support,laser}
      if(!validConfig(g,null,zubehoer))continue
      const hand=zeichne(zubehoer,0),modul=new Set(),teile=[]
      hand.laser.traverse(m=>modul.add(m))
@@ -51,6 +56,7 @@ for(const id of modelle){
       if(m.geometry?.attributes.paint&&!modul.has(m)&&!m.material.defines?.INK)teile.push(m)
      })
      for(const [quelle,d] of [[hand.leuchte,21],[hand.led,4]]){
+      if(!quelle.visible)continue
       const start=quelle.localToWorld(new THREE.Vector3(0,0,-d))
       const achse=quelle.localToWorld(new THREE.Vector3(0,0,-d-5)).sub(start).normalize()
       const hit=new THREE.Raycaster(start,achse).intersectObjects(teile,false)[0]
@@ -84,6 +90,6 @@ for(const id of modelle){
  }
 }
 console.log({modelle:modelle.length,lauf,glas,zoom,licht,fehler:fehler.length})
-assert(licht>=1404)
+assert(licht>2000)
 assert(lauf>=240&&glas>100&&zoom>0)
 assert.deepEqual(fehler.slice(0,20),[])

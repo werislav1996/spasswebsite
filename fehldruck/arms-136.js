@@ -1,8 +1,11 @@
+import {beil41} from './arms-teile41.js'
 // Die acht Modelle teilen die Griffachse und das Materialsystem des
 // Hauptspiels. Geschosse, Lader und Werkzeuge folgen eigenen Gelenken.
-import {PI,K,coal,iron,steel,nickel,red,brass,orange,wood,leather,box,cyl,barrel,rod,ring,bevel,screw,facette,streak,legend} from './arms-mesh.js'
-import {teil} from './arms-serie.js'
+import {PI,K,coal,iron,steel,nickel,red,brass,orange,leather,box,cyl,barrel,rod,ring,bevel,screw,legend} from './arms-mesh.js'
+import {rahmen40} from './arms-rahmen40.js'
+import {teil,klarsichtMagazin} from './arms-serie.js'
 import {modell100} from './arms-100-daten.js'
+import {stativ136} from './arms-136-pose.js'
 
 const dunkel=0x263842,blau=0x384655,oliv=0x526048,messing=0xc9a153,sand=0xb79969
 const eis=0x6ceefa,signal=0xf39b37,gruen=0x83de92
@@ -31,11 +34,22 @@ function patrone(q,r,l,c=brass){
  barrel(q,leather,0,-l*.5-4,r*.65,14)
 }
 export function magazin136(parent,a,n,witness,k){
- const p=teil(parent,'Magazinkörper'),top=teil(p,'Zubringerpatrone')
  const gross=a.id==='m2',lang=a.id==='intervention'
+ if(k==='clear'){
+  // Der Einsteckteil der Pistolen reicht in den Griff. Die Rückseite
+  // des langen Magazins bleibt bis zur letzten sichtbaren Patrone frei.
+  const oben=lang?0:52,h=lang?97:111
+  const p=teil(parent,'Magazinkörper',0,oben,0)
+  const ort=klarsichtMagazin(p,a,n,h,lang?116:47,lang?22.5:16.5)
+  parent.userData.plakette=p.userData.plakette
+  parent.userData.plakette[1]+=oben
+  ort[1]=-(h-oben)*.68
+  return ort
+ }
+ const p=teil(parent,'Magazinkörper'),top=teil(p,'Zubringerpatrone')
  const h=gross?(n===100?159:n===50?106:203):lang?(n===7?97:n===5?71:138):k==='long'?61:k==='stick'?113:31
  const w=gross?124:lang?45:33,d=gross?157:lang?116:47
- bevel(p,gross?oliv:k==='clear'?0x46717d:iron,0,-h/2,0,w,h,d,gross?9:5)
+ bevel(p,gross?oliv:iron,0,-h/2,0,w,h,d,gross?9:5)
  for(const s of seiten){
   for(const z of [-d*.34,d*.34])box(p,coal,s*w/2,-h/2,z,5,h-9,gross?13:5)
   box(p,gross?oliv:coal,0,-h*.54,s*d/2,w*.64,h*.71,5)
@@ -56,10 +70,11 @@ export function magazin136(parent,a,n,witness,k){
 }
 
 export function schale136(p,a,key='none'){
+ if(rahmen40(p,a,key))return
  const {id}=a,{w}=modell100[id]
- const alt=key==='klassik112',frei=key==='frei112',modern=key==='modern112'||key.startsWith('kit')
- const c=alt?wood:modern?blau:frei?steel:({javelin:oliv,intervention:sand,m2:iron,billard:oliv,hornisse:dunkel}[id]||coal)
- const farbe=alt?brass:frei?orange:modern?nickel:id==='chronos'||id==='hornisse'?eis:id==='intervention'?sand:steel
+ const modern=key.startsWith('kit')
+ const c=modern?blau:({javelin:oliv,intervention:sand,m2:iron,billard:oliv,hornisse:dunkel}[id]||coal)
+ const farbe=modern?nickel:id==='chronos'||id==='hornisse'?eis:id==='intervention'?sand:steel
  switch(id){
  case 'chronos':
  case 'tomahawk':{
@@ -136,15 +151,15 @@ export function schale136(p,a,key='none'){
  case 'billard':
   bevel(p,c,0,2,-31,67,61,123,11)
   bevel(p,iron,0,1,31,49,54,24,6)
-  bevel(p,coal,0,-9,-141,61,38,165,7)
+  bevel(p,coal,0,-23,-117,61,14,128,5)
   for(const s of seiten){
-   bevel(p,c,30*s,31,-120,10,59,107,5)
-   box(p,farbe,35*s,35,-121,3,5,64)
-   screw(p,34*s,16,-68,6)
+   bevel(p,c,38*s,31,-111,10,59,125,4)
+   box(p,farbe,43*s,35,-121,3,5,64)
+   screw(p,43*s,16,-68,6)
    screw(p,34*s,-2,7,5)
   }
-  bevel(p,c,0,52,-68,49,22,189,7)
-  schiene(p,60,-71,165)
+  bevel(p,c,0,52,-34,70,22,116,7)
+  schiene(p,60,-34,116)
   break
  case 'hornisse':
   bevel(p,c,-42,2,-44,174,61,116,13)
@@ -173,7 +188,6 @@ export function schale136(p,a,key='none'){
   for(let i=0;i<6;i++)box(p,iron,-98,-33-i*10,23,35,4,36)
   break
  }
- if(alt)for(const s of seiten)for(let i=0;i<4;i++)streak(p,i%2?leather:0xde9a58,s*w*.5,3*i-8,-55+i*5,49,1.5,.05*i)
 }
 
 function pistole(a){
@@ -201,25 +215,7 @@ function pistole(a){
   })
  }else{
   const b=f.beil=teil(a.body,'Tomahawk links')
-  rod(b,blau,[0,-125,8],[0,195,-27],13)
-  rod(b,coal,[0,-121,8],[0,54,-11],17)
-  for(let i=0;i<13;i++)cyl(b,0x4b4a46,0,-112+13*i,7-i*1.35,18,6,-.11)
-  bevel(b,blau,0,202,-29,41,56,72,8)
-  for(const s of seiten){
-   screw(b,s*21,203,-21,7)
-   const x=12*s,points=[[228,-42],[246,-115],[198,-129],[141,-121],[177,-84],[181,-44]]
-   const v=points.map(([y,z],j)=>[j===2?0:x,y,z])
-   const a=[x,203,-77]
-   for(let j=0;j<v.length;j++)facette(b,iron,a,v[j],v[(j+1)%v.length])
-   for(const j of [1,2]){
-    const [y,z]=points[j],[h,d]=points[j+1]
-    facette(b,nickel,v[j],v[j+1],[0,h,d-8],[0,y,z-8])
-   }
-   rod(b,coal,[0,205,3],[s,219,58],9)
-  }
-  for(const [y,z,h,d] of [[228,-42,246,-115],[141,-121,177,-84],[177,-84,181,-44]])
-   facette(b,steel,[-12,y,z],[12,y,z],[12,h,d],[-12,h,d])
-  ring(b,steel,0,-123,10,14,4,0,PI/2)
+  f.axt41=beil41(b)
  }
 }
 
@@ -265,9 +261,15 @@ function werfer(a){
  for(const z of [-587,73])barrel(q,0xa3943e,67,z,74,15)
  for(const s of seiten)box(q,0xe5deab,73*s,68,-325,3,28,135)
  legend(q,'148   /   02',-75,67,-318,109,18,-PI/2)
- f.kappe=teil(q,'Suchkopfschutz')
- barrel(f.kappe,oliv,67,-725,63,19)
- ring(f.kappe,iron,0,67,-734,46,4)
+ f.kappe=teil(q,'Suchkopfschutz',70,67,-728)
+ barrel(f.kappe,oliv,0,3,63,19,-70)
+ ring(f.kappe,iron,-70,0,-6,46,4)
+ box(f.kappe,iron,-13,0,-8,29,18,8)
+ cyl(q,steel,70,67,-728,8,31)
+ f.riegel=teil(b,'Rohrverriegelung',49,6,-225)
+ bevel(f.riegel,iron,9,10,12,14,25,51,5)
+ bevel(f.riegel,signal,16,14,22,6,11,25,2)
+ screw(f.riegel,16,7,-3,6)
  f.schalter=teil(b,'Flugprofil',-89,5,-23)
  bevel(f.schalter,signal,0,9,0,10,26,10,4)
 }
@@ -281,10 +283,18 @@ function repetierer(a){
  rod(f.zug,steel,[49,-17,7],[73,-34,24],9)
  cyl(f.zug,coal,75,-35,24,16,36,0,0,.8)
  f.knauf=teil(f.zug,'Kugelgriff',75,-35,24)
+ f.zufuhr=teil(b,'Patrone am Verschluss')
+ patrone(f.zufuhr,8,79)
  for(const z of [-142,-208])ring(b,blau,0,16,z,26,6)
  for(const s of seiten){
-  box(b,blau,s*28,18,-77,8,31,102)
-  box(b,steel,s*31,18,-77,5,19,77)
+  // In der rechten Flanke bleibt der Auswurf frei.
+  if(s<0){
+   box(b,blau,-28,18,-77,8,31,102)
+   box(b,steel,-31,18,-77,5,19,77)
+  }else{
+   box(b,blau,28,18,-114,8,31,28)
+   box(b,steel,31,31,-64,5,5,78)
+  }
  }
  f.rad=teil(b,'Nullpunkt',-28,47,-120)
  scheibe(f.rad,-5,0,0,16,coal,13)
@@ -299,7 +309,13 @@ function repetierer(a){
 }
 function granaten(a){
  const f=a.neu,b=a.body
- f.scharnier=teil(b,'Kippachse',0,-11,-235)
+ f.fuehrung=teil(b,'Laufvorschub')
+ for(const s of seiten){
+  barrel(b,coal,-21,-146,7,160,s*23)
+  barrel(f.fuehrung,steel,-21,-193,5,94,s*23)
+  scheibe(f.fuehrung,s*28,-11,-235,13,iron,12)
+ }
+ f.scharnier=teil(f.fuehrung,'Kippachse',0,-11,-235)
  f.kippblock=teil(f.scharnier,'Granatkammer',0,11,235)
  f.kippblock.add(a.lauf)
  const q=f.kippblock
@@ -308,6 +324,7 @@ function granaten(a){
  bevel(q,blau,0,-8,-246,62,44,154,9)
  rippen(q,31,-13,-196,12,26,11)
  f.kammern=[teil(q,'Granatboden',0,16,-86)]
+ barrel(f.kammern[0],messing,0,-22,20,45)
  barrel(f.kammern[0],brass,0,1,21,5)
  barrel(f.kammern[0],nickel,0,5,7,5)
  f.einlage=teil(q,'Granate')
@@ -342,6 +359,13 @@ function fernsteuerung(a){
  })
  f.dock=teil(b,'Startplatte',0,25,-186)
  bevel(f.dock,coal,0,4,0,109,15,134,4)
+ f.klammern=seiten.map(s=>{
+  const q=teil(f.dock,'Startklinke',s*41,9,31)
+  bevel(q,iron,0,9,0,11,25,21,3)
+  bevel(q,signal,-s*5,21,0,19,6,17,2)
+  screw(q,s*6,1,0,5)
+  return q
+ })
  const d=f.drohne=teil(b,'Hornisse',0,60,-189)
  bevel(d,0xcc9025,0,0,0,63,49,104,11)
  bevel(d,blau,0,15,0,65,17,95,6)
@@ -403,12 +427,13 @@ function browning(a){
   const winkel=i*PI*2/3
   const g=teil(sockel,'Stativschulter',0,-29,0)
   g.rotation.y=winkel
-  const q=teil(g,'Faltstütze')
+  const achse=teil(g,'Faltstütze')
+  const q=teil(achse,'Serienbein')
   barrel(q,oliv,0,-132,16,266)
   barrel(q,steel,0,-281,12,125)
   barrel(q,coal,0,-253,19,43)
   bevel(q,dunkel,0,0,-351,61,22,41,6)
-  return q
+  return achse
  })
 }
 export function bau136(a){
@@ -434,6 +459,20 @@ export function bau136(a){
  }
 }
 
+// Der Schaftanker liegt 23 mm vor der Kappe und folgt dem Scharnier
+// auch während des Einbaus. Bei Schubschäften wandert die Kappe mit.
+function amSchaft(a,p,auflage){
+ p.pose33=g=>{
+  const arm=a.schulter[g.schaft]
+  if(g.schaft==='none'){p.visible=false;return}
+  if(arm&&a.schaftlager?.visible){
+   p.position.copy(a.points.schaft.position)
+   p.quaternion.copy(arm.quaternion)
+   p.translateZ(auflage?-69:39)
+  }else p.position.set(0,-28,a.schaftEnde-(auflage?108:0))
+  if(auflage)p.position.y=g.schaft==='factory'||g.schaft==='pad'?47:30
+ }
+}
 export function zubehoer136(a,p,k){
  const f=a.neu
  const an=(x,y,z,teil)=>{if(teil)teil.add(p);p.pose33=()=>p.position.set(x,y,z)}
@@ -469,7 +508,7 @@ export function zubehoer136(a,p,k){
  case 'cheek':
   bevel(p,dunkel,0,0,0,51,31,126,9)
   for(const s of seiten)bevel(p,iron,s*19,-25,-24,9,52,68,4)
-  an(0,27,77);break
+  amSchaft(a,p,true);break
  case 'wind':
   rod(p,iron,[0,0,0],[0,45,0],6)
   barrel(p,steel,42,0,18,26)
@@ -491,7 +530,7 @@ export function zubehoer136(a,p,k){
  case 'polster':
   bevel(p,coal,0,0,0,53,69,39,9)
   rippen(p,27,0,10,4,46,7,iron)
-  an(0,0,41);break
+  amSchaft(a,p,false);break
  case 'antenne':
   rod(p,coal,[0,0,0],[-19,82,0],6)
   bevel(p,blau,-19,81,0,41,49,12,4)
@@ -515,7 +554,7 @@ export function zubehoer136(a,p,k){
   }
   an(0,-26,-348)
   p.pose33=(_g,v)=>{
-   const u=v.waffe.m2Stand136?Math.min(1,Math.max(0,(v.t-v.waffe.m2Stand136.start)/.37)):0
+   const u=stativ136(v.waffe,v.t)
    p.position.set(0,-60+41*u,-383+35*u)
    p.rotation.x=-1.41*(1-u)
   }

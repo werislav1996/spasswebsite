@@ -1,4 +1,4 @@
-import {pose136,hand136} from './arms-136-pose.js'
+import {pose136,hand136,gurt136} from './arms-136-pose.js'
 import {pose128,hand128,wechselSnake} from './arms-128-pose.js'
 import {pose120,hand120} from './arms-120.js'
 import {pose112,hand112} from './arms-112-pose.js'
@@ -299,6 +299,7 @@ function gurt(a,g,v){
  const n=!r||p>=m.lock?g.mag:ein?Math.min(v.cap,menge(g)+behalten(r)):r.initial
  f.glieder.forEach((q,j)=>{q.visible=j<n})
  f.gurt.visible=!r||p<m.out||ein
+ if(id==='m2')gurt136(f,v,weg)
  v.glied=f.glieder[Math.min(4,n-1)]
  if(v.leer)a.slide.position.z=88*hub(p,.81,m.boltBack,.903,m.boltForward)
 }
@@ -307,7 +308,7 @@ function gurt(a,g,v){
 function pruefbewegung(a,g,v,art,ab,bis){
  const {id,mag,body,side,neu:f}=a,{test,u,weight,rp:p,reload:r}=v
  const einzeln=!g.akimbo&&!r
- const ziehen=einzeln&&mag&&!['p08','g3','vp9','m95'].includes(id)&&art!=='belt'&&art!=='clip'
+ const ziehen=einzeln&&mag&&!['p08','g3','vp9','m95','intervention','tomahawk'].includes(id)&&art!=='belt'&&art!=='clip'
  if(f.raste){
   const m=wechselMarken(id),sitz=art==='belt'?m.insert:m.lock
   const frei=r&&!r.fromCase?Math.max(hub(p,m.out-.142,m.out-.093,m.out-.043,m.out),

@@ -1,3 +1,4 @@
+import {anker41,ausstatten41} from './arms-teile41.js'
 import {magazin100} from './arms-arsenal100.js'
 import {sonderMagazin} from './arms-magazine.js';
 import {magazin63} from './arms-arsenal63.js';
@@ -255,15 +256,16 @@ export function beschlaege(a,witness){
  const liste=key=>choices.find(g=>g.key===key)?.options.map(o=>o.value)||[];
  magazine(a,witness,liste('magazine'));
  anlegen(a);markanteTeile(a);
+ if(a.neu?.serie136)anker41(a);
  a.hands={};a.supports={};a.extras={};
- for(const k of liste('support'))if(k!=='none'){
+ for(const k of liste('support'))if(k!=='none'&&id!=='tomahawk'){
   const teil=a.supports[k]=stuetze(a,k);
   teil.userData.sitz=teil.position.toArray();
  }
  const ausbauten=liste('extra');
  // Die alte Arbeitsleuchte bleibt für gespeicherte Serienmodelle vorhanden.
  if(id==='nail'||id==='shield')ausbauten.push('light');
- for(const k of ausbauten)if(k!=='none')a.extras[k]=ausbau(a,k);
+ if(!a.neu?.serie136)for(const k of ausbauten)if(k!=='none')a.extras[k]=ausbau(a,k);
  griffreihe(a,liste('grip'));
  if(id==='pump'||id==='spas'||id==='lever'){
   const p=a.tubeEnd=teil(body,'Rohrverlängerung');
@@ -305,6 +307,7 @@ export function ausstatten(a,g,w){
    teil.position.z=teil.userData.sitz[2]=kit||kitSitz[id]&&!kurz?z:kontakt(a,z);
   }
  }
+ if(a.neu?.serie136)ausstatten41(a,extra,support);
  for(const k in a.extras)a.extras[k].visible=extra===k;
  if(a.extras.holder)patronenhalter(a,g);
  if(id==='mp9')a.neu.griff.visible=support==='none';
@@ -337,6 +340,7 @@ export function ausstatten(a,g,w){
   gl:[-28,6,-128],pump:[-24,-31,-161],lever:[-16,-11,-103],revolver:[-37,7,-94]};
  if(ladung[id])p.load.position.set(...ladung[id]);
  else p.load.position.copy(p.magazine.position);
+ if(id==='tomahawk')return;
  const pad=['pad','light','brace'].includes(support)||support==='none'&&ende[id];
  p.support.position.set(-21,pad?-29:support==='bipod'?-32:-65,pad?ende[id]-46:support==='bipod'?a.bipod[0].position.z:z);
  const vorn=a.supports[support];
@@ -351,6 +355,7 @@ export function ausstatten(a,g,w){
   p.support.position.set(x-26,y+unter.axis,z-155);
   p.underLoad.position.set(x-26,y+unter.axis-(support==='automatik'?82:5),z-52);
  }else p.underLoad.position.copy(p.support.position);
+ if(a.neu?.serie136)return;
  const anchor=a.extras[extra]||Object.values(a.extras)[0];
  if(anchor&&anchor.parent===a.body)p.extra.position.copy(anchor.position);
  else p.extra.position.set(-28,id==='rifle'?110:-45,id==='shield'?-224:id==='rifle'?-154:-6);

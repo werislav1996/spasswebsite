@@ -1,3 +1,4 @@
+import {werkstattFlug} from './werkstatt-flug136.js'
 import {gyroWeg} from './arsenal112-mechanik.js'
 import {auswurfpose,fenster,huelsenbild,werkzeug,stiftbild} from './auswurf.js'
 import {magazinpose,magazinbild} from './magazin-abwurf.js'
@@ -111,10 +112,12 @@ export function werkstattkamera(arms,options){
  const szene=new T.Scene(),huelsen=huelsenbild(szene,34),ziel=V(),punkt=V()
  const bolzen=stiftbild(szene,1)
  const drehung=new T.Quaternion(),winkel=new T.Euler()
+ const wurf=werkstattFlug(szene)
  const faelle=[]
  let pfeil
  const start=V(),tempo=V()
  function leeren(){
+  wurf.leeren()
   for(const f of faelle)f.teil.freigeben()
   if(pfeil){pfeil.removeFromParent();pfeil=null}
   faelle.length=0
@@ -128,6 +131,7 @@ export function werkstattkamera(arms,options){
   folge=ablauf;stand=width/height
   const teile=arms.probe(renderer,ablauf.anfang,options)
   raum=teile.map(a=>a.body.visible?rahmen(a):null)
+  wurf.vorbereiten(teile[0],ablauf.marken)
   fluege=[]
   schuss=ablauf.marken.find(m=>m.art==='shot')
   const g=ablauf.anfang.w.slots[0]
@@ -218,7 +222,7 @@ export function werkstattkamera(arms,options){
     const a=werkzeug(s.w.slots[0].id)&&schuss?arms.probe(renderer,s,options)[0]:null
     arms.render(renderer,s,dt,options)
     ausgabe(t,null,a)
-    if(fluege.length||faelle.length||a||pfeil?.visible)renderer.render(szene,arms.camera)
+    if(wurf.bild(t)||fluege.length||faelle.length||a||pfeil?.visible)renderer.render(szene,arms.camera)
     return
    }
    const teile=arms.probe(renderer,s,options)
@@ -270,7 +274,7 @@ export function werkstattkamera(arms,options){
    kamera.position.set(0,0,3700).applyQuaternion(kamera.quaternion).add(ziel)
    renderer.render(a.body,kamera)
    ausgabe(t,hand,a)
-   if(fluege.length||faelle.length||werkzeug(a.id)||pfeil?.visible||geschoss?.q.visible)renderer.render(szene,kamera)
+   if(wurf.bild(t)||fluege.length||faelle.length||werkzeug(a.id)||pfeil?.visible||geschoss?.q.visible)renderer.render(szene,kamera)
   }finally{renderer.autoClear=auto}
  }
  return {bild,leeren}
