@@ -1,3 +1,4 @@
+import {seitlichKlappbar} from './werkstatt-teile.js'
 import {huelsenwechsel70} from './werkstatt-70.js'
 import {sdLauf} from './werkstatt-sd.js'
 import {imHeck} from './arms-rahmen.js'
@@ -425,10 +426,12 @@ export function ausgabeHands(a,g,v,main,off,track){
     if(start==='geklappt'&&end===start){
      // Entriegeln am Gelenk, die bewegliche Kappe führen, loslassen.
      // Der Anker läuft auch bei verkürzter Schaftlänge bis ans Ende.
-     const klappen=after.schaft==='fold'||after.schaft==='wire';
+     const falt=after.schaft==='falt79',klappen=seitlichKlappbar(after.schaft);
      const weg=pulse(seq,.055,.187,.692,.853);
      const drehen=klappen?(after.geklappt?1:-1)*pulse(seq,.11,.373,.442,.69):0;
-     track(off.g,a.points.schaft,klappen?-13:-4,-13,4,.18,.22+.51*drehen,1.12-.22*drehen,weg);
+     const loesen=pulse(seq,.04,.102,.122,.261),fest=pulse(seq,.51,.67,.70,.8);
+     const druck=falt?.31:after.schaft==='wire'?.23:klappen?.19:after.schaft==='draht'?.13:.09;
+     track(off.g,a.points.schaft,klappen?-13:-4,-13,4,.18+druck*loesen,.22+.51*drehen,1.12-.22*drehen-druck*fest,weg);
      v.schaftgriff=weg;
     }
     if(a.magHinten&&before.magazine===after.magazine&&
@@ -451,6 +454,19 @@ export function ausgabeHands(a,g,v,main,off,track){
     }else if(before.muzzle!==after.muzzle&&before.magazine===after.magazine&&a.aufsatz){
      const t=now.kopfPhase??seq;
      track(off.g,a.aufsatz,-16,-13,-24,.13,.14,1.04+.33*Math.sin(12*t),pulse(t,.01,.14,.83,.99));
+    }
+    if(v.schale81){
+     const ab=after.gehaeuse==='none'
+     const griff=ab?pulse(seq,.01,.15,.63,.70):pulse(seq,.17,.31,.69,.86)
+     const legen=ab?ramp(seq,.17,.69):1-ramp(seq,.23,.67)
+     track(off.g,a.points.gehaeuse,-16,-12,5,.15+.19*legen,.24,.93-.22*legen,griff)
+    }
+    if(now.probe81==='barrel'){
+     const ab=after.barrel==='standard'
+     const lang=Math.min(1,a.front/590)
+     const drehen=(ab?1:-1)*pulse(seq,.08,.23,.51,.79)
+     const weg=pulse(seq,.11,.25,.71,.92)
+     track(off.g,a.points.barrel,-11-8*lang,-14,18+12*lang,.15,.09+.18*drehen,1.17+.63*drehen,weg)
     }
     off.thumb.rotation.y-=.56*snap;
    }

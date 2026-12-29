@@ -1,3 +1,4 @@
+import {seitlichKlappbar} from './werkstatt-teile.js'
 import {xmBogen} from './arms-zufuhr66.js'
 import {bewegungen100,pose100,hand100,wechsel100} from './arms-100-pose.js'
 // Rein darstellend. Die Marken der aktiven Hand werden in ladespur
@@ -144,7 +145,7 @@ export function pose63(a,g,v){
  }else if(id==='fmg9'){
   const frei=g.schaft!=='none'&&g.muzzle==='standard'&&g.magazine==='standard'&&g.optic==='iron'
   const hub=ramp(view.drop,side<0?.09:.015,side<0?.92:.81)
-  if(!g.geklappt&&!view.install)a.schulter.fold.rotation.y=side*hub*(frei?2.85:1.18)
+  if(!g.geklappt&&!view.install&&seitlichKlappbar(g.schaft))a.schulter[g.schaft].rotation.y=side*hub*(frei?2.85:1.18)
   f.buegel.rotation.x=(frei?-.66:-.16)*hub
  }else if(id==='ksg'){
   const k=g.ksg

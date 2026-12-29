@@ -1,3 +1,4 @@
+import {seitlichKlappbar} from './werkstatt-teile.js'
 // Die wechselbaren Gehäuse sitzen auf den bestehenden Modellkörpern.
 // Bewegliche Beschläge bleiben am jeweiligen Gelenk, Magazin oder Verschluss.
 import {PI,K,coal,iron,steel,nickel,white,brass,wood,leather,box,barrel,bevel,cyl,rod,ring,screw,legend,wear,bake} from './arms-mesh.js'
@@ -452,7 +453,8 @@ function koffer(a,g,v,f){
  const alpha=schliessen*PI/2
  // Schaft dreht um den Boden des Gelenks, der Griff samt Magazin
  // nach vorn um die Querachse. Alle Teilwege sind reversibel.
- const stock=a.schulter.fold.getObjectByName('Scharnier')
+ const stuetze=seitlichKlappbar(g.schaft)?a.schulter[g.schaft]:a.schulter.fold
+ const stock=stuetze.getObjectByName('Scharnier')
  stock.rotation.x=2*alpha
  stock.position.y=42*(Math.cos(2*alpha)-1)
  stock.position.z=42*Math.sin(2*alpha)
@@ -465,7 +467,7 @@ function koffer(a,g,v,f){
   q.position.y=21-37*klappe
  }
  if(!schliessen)return
- if(g.schaft==='fold')a.schulter.fold.rotation.y*=1-schliessen
+ stuetze.rotation.y*=1-schliessen
  // Die breite Trommel legt sich quer zwischen die Schalen.
  const trommel=g.magazine==='drum'
  a.mag.position.set(0,-42-42*Math.cos(alpha)-(trommel?12:0)*schliessen,

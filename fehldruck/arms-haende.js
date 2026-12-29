@@ -1,3 +1,4 @@
+import {einschiebbar} from './werkstatt-teile.js'
 import {join} from './arms-mesh.js'
 import {imHeck} from './arms-rahmen.js'
 import {usasTrommel,istTrommel} from './ausruestung.js'
@@ -76,12 +77,48 @@ function umgreifen(a,v,off,m){
 
 // Griffdruck und Loslassen verändern nur die Gelenke. Der Handballen
 // folgt weiter dem bestehenden Kontaktpunkt an der beweglichen Baugruppe.
+function montagefinger81(a,v,main,off){
+ const m=v.view.install,p=m.phase,kraft=v.view.amount
+ const schub=einschiebbar(m.after.schaft)
+ const lauf=m.before.barrel!==m.after.barrel
+ const schale=m.before.gehaeuse!==m.after.gehaeuse
+ if(!v.schaftgriff&&!lauf&&!schale)return
+ const los=kraft*puls(p,.018,.081,.12,.224)
+ const druck=kraft*puls(p,.32,.57,.68,.827)
+ const anschlag=kraft*puls(p,.598,.68,.718,.852)
+ const drehen=kraft*puls(p,.127,.29,.431,.681)
+ const raus=lauf?m.after.barrel==='standard':schale?m.after.gehaeuse==='none':m.after.geklappt
+ // Am Gelenk entriegelt der Daumen die Kappe. Bei einer Hülse
+ // drehen sich die Finger nacheinander bis zum letzten Anschlag.
+ const hebel=lauf?.41:schale?.13:schub?.21:.38
+ const last=lauf?Math.min(1,a.front/590):schale?.78:schub?.47:.68
+ off.daumen.rotation.x-=.38*los+hebel*anschlag
+ off.daumen.rotation.y+=(raus?1:-1)*hebel*drehen
+ off.druck.rotation.y+=.29*druck-.18*los
+ main.glieder[2].ende.rotation.y+=.18*last*anschlag
+ for(let i=0;i<off.glieder.length;i++){
+  const j=raus?2-i:i
+  off.glieder[i].mitte.rotation.y-=.15*last*drehen
+  off.glieder[i].mitte.rotation.z+=(i-1)*hebel*.37*los
+  off.glieder[i].ende.rotation.y+=kraft*(.12+.16*last)*puls(p,.19+j*.049,.36+j*.041,.633,.812)
+ }
+}
 function finger76(a,v,main,off){
  const {view,u,age}=v
- if(view.strike||view.menu||v.reload||!view.amount)return
+ if(view.menu||v.reload||!view.amount)return
  const kraft=view.amount
+ if(view.strike){
+  if(a.id==='bar'){
+   const last=kraft*puls(view.u,.14,.31,.43,.71)
+   main.daumen.rotation.y-=.23*last
+   main.glieder[2].ende.rotation.y+=.21*last
+   off.glieder[1].ende.rotation.y+=.17*last
+  }
+  return
+ }
  if(view.install){
   const phase=view.install.phase
+  montagefinger81(a,v,main,off)
   // Beim Umsetzen des Anbauteils zuerst den Ringfinger lösen, beim
   // Einrasten den Daumen auf den Rand und erst dann die Hand zurück.
   const nehmen=kraft*puls(phase,.06,.18,.3,.42)

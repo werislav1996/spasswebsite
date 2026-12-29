@@ -128,7 +128,7 @@ export function werkstattkamera(arms,options){
  const drehung=new T.Quaternion(),winkel=new T.Euler()
  const wurf=werkstattFlug(szene),feld=feldbild55(szene)
  const faelle=[]
- let pfeil
+ let pfeil,granate
  const start=V(),tempo=V()
  // Den Bildausschnitt in Kamerakoordinaten aus beiden Ruheposen bilden.
  // Beim Wegstecken der zweiten Waffe bleibt der Bezugspunkt bestehen.
@@ -169,6 +169,7 @@ export function werkstattkamera(arms,options){
   feld.leeren()
   for(const f of faelle)f.teil.freigeben()
   if(pfeil){pfeil.removeFromParent();pfeil=null}
+  if(granate){granate.removeFromParent();granate=null}
   faelle.length=0
   folge=raum=fluege=null
  }
@@ -184,6 +185,17 @@ export function werkstattkamera(arms,options){
   fluege=[]
   schuss=ablauf.marken.find(m=>m.art==='shot')
   const g=ablauf.anfang.w.slots[0]
+  if(schuss&&g.id==='mortar'){
+   // Dieselbe Patrone wie beim Laden. Ihre Spitze liegt beim Schuss
+   // schon am Rohrende. Der Flug bleibt danach unabhängig vom Rücklauf.
+   const a=teile[0]
+   granate=a.neu.ladung.clone()
+   granate.name='Mörsergranate im Flug'
+   a.body.getWorldQuaternion(granate.quaternion)
+   a.body.localToWorld(start.copy(laufspitze(a)))
+   tempo.set(0,0,-1).applyQuaternion(granate.quaternion)
+   szene.add(granate)
+  }
   if(schuss&&g.id==='luchs'&&teile[0].neu?.pfeil){
    const quelle=teile[0].neu.pfeil
    pfeil=quelle.clone()
@@ -227,6 +239,12 @@ export function werkstattkamera(arms,options){
   }
  }
  function ausgabe(t,hand,a){
+  if(granate){
+   const u=t-schuss.zeit,{speed,gravity}=flightProfiles.mortar
+   granate.visible=u>=0&&u<.052
+   granate.position.copy(start).addScaledVector(tempo,speed*1000*u-82)
+   granate.position.y-=500*gravity*u*u
+  }
   if(pfeil){
    const u=t-schuss.zeit
    pfeil.visible=u>=0&&u<.055
@@ -273,7 +291,7 @@ export function werkstattkamera(arms,options){
     arms.render(renderer,s,dt,options)
     ausgabe(t,null,a)
     const effekt=feld.bild(s,a,true)
-    if(wurf.bild(t)||effekt||fluege.length||faelle.length||a||pfeil?.visible)renderer.render(szene,arms.camera)
+    if(wurf.bild(t)||effekt||fluege.length||faelle.length||a||pfeil?.visible||granate?.visible)renderer.render(szene,arms.camera)
     return
    }
    const teile=arms.probe(renderer,s,options)
@@ -287,7 +305,7 @@ export function werkstattkamera(arms,options){
    const probe=detail&&blick.probe
    // Dieselbe Fahrt beim Spulen, in Zeitlupe und nach einem Wechsel
    // der Kameraseite. Zeiten stammen aus der laufenden Prüfung.
-   const nah=probe?.fahrt76
+   const nah=probe?.fahrt76,hub=probe?.fahrt81
    const pruefung=(probe?.fahrt60||nah)&&s.w.inspect
    const u=pruefung?(s.t-pruefung.start)/pruefung.duration:0
    const fahrt=zwischen(u,.16,.56)*(1-zwischen(u,.71,.98))
@@ -306,7 +324,44 @@ export function werkstattkamera(arms,options){
    const flug=probe?.muendung&&schuss?Math.max(0,t-schuss.zeit):0
    const rueckweg=Math.min(1,Math.max(0,(flug-.06)/.17))
    const weg=Math.min(450,gyroWeg(flug)*500)*(1-rueckweg*rueckweg*(3-2*rueckweg))
-   if(probe?.muendung){
+   if(hub){
+    const m=s.w.install
+    // Die Kamera folgt dem tatsächlichen Montagepunkt. Auch nach dem
+    // Zurückspulen ergibt sich die Position direkt aus dem aktuellen Hub.
+    if(probe.montage81){
+     const k=probe.montage81
+     const phase=m?(s.t-m.start)/m.duration:0
+     folgen=zwischen(phase,.04,.45)*(1-zwischen(phase,.68,.98))
+     a.points[k].getWorldPosition(ziel)
+     if(k==='schaft'){
+      const schulter=a.schulter[s.w.slots[0].schaft]
+      ziel.lerp(schulter.getWorldPosition(punkt),.43)
+     }else if(k==='barrel'){
+      // Die Hülse kann vorne weit herausgleiten. Einen Teil des
+      // Kamerabilds für den festen Laufanschluss reservieren.
+      ziel.lerp(a.body.localToWorld(punkt.set(0,a.height,-a.front+39)),.42)
+     }
+    }else{
+     const ab=t-(schuss?.zeit??0)
+     if(art==='reload'&&r){
+      const p=(s.t-r.start)/r.duration
+      folgen=zwischen(p,.08,.39)*(1-zwischen(p,.64,.92))
+     }else if(probe.wechsel==='austritt81')folgen=zwischen(ab,-.13,.095)*(1-zwischen(ab,.21,.6))
+     else if(probe.wechsel==='hieb81')folgen=zwischen(ab,-.144,.021)*(1-zwischen(ab,.085,.46))
+     else if(art==='shot')folgen=zwischen(t,.09,.89)
+     if(options?.motion)folgen=.5
+     ziel.fromArray(probe.ort).lerp(punkt.fromArray(hub.ziel),folgen)
+     if(probe.wechsel==='austritt81')ziel.add(laufspitze(a))
+     // Beim Bullpup wandern Schacht und Auswurf mit dem Magazin.
+     if(a.magVorn&&a.magHome===a.magHinten)ziel.z+=a.magHome[2]-a.magVorn[2]
+     a.body.localToWorld(ziel)
+     if(probe.wechsel==='pfeil81'&&a.neu.ladung.visible&&!options?.motion){
+      // Zwischen Hand und Nocke bleiben beide Kontakte im Ausschnitt.
+      a.neu.ladung.localToWorld(punkt.set(0,0,175))
+      ziel.lerp(punkt,.62*folgen)
+     }
+    }
+   }else if(probe?.muendung){
     ziel.copy(laufspitze(a))
     ziel.z-=Math.max(78,weg)
     a.body.localToWorld(ziel)
@@ -395,10 +450,15 @@ export function werkstattkamera(arms,options){
    if(paar)rahmenhoehe=paarbild(teile,blick,art)
    // Beide Kameras blicken entlang ihrer lokalen negativen Z-Achse.
    if(!paar){
-    const schwenk=nah?(options?.motion?0:folgen*nah.schwenk):-.27*fahrt
-    const neigung=nah?(options?.motion?0:.07*folgen):.13*fahrt
+    const schwenk=nah||hub?(options?.motion?0:folgen*(nah??hub).schwenk):-.27*fahrt
+    const neigung=nah||hub?(options?.motion?0:.07*folgen):.13*fahrt
     drehung.setFromEuler(winkel.set(-blick.pitch+.31*anschlag+neigung,blick.yaw+1.1*anschlag+schwenk,0,'YXZ'))
-    if(detail)a.body.getWorldQuaternion(kamera.quaternion)
+    if(detail){
+     a.body.getWorldQuaternion(kamera.quaternion)
+     // Beim Hieb eine ruhige Referenz im Raum lassen. Sonst wirkt
+     // die Brechstange am Höhepunkt der Bewegung unbeweglich.
+     if(probe?.wechsel==='hieb81'&&!options?.motion)kamera.quaternion.slerp(basis,.52)
+    }
     else kamera.quaternion.copy(basis)
     kamera.quaternion.multiply(drehung)
    }
@@ -424,7 +484,7 @@ export function werkstattkamera(arms,options){
    renderer.render(paar||griff?a.body.parent:a.body,kamera)
    ausgabe(t,paar?null:hand,a)
    const effekt=feld.bild(s,a,false)
-   if(wurf.bild(t)||effekt||fluege.length||faelle.length||werkzeug(a.id)||pfeil?.visible||geschoss?.q.visible)renderer.render(szene,kamera)
+   if(wurf.bild(t)||effekt||fluege.length||faelle.length||werkzeug(a.id)||pfeil?.visible||granate?.visible||geschoss?.q.visible)renderer.render(szene,kamera)
   }finally{renderer.autoClear=auto}
  }
  return {bild,leeren}

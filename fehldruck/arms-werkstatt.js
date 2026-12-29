@@ -1,3 +1,5 @@
+import {schulter79} from './werkstatt-79.js'
+import {anschlag79} from './arms-umbau79.js'
 import {schulter75} from './werkstatt-75.js'
 import {schaft75} from './arms-zufuhr75.js'
 import {historisch,modernerSchaft,umpAnschlag} from './arms-serienschaefte.js'
@@ -13,7 +15,7 @@ import {PI,K,coal,iron,steel,nickel,brass,wood,leather,box,oval,cyl,barrel,rod,r
 import {waehleGriff} from './arms-griffe.js';
 import {teil} from './arms-serie.js';
 import {bullpupEnde,imHeck} from './arms-rahmen.js';
-import {schaefte,klappbar,einschiebbar} from './werkstatt-teile.js';
+import {schaefte,klappbar,einschiebbar,seitlichKlappbar} from './werkstatt-teile.js';
 import {halterVorrat} from './munition.js';
 const minze=0x61d7c5,gelb=0xffbf38,dunkel=0x334353,s=[-1,1];
 const fest112=['tkb059','ash12','piat','f2000','neostead']
@@ -25,7 +27,7 @@ const anschlag={chronos:206,alien:223,af2011:239,rsh12:246,luchs:298,cop357:161,
  nail:169,scar:309,vector:255,bizon:258,spas:306,m60:324,mg42:317,harpoon:261};
 // Die XM25 tauscht bei der Schubstütze das gesamte abnehmbare Heck aus.
 const basisZ=(id,k)=>id==='xm25'&&k==='telescopic'?184:abstand[id]??43
-const zielZ=(id,k)=>id==='xm25'&&k==='telescopic'?328:anschlag[id]??266
+const zielZ=(id,k)=>k==='sporn79'?abstand[id]+(id==='m95'?110:94):id==='xm25'&&k==='telescopic'?328:anschlag[id]??266
 function schaft(a,k){
  const {id,body}=a,alt=a.serieSchaft,start=basisZ(id,k),ende=zielZ(id,k);
  const schmal=['chronos','cop357','lemat','gyrojet','calico','p08','m1911','m92','p210','c96','compact','pistol','revolver','sw500','g18','b93','nail','shield','eagle'].includes(id);
@@ -35,6 +37,10 @@ function schaft(a,k){
  const z=gehtBis?(alt?ende:start):start;
  const p=teil(k==='strap'?a.guard:body,k==='strap'?'Schildträger':'Schaft · '+k,0,k==='strap'?0:schmal?-32:0,k==='strap'?43:z);
  p.userData.z=z;
+ if(Object.hasOwn(schulter79,k)&&k!=='falt79'){
+  anschlag79(p,id,k,ende-z)
+  return p
+ }
  if(Object.hasOwn(schulter75,k)){
   schaft75(p,k,id,ende-z)
   return p
@@ -233,16 +239,20 @@ function schaft(a,k){
   }
  }
  if(!gehtBis){
-  const knick=k==='fold'||k==='wire';
+  const knick=seitlichKlappbar(k);
   if(knick){
    // Das Scharnier sitzt am äusseren Rand. Der feste Sattel bleibt
    // beim seitlichen Einschwenken auf beiden Händen mit dem Griff verbunden.
    // An der Snake muss die eingeklappte Stütze beide Magazinschächte
    // und deren Sichtfenster auch beim kurzen Bullpup-Heck freilassen.
    const x=(id==='striker'||id==='gm94'?53:id==='snake'?46:id==='calico'?41:31)*a.side;
-   const lager=a.schaftlager=teil(body,'Gelenksattel',0,p.position.y,z);
-   if(id==='striker'||id==='gm94'||id==='calico'||id==='snake'){bevel(lager,coal,x*.5,-9,0,63,40,22,6);rod(p,iron,[0,-9,0],[-x,-9,0],9)}
-   bevel(lager,iron,x*.35,-8,0,52,30,17,4);
+   const breit=id==='striker'||id==='gm94'||id==='calico'||id==='snake'
+   if(!a.schaftlager){
+    const lager=a.schaftlager=teil(body,'Gelenksattel',0,p.position.y,z);
+    if(breit)bevel(lager,coal,x*.5,-9,0,63,40,22,6);
+    bevel(lager,iron,x*.35,-8,0,52,30,17,4);
+   }
+   if(breit)rod(p,iron,[0,-9,0],[-x,-9,0],9);
    cyl(p,steel,0,-9,0,8,42);
    bevel(p,iron,-x*.5,-9,0,Math.abs(x)+8,23,15,4);
    p.position.x=x;
@@ -252,6 +262,7 @@ function schaft(a,k){
   innen(p);
  }
  function innen(q){
+  if(k==='falt79')return anschlag79(q,id,k,l)
   if(lochschaft(q,id,k,l))return;
   if(historisch(q,id,k,l,z)||modernerSchaft(q,id,k,l)||formSchaft(q,id,k,l))return;
   if(['cop357','lemat','gyrojet','calico'].includes(id)){
@@ -362,7 +373,7 @@ export function anlegen(a){
   for(const i of s)screw(q,24*i,-43,150,4)
  }
  const arten=kitSchaefte(id,schaefte[id]||[]);
- for(const k of arten)if(!Object.hasOwn(schulter35,k))a.schulter[k]=schaft(a,k);
+ for(const k of arten)if(!Object.hasOwn(schulter35,k)&&!Object.hasOwn(schulter79,k))a.schulter[k]=schaft(a,k);
  if(id==='shield')a.trager=schaft(a,'strap');
  if(arten.includes('none')&&arten[0]!=='none'){
   // Kappe und versenkte Verriegelung bleiben am Ende des Gehäuses.
@@ -411,7 +422,7 @@ export function auflegen(a,g,w,v){
   if(id==='s18')a.abschluss.position.z=g.gehaeuse==='none'?92:65;
  }
  if(a.schulterstueck)a.schulterstueck.visible=k!=='none'&&k!=='telescopic';
- if(a.schaftlager)a.schaftlager.visible=k==='fold'||k==='wire';
+ if(a.schaftlager)a.schaftlager.visible=seitlichKlappbar(k);
  if(a.kurzschaft)a.kurzschaft.visible=a.compact.visible&&k==='factory';
  if(a.sdSchaft)a.sdSchaft.visible=a.print.visible&&k==='factory';
  if(a.sturmschaft)a.sturmschaft.visible=a.brake.visible&&k==='factory';
@@ -421,7 +432,7 @@ export function auflegen(a,g,w,v){
   const alt=+install.before.geklappt,neu=+install.after.geklappt;
   const t=Math.max(0,Math.min(1,(ph-.11)/.58));hub=alt+(neu-alt)*t*t*(3-2*t);
  }
- if(Object.hasOwn(schulter35,k)&&!a.schulter[k])a.schulter[k]=bake(schaft(a,k))
+ if((Object.hasOwn(schulter35,k)||Object.hasOwn(schulter79,k))&&!a.schulter[k])a.schulter[k]=bake(schaft(a,k))
  for(const key in a.schulter){
   const p=a.schulter[key];if(!p)continue;
   p.visible=key===k;

@@ -35,8 +35,12 @@ assert.equal(bankTreffer('Werfer','mp').length,12)
 assert.deepEqual(bankTreffer('Sonderwerfer','mp'),['piat','sticky','mortar'])
 assert.deepEqual(bankTreffer('FAMAS','pistolen'),['famas'])
 assert.deepEqual(bankTreffer('Nr. 142','mp'),[modelle[141]])
-for(const text of ['Kapitel 5','550','Laser Unterschall','Sonderprobe','Kampfdrohne','Akimbo','Feldausrüstung','Feinschrot']){
+for(const text of ['Kapitel 5','550','Laser Unterschall','Sonderprobe','Kampfdrohne','Akimbo','Feldausrüstung','Feinschrot','7.8','7.9','8.0','8.1','8.2','Korbtrommel','Sonderprobe Laufaufnahme beim Wechsel']){
  assert.deepEqual(bankTreffer(text,'mp').sort(),treffer(text).sort())
+}
+for(const [wort,id] of [['Korbtrommel · 12','striker'],['Wabenkassette · 6','six12'],
+ ['Speichentrommel · 50','thompson'],['Fächermagazin · 30','m1918']]){
+ assert.deepEqual(bankTreffer(wort,'alle'),[id],wort)
 }
 const funde=new Set(['pistol','famas'])
 assert.deepEqual(bankTreffer('','pistolen','alle','gefunden',funde),['pistol'])

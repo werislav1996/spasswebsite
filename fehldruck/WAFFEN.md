@@ -1,5 +1,7 @@
 # FEHLDRUCK · Waffen und Werkstatt
 
+[Waffenwerkstatt 7.8 bis 8.2 · Akimbo, 41 Teileoptionen und Montageproben](WAFFEN-UPDATE-7.8-8.2.md)
+
 [Waffenwerkstatt 7.3 bis 7.7 · 41 neue Teileoptionen, 17 Vorführungen und flüssigere Waffenwechsel](WAFFEN-UPDATE-7.3-7.7.md)
 
 [Waffenwerkstatt 6.8 bis 7.2 · 40 neue Teile, Magazinsitze und Hände beim Nachladen](WAFFEN-UPDATE-6.8-7.2.md)

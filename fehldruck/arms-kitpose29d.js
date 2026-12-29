@@ -12,6 +12,10 @@ const hub=(t,a,b,c,d)=>ramp(t,a,b)*(1-ramp(t,c,d))
 // eigenen Abschnitt. Die Uhr kann auch direkt in eine Phase springen.
 const uebergabe=m=>kitStufe(m.before)?.38:m.magPhase!=null?.31:.19
 export function kitSchale(g,m){
+ // Der Schlitten der Montageprobe bringt die neue Schale bereits vor
+ // der Rastmarke in die Führung. Das Inventar bleibt bis dahin gleich.
+ if(m?.probe81==='gehaeuse'&&m.after.gehaeuse!=='none'&&!kitStufe(m.after)&&m.after.gehaeuse!=='frei32')
+  return m.phase<.23?m.before.gehaeuse:m.after.gehaeuse
  if(!m||!kitStufe(m.after)||m.before.gehaeuse===m.after.gehaeuse)return g.gehaeuse
  return m.phase<uebergabe(m)?m.before.gehaeuse:m.after.gehaeuse
 }
@@ -52,9 +56,33 @@ const fuehrung={
  dp27:[-.34,.21],bren:[-.38,.23],lewis:[-.36,.19],rpd:[-.28,.17],pkm:[-.30,.15],chauchat:[.27,.14],
  m1911:[.18,.09],p08:[-.26,.12],c96:[-.23,.18],saa:[.21,-.16],p210:[.16,.11],revolver:[.23,-.14]
 }
+// Bei der Vorführung das Gehäuse seitlich aus dem Bett heben. Das
+// kurze Pistolenchassis dreht um den Griff, lange Schalen kippen flacher.
+// Kit und freier Rahmen haben eigene Riegel samt Kontaktpunkten.
+function ausheben(a,q,m,v){
+ if(q.userData.frei32||q===a.rahmen.none)return
+ const ab=m.after.gehaeuse==='none'
+ const hub=ab?ramp(m.phase,.17,.69):1-ramp(m.phase,.23,.67)
+ const lang=Math.min(1,a.front/680)
+ const weg=hub*(.84+.16*v.view.amount)
+ q.position.set(-(57+19*lang)*weg,(41+32*lang)*weg,(17+49*lang)*weg)
+ q.rotation.z=-(.38-.21*lang)*weg
+ a.points.gehaeuse.position.applyQuaternion(q.quaternion).add(q.position)
+ v.schale81=true
+ a.montage81=q
+}
 export function kitPose(a,g,v,impulse,einholZeit){
  const {body,rahmenAktiv:q,side,id}=a
- if(!q?.userData.kit)return
+ // Auch ein Rückwärtssprung zur Ruhepose muss die Schale zurücksetzen.
+ if(a.montage81){
+  a.montage81.position.set(0,0,0)
+  a.montage81.rotation.z=0
+  a.montage81=null
+ }
+ if(!q?.userData.kit){
+  if(q&&v.view.install?.probe81==='gehaeuse')ausheben(a,q,v.view.install,v)
+  return
+ }
  const {view,u,rp,unten,weight}=v,{install:m}=view
  const [rolle,lade]=fuehrung[id]
  const taktisch=q.userData.kit==='kittaktik'

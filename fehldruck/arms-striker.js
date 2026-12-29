@@ -1,3 +1,4 @@
+import {korb80} from './arms-magazin80.js'
 import {fenstertrommel75} from './arms-zufuhr75.js'
 import {rastkranz} from './arms-zufuhr66.js'
 // Die Trommel und ihre zwölf Plätze drehen gemeinsam. Bügel, Ladeklappe
@@ -71,6 +72,7 @@ export function striker(a){
   return k
  })
  fenstertrommel75(f)
+ korb80(f)
  rastkranz(f,b)
  f.klappe=teil(b,'Ladeklappe',-64,0,-67)
  bevel(f.klappe,graphit,16,0,0,33,40,7,6)

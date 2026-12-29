@@ -12,7 +12,7 @@ import {fenster,werkzeug} from './auswurf.js'
 const austritt=id=>werkzeug(id)||id==='luchs'
 const beimLaden=new Set(['rhino','saa','striker','sw500','revolver','flare','gl','sechser','double','rsh12','judge','nitro'])
 const namen={
- anlegen:'Anlegen',absetzen:'Absetzen',aufgelegt:'Aufgelegt',eingeklappt:'Eingeklappt',
+ swing:'Ausholen',abnehmen81:'Abnehmen',einsetzen81:'Wiedereinsetzen',anlegen:'Anlegen',absetzen:'Absetzen',aufgelegt:'Aufgelegt',eingeklappt:'Eingeklappt',
  aufstellen:'Lafette aufstellen',abbauen:'Lafette lösen',wurf:'Beil werfen',bergen:'Beil aufnehmen',markieren:'Markieren',loesen:'Haken lösen',haken:'Haken abschiessen',winde:'Einholen',
  suppressor:'Montage',underSwitch:'Unterlauf wählen',underOpen:'Modul öffnen',underInsert:'Patrone einsetzen',
  underMag:'Modul laden',underClose:'Modul schliessen',underPump:'Repetieren',
@@ -25,6 +25,8 @@ const namen={
 }
 const sek=t=>t.toFixed(3).replace('.',',')+' s'
 const name=(m,g)=>(m.art==='shot'&&g.id==='bar'?'Schlag':
+ g.id==='compound'&&m.art==='shell'?'Pfeil auflegen':
+ g.id==='compound'&&m.art==='latch'?'Einnocken':
  g.id==='steinwaechter'&&m.art==='aufstellen'?'Stativ aufstellen':
  g.id==='steinwaechter'&&m.art==='abbauen'?'Stativ aufnehmen':namen[m.art]||'Handgriff')+
  (m.rest!=null?' · '+m.rest+'/'+capacity(g):'')+(m.anzahl>1?' × '+m.anzahl:'')+(g.akimbo&&m.hand?' · '+m.hand:'')
@@ -67,6 +69,7 @@ export function player(el,{arms,audio,options},repaint){
   proben.replaceChildren(...liste.map(probe=>{
    const b=document.createElement('button')
    if(probe.fahrt76)b.dataset.probe76=g.id
+   if(probe.fahrt81)b.dataset.probe81=probe.montage81??g.id
    b.textContent=probe.name
    b.onclick=()=>auswahl(probe.art,false,probe.wechsel,probe)
    return b
@@ -156,9 +159,9 @@ export function player(el,{arms,audio,options},repaint){
   film=key==='model'?null:vorfuehrung(exemplar,p,key,wechsel)
   kamera?.leeren()
   ablauf=film?.ablauf()
-  if(film&&key==='shot'&&(austritt(g.id)||probe?.muendung)){
+  if(film&&key==='shot'&&(austritt(g.id)||probe?.muendung||g.id==='mortar')){
    const i=ablauf.marken.findIndex(m=>m.art==='shot')
-   if(i>=0)ablauf.marken.splice(i+1,0,{art:'abflug',zeit:ablauf.marken[i].zeit+(probe?.muendung ? .009 : g.id==='luchs'?bolzenzeit(g):g.id==='nail'?.002:.004)})
+   if(i>=0)ablauf.marken.splice(i+1,0,{art:'abflug',zeit:ablauf.marken[i].zeit+(probe?.muendung||g.id==='mortar' ? .009 : g.id==='luchs'?bolzenzeit(g):g.id==='nail'?.002:.004)})
   }
   if(film&&liste.replaceChildren){
    liste.replaceChildren(new Option('Anfang','0'),...ablauf.marken.map(m=>new Option(sek(m.zeit)+'  /  '+name(m,g),String(m.zeit))))

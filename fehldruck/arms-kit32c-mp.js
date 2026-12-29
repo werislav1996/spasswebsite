@@ -1,3 +1,4 @@
+import {seitlichKlappbar} from './werkstatt-teile.js'
 // 3.2c · Maschinenpistolen. Verschlüsse, Magazine und Schaftgelenke
 // geben den Weg vor. Die Beschläge bleiben an ihrem jeweiligen Träger.
 import {PI,K,coal,iron,steel,nickel,brass,group,bevel,box,barrel,cyl,rod,ring,screw} from './arms-mesh.js'
@@ -159,7 +160,7 @@ function fmg9(f,neu){
   if(v.weight&&!v.reload&&!v.view.install){
    // Der Koffer faltet sich um die Querachse des Scharniers. Die
    // Serienbewegung zur Seite würde den Schaft aus der Schale drücken.
-   if(g.schaft==='fold'&&!g.geklappt)a.schulter.fold.rotation.y=0
+   if(seitlichKlappbar(g.schaft)&&!g.geklappt)a.schulter[g.schaft].rotation.y=0
    v.kitKontakt=0
   }
  }

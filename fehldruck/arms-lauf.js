@@ -1,3 +1,5 @@
+import {lauf79,wechsel79} from './werkstatt-79.js'
+import {mantel79} from './arms-umbau79.js'
 import {lauf74,wechsel74} from './werkstatt-74.js'
 import {mantel74} from './arms-umbau74.js'
 import {lauf70,wechsel70,huelsenwechsel70} from './werkstatt-70.js'
@@ -178,7 +180,7 @@ export function laufBau(a){
  const {id,body,returning,front,height}=a,parent=id==='cop357'?a.neu.block:returning||body;
  if(!festeMündung(id)&&muendungen(id).includes('brake'))a.bremse=bremse(parent,id);
  if(muendungen(id).includes('flash'))a.koepfe={};
- if(!laufMass[id])return;
+ if(!laufMass[id]&&!lauf79[id])return;
  if(a.lauf)a.lauf.name='Laufgruppe';
  a.laeufe={};
  if(id==='double'||id==='luchs'||id==='gletscher'||id==='alpenblick')return;
@@ -295,8 +297,48 @@ function rohr50(a,g,d){
   f.kurz50.visible=g.barrel==='short'
  }
 }
+// Normale Wechselmäntel haben im Einsatz eine feste Aufnahme. In der
+// Detailprobe löst sich das Gewinde zuerst axial. Erst danach nimmt die
+// Hand den Mantel samt aufgeschraubtem Mündungsteil zur Seite.
+function mantelprobe81(a,m,ramp){
+ if(a.abgezogen81){
+  a.abgezogen81.position.set(0,a.height,-a.front)
+  a.abgezogen81.rotation.z=0
+  a.abgezogen81=null
+ }
+ if(m?.probe81!=='barrel')return
+ const ab=m.after.barrel==='standard'
+ const k=ab?m.before.barrel:m.after.barrel
+ const p=a.laeufe?.[k]
+ // Durchgehende Langrohre, integrierte Dämpfer und Wechselhülsen
+ // liegen auf eigenen Achsen und behalten ihren bisherigen Hub.
+ if(!p||p===a.langrohr||wechsel70(k)||sdLauf(k))return
+ const t=m.phase,weg=ab?ramp(t,.13,.68):1-ramp(t,.22,.67)
+ if(m.locked||(ab?!weg:t<.22))return
+ const lang=k==='sleeve'||k==='heavy'
+ const seite=ramp(weg,.67,1),x=-53*seite,y=-(lang?84:69)*seite
+ const z=-(laufMass[a.id][3]+21)*ramp(weg,0,.67)
+ const d=laufDelta({id:a.id,barrel:k})
+ p.visible=true
+ p.position.set(x,a.height+y,-a.front+z)
+ p.rotation.z=(lang?.43:.91)*ramp(weg,0,.47)
+ a.abgezogen81=p
+ if(a.aufsatz?.visible&&m.before.muzzle===m.after.muzzle){
+  a.aufsatz.position.x+=x
+  a.aufsatz.position.y+=y
+  a.aufsatz.position.z+=z-(ab?0:d)
+ }
+ a.points.barrel.position.set(x,a.height+y,-a.front+z-d*.57)
+}
 export function laufBild(a,g,variant,install,aktion,ramp){
- const d=laufDelta(g,variant),kurz=Math.min(d,0),basis=a.front+d;
+ let d=laufDelta(g,variant)
+ // Für verkürzte Läufe die bestehende Verschiebung am Ansatz verwenden.
+ if(install?.probe81==='barrel'){
+  const ab=install.after.barrel==='standard'
+  const delta=laufDelta({id:a.id,barrel:(ab?install.before:install.after).barrel},variant)
+  if(delta<0)d=delta*(ab?1-ramp(install.phase,.17,.67):ramp(install.phase,.21,.68))
+ }
+ const kurz=Math.min(d,0),basis=a.front+d;
  const gewinde=basis+festerVorsprung(variant),front=gewinde+aufsatzLaenge(g,variant);
  if(a.lauf){
   if(a.neu?.serie142&&a.id!=='steinwaechter'){
@@ -376,17 +418,18 @@ export function laufBild(a,g,variant,install,aktion,ramp){
  // Nur die ausgewählte Hülse aufbauen. Beim Wechsel zieht die Hand
  // sie zuerst axial und erst danach seitlich von der Rohrgruppe ab.
  if(wechsel70(k)){
-  const neu=wechsel74(k)
-  const p=a.laeufe[k]??=neu?mantel74(a,k):laufBauen70(a,k);
+  const daten=lauf79[a.id]?.[k]??lauf74[a.id]?.[k]??lauf70[a.id][k];
+  const p=a.laeufe[k]??=(wechsel79(k)?mantel79(a,k):wechsel74(k)?mantel74(a,k):laufBauen70(a,k));
   const weg=wechselt?ramp(t,.09,.44)*(1-ramp(t,.44,.76)):0;
   const seite=ramp(weg,.68,1);
-  const abstand=((neu?lauf74:lauf70)[a.id][k][1]+9)*ramp(weg,0,.68);
+  const abstand=(daten[1]+9)*ramp(weg,0,.68);
   p.position.set(-65*seite,a.height-103*seite,-a.front-abstand);
   p.rotation.z=weg*.63;
   p.visible=weg<.993;
   a.points.barrel.position.copy(p.position);
   a.points.barrel.position.z+=42;
  }
+ if(a.abgezogen81||install?.probe81==='barrel')mantelprobe81(a,install,ramp)
  sdBild(a,g,install);
  a.points.muzzle.position.set(0,a.height,-front);
  a.points.silencer.position.copy(a.points.muzzle.position);

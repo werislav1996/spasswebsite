@@ -1,3 +1,4 @@
+import {paarabstand78,paarablage78} from './arms-paar78.js'
 import {ziehzeit,ablegen77,bildrand77} from './wechsel77.js'
 import {vorschub71} from './arms-zufuhr71.js'
 import {nachsetzen66} from './arms-zufuhr66.js'
@@ -996,6 +997,7 @@ function mount(rig,s,a,view){
   feldpose138(a,g,anim);
   poseFeld53(a,g,w,aim,front,t);
   if(a.schlittenSerie)a.points.slide.position.z+=a.slide.position.z;
+  if(dual)paarabstand78(a,view,front,loading,check?.hold||0);
   ablegen77(a,view,loading);
   // Bei einem unmittelbar folgenden Wechsel fängt die Schulter den
   // Rücklauf ab. Verschluss und Magazin behalten ihre eigenen Zeitmarken.
@@ -1164,7 +1166,18 @@ function begrenzeAufbau(a){
   for(const typ of [a.feeder,a.spareFeeder]){
     if(typ)for(const {mag} of Object.values(typ))mag.updateMatrixWorld=optionaleBaugruppe;
   }
-  if(a.supports)for(const teil of Object.values(a.supports)){
+  // 8.2 · Unsichtbare Varianten behalten ihre lokalen Gelenke. Die
+  // sichtbare Form wird beim nächsten mount mit force neu berechnet.
+  for(const sammlung of [a.supports,a.schulter,a.laeufe,a.koepfe]){
+    if(!sammlung)continue;
+    for(const teil of Object.values(sammlung)){
+      if(teil?.isObject3D)teil.updateMatrixWorld=optionaleBaugruppe;
+    }
+  }
+  if(a.sights)for(const o of Object.values(a.sights)){
+    if(o?.g)o.g.updateMatrixWorld=optionaleBaugruppe;
+  }
+  for(const teil of [a.laser,a.can,a.port]){
     if(teil?.isObject3D)teil.updateMatrixWorld=optionaleBaugruppe;
   }
 }
@@ -1238,6 +1251,7 @@ export function benchModel(id,mods={},alt=false,cased=false,exemplar=null){
     }
     base.add(copy);
   }
+  if(pair&&base.children.length===2)paarablage78(base);
   if(cased){base.scale.setScalar(.001);base.rotation.z=-PI/2;}
   return base;
 }

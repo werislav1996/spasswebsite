@@ -1,3 +1,5 @@
+import {rahmen80,heck80} from './werkstatt-80.js'
+import {bau80} from './arms-umbau80.js'
 import {schacht68} from './arms-schacht68.js'
 import {rahmen70} from './werkstatt-70.js'
 import {gehaeuse70} from './arms-umbau70.js'
@@ -155,7 +157,7 @@ export function serienRahmen(a){
    a.sockel.push(p)
   }
  if(heckschacht[id]){
-  if(id==='svd'||id==='m14ebr'||heck56[id]||heck61[id]){
+  if(id==='svd'||id==='m14ebr'||heck56[id]||heck61[id]||heck80[id]){
    // Der Grundversatz bleibt vom animierten Verschlusshub getrennt.
    a.heckschlitten=group(body)
    a.heckschlitten.add(a.slide)
@@ -218,7 +220,8 @@ export function rahmenWahl(a,key='none'){
  if(!rahmen[key]){
   const gruppe=group(a.body)
   gruppe.name='Gehäuse · '+gehaeuse[id][key][0]
-  if(rahmen70[id]?.[0]===key){
+  if(rahmen80[id]?.[0]===key)bau80(gruppe,a)
+  else if(rahmen70[id]?.[0]===key){
    if(id!=='striker')grundform(gruppe,a,'kurzrahmen')
    gehaeuse70(gruppe,a)
   }
@@ -288,6 +291,7 @@ export function rahmenWahl(a,key='none'){
    a.heckschlitten.position.z=heck56[id]?hub:hub?a.magHome[2]+24:0
    a.fenster.userData.serieZ??=a.fenster.position.z
    a.fenster.position.z=a.fenster.userData.serieZ+hub
+   if(hub&&heck80[id])a.heckschlitten.position.z=heck80[id]+59
    if(hub&&heck61[id]){
     // Der Repetiergriff bzw. die Rücklaufgruppe haben ihren Nullpunkt
     // weiter hinten als der Schacht. Der eigene Verschlusshub bleibt frei.

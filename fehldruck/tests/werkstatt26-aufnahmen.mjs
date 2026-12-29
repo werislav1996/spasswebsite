@@ -10,11 +10,11 @@ const {benchModel}=await import('../arms.js')
 const formen={
  ...Object.fromEntries(['lewis','bren','m1919','dp27'].map(id=>[id,['bogen70','leiter70']])),
  mg34:['sattel74','spange74'],ppsh:['wabe74','nuss74'],mp40:['keil74','spange74'],
- chauchat:['bogen70','leiter70','sattel74','nuss74'],striker:['bogen70','leiter70','keil74','spange74'],
+ chauchat:['bogen70','leiter70','sattel74','nuss74'],striker:['bogen70','leiter70','keil74','spange74','gurt79','fach79'],
  m95:['loch','rippen','steg'],w1887:['holz'],hs10:['rippen'],benelli:['rippen','sport'],w1897:['holz'],
- shockwave:['rippen','holz'],six12:['rippen','keil74','wabe74'],thompson:['holz'],garand:['holz'],
- fal:['holz','loch'],an94:['rippen'],stg44:['loch'],wa2000:['holz'],mosin:['holz'],
- g3:['holz','rippen'],sg553:['steg','rippen','sport'],m1918:['holz'],rpd:['holz'],
+ shockwave:['rippen','holz'],six12:['rippen','keil74','wabe74'],thompson:['holz','fisch79','gurt79'],garand:['holz','fisch79','mulde79'],
+ fal:['holz','loch'],an94:['rippen'],stg44:['loch'],wa2000:['holz','fach79','gurt79'],mosin:['holz'],
+ g3:['holz','rippen'],sg553:['steg','rippen','sport'],m1918:['holz'],rpd:['holz','mulde79','fach79'],
  mag58:['loch','rippen','steg']
 }
 const name=k=>'Vorderschaft · '+vorderteile[k][0]

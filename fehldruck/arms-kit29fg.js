@@ -1,3 +1,4 @@
+import {seitlichKlappbar} from './werkstatt-teile.js'
 // 2.9f und 2.9g · Beschläge für 32 Kurz- und Langwaffen.
 // Statische Teile teilen die Schale. Bewegte Teile hängen am Gelenk des
 // Grundmodells und werden beim Gehäusewechsel mit der Schale abgenommen.
@@ -497,7 +498,7 @@ function faltgehaeuse(f,{riegel}){
   const falten=v.weight*hub(v.u,.21,.32,.53,.65)
   a.optik.position.y=-28*senken
   a.neu.buegel.rotation.x-=.38*falten
-  if(!g.geklappt&&g.schaft==='fold')a.schulter.fold.rotation.y+=a.side*1.32*falten
+  if(!g.geklappt&&seitlichKlappbar(g.schaft))a.schulter[g.schaft].rotation.y+=a.side*1.32*falten
  })
 }
 

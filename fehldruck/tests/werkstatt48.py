@@ -23,9 +23,13 @@ def pruefen(browser, url, mobil):
         if mobil:
             # Reale Werkstatt im Sparmodus, ohne den Levelaufbau mitzumessen.
             p.goto(url+'tests/')
+            html = (GAME / 'index.html').read_text(encoding='utf-8')
+            arsenal = html[html.index('<dialog id="arsenal"'):]
+            arsenal = arsenal[:arsenal.index('</dialog>') + len('</dialog>')]
             p.set_content('<!doctype html><html lang="de-CH"><meta name="viewport" '
                           'content="width=device-width, initial-scale=1"><link href="/fehldruck/style.css" '
-                          'rel="stylesheet"><body><canvas id="view" hidden></canvas><p id="variantInfo"></p></body></html>')
+                          'rel="stylesheet"><body><canvas id="view" hidden></canvas><p id="variantInfo"></p>'
+                          '<button id="arsenalOpen">Arsenal</button>' + arsenal + '</body></html>')
             p.add_script_tag(url='/assets/cast/three.min.js')
             p.evaluate("""async()=>{
               const {attachBench}=await import('/fehldruck/werkstatt.js')
@@ -71,7 +75,11 @@ def pruefen(browser, url, mobil):
                              ('6.1', 10), ('6.2', 142), ('6.3', 14), ('6.4', 63), ('6.5', 88),
                              ('6.6', 5), ('6.7', 43), ('6.8', 6), ('6.9', 141), ('7.0', 7),
                              ('7.1', 5), ('7.2', 142), ('7.3', 58), ('7.4', 10), ('7.5', 9),
-                             ('7.6', 17), ('7.7', 142), ('Sonderprobe Magazinwechsel am neuen Schacht', 33),
+                             ('7.6', 17), ('7.7', 142), ('7.8', 43), ('7.9', 12), ('8.0', 12),
+                             ('8.1', 142), ('8.2', 142), ('Sonderprobe Magazinwechsel am neuen Schacht', 33),
+                             ('Sonderprobe Gehäuse lösen und wieder einsetzen', 142),
+                             ('Sonderprobe Pfeilschaft auf die Auflage setzen', 1),
+                             ('Fächermagazin', 1), ('Faltkäfig', 1),
                              ('Sonderprobe Einzelkasten einsetzen', 1), ('Feldteile', 71), ('Kantenstütze', 56),
                              ('Sonderprobe Drucknadel', 1), ('', 142)]:
             p.fill('#benchSearch', wort)
@@ -134,6 +142,29 @@ def pruefen(browser, url, mobil):
         print(geraet, 'Garand und Striker OK', flush=True)
         print(geraet, 'Hände und Bren OK', flush=True)
         print(geraet, 'Paarkamera OK', flush=True)
+        assert 'Fenstertrommel' in p.text_content('#benchProben [data-probe81=striker]')
+        klick('#benchProben [data-probe81=striker]')
+        assert p.get_attribute('#benchCanvas', 'data-kamera') == 'detail'
+        klick('#benchClips [data-clip=model]')
+        p.select_option('#benchParts [data-part=magazine]', 'korb80')
+        assert 'offenen Korb' in p.text_content('#benchProben [data-probe81=striker]')
+        klick('#benchProben [data-probe81=striker]')
+        assert p.get_attribute('#benchCanvas', 'data-kamera') == 'detail'
+        klick('#benchClips [data-clip=model]')
+        p.select_option('#benchGun', 'm95')
+        for feld, wert in [('gehaeuse', 'gitter80'), ('barrel', 'bund79'), ('schaft', 'sporn79')]:
+            p.select_option(f'#benchParts [data-part={feld}]', wert)
+        for art in ('gehaeuse', 'barrel'):
+            klick(f'#benchProben [data-probe81={art}]')
+            p.locator('#benchTime').press('Home')
+            klick('#benchNachher')
+            assert p.get_attribute('#benchCanvas', 'data-kamera') == 'detail'
+            assert p.is_visible('#benchHaende')
+            klick('#benchClips [data-clip=model]')
+            assert p.input_value('#benchParts [data-part=gehaeuse]') == 'gitter80'
+            assert p.input_value('#benchParts [data-part=barrel]') == 'bund79'
+            assert p.evaluate('bench.scrollWidth<=bench.clientWidth+1')
+        print(geraet, 'Korbtrommel und M95-Montage OK', flush=True)
         p.select_option('#benchGun', 'sg550')
         klick('#benchFeld summary')
         for teil in ('bauStativ', 'bauMess'):

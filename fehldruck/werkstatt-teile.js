@@ -1,3 +1,5 @@
+import {rahmen80} from './werkstatt-80.js'
+import {schaefte79,schulter79,lauf79} from './werkstatt-79.js'
 import {schaefte75,schulter75} from './werkstatt-75.js'
 import {daempferStufe,modulText} from './werkstatt-33.js'
 import {sdLauf,sdModelle} from './werkstatt-sd.js'
@@ -48,7 +50,7 @@ for(const [teil,ids] of Object.entries(schaefte26))
 for(const id of Object.keys(umbau35))schaefte[id]=[...schaefte[id],...Object.keys(schulter35)]
 for(const [teil,ids] of Object.entries(schaefte56))
  for(const id of ids)schaefte[id]=[...schaefte[id],teil]
-for(const katalog of [schaefte61,schaefte75])for(const [teil,ids] of Object.entries(katalog))
+for(const katalog of [schaefte61,schaefte75,schaefte79])for(const [teil,ids] of Object.entries(katalog))
  for(const id of ids)schaefte[id]=[...schaefte[id],teil]
 // Eine abnehmbare Mündung pro Modell. Die Bauform bestimmt das Modell.
 export const schalldaempfer=[...Object.keys(daempferStufe),...neu63.filter(id=>arsenal63[id].mund.includes('suppressor')),
@@ -72,7 +74,7 @@ for(const [id,{schaft,barrel}] of Object.entries(teile66)){
  if(schaft)schaefte[id]=[...schaefte[id],schaft]
  if(barrel)laufwahl[id].push(barrel)
 }
-for(const katalog of [lauf70,lauf74])for(const [id,profile] of Object.entries(katalog))laufwahl[id]=[...(laufwahl[id]??serie),...Object.keys(profile)]
+for(const katalog of [lauf70,lauf74,lauf79])for(const [id,profile] of Object.entries(katalog))laufwahl[id]=[...(laufwahl[id]??serie),...Object.keys(profile)]
 for(const id of Object.keys(kurz61))laufwahl[id].unshift('compact61')
 for(const id of ['carbine','sg550','akm','scar','g36c','aug','famas','stgw57','svd','m14ebr','g28','sg550sn',
  'sks','k31','rifle','fern','m82','lmg','pkm','m60','mg42','fal','g3','sg553','martini','fg42','ash12','f2000'])laufwahl[id].push('sleeve')
@@ -154,7 +156,7 @@ for(const [id,{name,text}] of Object.entries(frei32))gehaeuse[id].frei32=[name,t
 for(const [id,key] of Object.entries(umbau35))gehaeuse[id][key]=schalen35[key]
 for(const [id,formen] of Object.entries(rahmen46))Object.assign(gehaeuse[id],formen)
 for(const [id,[k,titel,text]] of Object.entries(rahmen56))gehaeuse[id][k]=[titel,text]
-for(const [id,[k,titel,text]] of [...Object.entries(rahmen61),...Object.entries(rahmen70)])gehaeuse[id][k]=[titel,text]
+for(const [id,[k,titel,text]] of [...Object.entries(rahmen61),...Object.entries(rahmen70),...Object.entries(rahmen80)])gehaeuse[id][k]=[titel,text]
 for(const id of kitIds){
  gehaeuse[id].kitmodern=['Kit · Modernisiert',kits[id].kitmodern.text]
  gehaeuse[id].kittaktik=['Kit · Taktisch',kitTraeger(id)?modulText(id)+' Licht und Laser bleiben unabhängig.':kits[id].kittaktik.text+' Beim Rückbau entfallen kitgebundene Teile.']
@@ -167,11 +169,14 @@ export const extras47={...feld63('extra'),
  harpoon:['spare','cable']
 }
 export const einschiebbar=k=>k==='telescopic'||k==='draht'
-export const klappbar=k=>k==='fold'||k==='wire'||einschiebbar(k)
+export const seitlichKlappbar=k=>k==='falt79'||k==='fold'||k==='wire'
+export const klappbar=k=>seitlichKlappbar(k)||einschiebbar(k)
 export const wirksamerSchaft=g=>g.geklappt&&klappbar(g.schaft)?'folded':
+ g.schaft==='wange79'?'pad':g.schaft==='sporn79'?'precision':g.schaft==='gitter79'?'skeleton':g.schaft==='falt79'?'fold':
  g.schaft==='bogen75'?'skeleton':g.schaft==='bruecke75'?'brace':
  g.schaft==='gabel'?'skeleton':g.schaft==='keil'?'brace':g.schaft??schaefte[g.id]?.[0]??'none'
 export const schaftText={
+ ...schulter79,
  ...schulter75,
  ...schulter35,
  walnut:['Dunkles Holz','Geölter Nussbaumschaft mit heller Maserung und Lederkappe.'],

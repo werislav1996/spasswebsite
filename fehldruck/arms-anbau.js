@@ -92,7 +92,7 @@ const schiene={steinwaechter:[-28,-364],gletscher:[-27,-273],metalstorm:[-36,-30
 const unterkante={
  martini:{holz:-37,steg:-32,sport:-43},fg42:{holz:-38,rippen:-36,loch:-36},
  tkb059:{loch:-39,rippen:-38,steg:-41},ash12:{steg:-43,sport:-48,rippen:-40},f2000:{steg:-44,sport:-49,rippen:-41},
- sg553:{steg:-40,sport:-46,rippen:-36},thompson:{holz:-38}};
+ sg553:{steg:-40,sport:-46,rippen:-36},thompson:{holz:-38,fisch79:-39,gurt79:-36}};
 const ende={fern:296,m82:299,rifle:257,sechser:260,gl:260,rocket:198,bow:245};
 // Letzter nutzbarer Abschnitt der kurzen Schalen, vor der Längenänderung
 // des Laufs. Griff, Einbauanimation und Hand benutzen dieselbe Aufnahme.
@@ -386,6 +386,11 @@ export function ausstatten(a,g,w){
  else p.extra.position.set(-28,id==='rifle'?110:-45,id==='shield'?-224:id==='rifle'?-154:-6);
 }
 export function stuetzhand(a,g,hand,track){
+ if(g.gehaeuse==='wiege80'&&a.rahmenAktiv.griff80){
+  track(hand.g,a.rahmenAktiv.griff80,-5,-30,0,-.12,.08,.21);
+  hand.thumb.rotation.z-=.23;
+  return true;
+ }
  if(g.gehaeuse==='karabinerrahmen'&&a.karabinergriff?.visible){
   track(hand.g,a.karabinergriff,-4,-28,-2,-.09,.09,.17);
   hand.thumb.rotation.z-=.27;

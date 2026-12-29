@@ -210,7 +210,7 @@ export function weaponSpec(w,g=current(w),hand){
   const b=VARIANTS[variantFor(w,g)]||GUNS[g.id];
   return {...a,reach:b.reach-unterlaufPunkt(g).back,ads:a.ads*(istTrommel(g.magazine)?1.16:g.magazine==='long'?1.075:1)};
 }
-const laufwerte={...sdProfile,lamelle74:{ads:.96,kick:1.02},joch74:{ads:1.065,kick:.91},rippe70:{ads:.95,kick:1.04},band70:{ads:1.09,kick:.88},compact61:{ads:.84,range:.83,kick:1.09},short:{ads:.92,range:.92},long:{ads:1.08,range:1.1},sleeve:{ads:1.07,kick:.9},heavy:{ads:1.11},precision:{ads:1.09}};
+const laufwerte={...sdProfile,kanal79:{ads:1.035,kick:.95},bund79:{ads:1.11,kick:.87},flach79:{ads:.94,kick:1.027},lamelle74:{ads:.96,kick:1.02},joch74:{ads:1.065,kick:.91},rippe70:{ads:.95,kick:1.04},band70:{ads:1.09,kick:.88},compact61:{ads:.84,range:.83,kick:1.09},short:{ads:.92,range:.92},long:{ads:1.08,range:1.1},sleeve:{ads:1.07,kick:.9},heavy:{ads:1.11},precision:{ads:1.09}};
 // Dieselbe Grenze gilt für die Simulation und für gespeicherte Geschosse.
 export function reichweite(serie,c){
   return serie*(laufwerte[c?.barrel]?.range??1)*(schlittenFaktoren[c?.slide]?.range??1);

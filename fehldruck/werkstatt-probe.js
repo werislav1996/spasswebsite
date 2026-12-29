@@ -59,7 +59,9 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
  const {id}=exemplar
  const w=createWeapons()
  const einbau=art==='install',modul=art==='under',schaft=art==='schaft'
- w.slots[0]=einbau?makeGun(id):structuredClone(exemplar)
+ const rueckbau=einbau&&(wechsel==='gehaeuse'||wechsel==='barrel')
+ const serie=rueckbau&&waehleTeil(exemplar,wechsel,wechsel==='gehaeuse'?'none':'standard',profil.variant)
+ w.slots[0]=einbau&&!rueckbau?makeGun(id):structuredClone(exemplar)
  // Für das Vorführstück gilt der Übungsbestand. Auch ein im Einsatz
  // teilgeladenes Modul beginnt hier mit der gewählten Patronensorte.
  if(modul){
@@ -214,15 +216,26 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
  if(wahl||salve)s.probenStart=start
  const anfang=structuredClone(w)
  const dt=1/hz
- let schritt=0,abzug=Infinity
+ let schritt=0,abzug=Infinity,wieder=Infinity
  // Vor dem Schuss kurz in Ruhe zeigen. Der Motor der Gatling und die
  // Zündflamme laufen über ihre regulären Tasten und Vorlaufzeiten an.
  function tick(emit){
   schritt++
   s.t=start+schritt/hz
   const ausgabeTon=(einbau||schaft)&&emit?e=>emit({...e,montage:true}):emit
-  if(einbau&&schritt===1){
+  if(rueckbau&&schritt===1){
+   // Die Probenkopie wechselt über dieselbe Verriegelung wie im Spiel.
+   // Eine kurze Pause trennt das Ablegen und die Rückkehr des Teils.
+   // Manche langen Schlitten setzen den passenden Lauf voraus. Für
+   // die Gegenprobe dann auch den Serienschlitten einlegen.
+   if(!commitConfig(s.w,serie,s.t,ausgabeTon)&&
+      !commitConfig(s.w,{...serie,slide:'standard'},s.t,ausgabeTon))
+    commitConfig(s.w,config({id},profil.variant),s.t,ausgabeTon)
+   s.w.install.probe81=wechsel
+   wieder=schritt+Math.ceil(s.w.install.duration*hz)+22
+  }else if(einbau&&(schritt===1||schritt===wieder)){
    commitConfig(s.w,config(exemplar),s.t,ausgabeTon,undefined,exemplar.under?.selected,exemplar.bau53)
+   if(rueckbau)s.w.install.probe81=wechsel
   }
   if(schaft&&(schritt===13||schritt===108)){
    const ziel={...config(exemplar),geklappt:schritt===13?!exemplar.geklappt:!!exemplar.geklappt}
@@ -255,7 +268,7 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
   updateWeapons(s,input,dt,ausgabeTon)
   // Feldteile und Mischladungen gehören zum Exemplar, nicht zum
   // gespeicherten Profil. Erst beim Einrasten die Probenkopie einsetzen.
-  if(einbau&&exemplar.bau53&&!verriegelt&&s.w.install?.locked){
+  if(einbau&&(!rueckbau||schritt>=wieder)&&exemplar.bau53&&!verriegelt&&s.w.install?.locked){
    s.w.slots[0]=structuredClone(exemplar)
    s.w.optic=exemplar.zoom
   }
@@ -290,6 +303,7 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
  // Dauer aus dem echten Ladeplan, einschliesslich Paar und Schnelllader.
  // Der zweite echte Tastendruck verkürzt nur den verbleibenden Weg.
  do tick();while(schnell&&schritt<8)
+ if(rueckbau)while(schritt<wieder)tick()
  if(modul){
   while(schritt<54)tick()
   abzug=schritt+Math.ceil(w.reload.duration*hz)+20
@@ -338,6 +352,7 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
    const e=huelsen[0]||events.find(e=>e.type==='shot')||events.find(e=>e.type==='mechanic')
    if(e){
     const m={zeit,art:e.type==='shot'?'shot':e.action,hand:e.hand,anzahl:huelsen.length}
+    if(rueckbau&&(schritt===1||schritt===wieder))m.art=schritt===1?'abnehmen81':'einsetzen81'
     if(stativ)m.art=current(s.w).stand142?'aufstellen':'abbauen'
     if(programm&&e.type==='mechanic')m.art='mode'
     if(!modul&&e.action==='out'&&wechselwahl(current(s.w))&&s.w.reload?.kind!=='koppeln'){

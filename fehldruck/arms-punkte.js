@@ -1,5 +1,6 @@
 import {sdLauf,sdProfile} from './werkstatt-sd.js'
 import {laenge50} from './teile50.js'
+import {lauf79,wechsel79,vorderteile79} from './werkstatt-79.js'
 import {lauf74,wechsel74} from './werkstatt-74.js'
 import {lauf70} from './werkstatt-70.js'
 import {kurz61} from './werkstatt-61.js'
@@ -114,6 +115,7 @@ export function laufDelta(g,variant=g.variant){
  if(g.id==='luchs')return 0;
  if(sdLauf(g.barrel)&&!festerLauf(g.id,variant)&&!festeMündung(g.id,variant))
   return Math.round(suppressorLength(g.id)*sdProfile[g.barrel].anteil);
+ if(wechsel79(g.barrel))return lauf79[g.id]?.[g.barrel]?.[0]??0;
  const m=laufMass[g.id];
  if(!m||festerLauf(g.id,variant))return 0;
  if(wechsel74(g.barrel))return lauf74[g.id]?.[g.barrel]?.[0]??0;
@@ -185,7 +187,9 @@ export function laserOffset(g,hand='R',variant=g.variant,zweit=false){
   return {right:0,up:-.068,back:(z+end)/1000};
  if(g.id==='b93'&&g.detail==='plus'&&g.support==='fold')
   return {right:hand==='L'?.043:-.043,up:-.021,back:(z+end)/1000};
- const seite=Math.sign(x)*Math.max(Math.abs(x)+zusatz,schale?schale[2]+11:0,schienenabstand(g));
+ // Die neuen Schalen haben bis zu 15 mm hohe Bänder bzw. Griffwangen.
+ const rand=schale?schale[2]+(Object.hasOwn(vorderteile79,g.vorderschaft)?17:11):0;
+ const seite=Math.sign(x)*Math.max(Math.abs(x)+zusatz,rand,schienenabstand(g));
  const unten=g.id==='pistol'&&g.gehaeuse==='langrahmen'&&g.barrel==='long'?11:kit&&['m1911','p210'].includes(g.id)?13:kit&&g.id==='p08'?8:0;
  const abstand=g.id==='g28'?g28Sitz(g):z;
  return {right:seite*(hand==='L'?-1:1)/1000,up:(y-unten)/1000,back:(abstand+end)/1000};

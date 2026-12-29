@@ -514,7 +514,7 @@ function kassette(q,a,f){
   for(let j=0;j<5;j++)box(q,iron,36*s,-9,-124-j*21,3,26,11,.21)
   if(f.frei)bevel(q,coal,s*28,22,-278,12,51,136,4)
  }
- proMagazin(f,a,['standard','stern75'],(p,k,mag)=>{
+ proMagazin(f,a,['standard','stern75','wabe80'],(p,k,mag)=>{
   const t=teil(p,'SIX12 · Kassettenring')
   for(let i=0;i<6;i++){
    const u=i*PI/3

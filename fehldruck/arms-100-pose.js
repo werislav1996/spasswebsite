@@ -58,7 +58,7 @@ export function wechsel100(a,g,r,p,zeigen){
  const schwer=gurt||teller||istTrommel(g.magazine)||art==='curved'
  // Die breite Trommel der Thompson bleibt mit der Hand hinter dem
  // Vordergriff. Das gerade Magazin kann dicht am Gehäuse vorbeigleiten.
- const vorgriff=id==='thompson'&&g.magazine==='drum'&&(g.support==='vertical'&&ist29a(g.gehaeuse)||kitStufe(g)&&g.support!=='none')
+ const vorgriff=id==='thompson'&&(g.magazine==='drum'||g.magazine==='speiche80')&&(g.support==='vertical'&&ist29a(g.gehaeuse)||kitStufe(g)&&g.support!=='none')
  // Erst in Schachtrichtung lösen. Die Hand schwenkt erst nach dem
  // Freikommen seitlich aus und richtet den Ersatz vor dem Sitz gerade aus.
  const bewegen=(q,weg,tasche)=>{
@@ -139,14 +139,15 @@ function einzeln(a,g,v){
   if(breit){
    // Die offene Kammer liegt links hinter der Klappe. Erst nach dem
    // Einsetzen weiterdrehen, damit die Hülse nicht seitlich wegrutscht.
-   const fenster=g.magazine==='fenster75'
+   const fenster=g.magazine==='fenster75',korb=g.magazine==='korb80'
    f.offen75.visible=fenster
-   if(fenster){
+   f.korb80.visible=korb
+   if(fenster||korb){
     f.aussen46.visible=false
     // Im offenen 4.6-Rahmen ersetzt die Fenstertrommel den inneren
     // Metallkäfig. Die Spannbänder der zweiten Schale bleiben montiert.
     if(g.gehaeuse==='freilauf46'&&a.rahmenAktiv.gelenkTeil)a.rahmenAktiv.gelenkTeil.visible=false
-    for(const [i,h] of f.huelsen75.entries())h.visible=i<rest
+    for(const [i,h] of (korb?f.huelsen80:f.huelsen75).entries())h.visible=i<rest
    }
    const rast=erste!=null&&t>=erste?1-rampe(t-von,0,.109):0
    const schuss=v.mostRecent?1-drehen:0
@@ -365,8 +366,8 @@ function pruefbewegung(a,g,v,art,ab,bis){
   mag.rotation.y+=kipp*blick
   mag.rotation.z+=.16*blick
  }else if(art==='cassette'){
-  mag.position.x-=(g.magazine==='stern75'?83:68)*test
-  mag.rotation.y+=(g.magazine==='stern75'?.31:.13)*blick
+  mag.position.x-=(g.magazine==='wabe80'?92:g.magazine==='stern75'?83:68)*test
+  mag.rotation.y+=(g.magazine==='wabe80'?.37:g.magazine==='stern75'?.31:.13)*blick
  }else if(art==='pan'){
   mag.position.y+=31*test
   mag.rotation.z-=.096*blick
@@ -432,10 +433,10 @@ export function pose100(a,g,v){
    const d=2*pi/v.cap
    mag.rotateY(d*(v.cap-g.mag-(v.mostRecent?1-rampe(age,.008,.082):0)))
   }else if(art==='cassette'){
-   // In der Sternkassette dreht nur der Körper. Die verbleibenden
+   // In den offenen Kassetten dreht nur der Körper. Die verbleibenden
    // Patronen liegen ab der aktiven Kammer, der Ersatz beginnt bei null.
-   if(g.magazine==='stern75'){
-    const {round,rounds}=a.feeder.stern75
+   if(g.magazine==='stern75'||g.magazine==='wabe80'){
+    const {round,rounds}=a.feeder[g.magazine]
     const u=g.spent*pi/3
     rounds.rotation.z=-u
     round.position.set(35*Math.sin(u),35*Math.cos(u),38)

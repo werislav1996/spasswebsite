@@ -1,3 +1,5 @@
+import {magazine80,heck80} from './werkstatt-80.js'
+import {magazin80} from './arms-magazin80.js'
 import {magazine75} from './werkstatt-75.js'
 import {magazin75} from './arms-zufuhr75.js'
 import {bau142,schale142,magazin142} from './arms-142.js'
@@ -73,6 +75,7 @@ function trommel(q,r,d,n,shell=false){
 // Alle Varianten besitzen dasselbe Füllstandsprotokoll wie die alten Magazine.
 // Das Ersatzmagazin bekommt beim Backen einen eigenen Zeichenbereich.
 export function magazin100(p,a,n,witness,k){
+ if(magazine80[a.id]?.[0]===k)return magazin80(p,a.id,n)
  if(magazine75[a.id]?.[0]===k)return magazin75(p,a.id,n)
  if(a.neu?.serie142&&(a.id!=='steinwaechter'||k==='beltDrum'))return magazin142(p,a,n,witness,k)
  if(a.neu?.serie138)return zellensatz138(p,n,witness)
@@ -433,7 +436,7 @@ function schacht(a){
   raste(a,body,-w/2-1,-16,-14)
   return
  }
- const b=rahmen26[id]?.[0]==='bullpup'?(a.schacht26=teil(body,'Magazinschacht')):body
+ const b=(heck80[id]||rahmen26[id]?.[0]==='bullpup')?(a.schacht26=teil(body,'Magazinschacht')):body
  const oben=my>0,gurt=art==='belt',mp=arsenal100[id].klasse==='Maschinenpistolen'
  const breite=gurt?w+7:Math.min(w,id==='m95'?70:mp?45:53)
  const tiefe=id==='m95'?131:gurt?147:mp?57:87

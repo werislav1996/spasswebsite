@@ -79,7 +79,7 @@ function wange(a,p,key){
    hoch=vor==='hoch'?1-t:t
    hub=Math.sin(t*PI)
   }
-  const fest=['precision','pad','heavy','brace'].includes(g.schaft)
+  const fest=['precision','pad','heavy','brace','sporn79','wange79'].includes(g.schaft)
   const basis=seitlich?12:fest?38:id==='fern'||id==='fg42'?31:kurz?17:22
   const max=Math.max(22,(seitlich?96:a.sight)-p.position.y-16)
   stifte.scale.y=schlitten.position.y=Math.min(basis,max-10)*(1-hoch)+Math.min(max,basis+14)*hoch

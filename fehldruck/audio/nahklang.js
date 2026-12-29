@@ -190,6 +190,6 @@ export function nahgriff(ctx,clips,e,g={},n=0){
 
 // Der Lauf beeinflusst die Farbe des kurzen Direktsignals, nie den
 // Takt, die Handanimation oder die Position des Folgegeräuschs.
-const laeufe={short:1.046,long:.967,heavy:.949,precision:.981,sleeve:.956,rippe70:1.022,band70:.944,lamelle74:1.017,joch74:.959}
+const laeufe={short:1.046,long:.967,heavy:.949,precision:.981,sleeve:.956,rippe70:1.022,band70:.944,lamelle74:1.017,joch74:.959,kanal79:.971,bund79:.926,flach79:1.034}
 const muendungen={brake:1.027,linear:.976,flash:.988,compensator:1.022}
 export const tonlage=g=>(laeufe[g?.barrel]??1)*(muendungen[g?.muzzle]??1)
