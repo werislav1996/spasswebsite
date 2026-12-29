@@ -1,3 +1,4 @@
+import {alle136} from './arsenal136-liste.mjs'
 // Unabhängige Soll-Liste der Werkstatt-Runden.
 export const acht=['double','w1887','hs10','mp40','stg44','garand','mg34','m1911']
 export const kurz=['pistol','compact','revolver','eagle','taser','g18','b93','sw500','c96','p08','saa','vp9','m92','rhino','p210']
@@ -10,4 +11,13 @@ export const neu29e='rifle fern m82 m95 vss wa2000 sg550sn s18 aug famas an94 g1
 export const neu29f='svd m14ebr gl sechser akm sg550 mag58 m60 lmg mp5 uzi bizon ksg six12 rotation aa12'.split(' ')
 export const neu29g='pistol compact eagle g18 b93 m92 rhino mp p90 vector mp7 fmg9 mp9 carbine scar g36c sg553 g28'.split(' ')
 export const neu29h='bow taser gatling rocket flare quad xm25 nail rivet flamer bar shield harpoon'.split(' ')
-export const anzahlRahmen=id=>2+Number(acht.includes(id))+(['bar','shield'].includes(id)?2:acht.includes(id)&&!['mp40','stg44'].includes(id)?3:5)
+// Ab Nr. 101 gibt es drei Schalen und zwei Kits. Die 18 zusätzlichen
+// Spant-, Stufen- und Muldenformen aus 3.5 betreffen ältere Baureihen.
+const dritteForm='mp mp5 mp7 vector bizon g36c carbine sg550 akm scar aa12 rotation m14ebr g28 sg550sn svd rifle m82'.split(' ')
+const spaet=new Set(alle136.slice(100))
+export function anzahlRahmen(id){
+ if(spaet.has(id))return 5
+ if(id==='bar'||id==='shield')return 4
+ if(acht.includes(id))return id==='mp40'||id==='stg44'?8:6
+ return dritteForm.includes(id)?8:7
+}

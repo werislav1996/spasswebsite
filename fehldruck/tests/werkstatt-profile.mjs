@@ -1,7 +1,6 @@
 import {sdLauf,sdModelle} from '../werkstatt-sd.js'
-import {neu12} from './arsenal112-liste.mjs'
-import {neu37} from './arsenal100-liste.mjs'
-import {neu16} from './arsenal63-liste.mjs'
+import {alle136} from './arsenal136-liste.mjs'
+import {alt47} from './arsenal63-liste.mjs'
 // node tests/werkstatt-profile.mjs [unveränderte Ausgabe 0ac730a1/fehldruck]
 // Sollwerte aus der Abnahmetabelle, unabhängig von den Menüprofilen.
 import assert from 'node:assert/strict'
@@ -75,9 +74,15 @@ const schlitten={
 }
 const lauf={K:'short',S:'standard',V:'long',H:'heavy',P:'precision',M:'sleeve'}
 const fest={match:'compensator',sturm:'brake',kurier:'suppressor',vss:'suppressor'}
+// Gabel- und Keilschaft werden als eigene Teile gespeichert und verwenden
+// für den Anschlag die Werte von Skelettschaft bzw. Schaftauflage.
+const neueSchaefte=new Set('mp mp5 vector mp7 bizon carbine sg550 akm scar g36c rifle m82 rotation aa12'.split(' '))
+const wirkung={gabel:'skeleton',keil:'brace'}
 const ids=Object.keys(ziel)
 assert.equal(ids.length,47)
-assert.deepEqual(Object.keys(GUNS).sort(),[...ids,...neu16,...neu37,...neu12,'dual'].sort())
+assert.deepEqual([...ids].sort(),[...alt47].sort())
+assert.equal(alle136.length,136)
+assert.deepEqual(Object.keys(GUNS).sort(),[...alle136,'dual'].sort())
 assert.deepEqual(Object.keys(sonder).sort(),[...Object.keys(VARIANTS),'dual'].sort())
 for(const [k,name] of Object.entries(sonder))assert.equal((VARIANTS[k]??GUNS[k]).name,name)
 const dual=upgradeGun({id:'dual',silencer:false,alt:false,fireAt:1})
@@ -109,6 +114,7 @@ for(const id of ids)for(const v of varianten(id)){
  if(werte('muzzle'))assert(menue.findIndex(r=>r.key==='barrel')<menue.findIndex(r=>r.key==='muzzle'))
  if(ort==='vss'||v==='kurier')assert.equal(muendungsText(id,v),'Schalldämpfer integriert')
  assert.equal(schaefte.length>1&&schaefte.includes('none'),abnehmbar,ort)
+ for(const k of Object.keys(wirkung))assert.equal(schaefte.includes(k),neueSchaefte.has(id),ort+' '+k)
  if(id==='eagle')assert.deepEqual(schaefte,['none','heavy','draht'])
  if(id==='compact')assert.deepEqual(schaefte,['none','draht'])
  if(id==='shield')assert.deepEqual(schaefte,['none','light'])
@@ -159,7 +165,7 @@ for(const id of ids)for(const v of varianten(id)){
   const c={...basis,barrel,muzzle,schaft,geklappt,akimbo,slide,carrier}
   const stellung=['fold','wire','telescopic','draht'].includes(schaft)
   if(sdLauf(barrel)&&muzzle!=='standard'||geklappt&&!stellung||akimbo&&!canPair(id)||slide==='extended'&&barrel!=='long'){ablehnen(c);continue}
-  assert.equal(wirksamerSchaft(c),geklappt?'folded':schaft)
+  assert.equal(wirksamerSchaft(c),geklappt?'folded':wirkung[schaft]??schaft,ort+' '+schaft)
   assert.equal(groups({id,...c},v).some(r=>r.key==='geklappt'),stellung)
   pruefen(c)
   matrix++

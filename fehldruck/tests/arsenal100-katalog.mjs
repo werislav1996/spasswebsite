@@ -1,4 +1,5 @@
-import {alle112,neu12} from './arsenal112-liste.mjs'
+import {neu12} from './arsenal112-liste.mjs'
+import {alle136,neu120,neu128,neu136} from './arsenal136-liste.mjs'
 import {anzahlRahmen} from './werkstatt29a-liste.mjs'
 // Unabhängige Modellliste und verschiedene Schreibweisen desselben Modells.
 import assert from 'node:assert/strict'
@@ -27,27 +28,32 @@ function merken(id,name){
  namen.set(k,id)
 }
 assert.equal(new Set(alle100).size,100)
+assert.equal(new Set(alle136).size,136)
 assert.deepEqual(neu100,neu37)
 assert.deepEqual(modelle.slice(63,100),neu37)
 assert.deepEqual(treffer('','neu'),neu37)
-assert.deepEqual(modelle.slice(100),neu12)
+assert.deepEqual(modelle.slice(100,112),neu12)
 assert.deepEqual(treffer('','112'),neu12)
 assert.deepEqual(treffer('Best of 12'),neu12)
-for(const liste of [grundmodelle,modelle,treffer(),katalog.flatMap(g=>g[1]),klassen.flatMap(g=>g[1]).filter(k=>k!=='dual'),uebung.filter(k=>k!=='dual')]){
- assert.equal(liste.length,112)
- assert.deepEqual(new Set(liste),new Set(alle112))
+for(const [start,ausgabe,begriff] of [[112,neu120,'Spezial 8'],[120,neu128,'Doppelspiel'],[128,neu136,'Einsatz 8']]){
+ assert.deepEqual(modelle.slice(start,start+8),ausgabe)
+ assert.deepEqual(treffer(begriff),ausgabe)
 }
-assert.equal(haupt.length,92)
-assert.equal(seite.length,34)
-assert.equal(new Set([...haupt,...seite]).size,112)
-for(const id of alle112){
+for(const liste of [grundmodelle,modelle,treffer(),katalog.flatMap(g=>g[1]),klassen.flatMap(g=>g[1]).filter(k=>k!=='dual'),uebung.filter(k=>k!=='dual')]){
+ assert.equal(liste.length,136)
+ assert.deepEqual(new Set(liste),new Set(alle136))
+}
+assert.equal(haupt.length,108)
+assert.equal(seite.length,42)
+assert.deepEqual(new Set([...haupt,...seite]),new Set(alle136))
+for(const [index,id] of alle136.entries()){
  merken(id,GUNS[id].name)
  assert(treffer(GUNS[id].name).includes(id))
- if(neu37.includes(id)||neu12.includes(id))assert.equal(fundplaetze(id).length,1,id)
+ if(index>=63)assert.equal(fundplaetze(id).length,1,id)
 }
-assert.equal(namen.size,112)
+assert.equal(namen.size,136)
 assert.equal(norm(GUNS.dual.name),norm(GUNS.pistol.name))
-assert.equal(grundmodelle.filter(canPair).length,20)
+assert.equal(grundmodelle.filter(canPair).length,25)
 assert.deepEqual(treffer('','akimbo'),modelle.filter(canPair))
 assert.deepEqual(treffer('Akimbo','neu'),neu37.filter(canPair))
 for(const [id,begriff] of Object.entries({hs10:'HS-10',benelli:'M1014',w1887:'M1887',w1897:'M1897',p08:'Parabellum',p210:'Pistole 49',
@@ -56,7 +62,7 @@ for(const [id,begriff] of Object.entries({hs10:'HS-10',benelli:'M1014',w1887:'M1
  assert.deepEqual(treffer(begriff),[id],begriff)
 }
 assert.deepEqual(treffer('Winchester').sort(),['lever','w1887','w1897'])
-assert.deepEqual(treffer('Akimbo Flinten'),['w1887','hs10'])
+assert.deepEqual(treffer('Akimbo Flinten'),['w1887','hs10','axe'])
 const s=newGame(false,'swiss02')
 for(const id of seite.filter(id=>haupt.includes(id))){
  assert.equal(ausgabeplan(s,[id,id,'pump'],[],true),null)
@@ -75,10 +81,13 @@ for(const id of neu37){
  const teilewahl=teile.flatMap(r=>r.options.filter(o=>!o.disabled).map(o=>[r.key,o.value]))
  for(const [a,x] of teilewahl)for(const [b,y] of teilewahl){
   const t={...c,[a]:x,[b]:y}
-  if(!validConfig(g,null,t)){
-   assert(id==='sg553'&&t.support==='flamme'&&t.magazine==='twin'||t.geklappt&&!['fold','wire','telescopic','draht'].includes(t.schaft)||t.zoom&&!['scope','thermal','variable','hybrid'].includes(t.optic),id+' '+JSON.stringify(t))
-   continue
-  }
+  // Die erwarteten Sperren unabhängig von der Prüfung im Spiel festhalten.
+  const gesperrt=id==='sg553'&&t.support==='flamme'&&['twin','compactDrum'].includes(t.magazine)||
+   t.geklappt&&!['fold','wire','telescopic','draht'].includes(t.schaft)||
+   t.zoom&&!['scope','thermal','variable','hybrid'].includes(t.optic)||
+   ['sdShort','sd','sdLong','sdHeavy'].includes(t.barrel)&&t.muzzle!=='standard'
+  assert.equal(validConfig(g,null,t),!gesperrt,id+' '+JSON.stringify(t))
+  if(gesperrt)continue
   const vorher=structuredClone(g),mods={[id]:{config:t}}
   assert.deepEqual(decodeProfiles({version:9,mods}),mods)
   const p=planGun(g,null,t,true,s.w)
@@ -106,7 +115,7 @@ for(const n of folge){
  alt.items[eins].mag=0
  ;[alt.items[zwei],alt.items[drei]]=[alt.items[drei],alt.items[zwei]]
  const jetzt=lesen(JSON.stringify(alt))
- assert.equal(jetzt?.sw.auslagen,5,op)
+ assert.equal(jetzt?.sw.auslagen,8,op)
  for(const [key,g] of Object.entries(alt.items))assert.deepEqual(jetzt.items[key],g)
  for(const f of neue)assert.equal(jetzt.items[f.id].id,f.waffe)
  jetzt.items[neue[0].id].mag=0
@@ -114,4 +123,4 @@ for(const n of folge){
  jetzt.sw.auslagen=3
  assert.equal(lesen(JSON.stringify(jetzt)),null)
 }
-console.log('112 verschiedene Grundmodelle, 20 Paaroptionen,',umbauten,'Teilekombinationen und 13 Übernahmen aus Ausgabe 3 geprüft.')
+console.log('136 verschiedene Grundmodelle, 25 Paaroptionen,',umbauten,'Teilekombinationen und 13 Übernahmen aus Ausgabe 3 geprüft.')

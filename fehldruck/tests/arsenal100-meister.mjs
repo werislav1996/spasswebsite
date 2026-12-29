@@ -1,3 +1,4 @@
+import {alle136} from './arsenal136-liste.mjs'
 import assert from 'node:assert/strict'
 import {modelleAb64} from '../arsenal100-profile.js'
 import {canPair,config} from '../ausruestung.js'
@@ -14,16 +15,22 @@ const storage={
 Object.defineProperty(globalThis,'localStorage',{value:storage,configurable:true})
 const {book,tests,mastered,masters,fortschritt,recordEvent,flushBook,unlock}=await import('../bilanz.js')
 const {snapshot,replaceBackup}=await import('../sicherung.js')
-assert.equal(Object.keys(tests).length,113)
+assert.deepEqual(new Set(Object.keys(tests)),new Set([...alle136,'dual']))
+assert.deepEqual(new Set(modelleAb64),new Set(alle136.slice(63)))
 assert.deepEqual(new Set(Object.keys(tests)),new Set(Object.keys(GUNS)))
 assert.equal(masters(book).length,2)
 assert.deepEqual(book.guns.pistol,alt)
 assert.equal(book.totals.ticks,900)
 assert.deepEqual(book.chosen,['visier'])
 const s={}
+const einzeln={rsh12:'hits',judge:'kills',alien:'heads',axe:'kills',af2011:'hits'}
 for(const id of modelleAb64){
  const [feld,ziel]=tests[id],vorher=unlock(book)
- assert.equal(feld==='paar',canPair(id),id)
+ // Neuere Paare werden nach der vorgesehenen Einzelleistung gewertet.
+ if(einzeln[id]){
+  assert(canPair(id),id)
+  assert.equal(feld,einzeln[id],id)
+ }else assert.equal(feld==='paar',canPair(id),id)
  assert.equal(fortschritt(book,id),0)
  const event={type:feld==='hits'?'blood':'kill',head:feld==='heads',id}
  for(const ort of ['hof','practice','duel'])recordEvent({[ort]:true},event)
@@ -47,7 +54,7 @@ for(const id of modelleAb64){
  assert.equal(recordEvent(s,event),undefined)
  assert.equal(unlock(book),vorher+1)
 }
-assert.equal(masters(book).length,51)
+assert.equal(masters(book).length,2+modelleAb64.length)
 assert(flushBook())
 const datei=snapshot(storage)
 daten.clear()
@@ -74,4 +81,4 @@ for(const id of ['w1887','hs10']){
  for(const seite of ['links','rechts'])assert.equal(stat[seite],vor[seite]+1,id+' '+seite)
  assert.equal(a.personal[id].kills,2)
 }
-console.log('49 Meisterstücke, Akimbo-Zähler je Hand, Altdaten, Unterbrechung und Rücksicherung bestanden.')
+console.log('73 Meisterstücke, Akimbo-Zähler je Hand, Altdaten, Unterbrechung und Rücksicherung bestanden.')

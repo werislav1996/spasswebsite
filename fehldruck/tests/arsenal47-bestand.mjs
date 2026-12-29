@@ -1,7 +1,5 @@
-import {neu120} from '../arsenal120.js'
-import {neu12} from './arsenal112-liste.mjs'
-import {neu37} from './arsenal100-liste.mjs'
-import {alt47,neu16} from './arsenal63-liste.mjs'
+import {alle136} from './arsenal136-liste.mjs'
+import {alt47} from './arsenal63-liste.mjs'
 // node tests/arsenal47-bestand.mjs [Pfad zur unveränderten Ausgabe 7a29d0f1/fehldruck]
 import assert from 'node:assert/strict'
 import {pathToFileURL} from 'node:url'
@@ -19,7 +17,9 @@ import {erwartet,flug} from './arsenal47-bestand-vergleich.mjs'
 const ids=Object.keys(GUNS).filter(id=>alt47.includes(id)),dt=1/120
 assert.equal(ids.length,47)
 assert.deepEqual([haupt.filter(id=>alt47.includes(id)).length,seite.filter(id=>alt47.includes(id)).length],[40,14])
-assert.deepEqual([...uebung].sort(),[...ids,...neu16,...neu37,...neu12,...neu120,'dual'].sort())
+assert.equal(new Set(alle136).size,136)
+assert.deepEqual(Object.keys(GUNS).sort(),[...alle136,'dual'].sort())
+assert.deepEqual([...uebung].sort(),[...alle136,'dual'].sort())
 assert.deepEqual(klassen.flatMap(([,modelle])=>modelle).sort(),[...uebung].sort())
 assert.deepEqual(ids.filter(canPair).sort(),['pistol','compact','revolver','eagle','mp','mp5','uzi','g18','b93','mp7'].sort())
 assert.deepEqual(ids.filter(id=>fitsSlot(id,0)&&fitsSlot(id,1)).sort(),['mp','mp5','uzi','p90','vector','mp7','bizon'].sort())
