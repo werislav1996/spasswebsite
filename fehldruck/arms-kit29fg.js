@@ -314,9 +314,8 @@ function kassette(f){
  bevel(knopf,iron,0,0,0,16,49,14,4)
  box(knopf,akzent,-8,0,0,5,32,9)
  pose.push((g,v,d,blick)=>knopf.rotation.x=.54*Math.max(blick,v.test,v.reload?hub(v.rp,0,.18,.62,.71):0))
- for(const fach of [a.feeder,a.spareFeeder]){
+ for(const fach of [a.feeder,a.spareFeeder])for(const {mag} of Object.values(fach)){
   const ersatz=fach===a.spareFeeder
-  const mag=fach.standard.mag
   const p=mit(mag,'Kassettenhülle')
   const zu=gelenk(p,'Geschlossene Rippen')
   const glas=gelenk(p,'Sichtkassette')
@@ -343,7 +342,7 @@ function kassette(f){
   }
   pose.push((g,v)=>{
    glas.visible=g.extra==='clear'
-   zu.visible=!glas.visible
+   zu.visible=!glas.visible&&mag.userData.magazine==='standard'
    if(!glas.visible)return
    const vorSitz=v.reload&&v.rp<wechselMarken(a.id).lock
    const folge=vorSitz?v.reload.ammo?.rounds:g.rounds

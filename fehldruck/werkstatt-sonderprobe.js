@@ -1,3 +1,4 @@
+import {zusatzprobe76} from './werkstatt-76.js'
 import {proben36} from './werkstatt-36.js'
 import {proben47} from './werkstatt-47.js'
 import {freieUmbauten,vorlage} from './werkstatt-vorschlag.js'
@@ -224,4 +225,12 @@ export function sonderproben(g){
  if(g.gehaeuse==='kittaktik')return kit[g.id]??[]
  const rahmen=proben60[g.id]?.[g.gehaeuse]
  return rahmen?[rahmen]:[]
+}
+
+// Vorlagen und Gehäusebeschreibungen benutzen nur ihre eigenen Filme.
+// Auf der Waffenbank stehen daneben die unabhängigen Detailproben.
+export function vorfuehrproben(g){
+ const liste=sonderproben(g)
+ const film=zusatzprobe76(g)
+ return film?[...liste,film]:liste
 }

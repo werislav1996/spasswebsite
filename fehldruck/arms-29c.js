@@ -514,7 +514,7 @@ function kassette(q,a,f){
   for(let j=0;j<5;j++)box(q,iron,36*s,-9,-124-j*21,3,26,11,.21)
   if(f.frei)bevel(q,coal,s*28,22,-278,12,51,136,4)
  }
- proMagazin(f,a,['standard'],(p,k,mag)=>{
+ proMagazin(f,a,['standard','stern75'],(p,k,mag)=>{
   const t=teil(p,'SIX12 · Kassettenring')
   for(let i=0;i<6;i++){
    const u=i*PI/3
@@ -523,7 +523,7 @@ function kassette(q,a,f){
    box(feld,iron,0,1,0,21,6,64)
    const an=teil(feld,'Sichtmarke')
    box(an,mint,0,5,0,11,3,43)
-   f.anzeigen.push(()=>an.visible=mag.userData.rest>i)
+   f.anzeigen.push(g=>an.visible=mag.userData.rest>(i+6-(mag.parent===a.mag?g.spent:0))%6)
   }
  })
 }

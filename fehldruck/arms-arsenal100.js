@@ -1,3 +1,5 @@
+import {magazine75} from './werkstatt-75.js'
+import {magazin75} from './arms-zufuhr75.js'
 import {bau142,schale142,magazin142} from './arms-142.js'
 import {bau138,schale138,zellensatz138} from './arms-138.js'
 import {bau136,schale136,magazin136} from './arms-136.js'
@@ -71,6 +73,7 @@ function trommel(q,r,d,n,shell=false){
 // Alle Varianten besitzen dasselbe Füllstandsprotokoll wie die alten Magazine.
 // Das Ersatzmagazin bekommt beim Backen einen eigenen Zeichenbereich.
 export function magazin100(p,a,n,witness,k){
+ if(magazine75[a.id]?.[0]===k)return magazin75(p,a.id,n)
  if(a.neu?.serie142&&(a.id!=='steinwaechter'||k==='beltDrum'))return magazin142(p,a,n,witness,k)
  if(a.neu?.serie138)return zellensatz138(p,n,witness)
  if(a.neu?.serie136)return magazin136(p,a,n,witness,k)

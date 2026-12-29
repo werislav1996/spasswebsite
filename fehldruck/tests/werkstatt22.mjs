@@ -125,16 +125,17 @@ function summe(ids){
 for(const id of ['m95','mag58'])assert.deepEqual(aufnahmen[id][5],['loch','rippen','steg'],id)
 assert.deepEqual(anteile.m95,[1,3,0,0])
 assert.deepEqual(anteile.mag58,[1,3,0,1])
-assert.deepEqual(summe(alle100),[64+1+6,128+2*3+14,24+2,45])
-// Modelle 101–112 in Archivfolge. Die späteren Ausgaben besitzen
-// keine dieser drei Optionen, auch wenn sie andere Läufe anbieten.
+assert.deepEqual(summe(alle100),[64+1+6+5,128+2*3+14+16,24+2,45])
+// Modelle 101–112 in Archivfolge. Ab 113 kommen die beiden neuen
+// Auflagen der Intervention und der Luchs hinzu.
 assert.deepEqual(neu12.map(id=>anteile[id][1]),[2,3,3,3,2,3,3,3,5,3,3,3])
 assert.deepEqual(neu12.filter(id=>anteile[id][2]),['martini','fg42','ash12','f2000'])
 assert.deepEqual(neu12.filter(id=>anteile[id][3]),['martini','fg42','ash12','calico','f2000','neostead'])
 assert.deepEqual(summe(neu12),[12,36,4,6])
-for(const id of alle142.slice(112))assert.deepEqual(anteile[id],[0,0,0,0],id)
+for(const id of alle142.slice(112))assert.deepEqual(anteile[id],
+ ['luchs','intervention'].includes(id)?[1,2,0,0]:[0,0,0,0],id)
 const [modelle,formen,laeufeNeu,koepfe]=summe(alle142)
-assert.deepEqual([modelle,formen,laeufeNeu,koepfe],[83,184,30,51])
+assert.deepEqual([modelle,formen,laeufeNeu,koepfe],[90,204,30,51])
 for(const id of ['pump','spas','ksg','w1897','shockwave'])for(const vorderschaft of aufnahmen[id][5]){
  const p=probe(id,60,{vorderschaft})
  p.draw()

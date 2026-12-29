@@ -121,7 +121,8 @@ export function kitPose(a,g,v,impulse,einholZeit){
 export function kitHand(a,g,v,main,off,track){
  if(!v.kitRiegel)return
  const k=v.kitKontakt
- if(g.akimbo){
+ // Bei einer belegten zweiten Hand erreicht der Daumen der Griffhand den Riegel.
+ if(g.akimbo||v.beilGriff){
   main.thumb.rotation.z+=a.side*.31*v.kitDruck
   return
  }

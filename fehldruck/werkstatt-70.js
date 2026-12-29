@@ -1,6 +1,7 @@
 // Die zusätzliche Länge bezieht sich immer auf die originale Front.
 // Die zweite Zahl beschreibt den Übergriff der Hülse auf das Serienrohr.
 // Die festen Dämpferanschlüsse der VSS bleiben Bestandteil des Modells.
+import {wechsel74} from './werkstatt-74.js'
 export const lauf70={
  vss:     {rippe70:[31,215],band70:[67,234]},
  lewis:   {rippe70:[49,214],band70:[102,287]},
@@ -10,7 +11,7 @@ export const lauf70={
  chauchat:{rippe70:[48,179],band70:[79,211]},
  striker: {rippe70:[26,82],band70:[57,121]}
 }
-export const wechsel70=k=>k==='rippe70'||k==='band70'
+export const wechsel70=k=>k==='rippe70'||k==='band70'||wechsel74(k)
 // Hand und Hülse nutzen dieselbe Wechselphase. Wenn gleichzeitig der
 // Vorderschaft oder das Magazin gewechselt wird, führt die Hand dieses Teil.
 export function huelsenwechsel70({before,after,griffPhase}){

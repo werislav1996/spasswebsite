@@ -86,7 +86,7 @@ function kassette(a,p){
    if(!q.visible)return
    q.position.copy(mag.position).sub(p.position)
    q.quaternion.copy(mag.quaternion)
-   const n=ersatz?a.spareFeeder.standard.mag.userData.rest:g.mag
+   const n=ersatz?a.spareFeeder[g.magazine].mag.userData.rest:g.mag
    for(let i=0;i<6;i++){
     const j=ersatz?i:(i+6-g.spent)%6
     plaetze[i](j<n?(ersatz?g.selected:g.rounds?.[j]??'normal'):null)

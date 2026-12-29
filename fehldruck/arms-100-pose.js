@@ -71,7 +71,7 @@ export function wechsel100(a,g,r,p,zeigen){
   const sichel=id==='bren'&&g.magazine==='curve'
   const spindel=id==='calico'&&g.magazine==='extra'
   const h=sichel?143:spindel?127:art==='top'?113:teller?(g.magazine==='light'?68:86):clip?104:gurt?127:griff?102:117
-  const hak=(sichel?.42:kippwinkel[id]||0)*(heck?.44:1)
+  const hak=(sichel?.42:g.magazine==='bogen75'?.44:kippwinkel[id]||0)*(heck?.44:1)
   const zurueck=q===spare
   const bogen=hub(weg,.14,.64,.7,1)*(zurueck?1:.72)
   const quer=heck?8:kassette?16:vorgriff?85:schwer?51:griff?12:24
@@ -139,6 +139,15 @@ function einzeln(a,g,v){
   if(breit){
    // Die offene Kammer liegt links hinter der Klappe. Erst nach dem
    // Einsetzen weiterdrehen, damit die Hülse nicht seitlich wegrutscht.
+   const fenster=g.magazine==='fenster75'
+   f.offen75.visible=fenster
+   if(fenster){
+    f.aussen46.visible=false
+    // Im offenen 4.6-Rahmen ersetzt die Fenstertrommel den inneren
+    // Metallkäfig. Die Spannbänder der zweiten Schale bleiben montiert.
+    if(g.gehaeuse==='freilauf46'&&a.rahmenAktiv.gelenkTeil)a.rahmenAktiv.gelenkTeil.visible=false
+    for(const [i,h] of f.huelsen75.entries())h.visible=i<rest
+   }
    const rast=erste!=null&&t>=erste?1-rampe(t-von,0,.109):0
    const schuss=v.mostRecent?1-drehen:0
    f.walze.rotation.z=halb*(rest-cap+3+schuss-rast+hubwinkel)
@@ -356,8 +365,8 @@ function pruefbewegung(a,g,v,art,ab,bis){
   mag.rotation.y+=kipp*blick
   mag.rotation.z+=.16*blick
  }else if(art==='cassette'){
-  mag.position.x-=68*test
-  mag.rotation.y+=.13*blick
+  mag.position.x-=(g.magazine==='stern75'?83:68)*test
+  mag.rotation.y+=(g.magazine==='stern75'?.31:.13)*blick
  }else if(art==='pan'){
   mag.position.y+=31*test
   mag.rotation.z-=.096*blick
@@ -423,6 +432,14 @@ export function pose100(a,g,v){
    const d=2*pi/v.cap
    mag.rotateY(d*(v.cap-g.mag-(v.mostRecent?1-rampe(age,.008,.082):0)))
   }else if(art==='cassette'){
+   // In der Sternkassette dreht nur der Körper. Die verbleibenden
+   // Patronen liegen ab der aktiven Kammer, der Ersatz beginnt bei null.
+   if(g.magazine==='stern75'){
+    const {round,rounds}=a.feeder.stern75
+    const u=g.spent*pi/3
+    rounds.rotation.z=-u
+    round.position.set(35*Math.sin(u),35*Math.cos(u),38)
+   }
    mag.rotation.z+=pi/3*(g.spent-(v.mostRecent&&!v.mostRecent.last?1-rampe(age,.023,.18):0))
   }
   if(art==='clip')mag.visible=mag.visible&&(g.mag>0||!!r&&r.initial&&p<.34)

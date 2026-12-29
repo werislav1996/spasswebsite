@@ -5,7 +5,7 @@ import './swiss-three.mjs'
 const {Vector3,Box3}=THREE
 const punkt=new Vector3()
 const cache=new WeakMap()
-function teilboxen(mesh){
+export function teilboxen(mesh){
  const g=mesh.geometry,{position,paint}=g.attributes
  const end=Math.min(g.index.count,g.drawRange.count)
  const alt=cache.get(g)

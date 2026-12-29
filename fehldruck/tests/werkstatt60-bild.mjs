@@ -1,7 +1,5 @@
 // node tests/werkstatt60-bild.mjs [Modell ...]
 import assert from 'node:assert/strict'
-import {rahmen56} from '../werkstatt-56.js'
-import {rahmen61} from '../werkstatt-61.js'
 import {proben60} from '../werkstatt-60.js'
 import {waehleTeil,config} from '../ausruestung.js'
 import {schiessstand} from '../progress.js'
@@ -14,7 +12,7 @@ const {werkstattkamera}=await import('../werkstatt-kamera.js')
 const rig=createArms({vorladen:false}),opt={low:true},kamera=werkstattkamera(rig,opt)
 const hand=rig.scene.getObjectByName('Hand-L')
 const finger=hand.getObjectByName('Kleiner Finger').getObjectByName('Fingerkuppe')
-const fehler=[],rahmen={...rahmen56,...rahmen61}
+const fehler=[]
 let label,bilder=0,filme=0,griffe=0,matrix,mitHand
 const renderer={
  domElement:{width:820,height:640},clearDepth(){},compile(){},
@@ -34,7 +32,7 @@ const auswahl=process.argv.slice(2)
 for(const id of auswahl.length?auswahl:Object.keys(proben60)){
  for(const [key,o] of Object.entries(proben60[id])){
   label=id+' '+key
-  const mitGriff=o.art==='reload'||key===rahmen[id]?.[0]
+  const mitGriff=['reload','shot','inspect'].includes(o.art)
   const p={variant:'',config:waehleTeil({id,...config({id})},'gehaeuse',key)}
   const g=current(schiessstand(id,{[id]:p}).w)
   assert.equal(g.gehaeuse,key,label)
@@ -59,6 +57,6 @@ for(const id of auswahl.length?auswahl:Object.keys(proben60)){
   filme++
  }
 }
-if(!auswahl.length){assert.equal(filme,325);assert.equal(griffe,123)}
+if(!auswahl.length){assert.equal(filme,325);assert.equal(griffe,325)}
 assert.deepEqual(fehler,[])
 console.log({filme,bilder,griffe})

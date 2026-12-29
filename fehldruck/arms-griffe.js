@@ -486,16 +486,19 @@ export function vordergriff(a,k,y,z){
   return f
  }
  if(oben||k==='loop'){
-  const d=oben?64:-64;
+  // Beim MG 42 bleiben die Füsse am Laufmantel. Beide Streben
+  // führen seitlich an Korn, Reflexrahmen und Rotpunkt vorbei.
+  const seitlich=oben&&id==='mg42',x=seitlich?48:0,d=seitlich?48:oben?64:-64;
+  if(seitlich)f.userData.buegel=[x,d];
   if(!oben)a.hands.loop=teil(f,'Auflage am Bügel',0,d,0);
   for(const i of seiten){
-   rod(f,iron,[0,0,i*56],[0,d,i*48],8);
-   barrel(f,marke,d,i*46,15,8);
+   rod(f,iron,[0,0,i*56],[x,d,i*48],8);
+   barrel(f,marke,d,i*46,15,8,x);
    bevel(f,coal,0,0,i*56,37,18,27,5);
    for(const j of seiten)screw(f,j*19,1,i*56,4);
   }
-  barrel(f,oben?wood:c,d,0,14,94);
-  for(let j=0;j<6;j++)barrel(f,oben?leather:mat,d,-33+13*j,15,4);
+  barrel(f,oben?wood:c,d,0,14,94,x);
+  for(let j=0;j<6;j++)barrel(f,oben?leather:mat,d,-33+13*j,15,4,x);
   return f;
  }
  if(k==='bridge'){

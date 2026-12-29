@@ -1,5 +1,6 @@
 import {sdLauf,sdProfile} from './werkstatt-sd.js'
-import {sonderproben} from './werkstatt-sonderprobe.js'
+import {handansicht76} from './werkstatt-76.js'
+import {vorfuehrproben} from './werkstatt-sonderprobe.js'
 import {stuetze53,zweibein58} from './umbau53.js'
 import {klappbar,einschiebbar} from './werkstatt-teile.js'
 import {config,setConfig,usasTrommel,istTrommel} from './ausruestung.js'
@@ -50,7 +51,7 @@ export function player(el,{arms,audio,options},repaint){
  const proben=el('Proben')
  function probenwahl(){
   if(!proben?.replaceChildren)return
-  const liste=el('Clips').hidden?[]:[...sonderproben(g)]
+  const liste=el('Clips').hidden?[]:[...vorfuehrproben(g)]
   if(!el('Clips').hidden&&stuetze53(g))liste.push({
    name:zweibein58(g)?'Zweibein auflegen':'Kantenstütze ausfahren',
    art:'aim',wechsel:'auflage58',kamera:'detail',hoehe:195,yaw:-1.23,pitch:-.18,tempo:.5
@@ -65,6 +66,7 @@ export function player(el,{arms,audio,options},repaint){
   proben.hidden=!liste.length
   proben.replaceChildren(...liste.map(probe=>{
    const b=document.createElement('button')
+   if(probe.fahrt76)b.dataset.probe76=g.id
    b.textContent=probe.name
    b.onclick=()=>auswahl(probe.art,false,probe.wechsel,probe)
    return b
@@ -85,7 +87,7 @@ export function player(el,{arms,audio,options},repaint){
   canvas.dataset.kamera=film?key:'modell'
   canvas.setAttribute('aria-label',film&&hand?'Handkamera · '+el('Gun').selectedOptions[0].textContent:'3D-Modell drehen mit Ziehen oder Pfeiltasten')
   el('Tools').hidden=!!film&&hand
-  griff.hidden=key!=='detail'||art!=='reload'||ablauf.anfang.w.slots[0].akimbo
+  griff.hidden=!film||key!=='detail'||!handansicht76(art,ablauf.anfang.w.slots[0].akimbo||g.akimbo)
   el('Rotate').hidden=!!film
   if(!hand)reset()
   repaint()
@@ -263,7 +265,7 @@ export function player(el,{arms,audio,options},repaint){
    renderer.clear()
    if(arms.probe){
     kamera??=werkstattkamera(arms,options)
-    kamera.bild(renderer,s,dt,ablauf,t,art,ansicht,{...blick,zoom:+zoom.value,haende},laeuft&&!stumm?aufprall:null)
+    kamera.bild(renderer,s,dt,ablauf,t,art,ansicht,{...blick,zoom:+zoom.value,haende:!griff.hidden&&haende},laeuft&&!stumm?aufprall:null)
    }else arms.render(renderer,s,dt,options)
    if(t>=film.dauer)laeuft=false
    status()

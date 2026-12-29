@@ -35,7 +35,7 @@ const html=`
    <div class="benchActions"><button id="benchTry">Am Schiessstand testen</button><button id="benchClose">Zurück</button></div></header>
  <div class="benchSearch">
   <label><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="10" cy="10" r="6.8"/><path d="M15 15l6 6"/></svg>
-   <input type="search" id="benchSearch" aria-label="Modell, Teil, Munition, Klasse oder Fundort suchen" placeholder="Modell, Teil, Ort, Update" autocomplete="off" spellcheck="false" enterkeyhint="search">
+   <input type="search" id="benchSearch" aria-label="Modell, Teil, Munition, Klasse oder Fundort suchen" placeholder="Modell, Teil, Film, Update" autocomplete="off" spellcheck="false" enterkeyhint="search">
   </label>
   <div role="group" aria-label="Waffenklassen">
    <button data-katalog="alle">Alle</button>
@@ -97,7 +97,7 @@ const html=`
     <button id="benchHome" title="Ansicht zurücksetzen" aria-label="Ansicht zurücksetzen">Zentrieren</button>
     <button id="benchAuswurf" hidden>Auswurf</button>
     <button id="benchAbwurf" hidden title="Magazinabwurf in Zeitlupe ansehen">Abwurf</button>
-    <button id="benchHaende" hidden aria-pressed="true" aria-label="Hände beim Nachladen anzeigen" title="Hände in der Detailansicht ein- oder ausblenden">Hände an</button>
+    <button id="benchHaende" hidden aria-pressed="true" aria-label="Hände in der Detailansicht anzeigen" title="Hände in der Detailansicht ein- oder ausblenden">Hände an</button>
     <label>Zoom <input type="range" id="benchZoom" min="70" max="210" value="100"></label>
    </div>
    <label class="benchSurface">Gebrauchsspuren

@@ -2,6 +2,8 @@
 // Der Handanschlag bleibt frei für Unterlauf, Zweibein oder Vordergriff.
 import {K,PI,wood,leather,steel,iron,coal,box,cyl,rod,bevel,screw,group,bake,facette} from './arms-mesh.js'
 import {aufnahmen,vorderteile} from './vorderschaft.js'
+import {griff74,ruecklauf74} from './arms-umbau74.js'
+import {vorderteile74,wechsel74} from './werkstatt-74.js'
 import {griff70} from './arms-umbau70.js'
 import {kontakt} from './arms-front.js'
 const seiten=[-1,1],blau=0x3e515a,anthrazit=0x30393f
@@ -28,7 +30,7 @@ function holzform(p,w,h,l){
   }
  }
 }
-function bauen(g,k,m){
+function bauen(g,k,m,id){
  const [von,bis,w,unten,oben]=m,l=bis-von,h=(oben-unten)/2
  const p=group(g)
  p.name='Vorderschaft · '+vorderteile[k][0]
@@ -37,7 +39,8 @@ function bauen(g,k,m){
   bevel(p,coal,0,0,z,2*w+4,2*h+2,14,7)
   for(const s of seiten)screw(p,s*(w+2),0,z,4)
  }
- if(k==='bogen70'||k==='leiter70')griff70(p,k,w,h,l)
+ if(vorderteile74[k])griff74(p,k,w,h,l,id)
+ else if(k==='bogen70'||k==='leiter70')griff70(p,k,w,h,l)
  else if(k==='holz')holzform(p,w,h,l-15)
  else if(k==='steg'){
   // Offene Dreiecke, die die Kontur des gewählten Gehäuses zeigen.
@@ -84,11 +87,14 @@ function bauen(g,k,m){
 
 // Die Pumpgriffe ersetzen die Schale auf dem beweglichen Schlitten.
 // An den übrigen Waffen sitzt das Profil auf dem festen Gehäuse.
-export function vorderbau(a,g,wechsel,ramp){
+export function vorderbau(a,g,wechsel,ramp,anim){
+ if(wechsel74(g.barrel))ruecklauf74(a,g,anim,ramp)
  const m=aufnahmen[a.id]
  if(!m)return
  const [von,bis,w,unten,oben]=m,schlitten=a.pump||a.neu?.pumpe
- const z1=kontakt(a,-von),z2=kontakt(a,-bis)
+ // Das Holz der Baikal wird zusammen mit der Kipplaufgruppe verkürzt.
+ const baikal=a.id==='double'
+ const z1=baikal?-von:kontakt(a,-von),z2=baikal?-bis-.48*a.frontDelta:kontakt(a,-bis)
  let k=g.vorderschaft??'standard',weg=0
  if(wechsel?.griffPhase!=null){
   const t=wechsel.griffPhase
@@ -106,17 +112,18 @@ export function vorderbau(a,g,wechsel,ramp){
  a.vorn=null
  if(!serie){
   a.profile??={}
-  const basis=a.id==='cop357'?a.neu.block:schlitten||a.body
-  const p=a.vorn=a.profile[k]??=bauen(basis,k,m)
+  const basis=a.id==='cop357'?a.neu.block:baikal?a.break:schlitten||a.body
+  const p=a.vorn=a.profile[k]??=bauen(basis,k,m,a.id)
   p.visible=weg<.994
   p.position.set(-76*weg,y-124*weg,z+18*weg)
+  if(baikal)p.position.sub(a.break.position)
   p.rotation.z=-weg*.47
   p.scale.z=(z1-z2)/(bis-von)
  }
  const ziel=a.points.vorderschaft
  ziel.position.set(-w-69*weg,y-124*weg,z+18*weg)
- if(a.id==='cop357'){
-  const achse=a.neu.scharnier
+ if(a.id==='cop357'||baikal){
+  const achse=baikal?a.break:a.neu.scharnier
   ziel.position.sub(achse.position).applyQuaternion(achse.quaternion).add(achse.position)
  }
  if(schlitten){

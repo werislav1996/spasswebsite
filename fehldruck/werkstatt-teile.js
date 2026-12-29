@@ -1,3 +1,4 @@
+import {schaefte75,schulter75} from './werkstatt-75.js'
 import {daempferStufe,modulText} from './werkstatt-33.js'
 import {sdLauf,sdModelle} from './werkstatt-sd.js'
 import {rahmen112} from './werkstatt-112.js'
@@ -9,6 +10,7 @@ import {rahmen26,schaefte26} from './werkstatt-26.js'
 import {schalen35,schulter35,umbau35} from './werkstatt-formen35.js'
 import {rahmen46} from './werkstatt-46.js'
 import {rahmen56,schaefte56} from './werkstatt-56.js'
+import {lauf74} from './werkstatt-74.js'
 import {rahmen70,lauf70} from './werkstatt-70.js'
 import {teile66} from './werkstatt-66.js'
 import {rahmen61,schaefte61,kurz61} from './werkstatt-61.js'
@@ -46,7 +48,7 @@ for(const [teil,ids] of Object.entries(schaefte26))
 for(const id of Object.keys(umbau35))schaefte[id]=[...schaefte[id],...Object.keys(schulter35)]
 for(const [teil,ids] of Object.entries(schaefte56))
  for(const id of ids)schaefte[id]=[...schaefte[id],teil]
-for(const [teil,ids] of Object.entries(schaefte61))
+for(const katalog of [schaefte61,schaefte75])for(const [teil,ids] of Object.entries(katalog))
  for(const id of ids)schaefte[id]=[...schaefte[id],teil]
 // Eine abnehmbare Mündung pro Modell. Die Bauform bestimmt das Modell.
 export const schalldaempfer=[...Object.keys(daempferStufe),...neu63.filter(id=>arsenal63[id].mund.includes('suppressor')),
@@ -70,7 +72,7 @@ for(const [id,{schaft,barrel}] of Object.entries(teile66)){
  if(schaft)schaefte[id]=[...schaefte[id],schaft]
  if(barrel)laufwahl[id].push(barrel)
 }
-for(const [id,profile] of Object.entries(lauf70))laufwahl[id]=[...(laufwahl[id]??serie),...Object.keys(profile)]
+for(const katalog of [lauf70,lauf74])for(const [id,profile] of Object.entries(katalog))laufwahl[id]=[...(laufwahl[id]??serie),...Object.keys(profile)]
 for(const id of Object.keys(kurz61))laufwahl[id].unshift('compact61')
 for(const id of ['carbine','sg550','akm','scar','g36c','aug','famas','stgw57','svd','m14ebr','g28','sg550sn',
  'sks','k31','rifle','fern','m82','lmg','pkm','m60','mg42','fal','g3','sg553','martini','fg42','ash12','f2000'])laufwahl[id].push('sleeve')
@@ -167,8 +169,10 @@ export const extras47={...feld63('extra'),
 export const einschiebbar=k=>k==='telescopic'||k==='draht'
 export const klappbar=k=>k==='fold'||k==='wire'||einschiebbar(k)
 export const wirksamerSchaft=g=>g.geklappt&&klappbar(g.schaft)?'folded':
+ g.schaft==='bogen75'?'skeleton':g.schaft==='bruecke75'?'brace':
  g.schaft==='gabel'?'skeleton':g.schaft==='keil'?'brace':g.schaft??schaefte[g.id]?.[0]??'none'
 export const schaftText={
+ ...schulter75,
  ...schulter35,
  walnut:['Dunkles Holz','Geölter Nussbaumschaft mit heller Maserung und Lederkappe.'],
  none:['Ohne Schaft','Der Schaft entfällt vollständig.'],

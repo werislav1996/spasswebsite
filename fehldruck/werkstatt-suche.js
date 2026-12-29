@@ -1,3 +1,6 @@
+import {ids74} from './werkstatt-74.js'
+import {ids75} from './werkstatt-75.js'
+import {ids76,proben76} from './werkstatt-76.js'
 import {ids70,proben70} from './werkstatt-70.js'
 import {ids71} from './werkstatt-71.js'
 import {neu142} from './arsenal142.js'
@@ -29,7 +32,7 @@ import {ids32a,frei32} from './werkstatt-32a.js'
 import {kitIds,kits,kitRunden,kitVersion} from './werkstatt-kits.js'
 // Modellnummern bleiben auch bei wechselnder Treffermenge stabil.
 import {ids29b,ids29c} from './werkstatt-29bc.js'
-import {modernisiert,frei29a,freieUmbauten,runde28} from './werkstatt-vorschlag.js'
+import {modernisiert,frei29a,freieUmbauten,runde28,vorlage} from './werkstatt-vorschlag.js'
 import {klassen} from './trageplan.js'
 import {config,groups,canLaser,canLight,canPair,traeger,festeMündung} from './ausruestung.js'
 import {loadTypes,loadName,takesLoad} from './munition.js'
@@ -76,6 +79,31 @@ const klassenwort=new Map(waffenklassen.flatMap(k=>[k.label,k.name].map(w=>[norm
 for(const [wort,key] of Object.entries({pistole:'pistolen',mp:'mp',maschinenpistole:'mp',flinte:'flinten',schrotflinte:'flinten'})){
  klassenwort.set(wort,key)
 }
+// Eine andere Bestückung kann bei gleichbleibendem Gehäuse den Film
+// ändern. Die auswählbaren Namen aus derselben Logik wie die Bank beziehen.
+function wechselproben(id){
+ const basis=config({id}),proben=[]
+ for(const art of [false,true,'frei','kitmodern','kittaktik']){
+  const plan=vorlage(id,art)
+  if(!plan)continue
+  const g={id,...basis,...plan.teile}
+  const serien={id,...basis,gehaeuse:g.gehaeuse}
+  const vorgesehen=sonderproben(g)
+  proben.push(...vorgesehen,...sonderproben(serien))
+  if(g.akimbo)proben.push(...sonderproben({...g,akimbo:false}))
+  // Ein alternativer Schaft und ein anderer Kasten können den Titel
+  // auch dann ändern, wenn die Vorlage schon das Serienteil benutzt.
+  const schacht=art==='frei'&&proben47[id]?.schacht
+  const schaft=vorgesehen.some(o=>o.art==='schaft')
+  if(!schaft&&!schacht)continue
+  for(const r of groups(g)){
+   if(r.key!=='schaft'&&r.key!=='magazine')continue
+   for(const o of r.options)if(!o.disabled&&o.value!==g[r.key])
+    proben.push(...sonderproben({...g,[r.key]:o.value}))
+  }
+ }
+ return proben
+}
 for(const [klasse,ids] of klassen)for(const id of ids){
  if(id==='dual')continue
  const namen=[id,GUNS[id].name,klasse,...(suchnamen[id]??[])]
@@ -98,7 +126,10 @@ for(const [klasse,ids] of klassen)for(const id of ids){
  if(id!=='bar')namen.push('Version69')
  if(ids70.includes(id))namen.push('Version70')
  if(ids71.includes(id))namen.push('Version71')
- namen.push('Version72')
+ if(ids74.includes(id))namen.push('Version74')
+ if(ids75.includes(id))namen.push('Version75')
+ if(ids76.includes(id))namen.push('Version76')
+ namen.push('Version72','Version77')
  if(neu138.includes(id))namen.push('Prototypen','Arsenal 138','Neu')
  if(neu128.includes(id))namen.push('Doppelspiel','Arsenal 128','Version38','Version39','Neu')
  if(neu120.includes(id))namen.push('Spezial 8','Version34','Neu')
@@ -125,9 +156,14 @@ for(const [klasse,ids] of klassen)for(const id of ids){
  if(proben60[id])proben.push(...Object.values(proben60[id]))
  for(const art of [false,true,'kitmodern'])proben.push(...vorlagenproben(id,art))
  if(freieUmbauten[id])proben.push(...sonderproben({id,...freieUmbauten[id].teile}))
- if(proben.length){
+ const titel=new Set(proben.map(p=>norm(p.name)))
+ const bisher=titel.size
+ for(const o of wechselproben(id))titel.add(norm(o.name))
+ if(titel.size>bisher||id==='mg42')namen.push('Version73')
+ if(proben76[id])titel.add(norm(proben76[id].name))
+ if(titel.size){
   namen.push('Sonderprobe')
-  probentitel.set(id,proben.map(p=>norm(p.name)))
+  probentitel.set(id,[...titel])
  }
  if(runde28.includes(id))namen.push('Version28')
  if(canPair(id))namen.push('Akimbo','Waffenpaar','Paarkamera','Version67')
@@ -195,7 +231,7 @@ function suchworte(suche){
  // Die Nummer gehört hier zum Modell, auch wenn ein Fundort zufällig
  // dieselbe Kapitelnummer trägt.
  return suche.replace(/\b(mp|pistole)[\s-]+(\d+)\b(?!\.\d)/gi,'$1$2')
-  .replace(/\b(spezial|einsatz)\s+8\b/gi,(_,serie)=>serie+'8').replace(/\b([456])\.(\d)\b/g,'Version$1$2').replace(/\b7\.([012])\b/g,'Version7$1').replace(/\b3\.([345689])\b/g,'Version3$1').replace(/\b2\.8\b/g,'Version28').replace(/\b(kapitel|nr\.?)\s*(\d{1,2})\b/gi,(_,k,n)=>k+n.padStart(2,'0'))
+  .replace(/\b(spezial|einsatz)\s+8\b/gi,(_,serie)=>serie+'8').replace(/\b([456])\.(\d)\b/g,'Version$1$2').replace(/\b7\.([0-7])\b/g,'Version7$1').replace(/\b3\.([345689])\b/g,'Version3$1').replace(/\b2\.8\b/g,'Version28').replace(/\b(kapitel|nr\.?)\s*(\d{1,2})\b/gi,(_,k,n)=>k+n.padStart(2,'0'))
   .replace(/\b(?:sd(?:[\s-]*lauf)?|(?:schalld(?:ä|ae?)mpfer|integral)[\s-]*lauf)[\s-]*(kurz|universal|lang|schwer)(?:[\s-]*lauf)?\b/gi,'sd$1')
   .replace(/\b(ben(?:ö|oe?)tigt[\s-]*)?kit(?:[\s-]*(ii?|[12])(?!\.\d))?\b/gi,
    (_,pflicht,n='')=>(pflicht?'benotigtkit':'kit')+(n==='1'?'i':n==='2'?'ii':n))

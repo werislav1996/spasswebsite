@@ -75,7 +75,9 @@ export function pruefpose142(a,g,v,check){
  }
 }
 export function pruefhand142(a,v,off,track){
- if(!v.verschluss142||!a.slide||v.view.menu)return
+ // Beim Tomahawk hält die zweite Hand noch den Stiel. Der Kontrollblick
+ // auf die Pistole darf sie nicht vom rotierenden Beil zum Schlitten lösen.
+ if(!v.verschluss142||!a.slide||v.view.menu||v.beilGriff)return
  const kurz=a.magHome?.[1]<-74
  if(a.neu?.zug)track(off.g,a.neu.zug,-9,0,0,.08,.14,.19,v.verschluss142)
  else track(off.g,a.slide,kurz?-23:-31,12,kurz?-9:-82,.18,-.11,kurz?.15:.44,v.verschluss142)

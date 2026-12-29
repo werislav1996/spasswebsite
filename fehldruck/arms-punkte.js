@@ -1,5 +1,6 @@
 import {sdLauf,sdProfile} from './werkstatt-sd.js'
 import {laenge50} from './teile50.js'
+import {lauf74,wechsel74} from './werkstatt-74.js'
 import {lauf70} from './werkstatt-70.js'
 import {kurz61} from './werkstatt-61.js'
 import {kitStufe} from './werkstatt-kits.js'
@@ -115,6 +116,7 @@ export function laufDelta(g,variant=g.variant){
   return Math.round(suppressorLength(g.id)*sdProfile[g.barrel].anteil);
  const m=laufMass[g.id];
  if(!m||festerLauf(g.id,variant))return 0;
+ if(wechsel74(g.barrel))return lauf74[g.id]?.[g.barrel]?.[0]??0;
  if(g.barrel==='rippe70'||g.barrel==='band70')return lauf70[g.id]?.[g.barrel][0]??0;
  if(g.barrel==='compact61')return -(kurz61[g.id]??0);
  if(g.id==='gletscher')return (g.barrel==='short'?-m[0]:g.barrel==='long'?m[1]:0)+laenge50(g.zubehoer);

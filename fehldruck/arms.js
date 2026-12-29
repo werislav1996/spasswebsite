@@ -1,3 +1,4 @@
+import {ziehzeit,ablegen77,bildrand77} from './wechsel77.js'
 import {vorschub71} from './arms-zufuhr71.js'
 import {nachsetzen66} from './arms-zufuhr66.js'
 import {pruefpose142,pruefhand142} from './arms-pruefung142.js'
@@ -185,9 +186,21 @@ function examine(a,g,w,t,view){
   const raised=(g.akimbo||id==='dual')?(side>0?pulse(u,.08,.214,.346,.53):pulse(u,.356,.526,.704,.82)):0;
   let x,y,z,rx,ry,rz;
   if(g.akimbo||id==='dual'){
-    x=side*(176-58*raised);y=-97+121*raised;z=-368+81*raised;
+    // Erst anheben, dann eindrehen. Während des Handwechsels zeigen
+    // beide Läufe nach vorne. Die wartende Hand schafft im Tiefenversatz
+    // auch Platz für lange Magazine und die seitlichen Trommeln.
+    const drehen=ramp(raised,.47,1);
+    // Kipplauf und Repetierbügel schwingen im eigenen Halbraum. Die
+    // lange Schnecke der Bizon passiert das Korn oberhalb des Partners.
+    const flinte=id==='double'||id==='w1887',schnecke=id==='bizon';
+    const seitlich=flinte||id==='saa',breit=g.magazine==='twin'?34:0;
+    x=side*(185+breit-(seitlich?14:67+breit)*drehen);
+    y=-127+151*raised-(schnecke?68:0)*(1-raised);
+    z=-461+134*raised-(flinte?186:0);
     if(['mp','mp5','uzi','mp7','p90','vector','mp40','bizon','ppsh','thompson'].includes(id))z-=154;
-    rx=.155+.054*raised;ry=side*(.25+.89*raised);rz=side*(-.24+.67*raised);
+    rx=-.058+.267*raised;
+    ry=side*(.025+(seitlich?.135:schnecke?.87:1.115)*drehen);
+    rz=side*(-.19+(seitlich?.35:.62)*drehen);
   }else{
     const [from,to]=poses[id];
     x=mix(from[0],to[0],second);y=mix(from[1],to[1],second);z=mix(from[2],to[2],second);
@@ -196,7 +209,9 @@ function examine(a,g,w,t,view){
   }
   const short=handlich(id)||id==='g18'||id==='b93'||id==='pistol'||id==='revolver'||id==='dual'||id==='compact'||id==='flare'||id==='shield';
   const portrait=1-fit;
-  x*=1-.39*portrait;
+  // Zwei Waffen im Hochformat nach vorn nehmen, ohne die Hände
+  // zusammenzuschieben. Die Magazine brauchen ihre volle Breite.
+  if(!g.akimbo&&id!=='dual')x*=1-.39*portrait;
   z-=(short?440:id==='mp'?771:1170)*portrait;
   const swing=view.amount*Math.sin((u-.2)*8.7);
   const present=!g.akimbo&&id==='pistol'?pulse(u,.49,.61,.752,.865):0;
@@ -572,7 +587,12 @@ function mount(rig,s,a,view){
   if(dual){
     // Enger Anschlag neben der Sichtlinie. Bei der Übergabe ist die
     // zweite Hand frei, die andere Waffe sinkt unter den Bildrand.
-    body.position.x+=side*(aim*133*fit-loading*82*fit);
+    // Das breite Paar behält beim Anlegen genug Abstand. Im schmalen
+    // Bild den Griff entsprechend nach vorne versetzen.
+    const breit=istTrommel(g.magazine)||id==='lemat';
+    const trommelPlatz=breit?(1-fit)*(1-loading)*(g.magazine==='twin'?1:aim):0;
+    body.position.x+=side*(aim*133*fit-loading*82*fit+138*trommelPlatz);
+    body.position.z-=367*trommelPlatz;
     body.position.y-=aim*(short?51:77)+holster*553;
     body.position.z-=aim*19+holster*16;
     body.rotation.y+=side*(aim*.14*fit+.09*holster);
@@ -959,7 +979,7 @@ function mount(rig,s,a,view){
     a.optik.position.z=a.optik.parent===a.slide?0:versatz;
     if(!a.sport29?.visible)a.points.optic.position.z+=versatz;
   }
-  vorderbau(a,g,view.install,ramp);
+  vorderbau(a,g,view.install,ramp,anim);
   if(kurz29a.includes(id))poseKurz29(a,bild,anim,w);
   else if(mp29a.includes(id))poseMP29(a,bild,anim,w);
   else if(a.b29)pose29b(a,bild,anim,w,s);
@@ -976,6 +996,15 @@ function mount(rig,s,a,view){
   feldpose138(a,g,anim);
   poseFeld53(a,g,w,aim,front,t);
   if(a.schlittenSerie)a.points.slide.position.z+=a.slide.position.z;
+  ablegen77(a,view,loading);
+  // Bei einem unmittelbar folgenden Wechsel fängt die Schulter den
+  // Rücklauf ab. Verschluss und Magazin behalten ihre eigenen Zeitmarken.
+  if(reload&&mostRecent&&reload.start>=mostRecent.time){
+    const abstand=reload.start-mostRecent.time;
+    const rest=(1-ramp(abstand,.025,.32))*pulse(elapsed,0,.052,.074,.21)*amount*free;
+    body.position.z+=(7+8*masse)*rest;
+    body.rotation.z+=side*(.028+.045*masse)*rest;
+  }
   if(view.laufziel&&!view.menu&&!view.install&&!dual&&!loading&&!drop&&!view.laufziel.zu){
     // Den Lauf der separaten Handkamera durch denselben Bildpunkt
     // führen. Der Griff bleibt am Schulteranschlag, die Hände folgen.
@@ -990,6 +1019,7 @@ function mount(rig,s,a,view){
     body.quaternion.premultiply(new T.Quaternion().slerp(korrektur,1-ramp(aim,.12,.85)));
   }
   body.updateMatrixWorld(true);
+  bildrand77(body,view);
   if(a.messer)track(main.g,body,side*3,a.height,-16,-PI/2,0,0);
   else track(main.g,body,side*3,-66,8,-.13,0,0);
   if(anim.wirbel)hauptgriff100(a,anim,main,track);
@@ -1304,6 +1334,7 @@ export function createArms({vorladen=true}={}){
       // Beim Wegstecken den letzten Griff bis unter den Bildrand halten.
       // Die Simulation hat bereits abgebrochen, daher keine Marke erneut abspielen.
       if(!w.outgoing){rueckwege.delete(w);return;}
+      alt.start??=w.outgoing.start;
       return {...alt.r,start:t-(alt.at-alt.r.start)};
     }
     alt.start??=w.outgoing?.start??t;
@@ -1406,10 +1437,14 @@ export function createArms({vorladen=true}={}){
       traeger(g.id)){
       install.magPhase=install.phase*(.69/.326);
     }
-    const view={menu,install,laufziel:options.laufziel,airtime:landed<0?-1:move-landed,pair:g.akimbo,ratio:aspect,left:menu?.left??options.leftHanded,width:canvas.width,height:canvas.height,fov:camera.fov,aim,free,amount,strike,heavy:!!w.swing?.alt||!!w.contact?.alt,u,fit,step,bob,raise,reach,run:w.sprint*free,
+    // Beim schnellen Weiterblättern kann eine Waffe noch im Ziehen sein.
+    // Auch dann bleibt die Höhe am Beginn des Absenkens stetig.
+    const ziehen=w.draw>=0?1-ramp(t-w.draw,0,ziehzeit(g)):0;
+    const wechsel=menu?0:Math.max(w.outgoing?.drop||0,ziehen);
+    const view={menu,install,wechsel,laufziel:options.laufziel,airtime:landed<0?-1:move-landed,pair:g.akimbo,ratio:aspect,left:menu?.left??options.leftHanded,width:canvas.width,height:canvas.height,fov:camera.fov,aim,free,amount,strike,heavy:!!w.swing?.alt||!!w.contact?.alt,u,fit,step,bob,raise,reach,run:w.sprint*free,
       lag:(clamp((yaw-p.yaw)*2+.5)-.5-.12*dive*(p.motion?.side||0))*sway,nod:(clamp((pitch-p.pitch)*2+.5)-.5)*sway,
       shake:pulse(t-(p.hurt??-1),0,.035,.062,.22)*amount,
-      drop:Math.max(w.outgoing?.drop||0,1-ramp(t-w.draw,0,.14),s.practice||s.op?0:1-ramp(t,1.64,1.93)),
+      drop:Math.max(wechsel,s.practice||s.op?0:1-ramp(t,1.64,1.93)),
       reduced:!!options.flash};
     rig.flash=0;
     for(const a of Object.values(rig.articles.items))a.visible=false;

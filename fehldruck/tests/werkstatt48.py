@@ -70,7 +70,9 @@ def pruefen(browser, url, mobil):
                              ('5.7', 142), ('5.8', 71), ('5.9', 68), ('Sonderprobe 6.0', 101),
                              ('6.1', 10), ('6.2', 142), ('6.3', 14), ('6.4', 63), ('6.5', 88),
                              ('6.6', 5), ('6.7', 43), ('6.8', 6), ('6.9', 141), ('7.0', 7),
-                             ('7.1', 5), ('7.2', 142), ('Feldteile', 71), ('Kantenstütze', 56),
+                             ('7.1', 5), ('7.2', 142), ('7.3', 58), ('7.4', 10), ('7.5', 9),
+                             ('7.6', 17), ('7.7', 142), ('Sonderprobe Magazinwechsel am neuen Schacht', 33),
+                             ('Sonderprobe Einzelkasten einsetzen', 1), ('Feldteile', 71), ('Kantenstütze', 56),
                              ('Sonderprobe Drucknadel', 1), ('', 142)]:
             p.fill('#benchSearch', wort)
             treffer = p.locator('#benchGun option').count()
@@ -108,11 +110,28 @@ def pruefen(browser, url, mobil):
             sel = f'#benchParts [data-part={feld}]'
             p.select_option(sel, wert)
             assert p.input_value(sel) == wert
-        klick('#benchProben button:first-child')
+        for wahl in ['#benchProben button:first-child', '#benchProben [data-probe76=bren]']:
+            klick(wahl)
+            p.locator('#benchTime').press('Home')
+            assert p.is_visible('#benchHaende')
+            klick('#benchClips [data-clip=model]')
+            assert p.input_value('#benchParts [data-part=magazine]') == 'curve'
+        p.select_option('#benchGun', 'garand')
+        klick('#benchProben [data-probe76=garand]')
         p.locator('#benchTime').press('Home')
-        assert p.is_hidden('#benchHaende')
+        klick('#benchNachher')
+        zeit = p.input_value('#benchTime')
+        for wert in ('false', 'true'):
+            klick('#benchHaende')
+            assert p.get_attribute('#benchHaende', 'aria-pressed') == wert
+            assert p.input_value('#benchTime') == zeit
         klick('#benchClips [data-clip=model]')
-        assert p.input_value('#benchParts [data-part=magazine]') == 'curve'
+        p.select_option('#benchGun', 'striker')
+        for feld, wert in [('magazine', 'fenster75'), ('vorderschaft', 'keil74'), ('schaft', 'bogen75')]:
+            sel = f'#benchParts [data-part={feld}]'
+            p.select_option(sel, wert)
+            assert p.input_value(sel) == wert
+        print(geraet, 'Garand und Striker OK', flush=True)
         print(geraet, 'Hände und Bren OK', flush=True)
         print(geraet, 'Paarkamera OK', flush=True)
         p.select_option('#benchGun', 'sg550')

@@ -122,6 +122,10 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
   setConfig(probe,{...config(probe),magazine:'standard',optic:'iron',zoom:0})
  // Modus und Zuführung der Nahaufnahme gehören ausschliesslich zum
  // Vorführstück. Das gespeicherte Profil bleibt auch beim Spulen intakt.
+ // Auf den halb gefüllten Bahnen sind Feder und Mitnehmer bereits
+ // vor dem ersten Impuls sichtbar. Nur das Vorführstück bekommt Munition.
+ const folge76=art==='shot'&&wechsel==='folge76'
+ if(folge76)setRounds(probe,vorfuehrladung(probe,Math.floor(capacity(probe)/2)))
  const stativ=id==='steinwaechter'&&art==='stativ'
  const programm=id==='metalstorm'&&wechsel==='takt142'
  if(programm){
@@ -228,8 +232,11 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
   // Die Vorführung bedient die normale Waffe. Der Schiessstand der
   // Werkstatt hat keine KI und erzeugt keine künstlichen Fokusziele.
   const impuls136=schritt===18||schritt===49||schritt===80
+  // Drei einzelne Impulse oder eine echte Dreiersalve des G11.
+  const impuls76=folge76&&(schritt===21||probe.fireMode!=='burst'&&(schritt===62||schritt===103))
   const impuls142=schritt===18||schritt===107||schritt===206
   const input=einbau||schaft?{}:stativ?{under:schritt===18||schritt===156}:
+   folge76?{pressed:impuls76,fire:impuls76}:
    programm?{alt:schritt===76||schritt===177,pressed:impuls142,fire:impuls142}:
    koppel?{koppeln:schritt===1}:modul?{under:schritt===1,reload:schritt===54,
    pressed:schritt===abzug,fire:schritt>=abzug&&schritt<abzug+(exemplar.support==='flamme'?30:1)}:

@@ -1,3 +1,4 @@
+import {ziehzeit} from './wechsel77.js'
 import {aktion142,erfassen142} from './feld142.js'
 import {werte41} from './teile41.js';
 import {salve53} from './salve53.js';
@@ -209,7 +210,7 @@ export function weaponSpec(w,g=current(w),hand){
   const b=VARIANTS[variantFor(w,g)]||GUNS[g.id];
   return {...a,reach:b.reach-unterlaufPunkt(g).back,ads:a.ads*(istTrommel(g.magazine)?1.16:g.magazine==='long'?1.075:1)};
 }
-const laufwerte={...sdProfile,rippe70:{ads:.95,kick:1.04},band70:{ads:1.09,kick:.88},compact61:{ads:.84,range:.83,kick:1.09},short:{ads:.92,range:.92},long:{ads:1.08,range:1.1},sleeve:{ads:1.07,kick:.9},heavy:{ads:1.11},precision:{ads:1.09}};
+const laufwerte={...sdProfile,lamelle74:{ads:.96,kick:1.02},joch74:{ads:1.065,kick:.91},rippe70:{ads:.95,kick:1.04},band70:{ads:1.09,kick:.88},compact61:{ads:.84,range:.83,kick:1.09},short:{ads:.92,range:.92},long:{ads:1.08,range:1.1},sleeve:{ads:1.07,kick:.9},heavy:{ads:1.11},precision:{ads:1.09}};
 // Dieselbe Grenze gilt für die Simulation und für gespeicherte Geschosse.
 export function reichweite(serie,c){
   return serie*(laufwerte[c?.barrel]?.range??1)*(schlittenFaktoren[c?.slide]?.range??1);
@@ -522,7 +523,7 @@ function draw(w,t,previous){
   }
   cancelReload(w);delete w.install;w.brace=0;w.aim=0;w.focus=0;w.optic=current(w).zoom;w.mode=null;
   if(current(w).id==='bow'&&!current(w).mag)w.queuedReload=true;
-  w.ready=w.draw+(({compact:.084,fern:.335,flamer:.296,eagle:.165,sechser:.289,rotation:.267,uzi:.106,mp5:.135,sg550:.208,akm:.214,m82:.378,gl:.235,rocket:.389,quad:.42,gatling:.48})[current(w).id]??.14)*(current(w).grip==='rush'?.87:1);
+  w.ready=w.draw+ziehzeit(current(w));
   // Die alte Hand kann bei rascher Wahl schon unterwegs sein. Dann
   // bleibt nur das Umgreifen auf die tatsächlich sichtbare neue Waffe.
   w.events=w.events.filter(e=>!umgreifen(e)&&e.action!=='lock');

@@ -79,7 +79,8 @@ export function magazin71(p,a,n){
 }
 export function vorschub71(teil,stand){
  const {art,n}=teil.userData,u=Math.max(0,Math.min(1,stand/n))
- if(art==='teller')teil.rotation.y=2*PI*u
+ if(art==='halbmond')teil.rotation.x=teil.userData.winkel*u
+ else if(art==='teller')teil.rotation.y=2*PI*u
  else{
   teil.position.set(0,-hoehe*u,-bogen*u*u)
   teil.rotation.x=Math.atan(2*bogen*u/hoehe)

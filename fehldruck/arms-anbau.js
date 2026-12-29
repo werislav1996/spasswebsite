@@ -357,7 +357,7 @@ export function ausstatten(a,g,w){
   const [x,y,d]=a.magHold;
   p.magazine.position.set(a.magHome[0]+x,a.magHome[1]+y,a.magHome[2]+d);
  }else{
-  const ort={quad:[-121,49,148],gatling:[-174,-106,-157],lmg:[-83,-112,-125],pump:[-13,-28,-452],
+  const ort={striker:[-66,0,-126],quad:[-121,49,148],gatling:[-174,-106,-157],lmg:[-83,-112,-125],pump:[-13,-28,-452],
    lever:[-13,-15,-482],nail:[-23,-112,-167],gm94:[-26,53,-273],neostead:[-36,39,-191]};
   p.magazine.position.set(...(ort[id]||[0,-52,-87]));
  }
@@ -371,8 +371,8 @@ export function ausstatten(a,g,w){
  const vorn=a.supports[support];
  if(vorn?.userData.vordergriff){
   const {y,z}=vorn.position;
-  const dy=support==='carrier'?64:support==='loop'?-64:support==='kurz'?-32:support==='angled'||support==='schraeg'?-37:-54;
-  p.support.position.set(-18,y+dy,z);
+  const [dx,dy]=vorn.userData.buegel??[0,support==='loop'?-64:support==='kurz'?-32:support==='angled'||support==='schraeg'?-37:-54];
+  p.support.position.set(dx-18,y+dy,z);
  }
  const unter=a.module?.[support];
  if(unter){

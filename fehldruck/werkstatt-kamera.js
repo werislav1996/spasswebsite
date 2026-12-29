@@ -1,3 +1,4 @@
+import {handansicht76} from './werkstatt-76.js'
 import {werkstattFlug} from './werkstatt-flug136.js'
 import {ladeindex} from './arms-zeit.js'
 import {feldbild55} from './werkstatt-feld55.js'
@@ -286,9 +287,20 @@ export function werkstattkamera(arms,options){
    const probe=detail&&blick.probe
    // Dieselbe Fahrt beim Spulen, in Zeitlupe und nach einem Wechsel
    // der Kameraseite. Zeiten stammen aus der laufenden Prüfung.
-   const pruefung=probe?.fahrt60&&s.w.inspect
+   const nah=probe?.fahrt76
+   const pruefung=(probe?.fahrt60||nah)&&s.w.inspect
    const u=pruefung?(s.t-pruefung.start)/pruefung.duration:0
    const fahrt=zwischen(u,.16,.56)*(1-zwischen(u,.71,.98))
+   // Für die Magazinfilme den echten Ladehub bzw. den Abstand zwischen
+   // den drei Schüssen nutzen. Beim Spulen bleibt der Schwenk phasentreu.
+   let folgen=0
+   if(nah){
+    if(art==='reload'&&r){
+     const p=(s.t-r.start)/r.duration
+     folgen=zwischen(p,.04,.24)*(1-zwischen(p,.57,.81))
+    }else if(art==='shot')folgen=zwischen(t,.18,.95)
+    else folgen=zwischen(u,.145,.467)*(1-zwischen(u,.69,.955))
+   }
    // Den Start in Nahaufnahme zeigen, dann die beschleunigende
    // Rakete bis zum Rand des Bildes begleiten. Auch beim Spulen absolut.
    const flug=probe?.muendung&&schuss?Math.max(0,t-schuss.zeit):0
@@ -319,6 +331,20 @@ export function werkstattkamera(arms,options){
     ziel.lerp(a.neu.mund142.getWorldPosition(punkt),.72)
    }else if(probe?.anker&&a.points?.[probe.anker]){
     a.points[probe.anker].getWorldPosition(ziel)
+   }else if(nah){
+    const teil=nah.anker==='mag'?a.mag:nah.anker==='slide'?a.slide:a.neu?.[nah.anker]??a.body
+    a.body.localToWorld(ziel.fromArray(probe.ort))
+    teil.localToWorld(punkt.fromArray(nah.ziel))
+    ziel.lerp(punkt,options?.motion ? .62 : folgen)
+    if(r&&a.mag&&!options?.motion){
+     // Die Kamera bleibt an der Aufnahme, wenn das Altmagazin die
+     // Szene verlässt. Beim Einfädeln folgt sie dem neuen nur ein Stück.
+     const p=(s.t-r.start)/r.duration
+     if(a.spare?.visible){
+      a.spare.getWorldPosition(punkt).sub(ziel).clampLength(0,146)
+      ziel.addScaledVector(punkt,.36*zwischen(p,.43,.54)*(1-zwischen(p,.62,.73)))
+     }
+    }
    }else if(probe?.ort){
     ziel.fromArray(probe.ort)
     if(probe.fahrt60)ziel.lerp(punkt.fromArray(probe.fahrt60),fahrt)
@@ -364,11 +390,14 @@ export function werkstattkamera(arms,options){
    // Die erste Ansicht zeigt die seitliche Montage. Beim tatsächlichen
    // Anlegen entlang der Visierlinie fahren, unabhängig vom Abspieltempo.
    const anschlag=probe?.wechsel==='zielbild'?s.w.aim:0
-   const laden=detail&&art==='reload'&&!s.w.slots[0].akimbo
+   const mitHand=detail&&handansicht76(art,s.w.slots[0].akimbo)
+   const laden=mitHand&&art==='reload'
    if(paar)rahmenhoehe=paarbild(teile,blick,art)
    // Beide Kameras blicken entlang ihrer lokalen negativen Z-Achse.
    if(!paar){
-    drehung.setFromEuler(winkel.set(-blick.pitch+.31*anschlag+.13*fahrt,blick.yaw+1.1*anschlag-.27*fahrt,0,'YXZ'))
+    const schwenk=nah?(options?.motion?0:folgen*nah.schwenk):-.27*fahrt
+    const neigung=nah?(options?.motion?0:.07*folgen):.13*fahrt
+    drehung.setFromEuler(winkel.set(-blick.pitch+.31*anschlag+neigung,blick.yaw+1.1*anschlag+schwenk,0,'YXZ'))
     if(detail)a.body.getWorldQuaternion(kamera.quaternion)
     else kamera.quaternion.copy(basis)
     kamera.quaternion.multiply(drehung)
@@ -390,7 +419,7 @@ export function werkstattkamera(arms,options){
    Object.assign(kamera,{left:-top*stand,right:top*stand,top,bottom:-top})
    kamera.updateProjectionMatrix()
    kamera.position.set(0,0,3700).applyQuaternion(kamera.quaternion).add(ziel)
-   const griff=laden?blick.haende!==false:probe?.haende60&&!s.w.slots[0].akimbo
+   const griff=mitHand&&blick.haende!==false
    if(paar||griff)arms.werkstattaermel(kamera,ziel)
    renderer.render(paar||griff?a.body.parent:a.body,kamera)
    ausgabe(t,paar?null:hand,a)

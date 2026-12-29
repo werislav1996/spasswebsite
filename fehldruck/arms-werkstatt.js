@@ -1,3 +1,5 @@
+import {schulter75} from './werkstatt-75.js'
+import {schaft75} from './arms-zufuhr75.js'
 import {historisch,modernerSchaft,umpAnschlag} from './arms-serienschaefte.js'
 import {form,formSchaft} from './arms-form31.js'
 import {lochschaft} from './arms-lochschaefte.js'
@@ -33,6 +35,10 @@ function schaft(a,k){
  const z=gehtBis?(alt?ende:start):start;
  const p=teil(k==='strap'?a.guard:body,k==='strap'?'Schildträger':'Schaft · '+k,0,k==='strap'?0:schmal?-32:0,k==='strap'?43:z);
  p.userData.z=z;
+ if(Object.hasOwn(schulter75,k)){
+  schaft75(p,k,id,ende-z)
+  return p
+ }
  if(id==='rivet'&&k==='telescopic'){
   // Die Führung sitzt fest am Nietgerät, auch bei ganz eingefahrenen Holmen.
   bevel(p,iron,0,-4,-3,56,38,26,5)

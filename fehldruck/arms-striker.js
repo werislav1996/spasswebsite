@@ -1,3 +1,4 @@
+import {fenstertrommel75} from './arms-zufuhr75.js'
 import {rastkranz} from './arms-zufuhr66.js'
 // Die Trommel und ihre zwölf Plätze drehen gemeinsam. Bügel, Ladeklappe
 // und Vordergriff sitzen am Rahmen und bleiben bei einem Gehäusewechsel.
@@ -69,6 +70,7 @@ export function striker(a){
   barrel(k,nickel,0,3,3,1)
   return k
  })
+ fenstertrommel75(f)
  rastkranz(f,b)
  f.klappe=teil(b,'Ladeklappe',-64,0,-67)
  bevel(f.klappe,graphit,16,0,0,33,40,7,6)

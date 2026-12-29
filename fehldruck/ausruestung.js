@@ -1,3 +1,4 @@
+import {magazine75} from './werkstatt-75.js'
 import {magazine71} from './werkstatt-71.js'
 import {aufnahmen41,stiele41} from './teile41.js'
 import {belegung128,sorten128} from './arsenal128.js'
@@ -93,7 +94,7 @@ export const hatZoom=g=>lupe33(g)||zusatzZoom(g.optic)||g.optic==='scope'&&(fern
 // Die erste Zahl ist die Seriengrösse. Varianten ändern die Mündung oder
 // den Verschluss, keine davon verändert den Magazinschacht.
 // Die bisherigen Trommeln bleiben unter ihrem gespeicherten Schlüssel erhalten.
-export const istTrommel=k=>k==='drum'||k==='twin'||k==='coil'||k==='compactDrum'||k==='beltDrum'
+export const istTrommel=k=>k==='rad75'||k==='drum'||k==='twin'||k==='coil'||k==='compactDrum'||k==='beltDrum'
 export const usasTrommel=k=>k!=='box'&&k!=='clear'
 export const doppeltrommel=(id,k='drum')=>k==='twin'||k==='drum'&&(id==='carbine'||id==='g36c'||id==='snake')||id==='snake'&&k==='compactDrum'
 export const trommelName=(id,k)=>k==='compactDrum'?(id==='snake'?'Kompakt-Doppeltrommel':'Kompakttrommel'):k==='beltDrum'?'Gurttrommel':id==='lewis'?'Tellermagazin':k==='coil'?'Nagelrolle':doppeltrommel(id,k)?'Doppeltrommel':['lmg','m60','mg42'].includes(id)?'Gurttrommel':'Trommel'
@@ -143,7 +144,8 @@ for(const [key,liste] of Object.entries(magazine56))
  for(const [id,n] of Object.entries(liste))magazin[id]={...magazin[id],[key]:n??magazin[id].standard}
 for(const [key,liste] of Object.entries(magazine61))
  for(const [id,n] of Object.entries(liste))magazin[id]={...magazin[id],[key]:n}
-for(const [id,[k,n]] of Object.entries(magazine71))magazin[id]={...magazin[id],[k]:n}
+for(const katalog of [magazine71,magazine75])for(const [id,[k,n]] of Object.entries(katalog))
+ magazin[id]={...magazin[id],[k]:n}
 magazin.xm25={...magazin.xm25,[teile66.xm25.magazine]:7}
 // Die neuen Klarsichtkästen tauschen nur das Gehäuse der Zuführung.
 magazin.uzi.clear=magazin.uzi.standard
@@ -493,8 +495,9 @@ export function modeLabel(id,mode){
  return mode==='burst'?({2:'Doppelschuss',3:'Dreiersalve',5:'Fünfersalve'})[burstSize(id)]:
   mode==='auto'?'Dauerfeuer':mode==='both'?'Beide Läufe':id==='double'?'Ein Lauf':'Einzelfeuer'
 }
+import {laufText74} from './werkstatt-74.js'
 import {laufText70} from './werkstatt-70.js'
-const laufText={...sdText,...laufText70,
+const laufText={...sdText,...laufText70,...laufText74,
  compact61:['Kompaktlauf','Sehr schnell im Anschlag. Weniger Reichweite und mehr Rückstoss als mit dem Kurzlauf.'],
  short:['Kurz','Kompakter und schneller im Anschlag. Etwas weniger Reichweite.'],
  standard:['Standard','Serienlänge und unveränderte Abstimmung.'],
@@ -590,10 +593,11 @@ export function groups(g,variant=g.variant??null){
   v==='both'?'Zwei Patronen auf einmal, sofern geladen.':v==='pump'?'Nach jedem Schuss von Hand repetieren.':'Ein Schuss pro Impuls.')))
  const typen=Object.keys(magazin[id]).filter(k=>!kitKasten(id,k)||kitStufe(g))
  if(typen.length>1){
-  const ort={steinwaechter:'Gurtkasten',gletscher:'Drucktank',metalstorm:'Kassette',alpenblick:'Kartensatz',gotthard:'Kernmagazin',m2:'Gurtkasten',tomahawk:'Pistolenmagazin',luchs:'Bolzenmagazin',snake:'Magazinpaar',af2011:'Doppelmagazin',axe:'Magazinrohr',saw:'Tank',throwing:'Messersatz',gm94:'Röhrenmagazin',neostead:'Doppelröhre',fg42:'Seitenmagazin',tkb059:'Dreifachmagazin',calico:'Schneckenmagazin',mg34:'Gurtkasten',w1897:'Rohr',shockwave:'Rohr',g11:'Obermagazin',w1887:'Rohr',m1919:'Gurt',mag58:'Gurtkasten',lewis:'Tellermagazin',hs10:'Rohr',benelli:'Rohr',pkm:'Gurtkasten',rotation:'Trommel',flamer:'Tank',nail:'Kassette',rivet:'Kassette',
+  const ort={striker:'Trommel',six12:'Kassette',steinwaechter:'Gurtkasten',gletscher:'Drucktank',metalstorm:'Kassette',alpenblick:'Kartensatz',gotthard:'Kernmagazin',m2:'Gurtkasten',tomahawk:'Pistolenmagazin',luchs:'Bolzenmagazin',snake:'Magazinpaar',af2011:'Doppelmagazin',axe:'Magazinrohr',saw:'Tank',throwing:'Messersatz',gm94:'Röhrenmagazin',neostead:'Doppelröhre',fg42:'Seitenmagazin',tkb059:'Dreifachmagazin',calico:'Schneckenmagazin',mg34:'Gurtkasten',w1897:'Rohr',shockwave:'Rohr',g11:'Obermagazin',w1887:'Rohr',m1919:'Gurt',mag58:'Gurtkasten',lewis:'Tellermagazin',hs10:'Rohr',benelli:'Rohr',pkm:'Gurtkasten',rotation:'Trommel',flamer:'Tank',nail:'Kassette',rivet:'Kassette',
    lever:'Rohr',pump:'Rohr',spas:'Rohr',lmg:'Gurtkasten',mg42:'Gurt',m60:'Gurt',gatling:'Gurt',bizon:'Schneckenmagazin',p90:'Obermagazin'}[id]||'Magazin'
   add('magazine',ort,typen.map(key=>{
    const n=magazin[id][key],gross=key==='long',serie=key==='standard'
+   if(magazine75[id]?.[0]===key)return o(key,magazine75[id][2]+' · '+n,magazine75[id][3])
    if(magazine71[id]?.[0]===key)return o(key,magazine71[id][2]+' · '+n,magazine71[id][3])
    if(speicher50[id])return o(key,speicher50[id][key]+' · '+n,
     id==='steinwaechter'?(key==='beltDrum'?'Gerollter Gurt für 100 Schuss. Mehr Vorrat, längerer Wechsel.':

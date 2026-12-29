@@ -74,6 +74,59 @@ function umgreifen(a,v,off,m){
  }
 }
 
+// Griffdruck und Loslassen verändern nur die Gelenke. Der Handballen
+// folgt weiter dem bestehenden Kontaktpunkt an der beweglichen Baugruppe.
+function finger76(a,v,main,off){
+ const {view,u,age}=v
+ if(view.strike||view.menu||v.reload||!view.amount)return
+ const kraft=view.amount
+ if(view.install){
+  const phase=view.install.phase
+  // Beim Umsetzen des Anbauteils zuerst den Ringfinger lösen, beim
+  // Einrasten den Daumen auf den Rand und erst dann die Hand zurück.
+  const nehmen=kraft*puls(phase,.06,.18,.3,.42)
+  const druck=kraft*puls(phase,.42,.59,.73,.89)
+  off.daumen.rotation.x-=.18*nehmen+.24*druck
+  off.druck.rotation.y+=.23*druck-.17*nehmen
+  for(let j=0;j<3;j++){
+   const last=kraft*puls(phase,.04+.03*j,.15+.03*j,.24,.34+.04*j)
+   off.glieder[j].ende.rotation.y+=.16*druck-.31*last
+   off.glieder[j].mitte.rotation.z+=(j-1)*.12*nehmen
+  }
+  return
+ }
+ if(v.weight>0){
+  const pruefen=kraft*v.weight
+  // An kleinen Riegeln greifen Daumen und Zeigefinger. Beim Pumpen,
+  // Drehen oder Heben stützen die übrigen Finger von der Gegenseite.
+  const bogen=pruefen*puls(u,.21,.37,.52,.728)
+  const ende=pruefen*puls(u,.517,.667,.72,.88)
+  const pinzette=a.id==='metalstorm'||a.id==='m2'||a.id==='hornisse'
+  const rund=a.id==='gletscher'||a.id==='tomahawk'||a.id==='w1897'
+  const hand=a.id==='garand'?main:off
+  hand.daumen.rotation.x-=(pinzette?.28:.14)*bogen
+  hand.daumen.rotation.y+=(rund?.26:.13)*(ende-bogen)
+  hand.druck.rotation.y+=(pinzette?.32:.13)*bogen-.14*ende
+  hand.glieder[0].mitte.rotation.z-=.09*ende
+  hand.glieder[1].ende.rotation.y+=(rund?.21:-.12)*bogen
+  hand.glieder[2].mitte.rotation.z+=(pinzette?.22:.11)*bogen
+  hand.glieder[2].ende.rotation.y+=.18*ende-(pinzette?.35:.14)*bogen
+  return
+ }
+ if(v.mostRecent&&age<.21){
+  // Der Zeigefinger folgt dem Abzug. Die Stützhand fängt den Rücklauf
+  // mit leicht versetztem Griffdruck ab und entspannt sich danach.
+  const anschlag=kraft*puls(age,0,.014,.047,.123)
+  const rueckweg=kraft*puls(age,.041,.079,.116,.203)
+  main.druck.rotation.y-=.136*rueckweg
+  main.glieder[1].ende.rotation.y+=.14*anschlag
+  off.daumen.rotation.y-=.15*anschlag
+  for(let j=0;j<3;j++){
+   off.glieder[j].ende.rotation.y+=kraft*.154*puls(age,.003*j,.026+.008*j,.06+.009*j,.139+.011*j)
+  }
+ }
+}
+
 // Der Handballen bleibt auf seinem Anker. Erst auf dem freien Weg
 // strecken sich die Finger. Bei jedem Griff schliesst der kleine zuletzt.
 function greifen(h,offen,druck,daumen,weite=0,fest=0){
@@ -218,6 +271,7 @@ export function handarbeit(a,v,main,off,freieHand,track){
  if(v.fassen60||v.tasten60)rahmenhand60(a,v,off,track)
  finger65(v,main,off)
  if(m)umgreifen(a,v,off,m)
+ else finger76(a,v,main,off)
 }
 
 const ende=new globalThis.THREE.Vector3()

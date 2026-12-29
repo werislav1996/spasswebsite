@@ -230,6 +230,7 @@ function bogen(a,f,mag,n){
    feld.rotation.x=t
    klarsicht(feld,0,0,0,4,bren?h/12:19,48)
    for(const i of seiten)box(feld,grau,0,0,24*i,7,bren?h/10:23,6)
+   if(mag.userData.magazine==='bogen75')box(feld,iron,0,0,17,6,22,7)
    box(b,j<2?rot:j<4?gold:mint,24*s,y,z,3,7,33,t)
   })
   f.bewegt.push(()=>{if(mag.visible)zeige((mag.userData.rest||0)/n)})
