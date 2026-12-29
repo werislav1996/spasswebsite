@@ -1,3 +1,4 @@
+import {anker136} from './arms-kit136.js'
 import {anker128} from './arms-128.js'
 import {anker35} from './werkstatt-35.js'
 import {modelle35} from './arms-kit35.js'
@@ -26,7 +27,7 @@ const modelle={...modelle35,...modelleKurz,...modelleMP,...modelleGewehre,...mod
  carbine,sg550,scar,g28,bow,taser,gatling,rocket,quad,xm25,nail,rivet,flamer,bar,shield,harpoon}
 
 const sitz={
- ...anker35,...anker32b,...anker32c,...anker32d,...anker120,...anker128,
+ ...anker35,...anker32b,...anker32c,...anker32d,...anker120,...anker128,...anker136,
  carbine:[-44,0,-273],sg550:[0,72,31],scar:[-40,43,225],g28:[-40,32,180],
  bow:[-42,-83,-185],taser:[0,6,47],gatling:[0,12,149],rocket:[-80,22,150],
  quad:[-130,82,-161],xm25:[-70,72,6],nail:[-36,-139,-167],rivet:[-72,18,-83],

@@ -1,3 +1,4 @@
+import {zubehoer136} from './arms-136.js'
 import {zubehoer128} from './arms-128.js'
 // Zubehör entsteht nur bei Bedarf und bleibt am jeweiligen Exemplar.
 // Keine Geometrie im Renderpfad neu erzeugen, auch beim Zurückspulen.
@@ -67,6 +68,7 @@ function bau(a,key,k){
  const {id,body}=a
  const p=group(id==='shield'?a.guard:body)
  p.name='Zubehör · '+(k==='hoch'?'Erhöhte Wange':teile33[id][key].label)
+ if(a.neu?.serie136){zubehoer136(a,p,k);return bake(p)}
  if(a.neu?.serie128){zubehoer128(a,p,k);return bake(p)}
  if(beschlag35(a,p,key,k)||form33(a,p,k))return bake(p)
  if(k==='schirm'){

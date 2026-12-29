@@ -1,3 +1,4 @@
+import {abflug136,seitenwind136} from './spezial136.js'
 import {mp43Abstand} from './arms-punkte.js'
 import {gyroTempo,gyroWeg,zentralProfil} from './arsenal112-mechanik.js'
 import {neu63,arsenal63} from './arsenal63-profile.js'
@@ -17,6 +18,7 @@ import {sorte4} from './waffen-bestand.js'
 
 const profile=(speed,gravity,lift,maxRange,maxDamage)=>Object.freeze({speed,gravity,lift,maxRange,maxDamage})
 export const flightProfiles=Object.freeze({
+ javelin:profile(54,0,0,165,226),billard:profile(34,9,0,69,81),intervention:profile(111,9,0,188,240),
  luchs:profile(58,6,.29,arsenal63.luchs.gun.range,Math.ceil(arsenal63.luchs.gun.damage*1.25)),
  compound:profile(53,6,.32,88,148),throwing:profile(22,8,.62,34,98),
  blade:profile(37,5,.19,42,128),tvrocket:profile(36,0,0,110,204),
@@ -96,6 +98,7 @@ export function launchBolt(s,a,origin,target){
  // Neue Schüsse und geladene Projektile müssen dasselbe Flugprofil verwenden.
  // Nur alte Spielstände enthalten Harpunen ohne Versionsfeld.
  const start={item:a.id,load:a.load??'normal'}
+ if(['intervention','billard','javelin'].includes(a.id))target=abflug136(s,a,origin,target,start)
  if(a.id==='harpoon')start.harpunenflug=2
  if(a.id==='compound')start.zug=a.zug??1
  if(a.id==='luchs')start.setup=config(a)
@@ -144,7 +147,7 @@ function intact(s,q){
  if(q.owner!=null&&q.owner!=='player'||id!=='bow'&&q.owner!=='player')return false
  const status=wirkungOhneSchaden(q.load)||q.load==='gas'||q.load==='flash'||id==='werfer'&&q.load==='fire'
  if(!inside(q.damage,0,1000)||id!=='taser'&&!status&&!q.damage||id==='taser'&&q.damage!==0)return false
- if(q.range!=null&&!inside(q.range,1e-9,120))return false
+ if(q.range!=null&&!inside(q.range,1e-9,id==='javelin'||id==='intervention'?226:120))return false
  if(q.origin!=null&&(!point(q.origin)||!inMap(s,q.origin)))return false
  if(['alt','glass','through'].some(k=>q[k]!=null&&!bool(q[k])))return false
  if(q.sheet!=null){
@@ -165,6 +168,22 @@ function intact(s,q){
  // Ein Schuss darf im selben Schritt wie sein Entstehen schon bewegt
  // worden sein. Die Positionsprobe schliesst eine frei versetzte Bahn aus.
  const span=age+1/60
+ if(['intervention','billard','javelin'].includes(id)){
+  const spec=loadedSpec(id,q.variant,q.load),dist=distance(q.origin,q),start=flugweite(q,spec.range)
+  if(q.damage!==spec.damage||q.range>start+.001||q.alt||dist>start-q.range+.08)return false
+  if(id==='javelin'){
+   const z=q.ziel136
+   if(z!=null&&(!z||!(z.wagen!=null?(s.sw?.konvoi??s.hof?.wagen??[]).some(v=>v.id===z.wagen):
+     Number.isInteger(z.id)&&s.enemies[z.id]&&Number.isInteger(z.generation)&&z.generation>=0)))return false
+   return point(q.ende136)&&inside(q.hoehe136,0,18)&&inside(q.weite136,0,200)&&
+    Math.abs(Math.hypot(q.vx,q.vy,q.vz)-p.speed)<.01&&Math.abs(start-q.range-age*p.speed)<.15
+  }
+  if(id==='billard')return bool(q.prall136)&&q.range>=start-(p.speed+age*p.gravity)*span-.02
+  if(q.wind136!==seitenwind136(s)||!inside(q.korrektur136,0,188))return false
+  const acc={x:q.wind136,y:-p.gravity,z:0}
+  return ['x','y','z'].every(k=>Math.abs(q['v'+k]-d[k]*p.speed-acc[k]*age)<.002&&
+   Math.abs(q[k]-q.origin[k]-(p.speed*d[k]+.5*acc[k]*age)*age)<.005)
+ }
  if(id==='compound'&&!inside(q.zug,0,1))return false
  if(id==='tvrocket'){
   const path=age*p.speed
@@ -415,7 +434,7 @@ export function validProjectiles(s,xyz){
   if(q.item==='quad')return ++own<=playerLimit&&inMap(s,q)&&intactQuad(s,q)
   if(flightItem(q.item)){
    const p=profilImFlug(q)
-   const maximum=q.item==='gyrojet'?gyroTempo(q.age):q.flight?p.speed+p.lift+p.gravity*(q.age+.018):120
+   const maximum=q.item==='intervention'?p.speed+(p.gravity+1.2)*(q.age+.018):q.item==='gyrojet'?gyroTempo(q.age):q.flight?p.speed+p.lift+p.gravity*(q.age+.018):120
    return ++own<=playerLimit&&size({x:q.vx,y:q.vy,z:q.vz})<=maximum+.001&&inMap(s,q)&&intact(s,q)
   }
   if(++thrownCount>24||Math.hypot(q.vx,q.vy,q.vz)>120||!thrown.has(q.item)||q.flight!=null||q.sheet!=null||q.origin!=null||

@@ -521,14 +521,14 @@ function mount(rig,s,a,view){
   const loadRoll=id==='pump'||id==='spas'?-1.18:id==='revolver'?.58:id==='lever'?.94:id==='double'?.29:id==='lmg'||id==='gatling'?-.24:id==='quad'?-.28:id==='nail'?.53:a.mag?(short?-.48:-.53):.76;
   const present=a.mag?loading:0;
   const seat=loading*pulse(rp,.63,.685,.69,.76);
-  const flash=!['luchs','compound','throwing','blade','saw'].includes(id)&&mostRecent&&(!mostRecent.suppress||mostRecent.load==='dragon'||mostRecent.linkeLadung==='dragon')&&a.flash.children.length>0&&age>=0&&
+  const flash=!['hornisse','gaemse','luchs','compound','throwing','blade','saw'].includes(id)&&mostRecent&&(!mostRecent.suppress||mostRecent.load==='dragon'||mostRecent.linkeLadung==='dragon')&&a.flash.children.length>0&&age>=0&&
     (age<.028||mostRecent.serial!==a.seen&&age<.068);
   const rest=free*(short?-.049:-.023);
   body.visible=reach<.96;
   const hipX=dual?(['mp','mp5','mp7'].includes(id)?226:191):short?139:id==='bow'?123:151;
-  const hipY=id==='quad'?-251:id==='gatling'?-187:short?-113:scope||id==='lmg'||id==='rocket'?-166:id==='bar'?-62:-149;
-  const hipZ=id==='quad'?-582:id==='gatling'?-426:id==='sechser'?-434:id==='rotation'?-458:id==='eagle'?-398:id==='compact'?-310:id==='bar'?-335:short?-369:id==='fern'?-463:id==='flamer'?-427:id==='m82'?-482:id==='sg550'||id==='akm'?-416:-373;
-  const adsZ=id==='quad'?-521:id==='gatling'?-352:dual?(short?-336:-406):scope?-212:short?-325:id==='mp5'?-261:id==='fern'?-367:id==='m82'?-389:id==='sechser'||id==='rotation'?-346:-284;
+  const hipY=id==='javelin'?-223:id==='m2'?-187:id==='hornisse'?-182:id==='quad'?-251:id==='gatling'?-187:short?-113:scope||id==='lmg'||id==='rocket'?-166:id==='bar'?-62:-149;
+  const hipZ=id==='javelin'?-576:id==='intervention'?-475:id==='m2'?-487:id==='quad'?-582:id==='gatling'?-426:id==='sechser'?-434:id==='rotation'?-458:id==='eagle'?-398:id==='compact'?-310:id==='bar'?-335:short?-369:id==='fern'?-463:id==='flamer'?-427:id==='m82'?-482:id==='sg550'||id==='akm'?-416:-373;
+  const adsZ=id==='javelin'?-394:id==='m2'?-334:id==='quad'?-521:id==='gatling'?-352:dual?(short?-336:-406):scope?-212:short?-325:id==='mp5'?-261:id==='fern'?-367:id==='m82'?-389:id==='sechser'||id==='rotation'?-346:-284;
   const fitting=(1-fit)*free;
   const pushed=(1-.5*(w.brace||0))*(short?14:20)*compression*amount*(.76+.057*spec.kick)+rock*spec.kick*1.34;
   const handGuard=clamp(w.near)*(1-loading);
@@ -825,7 +825,7 @@ function mount(rig,s,a,view){
       }
     }
   }
-  const anim={waffe:w,rate:spec.rate,t,age,elapsed,rp,trommel:istTrommel(g.magazine),pruefen:check?.pruefen||0,cap:capacity(g),loading,free,aim,weight,u,reload,mostRecent,view};
+  const anim={drohne136:s.drohne136,waffe:w,rate:spec.rate,t,age,elapsed,rp,trommel:istTrommel(g.magazine),pruefen:check?.pruefen||0,cap:capacity(g),loading,free,aim,weight,u,reload,mostRecent,view};
   // Die letzte Hülse der Vierergruppe kann erst nach dem nächsten
   // Schuss austreten. Die Klappe bleibt bis zu ihrem Auswurf offen.
   if(id==='f2000'){
@@ -1073,7 +1073,7 @@ export function benchModel(id,mods={},alt=false,cased=false,exemplar=null){
   w.slots[0]=g;w.mods={[id]:mods};
   const hand=()=>({g:group(),finger:group(),thumb:group()});
   const rig={L:hand(),R:hand(),flash:0};
-  const view={fit:1,free:1,amount:0,aim:0,shake:0,run:0,bob:0,nod:0,lag:0,step:0,drop:0,raise:0,reach:0,reduced:true};
+  const view={ablage:true,fit:1,free:1,amount:0,aim:0,shake:0,run:0,bob:0,nod:0,lag:0,step:0,drop:0,raise:0,reach:0,reduced:true};
   for(const a of teile){
     if(a.side<0&&!pair)continue;
     mount(rig,{w,t:9,p:{}},a,view);

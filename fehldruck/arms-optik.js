@@ -9,6 +9,7 @@ import {mitLaser,mitLicht} from './werkstatt-teile.js';
 import {groups,capacity} from './ausruestung.js';
 const T=globalThis.THREE;
 const rails={
+ chronos:[-62,40],gaemse:[-66,73],javelin:[-67,153],intervention:[-110,66],tomahawk:[-56,30],billard:[-78,65],hornisse:[-108,137],m2:[-95,78],
  luchs:[-44,70],nitro:[-34,41],rsh12:[-74,54],judge:[-64,43],alien:[-61,34],axe:[-53,31],af2011:[-52,30],snake:[-74,64],
  cop357:[-80,38],lemat:[-116,49],gyrojet:[-88,38],calico:[-195,82],
  martini:[-181,42],tkb059:[-86,56],gm94:[-34,78],fg42:[-80,51],

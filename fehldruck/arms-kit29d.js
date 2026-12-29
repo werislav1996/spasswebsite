@@ -1,3 +1,4 @@
+import {kit136} from './arms-kit136.js'
 import {kit128} from './arms-128.js'
 import {kit120} from './arms-kit120.js'
 import {schale32b} from './arms-kit32b.js'
@@ -28,7 +29,8 @@ export function baueKit(q,a,key){
  q.userData.kit=key
  const f={a,q,t,teile,beweglich}
  const teilebau={riegel,schiene,bruestung,stoss,beweglich}
- if(a.neu?.serie128)kit128(f,teilebau)
+ if(a.neu?.serie136)kit136(f,teilebau)
+ else if(a.neu?.serie128)kit128(f,teilebau)
  else if(a.neu?.spezial)kit120(f,teilebau)
  else if(a.neu?.neu112)schale32b(f,teilebau)
  else if(Object.hasOwn(kits29e,a.id))schale29e(f,teilebau)

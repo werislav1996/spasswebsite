@@ -1,3 +1,5 @@
+import {kampf136,pariere136,schutz136,deckungsfeuer136} from './mechanik136.js'
+import {startDrohne,flugDrohne,kurs136,abprall136} from './spezial136.js'
 import {knallFaktor,shotNoise} from './schussknall.js'
 import {werfer120,schnitt120} from './arsenal120.js'
 import {maxReserve as bergLimit} from './weapons.js'
@@ -155,6 +157,7 @@ export function hurt(s,amount,src,emit){
  if(s.op==='tower'&&!s.duel&&s.flags.lift&&s.t<liftSafeUntil(s)&&src?.kind)return
  if(s.sw?.seat&&pruefeKabine(s,amount,src,emit))return
  if(intercept(s,src,emit))return
+ amount=schutz136(s,src,amount)
  if(s.held==='chair'&&Math.abs(angle(face(p,src)-p.yaw))<1.18){
   if(--s.durability<=0){s.held=null;sound(emit,'wood',p)}
   else sound(emit,'punch',p)
@@ -604,7 +607,7 @@ function contactHit(s,hit,a,emit,cosmetic=true,velocity,group,flight){
   else flashRound(s,a,at,src,emit,active)
   return
  }
- if(werfer120(a.id)||a.load==='explosive'||a.id==='gm94'||a.id==='piat'||a.id==='rocket'||a.id==='quad'||a.id==='gl'||a.id==='xm25'||a.id==='werfer'||a.id==='sechser'){
+ if(a.id==='javelin'||a.id==='hornisse'||werfer120(a.id)||a.load==='explosive'||a.id==='gm94'||a.id==='piat'||a.id==='rocket'||a.id==='quad'||a.id==='gl'||a.id==='xm25'||a.id==='werfer'||a.id==='sechser'){
   explode(s,a,at,src,emit,e,velocity,flight,hit.body,hit.contact)
   return
  }
@@ -633,6 +636,9 @@ function contactHit(s,hit,a,emit,cosmetic=true,velocity,group,flight){
   owner:flight?flight.owner:'player',source:flight?.origin,distance:flight?len(flight.origin||s.p,at):undefined,
   direct:true,contact:hit.contact,load:a.load,carrier:a.carrier,through,initial,brand:fire,hand:a.hand,akimbo:a.akimbo,ruhig:a.ruhig,velocity,group,alt:a.alt,hard:a.load==='hard'||a.id==='rivet'&&a.alt})
  if(fire&&e.hp)igniteTarget(s,e,a,flight?.origin||a.origin||s.p,emit,at)
+ if(a.id==='billard'&&a.load==='normal'&&e.hp&&!e.shield&&e.kind!=='boss'){
+  e.fall=face(s.p,e);e.pushOwner='player';e.push=6.7;e.fallFrom=e.y;e.stun=Math.max(e.stun||0,s.t+.56)
+ }
  if(a.load==='marker'&&e.hp&&!e.shield)e.markUntil=Math.max(e.markUntil||0,s.t+(a.id==='bow'||a.id==='luchs'?6:3))
  if((a.id==='harpoon'||a.id==='luchs'&&a.load==='heavy'||a.load==='slug'&&!regulaer(s,e))&&!e.shield){
   e.fall=face(flight?.origin||a.origin||s.p,e);e.pushOwner='player'
@@ -843,13 +849,15 @@ function flightContact(s,q,v,remaining,previous){
  return hit
 }
 function flyBolt(s,q,dt,emit,previous){
+ if(q.item==='javelin'||q.item==='intervention')kurs136(s,q,dt)
  if(q.item==='quad')lenken(s,q,dt)
  q.age=(q.age??Math.max(0,s.t-q.born-dt))+dt
  // Im Material bleibt ein Teil des Weges gebunden. Bei 120 Hz kann
  // ein Bolzen mehrere Schritte brauchen, bis er auf der Rückseite austritt.
  const gravity=profilImFlug(q).gravity,vy=q.vy-gravity*dt*.5
  const schub=q.item==='gyrojet'
- const speed=Math.hypot(q.vx,vy,q.vz)||1,v=schub?q.direction:{x:q.vx/speed,y:vy/speed,z:q.vz/speed}
+ const vx=q.item==='intervention'?q.vx-q.wind136*dt*.5:q.vx
+ const speed=Math.hypot(vx,vy,q.vz)||1,v=schub?q.direction:{x:vx/speed,y:vy/speed,z:q.vz/speed}
  if(schub){
   const tempo=gyroTempo(q.age)
   q.vx=v.x*tempo;q.vy=v.y*tempo;q.vz=v.z*tempo
@@ -869,7 +877,8 @@ function flyBolt(s,q,dt,emit,previous){
    q.initial??=q.damage;q.damage=sheet.damage;q.through=true;delete q.sheet
    continue
   }
-  const hit=flightContact(s,q,v,remaining,previous),b=hit.body
+  const zielDistanz=q.item==='javelin'?len(q,q.ende136):Infinity
+  const hit=flightContact(s,q,v,Math.min(remaining,zielDistanz),previous),b=hit.body
   const a={id:q.item,carrier:q.carrier,tube:q.tube,damage:q.damage,alt:q.alt,hand:q.hand,range:q.range,load:q.load,variant:q.variant,serial:q.serial}
   if(q.item==='compound'&&a.load==='normal')a.damage=Math.max(1,Math.round(a.damage*(.37+.63*q.zug)))
   if(schub)a.damage=Math.max(1,Math.round(a.damage*gyroFaktor(len(q.origin,hit.at))))
@@ -877,7 +886,7 @@ function flyBolt(s,q,dt,emit,previous){
   Object.assign(q,hit.at);q.range-=hit.d;remaining-=hit.d
   if(!hit.victim&&!b){
    const amEnde=(q.item==='tvrocket'||q.item==='mortar')&&(q.range<=.000001||q.age>=4)&&inMap(s,hit.at)
-   if(amEnde||q.zuendweg!=null&&arsenal63.xm25.gun.range-q.range>=q.zuendweg-1e-7){
+   if(q.item==='javelin'&&(len(q,q.ende136)<.09||q.range<.001)||q.item==='billard'&&q.range<.001&&q.load!=='normal'||amEnde||q.zuendweg!=null&&arsenal63.xm25.gun.range-q.range>=q.zuendweg-1e-7){
     contactHit(s,hit,a,emit,true,v,null,q)
     return false
    }
@@ -885,6 +894,12 @@ function flyBolt(s,q,dt,emit,previous){
   }
   // Vom letzten freien Punkt aus die Sicht prüfen. Eine geschlossene
   // Trennwand oder Glasscheibe schirmt bei diesem Kontakt noch ab.
+  if(q.item==='billard'&&b&&abprall136(q,hit,v,normalAt(b,hit.at))){
+   emit({type:'impact',mat:b.mat,pos:hit.at,force:5})
+   emit({type:'mechanic',id:'billard',action:'prall',time:s.t,hand:'R'})
+   return q.range>.001&&inMap(s,q)
+  }
+  if(q.item==='intervention')s.w.einschlag136={...copy(hit.at),bis:s.t+2.25}
   hit.side=add(hit.at,v,-Math.min(.035,hit.d))
   contactHit(s,hit,a,emit,true,v,null,q)
   if(hit.victim||q.load&&q.load!=='normal'||!['bow','nail','rivet'].includes(q.item))return false
@@ -956,6 +971,8 @@ export function shot(s,a,emit){
  const links=a.zweiterUrsprung
  const zweite=links?freierLauf(s,start,{...a,origin:links},kinetisch,false,emit):muendung
  if(!muendung&&!zweite)return
+ if(a.id==='gaemse')return
+ if(a.id==='hornisse'){startDrohne(s,a,emit);return}
  if(a.id==='flamer'||a.id==='flamme'){flameWave(s,a);return}
  const directions=richtungen(a)
  const reihe=a.id==='tkb059'?{x:Math.cos(a.yaw),z:Math.sin(a.yaw)}:null
@@ -1003,6 +1020,7 @@ export function shot(s,a,emit){
    hit=schussbahn(s,start,dir,a.range,emit,korn)
    target=hit.at
   }
+  if(a.id==='m2')deckungsfeuer136(s,start,dir,hit,position)
   const ladung=korn.glasFaktor<1?{...a,initial:a.initial??a.damage,glasFaktor:korn.glasFaktor,damage:nachGlas(a.damage,korn)}:a
   if(panelHit(s,start,dir,hit.d,ladung,emit))continue
   if(a.load==='dragon'||a.load==='tracer')emit({type:'trace',id:a.id,hand:a.hand,carrier:a.carrier,start:origin,end:target,load:a.load,lauf,fromChamber:a.fromChamber,alt:a.alt})
@@ -1069,6 +1087,7 @@ function outgoing(s,q,r,span,previous,group,emit){
    continue
   }
   const hit=q.load==='explosive'?aimHit(s,r,v,left+1e-8,previous):schussbahn(s,r,v,left+1e-8,emit,r,previous)
+  if(q.item==='m2')deckungsfeuer136(s,r,v,hit,position)
   const a={id:q.item,carrier:q.carrier,index:r.index,through:r.through,altkorn:q.altkorn,legacy4:q.legacy4,glasFaktor:r.glasFaktor,damage:nachGlas(r.damage,r),hand:q.hand,alt:q.alt,load:q.load,silent:q.silent,serial:q.serial,variant:q.variant,
    ruhig:q.ruhig,akimbo:q.setup.akimbo,range:q.range-q.age*bulletSpeed+left}
   if(panelHit(s,r,v,hit.d,a,emit,q,group))return false
@@ -1147,7 +1166,11 @@ function spezialSchritt(s,emit){
  }
 }
 export function fly(s,dt,emit,own=dt){
- if(s.w?.slots)spezialSchritt(s,emit)
+ if(s.w?.slots){
+  spezialSchritt(s,emit)
+  kampf136(s,dt,emit,{injure,breakShield,active,aimHit})
+  if(s.drohne136)flugDrohne(s,own,emit,aimHit,contactHit,inMap)
+ }
  if(!(own>0||dt>0))return
  if(dt>0)folgebrand(s,emit,(pos,src)=>explode(s,{id:'wrack',damage:74},pos,src,emit))
  // zeitanteile liefert Martins Flugschritt bereits fertig skaliert.
@@ -1216,6 +1239,7 @@ export function fly(s,dt,emit,own=dt){
   }
   return age<4
  })
+ if(s.kamera136!=null&&!s.projectiles.some(q=>q.item==='javelin'&&q.serial===s.kamera136))delete s.kamera136
  if(s.schrotBis&&!s.projectiles.some(q=>q.altkorn))delete s.schrotBis
  if(frame){
   if(s.projectiles.length){rememberGuards(s,frame);frame.count=0}
@@ -1770,9 +1794,9 @@ function entscheidungen(s,dt,emit,auftrag){
      if(melee){
       e.slam=t
       if(unarmed){
-       if(line&&inRange&&dist(aim,p)<.97){sound(emit,'punch',e);hurt(s,8,e,emit)}
+       if(line&&inRange&&dist(aim,p)<.97){if(!pariere136(s,e,emit)){sound(emit,'punch',e);hurt(s,8,e,emit)}}
        else e.stun=t+.43
-      }else if(line&&inRange&&dist(aim,p)<1.35){sound(emit,'stamp',e);hurt(s,boss?28:15,e,emit)}
+      }else if(line&&inRange&&dist(aim,p)<1.35){if(boss||!pariere136(s,e,emit)){sound(emit,'stamp',e);hurt(s,boss?28:15,e,emit)}}
       else {
        e.stun=t+1.23;e.missedAt=t;e.tableHit=boss?tableUnderStamp(s,e,aim):null
        const contact=e.tableHit||{x:aim.x,y:floorAt(aim.x,aim.z,e.y,s),z:aim.z}

@@ -22,6 +22,8 @@ import {retired,validLoad} from './munition.js'
 import {alteOrte,altbestand,neunteAusgabe,exemplare,pruefeWaffe,pruefeMontage} from './waffen-bestand.js'
 import {fruehereModule} from './unterlauf-bestand.js'
 import {modul,unterTypen} from './unterlauf.js'
+import {gueltig136} from './mechanik136.js'
+import {flugstand136} from './spezial136.js'
 import {validProjectiles,migrateFlights,alteGarben} from './flugbahn.js'
 import {fitsSlot,fireModes} from './ausruestung.js'
 import {additions,fundreserve} from './beute.js'
@@ -62,7 +64,7 @@ export function pruefeSwissBestand(s,xyz){
   if(m.n===13&&Array.isArray(s.startGuns)&&!s.startGuns.includes('m82'))items[leitstandId]={id:'m82'}
   return safeTree(s)&&s.enemies.every(e=>gangGueltig(e)&&validImpact(s,e)&&validateFalls(s,e))&&shape(s,defaultState)&&shape(s.p,defaultState.p)&&shape(s.stats,defaultState.stats)&&
     swissBeute(s,xyz)&&inventory(s,{items,w:{slots:start}})&&list(s.bolts,12,b=>bolt(b,xyz))&&
-    list(s.clouds,8,c=>xyz(c)&&finite(c.until))&&validProjectiles(s,xyz)
+    list(s.clouds,8,c=>xyz(c)&&finite(c.until))&&validProjectiles(s,xyz)&&gueltig136(s)&&flugstand136(s,xyz)
 }
 // Vor dem ersten Beutestand gingen Dienstwaffen ohne Kennzeichnung durch
 // den Tausch. Nur bei eindeutiger Herkunft nachtragen, nie Munition ergänzen.
@@ -477,7 +479,7 @@ function restoreCopy(raw,op){
     ['bottle','bottle2','chair','ashtray'].includes(k)&&!s.flags[k]&&xyz(q)&&integer(q.durability,4))))return null
   restoreGate(s)
   if(!list(s.bolts,12,b=>bolt(b,xyz))||!list(s.clouds,8,c=>xyz(c)&&finite(c.until))||
-     !validProjectiles(s,xyz))return null
+     !validProjectiles(s,xyz)||!gueltig136(s)||!flugstand136(s,xyz))return null
   if(s.pose&&(!record(s.pose)||!finite(s.pose.start)||!between(s.pose.duration,.05,4)))return null
   if(s.salvo!==undefined&&!integer(s.salvo,3)||s.pose?.id==='throw'&&
      (!['grenade','bottle','ashtray'].includes(s.pose.item)||s.pose.high!==undefined&&!bool(s.pose.high)))return null

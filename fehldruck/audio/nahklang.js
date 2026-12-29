@@ -42,6 +42,11 @@ gruppe('platte','metall',{throwing:674,blade:519})
 gruppe('druck','gummi',{saw:106})
 gruppe('strom','kunststoff',{taser:737})
 gruppe('platte','metall',{bar:584,shield:194})
+gruppe('kurz','kunststoff',{chronos:447,tomahawk:383})
+gruppe('druck','kunststoff',{gaemse:296,hornisse:508})
+gruppe('werfer','metall',{billard:225,javelin:126})
+gruppe('fern','gummi',{intervention:114})
+gruppe('mg','metall',{m2:128})
 gruppe('kurz','metall',{rsh12:185,judge:288,af2011:309})
 profile.dual=profile.pistol
 

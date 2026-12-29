@@ -3,11 +3,12 @@ import {vergleichsdaten,vergleichsvorlage,teileUnterschiede} from '../werkstatt-
 import {entwurf} from '../werkstatt-vorschlag.js'
 import {config} from '../ausruestung.js'
 import {alle112} from './arsenal112-liste.mjs'
+import {neu136} from '../arsenal136.js'
 import {neu128} from '../arsenal128.js'
 import {neu120} from '../arsenal120.js'
 
 let anzahl=0,paare=0
-for(const id of [...alle112,...neu120,...neu128]){
+for(const id of [...alle112,...neu120,...neu128,...neu136]){
  const serie=vergleichsdaten(id,{mods:{}}),vorlagen=[]
  for(const [name,art] of Object.entries({serie:'serie',klassisch:false,modern:true,frei:'frei',kitmodern:'kitmodern',kittaktik:'kittaktik'})){
   const w={mods:{[id]:entwurf(id,null,art)}},vorher=structuredClone(w)
@@ -49,5 +50,5 @@ for(const [id,underLoad,von,nach] of [['f2000','fire','Spreng','Brand'],['ash12'
  const b=vergleichsdaten(id,{mods:{[id]:{...kit,underLoad}}})
  assert.deepEqual(teileUnterschiede(a,b),[['Unterlaufmunition',von,nach]])
 }
-assert.deepEqual([anzahl,paare],[768,1920])
-console.log('128 Modelle, 768 Vorlagen, 1920 Paare, eigene Umbauten, Unterlaufmunition und Sondervarianten geprüft.')
+assert.deepEqual([anzahl,paare],[816,2040])
+console.log('136 Modelle, 816 Vorlagen, 2040 Paare, eigene Umbauten, Unterlaufmunition und Sondervarianten geprüft.')

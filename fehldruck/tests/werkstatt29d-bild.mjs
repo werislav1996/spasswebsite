@@ -112,8 +112,8 @@ for(const id of kitIds){
  }
 }
 assert.deepEqual(fehler,[])
-assert.equal(modelle,256)
+assert.equal(modelle,272)
 assert.equal(paare,11)
-// Pro Kit-Stufe kommen 19 weitere offene Visiere hinzu.
-assert.equal(linien,680+2*19)
+// Pro Kit-Stufe kommen 13 weitere offene Visiere hinzu.
+assert.equal(linien,718+2*13)
 console.log(modelle,'Kitschalen,',paare,'Akimbo-Entwürfe,',linien,'Sichtlinien mit jeweils verfügbarem Licht geprüft')

@@ -7,6 +7,10 @@ import {arsenal100} from '../arsenal100-profile.js'
 // Anschlag am Schaft bzw. der Griffschale (ms).
 // Handrepetierer erhalten den Rücklauf ausschliesslich über ihre Zeitmarken.
 const stimmen={
+ chronos:[141,3375,1103,233,41,22],gaemse:[131,1759,709,409,0,33],
+ javelin:[51,1261,235,1055,0,57],intervention:[47,1944,301,1041,0,43],
+ tomahawk:[107,2227,662,282,63,31],billard:[81,1329,393,391,0,26],
+ hornisse:[255,2974,1199,361,0,32],m2:[58,1514,328,409,86,53],
  luchs:[211,2491,867,363,0,22],nitro:[44,1275,204,1020,0,51],
  rsh12:[62,1689,401,651,0,35],judge:[111,2063,514,398,0,31],
  alien:[172,3705,1057,166,33,14],axe:[84,1543,359,478,0,43],
@@ -72,6 +76,36 @@ function schuss(x,id,nummer,leise,schrotlauf=false,paar=false){
  const kern=hell*1789+(leise?77:0),seed=kern+nummer*113,v=[1,.982,1.019,.993][nummer]
  // Federgerät und Raketenpistole haben keinen konventionellen Mündungsknall.
  // Eigene Geräusche für Sehne, Klingen, Zweitaktmotor und Raketenstrahl.
+ if(id==='hornisse'){
+  stoss(x,0,seed,.68,.015,.67)
+  for(let i=0;i<8;i++){
+   const t=i*.033
+   schwingung(x,t,(125+i*22)*v,.4,.022)
+   stoss(x,t,seed+i,.7,.032,.19,.009)
+  }
+  return
+ }
+ if(id==='gaemse'){
+  stoss(x,0,seed,1.7,.044,.39)
+  schwingung(x,.003,bass*v,.71,.049)
+  for(let i=0;i<12;i++)schwingung(x,.023+i*.014,(1462-i*51)*v,.22,.013)
+  return
+ }
+ if(id==='javelin'){
+  stoss(x,0,seed,2.63,.039,.29)
+  schwingung(x,.003,68*v,1.1,.078)
+  stoss(x,.069,seed+490,4.96,.212,.18,.033)
+  stoss(x,.132,seed+671,2.3,.132,.71,.067)
+  schwingung(x,.082,48*v,1.4,.13)
+  return
+ }
+ if(id==='billard'){
+  stoss(x,0,seed,1.65,.025,.45)
+  schwingung(x,.003,93*v,1.4,.053)
+  schwingung(x,.017,211*v,.47,.034)
+  stoss(x,.041,seed+118,1.4,.038,.13)
+  return
+ }
  if(id==='luchs'){
   // Rastklinke, Sehne und der kurze Luftzug am Bolzenschacht.
   stoss(x,0,seed,.98,.006,.87)
@@ -152,7 +186,7 @@ function schuss(x,id,nummer,leise,schrotlauf=false,paar=false){
   schwingung(x,ab,bass*1.12*v,.89*kraft,t)
   schwingung(x,ab+.002,hell*.81*v,.47*kraft,.012)
  }
- if(id==='nitro'||id==='rsh12'){
+ if(['nitro','rsh12','m2','intervention'].includes(id)){
   stoss(x,.018,seed+3007,3.95*kraft,t,.043,.008)
   schwingung(x,.023,bass*.78*v,.62*kraft,t*.8)
  }
@@ -188,6 +222,10 @@ function schuss(x,id,nummer,leise,schrotlauf=false,paar=false){
 // Kontakte mit zwei Auflagepunkten. Tonhöhen relativ zum Gehäuse,
 // Abstand der Anschläge in ms und Pegel im Mischer.
 const kontakt={
+ markieren:[1.4,1.9,28,.34],erfasst:[1.1,1.5,53,.49],prall:[1.7,2.1,16,.51],
+ winde:[.84,.63,93,.61],loesen:[.85,1.15,31,.52],haken:[1.41,1.25,42,.52],
+ wurf:[1.2,.44,74,.67],parade:[1.57,2.48,21,.78],bergen:[.78,.97,38,.47],
+ aufstellen:[.57,.81,85,.76],abbauen:[.87,.69,82,.64],swing:[.71,.37,45,.62],
  grip:[.66,.42,26,.35],tick:[2.5,1.9,13,.37],unlatch:[1.64,.87,22,.53],
  lock:[.79,1.4,19,.66],out:[1.06,.57,53,.49],insert:[.74,1.22,45,.54],
  boltBack:[.92,1.36,38,.63],boltForward:[1.16,.78,26,.69],
@@ -202,6 +240,17 @@ const alias={senken:'grip',anlegen:'grip',switch:'grip',open:'unlatch',latch:'lo
  click:'tick',spring:'boltBack',slide:'boltForward',pump:'pumpBack'}
 function handgriff(x,id,art){
  const [,hell,f]=stimmen[id],typ=arsenal100[id].art
+ if(art==='markieren'||art==='erfasst'){
+  const h=art==='markieren'?1284:869
+  schwingung(x,.001,h,.44,.024)
+  schwingung(x,.041,h*1.36,.31,.031)
+  return
+ }
+ if(art==='wurf'||art==='swing'){
+  stoss(x,0,hell+28,3.84,.043,.115,.035)
+  stoss(x,.029,hell+81,1.04,.022,.49,.016)
+  return
+ }
  if(art==='ping'){
   // Der ausgeworfene Federstahlclip der M1 klingt länger als der Verschluss.
   stoss(x,0,4721,.82,.004,.92)
@@ -222,7 +271,17 @@ function handgriff(x,id,art){
  }
  rastung(0,oben,1)
  rastung(ab,unten,.76)
- if(id==='luchs'&&(art==='pumpBack'||art==='boltBack'||art==='lever')){
+ if(art==='winde'){
+  for(let j=0;j<8;j++)rastung(.01+j*.021,.47+j*.12,.53)
+  stoss(x,.011,hell*41,1.2,.068,.18,.02)
+ }else if(art==='parade'||art==='prall'){
+  schwingung(x,.003,art==='parade'?1764:977,.59,.046)
+  schwingung(x,.004,art==='parade'?2328:1146,.32,.036)
+ }else if(art==='aufstellen'||art==='abbauen'){
+  stoss(x,.005,hell*32,3.7,.033,.13)
+  schwingung(x,.086,117,.84,.032)
+  rastung(.12,.75,.81)
+ }else if(id==='luchs'&&(art==='pumpBack'||art==='boltBack'||art==='lever')){
   for(let j=0;j<5;j++)rastung(.011+j*.014,1.12+j*.12,.42)
   stoss(x,.004,hell*113,1.2,.036,.31,.021)
  }else if(id==='nitro'&&(art==='unlatch'||art==='lock')){
@@ -260,6 +319,13 @@ function handgriff(x,id,art){
 export function ladeKlang100(ctx,clips,id){
  if(!Object.hasOwn(stimmen,id)||clips.has('frame_'+id))return
  puffer(ctx,clips,'frame_'+id,.145,x=>handgriff(x,id,'grip'))
+ if(id==='hornisse')puffer(ctx,clips,'flug136',.5,x=>{
+  for(let j=0;j<x.length;j++){
+   const t=2*Math.PI*j/hz
+   x[j]=.17*Math.sin(232*t+1.2*Math.sin(t*8))+.09*Math.sin(466*t)+.081*Math.sin(710*t+Math.sin(t*14))
+  }
+  for(let j=0;j<10;j++)stoss(x,j*.05,2191+j,.58,.039,.14,.012)
+ })
  if(id==='saw')puffer(ctx,clips,'sawIdle',.265,x=>{
   for(let j=0;j<13;j++){
    const t=j*.019

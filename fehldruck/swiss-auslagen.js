@@ -97,7 +97,18 @@ const doppelspiel=[
  [8,'Schlaftrakt','af2011',-46.39,-61.2,1],
  [11,'Prüfspur','snake',63,15.61,0]
 ]
-export const bestueckung=n=>[...plan[n],...reserveschraenke(n),...kisten(n,arsenal,3),...kisten(n,nachtrag,4),...kisten(n,bestOf,5),...kisten(n,spezial,6),...kisten(n,doppelspiel,7)]
+// Ausgabe 8. Jedes Fach hat einen eigenen, vor dem Tausch stabilen Raumschlüssel.
+const einsatz8=[
+ [1,'Ladenpassage','chronos',143,182.61,0],
+ [7,'Alte Strasse','gaemse',2.98,.61,0],
+ [11,'Werkzeug','javelin',10.5,33.61,0],
+ [13,'Westfenster','intervention',-14,-1.89,0],
+ [4,'Haustechnik','tomahawk',12.61,2.5,1],
+ [2,'Gepäcktunnel','billard',39.73,87,1],
+ [10,'Prüfplatz','hornisse',-7.61,-3,3],
+ [8,'Materialgang','m2',-209.6,-74.89,0]
+]
+export const bestueckung=n=>[...plan[n],...reserveschraenke(n),...kisten(n,arsenal,3),...kisten(n,nachtrag,4),...kisten(n,bestOf,5),...kisten(n,spezial,6),...kisten(n,doppelspiel,7),...kisten(n,einsatz8,8)]
 export function auslagen(m){
  m.waffenorte??={}
  m.auslagen=[]

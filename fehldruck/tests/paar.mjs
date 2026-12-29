@@ -107,7 +107,7 @@ assert(!validConfig({id:'mp'},'constructor',config({id:'mp'})))
 assert(!validConfig({id:'mp'},['kurier'],config({id:'mp',silencer:true})))
 assert(!validConfig({id:'dual'},null,config({id:'dual'})))
 const neuePaare=['w1887','hs10','p08','saa','m1911','m92','mac10','vz61','rsh12','judge','alien','axe','af2011']
-const nurSeite=['pistol','compact','taser','revolver','eagle','g18','b93','c96','sw500','p08','saa','m1911','vp9','m92','rhino','p210','cop357','lemat','gyrojet','calico','throwing','blade','rsh12','judge','alien','af2011']
+const nurSeite=['chronos','tomahawk','pistol','compact','taser','revolver','eagle','g18','b93','c96','sw500','p08','saa','m1911','vp9','m92','rhino','p210','cop357','lemat','gyrojet','calico','throwing','blade','rsh12','judge','alien','af2011']
 const mp=['mp','mp5','uzi','mp7','fmg9','mp9','p90','vector','bizon','ppsh','thompson','mp40','mac10','vz61']
 for(const id of Object.keys(GUNS)){
  assert.equal(canPair(id),['pistol','compact','revolver','mp','mp5','uzi','eagle','g18','b93','mp7','fmg9','mp9',...neuePaare].includes(id))

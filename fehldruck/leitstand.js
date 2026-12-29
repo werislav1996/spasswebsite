@@ -237,7 +237,7 @@ export function leitstand(state,pause,resume,dialog,emit,options,montage,wahl){
    if(v[6])i.links=i.fire=true
    if(v[7])i.rechts=true
   }else if(v[6]){i.aim=true;i.assist=options.assist}
-  if(v[5]&&s.sw?.seat==='heli')i.altHeld=true
+  if(v[5]&&(s.sw?.seat==='heli'||current(s.w).id==='tomahawk'))i.altHeld=true
   if(v[7])i.fire=true
   if(v[0])i.hold=true
   if(v[10])i.sprint=true

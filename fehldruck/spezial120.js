@@ -1,4 +1,5 @@
 // Eingaben und Kamera benutzen dieselben Punkte wie die Simulation.
+import {kamera136} from './spezial136.js'
 import {vec,add,eyes,wall,clear,clamp} from './space.js'
 import {schnitt120,masse120,arsenal120} from './arsenal120.js'
 import {laufDelta,aufsatzLaenge} from './arms-punkte.js'
@@ -31,6 +32,8 @@ export function rakete(s){
   s.projectiles?.find(q=>q.item==='tvrocket'&&!q.frei):null
 }
 export function sensor(s){
+ const neu=kamera136(s)
+ if(neu)return neu
  const q=rakete(s)
  if(q)return {...q,yaw:Math.atan2(q.vx,-q.vz),pitch:Math.asin(clamp(q.vy/36,-1,1)),art:'tv',fov:72}
  if(s.w.aim>.52&&!s.w.reload){
@@ -100,6 +103,7 @@ export function bogenlinie(s,von){
 export function anzeige120(s,g,c,w,h,project,text,muzzle){
  const {id}=g,m=w/2,y=h/2,farbe='#76e4d0'
  const fern=sensor(s)
+ if(fern?.art==='fpv'||fern?.art==='lenk')return
  c.save()
  if(fern){
   const tv=fern.art==='tv',r=Math.min(m,y)*.63

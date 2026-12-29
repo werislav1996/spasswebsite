@@ -38,7 +38,7 @@ for(const n of folge){
  const [a,b]=m.auslagen.map(f=>f.id)
  ;[alt.items[a],alt.items[b]]=[alt.items[b],alt.items[a]]
  const geladen=lesen(JSON.stringify(alt))
- assert.equal(geladen?.sw.auslagen,7,op)
+ assert.equal(geladen?.sw.auslagen,8,op)
  assert.deepEqual(geladen.w.slots,start.w.slots)
  for(const f of m.auslagen)assert.deepEqual(geladen.items[f.id],f.traeger==='arsenal'?start.items[f.id]:alt.items[f.id])
  assert.deepEqual(lesen(JSON.stringify(geladen)).items,geladen.items)
@@ -78,7 +78,7 @@ for(const n of folge){
   if(sammeln.has(f.waffe))assert.equal(ergebnis,null)
   else{
    sammeln.add(f.waffe)
-   assert.deepEqual(ergebnis,{anzahl:sammeln.size,gesamt:128,gespeichert:true})
+   assert.deepEqual(ergebnis,{anzahl:sammeln.size,gesamt:136,gespeichert:true})
   }
   assert.equal(vermerkeFund(f.waffe),null)
   s.items[f.id]=makeGun(f.waffe==='g28'?'svd':'g28')
@@ -87,10 +87,10 @@ for(const n of folge){
   orte++
  }
 }
-assert.equal(orte,140)
-assert.equal(neu,88)
+assert.equal(orte,148)
+assert.equal(neu,96)
 assert.deepEqual(waffenfunde(),new Set(modelle))
-assert.equal(speicher.size,128)
+assert.equal(speicher.size,136)
 assert.deepEqual(treffer('','gefunden',waffenfunde()),modelle)
 assert.deepEqual(treffer('','offen',waffenfunde()),[])
 assert.deepEqual(treffer('Schichtbuero').sort(),['g18','nail','sticky'])
@@ -109,7 +109,7 @@ for(const [id,wert] of [['dual','1'],['unbekannt','1'],['xm25','2']]){
 }
 speicher.clear()
 globalThis.localStorage.setItem=()=>{throw Error('Speicher gesperrt')}
-assert.deepEqual(vermerkeFund('xm25'),{anzahl:1,gesamt:128,gespeichert:false})
+assert.deepEqual(vermerkeFund('xm25'),{anzahl:1,gesamt:136,gespeichert:false})
 assert.deepEqual(waffenfunde(),new Set(['xm25']))
 const w={mods:{},variant:null,load:'normal'}
 for(const id of modelle){
@@ -117,6 +117,12 @@ for(const id of modelle){
  const blatt=printStats(id,weaponSpec(w,g),g)
  assert.doesNotMatch(JSON.stringify(werte)+blatt,/NaN|undefined|Infinity/)
  assert.doesNotMatch(blatt,/<del>/,id+' · Serienausstattung')
+ if(id==='gaemse'||id==='hornisse'){
+  assert.match(werte.Seillänge??werte.Flugradius,/ m$/)
+  assert.match(werte.Seilzug??werte.Flugzeit,/ (m\/s|s)$/)
+  assert(!werte.Direktschaden)
+  continue
+ }
  assert.equal(!!werte['Nachladen · leer'],id!=='bar')
  assert.equal(!!werte.Direktschaden,id!=='flare')
  assert.match(werte.Takt,/ ms$/)
@@ -124,4 +130,4 @@ for(const id of modelle){
 assert.deepEqual(w,{mods:{},variant:null,load:'normal'})
 assert.equal(vergleichsdaten('g28',w).werte.Kapazität,'10')
 assert.notEqual(vergleichsdaten('g28',{...w,mods:{g28:{grip:'rubber'}}}).werte.Rückstoss,vergleichsdaten('g28',w).werte.Rückstoss)
-console.log('140 Fundorte, 88 Arsenalkisten, 13 Altstände, 128 Modelle, Sammlung und Vergleich geprüft.')
+console.log('148 Fundorte, 96 Arsenalkisten, 13 Altstände, 136 Modelle, Sammlung und Vergleich geprüft.')

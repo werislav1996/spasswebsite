@@ -6,7 +6,7 @@ function imAnschlag(s){
   !g.under?.active&&!w.outgoing&&!w.inspect&&!w.install&&!s.montage&&!s.sw?.seat&&
   !s.sw?.adlerauge?.drohnen?.aktiv&&!s.hof?.luft)
 }
-export const waermeVisier=s=>imAnschlag(s)&&s.w.slots[s.w.slot].optic==='thermal'
+export const waermeVisier=s=>imAnschlag(s)&&!s.kamera136&&(s.w.slots[s.w.slot].optic==='thermal'||s.w.slots[s.w.slot].id==='javelin'&&s.w.slots[s.w.slot].optic==='prism')
 export function nachtVisier(s){
  if(!imAnschlag(s))return false
  const g=s.w.slots[s.w.slot]

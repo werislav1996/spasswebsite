@@ -667,6 +667,9 @@ export function firearm(parent,id,side=1){
   railsOn(a);
   laufBau(a);
   beschlaege(a,witness);
+  if(id==='billard'){
+    for(const teil of [a.laser,...Object.values(a.supports||{})])if(teil)a.neu.kippblock.add(teil)
+  }
   if(id==='nitro'){
     for(const part of [a.can,a.bremse,a.laser,...Object.values(a.laeufe||{})])if(part?.isObject3D)a.neu.rohre.add(part);
   }

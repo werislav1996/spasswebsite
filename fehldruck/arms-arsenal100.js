@@ -1,3 +1,5 @@
+import {bau136,schale136,magazin136} from './arms-136.js'
+import {masse136} from './arms-136-daten.js'
 import {bau128,schale128,magazin128} from './arms-128.js'
 import {masse128} from './arms-128-daten.js'
 import {bau120,schale120,magazin120} from './arms-120.js'
@@ -64,6 +66,7 @@ function trommel(q,r,d,n,shell=false){
 // Alle Varianten besitzen dasselbe Füllstandsprotokoll wie die alten Magazine.
 // Das Ersatzmagazin bekommt beim Backen einen eigenen Zeichenbereich.
 export function magazin100(p,a,n,witness,k){
+ if(a.neu?.serie136)return magazin136(p,a,n,witness,k)
  if(a.neu?.serie128)return magazin128(p,a,n,witness,k)
  if(arsenal120[a.id])return magazin120(p,a,n,witness)
  if(arsenal112[a.id])return magazin112(p,a,n,witness,k,patrone)
@@ -558,6 +561,7 @@ function system(a){
 // Anschlussstellen. Magazin, Schlitten und Griff bleiben eigenständig.
 export function schale100(q,a,wahl){
  const {id}=a,{front,y,hand,w,kurz}=modell100[id],{art}=arsenal100[id]
+ if(masse136[id])return schale136(q,a,wahl)
  if(masse128[id])return schale128(q,a,wahl)
  if(arsenal120[id])return schale120(q,a,wahl)
  if(arsenal112[id])return schale112(q,a)
@@ -767,7 +771,8 @@ export function bau100(a,{ironSights,witness,scope}){
  a.front=front;a.height=y;a.sight=vis;a.off=hand<30?[-22,-71,-17]:[-23,-39,-hand]
  a.slide=teil(b,'Verschluss')
  a.lauf=teil(b,'Laufgruppe')
- if(masse128[id])bau128(a)
+ if(masse136[id])bau136(a)
+ else if(masse128[id])bau128(a)
  else if(arsenal120[id])bau120(a)
  else if(arsenal112[id])bau112(a,patrone)
  else{
@@ -782,20 +787,20 @@ export function bau100(a,{ironSights,witness,scope}){
  }
  a.serienRahmen=teil(b,'Seriengehäuse')
  schale100(a.serienRahmen,a,'none')
- if(!f.serie128&&!f.spezial&&!f.neu112)system(a)
+ if(!f.serie136&&!f.serie128&&!f.spezial&&!f.neu112)system(a)
  if(['w1887','w1897','garand','mosin','ppsh','dp27','m1918','shockwave'].includes(id))
   rod(b,coal,[0,-57,-22],[0,-26,9],4)
- if(!f.serie128&&!f.spezial&&!f.neu112&&['lever','tube','pump','cylinder'].includes(p.art)){
+ if(!f.serie136&&!f.serie128&&!f.spezial&&!f.neu112&&['lever','tube','pump','cylinder'].includes(p.art)){
   f.patrone=teil(b,'Ladepatrone')
   patrone(f.patrone,hand<30?6:11,hand<30?36:59,hand>30)
   f.patrone.visible=false
  }
  if(p.visier.includes('iron')&&!['saw','blade','throwing'].includes(id)){
-  const vorn=25-front,gleitet=['af2011','m92','p210','m1911'].includes(id)
+  const vorn=id==='hornisse'?-127:25-front,gleitet=['tomahawk','af2011','m92','p210','m1911'].includes(id)
   const rahmen=gleitet?a.slide:id==='neostead'?f.rohrlager:b
-  const hinten=id==='calico'?-167:18
+  const hinten=id==='hornisse'?-66:id==='calico'?-167:18
   a.korn=ironSights(rahmen,hinten,vorn,vis,gleitet?rahmen:a.lauf)
-  if(f.serie128&&id!=='af2011'){
+  if(f.serie136&&!['chronos','tomahawk','hornisse'].includes(id)||f.serie128&&id!=='af2011'){
    const lang=vis-y>50,basis=y+r-3
    rod(a.korn,iron,[0,basis,vorn+(lang?38:19)],[0,vis-15,vorn],lang?5:4)
    bevel(a.korn,coal,0,basis,vorn+7,18,9,31,3)
@@ -810,7 +815,7 @@ export function bau100(a,{ironSights,witness,scope}){
   }
   const kimme=rahmen.getObjectByName('Offene Visierung')
   for(const [teil,z,unten] of [[a.korn,vorn,y],[kimme,hinten,hand<30?12:25]]){
-   const start=id==='piat'&&teil===a.korn?vis-24:unten
+   const start=id==='hornisse'?130:id==='piat'&&teil===a.korn?vis-24:unten
    const l=vis-12-start
    bevel(teil,iron,0,start+l/2,z,teil===kimme?25:11,l,16,3)
   }
@@ -828,10 +833,12 @@ export function bau100(a,{ironSights,witness,scope}){
  }
  if(p.visier.includes('scope')){
   a.scope=teil(b,'Fernrohr')
-  a.sight=id==='m95'?121:105
+  a.sight=id==='javelin'?191:id==='intervention'?126:id==='m95'?121:105
   const z=id==='mosin'?19:-62
-  scope(a.scope,a.sight,z,id==='m95'?259:182)
-  if(id==='m95'||id==='wa2000'){
+  scope(a.scope,a.sight,z,id==='intervention'?322:id==='m95'?259:182)
+  if(id==='javelin')bevel(a.scope,iron,0,141,-61,52,46,157,7)
+  else if(id==='intervention')bevel(a.scope,iron,0,78,-61,46,43,158,6)
+  else if(id==='m95'||id==='wa2000'){
    const h=id==='m95'?66:54
    bevel(a.scope,coal,0,h-9,z,48,16,174,6)
    for(const dz of [-51,51]){
@@ -847,10 +854,10 @@ export function bau100(a,{ironSights,witness,scope}){
  }
  if(my!=null){
   if(p.art==='pan'||p.art==='cassette')f.rand=teil(b,'Griff am Magazinrand')
-  a.magHome=[id==='fg42'?-44:0,my,mz]
+  a.magHome=[id==='m2'?-94:id==='fg42'?-44:0,my,mz]
   a.mag=teil(b,'Magazin',...a.magHome)
   a.magHold=magazin100(a.mag,a,p.gun.cap,witness,'standard')
  }
  if(!['cylinder','manual'].includes(p.art)&&!['piat','martini'].includes(id))
-  legend(f.neu112||f.serie128?a.serienRahmen:b,p.gun.name,-w/2-2,hand<30?-8:-4,-47,hand<30?55:79,hand<30?8:12,-PI/2)
+  legend(f.neu112||f.serie136||f.serie128?a.serienRahmen:b,p.gun.name,-w/2-2,hand<30?-8:-4,-47,hand<30?55:79,hand<30?8:12,-PI/2)
 }

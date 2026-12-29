@@ -20,19 +20,19 @@ function zone(v,at,station){
  if(Math.abs(q.z)<d*.5-.001||Math.abs(q.x)/w>Math.abs(q.z)/d)return 'Seite'
  return q.z<0?'Front':'Heck'
 }
-const werfer=new Set(['tvrocket','sticky','mortar','gm94','piat','xm25','rocket','quad','werfer','gl','sechser'])
+const werfer=new Set(['javelin','hornisse','billard','tvrocket','sticky','mortar','gm94','piat','xm25','rocket','quad','werfer','gl','sechser'])
 export function panzerwirkung(v,schaden,waffe,station,kontext){
  const ort=zone(v,kontext?.at,station)
  // Anonyme Alttreffer bleiben auf der bisherigen Schadenskurve.
  let faktor=schaden<66?.2:1
  if(waffe){
-  if(kontext?.load==='armor'&&!kontext.druck&&['tvrocket','piat','quad','rocket'].includes(waffe))faktor=2.25
+  if(kontext?.load==='armor'&&!kontext.druck&&['javelin','tvrocket','piat','quad','rocket'].includes(waffe))faktor=2.25
   else if(kontext?.load==='explosive')faktor=.75
   else if(werfer.has(waffe))faktor=1
   else if(waffe==='grenade'||waffe==='wrack')faktor=.45
   else if(kontext?.bord)faktor=.2
   else if(waffe==='nitro')faktor=kontext?.load==='hard'?.28:.2
-  else if(waffe==='m82')faktor=kontext?.load==='hard'?.32:.25
+  else if(['intervention','m2','m82'].includes(waffe))faktor=kontext?.load==='hard'?.32:.25
   else faktor=kontext?.load==='hard'?.22:.12
  }
  const wert=schaden*faktor*(ort==='Front'?.9:ort==='Heck'?1.25:1)

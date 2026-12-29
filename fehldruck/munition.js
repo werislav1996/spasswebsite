@@ -1,3 +1,4 @@
+import {sorten136,namen136} from './arsenal136.js'
 import {sorten128,namen128} from './arsenal128.js'
 import {sorten120,namen120} from './arsenal120.js'
 import {arsenal100,neu100} from './arsenal100-profile.js'
@@ -61,7 +62,7 @@ for(const [sorte,liste] of Object.entries(sorten100))
  for(const id of liste.split(' '))table[id].push(sorte)
 // Sorten der neuen Modelle. Das TKB gibt drei Patronen in einem
 // Impuls ab, seine Geschosse bilden keine Schrotgarbe.
-Object.assign(table,sorten128,sorten120,{
+Object.assign(table,sorten136,sorten128,sorten120,{
  cop357:['normal','hard','match','soft'],
  martini:['normal','hard','match','fire'],
  tkb059:['normal','hard','tracer','match'],
@@ -114,6 +115,7 @@ export const loadTypes=(id,variant)=>variant==='prisma'&&id==='rifle'?['hard','f
 export const takesLoad=id=>Object.hasOwn(table,id)
 export const validLoad=(id,variant,type)=>(modul(id)?variant==null:id==='dual'||fitsSlot(id,1)||fitsSlot(id,0))&&loadTypes(id,variant).includes(type)
 export function loadName(id,type){
+ if(type==='normal'&&namen136[id])return namen136[id]
  if(type==='normal'&&namen128[id])return namen128[id]
  if(id==='luchs')return {fire:'Brandbolzen',explosive:'Sprengbolzen',soft:'Betäubungsbolzen',decoy:'Lockbolzen'}[type]??loads[type][0]
  if(id==='nitro'&&type==='heavy')return 'Schwere Expresspatrone'
@@ -178,6 +180,8 @@ export function loadSpec(b,k,id){
 }
 const neueLadung=new Set(['match','subsonic','tracer','bird'])
 export function limit(id,k){
+ if(id==='m2'&&k==='hard')return 400
+ if(id==='billard'&&k==='explosive')return 11
  if(id==='judge'&&k==='buck')return 25
  if(k==='bird')return 24
  if(id==='martini'&&k==='hard')return 15

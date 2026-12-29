@@ -165,7 +165,7 @@ for(const id of ['pump','w1897']){
  nah(lokal(griff,p.b).z,sichtbar(p.b,'Anker · Stütze').position.z)
  nah(lokal(sichtbar(p.b,'Laserdiode'),p.b).z,sichtbar(p.b,'Anker · Laser').position.z)
 }
-assert.equal(angebote,256)
+assert.equal(angebote,272)
 assert.equal(wechsel,84)
 assert.equal(paare,25)
 console.log(angebote,'Kitwechsel, Inspektionen und Ladungen,',paare,'Paare,',wechsel,'Unterlaufabläufe')

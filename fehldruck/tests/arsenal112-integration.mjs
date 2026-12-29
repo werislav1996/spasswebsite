@@ -24,7 +24,7 @@ for(const n of folge){
  alt.items[a].mag=0
  ;[alt.items[a],alt.items[b]]=[alt.items[b],alt.items[a]]
  const jetzt=lesen(JSON.stringify(alt))
- assert.equal(jetzt?.sw.auslagen,7,op)
+ assert.equal(jetzt?.sw.auslagen,8,op)
  for(const [k,g] of Object.entries(alt.items))assert.deepEqual(jetzt.items[k],g,op+' '+k)
  for(const f of neue){
   const id=jetzt.items[f.id].id

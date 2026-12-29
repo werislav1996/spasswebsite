@@ -42,6 +42,14 @@ const kit={
 // Die beiden neuen Kitstufen nutzen dieselben Kameras. Die Spielzeit
 // bleibt auch bei der Dreiersalve unverändert, nur der Player läuft langsamer.
 const nachwuchs={
+ chronos:{...nah('Drei schnelle Einzelschüsse','shot',-1.33,.26,155,[-19,17,-85],'schnellfolge'),tempo:.5},
+ gaemse:{name:'Greifhaken abschiessen',art:'shot',kamera:'hand',wechsel:'greifhaken',tempo:.5},
+ javelin:nah('Startrohr wechseln','reload',-1.18,.32,512,[-93,52,-144],'startrohr'),
+ intervention:{...nah('Kammerstängel und Auswurf','shot',1.34,.54,189,[-26,83,-121],'verschluss'),tempo:.5},
+ tomahawk:{name:'Beil werfen und Pistole abfeuern',art:'shot',kamera:'hand',wechsel:'beilwurf',tempo:.5},
+ billard:{...nah('Auf direkten Treffer umstellen','shot',-1.41,.34,186,[-32,17,-109],'direkt'),tempo:.5},
+ hornisse:{name:'Aufklärung starten',art:'shot',kamera:'hand',wechsel:'aufklaerung',tempo:.5},
+ m2:{name:'Aufstellen und Feuerstoss',art:'shot',kamera:'hand',wechsel:'lafette',tempo:.5},
  luchs:{...nah('Nächsten Bolzen zuführen','shot',-1.28,.59,280,[-32,-46,-195],'zufuhr'),tempo:.5},
  nitro:nah('Nur eine Kammer nachladen','reload',-1.02,.51,203,[-28,12,-21],'kammer'),
  rsh12:{...nah('Hahn spannen und feuern','shot',-1.29,.38,158,[-32,19,-65],'hahn'),tempo:.5},

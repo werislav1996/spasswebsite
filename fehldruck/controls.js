@@ -370,7 +370,7 @@ export function input(getState,getOptions,pause){
    const ziel=zielId(s,focus(s))
    if(ziel){keep(e,'touchHold',true);send(e,'touchZiel',ziel);send(e,'use')}
   }else if(kind==='alt'){
-   if(s.sw?.seat==='heli')keep(e,'touchAlt',true)
+   if(s.sw?.seat==='heli'||g.id==='tomahawk')keep(e,'touchAlt',true)
    if(s.sw?.n===3&&s.sw.seat&&tapAim){
     tapAim=false;keep(e,'tapAim',false)
     touch.querySelector('[data-key=aim]').classList.remove('on')
@@ -451,7 +451,7 @@ export function input(getState,getOptions,pause){
    flush();const s=getState();if(s?.w){drohneZurueck(s);discardInput(s);resetTrigger(s.w)}return
   }
   const q=pointers.get(e.pointerId);if(!q)return
-  if(q.kind==='alt'&&q.seat==='heli')keep(e,'touchAlt',false)
+  if(q.kind==='alt'&&(q.seat==='heli'||q.gun?.id==='tomahawk'))keep(e,'touchAlt',false)
   if(q.kind==='alt'&&q.lauf){
    if(at(e)-q.start>=haltMs)langeAktion(q,e.pointerId)
    else if(!q.long&&passt(q)&&!laufAktion(getState())?.locked)send(e,'under')

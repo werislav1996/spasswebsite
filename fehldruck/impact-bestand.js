@@ -1,3 +1,4 @@
+import {profile} from './impact-profile.js'
 import {duty} from './dienst.js'
 import {glieder,zonen,intakt,gehfaehig,haende,langwaffe} from './impact-pose.js'
 
@@ -61,7 +62,7 @@ export function validImpact(s,e){
  const h=w.last
  if(h!=null&&(!record(h)||!zahl(h.at,s.t+.001)||h.target!==e.id||h.generation!==(e.generation||0)||
     !tag(h.zone,zonen)||!punkt(h.point,s.sw?8010:256)||!punkt(h.dir,1.01)||
-    !zahl(h.impulse,20)||!zahl(h.damage,1e6)||!zahl(h.stress,180)||h.headBreak&&!w.missing.head))return false
+    !zahl(h.impulse,20)||!zahl(h.damage,1e6)||!zahl(h.stress,Math.max(180,profile[h.id]?.stress??0))||h.headBreak&&!w.missing.head))return false
  if(w.shot&&(!record(w.shot.zones)||!zahl(w.shot.force,6.701)||typeof w.shot.id!=='string'||
    !Object.entries(w.shot.zones).every(([k,n])=>zonen.includes(k)&&zahl(n,130))))return false
  return true

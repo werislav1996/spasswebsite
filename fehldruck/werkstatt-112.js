@@ -2,6 +2,38 @@
 // Im Spiel bleiben Schaft, Front, Optik, Griff und Munition einzeln wählbar.
 const entwurf=(name,text,teile,load)=>({name,text,teile:{grip:'struktur',...teile},...(load?{load}:{})})
 const formen={
+ chronos:[
+  entwurf('Sekundenzeiger','Kurzer Lauf und feine Griffrauten für schnelle Zielwechsel.',{barrel:'short',grip:'target'}),
+  entwurf('Rundenzeit','Fokuszelle, Rotpunkt und Blick auf die letzte Patrone.',{optic:'dot',grip:'rubber',zubehoer:'fokus',magazine:'clear'},'match'),
+  entwurf('Mitternacht','Gedämpftes Laufende, Schlittenbrücke und langes Magazin.',{muzzle:'suppressor',barrel:'long',magazine:'long',beschlag:'bruecke',optic:'reflex'},'subsonic')],
+ gaemse:[
+  entwurf('Bergwacht','Kurzes Gerät mit griffigem Belag und offener Visierung.',{grip:'wet'}),
+  entwurf('Steilwand','Schnellwinde mit kurzem Weg zum Stützgriff.',{grip:'rubber',optic:'dot',support:'vertical',zubehoer:'winde'}),
+  entwurf('Gipfelgrat','Weiter reichender Haken, Leichtschaft und Prismenvisier.',{grip:'tape',optic:'prism',schaft:'light',beschlag:'haken',laser:'on'})],
+ javelin:[
+  entwurf('Beobachter','Breiter Griff und freie Sicht entlang des Rohres.',{grip:'wide',support:'vertical'}),
+  entwurf('Gegenlicht','Geschützter Sucher mit Prismenoptik und Schulterpolster.',{grip:'rubber',optic:'prism',schaft:'pad',beschlag:'schirm'},'armor'),
+  entwurf('Sperrzone','Zusatzsensor und Wärmebild für die EMP-Ladung.',{optic:'thermal',zubehoer:'sensor',support:'kurz',laser:'on'},'emp')],
+ intervention:[
+  entwurf('Passhöhe','Offener Verschluss, langes Rohr und erhöhtes Wangenstück.',{grip:'target',barrel:'long',zubehoer:'cheek'},'match'),
+  entwurf('Dämmerung','Wärmebild und gedämpfter Lauf auf Zweibein.',{optic:'thermal',grip:'rubber',muzzle:'suppressor',magazine:'light'},'tracer'),
+  entwurf('Gegenwind','Schwerer Lauf und Distanzglas mit Windmesser.',{optic:'scope',zoom:1,barrel:'heavy',muzzle:'brake',beschlag:'wind',schaft:'pad'},'hard')],
+ tomahawk:[
+  entwurf('Lederriemen','Ledergriff und Bergeschlaufe für das Beil.',{grip:'leather',zubehoer:'schlaufe'}),
+  entwurf('Späher','Kompakte Pistole mit Rotpunkt und Dämpfer.',{grip:'rubber',optic:'dot',muzzle:'suppressor',magazine:'clear'},'subsonic'),
+  entwurf('Holzschlag','Holzgriff, Schnelltrichter und langes Pistolenmagazin.',{grip:'wood',magazine:'long',beschlag:'trichter',muzzle:'brake',laser:'on'},'hard')],
+ billard:[
+  entwurf('Bande','Leitervisier, Holzgriff und ein Gummigeschoss für indirekte Treffer.',{grip:'wood',optic:'ladder'}),
+  entwurf('Nebelwand','Rauchladung, Richtleiste und Rotpunkt.',{grip:'rubber',optic:'dot',zubehoer:'richt'},'smoke'),
+  entwurf('Kurzpass','Klappschaft, kurzer Griff und Schulterpolster für den direkten Schuss.',{optic:'holo',schaft:'fold',support:'vertical',beschlag:'polster'},'explosive')],
+ hornisse:[
+  entwurf('Bodenstation','Griffiges Handgerät mit dunkler Front.',{grip:'wet'}),
+  entwurf('Rundflug','Richtantenne für die Erkundung entfernter Ziele.',{grip:'rubber',optic:'dot',zubehoer:'antenne'}),
+  entwurf('Nachtschicht','Zusatzakku und Arbeitslicht für längere Flüge.',{grip:'tape',optic:'reflex',laser:'light',beschlag:'akku'},'emp')],
+ m2:[
+  entwurf('Gurtzuführung','Offene Visierung und Griffstücke aus dunklem Holz.',{grip:'wood',magazine:'light'}),
+  entwurf('Beobachtungsposten','Führungsschiene und Hologrammvisier mit Leuchtspur.',{grip:'rubber',optic:'holo',zubehoer:'schiene',muzzle:'brake'},'tracer'),
+  entwurf('Stellung','Schwerer Lauf, grosser Gurtkasten und Frontschild.',{optic:'prism',magazine:'long',barrel:'heavy',beschlag:'schild',support:'bipod'},'hard')],
  luchs:[
   entwurf('Holzwurfarm','Offener Rahmen mit leichter Auflage.',{grip:'wood',barrel:'short'}),
   entwurf('Spurensucher','Sichtfenster über dem Magazin und ein leiser Sehnenschlag.',{grip:'rubber',optic:'dot',magazine:'clear',beschlag:'dampfer'},'marker'),

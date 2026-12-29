@@ -113,8 +113,13 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
   setConfig(probe,{...config(probe),magazine:'standard',optic:'iron',zoom:0})
  // Modus und Zuführung der Nahaufnahme gehören ausschliesslich zum
  // Vorführstück. Das gespeicherte Profil bleibt auch beim Spulen intakt.
+ const schnellfolge=wechsel==='schnellfolge'&&id==='chronos'
+ const lafette=wechsel==='lafette'&&id==='m2'
+ const zusatz=wechsel==='aufklaerung'&&id==='hornisse'||wechsel==='beilwurf'&&id==='tomahawk'||
+  wechsel==='direkt'&&id==='billard'
  const stoss=wechsel==='gurtstoss'&&['mg34','mg42','m1919','dp27','lewis','rpd','pkm','mag58','m60','lmg'].includes(id)
  const impuls=wechsel==='doppelstoss'&&(id==='vector'||id==='an94')||wechsel==='drehkammer'&&id==='g11'
+ if((schnellfolge||lafette)&&probe.mag<3)setRounds(probe,Array(3).fill(probe.selected??'normal'))
  if(impuls||stoss||wechsel==='pumpe'&&id==='spas'){
   setConfig(probe,{...config(probe),fireMode:impuls?'burst':stoss?'auto':'pump'})
   if((impuls||stoss)&&probe.mag<3)setRounds(probe,Array(3).fill(probe.selected??'normal'))
@@ -173,13 +178,18 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
    commitConfig(s.w,config(exemplar),s.t,ausgabeTon,undefined,exemplar.under?.selected)
   }
   const rechts=schritt===18,links=vierfach?rechts:schritt===77
+  // Die Vorführung bedient die normale Waffe. Der Schiessstand der
+  // Werkstatt hat keine KI und erzeugt keine künstlichen Fokusziele.
+  const impuls136=schritt===18||schritt===49||schritt===80
   const input=einbau?{}:modul?{under:schritt===1,reload:schritt===54,
    pressed:schritt===abzug,fire:schritt>=abzug&&schritt<abzug+(exemplar.support==='flamme'?30:1)}:
    art==='aim'?{aim:schritt>=20&&schritt<159,alt:(id==='shield'||id==='corner')&&(schritt===15||schritt===175)}:
+   schnellfolge?{pressed:impuls136,fire:impuls136}:
+   lafette?{alt:schritt===16,pressed:schritt===101,fire:schritt>=101&&current(s.w).mag>nachStoss}:
    stoss?{pressed:schritt===18,fire:schritt>=18&&current(s.w).mag>nachStoss}:
    wahl||salve?{alt:wahl&&schritt===30,pressed:schritt===66,fire:schritt===66||wahl&&schritt>66&&schritt<96}:
    wirbel||vierfach?{fire:links||rechts,pressed:links||rechts,links,linksDruck:links,rechts,rechtsDruck:rechts}:
-   zentral||hahn?{alt:schritt===30,pressed:schritt===75,fire:schritt===75}:
+   zentral||hahn||zusatz?{alt:schritt===30,pressed:schritt===75,fire:schritt===75}:
    art==='shot'?{pressed:schritt===18,fire:schritt>=18&&
    (id==='compound'?schritt<110:id==='saw'?schritt<124:id==='gatling'?schritt<86:id==='flamer'?schritt<67:schritt===18)}:
    schritt===1||schnell&&schritt===8?{[art]:true}:{}
@@ -193,13 +203,15 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
   abzug=schritt+Math.ceil(w.reload.duration*hz)+20
  }
  const kurz=['salve','strahl','kanal','zeitlupe','doppelstoss','drehkammer'].includes(wechsel)
- const schusszeit=kurz?.61:stoss?.85:id==='gatling'?1.65:1.5
+ const schusszeit=lafette?1.85:kurz?.61:stoss?.85:id==='gatling'?1.65:1.5
  const dauer=wirbel?1.72:vierfach?.83:art==='aim'?1.9:modul?abzug/hz+1.25:art==='shot'?schusszeit:
   (w[art]?.start-start||dt)+(w[art]?.duration??0)+.16
  function zeige(zeit,emit){
   const ziel=Math.floor(Math.min(dauer,Math.max(0,zeit))*hz+1e-6)
   if(ziel<schritt){
    s.w=structuredClone(anfang)
+   // Der Wurf legt das abgelöste Beil neben dem Waffenstand ab.
+   if(id==='tomahawk')delete s.beil136
    s.t=start
    schritt=0
   }

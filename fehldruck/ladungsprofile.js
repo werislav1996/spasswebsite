@@ -5,6 +5,10 @@ function gruppe(ids,fläche,radius,impuls,laut,ball,brand,takte,vorrat,nachschub
  const profil={fläche,radius,impuls,laut,ball,brand,takte,vorrat,nachschub}
  for(const id of ids.split(' '))klasse[id]=profil
 }
+gruppe('chronos tomahawk',6,.78,.19,9,.22,2,5,[12,9],[5,3])
+gruppe('intervention',58,1.95,.68,26,.75,4,6,[7,4],[3,2])
+gruppe('m2',25,1.19,.38,17,.34,2,5,[65,40],[24,12])
+gruppe('billard',82,2.78,.54,22,.84,2,4,[5,4],[2,1])
 gruppe('luchs',39,1.79,.46,23,.57,2,5,[9,6],[3,2])
 gruppe('nitro',64,2.02,.74,30,.81,4,6,[8,6],[2,2])
 gruppe('rsh12',26,1.23,.35,16,.37,2,5,[12,8],[4,3])
@@ -37,6 +41,8 @@ export function sprengprofil(a){
   if(!a.altkorn&&['axe','judge','neostead','ksg','pump','double','rotation','spas','aa12','repetier','automatik'].includes(a.id))return {...klasse[a.id],radius:.42,ball:.15}
   return klasse[a.id]
  }
+ if(a.id==='javelin')return {fläche:a.damage,radius:a.load==='armor'?3.1:5.1,impuls:1.14,laut:45,ball:1.86}
+ if(a.id==='hornisse')return {fläche:a.damage,radius:3.75,impuls:.72,laut:31,ball:1.13}
  if(a.id==='sticky')return {fläche:a.damage,radius:3,impuls:.52,laut:32,ball:.83}
  if(a.id==='tvrocket')return {fläche:a.damage,radius:a.load==='armor'?2.8:5.2,impuls:1.1,laut:41,ball:1.67}
  if(a.id==='gm94')return {fläche:a.damage,radius:3.3,impuls:.59,laut:31,ball:1.03}

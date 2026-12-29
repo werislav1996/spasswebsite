@@ -335,7 +335,7 @@ export function createAudio() {
     const key=base==='g11'&&!daempfer&&folge>1?'g11Burst':courier?variant:quiet||(prism?variant:alt&&alternate[base]||modell)
     const quelle=choose(counters,key)
     const damped=!!quiet||courier,light=!damped&&load==='soft',unterschall=own&&load==='subsonic'
-    const heavy=['nitro','rsh12','ash12','piat','martini','gm94','tkb059','s18','pkm','sw500','m82','rotation','eagle','lmg','mg42','m60','double','m95','mg34','m1919','mag58','rpd'].includes(base),
+    const heavy=['javelin','m2','intervention','nitro','rsh12','ash12','piat','martini','gm94','tkb059','s18','pkm','sw500','m82','rotation','eagle','lmg','mg42','m60','double','m95','mg34','m1919','mag58','rpd'].includes(base),
       long=['snake','axe','fg42','neostead','svd','g28','m14ebr','sg550sn','k31','stgw57','sks','ksg','fern','rifle','pump','lever','wa2000','fal','g3','sg553'].includes(base)
     // Beide Ausbauten teilen sich Direktweg und Zeitstempel mit der Serie.
     // Der kurze Eigenklang wird vor dem Abspielen ins PCM eingemischt.
@@ -1038,6 +1038,13 @@ export function createAudio() {
     for(const id of weiter)if(beds.has(id))bugstimmen.add(id)
   }
   function antrieb(s){
+    if(s.drohne136&&s.mode==='play'&&s.p.hp>0){
+      ladeKlang100(ctx,clips,'hornisse')
+      const v=s.drohne136.schub,tempo=v?Math.hypot(v.x,v.y,v.z):0
+      loop('flug136',.32+.008*tempo,0,.055,5100,.89+.021*tempo,'flug136','foley')
+    }else if(beds.has('flug136')){
+      stopLoop(beds.get('flug136'));beds.delete('flug136')
+    }
     bugAntrieb(s)
     if(s.sw?.seat==='ac'||s.sw?.seat==='heli'){
       const v=s.sw.ride.flotte.find(v=>v.id===s.sw.seat)
@@ -1077,7 +1084,7 @@ export function createAudio() {
   function werkstattMechanik(s){
     const g=s.mode==='play'&&!s.montage&&s.p.hp>0?s.w?.slots?.[s.w.slot]:null
     kontaktmarken(s,g)
-    const hitze=g?.id==='mg42'&&(ausbau29bc(g)||kitStufe(g))?heatAt(g,s.t):0
+    const hitze=g?.id==='m2'||g?.id==='mg42'&&(ausbau29bc(g)||kitStufe(g))?heatAt(g,s.t):0
     if(hitze>.61)loop(abkuehlen29bc(ctx,clips),.55*(hitze-.61),.17,.067,9800,.9+.13*hitze,'laufhitze','foley')
     else stopHitze()
   }

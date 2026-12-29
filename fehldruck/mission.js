@@ -1,3 +1,5 @@
+import {bewegung136} from './mechanik136.js'
+import {steuern136,erfassen136} from './spezial136.js'
 import {lenke} from './spezial120.js'
 import {zielId} from './eingabeart.js'
 import {koerper} from './impact-pose.js'
@@ -708,7 +710,7 @@ function tick(s,i,dt,emit){
   return
  }
  // Die Aussenwelt läuft ausschliesslich in ganzen 1/120-s-Schritten.
- i=lenke(s,i)
+ i=lenke(s,steuern136(s,i,dt,emit))
  const optik=optikFaktor(s)
  s.p.yaw=angle(s.p.yaw+(i.dx||0)*optik);s.p.pitch=clamp(s.p.pitch+(i.dy||0)*optik,s.sw?.seat==='ac'?-1.49:-1.47,1.47)
  if(!s.practice)s.stats.seconds[s.stage-1]+=dt
@@ -774,6 +776,7 @@ function tick(s,i,dt,emit){
   }
   if(!w.install)tuerGriff(s,i,focus,dt,emit,notice)
  }
+ i=bewegung136(s,i,takt.move,emit)
  locomotion(s,i,takt.move,emit)
  if(!s.hof&&!s.practice&&!s.sw)advanceGate(s,dt,emit)
  if(!s.papier)events(s,emit)
@@ -854,6 +857,7 @@ function tick(s,i,dt,emit){
   }
   if(turn!==undefined){const r=dt*4*i.assist;p.yaw+=turn*r;p.pitch+=tilt*r}
  }
+ erfassen136(s,dt,emit)
  updateWeapons(s,{...i,aimDt:takt.aim,blocked:!!s.pose||s.drill&&s.t<s.drill.start||s.t<1.88&&!s.hof&&!s.practice&&!s.op&&!s.duel,near:clamp((1.14-d)*1.6)},dt,e=>{
   if(e.type==='shot'){if(s.papier)papierSchuss(s,e);shot(s,e,emit)}
   else if(e.type==='motor')notice(s,eyes(s.p),8,true)

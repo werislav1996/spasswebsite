@@ -518,11 +518,11 @@ export function groups(g,variant=g.variant??null){
   add('muzzle','Mündung · gesperrt',[{...o('standard','Im Lauf integriert',sdHinweis),disabled:sdHinweis}])
  }else{
   beschlag('muzzle','Mündung',muendungen(id,variant),muendungText)
-  const namen={nitro:'Rechteckiger Doppelschalldämpfer',rsh12:'Rechteckiger Schalldämpfer',af2011:'Doppelschalldämpfer',snake:'Doppelschalldämpfer'}
+  const namen={intervention:'Rechteckiger Schalldämpfer',nitro:'Rechteckiger Doppelschalldämpfer',rsh12:'Rechteckiger Schalldämpfer',af2011:'Doppelschalldämpfer',snake:'Doppelschalldämpfer'}
   if(namen[id]||id==='alien'||id==='axe'){
    for(const opt of list.find(r=>r.key==='muzzle')?.options??[]){
     if(opt.value==='suppressor'&&namen[id])opt.label=namen[id]
-    if(opt.value==='brake')opt.label=id==='alien'?'Sportkompensator':id==='axe'?'Kompensator':id==='rsh12'?'Mündungsbremse':'Doppelbremse'
+    if(opt.value==='brake')opt.label=id==='alien'?'Sportkompensator':id==='axe'?'Kompensator':id==='rsh12'||id==='intervention'?'Mündungsbremse':'Doppelbremse'
    }
   }
   if(kitStufe(g)<daempferStufe[id]){
@@ -546,10 +546,12 @@ export function groups(g,variant=g.variant??null){
   v==='both'?'Zwei Patronen auf einmal, sofern geladen.':v==='pump'?'Nach jedem Schuss von Hand repetieren.':'Ein Schuss pro Impuls.')))
  const typen=Object.keys(magazin[id]).filter(k=>!kitKasten(id,k)||kitStufe(g))
  if(typen.length>1){
-  const ort={luchs:'Bolzenmagazin',snake:'Magazinpaar',af2011:'Doppelmagazin',axe:'Magazinrohr',saw:'Tank',throwing:'Messersatz',gm94:'Röhrenmagazin',neostead:'Doppelröhre',fg42:'Seitenmagazin',tkb059:'Dreifachmagazin',calico:'Schneckenmagazin',mg34:'Gurtkasten',w1897:'Rohr',shockwave:'Rohr',g11:'Obermagazin',w1887:'Rohr',m1919:'Gurt',mag58:'Gurtkasten',lewis:'Tellermagazin',hs10:'Rohr',benelli:'Rohr',pkm:'Gurtkasten',rotation:'Trommel',flamer:'Tank',nail:'Kassette',rivet:'Kassette',
+  const ort={m2:'Gurtkasten',tomahawk:'Pistolenmagazin',luchs:'Bolzenmagazin',snake:'Magazinpaar',af2011:'Doppelmagazin',axe:'Magazinrohr',saw:'Tank',throwing:'Messersatz',gm94:'Röhrenmagazin',neostead:'Doppelröhre',fg42:'Seitenmagazin',tkb059:'Dreifachmagazin',calico:'Schneckenmagazin',mg34:'Gurtkasten',w1897:'Rohr',shockwave:'Rohr',g11:'Obermagazin',w1887:'Rohr',m1919:'Gurt',mag58:'Gurtkasten',lewis:'Tellermagazin',hs10:'Rohr',benelli:'Rohr',pkm:'Gurtkasten',rotation:'Trommel',flamer:'Tank',nail:'Kassette',rivet:'Kassette',
    lever:'Rohr',pump:'Rohr',spas:'Rohr',lmg:'Gurtkasten',mg42:'Gurt',m60:'Gurt',gatling:'Gurt',bizon:'Schneckenmagazin',p90:'Obermagazin'}[id]||'Magazin'
   add('magazine',ort,typen.map(key=>{
    const n=magazin[id][key],gross=key==='long',serie=key==='standard'
+   if(id==='m2')return o(key,(serie?'Gurtkasten':gross?'Grosser Kasten':'Leichter Kasten')+' · '+n,
+    serie?'Die Stützhand führt den Gurt von der Seite ein.':gross?'Mehr Platz. Anschlag und Laden dauern länger.':'Weniger Vorrat. Schneller im Anschlag.')
    if(id==='snake'||id==='af2011')return o(key,({standard:'Serie',long:'Lang',stick:'Überlang',clear:'Klarsicht',drum:'Trommelmagazin'})[key]+' · 2 × '+n/2,id==='snake'?'Ein Magazin pro Lauf. Bei Bedarf nur eine Seite wechseln.':'Zwei verbundene Reihen, eine Patrone je Lauf.')
    if(id==='luchs')return o(key,(serie?'Serie':gross?'Lang':'Klarsicht')+' · '+n,'Ein Bolzen pro Schuss. Der Vorrat folgt der Zuführung.')
    if(id==='axe')return o(key,(serie?'Kurz':'Verlängert')+' · '+n,'Einzeln nachladen. Beim Schiessen wird der Ladevorgang unterbrochen.')

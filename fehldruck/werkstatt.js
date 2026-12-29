@@ -36,7 +36,8 @@ const html=`
   <div role="group" aria-label="Waffenklassen">
    <button data-katalog="alle">Alle</button>
    ${waffenklassen.map(k=>'<button data-katalog="'+k.key+'" title="'+k.name+' · '+k.ids.length+'">'+k.label+'</button>').join('')}
-   <button data-katalog="128" title="Die acht neuen Modelle 121–128">Doppelspiel</button>
+   <button data-katalog="136" title="Die acht neuen Modelle 129–136">Einsatz 8</button>
+   <button data-katalog="128" title="Modelle 121–128">Doppelspiel</button>
    <button data-katalog="akimbo" title="Als Waffenpaar nutzbar">Akimbo</button>
   </div>
   <output id="benchCount" aria-live="polite"></output>
@@ -551,6 +552,14 @@ export function attachBench(onclose,testen,vorschau){
    integriert?spec.name+' · '+integriert:id==='g36c'?spec.hint:GUNS[id].hint
   el('Note').hidden=el('Handling').hidden=!pistole
   el('Handling').textContent=g.akimbo?'M schaltet auf getrennte Abzüge. Die linke und rechte Maustaste steuern dann je eine Hand. Am Controller LT und RT, auf Touch Links und Rechts.':
+   id==='chronos'?'Ohne Bullet Time feuert die Chronos Einzelschüsse. Die Fokuszelle spart beim Markieren Bullet Time.':
+   id==='gaemse'?'An festen Kanten hochziehen, Schilde abreissen oder Gegner und Beute zu dir ziehen.':
+   id==='javelin'?'Der Sucher benötigt kein festes Ziel zum Schiessen. Der Zusatzsensor verkürzt die Erfassung.':
+   id==='intervention'?'M wechselt die Vergrösserung des Zielfernrohrs. B stellt die Schussentfernung ein.':
+   id==='tomahawk'?'Feuern bedient die Pistole. Magazin, Laufaufsatz und Hauptmunition gelten nur für sie. Die linke Hand führt das Beil.':
+   id==='billard'?'Gummi für Abpraller, Rauch für Deckung und EMP für elektronische Ziele.':
+   id==='hornisse'?'Vor dem Start Deckung suchen. Springen und Ducken regeln die Flughöhe. Sprinten erhöht das Tempo.':
+   id==='m2'?'Der Gurtkasten fasst '+spec.cap+' Patronen. Für den Schildschutz zuerst aufstellen.':
    id==='snake'?'Zwei Magazine mit je '+spec.cap/2+' Plätzen. Beim Wechsel wird jede Seite getrennt abgerechnet.':
    id==='rsh12'?'Mit Stützgriff wird der Karabinerrahmen montiert. Akimbo nimmt Schaft und Stützgriff ab.':
    id==='judge'?'Fünf Kammern. B dreht zur nächsten geladenen Patrone. Mit Schnelllader werden freie Plätze gemeinsam bestückt.':

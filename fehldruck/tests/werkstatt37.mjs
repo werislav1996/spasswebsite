@@ -25,7 +25,7 @@ const zusaetze={
 for(const id of ['mag58','m1919','pkm'])zusaetze[id]=[{magazine:'beltDrum'}]
 let bilder=0,gehaeuse=0,geklappt=0,nummer=0
 const felder=['schaft','magazine','barrel','muzzle','support','grip','laser','optic','extra','vorderschaft','zubehoer','beschlag','detail']
-assert.equal(modelle.length,128)
+assert.equal(modelle.length,136)
 const auswahl=process.argv.length>2?process.argv.slice(2):modelle
 for(const id of auswahl)assert(modelle.includes(id),id)
 for(const id of modelle){

@@ -27,6 +27,32 @@ function schaft(a,k){
  const z=gehtBis?(alt?ende:start):start;
  const p=teil(k==='strap'?a.guard:body,k==='strap'?'Schildträger':'Schaft · '+k,0,k==='strap'?0:schmal?-32:0,k==='strap'?43:z);
  p.userData.z=z;
+ if((k==='factory'||k==='pad')&&['m2','javelin','intervention'].includes(id)){
+  // Die Lafette lässt den Spatengriff frei. Beim Werfer ruht das Rohr
+  // auf einer flachen Schulterauflage.
+  const l=id==='javelin'?137:ende-z
+  if(id==='javelin'){
+   bevel(p,iron,0,-14,l*.46,90,27,l+26,9)
+   bevel(p,k==='pad'?dunkel:coal,0,-31,l*.48,97,k==='pad'?28:16,l+17,7)
+   for(let j=0;j<6;j++)box(p,iron,0,-36,j*21+11,99,7,9)
+  }else if(id==='m2'){
+   bevel(p,iron,0,4,14,87,62,38,9)
+   bevel(p,coal,0,1,40,66,49,27,6)
+   for(const t of s)screw(p,t*43,3,10,8)
+   if(k==='pad')bevel(p,dunkel,0,1,60,73,59,29,8)
+  }else{
+   bevel(p,coal,0,6,3,62,53,25,8)
+   for(const t of s){
+    barrel(p,steel,-7,l/2,8,l,t*21)
+    barrel(p,iron,14,l/2,7,l,t*21)
+    rod(p,iron,[t*19,-6,l*.57],[t*19,-61,l],6)
+   }
+   bevel(p,coal,0,-22,l,51,114,31,10)
+   bevel(p,0xb79969,0,24,l*.58,52,31,l*.55,10)
+   if(k==='pad')bevel(p,K,0,-26,l+19,57,118,21,9)
+  }
+  return p
+ }
  if(Object.hasOwn(schulter35,k)){
   const l=ende-z
   // Die Manschette bleibt beim Wechsel zwischen kurzem und langem Heck

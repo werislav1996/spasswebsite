@@ -11,10 +11,10 @@ import {shotNoise,knallFaktor} from '../schussknall.js'
 import {schussweite} from '../swiss-schall.js'
 
 const ids=treffer('Dämpfer abnehmbar')
-assert.equal(ids.length,97)
+assert.equal(ids.length,100)
 const ohneSD=ids.filter(id=>!sdModelle[id])
 assert.deepEqual(ohneSD.sort(),['revolver','sw500','shield','saa','rhino','m1919','lewis',
- 'chauchat','bren','dp27','cop357','tkb059','corner','nitro','rsh12','alien','axe','af2011','snake'].sort())
+ 'chauchat','bren','dp27','cop357','tkb059','corner','nitro','rsh12','alien','axe','af2011','snake','chronos','intervention','tomahawk'].sort())
 const s=newGame()
 s.t=5
 Object.assign(s.p,{x:32.1,y:0,z:80.5,yaw:0,pitch:0,eye:1.65})

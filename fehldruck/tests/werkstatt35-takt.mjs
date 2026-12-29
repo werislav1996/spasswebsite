@@ -81,5 +81,5 @@ for(const id of modelle)for(const fireMode of fireModes(id))for(const akimbo of 
  }
 }
 assert.deepEqual([geändert-neu,[...abweichungen].filter(id=>!neu128.includes(id)).length],[37,23])
-assert.deepEqual([modelle.length,grund,geändert,abweichungen.size],[128,222,42,28])
+assert.deepEqual([modelle.length,grund,geändert,abweichungen.size],[136,230,42,28])
 console.log({modelle:modelle.length,grund,geändert,betroffen:abweichungen.size,proben,folgen})

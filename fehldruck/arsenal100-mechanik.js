@@ -6,7 +6,7 @@ export const art100=id=>arsenal63[id]?.art
 // Bei den neuen Trommeln bleibt B zum Vorspannen bzw. Weiterdrehen frei.
 export const handtaste=id=>art100(id)&&id!=='rsh12'&&id!=='judge'
 export const einzeln100=id=>['lever','tube','pump','cylinder'].includes(art100(id))
-export const huelsen100=id=>id==='martini'||['cylinder','cassette'].includes(art100(id))
+export const huelsen100=id=>id==='billard'||id==='martini'||['cylinder','cassette'].includes(art100(id))
 export const handgriff100=id=>id==='luchs'||id==='martini'||['lever','pump','bolt','manual','strip','cylinder','cassette'].includes(art100(id))
 
 export function einzelPlan(g,spec,bedarf,haende,marks){
@@ -32,7 +32,7 @@ export function einzelPlan(g,spec,bedarf,haende,marks){
 // nachdem die andere Hand schon wieder schiessen kann.
 export function zyklus100(id,rate,last,plan){
  const art=art100(id)
- if(['sticky','saw','tvrocket','mortar','blade','throwing','compound'].includes(id))return
+ if(['gaemse','billard','hornisse','javelin','sticky','saw','tvrocket','mortar','blade','throwing','compound'].includes(id))return
  if(id==='piat'||id==='gyrojet'||id==='martini'||id==='cop357')return
  if(id==='luchs'){plan(.17*rate,'lever');plan(.79*rate,'lock');return}
  if(id==='tkb059'){

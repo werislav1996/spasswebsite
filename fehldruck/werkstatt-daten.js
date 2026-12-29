@@ -1,3 +1,4 @@
+import {funk136,zug136} from './arsenal136.js'
 import {laufDelta,aufsatzLaenge,festerVorsprung} from './arms-punkte.js'
 import {shotNoise,knallFaktor} from './schussknall.js'
 import {schussweite} from './swiss-schall.js'
@@ -36,6 +37,18 @@ function direktschaden(g,spec,sorten){
 }
 function daten(g,spec){
  const werte={},sorten=ladungen(g)
+ if(g.id==='gaemse'){
+  const {weite,tempo}=zug136(g)
+  werte.Seillänge=weite+' m'
+  werte.Seilzug=tempo+' m/s'
+  return werte
+ }
+ if(g.id==='hornisse'){
+  const {limit,radius}=funk136(g)
+  werte.Flugradius=radius+' m'
+  werte.Flugzeit=limit+' s'
+  return werte
+ }
  if(g.id==='flare')werte.Leuchtzeit='7,25 s'
  else werte.Direktschaden=direktschaden(g,spec,sorten)
  if(g.id==='snake'||g.id==='af2011')werte.Kapazität=(g.akimbo?'4 × ':'2 × ')+zahl(spec.cap/2)

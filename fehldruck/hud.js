@@ -1,4 +1,6 @@
 import {seiten128,kammern128} from './mechanik128.js'
+import {anzeige136} from './anzeige136.js'
+import {m2Pause} from './weapons.js'
 import {anzeige120} from './spezial120.js'
 import {villaHinweis} from './swiss-villa-wache.js'
 import {fundHinweis} from './swiss-planmarke.js'
@@ -531,7 +533,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   if(t-p.hurt<.67){c.save();c.rotate(p.from-p.yaw);c.fillStyle=red;c.beginPath();c.moveTo(0,-76);c.lineTo(-16,-56);c.lineTo(16,-56);c.fill();c.restore()}
   const reticle=!s.w.inspect&&!s.rules?.includes('visier')&&!s.papier
   if(reticle&&!unbewaffnet(s)&&!s.sw?.seat){
-   fadenkreuz(c,s,camera,h,view.aim)
+   if(!s.drohne136&&s.kamera136==null)fadenkreuz(c,s,camera,h,view.aim)
    if(view.aim>.8&&!gun.akimbo&&!gun.under?.active&&(gun.beschlag==='glas'||gun.zubehoer==='glas')){
     c.fillStyle=mint
     for(let i=1;i<=4;i++){
@@ -551,6 +553,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   if(s.w.reload){c.strokeStyle=mint;c.lineWidth=3;c.beginPath();c.arc(0,0,24,-1.57,-1.57+6.28*clamp((t-s.w.reload.start)/s.w.reload.duration));c.stroke()}
   c.restore()
   if(reticle&&!s.sw?.seat&&!unbewaffnet(s))anzeige120(s,gun,c,w,h,project,text,muzzle)
+  if(reticle&&!s.sw?.seat&&!unbewaffnet(s))anzeige136(s,gun,c,w,h,project,text,muzzle,mobile,heatAt(gun,t),m2Pause(gun,t))
   if(s.sw?.n===4)villaHinweis(c,s,w,h,text)
   if(s.sw?.n===13)adlerAnzeige(c,s,w,h,project,mobile,pad,opt)
   if(s.w.inspect){

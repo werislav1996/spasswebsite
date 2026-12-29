@@ -78,3 +78,22 @@ export function worldInput(s,i,dt,emit){
  q.input=null
  return out
 }
+
+// Chronos nutzt dieselbe Uhr, Freigabe und Reserve wie die Z-Taste.
+// Die letzte Ladung bleibt nutzbar. Fehlt Reserve, kostet die Folge
+// entsprechend mehr von der bereits aktivierten Zeit.
+export function fokus136(s,hilfe,emit){
+ const q=clock(s),preis=hilfe?80:FOKUS.cost
+ if(q.left){q.left=0;return}
+ if(!focusReady(s)||s.energy<preis){
+  emit({type:'hint',text:'Fokus nicht bereit · '+preis+' Punkte benötigt'})
+  return
+ }
+ s.energy-=preis;s.focusUsed=true;q.left=FOKUS.duration
+ emit({type:'focusStart'})
+}
+export function markierung136(s,hilfe){
+ const q=clock(s),kosten=hilfe?3:5,n=Math.min(s.energy,kosten)
+ s.energy-=n
+ q.left=Math.max(0,q.left-.08-(kosten-n)*.03)
+}
