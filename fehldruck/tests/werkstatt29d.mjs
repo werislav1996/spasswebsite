@@ -18,6 +18,7 @@ import {modelle,treffer} from '../werkstatt-suche.js'
 import {decodeProfiles} from '../werkstatt-profil.js'
 import {vorfuehrung} from '../werkstatt-probe.js'
 import {schiessstand} from '../progress.js'
+import {loadTypes,takesLoad} from '../munition.js'
 import {patronen} from '../beute.js'
 import {unterVorrat,moduleNamen} from '../unterlauf.js'
 import {neu29d,neu29e,neu29f,neu29g,neu29h} from './werkstatt29a-liste.mjs'
@@ -48,8 +49,9 @@ assert.deepEqual(alle.filter(kitTraeger).sort(),[...traeger,'aug','famas',...Obj
 for(const k of ['2.9e','Modernisierungskit','Laser','Kombimodul'])
  assert.deepEqual(treffer(k,'29e').sort(),neu29e.slice().sort(),k)
 assert.deepEqual(treffer('Unterlaufmodul').sort(),[...treffer('Automatikschrot'),...Object.keys(modul33)].sort())
-assert.equal(treffer('Unterschall').length,15)
-assert.equal(treffer('Matchpatrone').length,30)
+for(const [wort,sorte] of [['Unterschall','subsonic'],['Matchpatrone','match']]){
+ assert.deepEqual(treffer(wort),modelle.filter(id=>takesLoad(id)&&loadTypes(id).includes(sorte)))
+}
 let staende=0,wechsel=0,wahlen=0,paare=0,schuesse=0
 const dt=1/60
 function spiel(id){

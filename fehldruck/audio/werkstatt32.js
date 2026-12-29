@@ -1,8 +1,9 @@
-// 3.2a / 3.2c · Die freien Stücke und die austauschbaren Beschläge des zweiten Kits.
+// 3.2a / 3.2c / 3.2d · Freie Stücke und austauschbare Beschläge des zweiten Kits.
 // Schuss und Handgriff erhalten eine Materialantwort in derselben Stimme.
 // Nur Bewegungen ohne eigenes Spielereignis brauchen zusätzliche Kontakte.
 import {frei32,hatDetail} from '../werkstatt-32a.js'
 import {hatKlang32c,antwort32c,kontakte32c} from './werkstatt32c.js'
+import {hatKlang32d,antwort32d,kontakte32d} from './werkstatt32d.js'
 import {schwingung,stoss,puffer} from './arsenal100.js'
 
 // Grundkörper und Beschlag in Hz, Nachklang in ms, Helligkeit des Anschlags.
@@ -17,15 +18,17 @@ const material={
  flamer:[221,932,24,.29],bar:[157,564,16,.13],shield:[205,1529,35,.47],
  harpoon:[484,1661,19,.65]
 }
-const praefix=id=>hatKlang32c(id)?'32c_':'32a_'
+const praefix=id=>hatKlang32d(id)?'32d_':hatKlang32c(id)?'32c_':'32a_'
+const detailKlang=id=>hatDetail(id)||hatKlang32c(id)||hatKlang32d(id)
 function ausfuehrung(g){
  if(!g)return
  if(g.gehaeuse==='frei32'&&Object.hasOwn(frei32,g.id))return 'frei'
- if(g.gehaeuse==='kittaktik'&&(hatDetail(g.id)||hatKlang32c(g.id))&&
+ if(g.gehaeuse==='kittaktik'&&detailKlang(g.id)&&
    (g.detail==='plus'||g.id==='bar'&&['kappe','band'].includes(g.detail)))return g.detail
 }
 
 function antwort(x,id,art,k){
+ if(hatKlang32d(id))return antwort32d(x,id,k)
  if(hatKlang32c(id))return antwort32c(x,id,k)
  const [f,h,ms,rau]=material[id],d=ms*.001,seed=h*103
  const schuss=k==='schuss',ab=schuss?.009:.001
@@ -178,7 +181,7 @@ export function bewegung32(){
   const {w,t}=s,{id}=g,von=Math.max(bis,t-.12)
   bis=t
   const a=w.install
-  if(!hatDetail(id)&&!hatKlang32c(id))return
+  if(!detailKlang(id))return
   function marke(phase32,time,teil=g,hand='L'){
    if(time>von&&time<=t)ton({type:'mechanic',id,action:phase32,phase32,time,hand},teil)
   }
@@ -189,6 +192,7 @@ export function bewegung32(){
    if(ausfuehrung(danach))marke('sitz',a.start+.64*a.duration,danach)
   }
   if(!ausfuehrung(g))return
+  if(hatKlang32d(id))return kontakte32d(s,g,marke)
   if(hatKlang32c(id))return kontakte32c(s,g,marke)
   if(w.inspect){
    const {start,duration}=w.inspect

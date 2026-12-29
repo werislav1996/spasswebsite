@@ -6,6 +6,7 @@ import {resolve} from 'node:path'
 import {decodeProfiles} from '../werkstatt-profil.js'
 import {restore} from '../save.js'
 import {ids32c} from '../werkstatt-32c.js'
+import {ids32d} from '../werkstatt-32d.js'
 import {neueSorte33} from '../munition.js'
 import {alle112} from './arsenal112-liste.mjs'
 const quelle=process.argv[2]?pathToFileURL(resolve(process.argv[2])+'/'):new URL('../',import.meta.url)
@@ -14,10 +15,10 @@ const {fitsSlot}=await import(new URL('ausruestung.js',quelle))
 const {entwurf}=await import(new URL('werkstatt-vorschlag.js',quelle))
 const {makeGun,commitConfig,updateWeapons}=await import(new URL('weapons.js',quelle))
 const alt=o=>JSON.parse(JSON.stringify(o,(k,v)=>k==='zubehoer'||k==='beschlag'?undefined:v))
-// Vor 3.2c hatten diese Modelle kein Detailfeld. Alte Entwürfe
+// Vor 3.2c bzw. 3.2d fehlte bei diesen Modellen das Detailfeld. Alte Entwürfe
 // behalten die Standardausführung auch mitten im Kit-Wechsel.
 function erwarteDetail(id,c){
- if(c&&ids32c.includes(id)&&!Object.hasOwn(c,'detail'))c.detail='standard'
+ if(c&&(ids32c.includes(id)||ids32d.includes(id))&&!Object.hasOwn(c,'detail'))c.detail='standard'
 }
 let profile=0,staende=0
 for(const id of alle112){

@@ -1,7 +1,10 @@
 import {anker120} from './arms-kit120.js'
 import {anker32c} from './werkstatt-32c.js'
+import {anker32d} from './werkstatt-32d.js'
 import {modelleKurz} from './arms-kit32c-kurz.js'
 import {modelleMP} from './arms-kit32c-mp.js'
+import {modelleGewehre} from './arms-kit32d-gewehre.js'
+import {modellePraezision} from './arms-kit32d-praezision.js'
 import {anker32b} from './arms-kit32b.js'
 // 3.2a · Austauschbare Beschläge der zweiten Modernisierungsstufe.
 // Die bewegten Aufnahmen gehören weiterhin dem Grundmodell. Insbesondere
@@ -16,10 +19,11 @@ const anteil=t=>Math.max(0,Math.min(1,t))
 const rampe=(t,a,b)=>{const u=anteil((t-a)/(b-a));return u*u*(3-2*u)}
 const teil=(p,name,...ort)=>{const q=group(p,...ort);q.name=name;return q}
 
-const modelle={...modelleKurz,...modelleMP,carbine,sg550,scar,g28,bow,taser,gatling,rocket,quad,xm25,nail,rivet,flamer,bar,shield,harpoon}
+const modelle={...modelleKurz,...modelleMP,...modelleGewehre,...modellePraezision,
+ carbine,sg550,scar,g28,bow,taser,gatling,rocket,quad,xm25,nail,rivet,flamer,bar,shield,harpoon}
 
 const sitz={
- ...anker32b,...anker32c,...anker120,
+ ...anker32b,...anker32c,...anker32d,...anker120,
  carbine:[-44,0,-273],sg550:[0,72,31],scar:[-40,43,225],g28:[-40,32,180],
  bow:[-42,-83,-185],taser:[0,6,47],gatling:[0,12,149],rocket:[-80,22,150],
  quad:[-130,82,-161],xm25:[-70,72,6],nail:[-36,-139,-167],rivet:[-72,18,-83],
@@ -43,6 +47,11 @@ function nachfuehren(f,g,k){
   case 'lemat':p.set(-16,0,-10);break
   case 'gm94':p.set(-19,19,8);break
   case 'calico':p.set(-8,0,0);break
+  // Ohne Schulterstütze greift die Hand zur verbleibenden Aufnahme.
+  case 'svd':if(g.schaft==='none')p.set(-32,4,48);break
+  case 'sg550sn':if(g.schaft==='none')p.set(-31,-24,38);break
+  case 'fern':if(g.schaft==='none'||g.schaft==='stumpf')p.set(-36,0,59);break
+  case 'm14ebr':if(g.schaft==='none'||g.schaft==='stumpf'||g.geklappt)p.set(-38,-7,67);break
   case 'scar':case 'g28':{
    const sattel=f.polster[g.schaft]
    if(sattel){bezug=sattel;p.set(-39,0,0)}

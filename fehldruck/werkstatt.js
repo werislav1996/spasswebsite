@@ -1,4 +1,4 @@
-import {proben32c} from './werkstatt-32c.js'
+import {detailProben} from './werkstatt-sonderprobe.js'
 import {kitDetails,kitStufe,kits,kitTraeger} from './werkstatt-kits.js'
 import {modulText} from './werkstatt-33.js'
 import {sdLauf,sdHinweis} from './werkstatt-sd.js'
@@ -327,7 +327,7 @@ export function attachBench(onclose,testen,vorschau){
     b.setAttribute('aria-pressed',String(aktiv&&!bearbeitet?art===b.dataset.kit:montiertAls(b.dataset.kit)))
     b.disabled=aktiv&&bearbeitet
    }
-   const film=proben32c[id],option=kitDetails[id]?.options[1].label
+   const film=detailProben[id],option=kitDetails[id]?.options[1].label
    el('KitInfo').textContent=film&&stufe===2?
     (g.detail==='plus'?'Sonderprobe · '+film.name:'Wähle «'+option+'» für die Sonderprobe «'+film.name+'».'):
     aktiv&&bearbeitet?'Eigene Änderungen zuerst übernehmen oder verwerfen.':

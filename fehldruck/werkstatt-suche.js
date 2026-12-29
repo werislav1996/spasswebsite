@@ -2,6 +2,7 @@ import {daempferStufe} from './werkstatt-33.js'
 import {neu120} from './arsenal120.js'
 import {sdModelle,sdProfile} from './werkstatt-sd.js'
 import {ids32c} from './werkstatt-32c.js'
+import {ids32d} from './werkstatt-32d.js'
 import {sonderproben} from './werkstatt-sonderprobe.js'
 import {waffenklassen,klasseVon,passtKlasse} from './werkstatt-klassen.js'
 import {ids32a,frei32} from './werkstatt-32a.js'
@@ -50,6 +51,7 @@ for(const [klasse,ids] of klassen)for(const id of ids){
  if(!frei32[id]&&!neu120.includes(id)&&!neu112.includes(id))namen.push(frei29a[id]?'2.9a':ids29b.includes(id)?'2.9b':'2.9c')
  if(ids32a.includes(id))namen.push('3.2a')
  if(ids32c.includes(id))namen.push('3.2c')
+ if(ids32d.includes(id))namen.push('3.2d')
  const proben=sonderproben({id,gehaeuse:frei32[id]?'frei32':'kittaktik',detail:'plus'})
  if(proben.length){
   namen.push('Sonderprobe')

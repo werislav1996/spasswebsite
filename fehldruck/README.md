@@ -20,6 +20,8 @@ Für die **Winchester Model 1887** und die **High Standard Model 10B** unter **A
 
 [**Werkstatt · SD-Läufe, Zubehör und zwei Umbauten im Vergleich**](WAFFEN-UPDATE-3.3.md)
 
+[**Waffen-Update 3.2d · 24 bewegliche Kit-II-Teile und Sonderproben für Gewehre, DMRs und Sniper**](WAFFEN-UPDATE-3.2d.md)
+
 [**Waffen-Update 3.2c · 27 bewegliche Kit-II-Teile und Sonderproben für Pistolen, Revolver und MPs**](WAFFEN-UPDATE-3.2c.md)
 
 [**Waffen-Update 3.2b · Zwei Kits und eine Sonderprobe für jedes der zwölf neuen Modelle**](WAFFEN-UPDATE-3.2b.md)

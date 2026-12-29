@@ -2,6 +2,7 @@
 // kann rückwärts laufen, ohne Munition zu buchen oder Töne erneut auszugeben.
 import {huelsen100} from './arsenal100-mechanik.js'
 import {config,setConfig} from './ausruestung.js'
+import {kits} from './werkstatt-kits.js'
 import {ausgabe} from './unterlauf.js'
 import {makeGun,commitConfig,createWeapons,current,updateWeapons,supplies,capacity,planConfig,usesMagazine} from './weapons.js'
 import {roundsOf,setRounds,addReserve,reserveOf} from './munition.js'
@@ -75,7 +76,21 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
  // Klappgriff und Ladestreifen brauchen im Schwenkbereich freie Sicht.
  if(wahl)setConfig(probe,{...config(probe),akimbo:false,fireMode:'single'})
  if(salve)setConfig(probe,{...config(probe),akimbo:false,fireMode:'burst',support:'fold',laser:'none'})
- if(wechsel==='doppelstoss'&&id==='vector')setConfig(probe,{...config(probe),fireMode:'burst'})
+ if(wechsel==='doppelstoss'&&(id==='vector'||id==='an94')||wechsel==='drehkammer'&&id==='g11')
+  setConfig(probe,{...config(probe),fireMode:'burst'})
+ // Das Vorführstück braucht den beweglichen Schaft auch dann, wenn
+ // im eigenen Entwurf ein anderer oder gar keiner montiert ist.
+ const klappen=wechsel==='klappschaft'&&(id==='g36c'||id==='sg553')
+ const stuetzen=wechsel==='stuetzen'&&(id==='famas'||id==='stgw57')
+ if(klappen||stuetzen){
+  const teile=klappen?{schaft:'fold',geklappt:false,support:'none'}:{support:'bipod'}
+  setConfig(probe,{...config(probe),...teile,laser:'none'})
+  delete probe.under
+ }
+ if(wechsel==='schaftprobe'&&(probe.geklappt||['none','stumpf'].includes(probe.schaft)))
+  setConfig(probe,{...config(probe),schaft:kits[id].kittaktik.teile.schaft,geklappt:false})
+ if(wechsel==='ladestreifen'&&id==='sks')
+  setConfig(probe,{...config(probe),magazine:'standard',optic:'iron',zoom:0})
  if(wechsel==='streifen'&&id==='c96')setConfig(probe,{...config(probe),schaft:'wood',magazine:'standard',optic:'iron',zoom:0})
  if(wechsel==='einschieben'&&id==='mp7')setConfig(probe,{...config(probe),akimbo:false,geklappt:false,schaft:'telescopic'})
  if(wechsel==='koffer'&&id==='fmg9'){
@@ -136,7 +151,7 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
   while(schritt<54)tick()
   abzug=schritt+Math.ceil(w.reload.duration*hz)+20
  }
- const dauer=art==='aim'?1.9:modul?abzug/hz+1.25:art==='shot'?(['salve','strahl','kanal','zeitlupe','doppelstoss'].includes(wechsel)?.61:id==='gatling'?1.65:1.5):(w[art]?.start-start||dt)+(w[art]?.duration??0)+.16
+ const dauer=art==='aim'?1.9:modul?abzug/hz+1.25:art==='shot'?(['salve','strahl','kanal','zeitlupe','doppelstoss','drehkammer'].includes(wechsel)?.61:id==='gatling'?1.65:1.5):(w[art]?.start-start||dt)+(w[art]?.duration??0)+.16
  function zeige(zeit,emit){
   const ziel=Math.floor(Math.min(dauer,Math.max(0,zeit))*hz+1e-6)
   if(ziel<schritt){

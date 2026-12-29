@@ -1,4 +1,5 @@
 import {ids32c} from '../werkstatt-32c.js'
+import {ids32d} from '../werkstatt-32d.js'
 // node tests/werkstatt32a.mjs
 import {belag} from '../werkstatt-belag.js'
 import {waffenklassen} from '../werkstatt-klassen.js'
@@ -48,19 +49,19 @@ for(const id of modelle){
   assert.deepEqual(decodeProfiles({version:9,mods}),mods)
   applyDefault({mods},g)
   assert.deepEqual(config(g),p.config,id+' '+art)
-  assert.equal(!!sonderproben(g).length,acht.includes(id)&&art==='frei'||(kit.includes(id)||ids32c.includes(id))&&art==='kittaktik'||(neu12.includes(id)||neu120.includes(id))&&['kitmodern','kittaktik'].includes(art))
+  assert.equal(!!sonderproben(g).length,acht.includes(id)&&art==='frei'||(kit.includes(id)||ids32c.includes(id)||ids32d.includes(id))&&art==='kittaktik'||(neu12.includes(id)||neu120.includes(id))&&['kitmodern','kittaktik'].includes(art))
   varianten.add(JSON.stringify(p))
   vorlagen++
  }
  assert.equal(varianten.size,6,id)
 }
 assert.equal(vorlagen,720)
-for(const id of [...ids,...neu12,...neu120,...ids32c]){
+for(const id of [...ids,...neu12,...neu120,...ids32c,...ids32d]){
  const frei=acht.includes(id),p=entwurf(id,null,frei?'frei':'kittaktik')
  const s=newGame(false,'tower'),w=s.w
  s.t=5;w.slot=fitsSlot(id,1)?1:0
  s.startSide=w.slot?'pistol':id
- s.startGuns=[w.slot?id:'mp','lever']
+ s.startGuns=[w.slot?id:'mp',id==='lever'?'pump':'lever']
  w.slots=[s.startSide,...s.startGuns].map(makeGun)
  const g=current(w),bestand=patronen(g)
  const lese=()=>{
@@ -162,5 +163,5 @@ for(const id of [...ids,...neu12,...neu120,...ids32c]){
  assert(!groups(g).some(r=>r.key==='detail'))
  wechsel(config({id}))
 }
-assert.equal(proben,79)
+assert.equal(proben,103)
 console.log({modelle:modelle.length,vorlagen,proben,teile,staende})

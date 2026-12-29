@@ -7,14 +7,16 @@ import {ids29f,ids29g,ids29h,kits29fgh,schaefte29fgh,teile29fgh} from './werksta
 import {details32} from './werkstatt-32a.js'
 import {ids32b,kits32b,details32b} from './werkstatt-32b.js'
 import {details32c} from './werkstatt-32c.js'
+import {details32d} from './werkstatt-32d.js'
 export {ids29d,ids29e,ids29f,ids29g,ids29h}
 export {kitStufe} from './werkstatt-29d.js'
-export const kitDetails={...details32,...details32b,...details32c,...details120}
+const nachruestteile={...details32c,...details32d}
+export const kitDetails={...details32,...details32b,...nachruestteile,...details120}
 export const hatDetail=id=>Object.hasOwn(kitDetails,id)
 export const kits={...kits29d,...kits29e,...kits29fgh,...kits32b,...kits120}
 // Nur die Vorlage legt die neuen Beschläge automatisch an. Beim
 // manuellen Umbau und beim Laden alter Entwürfe bleibt die Serienform.
-for(const [id,detail] of Object.entries(details32c)){
+for(const [id,detail] of Object.entries(nachruestteile)){
  const k=kits[id].kittaktik
  kits[id]={...kits[id],kittaktik:{...k,text:k.text+' '+detail.options.at(-1).hint,teile:{...k.teile,detail:'plus'}}}
 }

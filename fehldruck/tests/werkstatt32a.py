@@ -64,6 +64,9 @@ def pruefen(browser, url, mobil, pfad):
             if(benchProben.hidden||benchUebernehmen.hidden)throw Error(id+' Vorlage')
             if(bench.scrollWidth>bench.clientWidth)throw Error(id+' Breite')
             const bilder=[]
+            // Sechs taktische Vorlagen zeigen zusätzlich die drei SD-Hörproben.
+            const vergleiche=[...benchProben.children].filter(b=>b.textContent.startsWith('Knall ·')).length
+            if(vergleiche!==0&&vergleiche!==3)throw Error(id+' Klangvergleich')
             for(const b of benchProben.children){
               b.click()
               if(benchTransport.hidden||b.getAttribute('aria-pressed')!=='true')throw Error(id+' Transport')
@@ -72,7 +75,10 @@ def pruefen(browser, url, mobil, pfad):
                 pistol:.17,compact:.33,eagle:.20,g18:.57,b93:.70,c96:.88,p08:.18,vp9:.55,
                 m92:.19,p210:.17,revolver:.44,sw500:1.08,saa:.9,rhino:1.08,
                 mp:.9,mp5:1.42,uzi:.17,p90:.42,vector:.225,mp7:1.12,bizon:1.3,
-                fmg9:.91,mp9:.9,ppsh:.55,thompson:.17,mac10:.2,vz61:.22})[id]??(benchCanvas.dataset.clip==='shot'?
+                fmg9:.91,mp9:.9,ppsh:.55,thompson:.17,mac10:.2,vz61:.22,
+                akm:.17,lever:.43,aug:.62,famas:.99,g36c:1.08,stgw57:1.10,g11:.17,fal:2.18,
+                an94:.225,g3:2.46,sg553:1.08,sks:.90,svd:1.11,m14ebr:1.13,sg550sn:1.14,
+                rifle:.69,fern:.81,m82:.22,vss:1.19,s18:2.14,k31:.55,wa2000:1.19,mosin:.68,m95:1.50})[id]??(benchCanvas.dataset.clip==='shot'?
                 ({garand:.24,w1887:.35,harpoon:.25,quad:.28,rivet:.27,mg34:.28,gatling:.64})[id]:null)
               benchTime.value=t??benchTime.max*.37
               benchTime.dispatchEvent(new Event('input'))
@@ -100,24 +106,43 @@ def pruefen(browser, url, mobil, pfad):
               }
             }
             benchVorschau.click()
-            return bilder
+            return {bilder,vergleiche}
           }
         }""")
         ids=p.evaluate("""async()=>[...(await import('./werkstatt-32a.js')).ids32a,
           ...(await import('./werkstatt-32b.js')).ids32b,...(await import('./werkstatt-32c.js')).ids32c,
-          ...(await import('./arsenal120.js')).neu120]""")
-        anzahl=0
+          ...(await import('./werkstatt-32d.js')).ids32d,...(await import('./arsenal120.js')).neu120]""")
+        anzahl=vergleiche=0
         for id in ids:
-            for j,data in enumerate(p.evaluate('id=>aufnahmen(id)',id)):
+            test=p.evaluate('id=>aufnahmen(id)',id)
+            assert len(test['bilder'])>test['vergleiche'],id
+            vergleiche+=test['vergleiche']
+            for j,data in enumerate(test['bilder']):
                 assert len(data)>2200,(id,j)
                 anzahl+=1
                 if pfad:
                     (pfad/f"{id}-{j}-{breite}.png").write_bytes(b64decode(data))
             assert stand()==vorher and not fehler,(id,fehler)
-        assert anzahl==79
-        print(breite, "79 Sonderproben und alle Beschläge geprüft",flush=True)
+        assert (anzahl-vergleiche,vergleiche)==(103,18),(anzahl,vergleiche)
+        print(breite, "103 Sonderproben, 18 Klangvergleiche und alle Beschläge geprüft",flush=True)
         # Die Suche führt direkt zur Vorführung. Beim Teilewechsel gibt
         # der Hinweis an, wie man den Film wieder einblendet.
+        p.fill('#benchSearch','3.2d')
+        assert p.locator('#benchGun option').count()==24
+        p.fill('#benchSearch','Sonderprobe Drehkammer')
+        assert p.locator('#benchGun option').count()==1 and p.input_value('#benchGun')=='g11'
+        klick('[data-kit=kittaktik]')
+        p.select_option(teil('fireMode'),'single')
+        p.select_option(teil('detail'),'standard')
+        assert p.is_hidden('#benchProben') and 'Drehkammer' in p.text_content('#benchKitInfo')
+        p.select_option(teil('detail'),'plus')
+        klick('#benchProben button')
+        assert p.get_attribute('#benchExtraLangsam','aria-pressed')=='true'
+        assert p.text_content('#benchMarken').count('Schuss')==3
+        klick('[data-clip=model]')
+        assert p.input_value(teil('fireMode'))=='single'
+        klick('#benchVorschau')
+        assert stand()==vorher
         p.fill('#benchSearch','3.2c')
         assert p.locator('#benchGun option').count()==27
         p.fill('#benchSearch','Sonderprobe Kniegelenk')
@@ -228,7 +253,7 @@ def detail_layout(browser,url):
         p.set_viewport_size(dict(width=w,height=h))
         fehler=p.evaluate('probeKits()')
         assert not fehler,(w,h,fehler)
-    print("Zusatzteile aller 55 Modelle in zehn Fenstergrössen geprüft",flush=True)
+    print("Zusatzteile aller 87 Modelle in zehn Fenstergrössen geprüft",flush=True)
     p.close()
 
 if __name__=='__main__':

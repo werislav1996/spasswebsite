@@ -69,3 +69,28 @@ function probe(key,hz=60,extra={}){
  return {s,b,w,g,mod,id,events,step,draw,until,shots,cases,mag,count,cap,fill,phase,dt}
 }
 export {W,rig,V,hand,lokal,matrix,nearMatrix,nah,probe,recoil}
+
+// Projektion der Detailkamera bei Standardzoom. Die Tiefe darf den
+// Bildausschnitt einer orthografischen Kamera nicht verkleinern.
+export function sichtbar(a,probe,ziel){
+ const objekte=[]
+ a.body.traverseVisible(o=>{
+  if(o.geometry?.attributes.paint&&o.material.side===THREE.FrontSide)objekte.push(o)
+ })
+ const mesh=objekte.find(o=>o.parent===ziel)
+ assert(mesh,a.id+' · Geometrie')
+ const winkel=new THREE.Quaternion().setFromEuler(new THREE.Euler(-probe.pitch,probe.yaw,0,'YXZ'))
+ const richtung=new V(0,0,-1).applyQuaternion(winkel).transformDirection(a.body.matrixWorld)
+ const blick=winkel.invert(),mitte=new V(...probe.ort)
+ const strahl=new THREE.Raycaster(),punkt=new V(),bild=new V()
+ const pos=mesh.geometry.attributes.position
+ for(let j=0;j<pos.count;j+=Math.ceil(pos.count/40)){
+  punkt.fromBufferAttribute(pos,j).applyMatrix4(mesh.matrixWorld)
+  a.body.worldToLocal(bild.copy(punkt)).sub(mitte).applyQuaternion(blick)
+  if(Math.abs(bild.x)>1.45*probe.hoehe||Math.abs(bild.y)>probe.hoehe)continue
+  // Mindestens ein Punkt des bewegten Teils muss unverdeckt sein.
+  strahl.set(punkt.addScaledVector(richtung,-3700),richtung)
+  if(strahl.intersectObjects(objekte,false)[0]?.object===mesh)return
+ }
+ assert.fail(a.id+' · '+ziel.name+' in der Nahaufnahme verdeckt')
+}
