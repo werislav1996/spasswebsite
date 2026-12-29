@@ -177,14 +177,34 @@ for(const fps of [30,60,120,144]){
  }
 }
 
+// Für die Flugvergleiche die aktuelle Waffe mit allen Ausrüstungsteilen
+// abfeuern. Bei beiden Zeitmodi gleich lange spannen und erst dann lösen.
+function abschuss(s,id,emit=noop){
+ const action=a=>a.type==='shot'?shot(s,a,emit):emit(a)
+ s.w.aim=1
+ updateWeapons(s,{fire:true,pressed:true,aim:true},dt,action)
+ if(id==='compound'){
+  for(let i=0;i<60;i++){s.t+=dt;updateWeapons(s,{fire:true,aim:true},dt,action)}
+  assert.equal(s.stats.shots,0)
+  s.t+=dt;updateWeapons(s,{aim:true},dt,action)
+  const q=s.projectiles[0]
+  assert(q.zug>0&&q.zug<1)
+  assert(Math.abs(Math.hypot(q.vx,q.vy-.32,q.vz)-(23+30*q.zug))<1e-6)
+ }
+ assert.equal(s.stats.shots,1,id)
+ assert.equal(s.projectiles[0]?.item,id)
+ assert.deepEqual(s.projectiles[0].setup,config(current(s.w)))
+ assert(validProjectiles(s),id+' beim Abschuss')
+}
 // Jede abgefeuerte Spezialladung folgt in ruhender Umgebung derselben
 // Kurve. Nachlassen oder Abbrechen des Fokus kostet keinen Flugschritt.
 for(const id of Object.keys(flightProfiles)){
  const tracks=[]
  for(const slow of [true,false]){
   const s=fresh()
+  carry(s,id)
   if(slow)press(s)
-  player(s,id)
+  abschuss(s,id)
   const q=s.projectiles[0],curve=[]
   assert(q)
   for(let n=0;n<12;n++){
@@ -196,14 +216,15 @@ for(const id of Object.keys(flightProfiles)){
  }
  assert.deepEqual(tracks[0],tracks[1],id)
 }
-// Rückwärtskompatibilität der Ausstattung in Flugständen von 7ea30e1.
-for(const id of Object.keys(flightProfiles).filter(id=>!['sechser','quad','harpoon','xm25','gm94','piat','gyrojet'].includes(id))){
+// Noch vorhandene Flugprofile aus 7ea30e1. Spätere Waffen hatten
+// nie eine Ausstattung im damaligen Sicherungsformat.
+for(const id of ['bow','nail','rivet','flare','taser','gl','rocket']){
  const s=fresh()
  player(s,id)
  for(let n=0;n<7;n++){s.t+=dt;fly(s,dt,noop)}
  const q=s.projectiles[0],before=structuredClone(q)
- q.setup.silencer=q.setup.muzzle==='suppressor'
- for(const key of ['magazine','grip','support','extra','schaft','geklappt','muzzle','barrel','slide','carrier','gehaeuse','vorderschaft'])delete q.setup[key]
+ const {optic,laser,fireMode,zoom,akimbo,muzzle}=q.setup
+ q.setup={optic,laser,fireMode,zoom,akimbo,silencer:muzzle==='suppressor'}
  delete q.age
  assert(!validProjectiles(s))
  assert(migrateFlights(s)&&validProjectiles(s),id)
@@ -237,6 +258,18 @@ for(const id of Object.keys(GUNS).filter(id=>!['bar','flamer','dual'].includes(i
  step(s,{fire:true,pressed:true},dt)
  // Auch im Fokus erreicht der erste Lauf nach dem Hochlauf die Rastposition.
  if(id==='gatling')for(let n=0;n<140&&!s.stats.shots;n++)step(s,{fire:true},dt)
+ if(id==='compound'){
+  for(let n=0;n<60;n++)step(s,{fire:true},dt)
+  assert.equal(s.stats.shots,0)
+ }
+ if(id==='saw'){
+  for(let n=0;n<120&&!s.stats.shots;n++)step(s,{fire:true},dt)
+  assert.equal(s.stats.shots,1)
+  assert.equal(g.mag,GUNS.saw.cap-1)
+  assert.equal(s.projectiles.length,0,'Die laufende Kette erzeugt auch im Fokus kein Geschoss')
+  assert(restore(JSON.stringify(s),s.op))
+  continue
+ }
  step(s,{},dt)
  assert.equal(s.stats.shots,1,id)
  const q=s.projectiles[0]
@@ -344,8 +377,8 @@ for(const id of Object.keys(flightProfiles))for(const alt of ['nail','flare','ri
  for(const slow of [false,true]){
   const s=fresh(),g=carry(s,id),out=[],emit=a=>out.push(a)
   if(slow)press(s)
-  g.alt=alt;s.w.aim=1
-  updateWeapons(s,{fire:true,pressed:true,aim:true},dt,a=>a.type==='shot'?shot(s,a,emit):emit(a))
+  g.alt=alt
+  abschuss(s,id,emit)
   const a=out.find(e=>e.type==='shot'),q=s.projectiles[0]
   assert(a&&a.kreis&&a.alt===alt)
   assert(q&&q.item===id&&q.alt===alt)

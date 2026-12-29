@@ -12,7 +12,8 @@ import {setConfig,config,fitsSlot,canLaser} from '../ausruestung.js'
 import {rank} from '../dienst.js'
 import {eyes,vec} from '../space.js'
 
-const dt=1/120,ids=Object.keys(flightProfiles),explosive=id=>['gl','sechser','rocket','quad','gm94','piat'].includes(id)
+const dt=1/120,ids=Object.keys(flightProfiles)
+const explosive=id=>['gl','sechser','rocket','quad','gm94','piat','xm25','tvrocket','mortar','sticky'].includes(id)
 function scene(op=null){
  const s=newGame(false,op),events=[],emit=a=>events.push(a)
  s.t=10;s.energy=0
@@ -46,11 +47,19 @@ function finish(s,emit,fps=120,move=()=>{}){
 for(const id of ids){
  const {s,e,events,emit}=scene('tower')
  arm(s,id)
- Object.assign(s.p,{pitch:-.066,yaw:0})
+ // Der flache Mörserbogen hebt den Abschusswinkel um .24 rad an.
+ Object.assign(s.p,{pitch:id==='mortar'?-.24:-.066,yaw:0})
  Object.assign(e,{x:28.54,z:37,yaw:Math.PI})
  assert(restore(JSON.stringify(s),s.op),'Start '+id)
- updateWeapons(s,{fire:true,pressed:true,aim:true},dt,a=>a.type==='shot'?shot(s,a,emit):emit(a))
- assert.equal(s.stats.shots,1)
+ const action=a=>a.type==='shot'?shot(s,a,emit):emit(a)
+ updateWeapons(s,{fire:true,pressed:true,aim:true},dt,action)
+ if(id==='compound'){
+  for(let i=0;i<96;i++){s.t+=dt;updateWeapons(s,{fire:true,aim:true},dt,action)}
+  assert.equal(s.stats.shots,0,'Bogen bleibt bis zum Loslassen gespannt')
+  s.t+=dt;updateWeapons(s,{aim:true},dt,action)
+  assert.equal(s.projectiles[0]?.zug,1)
+ }
+ assert.equal(s.stats.shots,1,id)
  assert.equal(s.projectiles.length,1,id)
  assert.equal(s.stats.hits,0)
  assert.equal(e.hp,85)
@@ -75,7 +84,10 @@ for(const id of ids){
  const saved=restore(raw,s.op)
  assert(saved,id+' Speicherpunkt')
  assert.deepEqual(saved.projectiles,s.projectiles)
- for(const change of [{owner:'guard'},{owner:null},{x:q.x+.1},{item:'bad'},{range:999},{hand:'L'},{vx:154},{damage:-1},
+ // Eine gelenkte Rakete darf seitlich ausscheren. Ein Vorgriff auf den
+ // Weg des nächsten Flugtakts ist auch bei ihr unmöglich.
+ const versetzt=id==='tvrocket'?{z:q.z-.1}:{x:q.x+.1}
+ for(const change of [{owner:'guard'},{owner:null},versetzt,{item:'bad'},{range:999},{hand:'L'},{vx:154},{damage:-1},
    {vz:10},{origin:{x:130,y:40,z:0}},{direction:null},{setup:{...q.setup,laser:canLaser(id)?'kaputt':'on'}},{born:s.t+.1},{age:-1},{age:7},{age:null}]){
   const spoiled=JSON.parse(raw);Object.assign(spoiled.projectiles[0],change)
   assert(!restore(JSON.stringify(spoiled),s.op),id+' '+JSON.stringify(change))
@@ -84,6 +96,16 @@ for(const id of ids){
  for(const fps of [30,60,120,144]){
   const p=structuredClone(fps===30?s:saved),target=p.enemies[0],out=[]
   const ticks=finish(p,a=>out.push(a),fps,n=>target.x=Math.min(29,target.x+.049))
+  if(id==='sticky'){
+   assert.equal(p.haft120.length,1)
+   assert.equal(target.hp,85)
+   assert(!out.some(a=>a.type==='boom'))
+   assert(select(p.w,id,p.t))
+   const emit=a=>out.push(a)
+   while(p.t<p.w.ready){p.t+=dt;updateWeapons(p,{},dt,emit)}
+   p.t+=dt;updateWeapons(p,{alt:true},dt,emit);fly(p,dt,emit)
+   assert.equal(p.haft120.length,0)
+  }
   const outcome=[ticks,target.hp,target.ko,p.stats,p.energy,out.map(a=>a.type),out.filter(a=>a.type==='blood').map(a=>a.at)]
   if(reference)assert.deepEqual(outcome,reference,id+' '+fps+' Bilder/s')
   else reference=outcome
@@ -116,7 +138,8 @@ const checks=[
  ['Tor',null,[22,0,34,0,0],[22,0,30.8],'metal'],
  ['Glasscheibe','tower',[25.4,10,6,-Math.PI/2,0],[22.2,10,6],'glass']
 ]
-const contactType={gm94:'boom',piat:'boom',flare:'flash',taser:'contacts',gl:'boom',sechser:'boom',rocket:'boom',quad:'boom'}
+const contactType={gm94:'boom',piat:'boom',flare:'flash',taser:'contacts',gl:'boom',sechser:'boom',rocket:'boom',quad:'boom',
+ xm25:'boom',tvrocket:'boom',mortar:'boom'}
 for(const [label,op,[x,y,z,yaw,pitch],[ex,ey,ez],mat] of checks)for(const id of ids){
  const {s,e,events,emit}=scene(op)
  Object.assign(s.p,{x,y,z,yaw,pitch})
@@ -129,6 +152,10 @@ for(const [label,op,[x,y,z,yaw,pitch],[ex,ey,ez],mat] of checks)for(const id of 
  assert.equal(s.stats.hits,0);assert(!events.some(a=>a.type==='boom'))
  const ticks=finish(s,emit)
  assert(ticks>=2)
+ if(id==='sticky'){
+  assert.equal(s.haft120.length,1)
+  assert(!events.some(a=>a.type==='boom'))
+ }
  const puncture=label==='Glasscheibe'&&['nail','rivet','bow'].includes(id)
  if(puncture)assert(e.hp<85&&s.damage['sprung-20'],id)
  else {
