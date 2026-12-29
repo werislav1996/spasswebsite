@@ -36,6 +36,23 @@ export function sturmbild(root){
  }
  function absprung(e,t,ruhig){
   const a=e.hang83
+  if(a.einstieg84){
+   // Die Leiter fährt vor dem ersten Schritt aus. Die Sprossen sind im
+   // gleichen Abstand angeordnet wie der Höhenzyklus der Figur.
+   if(!a.y)return
+   const u=ruhig?1:Math.max(.05,Math.min(1,(t-a.start)/.84))
+   const x=a.x-a.a*.32,z=12.17
+   for(const j of [-1,1]){
+    const v=z+j*.32
+    stange(x,.03,v,x,5.42*u,v,.054,schiefer)
+    stange(x,5.42*u,v,x-a.a*.18,5.42*u,v,.062,gelb)
+   }
+   for(let i=0;i<16&&.21+i*.32<5.42*u;i++){
+    const y=.21+i*.32
+    stange(x,y,z-.32,x,y,z+.32,.047,i%4?grau:gelb)
+   }
+   return
+  }
   if(a.fall)return
   const {x,y,z}=e
   if(a.seil){

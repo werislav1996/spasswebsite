@@ -28,3 +28,11 @@
  #hofMonitor83 span{font-size:8px}
 }
 #hofShop .optik82{flex-wrap:wrap}
+
+#hofReviere84 summary{cursor:pointer;color:var(--mint);padding:5px 0}
+#hofKarte80 #hofReviere84 button{margin-top:6px;width:100%;font-size:16px;text-align:left;white-space:normal;line-height:1.28}
+#hofReviere84 label{display:flex;align-items:flex-start;gap:7px;margin:8px 0;font-size:16px}
+#hofReviere84 input{accent-color:var(--mint);flex:none}
+#hofReviere84 .alarm{color:var(--warn)}
+#hofBlick84{padding:.36em .6em;font-size:16px}
+#hofSaldo84{white-space:nowrap;letter-spacing:0;font-variant-numeric:tabular-nums}

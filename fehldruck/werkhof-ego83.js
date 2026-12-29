@@ -1,5 +1,6 @@
 // Die Karte und die Egoansicht lösen denselben Bauauftrag aus. Die Vorschau
 // ist eine reine Projektion und besitzt weder einen Kontoeintrag noch Deckung.
+import {torFokus84,schalten84} from './werkhof-abwehr84.js'
 import {hqEtagen} from './werkhof-plan.js'
 import {bauPause,richtung,bauen,bauplan,module82} from './werkhof-basis82.js'
 import {aimHit,injure} from './combat.js'
@@ -21,6 +22,7 @@ function verlassen(s){
 export function startEgo83(s,art,yaw=0){
  if(!bauPause(s)||!Object.hasOwn(module82,art))return false
  s.hof.ego83={art,yaw:richtung(yaw)}
+ vorschau(s,s.hof.ego83)
  resetTrigger(s.w)
  return true
 }
@@ -31,19 +33,26 @@ function vorschau(s,e){
  const ort=add(a,vec(p.yaw),d)
  const x=Math.round(ort.x),z=Math.round(ort.z)
  const q={x,z,y:y??p.y,yaw:e.yaw}
- const neu=!e.punkt||['x','y','z','yaw'].some(k=>q[k]!==e.punkt[k])||e.geld!==h.geld||e.nr!==h.bauNr
+ const neu=!e.punkt||['x','y','z','yaw'].some(k=>q[k]!==e.punkt[k])||e.geld!==h.geld||e.nr!==h.bauNr||e.rabatt!==h.rabatt84||e.defekt!==h.netzDefekt84
  if(neu){
   const plan=bauplan(s,e.art,q)
-  Object.assign(e,{punkt:q,teil:plan.teil,preis:plan.preis,grund:plan.sperre,geld:h.geld,nr:h.bauNr})
+  Object.assign(e,{punkt:q,teil:plan.teil,preis:plan.preis,grund:plan.sperre,geld:h.geld,nr:h.bauNr,rabatt:h.rabatt84,defekt:h.netzDefekt84})
  }
  e.sperre=y===undefined?'Auf die Etage gehen':e.grund
  if(!e.sperre&&!clear(s,a,{...q,y:y+.46}))e.sperre='Keine Sicht auf die Position'
 }
 function erreichbar(s){
- if(!s.p.ground||s.pose||s.w.reload||s.w.install||s.hof.shop||s.hof.luft||station(s))return
- const h=s.hof
- return h.versorgung.bauten?.find(b=>b.art==='mg'&&Math.abs(b.y-s.p.y)<.3&&
-  dist(s.p,b)<1.75&&clear(s,eyes(s.p),{...b,y:b.y+1.56}))
+ const h=s.hof,p=s.p
+ if(!h.versorgung?.bauten?.length||!p.ground||s.pose||s.w.reload||s.w.install||h.shop||h.luft||h.fahrt84||station(s))return
+ let ziel,abstand=Infinity
+ for(const b of h.versorgung.bauten){
+  if(b.art!=='mg'&&b.art!=='schiebetor')continue
+  const d=dist(p,b),tor=b.art==='schiebetor'
+  if(d>=abstand)continue
+  if(tor?!torFokus84(s,b):Math.abs(b.y-p.y)>=.3||d>=1.75||!clear(s,eyes(p),{...b,y:b.y+1.56}))continue
+  ziel=b;abstand=d
+ }
+ return ziel
 }
 // Touch hält über zielId denselben Bedienplatz fest. Der Blick ins
 // Gefecht darf aus einem laufenden Abbruch keinen Schrankkauf machen.
@@ -53,20 +62,20 @@ export function bauFokus83(s){
  const ziel=(key,text)=>({key,text,count:1,index:1})
  if(h.ego83)return ziel('bauEnde','Ego-Bau beenden')
  if(h.mg83)return ziel('mgEnde','M2 verlassen')
- if(!h.versorgung?.bauten?.some(b=>b.art==='mg'))return
  const mg=erreichbar(s)
+ if(mg?.art==='schiebetor')return ziel('bauTor84','Schiebetor '+(mg.offen84?'schliessen':'öffnen'))
  if(mg&&mg.rest&&!(mg.ausBis83>h.zeit))return ziel('mgStart','M2 bedienen · '+mg.rest+' Schuss')
 }
 export function bauHinweis83(s){
  const h=s.hof,e=h?.ego83,b=h?.mg83
  if(e){
   const a=module82[e.art],drehen=eingabeart==='touch'?'Nachladen':eingabeart==='pad'?'X':'R'
-  return a.name+' · '+(e.sperre||credits(a.preis)+' · Feuer zum Bauen')+' · '+drehen+' drehen'
+  return a.name+' · '+(e.sperre||credits(e.preis)+' · Feuer zum Bauen')+' · '+drehen+' drehen'
  }
  if(b)return 'M2 · '+b.rest+' / '+module82.mg.vorrat
  if(!h?.versorgung.bauten?.some(b=>b.art==='mg'))return ''
  const mg=erreichbar(s)
- return !mg?'':mg.ausBis83>h.zeit?'M2 gestört':!mg.rest?'M2 leer · Karte zum Versorgen':''
+ return mg?.art!=='mg'?'':mg.ausBis83>h.zeit?'M2 gestört':!mg.rest?'M2 leer · Karte zum Versorgen':''
 }
 function schuss(s,b,emit){
  const pos={x:b.x,y:b.y+1.56,z:b.z}
@@ -102,6 +111,10 @@ export function bauEingabe83(s,i,dt,emit){
  }
  if(!i.use||i.inputLocked||!h.versorgung.bauten?.length)return
  const mg=erreichbar(s)
+ if(mg?.art==='schiebetor'){
+  schalten84(s,mg,emit)
+  return {...sperre}
+ }
  if(!mg||!mg.rest||mg.ausBis83>h.zeit)return
  h.mg83=mg
  resetTrigger(s.w)

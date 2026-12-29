@@ -17,8 +17,9 @@ args.add_argument('--rufe53', action='store_true', help='Zweite Besetzung und ne
 args.add_argument('--rufe54', action='store_true', help='Verletzung, Schutz und Brandhilfe')
 args.add_argument('--rufe55', action='store_true', help='Druckwelle, Bergung, Mehrfachtreffer und Hilfe')
 args.add_argument('--rufe56', action='store_true', help='Verletzung, Bergung und Brand mit sechs Besetzungen')
+args.add_argument('--hofruf84', action='store_true', help='Funkmeldungen im Überleben')
 args = args.parse_args()
-if sum((args.rufe56, args.rufe55, args.rufe54, args.rufe52, args.rufe53, args.ergaenzen)) > 1:
+if sum((args.hofruf84, args.rufe56, args.rufe55, args.rufe54, args.rufe52, args.rufe53, args.ergaenzen)) > 1:
     raise ValueError('Bitte die Rufbank vollständig erzeugen')
 
 lines = json.loads(subprocess.check_output(
@@ -79,6 +80,23 @@ elif args.rufe52:
     roles = {'ruf52/' + role: (model, pace * .92, tone) for role, (model, pace, tone) in roles.items()}
 
 
+if args.hofruf84:
+    rufe = {
+        'hofAlarm1': 'Feind im Haus!',
+        'hofAlarm2': 'Obere Etage sichern!',
+        'hofAlarm3': 'Achtung! Gegner auf dem Dach!',
+        'hofReserve84': 'Reservekern aktiviert.',
+        'hofBezirk84': 'Sektor gesichert.',
+        'hofVerlust84': 'Sektor verloren!',
+        'hofFunk84': 'Funkrelais ausgefallen.',
+        'hofNetz84': 'Stromversorgung beschädigt!',
+        'hofSerie84': 'Volltreffer. Mehrere Ziele ausgeschaltet.',
+        'hofWagen84': 'Fahrzeug zerstört.'
+    }
+    lines = {'Werkhof': list(rufe.items())}
+    roles = {k: roles['Martin' if k in ('hofSerie84', 'hofWagen84') else 'Diana'] for k in rufe}
+
+
 def spoken(text, role, speaker):
     path, pace, tone = roles[role]
     cfg = SynthesisConfig(length_scale=pace * (1.8 if text == "Raus." else 1), noise_scale=.48, noise_w_scale=.43)
@@ -133,7 +151,7 @@ def render(model):
         for role, text in turns:
             if role not in roles or roles[role][0] != model:
                 continue
-            key = role+'/'+text
+            key = 'funk84/'+role if args.hofruf84 else role+'/'+text
             if key in clips:
                 continue
             x = spoken(text, role, speaker)
@@ -144,8 +162,8 @@ def render(model):
 for model in [args.thorsten, args.kerstin]:
     render(model)
 index = {}
-bank = 'rufe56' if args.rufe56 else 'rufe55' if args.rufe55 else 'rufe54' if args.rufe54 else 'rufe53' if args.rufe53 else 'rufe52' if args.rufe52 else 'satz'
-name = 'rufe56' if args.rufe56 else 'rufe55' if args.rufe55 else 'rufe54' if args.rufe54 else 'rufe53' if args.rufe53 else 'rufe52' if args.rufe52 else 'stimmen'
+bank = 'hofruf84' if args.hofruf84 else 'rufe56' if args.rufe56 else 'rufe55' if args.rufe55 else 'rufe54' if args.rufe54 else 'rufe53' if args.rufe53 else 'rufe52' if args.rufe52 else 'satz'
+name = 'hofruf84' if args.hofruf84 else 'rufe56' if args.rufe56 else 'rufe55' if args.rufe55 else 'rufe54' if args.rufe54 else 'rufe53' if args.rufe53 else 'rufe52' if args.rufe52 else 'stimmen'
 with wave.open(str(HERE / (bank + '.wav')), 'wb') as wav:
     wav.setparams((1,2,rate,0,'NONE','not compressed'))
     for key, pcm in clips.items():

@@ -1,0 +1,72 @@
+// Feste Anschlüsse und Schliessflächen des HQ. Dieselben Koordinaten
+// dienen der Benutzung, der KI, der Sichtprüfung und den bewegten Teilen.
+import {hqEtagen,hqHoehe} from './werkhof-haus82.js'
+export const schutzdeck84=15.46
+export const lift84={x:-2.7,z:14.75},leiter84={x:2.7,z:14.75}
+export const sperren84=[
+ {id:'nord',name:'Nordtor',x:0,z:1,y:0,w:5,d:.21},
+ {id:'west',name:'Westtor',x:-8,z:7,y:0,w:.21,d:4.2},
+ {id:'ost',name:'Osttor',x:8,z:7,y:0,w:.21,d:4.2}
+]
+for(const a of [-1,1])for(let i=0;i<3;i++)sperren84.push({
+ id:(a<0?'w':'o')+i,name:(a<0?'Westtreppe':'Osttreppe')+' · '+(i?i+'. OG':'EG'),
+ x:a*3.25,z:7+a*3.54,y:hqEtagen[i],w:2.28,d:.15,treppe:true
+})
+export function hqBau84({teil,solids}){
+ const teil84=(x,z,w,d,h,y,art='werk84')=>Object.assign(teil(art,x,z,w,d,h,y,'metal'),{hq84:true})
+ function anschluss(name,x,z,w,d,h,y,hp,stufe=0){
+  const b=teil84(x,z,w,d,h,y,'relais84')
+  return Object.assign(b,{anlage84:name,hofBruch:true,neu84:true,damageId:'hof-relais-'+name,
+   feste:hp,abAusbau:stufe})
+ }
+ // Druckfeste Decke mit Schacht und umlaufendem Rand. Im Osten ist
+ // der Kabelkanal bündig zum Fundament offen.
+ teil84(0,8,16,16,.24,-3.44).floor=true
+ for(const [l,r,a,b] of [[-8,-3.64,0,16],[-1.76,8,0,16],[-3.64,-1.76,0,13.81],[-3.64,-1.76,15.69,16]]){
+  teil84((l+r)/2,(a+b)/2,r-l,b-a,.24,-.24).floor=true
+ }
+ for(const z of [-.09,16.09])teil84(0,z,16.3,.18,3.2,-3.2)
+ teil84(-8.09,8,.18,16,3.2,-3.2)
+ for(const [a,b] of [[0,5],[9,16]])teil84(8.09,(a+b)/2,.18,b-a,3.2,-3.2)
+ for(const x of [-4.8,4.8])for(const z of [4,10])teil84(x,z,.52,.52,3.2,-3.2)
+ teil84(-6.91,7,1.72,5.3,1.85,-3.2,'diesel84')
+ teil84(2.8,1,5.9,1.24,1.51,-3.2,'munition84')
+ teil84(5.6,14,3.2,1.3,1.04,-3.2,'werkbank84')
+ anschluss('netz',-5.93,6.7,.25,1.49,1.25,-2.79,158)
+ // Die Sicherungen sitzen als Frontplatten auf den Schränken. Dadurch
+ // bleiben die gültigen Stellplätze aus 8.3 unverändert erhalten.
+ anschluss('strom',7.4,10.59,.11,1.08,1.03,4.38,166).nurStrahl=true
+ anschluss('funk',-7.4,7,.11,1.48,1.91,8.64,184).nurStrahl=true
+ // Jede Eingangssperre ist an ein Paar Fensterläden gekoppelt. Gitter
+ // an den Treppen sitzen direkt am Fuss des jeweiligen Laufs.
+ for(const t of sperren84){
+  const b=teil84(t.x,t.z,t.w,t.d,t.treppe?1.69:2.59,t.y,'sperre84')
+  b.tor84=t.id
+ }
+ for(const g of solids.filter(q=>q.art==='glas')){
+  const quer=g.w>g.d
+  const b=teil84(g.x+(quer?0:.236*Math.sign(g.x)),g.z+(quer?.236*Math.sign(g.z-7):0),g.w,g.d,1.98,.78,'laden84')
+  b.tor84=g.z===1?'nord':g.x<0?'west':'ost'
+ }
+ // Schmale seitliche Schiessscharten ergänzen die Dachbrüstung, die
+ // breiten Sichtbänder zwischen den bisherigen Platten bleiben frei.
+ for(const a of [-1,1])for(const j of [-1,1]){
+  const b=teil84(a*12.83,7+j*5.16,.27,.84,.54,hqHoehe+1.16,'scharte84')
+  b.abAusbau=4000
+ }
+ // Eine erhöhte Bank über dem südlichen Querweg, unter der die bisherige
+ // Breite und eine lichte Höhe von knapp drei Metern frei bleiben.
+ const deck=(...werte)=>Object.assign(teil84(...werte),{abAusbau:5500})
+ const boden=deck(0,12,8,2.5,.23,schutzdeck84-.23,'podest84')
+ boden.floor=true
+ for(const z of [10.84,13.16])deck(0,z,7.92,.14,.75,schutzdeck84,'schutz84')
+ deck(-3.91,12,.14,2.4,.75,schutzdeck84,'schutz84')
+ for(const z of [11.1,12.9])deck(3.91,z,.14,.68,.75,schutzdeck84,'schutz84')
+ // Zitadelle. Der Mittelgang ist das gepanzerte Kommandodeck. Die
+ // verstärkten Schotten lassen eine durchgehende Passage in der Mitte.
+ for(const a of [-1,1]){
+  const x=a*1.87
+  for(const z of [4.1,9.9])Object.assign(teil84(x,z,.255,1.21,3.71,8.26,'stahl84'),{abAusbau:7500})
+ }
+ Object.assign(teil84(1.82,7,.25,2.8,1.24,8.26,'reserve84'),{abAusbau:7500})
+}

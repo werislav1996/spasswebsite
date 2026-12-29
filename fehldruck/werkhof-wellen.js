@@ -51,7 +51,7 @@ export const verzeichnis={
  techniker:[15,7,150,'patrol','Legt Verteidigungen zeitweise still','Störversuch unterbrechen'],
  fallschirm:[16,8,150,'riegel','Landet über dem Innenhof','Luftraum beobachten'],
  // Nur vom schwebenden Transportheli abgesetzt, nie an einem Bodentor.
- abseiler:[20,0,150,'nahschutz','Seilt sich vom Transportheli ab','Anflug unterbrechen']
+ abseiler:[20,0,150,'nahschutz','Transportheli · Seil oder Dachlandung','Anflug unterbrechen']
 }
 export const typen=Object.keys(verzeichnis)
 export const fern=id=>['sniper','ausguck','flak','fernwache'].includes(id)
@@ -111,7 +111,9 @@ export function plan(seed,n){
  })
  if(n%5===0)pflicht.push('shield',n>=10?'heavy':'breach')
  if(n%10===0)pflicht.push(n>=20?'tank':'escort','riegel')
- const [spezial='',hinweis='',erster=[]]=sonderlage(seed,n)||[]
+ const [spezial='',meldung='',erster=[]]=sonderlage(seed,n)||[]
+ const hinweis=n>=22&&spezial==='Luftbrücke'?'Zwei Transporthelikopter landen auf Halle und Lager.':
+  n>=22&&spezial==='Luftlandung'?'Transportheli vor der Landung auf dem Nachbardach stoppen.':meldung
  const kombi=n>=50?[17,18,20,21,22,23,24].filter(k=>sonderlagen[k][0]!==spezial):[]
  const [zweite='',,weiter=[]]=kombi.length?sonderlagen[kombi[zahl(seed,n,12)%kombi.length]]:[]
  const spitze=[...erster,...weiter]
@@ -154,5 +156,9 @@ export function platz(p,k){
  const tunnel=lage83(p,'Untergrund')&&(front==='Ost'||front==='Süd')&&weg===2
  const steg=id!=='fallschirm'&&!fern(id)&&!tunnel&&(p.spezial==='Gewitterfront'&&k%3===0||lage83(p,'Dachsturm')&&k%3!==2)
  const sabotage=!fern(id)&&!['radio','boss','mgtrupp','drohne','flammen','nachtsicht'].includes(id)&&(sturm||tunnel||id==='fallschirm'||k%3===0||k===1)
- return {id,front,weg,sabotage,sturm,steg,platz:(r>>>12)%5}
+ // Paarnummern erlauben eine gemeinsame Funkfreigabe trotz zeitlich
+ // versetzter Eintritte. Die Sicherung hat keine eigene Sturmleiter.
+ const trupp84=n>=9?paar:null
+ const leiter84=n>=15&&sabotage&&!steg&&!tunnel&&(id==='pionier'||id==='breach'||id==='sturmtrupp'||k%7===0&&id!=='shield')
+ return {id,front,weg,sabotage,sturm,steg,platz:(r>>>12)%5,trupp84,leiter84}
 }

@@ -2,16 +2,20 @@
 
 [Spiel starten](index.html) · [Titelseite](previews/werkhof/Hauptmenue.png) · [Sondermissionen](previews/werkhof/Sondermissionen.png) · [Hof](previews/werkhof/Hof.png) · [Disposition](previews/werkhof/HQ.png) · [Galerie](previews/werkhof/Galerie.png)
 
-## Werkhof 8.3 · Festung
+## Werkhof 8.4 · Zitadelle
 
 Du startest auf dem Dach des höchsten begehbaren Hauses. Die **26 × 22 m grosse Wehrplattform** hat einen umlaufenden Gittergang. Durch die Gitter siehst du den Bereich vor den Eingängen. Im Westen kaufst du am Waffenschrank ein, in der Mitte verteidigst du den Funkkern und im Osten steuerst du AC-130 und Predator. Die kurzen Wege zwischen den Stationen bleiben frei.
 
 | Ebene | Verteidigung |
 | --- | --- |
+| Drohnenplattform · 15,46 m | Ab Stufe 7 über den südlichen Dachaufgang erreichbar. Die Aufklärungsdrohne markiert eine Gruppe im Hof. |
 | Dach · 12,26 m | Beide Treppenaustritte sichern. Vom Rand aus die Eingänge beobachten. |
 | 2. OG · 8,26 m | Die letzte Deckung zwischen Servern und Schaltwänden nutzen. |
 | 1. OG · 4,26 m | Die Brücken von Halle und Lager sowie beide Aussentreppen überwachen. |
 | Erdgeschoss | Am Empfang die drei Zugänge im Blick behalten. Bei einem Durchbruch über das Treppenhaus zurückfallen. |
+| Keller · −3,20 m | Ein Reservemagazin je Welle abholen, Hausteile instand setzen oder über den Versorgungsgang zur Trafogasse gelangen. |
+
+**Aufzug und Leiter** liegen südlich am HQ. Geh im Erdgeschoss auf die vordere Hälfte des linken Aufzugfelds für die Fahrt zum Dach oder auf die hintere für die Fahrt in den Keller. Die Anzeige nennt das Ziel. Mit **F** fährst du los. Vom Dach und Keller geht es zurück ins Erdgeschoss. Am zweiten Feld kannst du mit **F** die Fluchtleiter benutzen.
 
 ### Funkkern ausbauen
 
@@ -24,6 +28,13 @@ Du startest auf dem Dach des höchsten begehbaren Hauses. Die **26 × 22 m gross
 | 3 · Befestigtes HQ | 1’650 Cr | 1’700 | 16 | 4 | Verstärkte Fenster |
 | 4 · Festung | 2’450 Cr | 2’200 | 18 | 4 | Vier Brückenpoller mit je 60 Halt |
 | 5 · Kommandozentrum | 3’600 Cr | 3’000 | 20 | 5 | Radar, Notstrom und Poller mit je 96 Halt |
+| 6 · Festungszentrale | 5’500 Cr | 4’000 | 22 | 5 | Nach Welle 10. Drei Tore mit Panzerläden, sechs Treppensperren und Dachdeckung |
+| 7 · Militärstützpunkt | 8’500 Cr | 5’500 | 24 | 6 | Nach Welle 15. Drohnenplattform, automatischer Geschützturm und Reparaturdrohne |
+| 8 · Zitadelle | 13’000 Cr | 7’500 | 26 | 6 | Nach Welle 20. Gepanzerter Kommandoraum und Reservekern |
+
+**Tore und Strom** bedienst du vor Ort mit **F**. Die Eingänge im Norden, Westen und Osten schliessen zusammen mit ihren Läden. Halte den Durchgang beim Schliessen frei. Beschädigte Sperren behalten beim Öffnen ihren Zustand. Eine durchbrochene Sperre kostet 120 Cr, die Reparatur eines Verteilers 90 Cr. Im Keller berechnet die Werkstatt 45 Cr je beschädigtem Hausteil. Ein defektes Funkrelais unterbricht die Livebilder.
+
+**Der Reservekern** fängt einen Ausfall des HQ im Gefecht ab, stellt 900 HQ-Punkte wieder her und betäubt nahe Angreifer für 3,5 Sekunden. In der Pause lädst du ihn an der Konsole im zweiten Obergeschoss für 1’400 Cr nach.
 
 Die Poller fahren zu jeder Welle wieder aus. Pioniere räumen sie dreimal so schnell wie andere Fusstrupps. Der Reparaturautomat kostet 720 Cr und stellt nach jeder überstandenen Welle bis zu 60 HQ-Punkte wieder her.
 
@@ -38,15 +49,41 @@ Mit **L → Bauen** wählst du in der Vorbereitung oder Wellenpause eine Etage, 
 | Versorgen | Munitionskiste 450 · Sanitätsstation 750 · Feldgenerator 2’000 |
 | Feuerschutz | Dreibein-MG 640 · Schweres MG 1’200 · Automatischer Granatwerfer 1’800 · Flugabwehrgeschütz 2’500 |
 
+Zehn weitere Posten stehen in der Bauauswahl. Die Preise in der Tabelle gelten vor dem Rabatt des Busdepots.
+
+| Posten | Cr | Einsatz |
+| --- | ---: | --- |
+| Automatischer Geschützturm | 3’100 | 96 Schuss, bevorzugt Saboteure und markierte Ziele. Ab HQ 7. |
+| Flammenwerferturm | 1’850 | 36 kurze Feuerstösse auf Gruppen vor dem Turm. |
+| Raketenstellung | 3’600 | Sechs Raketen gegen sichtbare Bodenfahrzeuge. Unter acht Metern feuert sie nicht. |
+| Claymore | 340 | Eine Ladung. Den 90°-Sektor vor dem Platzieren ausrichten. |
+| Elektrischer Zaun | 880 | 24 Impulse bremsen und betäuben Gegner am Draht. |
+| Gepanzertes Schiebetor | 1’250 | 360 Halt, mit **F** zu öffnen. Schützt vor Kugeln und Eindringlingen. |
+| Reparaturdrohne | 2’100 | 14 Einsätze gegen Störungen und Schäden an Deckungen auf derselben Ebene. Ab HQ 7. |
+| Munitionsförderer | 1’590 | 18 Lieferungen an Geschütze der eigenen Etage, zuerst zum leersten Gurt. |
+| Täuschkörper | 590 | Lenkt bis zu zehn sichtbare Gegner kurz ab. |
+| Flutlichtmast | 1’150 | Beleuchtet nachts den Sektor vor dem Mast und markiert Gegner und Fahrzeuge. |
+
 Drehe, versetze oder versorge gebaute Posten auf der Karte. Beim Verkauf erhältst du bis zur Hälfte des Kaufpreises, abhängig vom Restvorrat. Leere Posten lassen sich abbauen. Die Kamera braucht Sichtkontakt. Der Bewegungsmelder erkennt Eindringlinge durch Wände auf seiner Etage.
 
 ### Einsatzkarte und Aussenaufträge
 
 **L** zeigt die Gefahr je Stockwerk, Annäherungswege und die letzte Wellenbilanz. Du kannst einen eigenen Zielpunkt setzen, die Kameras durchschalten und die Leistungsmessung einblenden. Am Leitstand lassen sich ein kleines HQ-Livebild und eine kurze Wiederholung des letzten gelenkten Predator-Einschlags zuschalten.
 
+Unter **L → Bezirke** wählst du das nächste Relais und kannst den Verlauf des Versorgungsgangs einblenden. Die Ortungsoption beschränkt Gegner auf Sichtkontakte und erfasste Ziele. Die letzten drei Gegner bleiben sichtbar. Mit dem Schalter „Gegner auf Karte“ blendest du auch diese aus. Am Pult oder auf der Karte schaltest du das HQ-Livebild zwischen Dach, Nord, West, Ost und Süd um.
+
 Mit den optionalen Aussenaufträgen erhältst du ein zusätzliches Ziel je Welle. Gehe zur Markierung, drücke **F** und bleibe 1,6 Sekunden in Reichweite. Wer den Bereich verlässt, kann die Bergung neu anfangen. Je nach Ziel rettest du einen Mechaniker, sicherst Strom, Munition, einen Werfer, Geld, Radarkontakt oder Reserveminen.
 
 ### Vier Aussenbezirke
+
+Drücke am Relais einmal **F** und bleibe drei Sekunden in der Markierung. Gegner im Umkreis von sechs Metern unterbrechen den Fortschritt. Gelb bedeutet frei, Grün gesichert und Rot angegriffen. Bei einem Gegenangriff schützt du das Relais aus höchstens neun Metern Entfernung. Ein einzelner ungestörter Angreifer benötigt zehn Sekunden, ein Techniker oder zwei Angreifer fünf.
+
+| Bezirk | Solange du ihn hältst |
+| --- | --- |
+| **N** · Rangierbahnhof | Zum Wellenende ein Magazin in die Reserve, bis zur Kapazitätsgrenze. |
+| **W** · Busdepot | 15 % weniger Kosten beim Neukauf von Posten. Der Wiederverkauf berücksichtigt den gezahlten Preis. |
+| **O** · Umspannwerk | 30 Sekunden Ersatzstrom je Welle, 25 % mehr Radarreichweite und 50 % längere Generatorlaufzeit. |
+| **S** · Hafen | 350 Cr zusätzlich je Wellenabschluss. |
 
 | Richtung | Neue Wege und Deckung |
 | --- | --- |
@@ -55,9 +92,13 @@ Mit den optionalen Aussenaufträgen erhältst du ein zusätzliches Ziel je Welle
 | Ost | Generatorhalle, Leitungen und ein zusätzlicher Einstieg in den Kabelkanal unter der Strasse. |
 | Süd | Im Trockendock durch den Frachter vorrücken. Am Kran mit **F** den Container zwischen zwei Positionen verfahren. Bei blockiertem Schwenkbereich wartet der Kran. |
 
-Beschuss verändert einzelne Bauteile, etwa Fenster, Leuchten und Schotten. Brennende Lagerkisten erzeugen Rauch. Halte bei brennenden Fahrzeugen und Schaltkästen Abstand. Nach 1,8 Sekunden kann eine zweite Explosion folgen. Bis zu sechs Motorblöcke bleiben als niedrige Deckung zurück. Beim Laden bleiben diese Reste, die Stellung des Krans und die Gebäudeschäden erhalten. Laufende Brände, Rauch und fliegende Trümmer enden.
+Im Nordosten verbinden zwei zerstörbare Stege das Presswerk mit der Turbinenhalle. Beide Gebäude und das Zolllager haben eigene Treppen bis aufs Dach. Ein Rangierzug und die Last des westlichen Krans halten an, wenn jemand im Fahrweg steht. Der neue unterirdische Weg verbindet den Keller mit dem Kabelkanal und der Trafogasse.
+
+Treppenläufe, Fassadenteile und Stege können einzeln ausfallen. Trefferkrater sind sichtbare Spuren ohne Veränderung der Bodenhöhe. Wracks kühlen im Wärmebild ab. Feuer kann einmal auf eine nahe Kiste oder eine markierte Leitung übergreifen. Beschuss verändert einzelne Bauteile, etwa Fenster, Leuchten und Schotten. Brennende Lagerkisten erzeugen Rauch. Halte bei brennenden Fahrzeugen und Schaltkästen Abstand. Nach 1,8 Sekunden kann eine zweite Explosion folgen. Bis zu sechs Motorblöcke bleiben als niedrige Deckung zurück. Beim Laden bleiben diese Reste, die Stellung des Krans und die Gebäudeschäden erhalten. Laufende Brände, Rauch und fliegende Trümmer enden.
 
 ### Spezialwellen und Wetter
+
+Ab Welle 9 stimmen sich Angreifer per Funk ab, bergen Verletzte und ziehen sich unter Beschuss zurück. Ab Welle 15 nutzen Vorstosstrupps offene Erdgeschossfenster und Leitern zum ersten Obergeschoss. Ab Welle 22 können Transporthelikopter bei freiem Dach auf der Fahrzeughalle oder dem Lager landen.
 
 | Erste Welle | Lage | Womit du rechnen musst |
 | --- | --- | --- |
@@ -130,13 +171,13 @@ Die ersten 1’000 Cr zählen zum Startguthaben. Abschüsse, Prämien und Verkä
 
 Der direkte Start bleibt auf Normal. Im **Einsatzplan** lassen sich beide Zusatzregeln kombinieren. Du wählst dort ausserdem einen von drei Speicherplätzen. Bisherige Spielstände bleiben auf Platz 1. Ein neuer Lauf ersetzt nur die Sicherung des gewählten Platzes mit seiner ersten abgeschlossenen Welle. Während der Pause aktualisieren Einkäufe und das Sparziel die Sicherung. Nach einer Niederlage kannst du zur Sicherung zurückkehren oder mit den gewählten Regeln neu starten.
 
-Beim Laden beginnt eine volle Pause am HQ. Erhalten bleiben Ausrüstung, Munitionsvorräte, Guthaben, Schutz, HQ-Ausbau, Stellungen, Flare-Bestand, Sensorwahl und die Waffenuhren der Fluggeräte. Flugkameras schliessen, mobile Geräte sind wieder im Gepäck, laufende Geschosse und Gegner der letzten Welle entfallen. Der Einsatzbericht nennt die Abschüsse pro Waffe und schlüsselt die Kasse auf. Bestleistungen gelten pro Schwierigkeitsgrad über alle Zusatzregeln.
+Beim Laden beginnt eine volle Pause am HQ. Bezirke, Tore, Verteiler, Reservekern, Kartenmarke, Kamerarichtung und Effektprofil werden mitgesichert. Alte Stände starten ohne eroberte Bezirke. Erhalten bleiben Ausrüstung, Munitionsvorräte, Guthaben, Schutz, HQ-Ausbau, Stellungen, Flare-Bestand, Sensorwahl und die Waffenuhren der Fluggeräte. Flugkameras schliessen, mobile Geräte sind wieder im Gepäck, laufende Geschosse und Gegner der letzten Welle entfallen. Der Einsatzbericht nennt die Abschüsse pro Waffe und schlüsselt die Kasse auf. Bestleistungen gelten pro Schwierigkeitsgrad über alle Zusatzregeln.
 
 ## Die erste Welle
 
 Wähle **Überleben → Einsatz starten**. Auf dem HQ-Dach steht das Funkaggregat. Es hat 1’000 Punkte. Du hast eine SIG Sauer P226, Reserve und 1’000 Credits. Die erste Gruppe kommt von Norden. Einzelne Angreifer sprinten voraus. Ihre Sicherung folgt mit Abstand. Schildträger und schwere Schützen rücken langsamer nach. Die Vorbereitung dauert 30 Sekunden. Mit **H**, **LT + ↑** oder der roten Schaltfläche rufst du die nächste Welle früher.
 
-- **Westseite** · Am Waffenschrank öffnet **F** das Angebot für 142 Modelle. Eine MP kostet ab 600 Credits, eine Flinte ab 700, ein Gewehr ab 900. Du kannst die Belegung beider Hauptplätze, der Seitenwaffe und des taktischen Geräteplatzes vor dem Kauf prüfen. Für bereits getragene Waffen zeigt der Schrank den Preis der fehlenden Reserve der gewählten Munitionssorte. Beim Einkauf läuft die Zeit weiter.
+- **Westseite** · Am Waffenschrank öffnet **F** das Angebot für 142 Modelle. Eine MP kostet ab 600 Credits, eine Flinte ab 700, ein Gewehr ab 900. Du kannst die Belegung beider Hauptplätze, der Seitenwaffe und des taktischen Geräteplatzes vor dem Kauf prüfen. Für bereits getragene Waffen zeigt der Schrank den Preis der fehlenden Reserve der gewählten Munitionssorte. Während der Vorbereitung und zwischen Wellen hält der geöffnete Shop den Countdown an. Im Angriff läuft die Zeit weiter.
 - **Ostseite** · Am Leitstand wählst du jederzeit mit **F** die Luftunterstützung. Der Spieler bleibt am Pult verwundbar. Verlasse die Kamera mit **F**, **Esc**, der Aktionstaste oder **Verlassen**. **P** pausiert das Spiel.
 - **Am Aggregat** · Unterbrich die Sabotage durch einen Treffer auf den Angreifer. Auf Normal verliert das HQ nach 2,5 Sekunden ungestörter Sabotage 85 Punkte. Auf Leicht dauert das 3,25 Sekunden, auf Schwer 2 Sekunden. Nach einer Welle hast du 20 Sekunden Zeit. Die Reparatur kostet 2 Credits pro fehlendem Punkt, höchstens 300 Credits für 150 Punkte pro Vorgang. Du kannst eine offene Reparatur auch in der nächsten Pause nachholen.
 
@@ -177,7 +218,7 @@ Auf ebenem Grund wechselt der Lauf oberhalb von 4,45 m/s zum Sprint. Der freie F
 
 **T01 bis T11** markieren offene Durchgänge. Die grünen Leuchten am Rahmen und die Nummern auf dem Boden sind von beiden Seiten sichtbar. Eine zusätzliche Lichtleiste reagiert auf Personen an der Schwelle. An den sechs Zufahrten mit rotem Sperrzeichen zeigen die weissen Pfeile, wo Angreifer hereinkommen. Die Lichtschranken markieren die Grenze des Verteidigungsbereichs. Durch sie hindurch kannst du schiessen.
 
-Der Werkhof misst 240 × 190 m. Der Rangierbahnhof im Norden, das Busdepot im Westen, das Umspannwerk im Osten und der Verladekai im Süden ergänzen den bisherigen Hof. Vom HQ aus sind im 25-cm-Raster rund 39’000 m² und im 12,5-cm-Raster 38’864 m² ebener Boden erreichbar. Dächer, Treppen, Kanal und verdeckte Gegnerzugänge zählen separat.
+Der Werkhof misst 240 × 190 m. Der Rangierbahnhof im Norden, das Busdepot im Westen, das Umspannwerk im Osten und der Verladekai im Süden ergänzen den bisherigen Hof. Vom HQ aus sind im 25-cm-Raster rund 38’754 m² und im 12,5-cm-Raster 38’610 m² ebener Boden erreichbar. Dächer, Treppen, Kanal und verdeckte Gegnerzugänge zählen separat.
 
 Das HQ steht zwischen der Fahrzeughalle 01 im Westen und dem Materiallager 02 im Osten. Vor dem Nordausgang führt rechts ein Steg zur abgerückten Dachtreppe. Die zweite Treppe steht zwischen der westlichen Hälfte des HQ und dem Waschplatz. Folge den gelben Bodenmarkierungen **DACH**.
 
@@ -340,6 +381,34 @@ Bei langsamer Softwaregrafik lassen sich die Eingabeprüfungen mit `--eingaben` 
 Die Prüfung `werkhof-bau81.mjs` misst den freien Streifen um das HQ im 25-cm-Raster. `werkhof-wege81.mjs` durchläuft alle 16 Bodenwege mit Sabotage am Ziel und prüft die zusätzlichen Flanken, Tordurchbrüche und gesperrten Zugänge. `werkhof-bruch81.mjs` prüft einzelne Treffer, Explosionen, alte Pausenstände und die Wiederherstellung der Deckung.
 
 Die Prüfung `werkhof-dach.mjs` kontrolliert alle Treppen und Stege mit Spielerbewegung und KI in beiden Richtungen. Sie prüft ausserdem den Aufstieg und Abstieg von sechs Fernschützen, die Deckung unter den Dächern und die Fahrzeugspuren im Norden und Süden.
+
+### Abnahme von 8.4
+
+| Teil | Geprüfte Funktionen |
+| --- | --- |
+| 8.4a | Stufen 6 bis 8, Freischaltungen, Preise und Wehrgang an 180 Positionen je Stufe |
+| 8.4b | Tore, Läden, Aufzug, Leiter, Drohnenplattform, Reparatur und Reservekern |
+| 8.4c | Zehn neue Posten, Kauf, Animationen, Wirkung, Stromversorgung, Wartung und Verkauf |
+| 8.4d | Hallen, Stege, Versorgungsgang, fahrende Deckung und Brandübertragung |
+| 8.4e | Bezirke, Gegenangriffe, Aufträge, Einkommen, Rabatt und Notstrom |
+| 8.4f | Fenster, Leitern, Dachlandungen, Truppverhalten und lange Gefechte |
+| 8.4g | Luftbilder, Einschlagspuren, Ausfall des Funks, 40 Tonsignale und zehn deutsche Meldungen |
+| 8.4h | Einsatzkarte, Pausenstände, Bedienung mit Maus und Touch sowie ältere Spielstände |
+
+Bei Seed 31 ergaben die ersten 30 simulierten Wellen 1’073 Eintritte einschliesslich 23 Verstärkungen. Höchstens 18 Gegner waren gleichzeitig aktiv. Die mittlere Wellendauer betrug 96,06 Sekunden. Der erste Infanterietreffer fiel im Mittel nach 20,89 Sekunden. Die längste Trefferpause lag bei 17,40 Sekunden. Welle 50 endete nach 180,47 Sekunden mit 105 Eintritten und Welle 100 nach 322,87 Sekunden mit 205 Eintritten. Die Zeitwerte beziehen sich auf den simulierten Verteidiger.
+
+Zusatzprüfungen im Spielordner
+
+~~~sh
+node tests/werkhof-zitadelle84.mjs
+node tests/werkhof-abwehr84.mjs
+node tests/werkhof-einsatz84.mjs
+node tests/werkhof-vorstoss84.mjs
+node tests/werkhof-ton83.mjs
+python -B tests/werkhof-browser.py /tmp/werkhof84 --bilder --festung
+python -B tests/werkhof-browser.py /tmp/werkhof84 --bilder --zitadelle
+python -B tests/werkhof-browser.py /tmp/werkhof84 --bilder --quartier
+~~~
 
 ### Abnahme von 8.3
 

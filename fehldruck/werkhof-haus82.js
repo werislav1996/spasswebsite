@@ -86,7 +86,7 @@ export function hausbau({teil,dach,ramps,rails}){
 // durchbrechen den durchgehenden Boden für Projektile und Sichtstrahlen.
 export const tunnelboden=-3.2
 export const unterquerung=[[67,-43.5],[67,-33,tunnelboden],[67,1,tunnelboden],[67,11.5]]
-export const fahrbahnflaechen=(l,r,a,b)=>[[l,-109,a,b],[-109,-100,a,-38.5],[-109,-100,-35.5,b],[-100,25,a,b],[25,33,a,-21],[25,33,-17,b],[33,65,a,b],[69,r,a,b],[65,69,a,-42],[65,69,10,b]]
+export const fahrbahnflaechen=(l,r,a,b)=>[[l,-109,a,b],[-109,-100,a,-38.5],[-109,-100,-35.5,b],[-100,-3.64,a,b],[-3.64,-1.76,a,13.81],[-3.64,-1.76,15.69,b],[-1.76,25,a,b],[25,33,a,-21],[25,33,-17,b],[33,65,a,b],[69,r,a,b],[65,69,a,-42],[65,69,10,b]]
 export const schachtOffen=(x,z)=>x>-109&&x< -100&&z>-38.5&&z< -35.5||x>65&&x<69&&(z>-42&&z<-34||z>2&&z<10)||x>25&&x<33&&z>-21&&z< -17
 export const imKeller=(x,z)=>x>=65&&x<=69&&z>=-34&&z<=2||x>=33&&x<=65&&z>=-21&&z<=-17
 export function unterbau({teil,ramps,rails}){
@@ -101,13 +101,15 @@ export function unterbau({teil,ramps,rails}){
  ramps.push([25,33,-21,-17,'x',0,tunnelboden,20])
  for(const z of [-21,-17]){
   rails.push([25,z,33,z,0])
-  teil('keller',45,z+(z===-21?-.09:.09),40,.18,3.2,-3.2)
+  if(z===-21)teil('keller',45,z-.09,40,.18,3.2,-3.2)
+  else for(const [x,w] of [[35.5,21],[57.5,15]])teil('keller',x,z+.09,w,.18,3.2,-3.2)
  }
  rails.push([33,-21,33,-17,0])
  teil('keller',49,-19,32,4,.25,-.25).floor=true
  teil('keller',49,-19,32,4,.24,-3.44).floor=true
  teil('keller',64.91,-31.5,.18,21,3.2,-3.2)
- teil('keller',64.91,-3.5,.18,27,3.2,-3.2)
+ teil('keller',64.91,-14,.18,6,3.2,-3.2)
+ teil('keller',64.91,1.5,.18,17,3.2,-3.2)
  teil('keller',69.09,-16,.18,52,3.2,-3.2)
  teil('keller',67,-16,4,36,.25,-.25).floor=true
  teil('keller',67,-16,4,36,.24,-3.44).floor=true

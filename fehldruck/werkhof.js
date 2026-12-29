@@ -1,3 +1,5 @@
+import {einnehmen84,verkehrStart84,verkehr84,revierSchritt84,bezirkspraemie84} from './werkhof-bezirke84.js'
+import {hqBedienen84,hqSchritt84,hqRettung84,hqSperre84} from './werkhof-zitadelle84.js'
 import {versorgungStart,versorgungSchritt,barriere,sabotageSchaden} from './werkhof-versorgung.js'
 import {neuesKonto} from './werkhof-kasse.js'
 import {statistik,stufen,wellenziel,abrechnen,ergebnis} from './werkhof-erfolg.js'
@@ -12,6 +14,7 @@ import {bauEingabe83} from './werkhof-ego83.js'
 import {aufnehmen,aussenSchritt} from './werkhof-aussen83.js'
 import {kranStellen,kranBewegen,kranSchritt} from './werkhof-kran83.js'
 import {nachbrand} from './werkhof-brand82.js'
+import {trupp84,fensterweg84,einstieg84} from './werkhof-vorstoss84.js'
 import {hausroute,durchbruch,umgehen} from './werkhof-wege81.js'
 import {rolle83,sichtweite83,abwurf83,leine83,sinken83,spezial83,unterbrechen83,nachglut83} from './werkhof-spezial83.js'
 import {plan,platz,fern,verzeichnis,lage83} from './werkhof-wellen.js'
@@ -38,7 +41,7 @@ export function werkhofStart(s,seed=Math.floor(Math.random()*4294967296),optione
  s.hof={seed,maxHp:1000,stufe:s.difficulty,modus:{tempo:!!optionen.tempo,ohneHeilung:!!optionen.ohneHeilung},
   konto:neuesKonto(),statistik:statistik(),zeit:0,phase:'vorbereitung',bis:30,hp:1000,geld:1000,verdient:0,kasse:0,
   fertig:0,welle:1,plan:plan(seed,1),lauf:0,version:0,nach:[],wagen:[],ladungen:[],systeme:{},bereit:{predator:0,ac:0}}
- versorgungStart(s);wellenziel(s.hof);kranStellen(s.hof)
+ versorgungStart(s);wellenziel(s.hof);kranStellen(s.hof);verkehrStart84(s.hof)
  return s
 }
 export function rest(s){
@@ -62,7 +65,7 @@ function nachruf(s,front,emit,wagen=null,rolle='patrol'){
   h.naechste=Math.min(h.naechste,ruf.ab)
  }
  h.nach.push(ruf)
- h.meldung=wagen?.typ==='transportheli'?wagen.ostflug?'Luftlandung · Osthof':'Luftlandung · Werkhalle':'Nachschub · '+front;h.warnBis=h.zeit+3
+ h.meldung=wagen?.dach84?'Dachlandung · '+(wagen.ostflug?'Lager':'Fahrzeughalle'):wagen?.typ==='transportheli'?wagen.ostflug?'Luftlandung · Osthof':'Luftlandung · Werkhalle':'Nachschub · '+front;h.warnBis=h.zeit+3
  sound(emit,'radio')
 }
 function imBild(s,k,p){
@@ -106,6 +109,7 @@ function figur(s,auftrag,q,front,etappe=0){
  const rang={advance:{name:'Vorhut',advance:true},elite:{name:'Werkselite'},villa:{name:'Hausschutz'},leader:{name:'Wachleitung',leader:true},kommandant:{name:'Kommandant',leader:true}}[id]
  const job=feldposten[profil]
  Object.assign(e,{id:index,slot:index,generation:++h.version,posten:'Hof/'+id,typ:id,profil,rang,front,
+  trupp84:auftrag.trupp84,leiter84:auftrag.leiter84,
   antritt:s.t,sturm:auftrag.sturm,dach,aussen,flankendach,weg:auftrag.weg,etappe,platz:auftrag.platz,auftrag:auftrag.sabotage,
   yaw:face(q,ziel),state:'combat',goal:ziel,letzterOrt:q,probe:s.t+3,
   ammo:job?.ammo||0,visor:id==='leader'?2:0,vest:rang?.leader?46:rang?23:0})
@@ -140,7 +144,7 @@ function eintritt(s,emit){
    if(!reserve){h.nach.push({...a,ab:h.zeit+.5});h.lauf++}
    return
   }
-  const v=tore.map(tor=>fahrzeug(id,h.version+1,tor,id==='transportheli'&&h.welle>=20)).find(q=>
+  const v=tore.map(tor=>fahrzeug(id,h.version+1,tor,id==='transportheli'&&h.welle>=20,id==='transportheli'&&h.welle>=22)).find(q=>
    !aktiv.some(e=>dist(e,q)<6)&&!h.wagen.some(b=>kreuzung(q.box,b.box))&&verdeckt(s,q))
   if(!v)return
   h.version++;h.wagen.push(v)
@@ -164,7 +168,18 @@ function eintritt(s,emit){
     leine83(s,e,null,emit);da=true
    }
   }
-  if(wagen?.seil83){
+  if(wagen?.dach84){
+   const y=dachrouten[a.front][5][2]
+   // Zum offenen Bereich auf der Südseite aussteigen. Ist die Stelle
+   // belegt, nur die reguläre Ersatzreserve am Tor zulassen.
+   const q=[0,1.55,-1.55].map(dx=>({x:wagen.x+dx,z:wagen.box.front+.84,y})).find(p=>
+    stand(s,p.x,y,p.z,.48,2.14)&&dist(p,s.p)>4&&!aktiv.some(e=>dist(e,p)<2.15))
+   if(q){
+    const e=figur(s,{...a,id:'abseiler',steg:true,weg:0},q,a.front,6)
+    e.rang.name='Dachkommando';e.vomDach84=true;e.stun=s.t+.33;da=true;rolle=e.typ
+    sound(emit,'hofVormarsch',q)
+   }
+  }else if(wagen?.seil83){
    const q={x:wagen.x,y:0,z:wagen.z},ost=wagen.ostflug
    if(stand(s,q.x,0,q.z,.5,2.14)&&dist(q,s.p)>4&&!aktiv.some(e=>dist(e,q)<2.15)&&
     clear(s,{...q,y:.1},{...q,y:wagen.y-.2})){
@@ -223,6 +238,13 @@ function anmarsch(s,e,eng){
  // Aus dem Schritt beschleunigen. Weder ein künstlicher Stillstand am Tor
  // noch eine durch das Warten ausgelöste Umleitung zum Aggregat.
  const anlauf=clamp((s.t-e.antritt-.32*staffel)/1.15)
+ // Spätere Wellen rücken auch mit Last zügiger aus der Tiefe vor.
+ // Die Sicherung bleibt unter der Schrittgrenze, der einzelne Läufer
+ // behält den Vorsprung. Am Tor, im Nahbereich und auf Treppen unverändert.
+ if(s.hof.welle>24&&tempo<4.4){
+  const druck=clamp((s.hof.welle-24)/30)*clamp((s.t-e.antritt-3)/2)
+  tempo+=druck*((e.shield?3.48:4.36)-tempo)
+ }
  return 1.55+(tempo-1.55)*anlauf
 }
 function angriff(s,e,dt,emit){
@@ -235,7 +257,8 @@ function angriff(s,e,dt,emit){
   if(s.t>=e.ruft){e.gerufen=true;nachruf(s,e.front,emit)}
   else {e.walk=0;h.warnBis=h.zeit+.3;h.meldung='Funkruf · '+e.front;return true}
  }
- if(barriere(s,e,dt,emit))return true
+ if(e.assisting!=null||e.rescuedBy!=null)return false
+ if(hqSperre84(s,e,dt,emit)||barriere(s,e,dt,emit))return true
  // Der Funkkern ist nur direkt auf der Plattform angreifbar. Sobald
  // der Blick auf das Gehäuse abreisst, beginnt der Versuch von vorn.
  if(e.auftrag&&dist(e,aggregat)<=2.33&&Math.abs(e.y-hqHoehe)<.35&&clear(s,eyes(e),aggregat,1.27)){
@@ -253,7 +276,7 @@ function angriff(s,e,dt,emit){
   return true
  }
  e.sabotage=0
- if(spezial83(s,e,dt,emit,hurt))return true
+ if(einstieg84(s,e,emit)||trupp84(s,e,dt,emit)||spezial83(s,e,dt,emit,hurt))return true
  if(e.typ==='flak'&&flak(s,e,dt,emit))return true
  e.erfasst=0
  if(!e.auftrag&&(s.t>=e.sichtung||e.sichtung==null)){
@@ -273,12 +296,15 @@ function angriff(s,e,dt,emit){
  e.visible=false;e.state='combat';e.wind=0;e.burstLeft=0
  let wege=folge(e)
  let ziel=wege[e.etappe]&&punkt(wege[e.etappe])
- if(ziel&&dist(e,ziel)<(e.haus?.32:1.1)&&Math.abs(e.y-ziel.y)<.5){
+ const genau=e.haus||e.anlauf84?.route===wege&&e.etappe===1
+ if(ziel&&dist(e,ziel)<(genau?.32:1.1)&&Math.abs(e.y-ziel.y)<.5){
   // Nur am Abzweig entscheiden. Keine neue Wegsuche pro Bild und kein
   // Pendeln zwischen zwei Türsperren, die sich im Kampf laufend ändern.
   let neu
-  if(!e.haus&&!e.dach){
-   if(e.etappe===wege.length-2&&!e.flanke&&!e.sturm){
+  if(!e.haus&&!e.dach&&!e.anlauf84){
+   if(e.etappe===wege.length-2&&!e.flanke&&fensterweg84(s,e,wege,emit)){
+    neu=e.anlauf84.route
+   }else if(e.etappe===wege.length-2&&!e.flanke&&!e.sturm){
     neu=umgehen(s,e,wege)
     if(neu)e.flanke=true
    }else if(!e.umweg)neu=durchbruch(s,e)
@@ -333,6 +359,7 @@ function angriff(s,e,dt,emit){
   if(dist(e,e.letzterOrt)<.72){
    e.fest=(e.fest||0)+1;e.route=[];e.neu=0
    if(e.fest>=2&&!e.haus){
+    delete e.anlauf84
     e.dach=e.aussen=e.flankendach=e.flanke=false;delete e.umweg
     e.weg=(e.weg+1)%routen[e.front].length
     const neu=routen[e.front][e.weg]
@@ -389,7 +416,11 @@ export function hofEingabe(s,i,dt,emit){
  const h=s.hof
  const sekunden=i.hofDt??dt
  h.zeit+=sekunden
- if(h.phase!=='welle'&&(h.zeit>=h.bis-1e-8||i.guide&&!h.shop))starten(s)
+ // Der Einkauf verlängert nur die Baupause. Im Angriff läuft das Spiel weiter.
+ if(h.phase!=='welle'){
+  if(h.shop)h.bis+=sekunden
+  else if(h.zeit>=h.bis-1e-8||i.guide)starten(s)
+ }
  const fern=h.luft
  luftSchritt(s,i,sekunden,emit)
  if(fern||h.shop)return {inputLocked:true,focusEnabled:false}
@@ -399,7 +430,8 @@ export function hofEingabe(s,i,dt,emit){
  }
  const bau=bauEingabe83(s,i,dt,emit)
  if(bau)return bau
- if(kranBewegen(s,i,emit)||aufnehmen(s,i,emit))return {...i,use:false,hold:false}
+ if(hqBedienen84(s,i,emit))return {inputLocked:true,focusEnabled:false}
+ if(kranBewegen(s,i,emit)||aufnehmen(s,i,emit)||einnehmen84(s,i,emit))return {...i,use:false,hold:false}
  if(i.use&&!i.inputLocked&&!s.pose&&!s.w.reload&&!s.w.install){
   const q=station(s)
   if(q){
@@ -411,11 +443,15 @@ export function hofEingabe(s,i,dt,emit){
 }
 export function hofSchritt(s,dt,emit){
  const h=s.hof
+ hqSchritt84(s,dt,emit)
+ verkehr84(s,dt,emit)
+ revierSchritt84(s,dt,emit)
  kranSchritt(s,emit)
  nachbrand(s,emit)
  aussenSchritt(s,emit)
  if(h.fundMoeglich&&!h.fund&&h.geld<1450&&!s.w.slots.some(g=>['rocket','quad','sechser','gl','gm94','piat'].includes(g?.id)&&(g.mag||g.reserve)))h.fund=true
  if(h.shop&&(s.p.hurt>h.eintritt||station(s)?.key!==h.shop))h.shop=null
+ hqRettung84(s,emit)
  if(h.hp<=0||s.p.hp<=0){
   h.ursache=h.hp<=0?'Funkaggregat zerstört':'Im Einsatz gefallen'
   h.phase='niederlage';endeLuft(s);h.systeme={};h.ladungen=[];h.shop=null;s.mode='report';return
@@ -448,7 +484,7 @@ export function hofSchritt(s,dt,emit){
  h.wagen=h.wagen.filter(v=>!v.abgerechnet||s.t-v.aus<2.5)
  eintritt(s,emit)
  if(rest(s))return
- h.fertig=h.welle;merken(h.fertig);ergebnis(h);delete h.gluht83
+ h.fertig=h.welle;merken(h.fertig);bezirkspraemie84(s,emit);ergebnis(h);delete h.gluht83
  h.phase='pause';h.bis=h.zeit+(h.modus.tempo?10:20);h.lauf=0;h.plan=plan(h.seed,++h.welle);wellenziel(h)
  if(h.welle===11)h.fundMoeglich=true
  if(!h.modus.ohneHeilung)s.p.hp=Math.min(100,s.p.hp+25)

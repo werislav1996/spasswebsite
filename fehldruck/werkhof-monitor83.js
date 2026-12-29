@@ -1,6 +1,12 @@
 // Zweitbild im existierenden WebGL-Kontext. Der kleine Ausschnitt wird vor
 // dem Hauptbild gerendert. Das Hauptbild überschreibt ihn im selben Frame.
 import {kameras} from './werkhof-lage83.js'
+export const blick84=['Dach','Nord','West','Ost','Süd']
+const rand84=[[0,22,14,0,12,7],[0,15,-3.6,0,1,-29],[-12.8,15,7,-38,1,7],[12.8,15,7,38,1,7],[0,15,17.6,0,1,43]]
+export function wechsel84(h){
+ h.dachblick84=((h.dachblick84||0)+1)%blick84.length
+ h.monitor83=true;h.kamera83=0
+}
 const breite=256,hoehe=144
 const band=18
 export function monitor83(renderer,scene){
@@ -37,8 +43,8 @@ export function monitor83(renderer,scene){
   if((!h.wieder83||h.luft?.art!=='predator')&&(flug||film.length)){flug=null;film=[];aufnahme=[]}
   if(film.length&&h.zeit-beginn<film.length*.125)return
   if((!b&&!dach)||h.shop){rahmen.hidden=true;signal='';return}
-  const status=b?('KAMERA '+h.kamera83):'DACH'
-  const gestört=h.stoerung>h.zeit||h.dunkel83||b&&(!b.rest||b.ausBis83>h.zeit)
+  const status=b?('KAMERA '+h.kamera83):blick84[h.dachblick84||0].toUpperCase()
+  const gestört=h.radarDefekt84||h.stoerung>h.zeit||h.dunkel83||b&&(!b.rest||b.ausBis83>h.zeit)
   const name=gestört?'KEIN SIGNAL':status+' · LIVE'
   rahmen.hidden=false
   if(h.zeit<naechstes&&signal===name)return
@@ -51,7 +57,8 @@ export function monitor83(renderer,scene){
    cam.position.set(b.x+Math.sin(b.yaw)*.25,b.y+1.7,b.z-Math.cos(b.yaw)*.25)
    cam.rotation.set(b.pitch,-b.yaw,0,'YXZ')
   }else{
-   cam.position.set(0,22,14);cam.lookAt(0,12,7)
+   const [x,y,z,a,b,c]=rand84[h.dachblick84||0]
+   cam.position.set(x,y,z);cam.lookAt(a,b,c)
   }
   const f=Math.min(1,quelle.width/breite,quelle.height/hoehe),w=Math.floor(breite*f),v=Math.floor(hoehe*f)
   const ratio=renderer.getPixelRatio(),test=renderer.getScissorTest()

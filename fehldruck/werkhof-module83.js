@@ -1,5 +1,6 @@
 // Alle stationären Aktionen werden in der Spielsimulation ausgeführt,
 // unabhängig von Sichtweite, Luftkamera und rendernden Bildern.
+import {abwehr84,raketenSchritt84} from './werkhof-abwehr84.js'
 import {deckungNeu,module82} from './werkhof-basis82.js'
 import {aussenOrt} from './werkhof-aussen83.js'
 import {wetterlage} from './werkhof-wetter82.js'
@@ -110,7 +111,7 @@ function flak(s,b,emit){
   ziel=e;end=p;abstand=d
  }
  for(const v of s.hof.wagen)if(v.hp>0&&v.front==='Luft')prüfe(v,ort(v,1.1))
- if(!ziel)for(const e of s.enemies)if(e.hang83&&active(s,e))prüfe(e,mitte(e))
+ if(!ziel)for(const e of s.enemies)if(e.hang83&&!e.hang83.einstieg84&&active(s,e))prüfe(e,mitte(e))
  if(!ziel)return
  ausrichten(b,pos,end)
  b.rest--;b.zeit=.24
@@ -124,7 +125,7 @@ function granate(s,b,emit){
  const pos=ort(b,1.18)
  let ziel,abstand=module82.granat.radius
  for(const e of s.enemies){
-  if(!active(s,e)||e.hang83)continue
+  if(!active(s,e)||e.hang83&&!e.hang83.einstieg84)continue
   const end=mitte(e),d=len(pos,end)
   if(d<7||d>abstand||!clear(s,pos,end)||!smokeFree(s,pos,end))continue
   ziel=e;abstand=d
@@ -178,10 +179,11 @@ export function modulAktion(s,b,emit){
   case 'kamera':case 'melder':case 'licht':aufklären(s,b,emit);break
   case 'flak':flak(s,b,emit);break
   case 'granat':granate(s,b,emit);break
+  default:abwehr84(s,b,emit)
  }
 }
 
-const strombedarf=new Set(['kamera','licht','melder','granat','flak','wache'])
+const strombedarf=new Set(['kamera','licht','melder','granat','flak','wache','turm','flamme','rakete','reparatur','foerderer','flutlicht','koeder','zaun'])
 export function ausserBetrieb(h,b){
  return b.ausBis83>h.zeit||h.dunkel83&&strombedarf.has(b.art)
 }
@@ -194,22 +196,26 @@ export function netzSchritt(s,dt,emit){
  if(h.phase!=='welle'){
   if(h.granaten83)h.granaten83.length=0
  }else fliegen(s,dt,emit)
- const ausfall=[h.plan.spezial,h.plan.zweite].some(name=>name==='Stromausfall'||name==='Blackout')
- const zentral=h.maxHp>=3000
+ raketenSchritt84(s,dt,emit)
+ const ausfall=h.netzDefekt84||[h.plan.spezial,h.plan.zweite].some(name=>name==='Stromausfall'||name==='Blackout')
+ const zentral=h.maxHp>=3000&&!h.netzDefekt84
  const netz=ausfall&&h.gesichert83===h.welle&&aussenOrt(h).typ==='strom'
- const generator=ausfall&&!zentral&&!netz&&v.bauten?.find(b=>b.art==='generator'&&b.rest>0&&!(b.ausBis83>h.zeit))
+ if(h.pufferWelle84!==h.welle){h.pufferWelle84=h.welle;h.puffer84=30}
+ const reserve=ausfall&&!zentral&&!netz&&h.umspann84&&h.puffer84>0
+ const generator=ausfall&&!zentral&&!netz&&!reserve&&v.bauten?.find(b=>b.art==='generator'&&b.rest>0&&!(b.ausBis83>h.zeit))
  const vorher=h.generator83
  h.generator83=h.phase==='welle'&&generator||null
- h.strom83=!!(zentral||netz||generator)
+ h.strom83=!!(zentral||netz||reserve||generator)
  h.dunkel83=ausfall&&!h.strom83
  if(h.phase!=='welle')return
+ if(reserve)h.puffer84=Math.max(0,h.puffer84-dt)
  if(generator){
   const rest=generator.rest
-  generator.rest=Math.max(0,rest-dt)
+  generator.rest=Math.max(0,rest-dt/(h.umspann84?1.5:1))
   if(generator!==vorher||Math.ceil(rest/6)!==Math.ceil(generator.rest/6))sound(emit,'hofGenerator',generator)
  }
- if(zentral&&!(h.radar83>h.zeit)){
+ if(zentral&&!h.radarDefekt84&&!(h.radar83>h.zeit)){
   h.radar83=h.zeit+4
-  for(const e of s.enemies)if(active(s,e)&&dist(e,{x:0,z:7})<=55)e.markiert83=h.zeit+2
+  for(const e of s.enemies)if(active(s,e)&&dist(e,{x:0,z:7})<=55*(h.umspann84?1.25:1))e.markiert83=h.zeit+2
  }
 }

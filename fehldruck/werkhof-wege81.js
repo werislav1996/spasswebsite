@@ -62,7 +62,8 @@ const flanken={
  West:{Nord:[[-11,-2],...nord],Ost:[[-12,17],[12,17],...ost]},
  Ost:{Nord:[[11,-2],...nord],West:[[12,17],[-12,17],...west]}
 }
-const risiko={sack:1,stahl:2,wache:4,mg:4,granat:4,draht:2,sensor:2}
+const risiko={sack:1,stahl:2,wache:4,mg:4,granat:4,draht:2,sensor:2,
+ schiebetor:3,turm:5,flamme:5,zaun:2,claymore:3,flutlicht:1}
 export function umgehen(s,e,weg){
  const posten=s.hof.versorgung.posten
  const x=weg.at(-1)[0],von=!x?'Nord':x<0?'West':'Ost'
@@ -75,8 +76,9 @@ export function umgehen(s,e,weg){
     (x-b.x)**2+(z-b.z)**2<22)wert+=risiko[b.art]||0
   return wert
  }
- const auswahl=Object.keys(flanken[von]).filter(k=>!posten[k].halt)
- if(!posten[von].halt){
+ const gesperrt=k=>posten[k].halt||s.hof.quartier84?.tore?.[k.toLowerCase()]>0
+ const auswahl=Object.keys(flanken[von]).filter(k=>!gesperrt(k))
+ if(!gesperrt(von)){
   // Ein Teil der Eskorte hält die Front. Erst bei einem deutlichen
   // Vorteil weicht der Rest vor Geschützen und Draht aus.
   if(e.generation%3===0||!auswahl.length)return
@@ -85,7 +87,10 @@ export function umgehen(s,e,weg){
   return flanken[von][ziel]
  }
  if(!auswahl.length)return // Sind alle Eingänge gesperrt, die eigene Sperre angreifen.
- const nach=auswahl[e.generation%auswahl.length]
+ // Bei zwei offenen Türen die mit weniger scharfen Posten bevorzugen.
+ // Bei Gleichstand aufteilen, damit die Sicherung über die Flanke kommt.
+ const nach=auswahl.length===2&&gefahr(auswahl[0])!==gefahr(auswahl[1])?
+  auswahl.sort((a,b)=>gefahr(a)-gefahr(b))[0]:auswahl[e.generation%auswahl.length]
  return flanken[von][nach]
 }
 
@@ -109,10 +114,10 @@ export function hausroute(e,weg,h){
  let seite=e.dach?(e.front==='Nord'||e.front==='West'?-1:1):Math.sign(eingang)||(e.generation%2?-1:1)
  // Der Trupp wählt auf der Eingangsseite genau einmal die weniger
  // verteidigte Treppe. Die Seiten wechseln auf jedem Podest.
- const bauten=h?.versorgung?.bauten
- if(!e.dach&&!e.sturm&&bauten?.length){
+ const bauten=h?.versorgung?.bauten||[],tore=h?.quartier84?.tore
+ if(!e.dach&&!e.sturm&&(bauten.length||tore)){
   const risikoWeg=a=>{
-   let summe=0
+   let summe=tore?.[a<0?'w0':'o0']>0?3:0
    for(const [x,z,y] of hqAufstieg(a))for(const b of bauten){
     if(!b.rest||b.y!==y||b.ausBis83>h.zeit)continue
     if((x-b.x)**2+(z-b.z)**2<=12)summe+=risiko[b.art]||0

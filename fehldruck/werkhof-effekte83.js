@@ -34,7 +34,8 @@ export function effektbild83(root){
  const staub=feld(new T.IcosahedronGeometry(.5),320,'Asche und Flugspur',true)
  const ding=feld(new T.BoxGeometry(),220,'Bergung und Splitter')
  const box=(...args)=>bau(ding,...args)
- const alles=[scheiben,staub,ding]
+ const rand=feld(new T.TorusGeometry(.86,.14,5,15).rotateX(Math.PI/2),36,'Kraterränder')
+ const alles=[scheiben,staub,ding,rand]
  function bau(m,x,y,z,w,h,d,c,a=0,r=0){
   if(m.count>=m.instanceMatrix.count||w<.001)return
   obj.position.set(x,y,z);obj.scale.set(w,h,d);obj.rotation.set(0,a,r,'YXZ');obj.updateMatrix()
@@ -77,7 +78,8 @@ export function effektbild83(root){
   for(const b of h.blech83||[]){
    const x=(b.right+b.left)*.5,z=(b.back+b.front)*.5
    box(x,.28,z,2.22,.56,2.92,0x25232a)
-   box(x,.68,z,1.96,.38,2.01,0x373539,.08,.08)
+   const hitze=Math.max(0,1-(t-(b.ab??-40))/38)
+   box(x,.68,z,1.96,.38,2.01,ir?0x343434+Math.floor(hitze*202)*0x010101:0x373539,.08,.08)
    for(const a of [-1,1]){
     box(x+a*.96,.42,z,.24,.42,2.52,0x714832,a*.19)
     box(x+.42,.51,z+a*1.31,1.59,.24,.24,0x5d5757)
@@ -95,6 +97,15 @@ export function effektbild83(root){
     const a=Math.min(1,(25-u)/3)*r,glut=Math.max(0,1-u/9)
     bau(scheiben,x,y+.015,z,2.38*a,.023,1.95*a,ir?0x545454:0x58483d,b.ab)
     bau(scheiben,x,y+.032,z,1.84*a,.025,1.65*a,ir?0x202020+0x010101*Math.floor(211*glut):0x282324,b.ab)
+    if(r>1){
+     const farbe=ir?0x505050+0x010101*Math.floor(153*glut):u<.85?0xba5527:0x433b34
+     bau(rand,x,y+.035,z,a,.48*a,.9*a,farbe,b.ab)
+     if(!opt.low&&u<1.65)for(let j=0;j<8;j++){
+      const theta=b.ab+j*2.4,radius=a*(1+u*.41),l=.08*(1-u/1.65)
+      const v=opt.motion?0:Math.max(0,u*(2+j%4-5*u))
+      box(x+Math.sin(theta)*radius,y+.16+v,z+Math.cos(theta)*radius,l,l*2,l,ir?0xffffff:0xffb650,theta,theta+u*4)
+     }
+    }
     if(glut)bau(scheiben,x,y+.049,z,1.28*a*glut,.019,1.01*a*glut,ir?0xfafafa:0xb54725,b.ab)
    }
    if(r<1||u>3.6)continue

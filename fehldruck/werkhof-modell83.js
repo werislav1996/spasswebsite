@@ -3,6 +3,8 @@
 import {black,charcoal,slate,steel,petrol,white,paper,red,light} from './world-ink.js'
 import {clamp,wall,vec} from './space.js'
 import {ausserBetrieb} from './werkhof-module83.js'
+import {posten84} from './werkhof-posten84.js'
+import {postenbild84,raketenBild84} from './werkhof-postenbild84.js'
 import {module82} from './werkhof-basis82.js'
 import {wetterlage} from './werkhof-wetter82.js'
 
@@ -181,6 +183,7 @@ function modell(k,art,farbe){
   const g=k.begin();fn();k.end();teile.push(g)
   return g
  }
+ if(posten84[art])return {zeigen:postenbild84(k,t,art,farbe,gruppe),aus(){for(const g of teile)g.visible=false}}
  const körper=gruppe(()=>{
   if(art==='draht'||module82[art].höhe)schutz(t,art)
   else if(art==='sani'||art==='munition'||art==='generator')kiste(t,art)
@@ -263,7 +266,7 @@ function modell(k,art,farbe){
  return {zeigen,aus(){for(const g of teile)g.visible=false}}
 }
 export function modellPool83(k){
- const pool=new Map(),flug=[]
+ const pool=new Map(),flug=[],raketen=[]
  return s=>{
   const h=s.hof,liste=h.versorgung?.bauten,probe=h.ego83?.teil
   for(const reihe of pool.values())reihe.n=0
@@ -291,6 +294,6 @@ export function modellPool83(k){
    flug[i].position.copy(h.granaten83[i].pos)
   }
   for(let i=h.granaten83?.length||0;i<flug.length;i++)flug[i].visible=false
-  if(neu)k.finish()
+  if(raketenBild84(k,raketen,h.raketen84)||neu)k.finish()
  }
 }

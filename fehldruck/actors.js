@@ -1111,7 +1111,27 @@ function pose(r,e,t,drop,patient,ende,turn=0,s=null,optionen={}){
  hilfepose(r,e,s,t,optionen,reach)
  bindenFarbe52(r,e,t,optionen)
  if(gang)gehpose(r,e,gang)
- if(e.hang83&&e.hp>0&&!e.hang83.fall){
+ if(e.hang83?.einstieg84&&e.hp>0&&!e.hang83.fall){
+  // Auf der Leiter folgt die Hand dem gegenüberliegenden Tritt.
+  // Vor dem Übergang in das Fenster zieht die Figur beide Knie an.
+  const b=e.hang83,u=clamp((t-b.start)/b.dauer)
+  const stieg=b.y?.75:.36,griff=smooth((u-stieg+.075)/.14)*(1-smooth((u-.9)/.1))
+  const lauf=b.y?smooth(u/.18)*(1-griff):0
+  const tritt=optionen.motion?0:Math.sin(Math.PI*e.y/.32)*lauf
+  weapon.visible=shield.visible=stamp.visible=false
+  if(r.shadow)r.shadow.visible=false
+  body.rotation.set(.12*lauf+.87*griff,0,.045*tritt)
+  body.position.y-=.23*griff
+  head.rotation.x+=.29*griff-.17*lauf
+  for(const j of limbs){
+   const {side,leg,knee,fuss}=j
+   const a=side*tritt
+   leg.rotation.set(-.54*lauf-.43*a-1.18*griff,0,side*.09)
+   knee.rotation.set(.69*lauf+.66*a+1.51*griff,0,0)
+   fuss.rotation.set(-.13*lauf-.17*griff,0,0)
+   reach(r,j,side*.236,.49-.27*a-.53*griff,.35,1,false)
+  }
+ }else if(e.hang83&&e.hp>0&&!e.hang83.fall){
   // In der Luft hängen die Beine am Gurt. Kein Standbein und kein
   // Bodenschatten auf der Höhe des Schirms. Vor dem Aufsetzen strecken.
   const seil=e.hang83.seil,u=smooth(e.y/1.2)

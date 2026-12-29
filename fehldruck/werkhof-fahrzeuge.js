@@ -3,7 +3,7 @@ import {glasbruch} from './swiss-glas.js'
 import {dist,len,face,angle,clamp,eyes,clear,wall,sound} from './space.js'
 import {fahrzeugMasse} from './swiss-fuhrpark.js'
 import {gepanzert,panzerwirkung} from './swiss-panzerwirkung.js'
-import {kanalZ,ausserhalbHof,randX,ladehalt} from './werkhof-plan.js'
+import {dachrouten,kanalZ,ausserhalbHof,randX,ladehalt} from './werkhof-plan.js'
 import {verzeichnis} from './werkhof-wellen.js'
 
 // Nord- und Südkolonnen schwenken hinter einer Blende ein.
@@ -22,10 +22,15 @@ const landung=[...flug.slice(0,2),[-27,-16,10],[-27,-16,2.8],[-27,-16,10],...flu
 const ostflug=[[184,25,34],[35,25,32],[13,-23,32],[-79,-31,34],[-51,47,32],[53,47,34]]
 const ostseil=[...ostflug.slice(0,2),[15,21,29],[15,21,9.6],[15,21,29],...ostflug.slice(2)]
 const westseil=[...landung.slice(0,3),[-27,-16,9.6],...landung.slice(4)]
+// Landungen auf dem Nachbardach. Vor Abstieg und Start zuerst
+// senkrecht über die eigene Landestelle gehen, nie durch die Fassade.
+const westDach=[...flug.slice(0,2),[-31,-2.3,18],[-31,-2.3,dachrouten.West[5][2]+.08],[-31,-2.3,18],...flug.slice(2)]
+const ostDach=[...ostflug.slice(0,2),[31,-1.3,32],[31,-1.3,dachrouten.Ost[5][2]+.08],[31,-1.3,32],...ostflug.slice(2)]
 const ps={tank:480,apc:340,heli:210,transportheli:180,car:130,bus:225,boat:140,ferry:220,van:155,snow:195,tow:200,tractor:130,truck:195}
 function kurs(v){
  if(v.front==='Luft'){
   if(v.typ!=='transportheli')return v.ostflug?ostflug:flug
+  if(v.dach84)return v.ostflug?ostDach:westDach
   return v.ostflug?ostseil:v.seil83?westseil:landung
  }
  return v.front==='Kanal'?wasser:v.front==='Süd'?sued:spur
@@ -58,9 +63,9 @@ function kontur(v){
  const q=v.box??={mat:'metal',fahrzeug:v.id}
  Object.assign(q,{x:v.x,y:v.y+h/2,z:v.z,w:2*r,h,d:2*t,left:v.x-r,right:v.x+r,back:v.z-t,front:v.z+t,low:v.y,high:v.y+h})
 }
-export function fahrzeug(id,n,tor='Nord',seil83=false){
+export function fahrzeug(id,n,tor='Nord',seil83=false,dach84=false){
  const zugang=verzeichnis[id][6],front=zugang==='Nord'?tor:zugang,v={id:'hof/'+n+'/'+id,typ:id,kind:id==='transportheli'?'heli':id,
-  front,seil83,ostflug:front==='Luft'&&tor==='Ostflug',sitze:[],hp:ps[id],maxHP:ps[id],index:1,yaw:front==='Luft'&&tor!=='Ostflug'||front==='Süd'?Math.PI/2:-Math.PI/2,speed:0,hit:-5,shot:0}
+  front,seil83:seil83&&!dach84,dach84,ostflug:front==='Luft'&&tor==='Ostflug',sitze:[],hp:ps[id],maxHP:ps[id],index:1,yaw:front==='Luft'&&tor!=='Ostflug'||front==='Süd'?Math.PI/2:-Math.PI/2,speed:0,hit:-5,shot:0}
  const [x,z,y=0]=kurs(v)[0];Object.assign(v,{x,y,z});kontur(v)
  return v
 }
@@ -112,6 +117,14 @@ export function fahrdienst(s,v,dt,emit,hurt,nachruf){
  // noch direkt vor der Front stehen und braucht Platz zum Vorrücken.
  const halten=(e,abstand)=>e.y<v.box.high&&dist(v,e)<abstand&&
   (land?(e.x-v.x)*(x-v.x)+(e.z-v.z)*(z-v.z)>0:dist(ziel,e)<dist(ziel,v))
+ // Bleibt das Deck besetzt, geht der Anflug in die Platzrunde über.
+ // Die Besatzung bleibt im Helikopter, kein unsichtbares Bodenteam.
+ if(v.dach84&&v.index===3&&(
+    [s.p,...s.enemies].some(e=>e.hp>0&&e.y>4&&dist(v,e)<4.6)||
+    s.hof.versorgung?.bauten?.some(b=>b.rest&&b.y>4&&dist(v,b)<4.6))){
+  v.index=4;v.gelandet=true
+  return
+ }
  if(v.haltezeit>0)v.haltezeit-=dt
  v.speed=v.antriebsausfall||v.halt||v.haltezeit>0||(!luft&&s.enemies.some(e=>e.hp>0&&!e.escaped&&!e.resigned&&halten(e,5.65)))?0:tempo
  if(!luft&&halten(s.p,5.9))v.speed=0
@@ -132,12 +145,20 @@ export function fahrdienst(s,v,dt,emit,hurt,nachruf){
    Object.assign(v.box,q)
   }
  }else if(d<=.05){
-  if(v.index<weg.length-1)v.index++
+  if(v.index<weg.length-1){
+   v.index++
+   if(v.dach84&&v.index===3){
+    s.hof.meldung='Landeanflug · '+(v.ostflug?'Lager':'Fahrzeughalle')
+    s.hof.warnBis=s.hof.zeit+2.7
+    sound(emit,'hofVormarsch',v)
+   }
+  }
   else if(land)v.halt=true
   else v.index=transport?5:1
  }
  if(transport&&v.index===4&&!v.gelandet){
   v.gelandet=true
+  if(v.dach84)v.haltezeit=1.35
   nachruf(s,v.ostflug?'Ost':'West',emit,v)
  }
  if(!v.gelandet&&['van','bus','ferry','tow','truck'].includes(v.typ)&&

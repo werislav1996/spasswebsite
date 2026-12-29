@@ -107,8 +107,9 @@ function sortiment(s,art,seite){
   const nächste=stufen83[stufe]
   if(nächste){
    const plus=nächste.hp-h.maxHp,preis=nächste.preis-(h.maxHp===1150?500:0)
+   const ab=[0,0,0,0,0,10,15,20][stufe]
    artikel('stufe','Stufe '+(stufe+1)+' · '+nächste.name,preis,'+'+plus+' HQ · '+(platzLimit(h)+2)+' Posten',
-    nächste.info+' Das Maximum steigt auf '+nächste.hp+' HQ.',false,()=>()=>{h.maxHp=nächste.hp;h.hp+=plus},true)
+    nächste.info+' Das Maximum steigt auf '+nächste.hp+' HQ.',h.fertig<ab&&'Nach Welle '+ab+' verfügbar',()=>()=>{h.maxHp=nächste.hp;h.hp+=plus},true)
   }
   artikel('wartung','Reparaturautomat',720,'+60 HQ pro Welle','Stellt zu Beginn jeder neuen Baupause bis zu 60 Punkte am HQ-Kern wieder her.',
    v.wartung!==undefined&&'Installiert',()=>()=>{v.wartung=h.fertig},true)

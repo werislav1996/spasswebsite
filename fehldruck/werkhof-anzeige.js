@@ -1,3 +1,4 @@
+import {blick84,wechsel84} from './werkhof-monitor83.js'
 import {bauHinweis83} from './werkhof-ego83.js'
 import {aussenZiel,inReichweite} from './werkhof-aussen83.js'
 import {predatorAnzeige} from './swiss-adlerauge-anzeige.js'
@@ -27,6 +28,8 @@ function status(h,id){
  return name[id]+' · '+(a?.art===id?'aktiv':wieder>h.zeit+1e-8?'lädt '+sek(wieder-h.zeit):'bereit')
 }
 function meldung(h){
+ const a=h.erobern84
+ if(a)return a.r.name+' · '+(a.blockiert?'Umkämpft':Math.min(100,Math.floor(a.zeit*100/3))+' % · Position halten')
  const alarm=h.hp<h.maxHp*.35?'HQ KRITISCH':''
  const gefahr=h.schaden>h.zeit?'HQ −'+h.schadenWert+' · '+h.drohung:h.gefahr>h.zeit?'Sabotage · '+h.drohung:
   h.warnBis>h.zeit?h.meldung:h.phase==='pause'&&h.standHinweis?h.standHinweis:h.wagen.some(v=>v.zielt)?'Beschuss · Fahrzeug':h.fund?'Werfer im HQ · kostenlos':''
@@ -84,6 +87,7 @@ export function werkhofAnzeige(state,controls,pad,emit,karte){
   if(key==='pult'){
    $('hofSchwarz').checked=!!h.schwarz
    $('hofRadius').checked=!h.radiusAus
+   text('hofBlick84','Kamera · '+blick84[h.dachblick84||0])
    $('hofKamera83').checked=!!h.monitor83
    $('hofWieder83').checked=!!h.wieder83
   }
@@ -102,6 +106,10 @@ export function werkhofAnzeige(state,controls,pad,emit,karte){
   kassenton(s.hof)
   if(k==='reparatur'){text('quittung','Aggregat instand gesetzt');anzeigen(s)}
   return true
+ }
+ $('hofBlick84').onclick=()=>{
+  const h=state().hof;wechsel84(h)
+  $('hofKamera83').checked=true;text('hofBlick84','Kamera · '+blick84[h.dachblick84])
  }
  $('hofKamera83').onchange=e=>{state().hof.monitor83=e.target.checked}
  $('hofWieder83').onchange=e=>{state().hof.wieder83=e.target.checked}
@@ -141,7 +149,7 @@ export function werkhofAnzeige(state,controls,pad,emit,karte){
   if(!shop.open)return
   shop.classList.toggle('kampf80',kampf)
   const zeile=(kampf?'Angriff läuft · ':'')+'Welle '+h.welle+' · '+rest(s)+' Gegner · HQ '+h.hp+'/'+h.maxHp+' · '+credits(h.geld)
-  text('hofZeit',[zeile,richtung||angriffsseiten(h.plan,eng),warnung].filter(Boolean).join(' · '))
+  text('hofZeit',[zeile,kampf?angriffsseiten(h.plan,eng):richtung+' · Countdown pausiert',warnung].filter(Boolean).join(' · '))
   if(h.shop==='pult')for(const art of Object.keys(name)){
    const b=$(art+'Taste')
    b.disabled=false

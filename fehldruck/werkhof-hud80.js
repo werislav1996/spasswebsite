@@ -52,7 +52,7 @@ export function hofAnzeige80(state,controls,emit,wechsel){
    <div><small>Welle</small><b id="hofNummer"></b></div>
    <div><small>Gegner</small><b id="hofGegner"></b></div>
    <div class="hofBasis"><small id="hofLevel83">HQ</small><b id="hofHp"></b><i><i id="hofHpBalken"></i></i></div>
-   <div class="hofGeld"><small>Guthaben</small><b id="hofGuthaben"></b></div>
+   <div class="hofGeld"><small id="hofSaldo84">Guthaben</small><b id="hofGuthaben"></b></div>
   </div>
   <div id="hofSystem"></div>
   <div id="hofBerichte">
@@ -67,10 +67,12 @@ export function hofAnzeige80(state,controls,emit,wechsel){
  function zeile(id,v){
   if(element[id].textContent!==v)element[id].textContent=v
  }
- let alarm=0,tonBis=0,nr,ablauf,geld,sparziel,treffer,treffertext,letzteHp,maxHp
+ let alarm=0,tonBis=0,nr,ablauf,geld,kontowelle,sparziel,treffer,treffertext,letzteHp,maxHp
  function konto(h){
-  if(h.geld!==geld){
-   geld=h.geld;zeile('hofGuthaben',credits(geld))
+  if(h.geld!==geld||kontowelle!==h.welle){
+   const saldo=h.beginn?h.verdient-h.beginn.verdient-(h.konto.ausgaben-h.beginn.ausgaben):0
+   zeile('hofSaldo84',saldo?'Welle '+(saldo>0?'+':'')+credits(saldo):'Guthaben')
+   kontowelle=h.welle;geld=h.geld;zeile('hofGuthaben',credits(geld))
   }
   if(nr===h.konto?.nr&&h.zeit<ablauf)return
   nr=h.konto?.nr

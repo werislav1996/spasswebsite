@@ -1,3 +1,4 @@
+import {quartierbild84} from './werkhof-viertelbild84.js'
 import {festungsbild,festungsteil} from './werkhof-festungsbild83.js'
 import {bezirke,bezirksteil} from './werkhof-bezirke83.js'
 import {unterfuehrung,ringraeume} from './werkhof-hausbild82.js'
@@ -207,6 +208,7 @@ export function baueWerkhof(scene){
  for(const b of werkhof.solids){
   const {art,x,y,z,w,h,d}=b,c=farbe[art],lang=w>d
   if(art==='wange'||b.hofHolz||b.hofBruch)continue
+  if(art==='fabrik'){box(x,y,z,w,h,d,b.ton84,6);continue}
   if(art==='unterbau'){box(x,y-.1,z,w,h,d,slate,6);continue}
   if(y>=0&&(b.low<.25||y===h/2))shade(x+.28,.015,z+.21,w+.71,d+.59)
   if(festungsteil(k,b)||bezirksteil(k,b)||ringteil(k,b))continue
@@ -359,7 +361,7 @@ export function baueWerkhof(scene){
  const pruefeTore=torlicht(k,werkhof.hallentore)
  for(const grenze of werkhof.sperrlinien)einfahrt(k,grenze)
  for(const [l,r,z,b,y] of werkhof.decks)box((l+r)/2,y-.12,(b+z)/2,r-l,.23,b-z,steel,7)
- stairwork(k,werkhof.ramps,werkhof.rails,true)
+ stairwork(k,werkhof.ramps.filter(t=>!t.treppe84),werkhof.rails,true)
  // Die Markierungen sitzen auf den begehbaren Platten. Auf jeder Etage
  // führt die eigene Farbe den Blick zum nächsten Aufgang.
  for(const [i,y] of hqEtagen.entries()){
@@ -381,7 +383,7 @@ export function baueWerkhof(scene){
    }else{
     const titel=['01   ↑','02   ↑','HQ   ↑'][i]
     sign(titel,a*3.25,y+.036,z,2.12,.82,a<0?P:0,white,c,0,-R)
-    schild(['EG   /   HALLE','01   /   BRÜCKEN','02   /   FUNK'][i],a*1.958,y+1.65,7,3.47,.68,-a*R,c,i?white:black)
+    schild(['EG   /   HALLE','01   /   BRÜCKEN','02   /   FUNK'][i],a*1.82,y+1.65,7,3.47,.68,-a*R,c,i?white:black)
     if(i)box(a*6.15,y+3.45,7,.18,.12,4.5,white,12)
    }
   }
@@ -479,6 +481,7 @@ export function baueWerkhof(scene){
   }
  }
  box(59,20,-119,12,40,10,blau,6)
+ const viertel=quartierbild84(k)
  const festung=festungsbild(k),kulisse=umgebung(k),einbauten=stellungsbild(k),bruch=bruchbild(k)
  k.finish()
  const modelle=new Map(),spuren=[],achse=new T.Vector3(0,0,1),richtung=new T.Vector3()
@@ -514,7 +517,7 @@ export function baueWerkhof(scene){
   pruefeTore(s)
   kulisse.visible=!!s.hof.luft
   luftbild(s)
-  einbauten(s);bruch(s);festung(s,opt)
+  einbauten(s);bruch(s);festung(s,opt);viertel(s,opt)
   k.uniforms.luftsicht.value=s.hof.luft?.art==='ac' ? .24 : s.hof.luft ? .64 : 1
   k.uniforms.lampe.value=waffenlicht(s);k.uniforms.infrarot.value=+waermeVisier(s);k.uniforms.tick.value=s.t;k.uniforms.details.value=opt.low?0:1
   for(const pool of modelle.values())for(const q of pool){q.root.visible=false;q.belegt=false}

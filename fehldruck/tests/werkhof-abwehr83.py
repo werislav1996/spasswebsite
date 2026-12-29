@@ -1,4 +1,4 @@
-"""Werkhof 8.3 · Stufenkauf, Baukarte, Ego-Bau und schweres MG.
+"""Werkhof 8.4 · Stufenkauf, Baukarte, Ego-Bau und schweres MG.
 Optional mit --bilder <Ordner> die Modelle in WebGL darstellen.
 """
 from functools import partial
@@ -45,11 +45,13 @@ def spiel(p):
             p.keyboard.press(taste)
     wahl('#survival')
     p.wait_for_function("()=>!!zustand().hof")
-    p.set_default_timeout(30000)
+    p.set_default_timeout(65000)
     p.evaluate('''async ()=>{
       const {buche}=await import('./werkhof-kasse.js')
       const h=zustand().hof
-      buche(h,50000,'Probe','welle')
+      buche(h,100000,'Probe','welle')
+      const {plan}=await import('./werkhof-wellen.js')
+      h.fertig=20;h.welle=21;h.plan=plan(h.seed,21)
       h.bis=1000
     }''')
 
@@ -70,17 +72,28 @@ def spiel(p):
         p.evaluate('''async ()=>{
           const s=zustand(),h=s.hof
           const {bedarfKaufen}=await import('./werkhof-bedarf.js')
-          const {bauen,module82}=await import('./werkhof-basis82.js')
+          const {bauen,module82,bauplan}=await import('./werkhof-basis82.js')
           h.shop='schrank'
-          for(let i=0;i<4;i++){h.zeit++;if(!bedarfKaufen(s,'ausbau','stufe'))throw Error('Ausbau')}
+          for(let i=0;i<7;i++){h.zeit++;if(!bedarfKaufen(s,'ausbau','stufe'))throw Error('Ausbau')}
           h.shop=null
           s.mode='paused'
           const arten=['wache','mg','flak','granat','licht','kamera','stahl','sack','sani','generator','munition','melder','draht','sensor']
-          const ort=[[-5,-2],[-2,-2],[1,-2],[4,-2],[7,-2],[10,-2],[-10,2],[-10,5],[-4,16],[-1,16],[2,16],[5,16],[8,16],[11,16]]
+          arten.push('turm','flamme','rakete','schiebetor','zaun','claymore','reparatur','foerderer','koeder','flutlicht')
+          const ort=[[-5,-2],[-2,-2],[1,-2],[4,-2],[7,-2],[10,-2],[-10,2],[-10,5],[-4,16],[-1,16],[2,16],[5,16],[8,16],[11,16],
+            [-9,-2],[-9,8],[-9,11],[-9,16],[-5,-9],[-2,-9],[1,-9],[4,-9],[7,-9],[10,-9]]
+          h.netzDefekt84=true
           for(const [i,art] of arten.entries()){
-            const [x,z]=ort[i]
-            if(!bauen(s,art,{x,y:12.26,z}))throw Error('Standort '+art)
+            const [x,z]=ort[i],y=z===-9?0:12.26
+            if(bauen(s,art,{x,y,z}))continue
+            if(i===1)throw Error('Standort M2')
+            const frei=[]
+            for(let u=-11;u<=11;u++)for(let v=y?-2:-16;v<=(y?16:-4);v++){
+              if(!bauplan(s,art,{x:u,y,z:v}).sperre)frei.push({x:u,y,z:v,d:(x-u)**2+(z-v)**2})
+            }
+            const ziel=frei.sort((a,b)=>a.d-b.d)[0]
+            if(!ziel||!bauen(s,art,ziel))throw Error('Standort '+art)
           }
+          delete h.netzDefekt84
           if(arten.length!==Object.keys(module82).length)throw Error('Modulliste')
           s.mode='play';h.zeit+=6;h.bis=30
           Object.assign(s.p,{x:-7,y:12.26,z:1,yaw:1.07,pitch:-.12,ground:true})
@@ -89,7 +102,19 @@ def spiel(p):
         bild('Lafetten')
         p.evaluate('''()=>{
           const s=zustand()
-          Object.assign(s.p,{x:-6,z:12,yaw:2.41,pitch:-.12})
+          Object.assign(s.p,{x:-4,z:2,yaw:-2.47,pitch:-.12})
+          schritt()
+        }''')
+        bild('Tuerme')
+        p.evaluate('''()=>{
+          const s=zustand()
+          Object.assign(s.p,{x:-7,y:0,z:-5,yaw:1.12,pitch:-.13})
+          schritt()
+        }''')
+        bild('Bodenposten')
+        p.evaluate('''()=>{
+          const s=zustand()
+          Object.assign(s.p,{x:-6,y:12.26,z:12,yaw:2.41,pitch:-.12})
           schritt()
         }''')
         bild('Versorgung')
@@ -118,16 +143,24 @@ def spiel(p):
     taste('f','use')
     wahl('#hofMehr')
     wahl('[data-bereich=ausbau]')
-    for hp in (1300, 1700, 2200, 3000):
+    for hp in (1300, 1700, 2200, 3000, 4000, 5500, 7500):
         wahl('[data-bedarf=stufe]')
         wahl('#bedarfKauf')
         warte(f'zustand().hof.maxHp==={hp}&&zustand().hof.zeit>=zustand().hof.kasse')
     wahl('#hofZu')
     warte('!hofShop.open')
     p.evaluate('Object.assign(zustand().p,{x:0,y:0,z:-4,yaw:0,pitch:-.4,ground:true})')
-    wahl('#hofKarteTaste')
+    if mobil:
+        wahl('#hofKarteTaste')
+    else:
+        p.keyboard.press('l')
     wahl('#hofBauen')
-    assert '0/20' in p.locator('#hofBauen').inner_text()
+    assert '0/26' in p.locator('#hofBauen').inner_text()
+    assert p.locator('#hofWerkzeug select option').count()==28
+    for art in ('turm','flamme','rakete','claymore','zaun','schiebetor','reparatur','foerderer','koeder','flutlicht'):
+        p.select_option('#hofWerkzeug select', art)
+        assert p.locator('#hofWerkzeug p').inner_text()
+        assert p.locator('#hofEgo83').is_enabled()
     p.select_option('#hofWerkzeug select', 'mg')
     wahl('#hofDrehen83')
     wahl('#hofEgo83')
@@ -147,7 +180,10 @@ def spiel(p):
     }''')
     taste('f','use')
     warte("zustand().hof.mg83?.rest===150")
-    wahl('#sofort')
+    if mobil:
+        wahl('#sofort')
+    else:
+        p.keyboard.press('h')
     warte("zustand().hof.phase==='welle'")
     if mobil:
         for _ in range(3):
@@ -161,7 +197,7 @@ def spiel(p):
     taste('f','use')
     warte('!zustand().hof.mg83')
     assert not fehler, fehler
-    print('Werkhof 8.3 · HQ-Ausbau, Ego-Bau, Drehung, M2-Dauerfeuer und Ausstieg bestanden')
+    print('Werkhof 8.4 · HQ-Ausbau, Ego-Bau, Drehung, M2-Dauerfeuer und Ausstieg bestanden')
 
 
 with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.parent)) as server, sync_playwright() as pw:

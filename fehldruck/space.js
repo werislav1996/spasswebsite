@@ -217,6 +217,7 @@ export function machineBoxes(s){
  return boxes
 }
 export function obstacle(s,b){
+ if(b.tor84&&!(s.hof?.quartier84?.tore?.[b.tor84]>0))return null
  if(b.abAusbau&&!(s.hof?.maxHp>=b.abAusbau))return null
  if(b.technikersteg&&!s.sw?.technikersteg)return null
  if(b.kind==='planke142')return s.holz142?.[b.planke142]>=120?null:holzreste53(s,b)
@@ -303,6 +304,7 @@ export function stand(s,x,y,z,r=.33,h=1.77,pass=null){
   if(overlaps(b,x,y,z,r,h)&&(!b.test||b.test(x,y,z,r,h))&&!pass?.(b))return false
  }
  if(s.command&&overlaps(tacticSolid(s),x,y,z,r,h))return false
+ if(s.hof?.mobil84?.some(b=>overlaps(b,x,y,z,r,h)))return false
  if(s.hof?.last83&&overlaps(s.hof.last83,x,y,z,r,h))return false
  if(s.hof)return !s.hof.wagen.some(v=>v.hp>0&&v.box&&overlaps(v.box,x,y,z,r,h))
  if(s.op||s.schwer142||trainingsplatz(s))return true
@@ -421,6 +423,7 @@ export function wall(s,p,v,range=80,previous,durchGlas=false,skipId=null,skipSup
  }
  if(s.platten55)for(const b of s.platten55)if(!s.damage[b.damageId]?.level&&!(durchGlas&&b.mat==='glass'))check(b)
  if(s.schwer142)for(const b of s.schwer142.boxen)if(!skipVehicle||skipVehicle!==b.fahrzeug)check(b)
+ if(s.hof?.mobil84)for(const b of s.hof.mobil84)check(b)
  if(s.hof?.last83)check(s.hof.last83)
  if(s.hof?.blech83)for(const b of s.hof.blech83)check(b)
  if(s.hof?.deckung83)for(const b of s.hof.deckung83)check(b)

@@ -2,6 +2,7 @@ import {uebergaenge83,pollerHalt} from './werkhof-bruecken83.js'
 import {hqHoehe,hqEtagen,werkhof} from './werkhof-plan.js'
 import {hqStufe,stufen83} from './werkhof-basis82.js'
 import {black,charcoal,slate,steel,light,paper,white,red,petrol} from './world-ink.js'
+import {hqBild84} from './werkhof-hqbild84.js'
 import {zerfall83} from './werkhof-zerfall83.js'
 
 const P=Math.PI,R=P/2,gelb=0xffbf44,oliv=0x4e675d,blau=0x31566d,see=0x246166,schwarz=0x172733
@@ -23,7 +24,7 @@ function fach(k,b){
  B(0,h*.5,0,breit,h,tief,farbe)
  B(0,h-.021,0,breit+.015,.039,tief+.025,steel)
  B(0,.059,rand,breit,.118,.024,charcoal)
- S(titel[art],0,h-.23,rand+.009,Math.min(1.76,breit*.82),.26,art==='notstrom'?black:paper,farbe)
+ if(art!=='notstrom')S(titel[art],0,h-.23,rand+.009,Math.min(1.76,breit*.82),.26,art==='notstrom'?black:paper,farbe)
  if(art==='empfang'||art==='sicherung'){
   const n=art==='sicherung'?2:1
   for(let i=0;i<n;i++){
@@ -85,9 +86,15 @@ function fach(k,b){
 
 export function festungsteil(k,b){
  const {art,x,y,z,w,h,d}=b
- if(art==='ausbau')return true
+ if(art==='ausbau'||b.hq84)return true
  if(Object.hasOwn(titel,art)){fach(k,b);return true}
  if(art==='gitter'){
+  if(x===0&&w>7&&z>13){
+   for(const [l,r,a,c] of [[-4,-3.64,13.3,18],[-1.76,1.76,13.3,18],[3.64,4,13.3,18],
+    [-3.64,-1.76,13.3,13.81],[-3.64,-1.76,15.69,18],[1.76,3.64,13.3,13.81],[1.76,3.64,15.69,18]])
+    festungsteil(k,{...b,x:(l+r)/2,z:(a+c)/2,w:r-l,d:c-a})
+   return true
+  }
   const rost=(x,z,w,d,c)=>k.box(x,y+.068,z,w,.133,d,c,6)
   for(const a of [-1,1]){
    rost(x+a*(w/2-.044),z,.088,d,slate)
@@ -193,7 +200,7 @@ function brueckenbild(k){
 export function festungsbild(k){
  const {box,cyl,sign,wire}=k,y=hqHoehe
  treppenbild(k)
- const zerfall=zerfall83(k),tore=brueckenbild(k),stufen=[]
+ const bau=hqBild84(k),zerfall=zerfall83(k),tore=brueckenbild(k),stufen=[]
  for(let i=1;i<=5;i++){
   const g=k.begin(0,0,0)
   g.name='HQ · '+stufen83[i-1].name
@@ -269,15 +276,15 @@ export function festungsbild(k){
   const h=s.hof,stufe=hqStufe(h),t=h.zeit
   if(stufe!==alt){start=alt!==null&&stufe>alt?t:t-2;alt=stufe}
   const u=opt.motion?1:Math.max(0,Math.min(1,(t-start)/1.5)),v=u*u*(3-2*u)
-  for(let j=0;j<5;j++){
+  bau(s,opt,stufe,v)
+  for(let j=0;j<stufenbild.length;j++){
    const g=stufen[j]
-   g.visible=j<stufe
-   g.position.y=j===stufe-1?(v-1)*.84:0
+   if(g){g.visible=j<stufe;g.position.y=j===stufe-1?(v-1)*.84:0}
    stufenbild[j].visible=j===stufe-1
   }
   radar.visible=stufe>=5
   radar.position.y=y+3.78+(v-1)*.84
-  radar.rotation.y=opt.motion?0:t*1.68
+  radar.rotation.y=opt.motion||h.radarDefekt84?0:t*1.68
   alarm.visible=!!(h.gefahr>t||h.schaden>t||s.enemies.some(e=>e.hp>0&&e.haus&&!e.escaped&&!e.resigned))&&
     (opt.flash||opt.motion||Math.sin(t*7.5)>.12)
  }

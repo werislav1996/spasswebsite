@@ -13,7 +13,13 @@ const orte=[
  ['reserve','Reserveabwehr aktivieren','Kabelkanal',67,-16,475,'Die Torminen werden scharf',-3.2]
 ]
 export function aussenOrt(h){
- const i=(h.seed+h.welle-1)%orte.length
+ // Die erste Runde behält die Zuordnung alter Spielstände. Jede weitere
+ // Siebenergruppe ist eine vollständige neue Permutation ohne direkte Wiederholung.
+ const block=Math.floor((h.welle-1)/7),k=(h.welle-1)%7
+ // Bei Schrittweiten 1 bis 5 kann die letzte Position nie der um
+ // eins weitergerückte Startpunkt der nächsten Gruppe sein.
+ const takt=block?1+((h.seed%5+block*3)%5):1
+ const i=(h.seed+block+k*takt)%7
  const [typ,name,ort,x,z,bonus,nutzen,y=0]=orte[i]
  return {typ,name,ort,x,y,z,bonus,nutzen}
 }

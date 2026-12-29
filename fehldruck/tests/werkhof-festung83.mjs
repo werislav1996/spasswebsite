@@ -25,6 +25,7 @@ assert.equal(rand.length,180)
 const schutz=werkhof.solids.filter(b=>b.abAusbau)
 for(const {hp} of stufen83){
  s.hof.maxHp=hp
+ for(const {x,z} of rand)assert(stand(s,x,y,z,.33),hp+' · Wehrgang ' + [x,z])
  for(const b of schutz)assert.equal(!!obstacle(s,b),hp>=b.abAusbau)
  const anzahl=[]
  for(const t of Object.values(posten))for(const d of [1,2.6]){
@@ -124,4 +125,4 @@ for(const {ort} of uebergaenge83){
  const u=auspacken(json)
  assert.equal(pollerHalt(u.hof,ort),halt)
 }
-console.log('Festung 8.3 ·',rand.length,'Sichtpunkte, 5 Stufen,',teile.length,'zerstörbare Bauteile, 4 Bezirke, Stegabsturz und Pausenstand bestanden')
+console.log('Festung 8.3 ·',rand.length,'Sichtpunkte,',stufen83.length,'Stufen,',teile.length,'zerstörbare Bauteile, 4 Bezirke, Stegabsturz und Pausenstand bestanden')

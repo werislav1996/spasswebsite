@@ -9,7 +9,7 @@ export function etagenlage(aktiv){
  const n=[0,0,0,0]
  let treppen=0
  for(const e of aktiv){
-  if(e.box||e.hang83||e.y<-.3||e.y>13.2)continue
+  if(e.box||e.hang83||e.y<-.3||e.y>16.6)continue
   const i=stock(e.y)
   if(i<0||Math.abs(e.x)>(i===3?13:8.2)||Math.abs(e.z-7)>(i===3?11:6.2))continue
   n[i]++

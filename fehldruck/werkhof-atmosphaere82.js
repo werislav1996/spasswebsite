@@ -25,13 +25,14 @@ export function atmosphaere(scene,west){
   modelle.setMatrixAt(modelle.count,obj.matrix)
   modelle.setColorAt(modelle.count++,farbe.setHex(c))
  }
- function rauch(b,t,low){
+ function rauch(b,t,low,ir){
   const {x,y,z,yaw}=b
   if(!b.geborgen&&b.art!=='trafo'&&b.art!=='lager'&&t>2.45){
    const breit=['tank','apc','bus','truck'].includes(b.art)?2.6:1.85
    const boden=y+.18-(b.wasser?t*.12:0)
-   setzen(x,boden,z,breit,.36,breit*1.84,0x272730,-yaw)
-   setzen(x,boden+.19,z,breit*.91,.28,breit*.95,0x3c3531,-yaw,.16)
+   const temperatur=ir?0x454545+0x010101*Math.floor(181*Math.max(0,1-t/38)):null
+   setzen(x,boden,z,breit,.36,breit*1.84,temperatur??0x272730,-yaw)
+   setzen(x,boden+.19,z,breit*.91,.28,breit*.95,temperatur??0x3c3531,-yaw,.16)
    for(const a of [-1,1]){
     setzen(x+a*.5,boden+.14,z+a*.7,.12,.22,2.5,0x744731,-yaw+a*.37)
     setzen(x+a*1.36,boden-.07,z-a*.8,.57,.18,.57,0x151e26,-yaw,.17)
@@ -73,7 +74,7 @@ export function atmosphaere(scene,west){
   farbe.copy(scene.background).convertLinearToSRGB()
   u.hofHimmel.value.set(farbe.r,farbe.g,farbe.b,1)
   modelle.count=0
-  for(const b of h.wracks||[])rauch(b,t-b.ab,opt.low)
+  for(const b of h.wracks||[])rauch(b,t-b.ab,opt.low,h.luft?.waerme)
   if(!opt.motion)for(const b of h.wellenbild||[])druck(b,t-b.ab,opt.low)
   if(!h.luft&&(l.regen||l.schnee)&&!wall(s,auge,{x:0,y:1,z:0},26).body){
    const menge=(opt.low?90:opt.motion?135:400)*(l.schnee?.75:l.regen)

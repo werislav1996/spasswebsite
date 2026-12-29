@@ -1,5 +1,11 @@
 # FEHLDRUCK · Klang der beiden Kampagnen und der fünf Sondereinsätze
 
+## Werkhof West 8.4
+
+Die [zehn deutschen Funksprüche](audio/hofruf84.wav) melden die Gefahrenstufe im Haus, Ausfälle von Strom und Funk, die Aktivierung des Reservekerns, Bezirkswechsel und bestätigte Lufttreffer. Die Leitstelle und der Pilot verwenden die beiden vorhandenen Piper-Rollen. Während einer Meldung bleibt der Funkkanal belegt. Mechanische Geräusche und Warnsignale spielen weiter.
+
+Mit den unten genannten Modellen erzeugt `python audio/stimmen.py de_DE-thorsten-high.onnx de_DE-kerstin-low.onnx --hofruf84` die Sprachbank und [ihre PCM-Bereiche](audio/hofruf84.js). [40 Tonsignale](audio/werkhof83.js) mischen die vorhandenen Effekte, davon 25 neue für Posten, Trupps, Gebäude, Bezirke und Verkehr. `node tests/werkhof-ton83.mjs` prüft die Mischungen und Sprachdaten.
+
 ## Einsatzrufe, Atem und Bewegung 5.6
 
 Die [Rufauswahl](audio/rufwahl56.js) verwendet 25 zusätzliche Sätze zu Trefferort, Ausrüstung, Deckung, Bergung und Feuer. Wache, Streife und Wachleiter haben je zwei Besetzungen. Die [150 neuen Sprachaufnahmen](audio/rufe56.wav) liegen als Mono-PCM mit 16 kHz vor. Bei unbekannter oder stummer Aufnahme bleibt der einmal gewählte Wortlaut im Untertitel und im Film erhalten. Ein neuer schwerer Treffer ab 25 Schadenspunkten, Bewusstlosigkeit oder Tod bricht einen laufenden Ruf ab. Ein leichter Treffer lässt ihn ausklingen. Der Regler **Gesprochene Hilferufe** erfasst auch das kurze Abrissgeräusch.

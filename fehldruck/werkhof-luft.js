@@ -116,7 +116,7 @@ function einschlag(s,hit,q,emit){
    wellen.push({ab:h.zeit,radius:q.radius,kaliber,...at})
   }
  }else emit({type:'impact',pos:at,mat:body?.mat||'metal',force:2})
- let meldung,abschuesse=0
+ let meldung,abschuesse=0,wrack=false
  function bilanz(art){
   if(art)meldung=bordmeldung(meldung&&{...meldung,alter:0},art)||meldung
  }
@@ -138,12 +138,13 @@ function einschlag(s,hit,q,emit){
   }
   const vorher={hp:v.hp,motor:v.antriebsausfall,turm:v.waffenausfall}
   wagenTreffer(s,v.id,direkt?q.kraft:q.kraft*(1-d/q.radius),q.id,at,emit,null,true,hofWaffe)
-  if(!v.hp)abschuesse++
+  if(!v.hp){abschuesse++;wrack=true}
   bilanz(bordwirkung(v,vorher))
  }
  // Die aktuelle Explosion trifft noch die intakte Deckung.
  if(q.radius)blastDamage(s,src,emit,q.radius,q.id==='gatling'?1:3)
  if(abschuesse>=2)h.serie={anzahl:abschuesse,bis:h.zeit+1.6}
+ if(abschuesse>=2||wrack)sound(emit,abschuesse>=2?'hofSerie84':'hofWagen84')
  if(!meldung)return 'Einschlag'
  if(!q.predator&&h.luft?.art==='ac'){
   const alt=h.quittung,art=meldung.art

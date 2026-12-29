@@ -1,3 +1,5 @@
+import {revierFokus84} from './werkhof-bezirke84.js'
+import {hqFokus84} from './werkhof-zitadelle84.js'
 import {bewegung138} from './technik138.js'
 import {bewegung136} from './mechanik136.js'
 import {schild53} from './platte53.js'
@@ -212,7 +214,7 @@ function putDown(s){
 }
 const selection=new WeakMap(),waiting=new WeakMap()
 export function focus(s,cycle=false){
- if(s.hof)return s.hof.luft?{key:'ausstieg',text:'Luftansicht verlassen',count:1,index:1}:bauFokus83(s)||aussenFokus83(s)||kranFokus(s)||station(s)||nah142(s)
+ if(s.hof)return s.hof.luft?{key:'ausstieg',text:'Luftansicht verlassen',count:1,index:1}:bauFokus83(s)||hqFokus84(s)||aussenFokus83(s)||kranFokus(s)||revierFokus84(s)||station(s)||nah142(s)
  if(s.p.motion||s.transit?.kind==='lift')return null
  const griff=s.sw&&handgriff(s)
  if(unbewaffnet(s)||s.sw?.seat||s.sw?.griff||amPult(s))return griff?{...griff,count:1,index:1}:null
@@ -546,6 +548,7 @@ function events(s,emit,dt){
 
 import {schwebt53} from './pendel53.js'
 export function locomotion(s,i,dt,emit){
+ if(s.hof?.fahrt84)return
  if(schwebt53(s.w?.seil136)&&!s.transit)return
  const {p,t}=s
  if(s.transit){

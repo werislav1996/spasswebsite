@@ -1,5 +1,7 @@
+import {fabrikbau84,untergrund84} from './werkhof-fabrik84.js'
 import {hqHoehe,hqEtagen,hausbau,unterbau,ringbau,tunnelboden,imKeller} from './werkhof-haus82.js'
 export {hqHoehe,hqEtagen,hqAufstieg} from './werkhof-haus82.js'
+import {hqBau84} from './werkhof-hqbau84.js'
 import {ausstattung} from './werkhof-festung83.js'
 import {bruchbau} from './werkhof-bruch81.js'
 // Werkhof West. Norden ist -Z, alle Bauteile in Metern. Dieselben Quader
@@ -283,7 +285,9 @@ export const aussenposten={
 unterbau({teil,ramps,rails})
 ringbau({teil,dach,ramps,rails})
 ausstattung({teil,dach,ramps,rails})
-const dachplatten=solids.filter(q=>q.floor&&q.y>0).sort((a,b)=>(b.y+b.h/2)-(a.y+a.h/2))
+hqBau84({teil,solids})
+fabrikbau84({teil,dach,ramps})
+const dachplatten=solids.filter(q=>q.floor&&!q.stufe84&&q.y>0).sort((a,b)=>(b.y+b.h/2)-(a.y+a.h/2))
 ramps.push([-102,-99,-64,-51,'z',0,depot,32],[-85,-72,-39,-36,'x',depot,0,32],
  [83,86,22,32,'z',0,steg,26],[108,111,40,50,'z',steg,0,26],
  [40,43,69,84,'z',turm,0,38],[23,38,38,41,'x',0,turm,38],
@@ -299,7 +303,7 @@ function stufenhoehe([l,r,a,b,achse,von,bis],x,z){
 for(const treppe of ramps){
  const [l,r,a,b,achse,von,bis,n]=treppe
  // Die Brücken haben beidseits ein Podest und brauchen keinen Unterbau.
- if(von&&bis||von<0||bis<0)continue
+ if(treppe.treppe84||von&&bis||von<0||bis<0)continue
  const q=teil('wange',(l+r)/2,(a+b)/2,r-l,b-a,Math.max(von,bis))
  q.nurKoerper=true;q.strahl=()=>Infinity
  const quer=achse==='x'
@@ -340,6 +344,8 @@ for(const a of [-1,1]){
   {x:0,y:0,z:29+3*a,w:7.36,h:0,a,tief:1,quer:true,art:'last'})
 }
 const bruch=bruchbau(solids,teil)
+bruch.push(...solids.filter(b=>b.anlage84))
+for(const b of solids)if(b.fabrik84&&!b.folge84)bruch.push(b)
 export const werkhof={solids,decks,ramps,rails,hallentore,sperrlinien,bruch,tunnelboden,stufenkante:.014}
 // Im Aussenring prüfen die KI-Wege sehr viele ebene Bodenpunkte. Nur
 // Treppen im selben 16-m-Feld kommen für eine Höhenänderung infrage.
@@ -351,18 +357,21 @@ for(const t of ramps){
   for(let z=Math.floor(a/16);z<=Math.floor(b/16);z++)
    (treppenFelder[feld(x,z)]??=[]).push(t)
 }
-export function hofBoden(x,z,y,damage){
+export function hofBoden(x,z,y,damage,hof){
+ if(y<-.57&&Math.abs(x)<=8.15&&z>=0&&z<=16)return tunnelboden
  if(Math.abs(x)>randX+10||Math.abs(z)>randZ+17)return -50
  // Unter der auskragenden Plattform enden zwei Podeste und zwei
  // Brücken. Zuerst die höchste erreichbare, geschlossene Platte suchen.
  let boden=0
  if(y>=3.43){
   for(const q of dachplatten){
+   if(q.abAusbau&&!(hof?.maxHp>=q.abAusbau))continue
    const h=q.y+q.h/2
    if(y>=h-.57&&!(q.damageId&&damage?.[q.damageId]?.level)&&Math.abs(x-q.x)<=q.w/2&&Math.abs(z-q.z)<=q.d/2){boden=h;break}
   }
   if(!boden&&x>=galerietreppe&&x<=36&&z>=-10&&z<=-5)boden=4
  }else if(y<-.57){
+  if(untergrund84(x,z))return tunnelboden
   if(imKeller(x,z))boden=tunnelboden
   else if(x>=-106&&x<=-103&&z>=-38.5&&z<=-35.5)boden=-1.25
  }
@@ -374,6 +383,7 @@ export function hofBoden(x,z,y,damage){
   const [l,r,a,b,,von,bis]=treppe
   if(x<l||x>r||z<a||z>b)continue
   const h=stufenhoehe(treppe,x,z)
+  if(treppe.treppe84&&(damage?.[treppe.treppe84]?.level||y<h-.57))continue
   if(von<0||bis<0)return h
   if(!von||!bis||y>=h-.57)return Math.max(boden,h)
  }

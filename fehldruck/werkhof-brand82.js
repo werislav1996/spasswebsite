@@ -2,24 +2,24 @@
 // Motorblöcke bleiben in der Fahrspur als Deckung gegen tiefe Treffer.
 import {clear,len,eyes,sound,wall} from './space.js'
 import {hurt,active,injure} from './combat.js'
-import {blastDamage} from './environment.js'
+import {blastDamage,impact} from './environment.js'
 import {werkhof} from './werkhof-plan.js'
 
 const trafos=werkhof.bruch.filter(b=>b.hofBruch&&b.art==='trafo')
-const holz=werkhof.bruch.filter(b=>b.art==='kiste'&&Math.abs(b.x)<40&&Math.abs(b.z)<11)
+const lager=werkhof.bruch.filter(b=>b.art==='kiste'||b.leitung84)
 const erfasst=new WeakSet()
 export function blechNeu(h){
  const reste=h.schrott83??[]
  if(!Array.isArray(reste)||reste.length>6||reste.some(p=>!Number.isFinite(p?.x)||!Number.isFinite(p.z)||
-   Math.abs(p.x)>120||Math.abs(p.z)>95))return false
- h.blech83=reste.map(({x,z})=>({kind:'hof',mat:'metal',x,y:.43,z,w:2.12,d:2.78,h:.86,
+   Math.abs(p.x)>120||Math.abs(p.z)>95||p.ab!=null&&(!Number.isFinite(p.ab)||p.ab>h.zeit)))return false
+ h.blech83=reste.map(({x,z,ab})=>({ab,kind:'hof',mat:'metal',x,y:.43,z,w:2.12,d:2.78,h:.86,
   left:x-1.06,right:x+1.06,back:z-1.39,front:z+1.39,low:0,high:.86}))
  return true
 }
 function bergen(h,b){
  if(b.wasser||b.y>.1||['trafo','lager'].includes(b.art)||Math.abs(b.x)>120||Math.abs(b.z)>95)return
  const reste=(h.schrott83||[]).filter(q=>Math.hypot(q.x-b.x,q.z-b.z)>3.1)
- h.schrott83=[...reste.slice(-5),{x:b.x,z:b.z}]
+ h.schrott83=[...reste.slice(-5),{x:b.x,z:b.z,ab:b.ab}]
  blechNeu(h)
 }
 function rauch(s,b){
@@ -52,6 +52,22 @@ function hitze(s,b,knall,emit){
    source:src,environment:true,explosive:knall,druck:wert})
  }
 }
+// Pro Brand genau eine Ausbreitungsprobe. Das Folgefeuer darf
+// nicht erneut überspringen. Massive Wände blockieren die Strahlung.
+function ausbreiten(s,b,emit){
+ b.geprueft84=true
+ const a={x:b.x,y:b.y+1.21,z:b.z}
+ let ziel,abstand=5.8
+ for(const q of lager){
+  if(s.damage[q.damageId]?.level)continue
+  const d=len(a,q)
+  if(d<abstand&&clear(s,a,q,q.leitung84?.21:1.26)){ziel=q;abstand=d}
+ }
+ if(!ziel)return
+ const {x,y,z,damageId}=ziel
+ impact(s,{body:ziel,at:{x,y,z}},{id:'flamer',damage:ziel.feste},emit)
+ if(s.damage[damageId]?.brand83)s.damage[damageId].folge84=true
+}
 export function nachbrand(s,emit){
  const h=s.hof
  for(const v of h.wagen)if(!v.hp&&v.hofWaffe&&!erfasst.has(v)){
@@ -67,12 +83,12 @@ export function nachbrand(s,emit){
   }
  }
  // Durch Explosiv- oder Brandtreffer zerstörte Lagerkisten brennen.
- for(const b of holz){
+ for(const b of lager){
   const zustand=s.damage[b.damageId]
-  if(!zustand?.brand83||erfasst.has(zustand))continue
+  if(!zustand?.brand83||zustand.geborgen||erfasst.has(zustand))continue
   erfasst.add(zustand)
   brand(h,b,0,'lager')
-  h.wracks.at(-1).impuls=null
+  Object.assign(h.wracks.at(-1),{impuls:null,geprueft84:!!zustand.folge84})
   rauch(s,b)
  }
  const w=h.wracks
@@ -82,6 +98,7 @@ export function nachbrand(s,emit){
   if(!b.geborgen&&h.zeit>=b.ab+9){bergen(h,b);b.geborgen=true}
   if(h.zeit>=b.bis){w.splice(i,1);continue}
   if(b.wasser||h.zeit-b.ab>=9)continue
+  if(!b.geprueft84&&h.zeit>=b.ab+2.65)ausbreiten(s,b,emit)
   const knall=b.impuls!=null&&h.zeit>=b.impuls
   if(!knall&&h.zeit<b.naechster)continue
   if(knall){b.impuls=null;rauch(s,b)}

@@ -2,13 +2,13 @@
 // Spezialaktionen können durch Betäubung, Deckung oder den Verlust des
 // Bedieners ausfallen. Zeitangaben sind Simulationssekunden.
 import {eyes,dist,len,angle,clamp,face,clear,stand,sound,smokeFree} from './space.js'
+import {klettern84,elektronik84 as elektronik} from './werkhof-vorstoss84.js'
 import {netz83} from './werkhof-aussen83.js'
 import {lage83} from './werkhof-wellen.js'
 import {ausserhalbHof} from './werkhof-plan.js'
 
 const melden=(h,t,m)=>{h.meldung=m;h.warnBis=h.zeit+t}
 const sichtbar=(s,a,b)=>clear(s,a,b)&&smokeFree(s,a,b)
-const elektronik=new Set(['generator','flak','sensor','kamera','melder','licht','wache','granat'])
 const rollen={
  pionier:'Pionier',sanitaeter:'Sanitäter',nachtsicht:'Nachtwache mit Restlichtverstärker',
  stoersender:'Störsender',drohne:'Drohnenoperator',sturmtrupp:'Sturmtrupp',mgtrupp:'MG-Trupp',
@@ -63,6 +63,7 @@ export function leine83(s,e,v,emit){
 export function sinken83(s,e,dt){
  const a=e.hang83
  if(!a)return
+ if(a.einstieg84)return klettern84(s,e,dt)
  const u=clamp((s.t-a.start)/a.dauer)
  if(!e.hp||a.seil&&!s.hof.wagen.some(v=>v.id===a.heli&&v.hp))a.fall=true
  if(a.fall){

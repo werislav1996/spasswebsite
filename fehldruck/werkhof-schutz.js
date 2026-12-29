@@ -1,4 +1,4 @@
-import {gueltigeBasis} from './werkhof-basis82.js'
+import {gueltigeBasis,stufen83} from './werkhof-basis82.js'
 import {türbreite} from './werkhof-plan.js'
 // Positionen in Weltkoordinaten, (dx,dz) zeigt aus dem HQ.
 export const posten={
@@ -24,7 +24,7 @@ export function helmschutz(s,amount,src){
 }
 function inBereich(n,max){return Number.isInteger(n)&&n>=0&&n<=max}
 export function gültigeVersorgung(v,maxHp){
- if(!v||!gueltigeBasis(v,maxHp)||![1000,1150,1300,1700,2200,3000].includes(maxHp)||!inBereich(v.helm,25))return false
+ if(!v||!gueltigeBasis(v,maxHp)||!(maxHp===1150||stufen83.some(stufe=>stufe.hp===maxHp))||!inBereich(v.helm,25))return false
  if(!['weste','panzer','funk','kühler'].every(k=>typeof v[k]==='boolean'))return false
  if(!Object.keys(ladungen).every(k=>typeof v.ladungen?.[k]==='boolean'))return false
  return Object.keys(posten).every(k=>{

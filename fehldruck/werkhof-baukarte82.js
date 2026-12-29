@@ -1,4 +1,5 @@
-import {platzLimit,bauPause,module82,bauplan,bauen,richtung,preisAlle,alleAuffüllen} from './werkhof-basis82.js'
+import {neupreis} from './werkhof-posten84.js'
+import {hqStufe,platzLimit,bauPause,module82,bauplan,bauen,richtung,preisAlle,alleAuffüllen} from './werkhof-basis82.js'
 import {hqEtagen} from './werkhof-plan.js'
 import {startEgo83} from './werkhof-ego83.js'
 import {buche,credits} from './werkhof-kasse.js'
@@ -109,12 +110,22 @@ export function baukarte(dialog,state,breite,hoehe,wechsel,schliessen){
   karte.tabIndex=aktiv?0:-1
   karte.classList.toggle('bauen',aktiv)
   if(!aktiv)return {y:hqEtagen[ebene]}
+  for(const opt of wahl.options){
+   const m=module82[opt.value]
+   if(!m)continue
+   const aktiv=m.ab>hqStufe(h)?'ab HQ '+m.ab:opt.value==='generator'&&h.maxHp>=3000&&!h.netzDefekt84?'Notstrom aktiv':''
+   const text=m.name+' · '+(aktiv||credits(neupreis(h,m)))
+   if(opt.textContent!==text)opt.textContent=text
+  }
   const art=wahl.value,plan=bauplan(s,art,punkt,ursprung),b=plan.teil,q=b&&module82[b.art]
   const info={
    service:'Kosten je nach Verbrauch.',verkauf:'Rückzahlung bis 50 % je nach Restvorrat.',
    drehen:'Dreht einen vorhandenen Posten um 90°.',versetzen:ursprung?'Ziel auf der gewünschten Etage wählen.':'Erst Posten markieren, dann neuen Ort wählen.'
   }
-  el('#hofWerkzeug p').textContent=module82[art]?.info||info[art]
+  const gesetzt=module82[art]
+  const blockiert=gesetzt?.ab>hqStufe(h)?'Verfügbar ab HQ-Stufe '+gesetzt.ab+'. ':
+   art==='generator'&&h.maxHp>=3000&&!h.netzDefekt84?'Notstrom aktiv. Ersatz nur bei Defekt. ':''
+  el('#hofWerkzeug p').textContent=gesetzt?blockiert+(h.rabatt84?'Depot −15 % · ':'')+gesetzt.info:info[art]
   const bestand=b&&!module82[art]?q.name+' · '+Math.ceil(b.rest)+' '+q.einheit+' · ':''
   el('#hofWerkzeug output').textContent=bestand+(meldung||plan.sperre||'Danach '+credits(h.geld-plan.preis))
   const verb=({service:'Auffüllen',verkauf:'Verkaufen',versetzen:ursprung?'Versetzen':'Posten wählen',drehen:'Drehen'})[art]||'Aufstellen'
@@ -122,7 +133,7 @@ export function baukarte(dialog,state,breite,hoehe,wechsel,schliessen){
   aktion.textContent=verb+(plan.preis?' · '+(plan.preis<0?'+':'')+credits(Math.abs(plan.preis)):'')
   drehen.hidden=!(module82[art]||ursprung)
   drehen.textContent='↻ '+(yaw===0?'Nord':yaw===Math.PI?'Süd':yaw>0?'Ost':'West')
-  ego.hidden=!module82[art]
+  ego.hidden=!module82[art];ego.disabled=!!blockiert
   ego.textContent='Ego-Bau'
   const n=preisAlle(h.versorgung)
   service.disabled=!n||h.geld<n

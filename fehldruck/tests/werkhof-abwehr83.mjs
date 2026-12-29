@@ -1,5 +1,6 @@
 // Werkhof 8.3c/d · Modulwirkung, Kartenbau, Ego-Steuerung und Migration.
 import assert from 'node:assert/strict'
+import {posten84} from '../werkhof-posten84.js'
 import {newGame,step} from '../mission.js'
 import {werkhofStart,starten,hofSchritt,hofAuftrag} from '../werkhof.js'
 import {hqStufe,stufen83,platzLimit,module82,bauen,bauplan,gueltigeBasis,preisAlle,verschiebeAlt} from '../werkhof-basis82.js'
@@ -78,10 +79,13 @@ function ton(events,name){assert(events.some(e=>e.type==='sound'&&e.name===name)
  assert(starten(s))
  h.lauf=h.plan.menge;hofSchritt(s,dt,still)
  s.mode='paused'
- const namen=Object.keys(module82)
+ const namen=Object.keys(module82).filter(art=>!Object.hasOwn(posten84,art))
  assert.equal(namen.length,14)
  const v=h.versorgung
  for(const [k,art] of [...namen,'wache','wache','wache','wache','flak','granat'].entries()){
+  // Ausfall in einer Pause. Auch das Kommandozentrum darf einen
+  // Ersatzgenerator kaufen, solange die Zentrale beschädigt ist.
+  if(art==='generator')h.netzDefekt84=true
   const p={x:-8+k%5*4,y:0,z:-16+Math.floor(k/5)*4}
   if(bauplan(s,art,p).sperre){
    p.x=-19
@@ -89,6 +93,7 @@ function ton(events,name){assert(events.some(e=>e.type==='sound'&&e.name===name)
   }
   assert(bauen(s,art,p),art+' '+JSON.stringify(p)+' '+bauplan(s,art,p).sperre)
  }
+ delete h.netzDefekt84
  assert.equal(v.bauten.length,20)
  assert(!bauen(s,'melder',{...nord,x:15}))
  assert(!gueltigeBasis(v,2200))

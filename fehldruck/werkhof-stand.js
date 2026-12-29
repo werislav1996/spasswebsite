@@ -1,3 +1,5 @@
+import {vorteile84} from './werkhof-bezirke84.js'
+import {gueltigHQ84,synchronisiereHQ84} from './werkhof-zitadelle84.js'
 import {blechNeu} from './werkhof-brand82.js'
 import {kranStellen} from './werkhof-kran83.js'
 import {deckungNeu,verschiebeAlt} from './werkhof-basis82.js'
@@ -64,7 +66,7 @@ function kasse(h){
  return ein===h.verdient&&aus===k.ausgaben
 }
 const felder=['seed','zeit','fertig','stufe','modus','hp','maxHp','geld','verdient','statistik','versorgung',
- 'abschluss','beginn','kranOst83','schrott83','monitor83','wieder83','aussen83','auftraege83','signal83','gesichert83','schwarz','radiusAus','quittungen80','letzterKauf','sparziel','fund','fundMoeglich']
+ 'quartier84','reviere84','dachblick84','profil83','marke83','abschluss','beginn','kranOst83','schrott83','monitor83','wieder83','aussen83','auftraege83','signal83','gesichert83','schwarz','radiusAus','quittungen80','letzterKauf','sparziel','fund','fundMoeglich']
 // Nur bekannte, ortsfeste Bauteile. Ein alter 8.0-Stand beginnt unbeschädigt.
 function bauschaden(s){
  const stand={}
@@ -138,7 +140,10 @@ export function auspacken(text){
   if([q.fund,q.fundMoeglich,q.schwarz,q.radiusAus,q.kranOst83,q.monitor83,q.wieder83,q.aussen83].some(v=>v!==undefined&&typeof v!=='boolean'))return null
   for(const [id,n] of Object.entries(q.quittungen80||{}))if(!grundpreis(id)||grundpreis(id)!==n)return null
   Object.assign(h,auswahl(q,felder))
-  if(!blechNeu(h))return null
+  const m=h.marke83
+  if(m!==undefined&&(!Number.isFinite(m?.x)||Math.abs(m.x)>120||!Number.isFinite(m.z)||Math.abs(m.z)>95||m.y!==0))return null
+  if(h.dachblick84!==undefined&&!int(h.dachblick84,4)||h.profil83!==undefined&&!int(h.profil83,2))return null
+  if(!vorteile84(h)||!blechNeu(h)||!gueltigHQ84(h))return null
   deckungNeu(h);kranStellen(h)
   h.konto={...auswahl(q.konto,['nr','ausgaben','summen']),posten:[]}
   h.welle=h.fertig+1;h.plan=plan(h.seed,h.welle);h.phase='pause'
@@ -152,6 +157,7 @@ export function auspacken(text){
    }
   }
   if(!laden(h,q.systeme)||!bauteile(s,q.bauschaden))return null
+  synchronisiereHQ84(s)
   s.w.optic=w.slots[w.slot].zoom;resetTrigger(s.w)
   return s
  }catch{return null}
