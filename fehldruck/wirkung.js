@@ -5,8 +5,9 @@ import {releasePair} from './dienst-hilfe.js'
 // Die Weltuhr begrenzt Tank, Strahl und Nachbrand gemeinsam. Die Grafik
 // liest nur die aktuelle Front. Kein Funke löst selbst einen Treffer aus.
 import {impact} from './environment.js'
-import {modul} from './munition.js'
-import {pulver} from './ladungsprofile.js'
+import {modul,gueltigerDruck} from './munition.js'
+import {brandstärke,brenndauer,starkerBrand,brandPanik} from './brand.js'
+export {brandPanik}
 import {canPair,traeger} from './ausruestung.js'
 import {GUNS,MODULE,VARIANTS,muzzle} from './weapons.js'
 import {floorAt} from './layout.js'
@@ -26,7 +27,9 @@ export function flameWave(s,a){
  const waves=s.fireWaves??=[]
  if(waves.length>=7)waves.shift()
  waves.push({origin:copy(a.origin),yaw:a.yaw,pitch:a.pitch,alt:!!a.alt,born:s.t,serial:a.serial??0,
-  ...(a.id==='flamme'?{version:3,carrier:a.carrier}:a.damage===GUNS.flamer.damage?{version:2}:{}),range:a.range,damage:a.damage,owner:'player',stops:Array(streams(a.alt)).fill(a.range),hit:[]})
+  ...(a.id==='flamme'?{version:3,carrier:a.carrier}:a.damage!==9?{version:2}:{}),
+  ...(a.damage===(a.id==='flamme'?MODULE.flamme:GUNS.flamer).damage?{profil:5}:{}),
+  range:a.range,damage:a.damage,owner:'player',stops:Array(streams(a.alt)).fill(a.range),hit:[]})
 }
 // Eine Front bezahlt einen Zehntelsekundentakt. Die grafischen Zwischenposen
 // verschwinden mit ihrem Schlüssel und werden nie im Kontrollpunkt abgelegt.
@@ -86,34 +89,70 @@ export function flashRound(s,a,at,src,emit,active){
 }
 // Ein Ziel trägt nur einen Nachbrand. Eine weitere Garbe verschiebt das
 // Ende, nie den nächsten Schadenstakt. Auch der Verursacher bleibt bekannt.
-// Auch bei schnellstmöglicher Folge teilen die Granaten dieselbe Uhr.
-const brandstärke=a=>a.id==='werfer'?11:pulver(a.id)?.brand??4
-const brenndauer=a=>pulver(a.id)?.takte*.3||(a.load==='fire'?1.8:.9)
-// Eine einzige Uhr pro Ziel. Die schwächere Quelle übernimmt erst, wenn
-// die stärkere erloschen ist. Sie verlängert nie deren Intensität.
+// Die schwächere Quelle übernimmt erst, wenn die stärkere erloschen ist.
 function erneuern(old,neu){
  if(!old)return neu
  const stärker=brandstärke(neu)>brandstärke(old)
  if(stärker||brandstärke(neu)===brandstärke(old)&&neu.until>old.until){
-  const tail=(old.tail?.until??0)>old.until?old.tail:old
-  if(tail.until>neu.until)neu.tail={...tail,tail:undefined}
+  // Beim Auffrischen bleibt ein schwächerer, längerer Ausläufer erhalten.
+  const tail=old.until>neu.until?old:old.tail
+  if(tail&&tail.until>neu.until)neu.tail={...tail,tail:undefined}
   return neu
  }
  if(neu.until>old.until&&neu.until>(old.tail?.until??0))old.tail=neu
  return old
 }
-export function igniteTarget(s,e,a,src,emit,at){
- if(!(e.hp>0)||shielded(e,src))return
- const old=e.burn?.until>=s.t?e.burn:null
- if(!old&&emit)sound(emit,'igniteBody',copy(at??body(e)),{target:e.id})
- const anchor=at?ort(e,at):'chest'
- if(regulaer(s,e)){
-  const w=zustand(s,e)
-  if(!old){w.flinchUntil=s.t+.35;releasePair(s,e)}
-  unterbrechen(e);interrupt(s,e)
+function brandOrt(e,k){
+ return !zonen.includes(k)||e.impact?.missing[k]?'chest':k
+}
+function schwaerzen(s,e,anchor,stufe){
+ const alt=e.russ
+ if(alt&&alt.stufe>=stufe&&!e.impact?.missing[alt.anchor])return
+ e.russ={anchor,stufe,seit:s.t}
+}
+export function igniteTarget(s,e,a,src,emit,at,zone){
+ if(!(e.hp>0)||shielded(e,src)||e.ko||e.resigned||e.escaped||e.drillAbsent)return
+ const old=e.burn?.until>=s.t-1e-7?e.burn:null
+ const anchor=brandOrt(e,zone||(at?ort(e,at):'chest'))
+ const normal=regulaer(s,e)
+ const neu={anchor,since:old?.since??s.t,id:a.id,...(a.carrier?{carrier:a.carrier}:{}),
+  load:a.load||'normal',variant:a.variant??null,hand:a.hand||'R',serial:a.serial??0,
+  owner:'player',direkt:normal&&a.kind!=='fire'&&!a.altbrand,next:old?.next??s.t+.3,source:copy(src)}
+ neu.stark=starkerBrand(neu)
+ neu.until=s.t+brenndauer(neu)
+ const b=e.burn=erneuern(old,neu)
+ if(a.kind!=='fire'&&(a.id==='flamer'||a.id==='flamme'))b.strahlBis=s.t+.12
+ else if(old?.strahlBis>s.t)b.strahlBis=old.strahlBis
+ if(!old){
+  delete e.glow
+  if(emit)sound(emit,'igniteBody',copy(at??body(e)),{target:e.id,stark:b.stark,lethal:false})
  }
- e.burn=erneuern(old,{anchor:e.impact?.missing[anchor]?'chest':anchor,since:old?.since??s.t,id:a.id,...(a.carrier?{carrier:a.carrier}:{}),load:a.load||'normal',variant:a.variant??null,hand:a.hand||'R',serial:a.serial??0,
-  owner:'player',until:s.t+brenndauer(a),next:old?.next??s.t+.3,source:copy(src)})
+ if(normal){
+  const w=zustand(s,e)
+  schwaerzen(s,e,b.anchor,1)
+  if(!old){w.flinchUntil=s.t+.35;releasePair(s,e)}
+  if(brandPanik(e,s.t)){unterbrechen(e);interrupt(s,e)}
+ }
+}
+// Nur die Darstellung überdauert den letzten LP. Ein sofort tödlicher
+// Schuss besitzt noch keinen Nachbrand, bekommt aber denselben Anker.
+export function brandtod(s,e,id,options,zone,at,emit){
+ const b=e.burn,neu=options.brand||options.thermal||id==='flamer'||id==='flamme'
+ if(!(b||neu)||e.hp>0||e.ko||options.ko||e.resigned||e.escaped||!regulaer(s,e))return
+ const stark=!!(b&&(b.stark??starkerBrand(b))||neu&&starkerBrand({id,load:options.load}))
+ const anchor=brandOrt(e,neu&&!options.environment?zone:b?.anchor||zone)
+ if(!b&&emit)sound(emit,'igniteBody',copy(at),{target:e.id,stark,lethal:true})
+ e.glow={anchor,stark,bisFlamme:s.t+(stark?3:.54),until:s.t+(stark?7:1.68)}
+ schwaerzen(s,e,anchor,stark?3:1)
+}
+// Die Rolle löscht nur ausserhalb des Strahls und der tatsächlich
+// erreichbaren Brandfläche. Einer Wache hinter einer Wand gelingt sie.
+export function imFeuer(s,e){
+ return e.burn?.strahlBis>s.t||s.fireZones?.some(z=>z.kind==='fire'&&s.t<z.until&&
+  !shielded(e,z)&&exposed(s,z,e,zonenRadius(z)))||false
+}
+export function brandFlucht(s,e){
+ return brandPanik(e,s.t)&&(s.t-(e.burn.since??s.t)<.32||imFeuer(s,e))
 }
 export function fireZone(s,a,src,emit){
  const gas=a.load==='gas',kind=gas?'gas':'fire',radius=zonenRadius({kind,id:a.id})
@@ -192,6 +231,7 @@ export function avoidHazard(s,e,dt,emit,order){
 }
 function moveFront(s,q,dt,emit,active,injure,beam=q){
  const quelle=q.version===3?{id:'flamme',carrier:q.carrier,serial:q.serial}:{id:'flamer',serial:q.serial}
+ if(!q.profil)quelle.altbrand=true
  const head=(s.t-beam.born)*flameSpeed,from=Math.max(0,head-dt*flameSpeed),end=Math.min(head,q.range)
  if(from<end)for(let j=0;j<beam.stops.length;j++){
   if(beam.stops[j]<q.range)continue
@@ -252,6 +292,7 @@ export function advanceEffects(s,dt,emit,active,injure,hurt){
   if(!b)continue
   if(active(s,e)&&b.next<=s.t+1e-7&&b.next<=b.until+1e-7){
    b.next+=.3
+   if(e.russ&&b.stark&&s.t-b.since>=.59)schwaerzen(s,e,brandOrt(e,b.anchor),2)
    injure(s,e,brandstärke(b),e.impact&&b.anchor?koerper(e,s.t)[b.anchor]:body(e),b.id,emit,{owner:b.owner,source:b.source,thermal:true,serial:b.serial,environment:true,hand:b.hand,carrier:b.carrier})
   }
   if(e.hp>0&&b.until<=s.t+1e-7&&b.tail?.until>s.t)e.burn={...b.tail,next:b.next}
@@ -270,22 +311,30 @@ export function validEffects(s,inMap,validLoad){
  const source=q=>owned(q)&&(modul(q.id)?traeger(q.carrier):q.carrier===undefined)&&(q.variant==null||typeof q.variant==='string'&&VARIANTS[q.variant]?.id===q.id)&&['R','L'].includes(q.hand)&&
   (q.hand==='R'||canPair(q.id))&&validLoad(q.id,q.variant,q.load)
  const fiery=q=>q.load==='fire'||q.load==='dragon'||(q.id==='flamer'||q.id==='flamme')&&q.load==='normal'
+ const branddaten=b=>(b.anchor==null||zonen.includes(b.anchor))&&(b.since==null||between(b.since,0,s.t+.001))&&
+  (b.direkt===undefined?b.stark===undefined:typeof b.direkt==='boolean'&&b.stark===starkerBrand(b)&&
+   zonen.includes(b.anchor)&&between(b.since,0,s.t+.001))&&
+  (b.strahlBis===undefined||between(b.strahlBis,0,s.t+.121))&&
+  between(b.until,0,s.t+(b.direkt===undefined?1.801:brenndauer(b)+.001))
  const validTail=(b,zone)=>{
   if(b.tail===undefined)return true
   const q=b.tail
   return !!q&&!q.tail&&source(q)&&fiery(q)&&brandstärke(q)<brandstärke(b)&&
-   between(q.until,b.until,s.t+(zone?1.551:1.801))&&
-   (zone?q.kind==='fire'&&point(q)&&q.x===b.x&&q.y===b.y&&q.z===b.z:point(q.source))
+   between(q.until,b.until,s.t+(zone?1.551:2.401))&&
+   (zone?q.kind==='fire'&&point(q)&&q.x===b.x&&q.y===b.y&&q.z===b.z:point(q.source)&&branddaten(q))
  }
  const beam=(q,b)=>b&&point(b.origin)&&Number.isFinite(b.yaw)&&between(b.pitch,-1.7,1.7)&&b.alt===q.alt&&
   Array.isArray(b.stops)&&b.stops.length===streams(q.alt)&&b.stops.every(d=>between(d,0,q.range))
  function validFront(q){
+  // V1 (9), V2 (10) und V3 (7, Unterlauf) dürfen im Flug auslaufen.
+  // Ein neues 5.0-Profil akzeptiert ausschliesslich den neuen Spielwert.
+  if(q.profil!==undefined&&q.profil!==5)return false
   if(q.version===3){
-   if(q.alt||!traeger(q.carrier)||q.damage!==MODULE.flamme.damage)return false
+   if(q.alt||!traeger(q.carrier)||q.damage!==(q.profil?MODULE.flamme.damage:7))return false
   }else{
    if(q.carrier!==undefined)return false
-   if(q.version===undefined)return q.damage===9&&q.sweep===undefined
-   if(q.version!==2||q.damage!==GUNS.flamer.damage)return false
+   if(q.version===undefined)return !q.profil&&q.damage===9&&q.sweep===undefined
+   if(q.version!==2||q.damage!==(q.profil?GUNS.flamer.damage:10))return false
   }
   if(q.sweep===undefined)return true
   return Array.isArray(q.sweep)&&q.sweep.length<=3&&q.sweep.every((b,i)=>{
@@ -316,15 +365,24 @@ export function validEffects(s,inMap,validLoad){
      e.hazardGoal!=null&&(!point(e.hazardGoal)||!between(e.hazardUntil,0,s.t+3.2)))return false
   if(e.wellen!==undefined&&(!Array.isArray(e.wellen)||e.wellen.length>58||!e.wellen.every(q=>
    Array.isArray(q)&&q.length===3&&between(q[0],0,s.t+.001)&&Number.isInteger(q[1])&&q[1]>0&&q[1]<=q[2]&&
-   [5,7,16,19,21,22,32,52,68,73].includes(q[2]))))return false
+   gueltigerDruck(q[2]))))return false
   for(const [k,d] of [['kopfBis',.32],['druckBis',.18],['entwaffnetBis',1.5]])
    if(e[k]!==undefined&&!between(e[k],0,s.t+d+.001))return false
   if(e.helmAb!=null&&!between(e.helmAb,0,s.t+.001)||e.kopfArt!=null&&!['brand','schwer','explosiv'].includes(e.kopfArt))return false
   if(e.helmetOff!==undefined&&typeof e.helmetOff!=='boolean')return false
-  const b=e.burn
-  if(e.glow!=null&&(!zonen.includes(e.glow.anchor)||!between(e.glow.until,0,s.t+.79)))return false
-  if(b!=null&&(b.anchor!=null&&!zonen.includes(b.anchor)||b.since!=null&&!between(b.since,0,s.t+.001)||e.hp<=0))return false
-  if(b!=null&&(e===s.p||!source(b)||!validTail(b,false)||!fiery(b)||!point(b.source)||!between(b.until,0,s.t+1.801)||!between(b.next,0,s.t+.301)))return false
+  const b=e.burn,g=e.glow,r=e.russ
+  if(r!=null&&(e===s.p||!zonen.includes(r.anchor)||![1,2,3].includes(r.stufe)||
+    !between(r.seit,0,s.t+.001)||r.stufe===3&&e.hp>0))return false
+  if(g!=null){
+   if(e===s.p||!zonen.includes(g.anchor))return false
+   if(g.bisFlamme===undefined){
+    if(!between(g.until,0,s.t+.79))return false
+   }else if(e.hp>0||typeof g.stark!=='boolean'||!between(g.bisFlamme,0,s.t+(g.stark?3.001:.541))||
+    !between(g.until,g.bisFlamme,s.t+(g.stark?7.001:1.681))||
+    Math.abs(g.until-g.bisFlamme-(g.stark?4:1.14))>.001)return false
+  }
+  if(b!=null&&(e.hp<=0||e===s.p||!source(b)||!validTail(b,false)||!fiery(b)||!point(b.source)||
+    !branddaten(b)||!between(b.next,0,s.t+.301)))return false
  }
  return true
 }

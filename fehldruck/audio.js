@@ -1,3 +1,5 @@
+import {trefferBank,trefferArt} from './audio/treffer50.js'
+import {brandMischer} from './audio/brand50.js'
 import {sdProfile} from './werkstatt-sd.js'
 import {ersatzklang} from './arsenal63-profile.js'
 import {arsenal42} from './audio/arsenal42.js'
@@ -113,6 +115,12 @@ export function createAudio() {
   let ownShots=0,dropped=0,stolen=0,voiceCount=0,stepCount=0,lastShot,highWater=0
   let speech=null,oldZone='',lastBed=0,serial=0
   const eigen=new Map(),clocks=new Map(),running=new Map(),volleys=new WeakMap()
+  const stoff=brandMischer(loop,id=>{
+    const b=beds.get(id)
+    if(b){stopLoop(b);beds.delete(id)}
+  },spatial,sound)
+  const zuendungen=[]
+  let rufAb=0,letzterRuf=new WeakMap()
   const bewegung=bewegung29bc(),kitBewegung=bewegung29d(),detailBewegung=bewegung32()
   function kontaktmarken(s,g){
     bewegung(s,g,mechanic)
@@ -164,7 +172,7 @@ export function createAudio() {
       for(const key of ['music','effects','dialog'])bus[key]=gain(EQ.input,mix[key])
       // Die Leseblende und das Ducking für Stimmen haben eigene Regler.
       // So kann das Ende eines Dialogs die eingefrorene Szene nicht aufziehen.
-      installSpecial(ctx,clips);installArsenal(ctx,clips);installNight(ctx,clips);installUmwelt(ctx,clips);handgriffe(ctx,clips)
+      installSpecial(ctx,clips);installArsenal(ctx,clips);installNight(ctx,clips);installUmwelt(ctx,clips);handgriffe(ctx,clips);trefferBank(ctx,clips)
       bus.ear=ctx.createBiquadFilter();bus.ear.type='lowpass';bus.ear.frequency.value=21000;bus.ear.Q.value=-3
       bus.ear.connect(bus.effects)
       bus.game=gain(bus.ear);bus.instruments=gain(bus.music);bus.ui=gain(bus.effects)
@@ -193,7 +201,7 @@ export function createAudio() {
     paused=!!value
     if(!ctx||ctx.state==='closed')return
     if(paused){
-      endFlame(false);stopRotor();stopHitze();stopBug();warnungAus()
+      endFlame(false);stopRotor();stopHitze();stopBug();warnungAus();stoff.aus()
       pending.length=0;clocks.clear()
       for(const v of live)if(v.trigger>ctx.currentTime)free(v,true)
       ctx.suspend().catch(()=>{})
@@ -207,6 +215,7 @@ export function createAudio() {
     live.delete(v)
   }
   function reset(variantenBehalten=false) {
+    stoff.aus();rufAb=0;zuendungen.length=0;letzterRuf=new WeakMap()
     kontaktmarken(null,null);zuendung=undefined
     for(const v of live)free(v,true)
     for(const v of beds.values())stopLoop(v)
@@ -406,9 +415,21 @@ export function createAudio() {
     }
     return true
   }
-  // Ein Kontakt pro Schuss und Ziel. Spätere Körner eines Fokus-Schusses
-  // verändern nur die laufende Stimme. Das Brechen der Platte hat einen
-  // eigenen Einsatz am tatsächlichen Schädigungszeitpunkt.
+  function reaktion(a,d,when,panik){
+    const e=state?.enemies?.[d.target]
+    if(!e||e.kind!=='guard'||!e.hp||e.ko||e.board||e.drillAbsent||e.resigned||e.escaped||
+       d.lethal||a.volume<.105||speaking()||when<warningUntil||when<rufAb||when<letzterRuf.get(e))return
+    const rate=[.921,1.031,1.116,.978][e.id%4]
+    const v=sound(panik?'abwehrRuf':'atemStoss','foley',a.volume*(panik?.41:.29),
+      3,when+.065,rate,a.pan,Math.min(a.lp,6700))
+    if(v){
+      v.trigger=v.start
+      rufAb=when+(panik?.64:.33);letzterRuf.set(e,when+1.45)
+    }
+  }
+  // Ein Kontakt pro Schuss und Ziel. Spätere Körner erhöhen die laufende
+  // Stimme. Nur Plattenbruch und ein erst jetzt bestätigter Kopftreffer
+  // können noch einen eigenen Akzent auslösen.
   function contact(name,pos,d){
     const a=spatial(pos,9),when=ctx.currentTime+Math.min(.096,a.d/343)
     const rate=[1,.982,1.017,.994][serial++%4]
@@ -417,13 +438,40 @@ export function createAudio() {
       if(v)v.trigger=when
       return v
     }
-    if(name==='igniteBody')return !!start(name,.53,3)
+    if(name==='igniteBody'){
+      for(let j=zuendungen.length-1;j>=0;j--){
+        const v=zuendungen[j]
+        if(!live.has(v)||ctx.currentTime>=v.start+v.duration)zuendungen.splice(j,1)
+      }
+      if(zuendungen.length===3){
+        const fern=zuendungen.reduce((u,v)=>u.level<v.level?u:v)
+        if(.53*a.volume<=fern.level)return false
+        free(fern,true)
+        zuendungen.splice(zuendungen.indexOf(fern),1)
+      }
+      const v=start(name,.53,3)
+      if(v){
+        zuendungen.push(v)
+        if(d)reaktion(a,d,when,d.stark!==false)
+      }
+      return !!v
+    }
     if(d.broken)start('plateCrack',.47,3,.009)
     const weight=.69+.26*d.weight+.12*clamp((d.pellets-1)/6)
     const level=.74*weight,body=.46*clamp(d.through)
+    const akzent=trefferArt(d)
+    function betont(){
+      const v=sound(akzent,'foley',level*a.volume,4,when,rate*(d.explosive?.91:1),a.pan,a.lp)
+      if(v)v.trigger=when
+      return v
+    }
     if(name==='hitWeight'){
       const parts=volleys.get(d.token)
       if(!parts)return false
+      if(!parts.akzent&&d.kopfStufe&&akzent){
+        parts.akzent=akzent
+        betont()
+      }
       for(const [v,scale] of [[parts.hit,1],[parts.body,body]]){
         if(!live.has(v)||when>=v.start+v.duration)continue
         v.level=level*scale*parts.volume
@@ -433,9 +481,10 @@ export function createAudio() {
     }
     const zone=d.zone==='head'?'headHit':d.zone==='leg'?'legHit':
       d.zone==='arm'||d.zone==='shoulder'?'armHit':'flesh'
-    const hit=start(d.material?d.material+'Hit':zone,level)
+    const hit=akzent&&!d.material?betont():start(d.material?d.material+'Hit':zone,level)
     const under=hit&&d.material&&body>0?start(zone,level*body,2,.004):null
-    if(d.token)volleys.set(d.token,{hit,body:under,volume:a.volume})
+    if(hit&&d.schmerz)reaktion(a,d,when,false)
+    if(d.token)volleys.set(d.token,{hit,body:under,volume:a.volume,akzent})
     return !!hit
   }
   function play(name,pos=null,detail=null){
@@ -487,6 +536,16 @@ export function createAudio() {
       return operate(state,detail,pos,locationSound)
     }
     if(reading(state))return false
+    if(name==='punch'&&detail?.fallSpeed>0){
+      const a=spatial(pos,9),mat=detail.surface,weich=['paper','filz','earth','snow'].includes(mat)
+      const when=ctx.currentTime+Math.min(.096,a.d/343),last=clamp(detail.fallSpeed/9,.48,1.15)
+      const level=a.volume*(.34+.3*last)
+      const v=sound('koerperFall','foley',level,4,when,1.07-last*.16,a.pan,Math.min(a.lp,weich?1180:3900))
+      const art=mat==='filz'?'paper':clips.has(mat+'Step0')?mat:'concrete'
+      if(v)sound(choose(counters,art+'Step'),'foley',level*(weich?.38:.61),3,
+        when+.017,.74,a.pan,Math.min(a.lp,weich?2150:7700),.83)
+      return !!v
+    }
     if(name==='gearHit'||name==='hitWeight'||name==='igniteBody'||name==='flesh'&&detail?.zone)
       return contact(name,pos,detail)
     // Der Schnitt steht neben der Last. Die beiden Impulse beginnen auf
@@ -1123,6 +1182,7 @@ export function createAudio() {
       }
     }
     brenner(s);antrieb(s);werkstattMechanik(s)
+    stoff.update(s,now,now<warningUntil||speaking())
     if(damped!==!!focusLeft(s)){
       damped=!damped
       target(bus.ambience.frequency,damped?1150:21000,damped?.035:.092)
@@ -1213,6 +1273,7 @@ export function createAudio() {
   }
   function stats(){
     return {ready,failed,paused,reading:readAt!==null,active:live.size,loops:beds.size,
+      koerperbrand:[...beds.keys()].filter(id=>String(id).startsWith('stoff/')).length,
       miniguns:[...bugstimmen].filter(id=>id.startsWith('bugmotor/')).length,
       raketen:[...bugstimmen].filter(id=>id.startsWith('rakete/')).length,flame:beds.has('furnace'),rotor:beds.has('gatlingMotor'),ownShots,voiceCount,stepCount,
       phoneMix,eq:EQ?.stats(),hall:hall?.stats(),pressure:pulse.stage,stress:pulse.stress,

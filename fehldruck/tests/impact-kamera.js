@@ -2,9 +2,15 @@
 // Spieler und Ziel starten in reproduzierbarer Entfernung. Ohne Aufruf
 // von injure, explode oder KI-Interna, mit normalem Waffen- und Flugweg.
 let probeScene,probeVictim,probeStart,probeEvents=[],probeLast
-const probeTick=(n,sample=false)=>{
+const probeTick=(n,sample=false,halten=false)=>{
  for(let i=0;i<n;i++){
-  const input=sample&&!i?controls.sample(performance.now()+10):{}
+  // Der erste Treffer lässt die Wache seitlich aus dem Strahl laufen.
+  // Wie bei einer Mausbewegung während des Feuerns dem Oberkörper folgen.
+  if(halten&&probeVictim.hp>0){
+   const p=probePose(probeVictim,s.t).chest
+   probeAim(p.x,p.y,p.z)
+  }
+  const input=sample&&!i?controls.sample(performance.now()+10):halten?{fire:true}:{}
   step(s,input,dt,e=>{
    if(['shot','blood','hostile','boom','damage','focusStart'].includes(e.type))
     probeEvents.push({t:s.t-probeStart,event:e.type,zone:e.bodyZone||e.zone,gun:e.id,who:e.target,from:e.attacker})
@@ -29,9 +35,13 @@ window.impactCamera={
   // Der Spieler bleibt verwundbar im Hochhaus. Im freien Training ist die
   // vorhandene Option für schadensfreie Übungen aktiv.
   if(s.practice)s.trainingDamage=false
-  const weapon=room||desk?'rocket':kind==='arm'||kind==='kopf'?'m82':'pistol'
+  const weapon=room||desk?'rocket':kind==='strahl'?'flamer':['arm','kopf','spreng','glut'].includes(kind)?'m82':'pistol'
   const g=probeGun(weapon)
-  if(kind==='brand'){probeRounds(g,Array(g.mag).fill('fire'));g.selected='fire'}
+  if(kind==='strahl')g.alt=true
+  if(['brand','glut','spreng'].includes(kind)){
+   g.selected=kind==='spreng'?'explosive':'fire'
+   probeRounds(g,Array(g.mag).fill(g.selected))
+  }
   const slot=weapon==='pistol'?0:1
   s.w.slots[slot]=g
   Object.assign(s.w,{slot,draw:0,ready:0})
@@ -47,6 +57,10 @@ window.impactCamera={
    Object.assign(e,{x:18,y:0,z:53,yaw:Math.PI-(kind==='arm'?.62:0)})
    Object.assign(s.p,{x:kind==='boden'?18.86:18,y:0,z:53+(kind==='arm'?3.14:kind==='brand'?4.3:kind==='boden'?2.98:5.45)})
   }
+  if(['spuren','strahl','glut','spreng'].includes(kind)){
+   Object.assign(s.p,{x:18.18,z:kind==='strahl'?56.67:55.74})
+   e.stun=s.t+.75
+  }
   this.aim()
   render(0)
  },
@@ -55,11 +69,18 @@ window.impactCamera={
   if(probeScene==='redaktion')probeAim(96.36,5.71,18.2)
   else if(probeScene==='zimmer')probeAim(23.6,11.45,6.76)
   else if(probeScene==='arm')probeAim(e.x+.31*Math.cos(e.yaw),e.y+1.29,e.z+.31*Math.sin(e.yaw))
-  else if(probeScene==='kopf')probeAim(e.x,e.y+1.69,e.z)
+  else if(probeScene==='spuren'){
+   const k=s.stats.shots?'chest':'armR'
+   const q=probePose(e,s.t)[k]
+   probeAim(q.x,q.y,q.z)
+  }
+  else if(['glut','strahl'].includes(probeScene))probeAim(e.x,e.y+1.23,e.z)
+  else if(probeScene==='kopf'||probeScene==='spreng')probeAim(e.x,e.y+1.69,e.z)
   else if(probeScene==='brand')probeAim(e.x+.038,e.y+1.23,e.z)
   else probeAim(e.x-.153,e.y+.46,e.z+.035)
  },
  sample(){probeTick(1,true)},
+ halten(n){probeTick(n,false,true)},
  tick(n){probeTick(n)},
  frame(gore){
   if(gore)options.gore=gore
@@ -69,6 +90,9 @@ window.impactCamera={
   if(s.stats.shots&&['arm','kopf'].includes(probeScene)){
    s.p.yaw=.284;s.p.pitch=probeScene==='arm'?-.19:-.097
   }
+  if(s.stats.shots&&['glut','strahl','spuren','spreng'].includes(probeScene)){
+   probeAim(e.x+.56,e.y+(e.hp?1.07:Math.max(.35,1.4-(s.t-e.dead)*1.8)),e.z-.32)
+  }
   if(s.stats.shots&&probeScene==='redaktion')probeAim(96.81,5.95,18.65)
   if(s.stats.shots&&probeScene==='zimmer')probeAim(21.59,11.17,7.8)
   render(dt);probeLast=s.t
@@ -77,6 +101,9 @@ window.impactCamera={
    sidearm:visible('Pistole im Holster'),pistol:e.impact?.pistol||false,weapon:r.weapon.visible,
    held:r.equipped||r.job?.id,head:r.head.visible,arm:r.limbs[0].arm.visible,
    loose:visible('Lose Teile · armR'),drop:!!e.drop,burn:e.burn?.anchor||!!e.burn,
+   spuren:e.impact?.spuren?.map(a=>a.zone)||[],stufe:e.impact?.last?.kopfStufe,
+   russ:e.russ?.stufe,glut:e.glow?.until>s.t,flamme:e.glow?.bisFlamme>s.t,
+   lache:!!e.impact?.lache,kills:s.stats.kills,
    gore:options.gore,low:options.low,shots:s.stats.shots,events:probeEvents.splice(0),
    marks:Object.keys(s.damage||{}),yaw:e.yaw,gun:s.w.slots[s.w.slot]?.id}
   return {state,image:renderer.domElement.toDataURL('image/jpeg',.90)}

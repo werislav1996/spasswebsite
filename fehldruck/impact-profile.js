@@ -9,7 +9,7 @@ const gewehr={...standard,serie:4.3}
 const mg={bis:28,abfall:104,serie:4.9}
 const dmr={bis:36,abfall:120}
 const lang={bis:44,abfall:140,schwer:true,praezision:true}
-const gross={...lang,schub:1.55}
+const gross={...lang,schub:1.55,grosskaliber:true}
 const garbe={bis:6,abfall:32,schwer:true,schrot:true}
 
 const zeilen=[

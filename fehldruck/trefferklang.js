@@ -30,6 +30,13 @@ export function trefferKlang(emit,e,options,info,raw,through,material,broken=fal
  if(hit.played&&!hit.pending||broken){hit.pos=info.at;d.distance=info.distance}
  hit.raw+=raw;hit.through+=through
  if(info.weight>d.weight){d.weight=info.weight;d.zone=info.zone}
+ // Ein späteres Korn kann die entscheidende Reaktion bestätigen.
+ // Der Mixer nimmt nur den stärksten Akzent des gemeinsamen Schusses.
+ d.kopfStufe=Math.max(d.kopfStufe||0,info.kopfStufe??(info.headBreak?1:0))
+ d.explosive||=!!(options.explosive||info.explosive)
+ d.helm||=info.head&&!info.boss&&(!e.helmetOff||e.helmAb===e.hit)
+ d.schmerz=e.kind==='guard'&&!info.lethal&&!options.brand&&!e.burn&&!e.board&&!e.resigned&&
+   !info.neutral&&material!=='shield'&&material!=='visor'&&hit.through>=20
  d.pellets++;d.material??=material;d.broken||=broken
  hit.pending=true
  if(!key)ausgeben(emit,hit)

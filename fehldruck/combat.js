@@ -1,3 +1,4 @@
+import {wunde} from './impact-wunden.js'
 import {knallFaktor,shotNoise} from './schussknall.js'
 import {werfer120,schnitt120} from './arsenal120.js'
 import {maxReserve as bergLimit} from './weapons.js'
@@ -8,6 +9,7 @@ import {schonung} from './dienst-wunden.js'
 import {arsenal63} from './arsenal63-profile.js'
 import {glasbruch} from './swiss-glas.js'
 import {gangStart,gangSchritt,haltepunkt,chefSchritt} from './gang.js'
+import {brandPanik} from './brand.js'
 import {verletzt} from './impact-dienst.js'
 import {reaktion,treffer,exponiert,unterbrechen,profile} from './impact.js'
 import {koerper,schnitt,ort,grob,seite,haende,gehfaehig,angeschlagen,unten,regulaer} from './impact-pose.js'
@@ -29,7 +31,7 @@ import {observe,announceRoute,clearLane,suppress,manoeuvre,cancelTactic,retreatS
 import {releasePair,startAid,rescue,morale,escape,screen,divert,examine,checkRoom} from './dienst-hilfe.js'
 import {callGuard,runCommand,hitPanel} from './dienst-einsatz.js'
 import {spezialKontakt,harpunenFund,wirkungOhneSchaden} from './arsenal-wirkung.js'
-import {flameWave,fireZone,flashRound,igniteTarget,advanceEffects,avoidHazard,sightFactor,gasClear} from './wirkung.js'
+import {brandFlucht,brandtod,flameWave,fireZone,flashRound,igniteTarget,advanceEffects,avoidHazard,sightFactor,gasClear} from './wirkung.js'
 import {schrot,modul} from './munition.js'
 import {laufStart,profilImFlug,flightItem,launchBolt,inMap,instant,launchSalvo,salve,bulletSpeed} from './flugbahn.js'
 import {flash,intercept,tase,guardPlane,shieldImpact} from './dienst-technik.js'
@@ -230,7 +232,7 @@ export function injure(s,e,amount,at,id,emit,options={}){
  e.impactWeight=clamp((amount/94+(heavy?.21:.03)+(close?.18:.08)*(pellets-1))*(boss?.44:1),.11,1)
  e.impactYaw=options.velocity&&!options.explosive?Math.atan2(options.velocity.x,-options.velocity.z):face(options.source||p,e)
  const kopf=head||options.kopfkontakt
- const speziell=kopf&&!boss&&!peace&&!e.shield&&!options.thermal&&
+ const speziell=kopf&&!boss&&!peace&&!e.shield&&!sanft&&!options.ko&&!options.thermal&&
    (options.explosive||options.brand||heavy)&&!(e.visor>0)
  if(speziell&&s.t>=(e.kopfBis??0)){
   e.kopfBis=s.t+.32
@@ -260,7 +262,7 @@ export function injure(s,e,amount,at,id,emit,options={}){
    if(head)e.helmetHit=s.t
    else if(e.zone==='torso')e.vestHit=s.t
   }
-  if(!peace&&!options.ko&&amount>0&&id!=='punch'&&e.hp>amount*(head?2.6:1))
+  if(!peace&&!options.ko&&!options.thermal&&!sanft&&!material&&amount>0&&id!=='punch'&&e.hp>amount*(head?2.6:1))
    e.stain={x:e.x,y:e.y+.023,z:e.z,at:s.t}
  }
  // Nur der direkte Kontakt erhält den Zonenbonus, niemals die Druckwelle.
@@ -277,6 +279,7 @@ export function injure(s,e,amount,at,id,emit,options={}){
   callGuard(e,'Gurtkasten getroffen!',emit);material='belt'
  }
  const result=treffer(s,e,zone,at,id,options,raw,amount,material,distance,pose)
+ wunde(s,e,result,options,pose)
  if(!graze||e.state!=='report')e.state='combat'
  const sensed=!options.environment&&!options.thermal&&sightFactor(s,e)>.5&&gasClear(s,eyes(e),eyes(p))&&
   (e.visible||Math.abs(angle(face(e,p)-e.yaw))<1.56)&&(!options.source||dist(options.source,p)<.47||e.visible)&&
@@ -354,8 +357,13 @@ export function injure(s,e,amount,at,id,emit,options={}){
  const ko=!!(options.ko||peace)
  const neutral=ko
  const sever=!e.hp&&!ko?result?.sever||null:null
- const info={id,...(options.carrier?{carrier:options.carrier}:{}),...(options.folge?{folge:true}:{}),head:!!kopf,heavy,ko,boss,ruhig:!!options.ruhig,hand:options.hand,akimbo:!!options.akimbo,at:copy(at),dir:e.impactYaw,target:e.id,press:id==='press'&&!peace,
-  bodyZone:zone,headBreak:!!result?.headBreak,load:options.load,generation:e.generation||0,
+ // Ein Drucktreffer kann den Kopf oberhalb des Explosionszentrums
+ // erreichen. Kamera und Effekte verwenden dieselbe bestätigte Stelle.
+ const kontaktpunkt=result?.headBreak&&zone!=='head'?pose.head:at
+ const info={id,...(options.carrier?{carrier:options.carrier}:{}),...(options.folge?{folge:true}:{}),head:!!kopf,heavy,ko,boss,ruhig:!!options.ruhig,hand:options.hand,akimbo:!!options.akimbo,at:copy(kontaktpunkt),dir:e.impactYaw,target:e.id,press:id==='press'&&!peace,
+  bodyZone:zone,headBreak:!!result?.headBreak,kopfStufe:result?.kopfStufe||0,load:options.load,generation:e.generation||0,
+  explosive:!!options.explosive,thermal:!!options.thermal,brand:!!options.brand,
+  abgefangen:sanft||material==='visor'||material==='shield'||material==='plate'&&!broken||options.contact?.zone==='shield',
   weight:e.impactWeight,zone:e.zone,side:e.direction,velocity:options.velocity||vec(e.impactYaw),
   distance,lethal:!e.hp&&!ko,neutral,pellets,sever,visorBroken:wasProtected&&e.visor===0}
  trefferKlang(emit,e,options,info,raw,amount,material,broken)
@@ -364,7 +372,7 @@ export function injure(s,e,amount,at,id,emit,options={}){
  if(options.group&&e.hp)options.group.set(e.id,info)
  else{options.group?.delete(e.id);if(!options.thermal||!e.hp)flushHit(emit,info)}
  if(e.hp)return
- if(e.burn)e.glow={anchor:e.burn.anchor||zone,until:s.t+.78}
+ brandtod(s,e,id,options,zone,at,emit)
  delete e.burn
  if(e.impact){
   unterbrechen(e);delete e.impact.drawUntil;delete e.impact.rollUntil
@@ -632,7 +640,7 @@ function contactHit(s,hit,a,emit,cosmetic=true,velocity,group,flight){
  injure(s,e,körpertreffer(a),at,a.id,emit,{serial:a.serial,still:a.load==='soft',salvo:flight?.flight===2?flight:null,
   owner:flight?flight.owner:'player',source:flight?.origin,distance:flight?len(flight.origin||s.p,at):undefined,
   direct:true,contact:hit.contact,load:a.load,carrier:a.carrier,through,initial,brand:fire,hand:a.hand,akimbo:a.akimbo,ruhig:a.ruhig,velocity,group,alt:a.alt,hard:a.load==='hard'||a.id==='rivet'&&a.alt})
- if(fire&&e.hp)igniteTarget(s,e,a,flight?.origin||a.origin||s.p,emit,at)
+ if(fire&&e.hp)igniteTarget(s,e,a,flight?.origin||a.origin||s.p,emit,at,hit.contact?.zone)
  if(a.load==='marker'&&e.hp&&!e.shield)e.markUntil=Math.max(e.markUntil||0,s.t+(a.id==='bow'||a.id==='luchs'?6:3))
  if((a.id==='harpoon'||a.id==='luchs'&&a.load==='heavy'||a.load==='slug'&&!regulaer(s,e))&&!e.shield){
   e.fall=face(flight?.origin||a.origin||s.p,e);e.pushOwner='player'
@@ -722,7 +730,12 @@ function kornTreffer(s,q,kontakte,emit){
   if(direkt){
    if(post.z.n===post.vorher)post.stelle=stelle
    post.z.n++
-   if((stelle.hit.contact?.zone??ort(e,stelle.at))==='head')post.kopf++
+   // Bei gleichzeitigen Körper- und Kopftreffern den echten Kopfkontakt
+   // für die gemeinsame Reaktion behalten, unabhängig von der Kornfolge.
+   if((stelle.hit.contact?.zone??ort(e,stelle.at))==='head'){
+    if(!post.kopf||stelle.hit.contact?.grade>post.stelle.hit.contact?.grade)post.stelle=stelle
+    post.kopf++
+   }
   }
   post.z.druck+=wert*fläche/n
  }
@@ -1477,7 +1490,7 @@ function track(e,p,delay){
  return goal
 }
 export function fireBack(s,e,src,aim,boss,emit,job){
- if(!e.hp||e.stun>s.t||e.resigned||e.escaped||!haende(e)||emptyHanded(e)||e.assisting!=null||e.rescuedBy!=null||e.burn||
+ if(!e.hp||e.stun>s.t||e.resigned||e.escaped||!haende(e)||emptyHanded(e)||e.assisting!=null||e.rescuedBy!=null||brandPanik(e,s.t)||
    e.impact&&(e.impact.posture==='roll'||e.impact.drawUntil>s.t||e.impact.reloadUntil>s.t||unten(e)&&!e.impact.pistol))return
  const p=eyes(s.p),d=len(src,aim),id=job?.id||serviceGun(e,s)
  const first={x:(aim.x-src.x)/(d||1),y:(aim.y-src.y)/(d||1),z:(aim.z-src.z)/(d||1)}
@@ -1619,7 +1632,7 @@ function entscheidungen(s,dt,emit,auftrag){
   if(s.flags.bossDead){if(t-s.victoryAt<5)order(s,e,e.home,3,dt,emit);else e.walk=0;continue}
   if(auftrag&&auftrag(s,e,dt,emit))continue
   if(e.stun>t&&e.impact?.last?.load==='soft'){e.walk=0;continue}
-  if(e.burn&&e.hazardGoal&&!unten(e)&&!e.vy&&t-(e.burn.since??t)<.32&&avoidHazard(s,e,dt,emit,order))continue
+  if(e.hazardGoal&&!unten(e)&&!e.vy&&brandFlucht(s,e)&&avoidHazard(s,e,dt,emit,order))continue
   if(e.impact?.posture==='ground'&&!e.burn&&!e.impact.pistol&&!e.visible&&e.hp<=28&&e.aidAt==null)startAid(s,e,emit)
   if(e.impact&&verletzt(s,e,dt,emit,fireBack,()=>s.sw&&haendeHoch(s,e,emit,disarm)))continue
   // Der Türtrupp hält den Zugang. In der Fahrt führt towerEvents die

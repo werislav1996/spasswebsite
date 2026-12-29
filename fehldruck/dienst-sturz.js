@@ -1,4 +1,5 @@
-import {clamp,dist,face,len,vec,add,wall,sound,clear} from './space.js'
+import {clamp,dist,face,len,vec,add,wall,sound,clear,ground} from './space.js'
+import {floorAt} from './layout.js'
 import {wachbetrieb} from './trainingsart.js'
 import {koerper} from './impact-pose.js'
 import {gelenke,radien,mitte,ort,ruhepunkt,ruheWerte,ergaenzen} from './impact-gelenke.js'
@@ -128,6 +129,26 @@ function erweitern(e,b){
   return knoten(p,q.vx+twist*(p.z-q.z),q.vy,q.vz-twist*(p.x-q.x))
  }))
 }
+// Erst an der endgültigen Auflage färbt sich der Boden. Eine erneute
+// Druckwelle bewegt den Körper, lässt die erste Spur aber auf ihrem Deck.
+function bodenspur(s,e,p){
+ const w=e.impact,h=w?.last
+ if(!h?.lethal||w.lache||e.ko||h.at!==e.dead||h.load==='soft'||h.material!=='body')return
+ const {x,z}=p,y=floorAt(x,z,p.y+.02,s)
+ if(!Number.isFinite(y)||p.y-y>.44||p.y-y<.06||!clear(s,p,{x,y:y+.025,z}))return
+ // Auf einer Stufenkante verkleinern, niemals über den Rand drucken.
+ const groesse=h.headBreak?1.34:h.sever?1.18:.72+.30*clamp(h.impulse/6)
+ for(let d=groesse;d>=.26;d*=.57){
+  let passt=true
+  for(let j=0;j<8;j++){
+   const a=j*Math.PI/4
+   if(Math.abs(floorAt(x+d*.46*Math.cos(a),z+d*.46*Math.sin(a),y+.04,s)-y)>.035){
+    passt=false;break
+   }
+  }
+  if(passt){w.lache={x,y,z,at:s.t,d};return}
+ }
+}
 function schlaf(e,b,n){
  b.rest=ruheWerte(e,n.length===3?ergaenzen(e,n):n)
  delete b.nodes;delete b.simple;delete b.stop;delete b.twist
@@ -233,7 +254,10 @@ export function bodyStep(s,e,dt,emit,allow=true){
   if(fehlt?.[koerperteil[i]]){p.vx=p.vy=p.vz=0;continue}
   const land=kontakt(s,ort(old),p,r,i<=2,i<=5?emit:null)
   if(land&&i<3){
-   if(p.vy<-(e.ko?5.3:3.85)&&!b.landed){sound(emit,'punch',ort(p));b.landed=true}
+   if(p.vy<-(e.ko?5.3:3.85)&&!b.landed){
+    sound(emit,'punch',ort(p),{surface:ground(p,s),fallSpeed:-p.vy,target:e.id})
+    b.landed=true
+   }
    contacts++
    if(p.y-r>.065)support|=1<<i
   }
@@ -254,6 +278,7 @@ export function bodyStep(s,e,dt,emit,allow=true){
  b.air=!contacts
  if(b.still>.14||age>2.65&&contacts>=2||age>4.15&&contacts){
   if(support)b.support=support
+  bodenspur(s,e,top)
   schlaf(e,b,n)
  }
  return true

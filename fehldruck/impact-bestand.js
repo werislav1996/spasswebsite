@@ -1,3 +1,6 @@
+import {gueltigeWunden} from './impact-wunden.js'
+import {brandPanik} from './brand.js'
+import {profile} from './impact-profile.js'
 import {duty} from './dienst.js'
 import {glieder,zonen,intakt,gehfaehig,haende,langwaffe} from './impact-pose.js'
 
@@ -28,6 +31,7 @@ export function validImpact(s,e){
  if(!record(w)||e.kind==='boss'||!record(w.damage)||!record(w.missing)||![-1,1].includes(w.hand)||
   !tag(w.posture,['stand','fall','ground','roll','crawl'])||typeof w.pistol!=='boolean'||typeof w.sidearm!=='boolean'||
   !zahl(w.clock,s.t+.01)||Object.keys(w.damage).length!==4||!glieder.every(k=>zahl(w.damage[k],180)))return false
+ if(!gueltigeWunden(s,e))return false
  for(const [k,v] of Object.entries(w.missing)){
   if(v!==true||!(k==='head'?!e.hp&&!e.ko&&e.helmetOff:glieder.includes(k)&&!intakt(e,k)))return false
  }
@@ -56,12 +60,16 @@ export function validImpact(s,e){
     (w.posture==='roll')!==(w.rollUntil!=null&&w.rollYaw!=null)||
     (w.posture==='crawl')!==(w.crawlUntil!=null&&w.crawlYaw!=null))return false
   if((!haende(e)||w.posture!=='stand')&&(e.assisting!=null||e.rearm||e.fetch||e.tactic))return false
-  if(e.wind&&(!haende(e)||e.burn||w.reloadUntil>s.t||w.drawUntil>s.t||!['stand','ground'].includes(w.posture)))return false
+  if(e.wind&&(!haende(e)||brandPanik(e,s.t)||w.reloadUntil>s.t||w.drawUntil>s.t||!['stand','ground'].includes(w.posture)))return false
  }
  const h=w.last
  if(h!=null&&(!record(h)||!zahl(h.at,s.t+.001)||h.target!==e.id||h.generation!==(e.generation||0)||
     !tag(h.zone,zonen)||!punkt(h.point,s.sw?8010:256)||!punkt(h.dir,1.01)||
-    !zahl(h.impulse,20)||!zahl(h.damage,1e6)||!zahl(h.stress,180)||h.headBreak&&!w.missing.head))return false
+    !zahl(h.impulse,20)||!zahl(h.damage,1e6)||!zahl(h.stress,Math.max(180,profile[h.id]?.stress??0))||
+    h.headBreak&&!w.missing.head||h.kopfStufe!=null&&(!h.headBreak||!anzahl(h.kopfStufe,3)||!h.kopfStufe)))return false
+ const l=w.lache
+ if(l!=null&&(!h?.lethal||!e.bodyFall||e.hp||e.ko||!punkt(l,s.sw?8010:256)||
+  !zahl(l.at,s.t+.001,e.dead)||!zahl(l.d,1.34,.26)))return false
  if(w.shot&&(!record(w.shot.zones)||!zahl(w.shot.force,6.701)||typeof w.shot.id!=='string'||
    !Object.entries(w.shot.zones).every(([k,n])=>zonen.includes(k)&&zahl(n,130))))return false
  return true

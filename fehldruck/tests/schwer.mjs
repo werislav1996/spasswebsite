@@ -114,7 +114,7 @@ for(const warm of [false,true]){
  const schwach={id:'pistol',load:'fire',hand:'L',serial:2,variant:'match'}
  igniteTarget(s,e,a,s.p,emit)
  const next=e.burn.next
- for(let i=1;i<=250;i++){
+ for(let i=1;i<=260;i++){
   s.t=10+i*dt
   if(i<=198)igniteTarget(s,e,schwach,s.p,emit)
   if(i===28)nah(e.burn.next,next)
@@ -125,7 +125,7 @@ for(const warm of [false,true]){
   advanceEffects(s,dt,emit,active,injure,noop)
  }
  assert.equal(e.burn.id,'pistol')
- assert.equal(e.hp,85-6*4)
+ assert.equal(e.hp,85-7*4)
 }
 // Gleichartige Schrot- und Slugladungen bleiben ein gemeinsamer
 // Schuss. Zwei Sprenggeschosse werden getrennt gespeichert.

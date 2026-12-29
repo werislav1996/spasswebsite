@@ -88,19 +88,19 @@ async function flameSave(folder){
    updateWeapons(loaded,{fire:true},dt,a=>{if(a.type==='shot')shot(loaded,a,noop)})
    fly(loaded,dt,noop)
   }
-  assert.deepEqual(loaded.fireWaves.map(q=>q.damage),[9,10])
+  assert.deepEqual(loaded.fireWaves.map(q=>q.damage),[9,12])
   assert.deepEqual(loaded.fireWaves[0].hit,[0,1])
   assert.deepEqual(loaded.enemies.slice(0,2).map(e=>e.hp),[76,76])
   const again=restore(JSON.stringify(loaded),s.op)
   assert(again);assert.deepEqual(again.fireWaves,loaded.fireWaves)
-  for(const invalid of [8,9,11,99]){
+  for(const invalid of [8,9,10,11,99]){
    const bad=structuredClone(again);bad.fireWaves[1].damage=invalid
    assert(!validProjectiles(bad))
   }
   for(let n=0;n<19;n++){again.t+=dt;fly(again,dt,noop)}
-  assert.deepEqual(again.enemies.slice(0,2).map(e=>e.hp),[66,66])
+  assert.deepEqual(again.enemies.slice(0,2).map(e=>e.hp),[64,64])
  }
- console.log('Bündel und Fächer · alte 9er-Front weitergeführt, neue 10er-Front gemeinsam geladen, je Ziel nur ein Kontakt.')
+ console.log('Bündel und Fächer · alte 9er-Front weitergeführt, neue 12er-Front gemeinsam geladen, je Ziel nur ein Kontakt.')
 }
 const checkOldFlames=process.argv[2]==='--flammen'
 await flameSave(checkOldFlames?process.argv[3]:null)

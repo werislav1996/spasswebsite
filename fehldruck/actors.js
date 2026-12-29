@@ -601,7 +601,11 @@ function pose(r,e,t,drop,patient,ende,turn=0,s=null,optionen={}){
   r.visor.rotation.set(e.visor===1?-.24:0,0,e.visor===1?-.1:0)
  }
  if(r.helmetScar){
-  r.helmetScar.visible=e.helmetHit!=null;r.vestScar.visible=e.vestHit!=null
+  // Ältere Stände haben nur eine Modellmarke. Neue Kontakte verwenden
+  // stattdessen den tatsächlichen Ort auf der getroffenen Uniform.
+  const spuren=e.impact?.spuren
+  r.helmetScar.visible=e.helmetHit!=null&&!spuren?.some(a=>a.zone==='head')
+  r.vestScar.visible=e.vestHit!=null&&!spuren?.some(a=>a.zone==='abdomen'||a.zone==='chest')
   const plate=r.plates&&e.rallyAt==null
   r.vestScar.position.set(e.id%2?.093:-.093,.312,plate?.353:.259)
  }
@@ -1319,7 +1323,7 @@ export function cast(scene,images,s,stage=scene){
  // Gleicher Platz im Pool, aber z. B. eine neue Wache im Übungshof.
  function assign(r,e,s){
   r.actor=e
-  grundpose(r)
+  grundpose(r,true)
   if(r.second)r.second.loot.visible=false
   ankleiden(r,e,s)
   setAppearance(r,profileFor(e,s))

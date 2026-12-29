@@ -3,6 +3,7 @@ python -B -X utf8 fehldruck/tests/impact-last.py [--root ARCHIVVERZEICHNIS] [--g
 """
 import argparse, json
 from pathlib import Path
+from shutil import which
 from http.server import ThreadingHTTPServer
 from threading import Thread
 from functools import partial
@@ -88,7 +89,7 @@ if __name__=='__main__':
  with sync_playwright() as pw:
   flags=['--enable-gpu','--use-angle=d3d11'] if args.gpu else ['--use-angle=swiftshader','--enable-unsafe-swiftshader']
   if args.gc:flags.append('--js-flags=--expose-gc')
-  chrome=pw.chromium.launch(channel='chrome',headless=True,args=flags+['--enable-precise-memory-info'])
+  chrome=pw.chromium.launch(executable_path=which('chromium') or which('google-chrome'),headless=True,args=flags+['--enable-precise-memory-info'])
   for w,h in [(1366,768),(740,360)]:
    p=chrome.new_page(viewport=dict(width=w,height=h),is_mobile=w<900,has_touch=w<900)
    errors=[]

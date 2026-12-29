@@ -2,6 +2,8 @@
 // Stoff und Ausrüstung auf deren Weltpositionen ausgerichtet.
 import {clamp,dist} from './space.js'
 import {koerper,hatReserve} from './impact-pose.js'
+import {brandPanik} from './brand.js'
+import {stoffFrei,trefferStoff} from './impact-stoff.js'
 import {ruhePose} from './impact-gelenke.js'
 import {ladeteil} from './dienst-ladebild.js'
 import {hardware} from './dienst-modelle.js'
@@ -94,8 +96,9 @@ export function montiere(r,shape,bake){
   j.leg.userData.length=.39;j.knee.userData.length=.37
  }
 }
-export function grundpose(r){
+export function grundpose(r,wechsel=false){
  if(!r.extras)return
+ if(wechsel)stoffFrei(r)
  r.head.visible=true
  r.mimic.neck.quaternion.identity();r.mimic.neck.scale.y=1
  for(const g of r.extras.values())g.visible=false
@@ -191,7 +194,7 @@ function schaden(r,e,full){
  const h=e.impact,cut=e.sever
  r.head.visible=!(full&&h?.missing.head)
  const torso=h?.last?.zone
- if((torso==='chest'||torso==='abdomen')&&h.last.material==='body'){
+ if(!h?.spuren&&(torso==='chest'||torso==='abdomen')&&h.last.material==='body'){
   const scar=r.extra('Riss an der Weste',r.body,'Riss')
   scar.position.set(.065,.33-(torso==='abdomen'?.19:0),.235)
   scar.scale.setScalar(h.last.impulse>3?1.4:1)
@@ -207,7 +210,7 @@ function schaden(r,e,full){
    const verloren=full&&fehlt
    j[limb].visible=!verloren
    if(verloren)kappe(r,j,arm)
-   else if(fehlt||h?.damage[zone]>0){
+   else if(fehlt||h?.damage[zone]>0&&!h.spuren){
     const g=r.extra('Stoffschaden · '+zone,j[limb],'Riss')
     g.position.set(j.side*.056,arm?-.171:-.21,arm?.108:.128)
     g.rotation.y=j.side*.45
@@ -219,7 +222,7 @@ function schaden(r,e,full){
 
 function starkVerletzt(e,t){
  const w=e.impact
- return w&&(e.burn||w.posture!=='stand'||w.pistol||w.drawUntil>t||w.flinchUntil>t&&w.last?.zone!=='head'||
+ return w&&(brandPanik(e,t)||w.posture!=='stand'||w.pistol||w.drawUntil>t||w.flinchUntil>t&&w.last?.zone!=='head'||
   w.damage.armL||w.damage.armR||w.damage.legL||w.damage.legR)
 }
 function ausrichten(r,e,p,t,fall){
@@ -237,6 +240,12 @@ function ausrichten(r,e,p,t,fall){
   head.rotation.x+=-low*(guard?.67:1.14)
   if(w.posture==='roll')head.rotation.z+=.37*Math.sin((w.rollUntil-t)*7.39)
   if(!guard)head.rotation.x-=w.pitch||0
+  if(!guard&&brandPanik(e,t)){
+   const alter=Math.max(0,t-(e.burn.since??t)),druck=clamp(alter/.12)*(e.burn.stark===false?clamp((.42-alter)/.14):1)
+   head.rotation.x+=druck*(.37+.105*Math.sin(alter*17))
+   head.rotation.z+=druck*.19*Math.sin(alter*11)
+   head.rotation.y+=druck*.26*Math.sin(alter*7)
+  }
  }
  // Der Hals endet immer im Kragen. Besonders bei liegendem Schiessen
  // bleibt der Blick waagrecht, während der Hals dem Rücken folgt.
@@ -312,12 +321,12 @@ function ausruestung(r,e,s,t,p,fall){
  a.subVectors(p.muzzle,palm)
  const pitch=Math.atan2(a.y-.042,Math.hypot(a.x,a.z))
  world.setFromEuler(frameEuler.set(-Math.PI/2-pitch-.235*kick+.27*reload,Math.PI-e.yaw,.51*reload,'YXZ'))
- if(cock>0||w.posture==='roll'||w.posture==='crawl'){
+ if(cock>0||brandPanik(e,t)||w.posture==='roll'||w.posture==='crawl'){
   r.body.getWorldQuaternion(swing)
   world.slerp(swing,cock||.76)
  }
  rotate(weapon,world)
- if(inHand&&(r.equipped||r.job.id)==='pistol'&&cock<.001&&!reload&&!kick){
+ if(inHand&&(r.equipped||r.job.id)==='pistol'&&cock<.001&&!reload&&!kick&&!brandPanik(e,t)){
   // Offset an der echten Laufkrone der Dienstpistole. Die Finger umgreifen
   // den Griff etwas oberhalb seiner Mitte, der Blitz beginnt am Lauf.
   a.set(0,-.224,.096).applyQuaternion(world)
@@ -338,4 +347,5 @@ export function trefferPose(r,e,s,t,options,fall){
  ausruestung(r,e,s,t,p,fall)
  schaden(r,e,full)
  loseTeile(r,e,full,s,options)
+ trefferStoff(r,e,t,options)
 }

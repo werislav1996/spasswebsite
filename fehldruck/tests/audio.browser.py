@@ -47,9 +47,11 @@ class Host(http.server.SimpleHTTPRequestHandler):
           import {neu16} from '/fehldruck/tests/arsenal63-liste.mjs'
           import {neu37} from '/fehldruck/tests/arsenal100-liste.mjs'
           import {neu12} from '/fehldruck/tests/arsenal112-liste.mjs'
+          import {neu120} from '/fehldruck/arsenal120.js'
+          import {neu128} from '/fehldruck/arsenal128.js'
           window.gunKeys=Object.keys(GUNS)
           window.bank63=neu16
-          window.bank100=[...neu37,...neu12]
+          window.bank100=[...neu37,...neu12,...neu120,...neu128]
           import {desks,decide} from '/fehldruck/story.js'
           window.story={desks,decide}
           window.maps=editions
@@ -102,7 +104,9 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
             next.set(this,dst)
             if(this instanceof ConvolverNode){
               const measure=this.context.createAnalyser()
-              measure.fftSize=4096
+              // Die gesamte 210-ms-Probe inklusive frühem Impuls erfassen,
+              // auch wenn ein Timer im mobilen Profil verspätet ankommt.
+              measure.fftSize=16384
               nativeConnect.call(this,measure)
               fields.push({node:this,measure})
             }
@@ -165,7 +169,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
           const s={p:{x:15,y:0,z:74,yaw:0},flags:{},t:0,vanAt:1e6,printAt:1e6,stage:1,mode:'play',damage:{}}
           const keys=window.gunKeys
           const additions=['quad','gatling','rotation','eagle','sechser','mp5','uzi','sg550','akm','m82','gl','rocket','taser','fern','flamer']
-          ok(additions.every(id=>keys.includes(id))&&keys.length===113&&keys.includes('dual'),'Waffenliste')
+          ok(additions.every(id=>keys.includes(id))&&keys.length===129&&keys.includes('dual'),'Waffenliste')
           a.reset();starts.length=0
           ok(a.mechanic({id:'sechser',action:'index'})&&starts.some(v=>v.name==='drumIndex'),'Trommel rastet nicht ein')
           for(const role of ['Lara','Ted','Diana']){
@@ -181,19 +185,9 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
           const peaks=[]
           for(let spin=0;meter.context.currentTime<.36&&spin<120;spin++)await wait(25)
           ok(meter.context.currentTime>=.36,'Audiouhr startet nicht')
-          for(const id of keys){
-            a.reset()
-            for(let i=0;i<4;i++){
-              ok(a.shot(id),id);await audioWait(54)
-              peaks.push(meterPeak())
-              if(i===0)window.names=[]
-              names.push(a.stats().lastShot.name)
-            }
-            ok(new Set(names).size===4&&names.every(n=>n.startsWith(id)),id+' Varianten')
-            ok(peaks.slice(-4).some(v=>v>.001),id+' stumm')
-          }
-          ok(peaks.filter(x=>x>.001).length>=keys.length*4-3,'Stumm '+JSON.stringify([peaks,a.stats(),meter.context.currentTime]))
-          ok(Math.max(...peaks)<1,'Clipping')
+          // Den gleichzeitigen Abzug vor der langen Messreihe prüfen.
+          // 516 Schüsse würden sonst mitsamt ihren Audioknoten bis hier
+          // im Protokoll liegen und die Echtzeitprobe verzögern.
           a.reset()
           const near=(a,b)=>Math.abs(a-b)<.002
           // Ein gleichzeitiger zweiter Schütze darf den Rhythmus des MG nicht ändern.
@@ -214,6 +208,19 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
             ok(starts[0].when<=starts[0].now+.002,'verzögerter Abzug')
             ok(near(paired.at(-1)-paired.at(-2),.072)&&near(paired.at(-2)-paired.at(-3),.072),'Nachholschritte '+paired)
           }
+          for(const id of keys){
+            a.reset();starts.length=fields.length=0
+            for(let i=0;i<4;i++){
+              ok(a.shot(id),id);await audioWait(54)
+              peaks.push(meterPeak())
+              if(i===0)window.names=[]
+              names.push(a.stats().lastShot.name)
+            }
+            ok(new Set(names).size===4&&names.every(n=>n.startsWith(id)),id+' Varianten')
+            ok(peaks.slice(-4).some(v=>v>.001),id+' stumm')
+          }
+          ok(peaks.filter(x=>x>.001).length>=keys.length*4-3,'Stumm '+JSON.stringify([peaks,a.stats(),meter.context.currentTime]))
+          ok(Math.max(...peaks)<1,'Clipping')
           await pause(true);await pause(false)
           ok(a.stats().state==='running','Audiokontext noch angehalten')
           a.shot('mp',false,[23,1.3,30],12.626)
@@ -728,12 +735,12 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
             ok(fields.every(v=>v.node.buffer.numberOfChannels===2&&v.node.buffer.sampleRate===meter.context.sampleRate),'Stereofeld '+area)
             const [early,late]=fields
             ok(early.node.buffer.duration<.24&&late.node.buffer.duration>.8,'Raumgrössen')
-            const peak=[0,0]
+            const peak=[0,0],hallprobe=new Float32Array(fields[0].measure.fftSize)
             for(let i=0;i<7;i++){
               await audioWait(30)
               for(let j=0;j<2;j++){
-                fields[j].measure.getFloatTimeDomainData(d)
-                peak[j]=Math.max(peak[j],...d.map(Math.abs))
+                fields[j].measure.getFloatTimeDomainData(hallprobe)
+                for(const wert of hallprobe)peak[j]=Math.max(peak[j],Math.abs(wert))
               }
             }
             ok(peak.every(v=>v>.00001),'kein Hall '+area+' '+peak)

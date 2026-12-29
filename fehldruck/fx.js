@@ -162,6 +162,21 @@ function stencil(){
       c.beginPath();c.ellipse(r*Math.sin(a),r*.61*Math.cos(a),j?16+j%7*4:84,j?11+j%5*3:51,-.17,0,P*2);c.fill();
     }
   });
+  // Mit dem Spritzfächer gedruckte Tropfen, die längsten Spuren laufen
+  // senkrecht ab. Dafür ist im selben Druckbogen noch Platz.
+  cell(25,c=>{
+    for(let i=0;i<49;i++){
+      const a=i*2.4,r=i<9?24:42+63*Math.sin(6.2*i)**2
+      const x=r*Math.sin(a),y=.73*r*Math.cos(a)-17
+      const d=i<9?18+i:2+(i%8)
+      c.beginPath();c.ellipse(x,y,d,d*.69,a,0,2*P);c.fill()
+      if(i%6===0){
+        const h=29+(i*23)%72
+        c.fillRect(x-1.5,y,3,h)
+        c.beginPath();c.ellipse(x,y+h,2.5,5,.04,0,2*P);c.fill()
+      }
+    }
+  })
   const texture=new T.CanvasTexture(cv);texture.colorSpace=T.SRGBColorSpace;
   return texture;
 }
@@ -467,7 +482,7 @@ export function createFX(scene){
   }
   // Nur an der ersten tatsächlich getroffenen Fläche drucken. Aufzüge,
   // dünne Geländer und bewegte Lasten tragen keine schwebenden Abziehbilder.
-  function transfer(s,hit,level,size,life,pool=false){
+  function transfer(s,hit,level,size,life,spritzer=false){
     const {body:b,at:p}=hit;
     if(!b||b.dynamic||b.gate||b.track||b.kind==='roll'||b.requires)return;
     let spot;
@@ -478,16 +493,17 @@ export function createFX(scene){
       for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
         if(Math.abs(floorAt(p.x+dx*size*.46,p.z+dz*size*.46,y,s)-y)>.035)return;
       }
-      spot=mark({...p,y:y+.012},pool?0x7d0b1c:ox,size,pool?24:0,-R,0,life);
+      spot=mark({...p,y:y+.012},ox,size,0,-R,0,life);
     }else{
-      if(pool||!b.kind||p.y<level||p.y>level+3.6)return;
+      if(!b.kind||p.y<level||p.y>level+3.6)return;
       for(const [axis,k,n,rx,ry] of [['x','left',-1,0,-R],['x','right',1,0,R],
         ['z','back',-1,0,P],['z','front',1,0,0],['y','high',1,-R,0]]){
         if(Math.abs(p[axis]-b[k])>.002)continue;
         const x=Math.min(p.x-b.left,b.right-p.x),y=Math.min(p.y-b.low,b.high-p.y),z=Math.min(p.z-b.back,b.front-p.z);
         const span=2*Math.min(axis==='x'?y:x,axis==='z'?y:z);
         if(!(span>.08))return;
-        spot=mark({...p,[axis]:p[axis]+n*.011},ox,Math.min(size,span),0,rx,ry,life);
+        const gross=spritzer&&axis!=='y'
+        spot=mark({...p,[axis]:p[axis]+n*.011},ox,Math.min(size,span),gross?25:0,rx,ry,life,gross?signed()*.07:undefined);
         break;
       }
     }
@@ -538,10 +554,12 @@ export function createFX(scene){
   function spray(s,e,options){
     const full=options.gore==='full',low=options.low,hit=e.at;
     const head=full&&e.lethal&&e.headBreak,burst=e.pellets>1&&e.distance<=6;
-    const weight=clamp(e.weight??(e.heavy?.9:.3)),impact=full?1+.43*weight+(burst?.28:0)+(head?.43:0):.63;
+    const stufe=head?(e.kopfStufe||1):0
+    const weight=clamp(e.weight??(e.heavy?.9:.3))
+    const impact=full?1+.43*weight+(burst?.28:0)+stufe*.18+(e.explosive?.12:0):.63
     const v=e.velocity||vec(e.dir),level=s.enemies[e.target]?.y??floorAt(hit.x,hit.z,hit.y,s);
     if(e.visorBroken)for(let j=0;j<(low?2:5);j++)toss('shard',hit,signed()*2,1+random()*2,signed()*2,.091,grey,.58);
-    if(e.ko||e.neutral)return
+    if(e.ko||e.neutral||e.abgefangen||e.thermal)return
     const actor=s.enemies[e.target]
     if(actor&&['bow','nail','rivet','harpoon'].includes(e.id)&&e.load!=='explosive')anheften(s,actor,e,v)
     // Ausgerissene Fäden und eine Richtung bleiben auch ohne Druckfarbe.
@@ -557,17 +575,28 @@ export function createFX(scene){
     if(head){
       // Der Druckfarbenstern gehört nur zur endgültig bestätigten Reaktion.
       // Keine erneute Auswertung des frühen Visier- oder Helmgeräuschs.
-      const force=e.id==='m82'?1:e.load==='explosive'?.58:.81
-      const n=low?5:11
+      const force=.31+.31*stufe
+      const n=low?2+2*stufe:5+4*stufe
       for(let j=0;j<n;j++){
-        const phi=j*2*P/n,side=2.38*Math.cos(phi),rise=2.38*Math.sin(phi)
+        const phi=(j+signed()*.32)*2*P/n,side=2.38*Math.cos(phi),rise=2.38*Math.sin(phi)
         const chip=toss('chip',hit,(v.x*2.61+v.z*side)*force,(v.y*2.61+rise+.85)*force,
           (v.z*2.61-v.x*side)*force,(j%2?.21:.14)*force,j%3?ox:black,.22+random()*.17)
-        chip.bloody=true;chip.level=level
+        chip.bloody=true;chip.level=level;chip.print=false
       }
     }
-    const lots=full?Math.round((6+weight*6+(head?11:0)+(burst?5:0)+(focusLeft(s)?3:0))*(low?.52:1)):low?1:3;
-    const angle=Math.atan2(v.x,-v.z),width=full?(head?.89:burst?.71:.39):.28;
+    // Der erste kurze, dichte Kern bleibt auch im Fokus räumlich am
+    // Kontaktpunkt. Die schnellen Tropfen prüfen weiter jede Flugstrecke.
+    if(head||full&&e.explosive&&e.lethal){
+      const n=low?2:3+stufe
+      for(let i=0;i<n;i++){
+        const a=i*2.4,speed=.45+random()*.96
+        const q=toss('wolke',hit,v.x*speed+Math.cos(a),v.y*speed+Math.sin(a)+.72,
+          v.z*speed-Math.cos(a)*.67,.14+stufe*.052,i%2?0x720619:ox,.13+.05*random())
+        q.bloody=true;q.level=level;q.print=false
+      }
+    }
+    const lots=full?Math.round((6+weight*6+stufe*5+(burst?5:0)+(focusLeft(s)?3:0))*(low?.52:1)):low?1:3;
+    const angle=Math.atan2(v.x,-v.z),width=full?(head?.53+.17*stufe:e.explosive?1.23:burst?.71:.39):.28;
     for(let i=0;i<lots;i++){
       const a=angle+(i?width*signed():0),speed=(1.27+random()*2.13)*impact;
       const dark=full&&head&&i%6===4,big=full&&(i===0||head&&i%5===2);
@@ -577,14 +606,9 @@ export function createFX(scene){
       q.level=level;q.bloody=true;q.print=full&&(i===0||i%4===2)&&!dark;
     }
     if(!full)return;
-    const reach=head||burst||e.heavy?4.4:2.1;
-    transfer(s,wall(s,hit,v,reach),level,impact*.62,low?2.8:6.8);
-    if(e.lethal){
-      const victim=s.enemies[e.target];
-      if(victim)transfer(s,wall(s,{x:victim.x,y:victim.y+.34,z:victim.z},{x:0,y:-1,z:0},.48),level,
-        (head?1.19:.89)+(burst?.19:0),low?5:11,true);
+    const reach=head||burst||e.heavy?4.4:2.1
+    transfer(s,wall(s,hit,v,reach),level,impact*(head?.78:.62),low?4:10,head||burst||e.explosive)
 
-    }
   }
   function changeInk(gore){
     if(previousGore&&previousGore!==gore){
@@ -870,7 +894,12 @@ export function createFX(scene){
     a.age+=dt;a.life-=dt;
     if(a.life<=0 || a.bloody&&options.gore==='off'){a.life=0;return;}
     const gravity=kind==='dust'?2:kind==='smoke'?-.2:kind==='flash'?0:kind==='paper'?7:14.5;
-    const steps=Math.min(6,Math.max(1,Math.ceil(dt*66))),h=dt/steps;
+    // Für Druckfarbe prüft wall die ganze Strecke bis zum nächsten
+    // Punkt. Bei 60 Hz genügt eine Strecke pro Bild. Im niedrigen Profil
+    // weicht der Bogen bei 30 Hz höchstens rund 2 mm von der Sehne ab.
+    // Hülsen, Magazine und andere abprallende Teile behalten ihren Takt.
+    const takt=a.bloody?(options.low?30:54):66
+    const steps=Math.min(6,Math.max(1,Math.ceil(dt*takt))),h=dt/steps;
     const hard=kind==='case'||kind==='magazine';
     for(let i=0;i<steps&&(!hard||a.bounces<4);i++){
       if(hard&&Math.hypot(a.dx,a.dz)>.1){
@@ -888,16 +917,17 @@ export function createFX(scene){
         }
       }
       a.dy-=gravity*h;
+      const vy=a.bloody?a.dy+gravity*h*.5:a.dy
       if(a.bloody&&h>0){
-        const v=Math.hypot(a.dx,a.dy,a.dz)||1;
-        const hit=wall(s,a,{x:a.dx/v,y:a.dy/v,z:a.dz/v},v*h+.002);
+        const v=Math.hypot(a.dx,vy,a.dz)||1;
+        const hit=wall(s,a,{x:a.dx/v,y:vy/v,z:a.dz/v},v*h+.002);
         if(hit.body){
           if(a.print)transfer(s,hit,a.level,.18+a.size,options.low?1.71:3.17);
           a.life=0;return;
         }
         if(a.y<a.level-.08||a.y>a.level+3.72){a.life=0;return}
       }
-      a.x+=a.dx*h;a.y+=a.dy*h;a.z+=a.dz*h;a.angle+=a.turn*h;
+      a.x+=a.dx*h;a.y+=vy*h;a.z+=a.dz*h;a.angle+=a.turn*h;
       if(kind==='smoke'||kind==='flash'||kind==='dust')continue;
       const floor=floorAt(a.x,a.z,a.y+.27,s);
       const stop=floor+(kind==='case'?a.radius:kind==='magazine'?a.radius??(a.trommel?.041:.024):kind==='radio'?.059:.019);
@@ -984,6 +1014,9 @@ export function createFX(scene){
         a.bounces?0:angle,angle*.47,a.bounces?0:-angle*.32);
     }else if(kind==='paper'){
       put(bits,x,y,z,sizeNow,.009,sizeNow*.65,c,a.bounces?0:angle,angle*.47);
+    }else if(kind==='wolke'){
+      const r=size*(1+.39*Math.sin(P*a.age/a.full))*Math.sqrt(a.life/a.full)
+      put(dust,x,y,z,r,r*1.12,r*.74,c,angle,0,angle*.38)
     }else if(kind==='ink'){
       put(blob,x,y,z,sizeNow,a.bounces?.008:sizeNow,sizeNow,c)
     }else if(kind==='drop'||kind==='spark'){
@@ -1349,37 +1382,59 @@ export function createFX(scene){
     // zweiten Fortschrittszähler und keine zurückbleibende Feuerquelle.
     for(const e of s.enemies){
       const q=e.burn||e.glow
-      if(!q||q.until<=s.t||e.drillAbsent||e.escaped||e.verschüttet)continue
-      const key=q.anchor||'chest'
-      if(e.impact?.missing[key])continue
-      const p=ruhePose(e)||koerper(e,s.t)
-      const origin=p[key]||(key==='abdomen'?point.lerpVectors(p.hip,p.chest,.3):p.chest)
-      const fade=clamp((q.until-s.t)*3.6),glow=!e.burn
-      const far=dist(s.p,e)>(options.low?11:24)
-      const n=far?1:options.low?2:4,clock=(options.motion?7:14)*s.t+e.id
-      const size=glow?.131:q.id==='flamer'?.282:q.load==='dragon'?.239:.211
-      // Der Anker liegt im Inneren der Kapsel. Die Flamme beginnt aussen
-      // auf dem Stoff. Beim Abrollen streicht der Saum über den Rücken.
-      const low=p.low??Number(!e.hp),radius=key==='chest'||key==='abdomen'?.217:key==='head'?.14:.092
-      const x=origin.x+Math.sin(e.yaw)*radius*(1-low)
-      const z=origin.z-Math.cos(e.yaw)*radius*(1-low)
-      const y=origin.y+low*radius*.83
-      if(!glow)put(flames,x,y+.034,z,.29*fade,.246*fade,.29*fade,0xff7a12)
-      for(let j=0;j<n;j++){
-        const phase=clock+2.4*j
-        const w=size*fade*(.81+.17*Math.sin(phase)),h=w*(glow?.76:1.9+.55*Math.sin(phase*1.63))
-        const u=x+Math.cos(phase*.37)*w*.77,v=z+Math.sin(phase*.37)*w*.77
-        put(flames,u,y+h*.49,v,w,h,w,j%2||glow?0xff570c:0xffbc25,.08,0,.26*Math.sin(phase))
-        if(!glow&&!far&&j<2){
-          const dx=.14*w*Math.sin(phase)
-          put(flames,u+dx,y+h*.91,v,w*.51,h*.61,w*.56,0xff6411,.23,0,.26*Math.cos(phase))
-          put(blob,u,y+h*.25,v,w*.59,h*.47,w*.57,0xffcd4c)
+      if(!q||q.until<=s.t||e.drillAbsent||e.escaped||e.verschüttet||e.ko)continue
+      if(!e.hp&&options.gore==='off')continue
+      const key=q.anchor||'chest',pose=ruhePose(e)||koerper(e,s.t)
+      const brandende=q.bisFlamme??(e.burn?q.until:0)
+      const rest=brandende-s.t,fade=clamp((q.until-s.t)*2.1)
+      const weit=dist(s.p,e)>(options.low?11:24)
+      const phase=(options.motion?6:13)*s.t+e.id*2.4
+      const stark=q.stark??(q.id==='flamer'||q.load==='dragon')
+      // Visuell auf den angrenzenden Stoff übergreifen. Die Ausbreitung
+      // erzeugt keine Treffer und wird beim Zurückspulen neu berechnet.
+      const dauer=s.t-(q.since??e.russ?.seit??s.t)
+      const breit=stark&&!weit?clamp((dauer-.18)*2.3+(!e.hp?.62:0)):0
+      const n=breit?(options.low?2:4):1
+      for(let i=0;i<n;i++){
+        const zone=i===0?key:i===1?(key==='chest'?'abdomen':'chest'):
+          i===2?(key==='armR'?'armL':'armR'):(key==='legL'?'legR':'legL')
+        if(e.impact?.missing[zone])continue
+        const a=pose[zone]||(zone==='abdomen'?point.lerpVectors(pose.hip,pose.chest,.3):pose.chest)
+        const f=i?clamp(breit*1.6-i*.21)*.77:1
+        if(!f)continue
+        const low=pose.low??Number(!e.hp)
+        const radius=zone==='chest'||zone==='abdomen'?.204:zone==='head'?.154:.086
+        const x=a.x+Math.sin(e.yaw)*radius*(1-low),y=a.y+radius*low*.78
+        const z=a.z-Math.cos(e.yaw)*radius*(1-low)
+        // Die Glut glimmt aus und der Rauch steigt nach dem letzten
+        // gelben Kern weiter auf. Wind und Pause folgen der Weltzeit.
+        const u=phase+3.8*i
+        const intens=clamp(rest*3.1),glut=fade*f*(.6+.4*intens)
+        const r=(stark?.288:.186)*glut
+        put(flames,x,y+.032,z,r,r*.72,r,intens>.2?0xf8690d:0xb1320b)
+        if(!weit&&!options.flash)put(haze,x,y+.09,z,1.85*r,r*1.53,1.85*r,0xe53809)
+        const zahl=weit?1:i?2:options.low?2:4
+        for(let j=0;j<zahl&&intens>0;j++){
+          const phi=u+2.4*j,wind=.15*Math.sin(phi*.71)
+          const w=r*intens*(.77+.19*Math.sin(phi)),h=w*(stark?2.43:1.97)*(.89+.2*Math.sin(phi*.87))
+          const px=x+Math.cos(phi*.38)*w*.61,pz=z+Math.sin(phi*.39)*w*.65
+          put(flames,px,y+h*.51,pz,w,h,w,j%2?0xf33c0c:0xff850e,.1,0,wind)
+          if(weit)continue
+          put(blob,px,y+h*.28,pz,w*.61,h*.57,w*.61,j%2?0xff9b16:0xffdd61)
+          if(!options.low&&j<2)put(flames,px-wind*h*.76,y+h*.92,pz,w*.51,h*.69,w*.5,0xff4c0b,.16,0,wind*1.8)
         }
-        if(!j)put(haze,u,y+h*.58,v,w*2.46,h*1.63,w*2.46,0xed400b)
-        if(!far&&j<2){
-          const age=(s.t*1.82+j*.5)%1,r=.119*fade*(1+age)
-          put(dust,x+.083*Math.sin(phase*.33),y+.17+age*.52,z+.071*Math.cos(phase*.33),
-            r,r*1.36,r,glow||fade<.86?grey:charcoal,phase)
+        if(weit)continue
+        const rauch=i||options.low?1:3
+        for(let j=0;j<rauch;j++){
+          const age=(s.t*(options.motion?.64:1.26)+j/rauch+i*.36)%1
+          const drift=Math.sin(u*.26+age*3)
+          const d=(.105+.19*age)*fade*f*(1-age**3)
+          put(dust,x+drift*.126*age,y+.12+r*intens+age*.69,z+.16*age*age,
+            d,d*1.43,d,intens>.35?charcoal:grey,u*.15+age)
+          if(stark&&intens>.15&&!options.motion&&!options.low&&j<2){
+            const b=.019*(1-age)*f
+            put(bits,x+.169*drift,y+.17+age*.86,z+.11*Math.cos(u*.21+j),b,b*2,b,0xffac23,0,0,u)
+          }
         }
       }
     }
@@ -1416,6 +1471,14 @@ export function createFX(scene){
     // Dieselbe Spur wird vom Rundgang ausgewertet. Bei ausgeschalteter
     // Gewaltdarstellung bleibt ein dunkler Druckfarbenfleck als Hinweis.
     for(const e of s.enemies){
+      const b=e.impact?.lache
+      if(b&&options.gore==='full'&&!e.verschüttet&&!e.escaped&&!e.drillAbsent&&
+         dist(s.p,b)<(options.low?15:28)&&Math.abs(floorAt(b.x,b.z,b.y+.04,s)-b.y)<.06){
+        const age=s.t-b.at,d=b.d*(.18+.82*clamp(age/1.56))
+        const roll=e.id*2.39
+        put(spots,b.x,b.y+.013,b.z,d,d,1,age<4?0x941023:0x630c19,-R,0,roll,24)
+        if(!options.low)put(spots,b.x,b.y+.014,b.z,d*.69,d*.63,1,0x530718,-R,0,roll,24)
+      }
       const q=e.stain;
       if(!q||s.t-q.at>=10||s.t<q.at||dist(s.p,q)>23)continue;
       const scale=(options.gore==='reduced'?.23:.45)*clamp((10-s.t+q.at)/.91);
@@ -1462,8 +1525,8 @@ export function createFX(scene){
     for(const a of decals)if(a.life>0){
       a.life-=dt;a.age+=dt;
       if(a.life<=0||a.damageId&&s.damage?.[a.damageId]?.level)continue;
-      const size=a.scale*clamp(a.life/.42)*(a.st===24?.17+.83*clamp(a.age/1.42):1);
-      put(spots,a.x,a.y,a.z,size,size,1,a.c,a.rx,a.ry,a.roll,a.st);
+      const size=a.scale*clamp(a.life/.42);
+      put(spots,a.x,a.y,a.z,size,size,1,a.bloody&&a.age>3?0x790e1d:a.c,a.rx,a.ry,a.roll,a.st);
     }
     for(const a of traces)if(a.life>0){
       if(a.schuss){
