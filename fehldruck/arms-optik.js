@@ -66,8 +66,8 @@ function glas(g,w,h,ringpunkt){
 // Die Visierachse bleibt für alle Gehäuse auf derselben Höhe. Unter
 // niedrigeren Umbauten reicht der Montagesockel bis in die Schiene.
 const sockelTiefe={
- gl:35,taser:21,cop357:10,martini:21,tkb059:14,lemat:15,gyrojet:13,gm94:17,fg42:21,
- ash12:16,piat:26,calico:57,f2000:12,neostead:14,saa:14,mg42:14,w1897:19,striker:24,chauchat:28,m1918:31,mosin:24,p08:22,ppsh:20,thompson:23,mac10:23,vz61:16,rhino:23,c96:17,garand:23,mp40:22,stg44:21,w1887:16,wa2000:20,m95:18,g3:13,sg553:15,g36c:44,famas:27,rotation:25,aa12:23,m82:23,g11:21,harpoon:38,
+ rocket:38,sechser:31,bow:27,gatling:20,benelli:23,gl:35,taser:21,cop357:10,martini:21,tkb059:14,lemat:15,gyrojet:13,gm94:17,fg42:21,
+ ash12:16,piat:26,calico:57,f2000:12,neostead:14,saa:14,mg42:14,w1897:19,striker:24,chauchat:28,m1918:31,mosin:24,p08:22,ppsh:20,thompson:23,mac10:23,vz61:16,rhino:23,c96:17,garand:23,mp40:22,stg44:21,w1887:16,wa2000:20,m95:18,g3:13,sg553:28,g36c:44,famas:27,rotation:25,aa12:23,m82:23,g11:23,harpoon:38,
  lmg:19,akm:19,sg550:19,scar:18,rivet:18,stgw57:18,ksg:18,mp5:16,uzi:16,
  vector:16,bizon:15,mp7:15,nail:14,mp9:14,spas:13,sw500:12}
 const reflexSockel=new Set(['cop357','lemat','gyrojet','calico','gl','sg550','lmg','mp5','ksg','rotation','aa12','b93','vector','mp7','mp9','scar','rifle','w1897','double','pump','lever','mp40','saa','m1911','revolver'])
@@ -221,6 +221,8 @@ function leiter(a,z){
   for(let k=-2;k<3;k++)box(stufe,k===0?brass:nickel,side*(dx*.5+5),10*k,0,dx-9,2,4);
  }
  bevel(stufe,iron,0,-29,0,2*dx+11,10,17,4);
+ const basis=({rocket:68,sechser:27,gl:22})[a.id];
+ if(basis)bevel(stufe,coal,0,(basis-y-30)/2,0,31,y-30-basis,23,4);
  if(a.id==='piat')bevel(stufe,coal,0,-47,0,32,38,27,5);
  box(stufe,coal,0,33,0,2*dx+5,6,12);
  box(stufe,red,0,-6,0,3.5,11,4);
@@ -320,6 +322,7 @@ function messreihe(g,name,n,zeichnen){
 }
 function temperaturvisier(a,y,z){
  const sitz=y+38,g=group(a.optik,0,sitz,z);g.name='Reflexrahmen';
+ sockel(g,a,38,42);
  bevel(g,iron,0,-33,0,62,16,47,4);
  ring(g,coal,0,0,0,30,9);ring(g,iron,0,0,-6,29,5);
  ring(g,K,0,0,6,30,5);ring(g,nickel,0,0,6,24,1.8);
@@ -366,6 +369,7 @@ function zielrahmen(a,z){
   screw(g,i*54,-31,-87,6);
  }
  bevel(g,iron,0,-37,-87,111,13,29,4);
+ for(const i of [-1,1])bevel(g,coal,41*i,-51,-87,21,25,25,4);
  return {g,y};
 }
 // Zwei offene Endringe und die seitlichen Stege lassen zwischen den
@@ -387,7 +391,7 @@ function sonderoptik(a,k,y,z){
   const g=group(a.optik);g.name='Lochkimme';
   bevel(g,iron,0,43,z,31,21,14,4);
   ring(g,coal,0,64,z,12,5);ring(g,k==='diopterGold'?brass:nickel,0,64,z+3,9,1);
-  box(g,coal,0,47,-553,5,32,13);box(g,brass,0,61,-546,3,5,2);
+  box(g,coal,0,43,-553,5,40,13);box(g,brass,0,61,-546,3,5,2);
   return {g,y:64};
  }
  if(a.id==='famas'&&k==='carry'){
@@ -409,7 +413,8 @@ function sonderoptik(a,k,y,z){
   const kurz=k==='ring'||k==='reflex',sitz=y+(kurz?28:38),radius=kurz?21:28;
   const g=group(a.optik,0,sitz,z);
   g.name=({thermal:'Wärmebild',carry:'Tragegriffoptik',scope:'Zielglas',reflex:'Reflexrahmen',ring:'Ringvisier'})[k];
-  if(k==='thermal'||k==='ring'&&a.id==='harpoon'||k==='reflex'&&reflexSockel.has(a.id)||hoherSockel.has(a.id))
+  if(k==='thermal'||k==='ring'&&a.id==='harpoon'||k==='scope'&&a.id==='rocket'||
+     k==='reflex'&&(reflexSockel.has(a.id)||['bizon','g11','uzi','spas','six12','sg553','an94','benelli'].includes(a.id))||hoherSockel.has(a.id))
    sockel(g,a,sitz-y,kurz?30:76);
   const dicke=kurz?19:k==='carry'?121:98;
   if(k==='carry')tragrohr(g,radius,dicke);
@@ -538,7 +543,7 @@ export function railsOn(a){
   if(pumpe)a.pumplicht={teil:pumpe,start:pumpe.position.z,z:laser.position.z};
   bevel(laser,coal,0,0,29,23,21,52,4);
   if(v.right){
-   const breite=({cop357:25,martini:34,fg42:30,tkb059:33,ash12:32,gm94:52,neostead:36,piat:38,f2000:32,calico:34,lemat:28})[id]??(kitIds.includes(id)||id==='svd'?34:16);
+   const breite=({ksg:46,m60:47,cop357:25,martini:34,fg42:30,tkb059:33,ash12:32,gm94:52,neostead:36,piat:38,f2000:32,calico:34,lemat:28})[id]??(kitIds.includes(id)||id==='svd'?34:16);
    box(laser,iron,(2+breite/2)*a.side,1,32,breite,22,32);
   }
   else if(id==='gyrojet'){

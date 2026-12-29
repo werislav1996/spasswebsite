@@ -80,6 +80,7 @@ function kasten(g,a,n,witness,h,d,w,c,glas=false,zweites=false){
   klarsicht(g,0,-h*.49,0,2*w,h,d);
   g.userData.plakette=[-a.side*(w+2),-h+16,0,-a.side*PI/2];
   for(const i of linksRechts)box(g,iron,0,-h*.5,i*d*.5,2*w,2+h,3);
+  for(const i of linksRechts)box(g,iron,i*w,-h+9,0,3,8,d);
  }else bevel(g,c,0,-h*.49,0,2*w,h,d,4);
  for(const s of linksRechts){
   for(const j of [-1,1])box(g,coal,s*w,-.51*h,j*d*.35,3,h*.85,4);
@@ -97,7 +98,12 @@ function linear(g,a,n,witness,oben,glas){
  const p=teil(g,oben?'Deckmagazin':'Schneckenspeicher');
  const l=oben?273:n===64?329:278,r=oben?15:27;
  if(oben){
-  if(glas)klarsicht(p,0,0,0,48,27,l);
+  if(glas){
+   klarsicht(p,0,0,0,48,27,l);
+   // Untere Führung und seitliche Halteleisten um den klaren Einsatz.
+   bevel(p,iron,0,-12,0,31,6,l-12,2);
+   for(const s of linksRechts)box(p,coal,s*22,-6,0,4,15,l-22);
+  }
   else bevel(p,schiefer,0,0,0,48,27,l,6);
   for(const s of linksRechts){
    bevel(p,K,0,0,(l/2-8)*s,51,32,19,4);
@@ -336,6 +342,7 @@ function lang(a,{ironSights,witness,scope}){
   for(const k of [258,276,501,549,563])barrel(fest,k===549?steel:iron,8,-k,26,8);
   ring(fest,nickel,0,8,-568,13,2);barrel(fest,K,8,-569,11,2);
   a.scope=teil(g,'Fernrohr');a.knob=scope(a.scope,83,-43,189);
+  for(const z of [-103,17])bevel(a.scope,iron,0,37,z,25,23,19,4);
  }else{
   const n=scar?14:11;
   bevel(g,c,0,1,-(vorn+141)/2,67,66,vorn-141,12);

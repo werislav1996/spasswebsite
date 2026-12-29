@@ -50,7 +50,7 @@ export function einzelhub(r,t,beginn,hub){
   if(t+eps<bis){
    ziel=bis;
    u=Math.max(0,(t-von)/(bis-von));
-   aktiv=!r.closing&&t>=von&&(!n||u>=.31);
+   aktiv=!r.closing&&t+eps>=von&&(!n||u+eps>=.31);
    break;
   }
   von=bis;n++;
@@ -64,6 +64,6 @@ export function einzelhub(r,t,beginn,hub){
   const abbruch=r.duration-(r.id==='lever'?.28:.32);
   u=Math.max(0,Math.min(1,(abbruch-von)/(hub.ziel-von)));
  }
- hub.erste=!n;hub.zweite=n===1;hub.u=u;hub.aktiv=aktiv;hub.seit=t-von;
+ hub.eingelegt=n;hub.erste=!n;hub.zweite=n===1;hub.u=u;hub.aktiv=aktiv;hub.seit=t-von;
  return hub;
 }

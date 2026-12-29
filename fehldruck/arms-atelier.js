@@ -220,7 +220,7 @@ function nail(a,{ironSights,witness}){
   barrel(g,yellow,10,-189,30,103);
   band(g,coal,10,-223,32,5);
   a.lauf=group(g);
-  barrel(a.lauf,steel,10,-284,18,77);
+  barrel(a.lauf,steel,10,-275,18,95);
   const nose=a.nose=hinge(a.lauf,'Sicherungsnase');
   for(const side of sides){
     rod(nose,iron,[side*18,-2,-253],[side*18,-2,-342],6);

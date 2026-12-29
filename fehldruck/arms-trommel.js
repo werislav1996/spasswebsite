@@ -232,6 +232,7 @@ export function trommel(g,a,n){
   // Beide Hälften der Doppeltrommel teilen eine Kapazitätsprägung.
   if(x===links){
    const seite=-side,abstand=(r+4)*seite;
+   box(f,iron,seite*(r-5),r*.54,0,20,15,d*.35);
    box(f,coal,abstand,r*.54,0,3,14,d*.80);
    legend(f,(paar?'D':'T')+' • '+n,abstand+seite*1.8,r*.54,0,d*.77,11,seite*PI*.5,0,'#ffdb8b');
    legend(f,String(n),r*.27,-1,deckel+10,r*.86,r*.36,0,0,'#ffe9b6');
@@ -250,6 +251,7 @@ export function trommel(g,a,n){
    if(j===0)panel.userData.indices=panel.userData.build.i.length;
   }
  }
+ if(!paar)box(g,iron,-side*(r-6),y-.5*r,0,20,17,19);
  g.userData.plakette=[paar?0:-side*(r+4),paar?y-12:y-.5*r,paar?d/2+2:0,paar?0:-side*PI/2];
  return [(links-r-7)*side,y-7,9];
 }

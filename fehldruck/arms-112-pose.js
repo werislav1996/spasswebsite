@@ -10,13 +10,16 @@ function einzeln(a,g,v){
  const dauer=r?.duration||0
  const offen=r?hub(t,0,.26,dauer-.30,dauer-.032):test
  const zentral=r?.kind==='zentral'
- let von=id==='cop357'||id==='lemat'?.41:.28,bis=null
+ let von=id==='cop357'||id==='lemat'?.41:.28,bis=null,eingelegt=0
  if(r)for(const [zeit,aktion] of r.marks){
   if(aktion!=='shell')continue
   if(zeit>t+1e-7){bis=zeit;break}
-  von=zeit
+  von=zeit;eingelegt++
  }
  const u=bis==null?0:ramp(t,von,bis)
+ // Am Buchungszeitpunkt steht die leere Hand noch am eben gefüllten
+ // Lauf. Erst auf dem Rückweg zum Vorrat wechselt sie die Kammer.
+ const rueckweg=eingelegt?1-ramp(u,0,.24):0
  const weg=hub(u,0,.24,.31,1),heben=ramp(weg,.48,1)
  const teil=zentral?f.zentral:f.patrone
  if(f.zentral)f.zentral.visible=false
@@ -33,8 +36,10 @@ function einzeln(a,g,v){
   f.scharnier.rotation.x=-.94*offen
   f.riegel.position.z=-23+11*offen
   // Die Ladung ist im Raum der kippenden Läufe ausgerichtet.
-  const j=Math.min(3,g.mag)
-  teil.position.set((j%2?10:-10)-109*heben,j<2?4:24,-61+108*weg)
+  const j=g.mag,vorher=Math.max(0,j-1)
+  const x=(j%2?10:-10)*(1-2*rueckweg)
+  const y=j<2?4:vorher<2?24-20*rueckweg:24
+  teil.position.set(x-109*heben,y,-61+108*weg)
   teil.position.sub(f.scharnier.position).applyQuaternion(f.scharnier.quaternion).add(f.scharnier.position)
   teil.rotation.x=f.scharnier.rotation.x
   b.rotation.z-=.48*loading
@@ -90,7 +95,7 @@ function einzeln(a,g,v){
    b.position.y-=53*loading
    f.scharnier.rotation.x=-.247*offen
    f.wahl.position.x=g.alt?0:g.mag%2?18:-18
-   teil.position.set((g.mag%2?18:-18)-138*heben,39+69*heben,86+118*weg)
+   teil.position.set((g.mag%2?18:-18)*(1-2*rueckweg)-138*heben,39+69*heben,86+118*weg)
    teil.position.sub(f.scharnier.position).applyQuaternion(f.scharnier.quaternion).add(f.scharnier.position)
    teil.rotation.x=f.scharnier.rotation.x-.27*heben
   }else{

@@ -148,6 +148,7 @@ function flamer(a,{ironSights}){
  const pilot=a.pilot=teil(g,'Zündflamme',0,-19,-468);
  oval(pilot,orange,0,0,-12,8,12,28);oval(pilot,gelb,0,4,-31,6,8,22);
  const ventil=a.coupling=teil(g,'Tankverschluss',0,-48,-148);
+ bevel(ventil,iron,0,5,0,94,15,21,4);
  for(const k of seiten){
   box(ventil,gelb,k*46,2,0,14,13,28);
   screw(ventil,k*53,2,0,4);

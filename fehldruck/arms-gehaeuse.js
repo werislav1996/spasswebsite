@@ -130,9 +130,13 @@ export function serienRahmen(a){
    const anker=body.getObjectByName(name)
    if(!anker||anker.position.y<=a.height+18||id==='gl'&&name==='Korn')continue
    const p=group(anker.parent,0,0,anker.position.z)
-   const oben=anker.position.y-12,unten=a.height+4
+   const oben=anker.position.y-12,unten=id==='harpoon'?10:a.height+4
    p.name='Visiersockel · '+name
-   bevel(p,iron,0,(oben+unten)/2,0,name==='Korn'?12:23,oben-unten,16,3)
+   p.userData.serie=id==='harpoon'||name==='Kimme'&&['m60','mg42','gatling','scar','vss','sechser'].includes(id)
+   if(id==='harpoon'&&name==='Korn'){
+    for(const s of seiten)bevel(p,iron,12*s,29,0,9,44,14,3)
+    bevel(p,coal,0,46,0,28,8,14,3)
+   }else bevel(p,iron,0,(oben+unten)/2,0,name==='Korn'?12:23,oben-unten,16,3)
    a.sockel.push(p)
   }
  if(heckschacht[id]){
@@ -222,7 +226,7 @@ export function rahmenWahl(a,key='none'){
  if(a.lochmantel)a.lochmantel.visible=key==='none'
  if(a.beschlag29)a.beschlag29.visible=key===rahmen29[id][0]
  if(a.mitnehmer)a.mitnehmer.visible=key==='langrahmen'
- for(const p of a.sockel)p.visible=key!=='none'
+ for(const p of a.sockel)p.visible=key!=='none'||p.userData.serie
  if(a.rahmenAktiv.gelenkTeil)a.rahmenAktiv.gelenkTeil.visible=false
  a.rahmenAktiv.visible=false
  a.rahmenAktiv=rahmen[key]

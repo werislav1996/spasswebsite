@@ -244,7 +244,7 @@ function handgriff(p,id,k){
  }
  if(steil){
   const hinten=Math.max(ruecken||0,z(h)+d+3);
-  for(let j=0;j<6;j++)box(p,K,0,-43-j*9,hinten,27,5,6);
+  for(let j=0;j<6;j++)box(p,K,0,-43-j*9,hinten-3,27,5,12);
   bevel(p,iron,0,-h+5,(hinten-d+z(h))*.5,b*2+5,11,hinten+d-z(h)+7,4);
  }
  const typ=steil?'recess':trichter?'wide':k==='factory'&&['revolver','b93'].includes(id)?'wood':k;
@@ -276,6 +276,7 @@ function handgriff(p,id,k){
 function traggriff(p){
  const f=teil(p,'Tragegriff',-74,175,-258);
  for(const j of seiten){
+  bevel(f,iron,0,-9,j*78,32,18,36,4);
   bevel(f,coal,0,3,j*78,43,14,49,5);
   rod(f,iron,[0,4,j*81],[0,70,j*61],11);
   screw(f,-21,5,j*78,5);
@@ -427,6 +428,7 @@ export function vordergriff(a,k,y,z){
  const massiv=['lmg','m60','rocket','rivet','sechser'].includes(id);
  const b=massiv?20:kurz?18:kipp?16:17;
  bevel(f,coal,0,0,0,42,15,d,5);
+ if(id==='aug'||id==='rocket')bevel(f,iron,0,11,0,26,16,d-11,3);
  for(const i of seiten){
   box(f,iron,20*i,1,0,6,11,d-5);
   for(const j of [-1,1])screw(f,23*i,0,j*(d/2-9),3);

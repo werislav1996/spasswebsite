@@ -57,7 +57,7 @@ function kontur(teil,von,bis,d){
 function visier(teil,d,zone=[65,95]){
  if(!teil)return;
  teil.traverse(o=>{
-  if(o.name==='Korn'){
+  if(o.name==='Korn'||o.name==='Visiersockel · Korn'){
    o.userData.serienZ??=o.position.z;
    o.position.z=verschiebe(o.userData.serienZ,...zone,d);
   }else if(o.isGroup)kontur(o,...zone,d);

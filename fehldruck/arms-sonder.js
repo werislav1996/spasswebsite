@@ -65,7 +65,7 @@ function rivet(a,{ironSights,stock,feed}){
   for(let j=0;j<8;j++)box(g,coal,0,-24,-234-j*12,52,19,8);
   barrel(g,iron,12,-398,15,69);barrel(g,K,12,-434,12,7);
   const sled=a.slide=part(g,'Stempel');
-  bevel(sled,steel,0,23,-172,25,33,112);
+  bevel(sled,steel,0,25,-172,25,37,112);
   box(sled,coal,0,46,-165,33,8,102);
   for(let j=0;j<4;j++)box(sled,brass,0,50,-138-j*16,29,4,9);
   barrel(sled,steel,12,-269,9,118);

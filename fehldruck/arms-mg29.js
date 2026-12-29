@@ -130,6 +130,7 @@ function deckel(q,a,f){
 function minimi(a,f){
  const p=mit(f,a.kasten,f.frei?'Minimi · Zählwerk':'Minimi · Stofftasche')
  if(!f.frei){gewebe(p,93,121,105,0x6c6845);return}
+ bevel(p,iron,-47,0,0,16,52,44,5)
  const zeiger=uhr(p,-54,0,0,31,'Gurtzeiger')
  const fenster=sicht(p,49,0,0,9,92)
  f.bewegt.push((g,v)=>{
@@ -152,6 +153,7 @@ function kasten(a,f,mag,k,n){
   return
  }
  const fahne=mit(f,a.body,'Gurtzähler · '+k,-49,-1,id==='m1919'?-88:-56)
+ bevel(fahne,iron,7,0,0,20,31,33,4)
  const fenster=sicht(p,w/2+5,0,0,10,h-29)
  const stellen=uhr(fahne,-3,0,0,25,'Gurtzeiger')
  const ladeart=[]

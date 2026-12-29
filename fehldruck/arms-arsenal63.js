@@ -275,6 +275,7 @@ export function bau63(a,{ironSights,witness,scope}){
    for(let j=0;j<7;j++)box(b,iron,x,-18,-280+18*j,9,29,6)
   }
   f.knopf=teil(b,'Spannrad',-43,0,99)
+  cyl(f.knopf,steel,12,0,0,10,19,0,0,PI/2)
   cyl(f.knopf,coal,0,0,0,28,14,0,0,PI/2)
   box(f.knopf,nickel,-8,0,0,9,9,43)
   bevel(b,coal,0,49,62,57,33,129,4)
@@ -332,7 +333,8 @@ export function bau63(a,{ironSights,witness,scope}){
    bevel(a.scope,iron,-36,29,z,13,86,100,4)
    box(a.scope,coal,-17,60,z,47,14,90)
    for(const zz of [-29,29])screw(a.scope,-45,3,z+zz,6)
-  }else bevel(a.scope,iron,0,a.sight-48,z,39,24,135,5)
+  }else if(id==='stgw57')bevel(a.scope,iron,0,a.sight-54,z,39,36,135,5)
+  else bevel(a.scope,iron,0,a.sight-48,z,39,24,135,5)
  }
  if(sitz){
   a.magHome=sitz

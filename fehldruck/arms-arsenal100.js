@@ -781,10 +781,19 @@ export function bau100(a,{ironSights,witness,scope}){
   const rahmen=gleitet?a.slide:id==='neostead'?f.rohrlager:b
   const hinten=id==='calico'?-167:18
   a.korn=ironSights(rahmen,hinten,vorn,vis,gleitet?rahmen:a.lauf)
+  if(id==='piat'){
+   // Seitliche Gabel auf den beiden Wangen. Die offene Mitte bleibt
+   // für den bewegten Wurfkörper frei, auch mit der schweren Wanne.
+   for(const s of [-1,1]){
+    bevel(a.korn,iron,45*s,y+23,vorn,10,55,18,3)
+    rod(a.korn,coal,[45*s,y+46,vorn],[0,vis-20,vorn],5)
+   }
+  }
   const kimme=rahmen.getObjectByName('Offene Visierung')
   for(const [teil,z,unten] of [[a.korn,vorn,y],[kimme,hinten,hand<30?12:25]]){
-   const l=vis-12-unten
-   bevel(teil,iron,0,unten+l/2,z,teil===kimme?25:11,l,16,3)
+   const start=id==='piat'&&teil===a.korn?vis-24:unten
+   const l=vis-12-start
+   bevel(teil,iron,0,start+l/2,z,teil===kimme?25:11,l,16,3)
   }
   if(id==='g3'){
    ring(a.korn,coal,0,vis,vorn,17,5)

@@ -274,6 +274,7 @@ function revolver(a){
     box(star,steel,12*Math.sin(angle),12*Math.cos(angle),41,4,20,3,0,0,-angle);
   }
   a.hammer=group(g,0,12,38);
+  cyl(a.hammer,coal,0,0,-4,9,20,0,0,PI/2);
   box(a.hammer,iron,0,12,7,16,26,12,-.35);
   box(a.hammer,K,0,23,17,20,9,20,-.27);
   for(let i=0;i<3;i++)box(a.hammer,nickel,0,27+i,10+i*6,18,2,3);
@@ -387,6 +388,7 @@ function repeater(a,id){
     oval(a.bolt,nickel,55,-14,20,8,7,9);
     a.scope=group(g);a.scope.name='Fernrohr';
     a.knob=scope(a.scope,75,-55,179);
+    for(const z of [-112,2])bevel(a.scope,iron,0,30,z,26,17,23,4);
     const open=a.mechanik=group(g);open.name='Standvisier';
     ironSights(open,9,-573,54);
     bevel(open,coal,0,32,9,36,22,21,6);bevel(open,steel,0,26,-573,15,37,18,4);
@@ -433,6 +435,8 @@ function repeater(a,id){
       legend(streben,'ASSAULT',-30.35,-4,186,79,15,-PI/2,0,'#ffce72');
       // Rückklappbares Notvisier mit Federstift, vor der Reflexoptik.
       a.fold=group(g,0,37,-169);
+      bevel(g,coal,0,30,-169,36,17,21,4);
+      cyl(a.fold,steel,0,0,0,6,32,0,0,PI/2);
       cyl(g,steel,0,37,-169,5,48,0,0,PI/2);
       for(const sign of [-1,1])rod(a.fold,coal,[sign*13,0,0],[sign*7,26,0],4);
       ring(a.fold,K,0,34,0,11,3.6);
@@ -540,6 +544,7 @@ function crossbow(a){
   for(const side of [-1,1])box(a.arrow,red,side*7,0,-126,14,5,54,0,side*.099);
   a.scope=group(g);a.scope.name='Fernrohr';
   scope(a.scope,71,-36,92);
+  for(const z of [-65,-7])bevel(a.scope,iron,0,22,z,27,24,18,4);
   const sights=a.mechanik=group(g);sights.name='Compoundarmbrust · Brücke';
   ironSights(sights,16,-395,58);
   for(const k of [-1,1]){
@@ -628,6 +633,7 @@ function auswurffenster(a){
   const d=laenge+10,h=durchmesser+4;
   // Mit dem Rahmen bis ins Gehäuse greifen.
   bevel(b,iron,-10,0,0,17,h+8,d+9,3);
+  if(a.id==='p90')bevel(b,coal,-21,0,0,18,h+4,d+4,3);
   box(b,K,-1.5,0,0,2,h,d);
   box(b,steel,-.8,h/2+1,0,2.5,1.6,d-2);
   const schieber=a.fensterschieber=group(b,0,0,d/2);
@@ -673,6 +679,8 @@ export function firearm(parent,id,side=1){
     rocker.name='Wahlhebel';
     if(!serienHebel){a.kitHebel=rocker;rocker.visible=false;}
     cyl(rocker,coal,0,0,0,6,6,0,0,PI/2);
+    if(['b93','vz61','c96','quad','g18','ppsh','m60','xm25','pkm'].includes(id))
+      cyl(rocker,iron,10,0,0,5,21,0,0,PI/2);
     box(rocker,steel,-3,0,7,5,7,18);
     box(rocker,red,-6,0,13,3,6,6);
   }

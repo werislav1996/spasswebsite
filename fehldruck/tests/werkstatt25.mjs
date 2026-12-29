@@ -14,6 +14,7 @@ const bestand25='pistol compact eagle g18 b93 mp mp5 uzi vector mp7 carbine sg55
 const ergebnis=pruefeSerie(bestand25.split(' '),neu,ohne)
 const {magazine,modelle,schub,stummel,rahmengriffe}=ergebnis
 assert.deepEqual([magazine,modelle,schub,stummel,rahmengriffe],[44,47,17,25,5])
-for(const [q,n] of Object.entries({Doppeltrommel:26,Bogenmagazin:20,Transparent:34,Bullpup:19,Skelettchassis:14}))
+// Die Suche durchsucht den gesamten aktuellen Katalog einschliesslich Arsenal 112.
+for(const [q,n] of Object.entries({Doppeltrommel:26,Bogenmagazin:20,Transparent:37,Bullpup:19,Skelettchassis:14}))
  assert.equal(treffer(q).length,n,q)
 console.log(ergebnis)

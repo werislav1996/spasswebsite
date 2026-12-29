@@ -28,7 +28,7 @@ for(const id of modelle.filter(canLaser)){
   paare++
  }
 }
-assert.equal(modelleMitLicht,62)
+assert.equal(modelleMitLicht,74)
 for(const id of ['w1887','hs10']){
  const {config}=entwurf(id,null,true)
  const paar=benchModel(id,config)

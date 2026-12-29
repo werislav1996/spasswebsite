@@ -57,6 +57,7 @@ export function vierdruck(a,{ironSights}){
  bevel(g,dunkel,0,73,301,182,189,37,19);
  for(const y of [-1,41,83,125])box(g,K,0,y,322,142,15,7);
  const visier=teil(g,'Zielmodul');
+ bevel(visier,iron,0,166,-45,99,13,89,4);
  bevel(visier,dunkel,0,185,-45,119,34,145,6);
  for(const i of paar){
   box(visier,blau,41*i,221,-43,13,72,47);
@@ -93,6 +94,7 @@ export function vierdruck(a,{ironSights}){
  box(a.lockLamp,gelb,0,0,0,17,4,5);box(a.lockLamp,gelb,0,0,0,4,17,5);
  a.block=kassette(g,'Viererblock');a.nextBlock=kassette(g,'Wechselblock');
  a.boltLever=teil(g,'Blockriegel',-109,14,42);
+ bevel(a.boltLever,iron,11,0,0,23,19,21,4);
  box(a.boltLever,coal,0,0,37,17,31,92);
  box(a.boltLever,gelb,-9,0,62,7,19,38);
  griff(g,-289,-48);

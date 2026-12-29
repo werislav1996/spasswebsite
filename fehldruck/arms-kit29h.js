@@ -330,6 +330,7 @@ function vierling(f){
  // Die Stirnflächen zwischen den Mündungen lassen alle vier Rohre frei.
  for(const s of seiten)box(q,iron,s*97,73,-482,14,178,59)
  const fach=f.fach=teil(q,'M202 · Prüfklappe',-101,149,-161)
+ for(const z of [-32,32])bevel(fach,iron,9,-9,z,32,18,13,3)
  bevel(fach,c,-6,-67,0,15,134,90,7)
  const zeichen=f.fahnen=[]
  for(let j=0;j<4;j++){

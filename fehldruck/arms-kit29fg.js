@@ -328,6 +328,7 @@ function kassette(f){
    rippe.rotation.z=-u
    bevel(rippe,c,0,0,0,36,8,68,3)
    const marke=gelenk(steg,'Belegt')
+   box(marke,iron,0,3,19,32,5,18)
    for(let i=0;i<=j;i++)box(marke,akzent,0,3,-13+(i-j*.5)*6,19,5,4)
    const sorten=symbole.map(([k,schild])=>{
     const zeichen=schild.clone()

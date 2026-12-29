@@ -45,6 +45,7 @@ export function schale29e(f,{riegel,schiene,bruestung,stoss,beweglich}){
   }
   const lang=id==='wa2000'||id==='m95'||id==='aug'||id==='famas'
   stoss(f,q,x-4,-10,lang?89:-73,lang?146:127,t?46:39)
+  if(id==='g11')for(const z of [-116,-32])bevel(q,iron,40,-9,z,23,27,12,3)
   // Die Bolzen liegen auf der beweglichen Ladegruppe. Ein freies
   // Mittelfeld am oberen Gehäuse lässt die Visierlinie unverändert.
   if(a.slide&&id!=='g11'){
@@ -128,6 +129,7 @@ export function schale29e(f,{riegel,schiene,bruestung,stoss,beweglich}){
    const feld=group(rotor,r*Math.sin(u),r*Math.cos(u),0)
    feld.rotation.z=-u
    bevel(feld,c,0,0,0,gross?23:16,6,t?75:57,3)
+   if(gross)bevel(feld,iron,0,-6,0,16,13,37,3)
    const marke=group(feld)
    box(marke,j===0?akzent:brass,0,4,13,10,3,18)
    zustand.kammern.push(marke)

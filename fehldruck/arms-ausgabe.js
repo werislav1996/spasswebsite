@@ -74,6 +74,7 @@ function darstellung(a,{witness,ironSights}){
   box(g,K,0,38,-17,34,7,118);
   schlitten(a,26,11,-55,58);
   box(a.slide,steel,0,41,-57,23,5,29);
+  bevel(a.slide,iron,0,34,-57,19,15,22,3);
   box(a.slide,K,0,47,-57,45,9,12);
   lauf(a.lauf=group(g),8,177,244,13);
   const visier=ironSights(g,19,-167,59);
@@ -165,7 +166,10 @@ function lang(a,{witness,ironSights}){
   box(g,iron,0,30,-504,13,49,13,.16);
   box(g,iron,0,36,-156,29,25,133);
   ironSights(g,-118,-509,62);
-  for(const i of signs)box(g,coal,14*i,53,-508,4,23,13);
+  for(const i of signs){
+   box(g,coal,14*i,53,-508,4,23,13);
+   box(g,iron,8*i,43,-508,16,6,13);
+  }
   box(a.lauf,K,0,8,-len+14,31,30,20,-.39);
   magazin(a,witness,30,-132,192,68,.694,coal);
   schild(a,'A K M   /   47',29.3,1,-75,99,13,'#ffe3ae');
@@ -202,6 +206,7 @@ function schwer(a,{witness,scope,ironSights}){
  }
  for(const i of signs){
   const leg=group(g,36*i,-27,-528);(a.bipod??=[]).push(leg);
+  bevel(leg,iron,-14*i,7,0,39,29,18,4);
   leg.name='Stützfuss';rod(leg,coal,[0,0,0],[0,0,-197],7);
   rod(leg,steel,[0,0,-160],[0,0,-240],5);
   box(leg,coal,0,0,-241,24,16,17);screw(g,39*i,-25,-528,10);
@@ -218,12 +223,17 @@ function schwer(a,{witness,scope,ironSights}){
  for(const z of [-852,-862,-872,-925])barrel(halte,coal,6,z,26,5);
  schlitten(a,40,5,-57,129);
  const optic=a.scope=group(g);optic.name='Fernrohr';
- for(const z of [31,-149])bevel(optic,K,0,60,z,41,25,26,5);
+ for(const z of [31,-149]){
+  bevel(optic,K,0,60,z,41,25,26,5);
+  bevel(optic,iron,0,40,z,32,21,29,4);
+ }
  a.knob=scope(optic,101,-57,257);
  for(let i=0;i<4;i++)ring(optic,i?iron:brass,0,101,-188-i*8,37,6);
  const mech=a.mechanik=group(g);mech.name='Klappleiter';
  bevel(mech,iron,0,57,-28,38,23,12,5);
+ bevel(mech,coal,0,40,-28,29,17,15,3);
  bevel(mech,iron,0,40,-578,20,67,18,4);
+ bevel(mech,coal,0,66,-578,33,8,13,3);
  for(const k of signs){
   box(mech,steel,15*k,72,-578,4,24,19);
   screw(mech,20*k,56,-28,4);

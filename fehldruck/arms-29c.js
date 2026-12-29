@@ -619,7 +619,7 @@ function flamme(q,a,f){
  bevel(q,coal,0,-38,148,67,75,23,8)
  schlauch(q,a,f)
  for(const s of seiten){
-  bevel(q,blau,s*33,7,-281,12,49,121,5)
+  bevel(q,blau,s*30,7,-281,18,49,121,5)
   for(let j=0;j<7;j++)box(q,iron,s*39,8,-233-j*16,6,36,8,.24)
  }
  const kappe=mit(f,a.nozzle,'Wärmeschutz')
@@ -731,6 +731,7 @@ function leine(q,a,f){
   glas.rotation.y=-R
   deckel(glas,0,0,0,43,4)
   ring(glas,blau,0,0,0,44,4)
+  for(const s of seiten)bevel(glas,iron,0,39*s,-11,14,15,25,3)
  }
  f.anzeigen.push((g,v,w,s)=>{
   // Auslaufen und Bergen haben entgegengesetzte Drehrichtungen. Ein

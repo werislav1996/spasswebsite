@@ -105,6 +105,15 @@ function schaft(a,k){
  }
  const c=k==='wood'||k==='thumb'?wood:id==='g3'?0x425441:id==='fal'?0x342e2a:id==='scar'?0xb29569:id==='m60'?0x6a7452:dunkel;
  const l=k==='light'?Math.round((ende-z)*.77):ende-z;
+ if(id==='revolver'&&k==='wood')bevel(p,iron,0,-5,-10,29,23,32,4);
+ if(id==='flamer'&&k==='factory'){
+  // Die Serienform trägt eigene Streben. Der abnehmbare Schaft braucht
+  // auf den Wechselgehäusen seinen eigenen Anschluss bis zur Rückwand.
+  for(const i of s){
+   rod(p,iron,[i*24,5,-109],[i*17,-19,12],8);
+   rod(p,coal,[i*24,-26,-109],[i*17,-19,12],7);
+  }
+ }
  if(!gehtBis){
   const knick=k==='fold'||k==='wire';
   if(knick){
@@ -115,6 +124,7 @@ function schaft(a,k){
    if(id==='striker'||id==='gm94'||id==='calico'){bevel(lager,coal,x*.5,-9,0,63,40,22,6);rod(p,iron,[0,-9,0],[-x,-9,0],9)}
    bevel(lager,iron,x*.35,-8,0,52,30,17,4);
    cyl(p,steel,0,-9,0,8,42);
+   bevel(p,iron,-x*.5,-9,0,Math.abs(x)+8,23,15,4);
    p.position.x=x;
    const scharnier=teil(p,'Scharnier',-x,0,0);
    innen(scharnier);return p;
@@ -196,10 +206,15 @@ function schaft(a,k){
   }
   if(k==='telescopic')q=a.schubkappe=teil(q,'Schubkappe');
   bevel(q,K,0,-34,l,w+5,h,19,7);
-  for(let j=0;j<6;j++)box(q,j===1?steel:iron,0,4-j*(h-18)/6,l+10,w,5,4);
+  for(let j=0;j<6;j++)box(q,j===1?steel:iron,0,h/2-42-j*(h-18)/5,l+10,w,5,4);
  }
  if(fest){
   const d=gehtBis?3:l;
+  if(id==='quad'&&k==='pad'){
+   for(const i of s)rod(p,iron,[22*i,-5,-148],[22*i,-39,7],10);
+   // Hintere Auflage der Backe am kürzeren Rohrbündel.
+   for(const i of s)rod(p,iron,[i*17,101,-137],[i*17,126,-43],7);
+  }
   if(k==='pad'||k==='heavy')bevel(p,coal,0,-33,d+13,67,124,42,12);
   if(k==='pad'||k==='heavy')for(let j=0;j<9;j++)box(p,j===2?minze:iron,0,13-j*11,d+35,59,5,5);
   const y=id==='m82'?61:id==='quad'?169:id==='rocket'?67:id==='p90'?19:32;
@@ -214,6 +229,7 @@ function schaft(a,k){
 }
 export function anlegen(a){
  const {id}=a;
+ if(id==='bow'||id==='harpoon')bevel(a.body,iron,0,-7,36,36,33,32,5);
  a.schulter={};
  const arten=kitSchaefte(id,schaefte[id]||[]);
  for(const k of arten)a.schulter[k]=schaft(a,k);
@@ -386,6 +402,7 @@ export function spezialteil(a,k){
  }else if(k==='gauge'){
   if(id==='quad'){
    p.position.set(-112,121,-205);
+   for(const z of [-29,29])bevel(p,iron,12,0,z,29,25,12,3);
    bevel(p,coal,0,0,0,9,55,79,4);
    a.rohrleuchten=[0,1,2,3].map((j)=>{
     const q=teil(p,'Rohr '+(j+1),-6,j<2?12:-12,j%2?16:-16);
@@ -402,18 +419,26 @@ export function spezialteil(a,k){
   rod(p,nickel,[-29,0,-96],[-29,0,-569],2);
  }else if(k==='holder'||k==='spare'){
   const lang=id==='rocket'||id==='harpoon',hebel=id==='lever';
-  p.position.set(hebel?-30:id==='rocket'?-79:id==='sechser'?-98:-48,hebel?-17:0,hebel?156:-137);
+  if(!hebel)p.position.set(id==='rocket'?-79:id==='sechser'?-98:-48,0,-137);
   const q=a.tragvorrat=teil(p,'Seitenreserve');
   if(id==='sechser'){
    ring(p,iron,0,0,0,44,8,0,PI/2);
    for(let i=0;i<6;i++)cyl(q,brass,0,43*Math.cos(i*PI/3),43*Math.sin(i*PI/3),14,25,0,0,PI/2);
   }else if(hebel){
-   for(let j=0;j<5;j++){cyl(q,brass,0,0,j*16-30,6,44);cyl(p,leather,0,0,j*16-30,8,24);}
+   bevel(p,leather,11,0,2,14,27,84,4);
+   a.schleifen=[];
+   for(let j=0;j<5;j++){
+    const z=j*16-30,patrone=teil(q,'Vorrat '+(j+1),0,0,z);
+    a.schleifen.push(patrone);
+    cyl(patrone,brass,0,0,0,6,44);
+    cyl(p,leather,0,0,z,8,24);
+   }
   }else{
    const r=id==='harpoon'?5:lang?32:19;
    barrel(q,lang?steel:brass,0,0,r,lang?385:71);
    oval(q,gelb,0,0,lang?-194:-38,r+1,r+1,lang?23:9);
    for(const j of [-1,1])barrel(p,leather,0,j*(lang?93:15),r+5,12);
+   if(id==='harpoon')for(const z of [-93,93])bevel(p,iron,17,0,z,31,16,12,3);
   }
  }else if(k==='cooling'){
   for(let j=0;j<9;j++)barrel(p,j%4?iron:steel,0,-382-j*29,64,22);

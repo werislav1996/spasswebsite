@@ -87,7 +87,8 @@ function mantel(p,id,k){
    bevel(p,schwer?iron:steel,24*i,0,-l*.5+6,schwer?31:13,schwer?47:27,l+16,4);
    box(p,0xf39632,24*i,0,-l+5,schwer?33:19,schwer?50:30,9);
   }
-  barrel(p,iron,0,14-l*.5,13,l+32);
+  barrel(p,iron,0,36-l*.5,13,l+76);
+  for(const z of [29,57])barrel(p,coal,0,z,16,8);
  }else{
   barrel(p,praezise?steel:schwer?iron:coal,0,(anfang-l)*.5,radius,anfang+l);
   barrel(p,steel,0,anfang-4,radius+1.6,8);

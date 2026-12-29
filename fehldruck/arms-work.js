@@ -111,6 +111,26 @@ export function workPose(a,g,w,t,v){
     a.cartridge.visible=hub.aktiv;
     a.cartridge.position.set(-28-69*(1-slide),-3-47*(1-slide),-98+72*(1-slide));
     a.cartridge.rotation.y=.55*(1-slide);
+    a.cartridge.rotation.x=0;
+    if(g.extra==='holder'){
+      // Bis zur Übergabe bleibt genau eine Patrone in ihrer Schlaufe.
+      // Auch beim Überspringen von Bildern zählen die tatsächlichen Lademarken.
+      const n=Math.min(a.schleifen.length,menge(g)+hub.eingelegt)-hub.eingelegt;
+      for(const [j,p] of a.schleifen.entries())p.visible=j<n-Number(hub.aktiv);
+      if(n>0&&reload&&!reload.closing){
+        const z=a.schleifen[n-1].position.z;
+        const holen=hub.erste?1:ease(phase,0,.31);
+        const aus=1-ease(phase,hub.erste?.02:.31,.78);
+        const k=holen*aus,ort=a.extras.holder.position;
+        const bogen=Math.sin(k*Math.PI);
+        const p=a.cartridge.position;
+        p.x+=(ort.x-p.x)*k-41*bogen;
+        p.y+=(ort.y-p.y)*k+32*bogen;
+        p.z+=(ort.z+z-p.z)*k;
+        a.cartridge.rotation.x=Math.PI*.5*k;
+        a.cartridge.rotation.y*=1-k;
+      }
+    }
     a.trap.rotation.z=hub.aktiv?-1.09*pulse(phase,.24,.73,.87,1):0;
     fill(a.stockRounds,g.mag);
     body.rotation.x+=pump*.109*free;body.rotation.z-=pump*.17*free;

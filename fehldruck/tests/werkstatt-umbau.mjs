@@ -15,7 +15,7 @@ globalThis.document={createElement:()=>({getContext:()=>({fillText(){},drawImage
 const {benchModel}=await import('../arms.js')
 const neu=['fern','xm25','fmg9','svd','m14ebr','g28','sg550sn','stgw57','pkm']
 const modelle=Object.keys(schaefte)
-assert.equal(modelle.filter(id=>capacity({id,magazine:'drum'})).length,37)
+assert.equal(modelle.filter(id=>capacity({id,magazine:'drum'})).length,39)
 assert.deepEqual(Object.keys(gehaeuse).sort(),modelle.slice().sort())
 function start(id){
  const s=newGame(false,'tower'),w=s.w
@@ -93,7 +93,7 @@ for(const id of [...neu,'mp9','g18']){
  }
 }
 const optiken=modelle.filter(id=>groups(makeGun(id)).some(k=>k.key==='optic'&&k.options.some(o=>o.value==='thermal')))
-assert.deepEqual(optiken.sort(),['carbine','fern','g28','m14ebr','m82','m95','quad','rifle','s18','scar','sg550','sg550sn','sg553','svd','vss','xm25'])
+assert.deepEqual(optiken.sort(),['ash12','carbine','f2000','fern','fg42','g28','m14ebr','m82','m95','martini','neostead','quad','rifle','s18','scar','sg550','sg550sn','sg553','svd','tkb059','vss','xm25'])
 for(const id of optiken){
  const s=start(id),w=s.w,g=current(w)
  g.optic='thermal'

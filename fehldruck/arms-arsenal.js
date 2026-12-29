@@ -110,7 +110,8 @@ function sechser(a,{ironSights,stock}){
  barrel(round,coal,0,46,10,4);barrel(round,rot,0,-36,20.2,16);oval(round,gelb,0,0,-52,19,19,22);
  a.release=teil(g,'Trommelsperre',-37,20,-44);
  box(a.release,steel,-8,0,-23,15,12,56);box(a.release,rot,-12,0,-46,15,22,17);
- bevel(g,iron,0,50,-427,18,35,18);bevel(g,coal,0,52,21,36,30,17);
+ bevel(g,iron,0,50,-427,18,35,18);bevel(g,coal,0,49,21,36,36,17);
+ bevel(g,iron,0,44,13,25,11,28,3);
  ironSights(g,19,-426,78);
  kennung(g,'06',37,0,9,27,21,0xffd036);
  Object.assign(a,{front:488,height:8,sight:78,off:[-22,-64,-343]});

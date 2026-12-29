@@ -154,11 +154,17 @@ function examine(a,g,w,t,view){
   let u,weight=1;
   if(w.inspect?.id===id){
     u=clamp((t-w.inspect.start)/w.inspect.duration);
-    a.checkTime=t;a.checkPhase=u;a.checkSerial=w.serial;
+    a.checkTime=t;a.checkPhase=u;a.checkSerial=w.serial;a.checkGun=g;
   }else{
     // Beim Zielen oder Wegstecken folgt das Handgelenk noch kurz nach.
     // Ein bestätigter Schuss braucht hingegen sofort die richtige Mündung.
-    if(a.checkSerial!==w.serial||t<a.checkTime||t-a.checkTime>=.089||w.reload||w.mode||view.reach)return null;
+    // Die Handkamera verwendet dasselbe Modell auch für andere Exemplare
+    // und nach einem Neustart. Eine alte Prüfpose darf dann nicht wiederkehren.
+    if(!a.checkGun)return null;
+    if(a.checkGun!==g||a.checkSerial!==w.serial||t<a.checkTime||t-a.checkTime>=.089||w.reload||w.mode||view.reach){
+      a.checkGun=null;
+      return null;
+    }
     u=a.checkPhase;weight=1-ramp(t-a.checkTime,0,.089);
   }
   const hold=weight*pulse(u,0,.222,.795,1);
@@ -659,8 +665,8 @@ function mount(rig,s,a,view){
     // tatsächlich eingelegten Patrone, auch beim vorzeitigen Schliessen.
     if(!manuell&&reload?.empty)a.slide.position.z=weg*(hub.erste?1:hub.zweite?1-ramp(hub.seit,0,.079):0);
     witnessCount(a.tubeRounds,g.mag);
-    const versatz=g.gehaeuse==='langrahmen'?pumpVersatz:0;
-    a.gate.position.z=-163+versatz;
+    const versatz=imHeck(id,g.gehaeuse)?pumpVersatz:0;
+    a.gate.position.z=id==='spas'?-132:-163+versatz;
     a.gate.rotation.x=-.29*weight*pulse(u,.358,.43,.548,.606);
     const insert=hub.erste?ramp(hub.u,.09,1):1-holweg+ramp(hub.u,.31,1);
     a.shell.visible=hub.aktiv;

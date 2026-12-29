@@ -157,6 +157,13 @@ export function baueUnterlauf(a,k){
  const m={g,k,...modulForm[k],typen};
  (a.module??={})[k]=m;
  bevel(g,K,0,-6,-87,43,15,161,5);
+ // Die Anschlussstücke füllen den Abstand zur Schale, ohne die
+ // gemeinsame Mündungsachse von Modell und Schuss zu verschieben.
+ const h=({g36c:32,akm:13,scar:13,sg550:10,sg553:12})[a.id];
+ if(h){
+  bevel(g,iron,0,2,-69,31,9,126,3);
+  for(const v of [-21,-92])bevel(g,coal,0,h/2,v,23,h,30,4);
+ }
  for(const i of seiten){
   for(const v of [-31,-134]){
    box(g,iron,21*i,-7,v,7,17,26);

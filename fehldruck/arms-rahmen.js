@@ -357,7 +357,7 @@ function werfer(g,a,kurz){
   if(!kurz)rippen(g,v+8,-107,125,26,67,12,coal,-.23)
  }else if(id==='quad'){
   const w=kurz?185:215
-  for(const x of [-47,47])for(const y of [27,119])barrel(g,oliv,y,-140,46,671,x)
+  for(const x of [-47,47])for(const y of [27,119])barrel(g,oliv,y,-156,46,703,x)
   huelse(g,oliv,kurz?-319:-452,159,73,w,kurz?173:191,17)
   for(const z of [-308,46,135])huelse(g,iron,z-7,z+7,73,w+9,190,16)
   huelse(g,coal,-310,-261,-48,53,105)
@@ -381,6 +381,7 @@ function werkzeug(g,a,kurz){
   const bogenwaffe=id==='bow',v=bogenwaffe?-428:-527,c=bogenwaffe?wood:blau
   huelse(g,iron,v,49,1,56,36)
   huelse(g,c,kurz?-189:-293,55,-16,61,37)
+  if(!bogenwaffe)for(const z of [-466,-62])bevel(g,iron,0,19,z,23,18,14,3)
   if(!kurz){
    bogen(g,c,v+12,-39,-9,bogenwaffe?71:62,51,50)
    if(!bogenwaffe)bruecke(g,steel,v+18,-133,-48,-1,59,5)
@@ -564,6 +565,7 @@ function sonderbau(g,a,key){
   const b=key==='sehnenrahmen',v=b?-422:-519
   huelse(g,iron,v,54,3,55,27)
   huelse(g,b?wood:blau,-139,55,-12,60,42)
+  if(!b)for(const z of [-466,-62])bevel(g,iron,0,19,z,23,18,14,3)
   if(b){
    bruecke(g,wood,v+16,-118,-62,-12,48,4)
    huelse(g,coal,v+11,-118,-62,53,13)

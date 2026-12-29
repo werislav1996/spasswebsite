@@ -12,6 +12,7 @@ import {reserveOf} from './munition.js';
 import {baueUnterlauf} from './arms-unterlauf.js';
 import {kitIds,kitStufe} from './werkstatt-kits.js';
 import {modulForm,kitSitz} from './arms-punkte.js';
+import {kontakt} from './arms-front.js';
 import {trommel} from './arms-trommel.js';
 import {drum} from './arms-arsenal.js';
 import {istTrommel,groups,capacity} from './ausruestung.js';
@@ -81,12 +82,38 @@ const unterkante={
  tkb059:{loch:-39,rippen:-38,steg:-41},ash12:{steg:-43,sport:-48,rippen:-40},f2000:{steg:-44,sport:-49,rippen:-41},
  sg553:{steg:-40,sport:-46,rippen:-36},thompson:{holz:-38}};
 const ende={fern:296,m82:299,rifle:257,sechser:260,gl:260,rocket:198,bow:245};
+// Letzter nutzbarer Abschnitt der kurzen Schalen, vor der Längenänderung
+// des Laufs. Griff, Einbauanimation und Hand benutzen dieselbe Aufnahme.
+const kurzSitz={
+ aa12:[-33,-239],akm:[-32,-255],carbine:[-33,-257],flamer:[-25,-269],
+ g28:[-27,-247],g36c:[-33,-234],lmg:[-37,-256],m14ebr:[-26,-233],
+ m60:[-29,-322],mp5:[-24,-206],mp7:[-34,-136],rivet:[-35,-222],
+ rotation:[-32,-265],scar:[-34,-268],sg550:[-34,-276],uzi:[-35,-115],vector:[-34,-192]
+};
+const tiefSitz=[-18,-284];
+function griffSitz(id,key){
+ if(key==='kurzrahmen')return kurzSitz[id];
+ if((key==='frei29b'||key==='modern29b')&&['akm','sg550','carbine'].includes(id))return kurzSitz[id];
+ if(key==='modern29b'&&['g36c','g28','m14ebr','lmg','m60','scar'].includes(id))return kurzSitz[id];
+ if(id==='rivet'&&(key==='frei29c'||key==='modern29c'))return kurzSitz[id];
+ if(key==='ultrakurz'&&['rotation','akm','sg550','uzi'].includes(id))return kurzSitz[id];
+ if(id==='g36c'&&(key==='langrahmen'||key==='frei29b'))return tiefSitz;
+}
 function stuetze(a,k){
  const {id,body}=a,[y,z]=schiene[id]||kitSitz[id]||[-36,-322];
  if(k==='reel'||k==='guard')return sonderGriff(a,k,y,z);
  if(Object.hasOwn(modulForm,k))return baueUnterlauf(a,k);
  if(['bridge','vertical','kurz','fold','angled','schraeg','loop','carrier'].includes(k)){
   const griff=vordergriff(a,k,y,z);
+  if(kurzSitz[id]&&k!=='carrier'&&k!=='loop'){
+   // An der abgeschrägten Unterseite trägt ein Schuh die ganze Klemmplatte.
+   // Er ist Teil des Griffs und wird beim Wechsel mit ihm abgenommen.
+   const steg=teil(griff,'Griffaufnahme');
+   (a.griffaufnahmen??={})[k]=steg;
+   const h=-kurzSitz[id][0];
+   bevel(steg,iron,0,9,0,33,9,41,3);
+   bevel(steg,coal,0,(h+10)/2,0,22,h-6,31,4);
+  }
   // Der Griff sitzt auf der bewegten Schale. Pumpbewegung und Kippachse
   // bleiben so in der Aufnahme, im Spiel und beim Laden deckungsgleich.
   const basis=kitSitz[id]&&(a.pump||a.neu?.pumpe||a.break);
@@ -102,7 +129,7 @@ function stuetze(a,k){
   a.bipod=[];
   for(const i of seiten){
    const y=({martini:-32,fg42:-35,piat:-48})[id]??-17;
-   const f=teil(pos,'Stützfuss',26*i,y,a.neu?.hundert?a.off[2]-47:a.neu?({s18:-559,svd:-443,m14ebr:-419,g28:-443,sg550sn:-476,stgw57:-505,pkm:-459,k31:-465}[id]):id==='rifle'?-379:id==='fern'?-467:-412);
+   const f=teil(pos,'Stützfuss',26*i,y,a.neu?.hundert?a.off[2]-47:a.neu?({s18:-559,svd:-443,m14ebr:-419,g28:-443,sg550sn:-476,stgw57:-505,pkm:-459,k31:-465}[id]):id==='rifle'?-379:id==='fern'?-467:id==='rivet'?-373:-412);
    rod(f,coal,[0,0,0],[6*i,0,-159],8);rod(f,steel,[6*i,0,-120],[8*i,0,-221],5);
    if(y!==-17){
     bevel(f,iron,0,7,0,16,23,32,6)
@@ -117,6 +144,12 @@ function stuetze(a,k){
    }
    box(f,coal,8*i,0,-220,23,16,24);screw(f,8*i,0,-3,7);a.bipod.push(f);
   }
+  // Der Querbolzen bleibt am Mantel, nur die Füsse schwenken um ihn.
+  const fuss=a.bipod[0].position;
+  const lager=a.zweibeinLager=teil(pos,'Gelenkbrücke',0,fuss.y,fuss.z);
+  cyl(lager,iron,0,0,0,9,58,0,0,PI/2);
+  const h=Math.max(12,a.height-fuss.y-3);
+  bevel(lager,coal,0,h/2,0,27,h+3,23,4);
   return pos;
  }
  const p=teil(body,k==='pad'?'Schulterpolster':k==='light'?'Leichtschaft':'Schaftauflage',0,-32,ende[id]||238);
@@ -183,7 +216,11 @@ function ausbau(a,k){
   return p;
  }
  const bow=id==='bow',small=id==='taser',double=id==='double';
- const p=teil(body,bow?'Köcher':'Reservehalter',...(bow?[-53,-44,-275]:double?[-36,-21,145]:small?[-42,1,-74]:[-46,-6,-56]));
+ const p=teil(body,bow?'Köcher':'Reservehalter',...(bow?[-53,-44,-275]:double?[0,0,0]:small?[-42,1,-74]:[-46,-6,-56]));
+ if(double){
+  bevel(p,leather,17,-10,17,14,32,75,4);
+  for(const z of [-16,50])screw(p,10,-9,z,3);
+ }
  const n=bow?3:double?2:1;
  a.rack=[];
  for(let j=0;j<n;j++){
@@ -228,6 +265,19 @@ export function beschlaege(a,witness){
   for(let i=0;i<4;i++)barrel(p,i===2?mint:coal,y,z-34+i*9,17,5);
  }
 }
+// Die Schlaufen brauchen eine geschlossene Auflage. Auf kurzen oder offenen
+// Stützen sitzen sie seitlich am festen Kasten, hinter der Ladeöffnung.
+function patronenhalter(a,g){
+ const p=a.extras.holder,k=g.schaft;
+ const amKasten=k==='none'||k==='light'||k==='stumpf';
+ if(a.id==='double'){
+  if(amKasten)p.position.set(-48,-3,-78);
+  else p.position.set(-39,-21,145);
+ }else if(a.id==='lever'){
+  if(amKasten)p.position.set(-40,-4,-22);
+  else p.position.set(-33,-17,156);
+ }
+}
 export function ausstatten(a,g,w){
  const {id,support='none',extra='none',magazine='standard'}=g;
  if(a.karabinergriff)a.karabinergriff.visible=support!=='fold';
@@ -235,16 +285,19 @@ export function ausstatten(a,g,w){
  if(a.holzschaft)a.holzschaft.visible=support!=='light';
  if(a.tubeEnd)a.tubeEnd.visible=magazine==='long';
  if(a.quick)a.quick.visible=extra==='speedloader';
+ const kurz=griffSitz(id,g.gehaeuse),kit=kitStufe(g)&&kitSitz[id];
  for(const k in a.supports){
   const teil=a.supports[k];
   teil.visible=support===k&&(!g.akimbo||k==='fold');
-  if((unterkante[id]||schiene[id]&&kitSitz[id])&&teil.userData.vordergriff){
-   const kit=kitStufe(g)&&kitSitz[id];
-   teil.position.y=teil.userData.sitz[1]=kit?kit[0]:unterkante[id]?.[g.vorderschaft]??schiene[id][0];
-   if(kitSitz[id])teil.position.z=teil.userData.sitz[2]=(kit||schiene[id])[1];
+  if(schiene[id]&&teil.userData.vordergriff&&k!=='carrier'&&k!=='loop'){
+   const [y,z]=kit||kurz||schiene[id];
+   if(a.griffaufnahmen?.[k])a.griffaufnahmen[k].visible=!!kurz&&!kit;
+   teil.position.y=teil.userData.sitz[1]=kit?y:unterkante[id]?.[g.vorderschaft]??y;
+   teil.position.z=teil.userData.sitz[2]=kit||kitSitz[id]&&!kurz?z:kontakt(a,z);
   }
  }
  for(const k in a.extras)a.extras[k].visible=extra===k;
+ if(a.extras.holder)patronenhalter(a,g);
  if(id==='mp9')a.neu.griff.visible=support==='none';
  if(id==='striker')a.neu.serienStuetze.visible=support==='none';
  if(id==='shockwave'){
@@ -253,6 +306,7 @@ export function ausstatten(a,g,w){
  }
  if(id==='famas')a.supports.bipod.visible=!kitStufe(g)||support==='bipod';
  if(a.rack)for(const [i,c] of a.rack.entries())c.visible=i<reserveOf(g,g.selected??'normal');
+ if(a.zweibeinLager)a.zweibeinLager.position.z=a.bipod[0].position.z;
  if(a.bipod)for(const [i,f] of a.bipod.entries()){
   const f1=id==='famas',amount=f1&&support!=='bipod'?0:w.brace||0;
   f.rotation.x=(f1?1.26:-1.21)*amount;f.rotation.y=(i?.35:-.35)*amount;

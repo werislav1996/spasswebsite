@@ -182,6 +182,10 @@ function fenster(f,formen,b,h,d){
   const reihe=[]
   for(const s of seiten){
    const x=s*b
+   if(f.a.id==='m82'){
+    bevel(p,iron,x-s*6,-h*.57,0,11,h*.75,d+3,3)
+    bevel(p,iron,x-s*7,-h*.22,0,10,17,d+3,3)
+   }
    bevel(p,K,x,-h*.57,0,6,h*.72,d,3)
    klarsicht(p,x+s*4,-h*.57,0,5,h*.66,d*.93)
    for(let j=0;j<=6;j++)box(p,j%3?steel:gold,x+5*s,-h*(.27+.1*j),-d*.32,2,2,6)

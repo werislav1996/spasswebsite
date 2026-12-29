@@ -88,7 +88,10 @@ export function kennfarben(a){
   }
  }else if(a.id==='rocket')plakette(a.payload,'wurf',-49,0,-46,-Math.PI/2,1.87);
  else if(a.id==='harpoon')plakette(a.harpune,'bolzen',-8,31,-472,-Math.PI/2,.91);
- else if(a.id==='nail')plakette(a.body,'lager',-45,8,-69,-Math.PI/2,1.12);
+ else if(a.id==='nail'){
+  box(a.body,0x28282a,-39,8,-69,14,22,28);
+  plakette(a.body,'lager',-45,8,-69,-Math.PI/2,1.12);
+ }
  else if(a.id==='flare')plakette(a.signalRound,'wurf',-14,0,-7,-Math.PI/2,.86);
  else if(a.id==='bow')binde(a.arrow,'bolzen',9,-579);
  else if(a.id==='gl')binde(a.payload,'wurf',27,22);
