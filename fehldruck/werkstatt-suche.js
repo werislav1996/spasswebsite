@@ -1,3 +1,8 @@
+import {ids98} from './werkstatt-98.js'
+import {ids99,titel99} from './werkstatt-99.js'
+import {ids100,titel100} from './werkstatt-100.js'
+import {ids101} from './werkstatt-101.js'
+import {titel101} from './werkstatt-proben101.js'
 import {ids96} from './werkstatt-96.js'
 import {titel96} from './werkstatt-proben96.js'
 import {ids94,titel94} from './werkstatt-94.js'
@@ -158,7 +163,11 @@ for(const [klasse,ids] of klassen)for(const id of ids){
  if(ids94.includes(id))namen.push('Version94')
  if(ids95.includes(id))namen.push('Version95')
  if(ids96.includes(id))namen.push('Version96')
- namen.push('Version97','Version72','Version77','Version82','Version87','Version92')
+ if(ids98.includes(id))namen.push('Version98')
+ if(ids99.includes(id))namen.push('Version99')
+ if(ids100.includes(id))namen.push('Version100')
+ if(ids101.includes(id))namen.push('Version101')
+ namen.push('Version102','Version97','Version72','Version77','Version82','Version87','Version92')
  if(neu138.includes(id))namen.push('Prototypen','Arsenal 138','Neu')
  if(neu128.includes(id))namen.push('Doppelspiel','Arsenal 128','Version38','Version39','Neu')
  if(neu120.includes(id))namen.push('Spezial 8','Version34','Neu')
@@ -190,6 +199,8 @@ for(const [klasse,ids] of klassen)for(const id of ids){
  for(const o of wechselproben(id))titel.add(norm(o.name))
  if(titel.size>bisher||id==='mg42')namen.push('Version73')
  if(proben76[id])titel.add(norm(proben76[id].name))
+ if(titel100(id))titel.add(norm(titel100(id)))
+ for(const name of [...titel99(id),...titel101(id)])titel.add(norm(name))
  if(titel96(id))titel.add(norm(titel96(id)))
  if(titel90(id))titel.add(norm(titel90(id)))
  for(const name of [...titel81(id),...titel86(id),...titel91(id),...titel92(id),...titel94(id),...titel95(id)])titel.add(norm(name))
@@ -269,7 +280,7 @@ function suchworte(suche){
  // Die Nummer gehört hier zum Modell, auch wenn ein Fundort zufällig
  // dieselbe Kapitelnummer trägt.
  return suche.replace(/\b(mp|pistole)[\s-]+(\d+)\b(?!\.\d)/gi,'$1$2')
-  .replace(/\b(spezial|einsatz)\s+8\b/gi,(_,serie)=>serie+'8').replace(/\b([45678])\.(\d)\b/g,'Version$1$2').replace(/\b9\.([0-7])\b/g,'Version9$1').replace(/\b3\.([345689])\b/g,'Version3$1').replace(/\b2\.8\b/g,'Version28').replace(/\b(kapitel|nr\.?)\s*(\d{1,2})\b/gi,(_,k,n)=>k+n.padStart(2,'0'))
+  .replace(/\b(spezial|einsatz)\s+8\b/gi,(_,serie)=>serie+'8').replace(/\b([45678])\.(\d)\b/g,'Version$1$2').replace(/\b9\.(\d)\b/g,'Version9$1').replace(/\b10\.([012])\b/g,'Version10$1').replace(/\b3\.([345689])\b/g,'Version3$1').replace(/\b2\.8\b/g,'Version28').replace(/\b(kapitel|nr\.?)\s*(\d{1,2})\b/gi,(_,k,n)=>k+n.padStart(2,'0'))
   .replace(/\b(?:sd(?:[\s-]*lauf)?|(?:schalld(?:ä|ae?)mpfer|integral)[\s-]*lauf)[\s-]*(kurz|universal|lang|schwer)(?:[\s-]*lauf)?\b/gi,'sd$1')
   .replace(/\b(ben(?:ö|oe?)tigt[\s-]*)?kit(?:[\s-]*(ii?|[12])(?!\.\d))?\b/gi,
    (_,pflicht,n='')=>(pflicht?'benotigtkit':'kit')+(n==='1'?'i':n==='2'?'ii':n))

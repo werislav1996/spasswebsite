@@ -41,7 +41,7 @@ function dreifach94(f){
 
 export function magazin94(a,g,v){
  if(!a.mag)return
- if(g.magazine==='clear'){
+ if(g.magazine==='clear'||g.magazine==='glas101'){
   if(a.id==='tkb059'){
    dreifach94(a.feeder.clear)
    if(a.spare.visible&&a.spareFeeder.clear.mag.visible)dreifach94(a.spareFeeder.clear)
@@ -52,10 +52,11 @@ export function magazin94(a,g,v){
  const {id,magazine:k}=g
  const teller=id==='dp27'&&k==='long'||id==='lewis'&&k==='drum'
  const tank=id==='flamer'&&(k==='long'||k==='light')
- const rund=k==='drum'&&['akm','stgw57','thompson'].includes(id)
+ const rad=k==='rad101'
+ const rund=rad||k==='drum'&&['akm','stgw57','thompson'].includes(id)
  const lang=k==='long'&&['eagle','corner','gotthard'].includes(id)
  const kurz=k==='light'&&id==='stgw57'
- const klar=k==='clear'&&(id==='tkb059'||a.feeder?.clear?.schacht)
+ const klar=(k==='clear'||k==='glas101')&&(id==='tkb059'||a.feeder?.[k]?.schacht)
  const koppeln=r.kind==='koppeln'
  if(!teller&&!tank&&!rund&&!lang&&!kurz&&!klar&&!koppeln)return
  const m=wechselMarken(koppeln?'koppeln':id)
@@ -85,8 +86,15 @@ export function magazin94(a,g,v){
   if(teller)gehalten.rotation.y+=(id==='dp27'?-.28:.19)*schwenk
   else if(tank)gehalten.rotation.y+=(k==='long'?.19:-.09)*schwenk
   else if(rund){
-   gehalten.rotation.x+=(id==='akm'?-.21:id==='thompson'?.09:-.14)*schwenk
-   gehalten.position.z-=(id==='akm'?15:9)*schwenk
+   if(rad){
+    // Die Nabe bleibt auf der Laufachse. Die Hand dreht die breite
+    // Trommel erst nach dem Freikommen der Lippen zum Schacht.
+    gehalten.rotation.z+=(id==='fern'?.13:id==='sg550'?-.22:-.17)*schwenk
+    gehalten.position.y-=(id==='fern'?5:9)*schwenk
+   }else{
+    gehalten.rotation.x+=(id==='akm'?-.21:id==='thompson'?.09:-.14)*schwenk
+    gehalten.position.z-=(id==='akm'?15:9)*schwenk
+   }
   }else if(lang||kurz){
    gehalten.rotation.z+=(kurz?.086:id==='eagle'?-.12:-.17)*schwenk
    gehalten.position.y-=(kurz?4:12)*schwenk

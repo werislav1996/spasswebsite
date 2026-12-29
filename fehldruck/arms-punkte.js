@@ -1,3 +1,5 @@
+import {lauf101,vorderteile101} from './werkstatt-101.js'
+import {freistellen98} from './werkstatt-98.js'
 import {rahmen90} from './werkstatt-90.js'
 import {rahmen84} from './werkstatt-84.js'
 import {sdLauf,sdProfile} from './werkstatt-sd.js'
@@ -121,6 +123,7 @@ export function laufDelta(g,variant=g.variant){
  if(g.id==='luchs')return 0;
  if(sdLauf(g.barrel)&&!festerLauf(g.id,variant)&&!festeMündung(g.id,variant))
   return Math.round(suppressorLength(g.id)*sdProfile[g.barrel].anteil);
+ if(lauf101[g.id]?.[g.barrel])return lauf101[g.id][g.barrel][0]
  if(wechsel79(g.barrel))return lauf79[g.id]?.[g.barrel]?.[0]??0;
  const m=laufMass[g.id];
  if(!m||festerLauf(g.id,variant))return 0;
@@ -188,6 +191,10 @@ function schienenabstand({id,gehaeuse,muzzle,detail,support,barrel}){
 // Am kurzen G28 endet die Modulschiene vor der normalen Aufnahme.
 export const g28Sitz=g=>g.gehaeuse==='block46'?325:schienen.g28[2];
 export function laserOffset(g,hand='R',variant=g.variant,zweit=false){
+ const sitz=grundsitz(g,hand,variant,zweit)
+ return zweit?sitz:freistellen98(g,sitz)
+}
+function grundsitz(g,hand,variant,zweit){
  const [x,y,z]=schienen[g.id]||[0,-42,65];
  const end=festerVorsprung(variant)+laufDelta(g,variant)+aufsatzLaenge(g,variant);
  // Am Karabiner sitzt die Leuchte neben dem Vordergriff. Die
@@ -210,7 +217,7 @@ export function laserOffset(g,hand='R',variant=g.variant,zweit=false){
  if(g.id==='b93'&&g.detail==='plus'&&g.support==='fold')
   return {right:hand==='L'?.043:-.043,up:-.021,back:(z+end)/1000};
  // Die neuen Schalen haben bis zu 15 mm hohe Bänder bzw. Griffwangen.
- const rand=schale?schale[2]+(Object.hasOwn(vorderteile79,g.vorderschaft)?17:11):0;
+ const rand=schale?schale[2]+(Object.hasOwn(vorderteile101,g.vorderschaft)||Object.hasOwn(vorderteile79,g.vorderschaft)?17:11):0;
  const seite=Math.sign(x)*Math.max(Math.abs(x)+zusatz,rand,schienenabstand(g),brueckenSitz93(g));
  const unten=g.id==='pistol'&&g.gehaeuse==='langrahmen'&&g.barrel==='long'?11:kit&&['m1911','p210'].includes(g.id)?13:kit&&g.id==='p08'?8:0;
  const abstand=g.id==='g28'?g28Sitz(g):z;

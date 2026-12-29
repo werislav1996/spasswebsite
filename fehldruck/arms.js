@@ -1,3 +1,4 @@
+import {fuehrung99,griff99} from './arms-bewegung99.js'
 import {magazin94} from './arms-magazin94.js'
 import {griff95} from './arms-paar95.js'
 import {paarabstand78,paarablage78} from './arms-paar78.js'
@@ -362,6 +363,15 @@ function strikePose(a,view){
   q.setFromEuler(angles.set(at(3),side*at(4),side*at(5)-(parry?.87:0),'YXZ'));
   body.quaternion.slerp(q,weight);
 }
+// Nur die Zeichenspanne ist veränderlich. Die Geometrie von Haupt-,
+// Reserve- und abgelegtem Magazin nutzt dieselben statischen Attribute.
+function ladebereich(src,n=src.drawRange.count){
+  const stand=new T.BufferGeometry();
+  stand.setIndex(src.index);
+  for(const [name,data] of Object.entries(src.attributes))stand.setAttribute(name,data);
+  stand.setDrawRange(0,n);
+  return stand;
+}
 function magParts(mag,spare=false){
   if(!mag.userData.magazine){
     const types={};
@@ -371,15 +381,16 @@ function magParts(mag,spare=false){
   const rounds=mag.getObjectByName('Sichtpatronen'),reserve=mag.getObjectByName('Sichtpatronen · Reserve');
   // Die beiden Seiten der Tuschekontur teilen ihre Zeichenspanne.
   // Dem zweiten Magazin gehört eine eigene Spanne für die Übergabe.
-  if(spare){
-    const buffer=rounds.children[0].geometry.clone();
-    for(const mesh of rounds.children)mesh.geometry=buffer;
+  if(spare)for(const teil of [rounds,reserve]){
+    if(!teil)continue;
+    const buffer=ladebereich(teil.children[0].geometry);
+    for(const mesh of teil.children)mesh.geometry=buffer;
   }
-  if(spare&&reserve){const buf=reserve.children[0].geometry.clone();for(const mesh of reserve.children)mesh.geometry=buf;}
   const schacht=rounds.parent.getObjectByName('Federführung')
   const antrieb=mag.getObjectByName('Vorschubantrieb')
   const mitnehmer=mag.getObjectByName('Mitnehmer')
-  return {mag,rounds,reserve,schacht,antrieb,mitnehmer,round:mag.getObjectByName('Zubringerpatrone'),holes:mag.children.filter(g=>g.name.startsWith('Kontrollloch-'))};
+  const nabe=mag.getObjectByName('Mitnehmer 101')
+  return {mag,rounds,reserve,schacht,antrieb,mitnehmer,nabe,round:mag.getObjectByName('Zubringerpatrone'),holes:mag.children.filter(g=>g.name.startsWith('Kontrollloch-'))};
 }
 function witnessCount(node,count){
   node.children[0].geometry.setDrawRange(0,count*node.userData.indices);
@@ -393,6 +404,7 @@ function loadedRounds(types,n,g){
   const felder=parts.rounds.userData.felder;
   const zahl=felder&&n?Math.max(1,Math.floor(felder*n/cap)):n;
   witnessCount(parts.rounds,zahl);
+  if(parts.nabe)parts.nabe.rotation.z=2*PI*(1-n/cap)
   if(parts.mitnehmer)vorschub71(parts.mitnehmer,n)
   if(parts.schacht)zubringer62(parts.schacht,n)
   if(parts.antrieb)nachsetzen66(parts.antrieb,parts.rounds,n)
@@ -1040,6 +1052,7 @@ function mount(rig,s,a,view){
   poseFeld53(a,g,w,aim,front,t);
   if(a.mechanik89)pose89(a,bild,anim);
   magazin94(a,bild,anim);
+  fuehrung99(a,g,anim);
   if(a.schlittenSerie)a.points.slide.position.z+=a.slide.position.z;
   if(dual)paarabstand78(a,g,view,front,loading,check?.hold||0);
   ablegen77(a,view,loading);
@@ -1201,6 +1214,7 @@ function mount(rig,s,a,view){
   }
   if(main.glieder){
     handarbeit(a,anim,main,off,!dual||partner,track);
+    griff99(g,anim,main);
     if(g.akimbo){
       paargriff92(main,anim,side,masse);
       griff95(a,g,anim,main,off);
@@ -1270,15 +1284,7 @@ function sichtbareKopie(objekt){
 function ladebild(node,src,n){
   if(!ladestaende.has(src))ladestaende.set(src,new Map());
   const merker=ladestaende.get(src);
-  if(!merker.has(n)){
-    // Für jeden Füllstand nur den sichtbaren Indexbereich merken.
-    // Positionen, Farben und Indizes bleiben im selben GPU-Puffer.
-    const stand=new T.BufferGeometry();
-    stand.setIndex(src.index);
-    for(const [name,data] of Object.entries(src.attributes))stand.setAttribute(name,data);
-    stand.setDrawRange(0,n);
-    merker.set(n,stand);
-  }
+  if(!merker.has(n))merker.set(n,ladebereich(src,n));
   for(const mesh of node.children)if(mesh.geometry)mesh.geometry=merker.get(n);
 }
 export function benchModel(id,mods={},alt=false,cased=false,exemplar=null){

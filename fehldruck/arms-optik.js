@@ -1,3 +1,4 @@
+import {ids98} from './werkstatt-98.js'
 import {doppel128} from './arms-128-daten.js'
 import {detailAnker} from './arms-kit32.js'
 import {kitIds,kitStufe} from './werkstatt-kits.js'
@@ -627,6 +628,18 @@ export function railsOn(a){
    bevel(laser,iron,0,17,25,20,24,39,3);
   }else box(laser,iron,0,13,25,20,14,39);
   for(const i of [-1,1])screw(laser,i*12,0,36);
+  if(ids98.includes(id)){
+   // Der Fuss greift auf den bisherigen Auflagepunkt zurück. Die kurze
+   // Schwalbenschwanzführung dreht mit der Schiene, auch am linken Modell.
+   const steg=a.sattel98=group(laser,0,0,31)
+   steg.name='Modulaufnahme · Distanzschuh'
+   bevel(steg,iron,0,0,0,32,16,30,3)
+   for(const y of [-8,8]){
+    box(steg,steel,0,y,0,29,3,23)
+    for(const z of [-8,0,8])box(steg,coal,0,y*1.23,z,24,2,3)
+   }
+   screw(steg,0,0,15,4)
+  }
   const led=a.led=group(laser);led.name='Laserdiode';
   barrel(led,iron,0,9,9,15);barrel(led,K,0,0,7,3);
   barrel(led,red,0,-2,5,3);box(led,red,-11*a.side,2,23,4,4,10);
@@ -700,6 +713,17 @@ export function einrichten(a,g,variant,view){
   if(id==='g28')a.laser.position.z=-a.front+g28Sitz(g);
   if(a.laser.visible){
    const v=laserOffset(g,a.side<0?'L':'R',variant);
+   if(a.sattel98){
+    const q=a.sattel98,dx=-(v.quer98||0),dy=v.tief98||0
+    q.visible=!!(dx||dy)
+    if(q.visible){
+     const l=Math.hypot(dx,dy),reichweite=dx?Math.max(33,Math.abs(v.right*1000)-Math.abs(dx)-6):28
+     const mitte=.5*(1+(reichweite-6)/l)
+     q.position.set(dx*mitte,dy*mitte,31)
+     q.rotation.z=Math.atan2(dy,dx)
+     q.scale.x=(l+reichweite+6)/32
+    }
+   }
    if(a.bruecke93)a.bruecke93.visible=!!brueckenSitz93(g);
    a.laser.position.x=v.right*1000;
    a.laser.position.y=a.height+v.up*1000;

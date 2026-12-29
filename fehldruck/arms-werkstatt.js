@@ -1,3 +1,5 @@
+import {schaftText101} from './werkstatt-101.js'
+import {schulter101} from './arms-teile101.js'
 import {schulter96} from './werkstatt-96.js'
 import {anschlag96,ziele96} from './arms-umbau96.js'
 import {schulter90} from './werkstatt-90.js'
@@ -34,7 +36,7 @@ const anschlag={chronos:206,alien:223,af2011:239,rsh12:246,luchs:298,cop357:161,
 // Die XM25 tauscht bei der Schubstütze das gesamte abnehmbare Heck aus.
 const basisZ=(id,k)=>id==='xm25'&&k==='telescopic'?184:abstand[id]??43
 const ziele90={draht90:204,joch90:253,brett90:231,kappe90:252,spange90:364,flach90:401}
-const zielZ=(id,k)=>Object.hasOwn(ziele96,k)?ziele96[k]:Object.hasOwn(ziele90,k)?ziele90[k]:k==='kurz84'?153:k==='skelett84'?248:k==='sporn79'?abstand[id]+(id==='m95'?110:94):id==='xm25'&&k==='telescopic'?328:anschlag[id]??266
+const zielZ=(id,k)=>k==='stummel101'?basisZ(id,k)+91:Object.hasOwn(ziele96,k)?ziele96[k]:Object.hasOwn(ziele90,k)?ziele90[k]:k==='kurz84'?153:k==='skelett84'?248:k==='sporn79'?abstand[id]+(id==='m95'?110:94):id==='xm25'&&k==='telescopic'?328:anschlag[id]??266
 function schaft(a,k){
  const {id,body}=a,alt=a.serieSchaft,start=basisZ(id,k),ende=zielZ(id,k);
  const schmal=['chronos','cop357','lemat','gyrojet','calico','p08','m1911','m92','p210','c96','compact','pistol','revolver','sw500','g18','b93','nail','shield','eagle'].includes(id);
@@ -279,6 +281,7 @@ function schaft(a,k){
   innen(p);
  }
  function innen(q){
+  if(Object.hasOwn(schaftText101,k))return schulter101(q,k,l)
   if(Object.hasOwn(schulter84,k))return anschlag84(q,k,l)
   if(k==='falt79')return anschlag79(q,id,k,l)
   if(lochschaft(q,id,k,l))return;
@@ -382,7 +385,7 @@ function schaft(a,k){
  }
  return p;
 }
-const spaeter=k=>Object.hasOwn(schulter96,k)||Object.hasOwn(schulter90,k)||Object.hasOwn(schulter35,k)||Object.hasOwn(schulter79,k)||Object.hasOwn(schulter84,k)
+const spaeter=k=>Object.hasOwn(schaftText101,k)||Object.hasOwn(schulter96,k)||Object.hasOwn(schulter90,k)||Object.hasOwn(schulter35,k)||Object.hasOwn(schulter79,k)||Object.hasOwn(schulter84,k)
 export function anlegen(a){
  const {id}=a;
  if(id==='bow'||id==='harpoon')bevel(a.body,iron,0,-7,36,36,33,32,5);

@@ -1,3 +1,5 @@
+import {vorderteile101} from './werkstatt-101.js'
+import {vorn101} from './arms-teile101.js'
 // Beide Seiten und die untere Auflage bilden ein gemeinsames 3D-Teil.
 // Der Handanschlag bleibt frei für Unterlauf, Zweibein oder Vordergriff.
 import {K,PI,wood,leather,steel,iron,coal,box,cyl,rod,bevel,screw,group,bake,facette} from './arms-mesh.js'
@@ -43,7 +45,8 @@ function bauen(g,k,m,id){
   bevel(p,coal,0,0,z,2*w+4,2*h+2,14,7)
   for(const s of seiten)screw(p,s*(w+2),0,z,4)
  }
- if(vorderteile85[k])griff85(p,k,w,h,l,id)
+ if(vorderteile101[k])vorn101(p,k,w,h,l)
+ else if(vorderteile85[k])griff85(p,k,w,h,l,id)
  else if(vorderteile79[k])griff79(p,k,w,h,l,id)
  else if(vorderteile74[k])griff74(p,k,w,h,l,id)
  else if(k==='bogen70'||k==='leiter70')griff70(p,k,w,h,l)

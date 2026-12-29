@@ -1,3 +1,4 @@
+import {laufText101,magazine101} from './werkstatt-101.js'
 import {magazine90} from './werkstatt-90.js'
 import {magazine85} from './werkstatt-85.js'
 import {magazine80} from './werkstatt-80.js'
@@ -97,7 +98,7 @@ export const hatZoom=g=>lupe33(g)||zusatzZoom(g.optic)||g.optic==='scope'&&(fern
 // Die erste Zahl ist die Seriengrösse. Varianten ändern die Mündung oder
 // den Verschluss, keine davon verändert den Magazinschacht.
 // Die bisherigen Trommeln bleiben unter ihrem gespeicherten Schlüssel erhalten.
-export const istTrommel=k=>k==='speiche80'||k==='rad75'||k==='drum'||k==='twin'||k==='coil'||k==='compactDrum'||k==='beltDrum'
+export const istTrommel=k=>k==='rad101'||k==='speiche80'||k==='rad75'||k==='drum'||k==='twin'||k==='coil'||k==='compactDrum'||k==='beltDrum'
 export const usasTrommel=k=>k!=='box'&&k!=='clear'
 export const doppeltrommel=(id,k='drum')=>k==='twin'||k==='drum'&&(id==='carbine'||id==='g36c'||id==='snake')||id==='snake'&&k==='compactDrum'
 export const trommelName=(id,k)=>k==='compactDrum'?(id==='snake'?'Kompakt-Doppeltrommel':'Kompakttrommel'):k==='beltDrum'?'Gurttrommel':id==='lewis'?'Tellermagazin':k==='coil'?'Nagelrolle':doppeltrommel(id,k)?'Doppeltrommel':['lmg','m60','mg42'].includes(id)?'Gurttrommel':'Trommel'
@@ -147,7 +148,7 @@ for(const [key,liste] of Object.entries(magazine56))
  for(const [id,n] of Object.entries(liste))magazin[id]={...magazin[id],[key]:n??magazin[id].standard}
 for(const [key,liste] of Object.entries(magazine61))
  for(const [id,n] of Object.entries(liste))magazin[id]={...magazin[id],[key]:n}
-for(const katalog of [magazine71,magazine75,magazine80,magazine85,magazine90])for(const [id,[k,n]] of Object.entries(katalog))
+for(const katalog of [magazine71,magazine75,magazine80,magazine85,magazine90,magazine101])for(const [id,[k,n]] of Object.entries(katalog))
  magazin[id]={...magazin[id],[k]:n}
 magazin.xm25={...magazin.xm25,[teile66.xm25.magazine]:7}
 // Die neuen Klarsichtkästen tauschen nur das Gehäuse der Zuführung.
@@ -503,7 +504,7 @@ export function modeLabel(id,mode){
 import {laufText79} from './werkstatt-79.js'
 import {laufText74} from './werkstatt-74.js'
 import {laufText70} from './werkstatt-70.js'
-const laufText={...sdText,...laufText70,...laufText74,...laufText79,
+const laufText={...laufText101,...sdText,...laufText70,...laufText74,...laufText79,
  compact61:['Kompaktlauf','Sehr schnell im Anschlag. Weniger Reichweite und mehr Rückstoss als mit dem Kurzlauf.'],
  short:['Kurz','Kompakter und schneller im Anschlag. Etwas weniger Reichweite.'],
  standard:['Standard','Serienlänge und unveränderte Abstimmung.'],
@@ -603,6 +604,7 @@ export function groups(g,variant=g.variant??null){
    lever:'Rohr',pump:'Rohr',spas:'Rohr',lmg:'Gurtkasten',mg42:'Gurt',m60:'Gurt',gatling:'Gurt',bizon:'Schneckenmagazin',p90:'Obermagazin'}[id]||'Magazin'
   add('magazine',ort,typen.map(key=>{
    const n=magazin[id][key],gross=key==='long',serie=key==='standard'
+   if(magazine101[id]?.[0]===key)return o(key,magazine101[id][2]+' · '+n,magazine101[id][3])
    if(magazine90[id]?.[0]===key)return o(key,magazine90[id][2]+' · '+n,magazine90[id][3])
    if(magazine85[id]?.[0]===key)return o(key,magazine85[id][2]+' · '+n,magazine85[id][3])
    if(magazine80[id]?.[0]===key)return o(key,magazine80[id][2]+' · '+n,magazine80[id][3])

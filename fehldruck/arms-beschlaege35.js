@@ -3,7 +3,7 @@
 import {PI,K,coal,iron,steel,nickel,brass,wood,leather,box,barrel,ring,cyl,rod,bevel,screw} from './arms-mesh.js'
 import {teil} from './arms-serie.js'
 import {form} from './arms-form31.js'
-import {mitLaser,mitLicht} from './werkstatt-teile.js'
+import {mitLicht} from './werkstatt-teile.js'
 
 const seiten=[-1,1],blau=0x384655,oliv=0x425441,sand=0xb69a6c,gelb=0xffbf38
 export const istWange=k=>k==='wange'||k==='hoch'
@@ -196,13 +196,13 @@ function licht(a,p){
   }
  }
  const kopf=teil(p,'Leuchte · Reflektor')
- const r=reflektor?20:pumpe?15:13
+ const r=reflektor?18.5:pumpe?15:13
  if(reflektor){
   // Hohler Reflektor um das vorhandene HS-10-Licht. Beim Kombimodul
   // bleibt die Diode über dem Reflektor frei.
   bevel(p,iron,-25,13,12,8,48,41,4)
   bevel(kopf,coal,19,0,15,36,10,18,3)
-  for(let i=0;i<4;i++)ring(kopf,i===3?nickel:iron,0,0,5*i,r-1.2*i,3)
+  for(let i=0;i<4;i++)ring(kopf,i===3?nickel:iron,0,0,5*i,r-.85*i,2.5)
  }else{
   barrel(kopf,c,0,32,r,57)
   for(let i=0;i<3;i++)barrel(kopf,i===1?steel:coal,0,3+i*5,r+2,4)
@@ -226,7 +226,7 @@ function licht(a,p){
   p.position.set(0,a.height-(pumpe?42:29),-d)
   if(reflektor){
    const x=a.laser.visible?a.laser.position.x:-48*a.side
-   kopf.position.set(x,29-(mitLaser(g.laser)?27:0),a.laser.position.z+d-21)
+   kopf.position.set(x,a.laser.position.y-p.position.y+a.leuchte.position.y,a.laser.position.z+d-21)
   }else kopf.position.set(b+16,4,-l*.48)
   licht.visible=an
   deckel.rotation.y=-s*1.99*(an?1:blick)

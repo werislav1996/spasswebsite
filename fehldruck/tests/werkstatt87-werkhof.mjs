@@ -1,3 +1,5 @@
+import {ids100} from '../werkstatt-100.js'
+import {ids101,magazine101} from '../werkstatt-101.js'
 // Die kostenpflichtige Werkhof-Bank muss die neuen Teile genau so
 // übernehmen wie das Archiv. Auch die Rückkehr nach einer Welle prüfen.
 import assert from 'node:assert/strict'
@@ -14,10 +16,11 @@ import {ids90,magazine90} from '../werkstatt-90.js'
 
 import {ids96} from '../werkstatt-96.js'
 
+const neu=process.argv.includes('--101')
 const spezial=process.argv.includes('--96'),aktuell=process.argv.includes('--90')
-const ids=spezial?ids96:aktuell?ids90:[...Object.keys(rahmen84),...ids85]
-const muster=spezial?/96$/:aktuell?/90$/:/8[45]$/
-const neueTeile=spezial?{gehaeuse:0,schaft:0,grip:0}:{gehaeuse:0,schaft:0,vorderschaft:0,magazine:0}
+const ids=neu?[...new Set([...ids100,...ids101])]:spezial?ids96:aktuell?ids90:[...Object.keys(rahmen84),...ids85]
+const muster=neu?/10[01]$/:spezial?/96$/:aktuell?/90$/:/8[45]$/
+const neueTeile=neu?{gehaeuse:0,barrel:0,schaft:0,vorderschaft:0,magazine:0}:spezial?{gehaeuse:0,schaft:0,grip:0}:{gehaeuse:0,schaft:0,vorderschaft:0,magazine:0}
 let kaeufe=0
 for(const id of ids){
  const grund=angebot(werkhofStart(newGame(),31),id).gun
@@ -42,13 +45,13 @@ for(const id of ids){
   assert(sichern(s),name)
   const r=fortsetzen(),g=r.w.slots[q.slot]
   assert.deepEqual(config(g),c,name)
-  if(key==='magazine')assert.equal(capacity(g),(aktuell?magazine90:magazine85)[id][1],name)
+  if(key==='magazine')assert.equal(capacity(g),(neu?magazine101:aktuell?magazine90:magazine85)[id][1],name)
   assert.equal(r.hof.geld,h.geld,name)
   assert.equal(angebot(r,id,q.slot,c).kosten,0,name+' doppelt berechnet')
   neueTeile[key]++
   kaeufe++
  }
 }
-assert.equal(ids.length,spezial?6:aktuell?14:15)
-assert.deepEqual(neueTeile,spezial?{gehaeuse:6,schaft:4,grip:3}:aktuell?{gehaeuse:8,schaft:6,vorderschaft:0,magazine:6}:{gehaeuse:6,schaft:3,vorderschaft:14,magazine:5})
+assert.equal(ids.length,neu?11:spezial?6:aktuell?14:15)
+assert.deepEqual(neueTeile,neu?{gehaeuse:5,barrel:6,schaft:8,vorderschaft:10,magazine:6}:spezial?{gehaeuse:6,schaft:4,grip:3}:aktuell?{gehaeuse:8,schaft:6,vorderschaft:0,magazine:6}:{gehaeuse:6,schaft:3,vorderschaft:14,magazine:5})
 console.log({modelle:ids.length,kaeufe,neueTeile})

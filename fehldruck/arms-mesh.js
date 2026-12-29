@@ -175,6 +175,18 @@ export function facette(g,color,a,b,c,d){
  buf.i.push(base,base+1,base+2);
  if(d)buf.i.push(base,base+2,base+3);
 }
+// Beide Zeichenpässe hängen starr am selben Bauteil. Für eine lokale
+// Einheitsmatrix genügt die Kopie des Elternrahmens. Später beweglich
+// gemachte Modelle behalten den vollständigen Three.js-Pfad.
+const einheit=new T.Matrix4()
+export function starreFlaeche102(force){
+  if(this.matrixAutoUpdate||!this.parent||this.children.length||!this.matrix.equals(einheit))
+    return T.Object3D.prototype.updateMatrixWorld.call(this,force)
+  if(force||this.matrixWorldNeedsUpdate){
+    this.matrixWorld.copy(this.parent.matrixWorld)
+    this.matrixWorldNeedsUpdate=false
+  }
+}
 export function bake(g){
   const parts=[];
   g.traverse(n=>{if(n.userData.build)parts.push(n);});
@@ -188,6 +200,7 @@ export function bake(g){
     // die Einheitsmatrix, auch wenn sich der Träger pro Bild dreht.
     const flaeche=new T.Mesh(geo,stock),kante=new T.Mesh(geo,outline);
     flaeche.matrixAutoUpdate=kante.matrixAutoUpdate=false;
+    flaeche.updateMatrixWorld=kante.updateMatrixWorld=starreFlaeche102;
     part.add(flaeche,kante);
     delete part.userData.build;
   }

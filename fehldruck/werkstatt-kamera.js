@@ -406,7 +406,14 @@ export function werkstattkamera(arms,options){
      zwischen(u,.11,.47)*(1-zwischen(u,.71,.99))
     ziel.fromArray(probe.ort).lerp(punkt.fromArray(spur.ziel),folgen)
     if(schacht&&a.magHome)ziel.add(punkt.fromArray(a.magHome))
-    a.body.localToWorld(ziel)
+    const traeger=probe.key101==='barrel'?a.laeufe?.[probe.teil101]:
+     probe.key101==='schaft'?a.schulter?.[probe.teil101]:probe.key101==='vorderschaft'?a.vorn:null
+    if(traeger?.visible){
+     const lager=probe.teil101==='draht101'?traeger.getObjectByName('Scharnier'):null
+     const anker=lager??traeger
+     anker.localToWorld(ziel)
+    }
+    else a.body.localToWorld(ziel)
     if(!options?.motion){
      if(schacht&&r){
       // Zuerst den alten Kasten, dann das Ersatzmagazin begleiten.

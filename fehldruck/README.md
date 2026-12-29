@@ -36,6 +36,8 @@ Die **goldene SWISSMAN-Raute** zeigt auch in den Sondermissionen die Richtung, E
 
 **Alle Startwaffen** schaltest du mit dem ersten erfolgreichen Missionsabschluss frei. In der [Materialausgabe](WAFFEN.md#materialausgabe-vor-dem-einsatz) kannst du dann für SWISSMAN, Sondereinsätze und die Zweite Schicht aus 142 tragbaren Modellen wählen. Der Fortschritt gilt in diesem Browser.
 
+[**Waffenwerkstatt 9.8 bis 10.2 · Laser, Handhaltung, 35 Teile und 50 Vorführungen**](WAFFEN-UPDATE-9.8-10.2.md)
+
 [**Waffenwerkstatt 9.3 bis 9.7 · Freie Lichtachsen, 13 Spezialteile und 431 Vorführungen**](WAFFEN-UPDATE-9.3-9.7.md)
 
 [**Waffenwerkstatt 8.8 bis 9.2 · Freie Visierlinien, 20 Teile und 468 Vorführungen**](WAFFEN-UPDATE-8.8-9.2.md)

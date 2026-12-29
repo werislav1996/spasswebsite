@@ -9,6 +9,9 @@ import {schiessstand} from '../progress.js'
 import {vorfuehrung} from '../werkstatt-probe.js'
 import {vorfuehrproben} from '../werkstatt-sonderprobe.js'
 import {abstand92} from '../werkstatt-92.js'
+import {ids99} from '../werkstatt-99.js'
+import {ids100} from '../werkstatt-100.js'
+import {ids101} from '../werkstatt-101.js'
 import {rahmen96} from '../werkstatt-96.js'
 import {rahmen90} from '../werkstatt-90.js'
 import {paarpruefung} from './werkstatt-paargeometrie.mjs'
@@ -87,6 +90,28 @@ function film(id,c,o){
  Object.assign(gl.domElement,{width:920,height:520})
  options.motion=false
  assert.deepEqual({g,profil},original,name)
+}
+// Dieselbe Kameraprüfung auch für die Teile der neueren Werkbank.
+if(process.argv.includes('--101')){
+ const anzahl=[0,0,0]
+ for(const id of new Set([...ids99,...ids100,...ids101])){
+  const b={id,...config({id})}
+  for(const {key,options} of groups(b))for(const {value,disabled} of options){
+   if(disabled||(!/(100|101)$/.test(value)&&!(ids99.includes(id)&&key==='gehaeuse')))continue
+   const c=waehleTeil(b,key,value)
+   if(c[key]!==value||!validConfig({id},null,c))continue
+   const g=current(schiessstand(id,{[id]:{config:c}}).w)
+   for(const o of vorfuehrproben(g)){
+    const j=[o.teil99,o.teil100,o.teil101].indexOf(value)
+    if(j<0)continue
+    anzahl[j]++
+    film(id,c,o)
+   }
+  }
+ }
+ console.log({anzahl,bilder})
+ assert.deepEqual(anzahl,[15,5,30])
+ process.exit(0)
 }
 for(const id of modelle.filter(canPair)){
  const basis={id,...config({id})}

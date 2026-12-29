@@ -2,6 +2,8 @@
 // Teilekatalog, anschliessend das leere 3D-Modell und die Handkamera prüfen.
 import assert from 'node:assert/strict'
 import './swiss-three.mjs'
+import {ids100} from '../werkstatt-100.js'
+import {ids101} from '../werkstatt-101.js'
 import {modelle,treffer} from '../werkstatt-suche.js'
 import {config,groups,validConfig,waehleTeil,setConfig} from '../ausruestung.js'
 import {laufDelta,aufsatzLaenge} from '../arms-punkte.js'
@@ -14,7 +16,8 @@ const {createArms,benchModel}=await import('../arms.js')
 const rig=createArms({vorladen:false}),renderer={domElement:{width:854,height:480},compile(){}}
 const {Vector3:V,Raycaster}=THREE
 const hand=rig.scene.getObjectByName('Hand-R'),ray=new Raycaster()
-const auswahl=process.argv.length>2?process.argv.slice(2):modelle
+const neu=process.argv[2]==='--101'
+const auswahl=neu?[...new Set([...ids100,...ids101])]:process.argv.length>2?process.argv.slice(2):modelle
 const optionen=(g,k)=>groups(g).find(t=>t.key===k)?.options.filter(o=>!o.disabled).map(o=>o.value)??[]
 const fehler=[]
 let gehaeuse=0,aufbauten=0,licht=0,glas=0,haende=0,ohne=0,kurz=0
@@ -50,6 +53,13 @@ function kombinieren(id,rahmen,lang){
  teil('laser','combo','on','light')
  teil('support','bridge','bipod','angled','vertical','carrier')
  for(const k of ['vorderschaft','grip','detail','beschlag','zubehoer'])teil(k)
+ if(neu){
+  for(const k of ['barrel','schaft','magazine','vorderschaft']){
+   const wahl=optionen({id,...c},k).filter(x=>x.endsWith('101'))
+   if(wahl.length)teil(k,lang?wahl.at(-1):wahl[0])
+  }
+  teil('geklappt',lang)
+ }
  return c
 }
 for(const id of auswahl){
@@ -111,5 +121,6 @@ for(const id of auswahl){
  }
 }
 console.log({modelle:auswahl.length,gehaeuse,aufbauten,licht,glas,haende,ohne,kurz,fehler:fehler.length})
+if(neu)assert(gehaeuse===110&&aufbauten===220)
 if(auswahl===modelle)assert(gehaeuse>=1107&&aufbauten>=2214&&licht>2000&&glas>900)
 assert.deepEqual(fehler.slice(0,12),[])

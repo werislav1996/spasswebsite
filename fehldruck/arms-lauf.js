@@ -1,3 +1,5 @@
+import {lauf101} from './werkstatt-101.js'
+import {mantel101} from './arms-teile101.js'
 import {lauf79,wechsel79} from './werkstatt-79.js'
 import {mantel79} from './arms-umbau79.js'
 import {lauf74,wechsel74} from './werkstatt-74.js'
@@ -418,8 +420,8 @@ export function laufBild(a,g,variant,install,aktion,ramp){
  // Nur die ausgewählte Hülse aufbauen. Beim Wechsel zieht die Hand
  // sie zuerst axial und erst danach seitlich von der Rohrgruppe ab.
  if(wechsel70(k)){
-  const daten=lauf79[a.id]?.[k]??lauf74[a.id]?.[k]??lauf70[a.id][k];
-  const p=a.laeufe[k]??=(wechsel79(k)?mantel79(a,k):wechsel74(k)?mantel74(a,k):laufBauen70(a,k));
+  const daten=lauf101[a.id]?.[k]??lauf79[a.id]?.[k]??lauf74[a.id]?.[k]??lauf70[a.id][k];
+  const p=a.laeufe[k]??=(lauf101[a.id]?.[k]?mantel101(a,k):wechsel79(k)?mantel79(a,k):wechsel74(k)?mantel74(a,k):laufBauen70(a,k));
   const weg=wechselt?ramp(t,.09,.44)*(1-ramp(t,.44,.76)):0;
   const seite=ramp(weg,.68,1);
   const abstand=(daten[1]+9)*ramp(weg,0,.68);

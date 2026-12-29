@@ -92,11 +92,16 @@ def neue_proben(p, klick, fehler, aktuell=False):
         print(id, probe, kamera, 'OK', flush=True)
 
     if aktuell:
-        for wort, n in [('9.3', 4), ('9.4', 27), ('9.5', 43), ('9.6', 6), ('9.7', 142),
+        for wort, n in [('9.3', 4), ('9.4', 27), ('9.5', 43), ('9.6', 6), ('9.7', 142), ('9.8', 79), ('9.9', 13), ('10.0', 5), ('10.1', 9), ('10.2', 142),
                         ('Sonderprobe Schienenwiege', 1), ('Sonderprobe Die lange Sichtkassette von oben einschieben', 1),
                         ('', 142)]:
             p.fill('#benchSearch', wort)
             assert p.locator('#benchGun option').count() == n, (wort, fehler)
+        zeige('mac10', {'gehaeuse': 'block80'}, '99=block80', 'detail')
+        zeige('striker', {'gehaeuse': 'kranz100'}, '100=kranz100', 'detail')
+        zeige('fern', {'gehaeuse': 'leiter100', 'barrel': 'steg101', 'magazine': 'rad101'}, '101=rad101', 'detail')
+        zeige('xm25', {'gehaeuse': 'sattel100', 'magazine': 'glas101'}, '101=glas101', 'detail')
+        zeige('g28', {'schaft': 'strebe101'}, '101=strebe101', 'detail')
         zeige('mp5', {'magazine': 'clear'}, '94=clear', 'detail')
         zeige('mp5', {'akimbo': 'true', 'magazine': 'twin'}, '95=twin', 'paar')
         zeige('flamer', {'gehaeuse': 'kurz96', 'grip': 'bogen96'}, '96=kurz96', 'detail')
@@ -175,7 +180,7 @@ def pruefen(browser, url, mobil):
         if '--aktuell' in argv:
             neue_proben(p, klick, fehler, aktuell=True)
             assert not fehler, fehler
-            print(geraet, 'Werkstatt 9.3 bis 9.7 OK', flush=True)
+            print(geraet, 'Werkstatt 9.3 bis 10.2 OK', flush=True)
             return
         for wort, anzahl in [('4.4', 19), ('4.5', 21), ('4.6', 10), ('Sonderprobe 4.7', 118),
                              ('4.8', 142), ('4.9', 4), ('5.0', 6), ('5.1', 4), ('5.2', 42),
