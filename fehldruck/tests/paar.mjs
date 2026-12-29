@@ -60,7 +60,11 @@ for(const id of Object.keys(GUNS).filter(k=>k!=='dual')){
    const laden=structuredClone(r.g)
    assert.deepEqual(JSON.parse(JSON.stringify(laden)),laden)
    assert(weaponSpec(r.w).ads>0)
-   if(id==='gatling')r.weiter(50,{fire:true});else if(id==='flamer')r.weiter(13,{fire:true});else r.weiter(1,{pressed:true})
+   if(id==='saw')r.weiter(38,{fire:true})
+   else if(id==='compound')r.weiter(62,{fire:true,pressed:true})
+   else if(id==='gatling')r.weiter(50,{fire:true})
+   else if(id==='flamer')r.weiter(13,{fire:true})
+   else r.weiter(1,{pressed:true})
    r.weiter(40)
    const a=r.schuesse()[0]
    assert(a,id+' fehlender Schuss')
@@ -102,8 +106,8 @@ assert(!validConfig({id:'mp'},'prisma',config({id:'mp'})))
 assert(!validConfig({id:'mp'},'constructor',config({id:'mp'})))
 assert(!validConfig({id:'mp'},['kurier'],config({id:'mp',silencer:true})))
 assert(!validConfig({id:'dual'},null,config({id:'dual'})))
-const neuePaare=['w1887','hs10','p08','saa','m1911','m92','mac10','vz61']
-const nurSeite=['pistol','compact','taser','revolver','eagle','g18','b93','c96','sw500','p08','saa','m1911','vp9','m92','rhino','p210','cop357','lemat','gyrojet','calico']
+const neuePaare=['w1887','hs10','p08','saa','m1911','m92','mac10','vz61','rsh12','judge','alien','axe','af2011']
+const nurSeite=['pistol','compact','taser','revolver','eagle','g18','b93','c96','sw500','p08','saa','m1911','vp9','m92','rhino','p210','cop357','lemat','gyrojet','calico','throwing','blade','rsh12','judge','alien','af2011']
 const mp=['mp','mp5','uzi','mp7','fmg9','mp9','p90','vector','bizon','ppsh','thompson','mp40','mac10','vz61']
 for(const id of Object.keys(GUNS)){
  assert.equal(canPair(id),['pistol','compact','revolver','mp','mp5','uzi','eagle','g18','b93','mp7','fmg9','mp9',...neuePaare].includes(id))
@@ -316,8 +320,11 @@ for(const id of ['pistol','compact','revolver','mp','mp5','uzi','eagle',...neueP
  for(const fps of [30,60,144])assert.deepEqual(folge(fps),normal,id+' '+mode+' bei '+fps)
  const abgaben=normal.ereignisse.filter(schuss)
  assert(abgaben.some(a=>a.hand==='L')&&abgaben.some(a=>a.hand==='R'))
- assert.equal(normal.g.count,abgaben.length)
- if(!['revolver','saa'].includes(id))assert.equal(normal.ereignisse.filter(e=>e.type==='case').length,abgaben.length)
+ // Die AF2011 zählt einen Abzug pro Hand, verschiesst aber zwei Patronen.
+ assert.equal(normal.g.count*(id==='af2011'?2:1),abgaben.length,id)
+ const ausgeworfen=normal.ereignisse.filter(e=>e.type==='case').length
+ if(['rsh12','judge'].includes(id))assert.equal(ausgeworfen+normal.g.spent+normal.g.leftSpent,abgaben.length,id)
+ else if(!['revolver','saa'].includes(id))assert.equal(ausgeworfen,abgaben.length,id)
  folgen++
 }
 for(const [id,alt,links,akimbo,modus] of [

@@ -140,6 +140,7 @@ export const passt33=(id,c)=>faecher33.every(key=>c[key]==='none'||c[key]===teil
 export const einzeln33=(id,k)=>k==='schlaufe'&&['uzi','mp9'].includes(id)||k==='auflage'&&id==='g18'
 export const lupe33=g=>(g.zubehoer==='lupe'||g.beschlag==='lupe')&&['iron','holo','reflex','dot','panorama'].includes(g.optic)
 export function hinweis33(k,id){
+ if(id==='snake'&&k==='fenster')return 'Jedes Fenster zeigt die Füllung seines Magazins. Ein rotes Kreuz markiert einen leeren Schacht.'
  if(id==='spas'&&k==='modus')return 'Der Riegel wechselt mit B zwischen Doppelpfeil für Pumpe und Patrone für Halbautomatik.'
  if(id==='an94'&&k==='modus')return 'Ein Strich für Einzel, zwei für Zweiersalve, drei für Automatik. Der Bolzen folgt den Schüssen des Hauptlaufs.'
  if(id==='aa12'&&k==='marke')return 'Der Schieber zeigt den Füllstand jedes Magazins, auch beim Wechsel. Ein rotes Kreuz bedeutet leer.'

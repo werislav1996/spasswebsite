@@ -3,7 +3,8 @@
 import {PI,K,coal,iron,steel,nickel,red,brass,leather,wood,orange,box,cyl,barrel,rod,ring,bevel,screw,streak} from './arms-mesh.js'
 import {teil} from './arms-serie.js'
 import {modell100} from './arms-100-daten.js'
-import {doppel128} from './arms-128-daten.js'
+import {doppel128,afLaser} from './arms-128-daten.js'
+import {mitLaser} from './werkstatt-teile.js'
 import {details128} from './werkstatt-128.js'
 import {kammern128,seiten128} from './mechanik128.js'
 
@@ -339,6 +340,39 @@ export function bau128(a){
  }
 }
 
+// Unterhalb der Kit-Skala hat jedes Magazin sein eigenes Sichtfenster.
+// Die Füllung wächst ab der Nullmarke, auch bei einem teilgefüllten Paar.
+function magazinfenster(a,p){
+ const fenster=seiten.map((s,i)=>{
+  const ort=i?'rechts':'links'
+  bevel(p,iron,s*46,9,0,10,16,47,3)
+  const rand=teil(p,'Magazinfenster '+ort,s*51,0,0)
+  rand.rotation.y=s*PI/2
+  bevel(rand,steel,0,0,0,56,25,10,4)
+  bevel(rand,K,0,0,5,49,20,3,3)
+  for(let j=0;j<=4;j++)box(rand,j===4?mint:nickel,10*j-20,6,7,2,3,1)
+  const band=teil(rand,'Füllung '+ort,-20,-2,7)
+  box(band,brass,20,0,0,40,7,2)
+  const leer=teil(rand,'Leer '+ort,0,-2,7)
+  for(const r of seiten)box(leer,red,0,0,0,14,3,2,0,0,r*PI/4)
+  return {band,leer}
+ })
+ p.pose33=(g,v)=>{
+  p.position.set(0,-56,-119)
+  const stand=seiten128(g),f=a.neu
+  for(const [i,{band,leer}] of fenster.entries()){
+   // Das entnommene Magazin behält bis zum Einrasten seine Ladung.
+   // Nur das Fenster am freien Schacht muss schon leer sein.
+   const draussen=v.reload?.seiten128&&i===f.aktiv&&
+    (a.spare.visible||!f.ziel.visible||f.ziel.position.y<-15)
+   const n=draussen||!a.mag.visible?0:stand[i].n
+   band.visible=n>0
+   band.scale.x=n?n*2/v.cap:1
+   leer.visible=!n
+  }
+ }
+}
+
 // Die Zubehörteile werden erst beim ersten Einbau gebacken.
 export function zubehoer128(a,p,k){
  const {id,neu:f}=a
@@ -394,18 +428,19 @@ export function zubehoer128(a,p,k){
   rod(p,steel,[0,-94,100],[0,-86,129],5)
   rod(p,steel,[0,-86,129],[0,-52,132],5)
   an(0,0,0);break
- case 'doppelpunkt':
+ case 'doppelpunkt':{
   bevel(p,iron,0,0,0,20,22,48,5)
   barrel(p,coal,0,-24,9,15)
-  barrel(p,red,0,-32,6,3)
-  an(27,-13,-144);break
- case 'fenster':
-  for(const s of seiten){
-   bevel(p,steel,s*44,0,0,7,31,56,3)
-   box(p,K,s*48,0,0,3,21,44)
-   for(let i=0;i<4;i++)box(p,brass,s*50,7-i*5,0,2,3,38)
+  barrel(p,K,0,-32,6,3)
+  const licht=teil(p,'Zweite Laserdiode',0,0,-34)
+  barrel(licht,red,0,0,5,2)
+  p.pose33=g=>{
+   p.position.set(a.side*afLaser.x,afLaser.y,afLaser.z+34)
+   licht.visible=mitLaser(g.laser)
   }
-  an(0,-29,-119);break
+  break
+ }
+ case 'fenster':magazinfenster(a,p);break
  case 'buegel':
   for(const s of seiten)rod(p,steel,[s*37,0,32],[s*48,-21,0],6)
   rod(p,coal,[-48,-21,0],[48,-21,0],6)

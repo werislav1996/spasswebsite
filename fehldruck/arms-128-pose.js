@@ -5,18 +5,27 @@ const pulse=(t,a,b,c,d)=>ramp(t,a,b)*(1-ramp(t,c,d))
 const namen=['Zuführung links','Zuführung rechts']
 const magazin=(a,g,i,neu=false)=>(neu?a.spareFeeder:a.feeder)[g.magazine||'standard'].mag.getObjectByName(namen[i])
 const farben={dragon:0xf96a2b,fire:0xff6521,buck:0xd83433,slug:0x65aed2,explosive:0xe69a29,match:0x74c6e4,marker:0x47ffbf}
-// Nur bei einem Sortenwechsel die Farbe der Zündhütchen aktualisieren.
-// Die äussere Messingfassung bleibt bei einer gemischten Trommel erhalten.
+// Werkstatt und abgelegte Exemplare teilen die Geometrie. Jede Farbe
+// bekommt deshalb einmalig einen eigenen, danach unveränderten Puffer.
+const markenCache=new WeakMap()
 function marke(k,load){
  if(!load||k.userData.ladung===load)return
- const farbe=farben[load]||0xcecec4,paint=k.children.find(c=>c.isMesh)?.geometry.attributes.paint
- if(!paint)return
- const a=paint.array
- for(let i=0;i<a.length;i+=4){
-  if(a[i]===0xe1&&a[i+1]===0xaf&&a[i+2]===0x5c)continue
-  a[i]=farbe>>16;a[i+1]=farbe>>8&255;a[i+2]=farbe&255
+ const farbe=farben[load]||0xcecec4
+ if(!markenCache.has(k))markenCache.set(k,new Map())
+ const muster=markenCache.get(k)
+ if(!muster.has(farbe)){
+  const geo=k.children.find(c=>c.isMesh)?.geometry.clone()
+  if(!geo)return
+  const a=geo.attributes.paint.array
+  for(let i=0;i<a.length;i+=4){
+   // Die äussere Messingfassung bleibt erhalten.
+   if(a[i]===0xe1&&a[i+1]===0xaf&&a[i+2]===0x5c)continue
+   a[i]=farbe>>16;a[i+1]=farbe>>8&255;a[i+2]=farbe&255
+  }
+  muster.set(farbe,geo)
  }
- k.userData.ladung=load;paint.needsUpdate=true
+ for(const mesh of k.children)if(mesh.isMesh)mesh.geometry=muster.get(farbe)
+ k.userData.ladung=load
 }
 
 // Jedes Magazin hat seinen eigenen Weg und seine eigene Verriegelung.
@@ -131,6 +140,7 @@ function einzeln(a,g,v){
  f.zylinder.rotation.z=(index-schritt*anlauf)*Math.PI*.4-f.ausschwenken.rotation.z+.93*v.test
  f.hammer.rotation.x=-(g.alt?.86:0)-.66*pulse(v.age,.009,.042,.068,.14)-.37*offen
  const belegung=judge?kammern128(g,links):null
+ const patronen=links?g.leftRounds:g.rounds
  let huelsen=leer
  for(const [i,k] of f.kammern.entries()){
   const voll=judge?!!belegung[i]:i<rest
@@ -138,7 +148,10 @@ function einzeln(a,g,v){
   if(leerrohr)huelsen--
   k.visible=voll||leerrohr
   k.position.z=f.tiefe+1+(leerrohr?12*ramp(t,.2,.31):0)
-  marke(k,belegung?.[i]||g.selected)
+  // Bei der RSh-12 steht die nächste Patrone in der letzten vollen
+  // Kammer. Nach einem abgebrochenen Sortenwechsel bleiben alte zurück.
+  const sorte=judge?belegung[i]:patronen?.[rest-1-i]??'normal'
+  marke(k,voll?sorte:g.selected)
  }
  q.position.set(-side*79*tasche,-95*tasche,f.tiefe-24+109*weg)
  q.rotation.x=.38*tasche

@@ -10,7 +10,7 @@ import {doppelrohr,kopie,naechste,umstellen,rohrSchuss,pumpEnde,streifenPlan,tro
 import {art100,handtaste,einzeln100,huelsen100,handgriff100,einzelPlan,zyklus100} from './arsenal100-mechanik.js';
 import {abzug,resetHaende,vorgemerkt} from './handwahl.js';
 const kammern=id=>id==='sw500'||id==='sechser';
-import {gedaempft,schaefte,schlittenFaktoren,festerLauf,festeMündung} from './werkstatt-teile.js';
+import {gedaempft,schaefte,schlittenFaktoren,festerLauf,festeMündung,mitLaser} from './werkstatt-teile.js';
 import {takesLoad,loadTypes,validLoad,loadSpec,stockFor,neueSorte33,neueSorte29fg,zusatzSorte,reserveOf,addReserve,bank,initialAmmo,roundsOf,setRounds,storeAmmo,limit,validAmmo,loadName} from './munition.js';
 export {loads,takesLoad,validLoad,loadTypes,loadName,reserveOf} from './munition.js';
 import {suchbar,sicherung,kassette,verriegle,werkzeugSchaden,einholen} from './arsenal-ladung.js';
@@ -808,9 +808,10 @@ export function muzzle(s,hand='R',haupt=false,lauf){
 }
 // Die Schiene dient auch als Bezugspunkt im Handmodell. Ausschliesslich
 // der Blick auf die Architektur bestimmt den Zielpunkt der Justierung.
-export function laserRay(s,hand='R'){
+export function laserRay(s,hand='R',zweit=false){
   const {p}=s,w=weaponView(s.w),g=current(w);
-  const {right,up,back}=laserOffset(g,hand,variantFor(w,g));
+  if(zweit&&!(g.id==='af2011'&&g.beschlag==='doppelpunkt'&&mitLaser(g.laser)))return null;
+  const {right,up,back}=laserOffset(g,hand,variantFor(w,g),zweit);
   const kopf=g.id==='corner'&&ecke(s);
   const eye=kopf||eyes(p),yaw=kopf?kopf.yaw:p.yaw;
   const origin=kopf?{x:kopf.x,y:kopf.y,z:kopf.z}:muzzle(s,hand,true),axis=vec(yaw,p.pitch);
@@ -818,10 +819,13 @@ export function laserRay(s,hand='R'){
   const side=vec(yaw+Math.PI*.5);
   const range=hauptSpec(w,g).range;
   const distance=Math.max(1.6,s.flags?wall(s,eye,axis,range).d:range);
+  // Den zweiten Lichtpunkt neben dem ersten halten. Die Schussrichtung
+  // bleibt unabhängig von beiden Zielhilfen.
+  const versatz=zweit?Math.sign(right)*Math.min(.18,.03+distance*.008):0;
   const direction={};
   for(const k of ['x','y','z']){
     origin[k]+=side[k]*right+high[k]*up-axis[k]*back;
-    direction[k]=eye[k]+axis[k]*distance-origin[k];
+    direction[k]=eye[k]+axis[k]*distance+side[k]*versatz-origin[k];
   }
   const norm=Math.hypot(direction.x,direction.y,direction.z);
   for(const k of ['x','y','z'])direction[k]/=norm;

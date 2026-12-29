@@ -355,6 +355,9 @@ export function modellnummer(w,g){
  // Auch bei gleicher Füllhöhe kann der nächste Fund eine andere Sorte tragen.
  const sorten=g.ksg&&(g.zubehoer==='rohre'||g.beschlag==='modus')?
    [g.ksg.zu,...g.ksg.rohre.map(r=>r.join(','))].join('/') :
+   g.id==='snake'?[g.links128,g.rounds?.[0],g.rounds?.[g.links128]].join('/') :
+   g.id==='judge'||g.id==='rsh12'||g.id==='nitro'?
+   [g.selected,g.rounds,g.leftRounds,g.spent,g.leftSpent,g.live128,g.liveLeft128,g.chamber128,g.chamberLeft128].join('/') :
    g.id==='rocket'&&g.beschlag==='modus'?[g.rounds?.[0],g.selected,!!reserveOf(g,g.selected)].join('/') :
    g.id==='six12'&&g.zubehoer==='marke'||g.id==='gm94'&&g.beschlag==='marke'?[g.spent,g.rounds].join('/'):''
  return [g.id,variantFor(w,g),mod?.grip,mod?.load,g.mag,g.left,g.alt,g.muzzle,g.barrel,g.slide,g.schaft,g.geklappt,g.carrier,

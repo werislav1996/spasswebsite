@@ -16,11 +16,15 @@ Mit **Knall · Serie**, **Knall · Aufsatz** und **Knall · SD Universal** hörs
 
 Die Werkstatt merkt sich pro Modell einen eigenen Vergleichsstand bis zum Neuladen der Seite. **A lösen** entfernt diesen Stand. Merken und Lösen lassen das gespeicherte Waffenprofil unverändert.
 
+**Direktschaden** zählt beim Doppelschuss von Nitro Express, AF2011, Gilboa Snake und Baikal MP-43 beide Läufe zusammen. Bei der Snake mit Unterschall links und Standard rechts siehst du im Einzelfeuer zuerst 30, beim Doppelschuss **30 + 34 = 64**. Die Hörweite richtet sich im Einzelfeuer nach dem aktiven Magazin. Beim Doppelschuss zählt der lautere Knall.
+
 **Takt** zeigt die Zeit bis zum nächsten möglichen Schuss. Bei einer Salve zählt der Abstand der ersten beiden Schüsse. Bei der AN-94 sind das 33 ms in der Zweiersalve und 100 ms im Einzelfeuer. Zwei gleichzeitig abgefeuerte Läufe zählen als ein Abzug. Bei Akimbo berücksichtigt die Werkstatt den Wechsel zwischen den Händen.
 
 **Front zur Serie** gibt die Längenänderung in Zentimetern an. **Knall · Hauptspiel** und **Knall · Kampagne** zeigen die Hörweite des Schussknalls in Metern vor der Abschirmung durch Hindernisse. Die drei Werte stehen auch bei den 19 Modellen zur Verfügung, die nur einen abnehmbaren Dämpfer anbieten.
 
 ## 166 Laufvarianten für 78 Modelle
+
+**Schalldämpferlauf kurz**, **SD-Kurzlauf** und **SD Kurz** finden dieselben 40 Modelle. Das gilt entsprechend für Lang, Schwer und Universal.
 
 | Profil | Modelle | Anlegezeit | Reichweite | Rückstoss | Hörweite des Knalls |
 |---|---:|---:|---:|---:|---:|
@@ -55,6 +59,8 @@ Alle 128 Modelle haben zwei einzeln wählbare Plätze. Beim **Karabiner 31** kan
 | AN-94 | Impulsanzeige | Der Zeiger steht bei einem Strich für Einzelfeuer, bei zwei für die Zweiersalve und bei drei für Dauerfeuer. |
 | AA-12 | Füllmarke | Der Schieber folgt der Füllung des jeweiligen Magazins. Ein rotes Kreuz zeigt ein leeres Magazin an. |
 | AA-12 | Trommelfenster | Der Zeiger zeigt die Füllung im Schacht. Bei entnommenem Magazin steht er auf Rot. |
+| Gilboa Snake | Magazinfenster | Beide Fenster zeigen den Füllstand ihrer Seite. Ein rotes Kreuz kennzeichnet einen leeren Schacht. |
+| AF2011 | Zweiter Laser | Mit Laser oder Kombimodul erscheinen zwei Zielpunkte pro Waffe. Deckung kann jeden Strahl einzeln verdecken. |
 
 Die Schaftbacken lassen sich während der Inspektion aus der Nähe betrachten. An den Leuchten öffnet sich die Staubkappe bei eingeschaltetem Licht. Wähle dafür unter **Licht & Laser** die **Taschenlampe** oder das **Kombimodul**. Bei der HS-10 heißt die Taschenlampe **Integrierte Leuchte**.
 

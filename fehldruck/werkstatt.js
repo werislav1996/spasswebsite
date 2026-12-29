@@ -149,7 +149,7 @@ const html=`
      <small id="benchDifference" role="status"></small>
     </div>
     <table id="benchTable" aria-label="Spielwerte im Vergleich"></table>
-    <small>Bei Salven zeigt der Takt den Abstand der ersten beiden Schüsse. 2 × gilt für zwei Hände oder Röhren. Ein Strich steht für Werte, die hier entfallen.</small>
+    <small>Beim Doppelschuss siehst du den Gesamtschaden und die grössere Hörweite. Bei Salven zeigt der Takt den Abstand der ersten beiden Schüsse. Die Kapazität gilt pro Hand, Röhre oder Magazin. Ein Strich steht für Werte, die hier entfallen.</small>
    </details>
    <p id="benchAction"></p>
    <label>Umbau<select id="benchVariant"></select></label>

@@ -4,20 +4,40 @@ import {schussweite} from './swiss-schall.js'
 import {sdModelle} from './werkstatt-sd.js'
 import {festeMündung,muendungen} from './werkstatt-teile.js'
 import {groups,muendungsText} from './ausruestung.js'
-import {loadName} from './munition.js'
+import {loadName,roundsOf} from './munition.js'
+import {laeufe128,zwilling128} from './mechanik128.js'
 import {unterName} from './unterlauf.js'
 import {entwurf} from './werkstatt-vorschlag.js'
 // Dieselben Werte und Einheiten für das Datenblatt und beide Vergleichsspalten.
-import {GUNS,makeGun,applyDefault,weaponSpec,variantFor,werkstattTakt} from './weapons.js'
+import {GUNS,makeGun,applyDefault,weaponSpec,variantFor,werkstattTakt,hauptPatrone,loadedSpec} from './weapons.js'
 import {schussbild} from './streuung.js'
 import {vorfuehrung,hz} from './werkstatt-probe.js'
 
 const zahl=n=>String(Math.round(n*100)/100).replace('.',',')
 const ms=n=>Math.round(n*1000)+' ms'
+// Eine Auslösung einer Hand. Eine Salve besteht aus mehreren Auslösungen,
+// ein Doppelschuss dagegen kann zwei unterschiedliche Ladungen enthalten.
+function ladungen(g){
+ if(zwilling128(g.id)){
+  const aktiv=laeufe128(g)
+  if(aktiv.length)return aktiv.map(l=>l.load)
+ }
+ if(g.id==='double'&&g.fireMode==='both'&&g.mag>=2)return roundsOf(g).slice(0,2)
+ return [hauptPatrone({variant:g.variant},g)]
+}
+function direktschaden(g,spec,sorten){
+ const wert=a=>a.bodyDamage??a.damage
+ const text=(n,d)=>(n>1?n+' × ':'')+zahl(d)
+ const n=spec.pellets,d=wert(spec)
+ if(sorten.length===1)return text(n,d)
+ const zweite=loadedSpec(g.id,g.variant,sorten[1]),m=zweite.pellets,e=wert(zweite)
+ const anteile=d===e?text(n+m,d):text(n,d)+' + '+text(m,e)
+ return anteile+' = '+zahl(n*d+m*e)
+}
 function daten(g,spec){
- const werte={}
+ const werte={},sorten=ladungen(g)
  if(g.id==='flare')werte.Leuchtzeit='7,25 s'
- else werte.Direktschaden=(spec.pellets>1?spec.pellets+' × ':'')+zahl(spec.bodyDamage??spec.damage)
+ else werte.Direktschaden=direktschaden(g,spec,sorten)
  if(g.id==='snake'||g.id==='af2011')werte.Kapazität=(g.akimbo?'4 × ':'2 × ')+zahl(spec.cap/2)
  else if(g.id!=='bar')werte.Kapazität=(g.ksg||g.akimbo?'2 × ':'')+zahl(spec.cap)
  werte.Reichweite=zahl(spec.range)+' m'
@@ -30,18 +50,22 @@ function daten(g,spec){
  }
  // Auch vor der Freischaltung im Kit braucht der Vergleich die Serienwerte.
  if(sdModelle[g.id]||!festeMündung(g.id)&&muendungen(g.id).includes('suppressor')){
-  const a={...g,load:g.selected,silent:g.silencer||g.selected==='soft'}
+  // Die Magazine der Snake dürfen die Hauptmunition übersteuern.
+  // Bei zwei gleichzeitigen Knallen reicht der lautere am weitesten.
+  const knall=sorten.map(load=>({...g,load,silent:g.silencer||load==='soft'}))
   const delta=laufDelta(g)+aufsatzLaenge(g)+festerVorsprung(g.variant)
   werte['Front zur Serie']=(delta>0?'+':'')+zahl(delta/10)+' cm'
-  werte['Knall · Hauptspiel']=zahl(shotNoise(a).report)+' m'
-  werte['Knall · Kampagne']=zahl(schussweite(g.id,a.silent)*knallFaktor(a))+' m'
+  werte['Knall · Hauptspiel']=zahl(Math.max(...knall.map(a=>shotNoise(a).report)))+' m'
+  werte['Knall · Kampagne']=zahl(Math.max(...knall.map(a=>schussweite(g.id,a.silent)*knallFaktor(a))))+' m'
  }
  werte.Takt=ms(werkstattTakt(g,spec))
  return werte
 }
 
 export function printStats(id,spec,g){
- const serie=daten(makeGun(id),GUNS[id])
+ // Seriengriffe, Schäfte und Stützen wirken schon ohne eigenen Umbau.
+ const w={mods:{}},original=applyDefault(w,makeGun(id))
+ const serie=daten(original,weaponSpec(w,original))
  return Object.entries(daten(g,spec)).map(([name,wert])=>{
   const vorher=serie[name]===wert?'':'<del>'+serie[name]+'</del> '
   return '<div><dt>'+name+'</dt><dd>'+vorher+wert+'</dd></div>'

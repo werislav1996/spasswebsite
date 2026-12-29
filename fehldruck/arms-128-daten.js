@@ -11,3 +11,5 @@ export const masse128={
  snake: [550,12,88,290,11,88,-42,-119,55,81]
 }
 export const doppel128={nitro:17,af2011:11,snake:24}
+// Mitte der zweiten Diode im lokalen Handmodell, rechts bzw. gespiegelt.
+export const afLaser={x:27,y:-13,z:-176}

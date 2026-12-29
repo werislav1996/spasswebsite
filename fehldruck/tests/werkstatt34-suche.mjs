@@ -13,7 +13,10 @@ for(const [lauf,anzahl] of Object.entries({sdShort:40,sd:66,sdLong:31,sdHeavy:29
  const name=sdProfile[lauf].name
  const passend=modelle.filter(id=>zeilen.get(id).find(r=>r.key==='barrel')?.options.some(o=>o.value===lauf&&!o.disabled))
  assert.equal(passend.length,anzahl)
- for(const eingabe of [name,name.replace(' ','-'),name.replace(' ','-Lauf  ').toLowerCase()])pruefen(eingabe,passend)
+ const art=name.slice(3)
+ for(const eingabe of [name,name.replace(' ','-'),name.replace(' ','-Lauf  ').toLowerCase(),
+  'Schalldämpferlauf '+art.toLowerCase(),'Schalldaempfer-Lauf '+art,'Integrallauf '+art,
+  'SD-'+art+'lauf','SD '+art+'-Lauf','Kit II SD-'+art+'lauf'])pruefen(eingabe,passend)
 }
 const kit1=['saa','bren','dp27','m1919','lewis','chauchat'],kit2=['cop357','tkb059']
 pruefen('Benötigt Kit',[...kit1,...kit2])

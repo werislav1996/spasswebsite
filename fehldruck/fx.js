@@ -25,8 +25,10 @@ import {aimHit} from './combat.js';
 
 // Ein Modul trifft die erste Fläche in seiner eigenen Richtung. Die
 // Kamera darf das Ziel weder durch eine Wand noch durch ein Glas sehen.
-export function laserContact(s,hand='R'){
-  const ray=laserRay(s,hand),eye=ray.kopf||eyes(s.p);
+export function laserContact(s,hand='R',zweit=false){
+  const ray=laserRay(s,hand,zweit);
+  if(!ray)return null;
+  const eye=ray.kopf||eyes(s.p);
   // Hinter der Ecke prüft die freie Frontkamera die Sicht auf den Punkt.
   if(ray.kopf?.frei===false||!clear(s,eye,ray.origin,0))return null;
   const hit=aimHit(s,ray.origin,ray.direction,ray.range);
@@ -34,6 +36,22 @@ export function laserContact(s,hand='R'){
   const pos=add(hit.at,ray.direction,-Math.min(.016,hit.d));
   if(!clear(s,eye,pos,0))return null;
   return {pos,origin:ray.origin,victim:hit.victim?.id,material:hit.body?.mat};
+}
+// Jeder Emitter hat eine eigene Sichtprüfung, auch bei zwei Waffen.
+export function laserKontakte(s){
+  const w=s.w,treffer=[];
+  if(s.mode!=='play'||s.sw?.adlerauge?.drohnen.aktiv||s.held||s.pose||w.reload||w.inspect||w.outgoing||w.install)return treffer;
+  const g=current(w);
+  if(!mitLaser(g?.laser))return treffer;
+  for(const hand of g.akimbo?['L','R']:['R']){
+    const haupt=laserContact(s,hand);
+    if(haupt)treffer.push(haupt);
+    if(g.beschlag==='doppelpunkt'){
+      const zweit=laserContact(s,hand,true);
+      if(zweit)treffer.push(zweit);
+    }
+  }
+  return treffer;
 }
 const T=globalThis.THREE, P=Math.PI, R=P/2;
 const black=0x111218,charcoal=0x343337,grey=0x89898c,white=0xfff8e5,red=0xec181e,ox=0xa30a19,teal=0x2dddd0,brass=0xffcd67;
@@ -1002,12 +1020,7 @@ export function createFX(scene){
     }
   }
   function sights(s,options){
-    if(s.sw?.adlerauge?.drohnen.aktiv)return;
-    const w=s.w,g=current(w);
-    if(!mitLaser(g?.laser)||w.reload||w.inspect||w.outgoing||w.install||s.held||s.pose||s.mode!=='play')return;
-    for(const hand of g.akimbo?['L','R']:['R']){
-      const hit=laserContact(s,hand);
-      if(!hit)continue;
+    for(const hit of laserKontakte(s)){
       const {pos,origin}=hit,d=len(origin,pos),r=clamp(.022+d*.0052,.024,.18);
       put(glows,pos.x,pos.y,pos.z,r*1.8,r*1.8,r*1.8,0xff192b);
       put(blob,pos.x,pos.y,pos.z,r,r,r,0xff2929);

@@ -1,6 +1,7 @@
 import {sdLauf,sdProfile} from './werkstatt-sd.js'
 import {kitStufe} from './werkstatt-kits.js'
 import {modell100} from './arms-100-daten.js'
+import {afLaser} from './arms-128-daten.js'
 import {aufnahmen} from './vorderschaft.js';
 import {gedaempft,festerLauf,festeMündung} from './werkstatt-teile.js';
 // Gemeinsame Beschläge der Seiten- und Unterbauschienen in Millimetern.
@@ -116,9 +117,13 @@ export function aufsatzLaenge(g,variant=g.variant){
  if(g.muzzle==='linear')return Math.round(l*.57);
  return g.muzzle==='brake'?Math.round(l*.38):(g.muzzle?gedaempft(g.muzzle):g.silencer)?l:0;
 }
-export function laserOffset(g,hand='R',variant=g.variant){
+export function laserOffset(g,hand='R',variant=g.variant,zweit=false){
  const [x,y,z]=schienen[g.id]||[0,-42,65];
  const end=festerVorsprung(variant)+laufDelta(g,variant)+aufsatzLaenge(g,variant);
+ if(zweit&&g.id==='af2011'){
+  const mass=modell100[g.id]
+  return {right:(hand==='L'?-1:1)*afLaser.x/1000,up:(afLaser.y-mass.y)/1000,back:(mass.front+afLaser.z+end)/1000}
+ }
  // Bei breiterer Griffschale liegt die Diode ausserhalb des neuen Profils.
  const schale=g.vorderschaft&&g.vorderschaft!=='standard'&&aufnahmen[g.id];
  const kit=kitStufe(g);
