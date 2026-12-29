@@ -7,7 +7,7 @@ import {book} from '../bilanz.js'
 import {newGame,step} from '../mission.js'
 import {current,makeGun,supplies,select,maxReserve} from '../weapons.js'
 import {config,slotNumber,fitsSlot} from '../ausruestung.js'
-import {ausgaben,take,rounds,label} from '../beute.js'
+import {ausgaben,take,rounds,label,patronen} from '../beute.js'
 import {saveProfiles,profiles} from '../werkstatt-profil.js'
 import {nachschub} from '../assignments.js'
 import {restore} from '../save.js'
@@ -55,7 +55,7 @@ for(const op of orte){
  assert.equal(rounds(w,makeGun('pistol')),0)
  assert.equal(rounds(w,makeGun('dual')),0)
  const fund=makeGun('uzi')
- assert.equal(rounds(w,fund),maxReserve('uzi')-partner.reserve+fund.stock.hard+fund.stock.soft+fund.stock.fire+fund.stock.explosive)
+ assert.equal(rounds(w,fund),Math.min(maxReserve('uzi')-partner.reserve,patronen(fund)))
  for(const i of [1,1,2,0,0]){
   step(s,{slot:i},dt)
   assert.equal(w.slot,i)

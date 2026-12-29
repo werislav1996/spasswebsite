@@ -3,13 +3,14 @@ import assert from 'node:assert/strict'
 import {newGame,step} from '../mission.js'
 import {restore} from '../save.js'
 import {GUNS,makeGun,createWeapons,current,applyDefault,drain,cartridge,commitConfig,cancelReload,
- maxReserve,updateWeapons} from '../weapons.js'
+ maxReserve,freieReserve,transfer,updateWeapons} from '../weapons.js'
 import {config,fitsSlot} from '../ausruestung.js'
 import {takesLoad,loadTypes,reserveOf,validAmmo,setRounds} from '../munition.js'
 import {patronen} from '../beute.js'
 import {entwurf} from '../werkstatt-vorschlag.js'
 import {modulVorrat138} from '../arsenal138.js'
 import {sperre} from '../montage.js'
+import {waffenklassen} from '../werkstatt-klassen.js'
 import {fresh} from '../progress.js'
 import {saveProfiles} from '../werkstatt-profil.js'
 import {lesen as swissLesen} from '../swiss-lauf.js'
@@ -54,7 +55,44 @@ for(const id of Object.keys(GUNS)){
  }
 }
 
+// Klassen teilen nur die Tragegrenze. Einen Fund bis zur letzten freien
+// Patrone ausschöpfen, danach den vollen Stand mit dem Magazin sichern.
+const grenzen={pistolen:200,revolver:200,mp:350,gewehre:400,dmr:150,sniper:150,
+ flinten:150,lmg:600,mg:750,werfer:40}
+const abweichend={calico:250,corner:200,tomahawk:200,flamer:600,nail:300,saw:800,
+ gletscher:600,gaemse:30,hornisse:30,murmeltier:30,alpenblick:30,bar:0}
 const dt=1/120
+let geprueft=0
+for(const {key,ids} of waffenklassen)for(const id of ids){
+ const limit=abweichend[id]??grenzen[key]??(key==='spezial'?100:200)
+ assert.equal(maxReserve(id),limit,id)
+ const {s,w,g,lesen}=probe(id)
+ assert.equal(freieReserve(w,g),0,id)
+ if(limit){
+  const quelle=makeGun(id),vorher=patronen(quelle)
+  g.reserve--
+  assert.equal(transfer(w,g,quelle),1,id)
+  assert.equal(transfer(w,g,quelle),0,id)
+  assert.equal(patronen(quelle),vorher-1,id)
+  assert.equal(reserveOf(g),limit,id)
+ }
+ lesen()
+ g.reserve++
+ assert(!restore(JSON.stringify(s),s.op),id+' über Grenze')
+ geprueft++
+}
+assert.equal(geprueft,142)
+{
+ const {w,g,lesen}=probe('bow')
+ g.altReserve=21
+ g.reserve=21
+ lesen()
+ assert.equal(freieReserve(w,g),maxReserve('bow')-21)
+ g.reserve=maxReserve('bow')
+ lesen()
+}
+console.log(geprueft,'Tragegrenzen mit Beute und Kontrollpunkten geprüft.')
+
 function probe(id){
  const s=newGame(false,'tower'),w=s.w
  s.difficulty='normal';s.t=s.uiTime=3

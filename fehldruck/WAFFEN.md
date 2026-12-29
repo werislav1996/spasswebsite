@@ -148,6 +148,22 @@ python -B -X utf8 tests/startwaffen-menue.py "$env:TEMP/fehldruck-ziel.json" "$e
 
 ## Laden im Einsatz
 
+Die maximale Reserve gilt pro Waffe. Beim Akimbo-Paar zählen beide Magazine zusätzlich zur gemeinsamen Reserve. Ein grösseres Magazin verändert die Grenze der Reserve nicht. Die Startmenge hängt weiterhin vom Modell und vom Einsatz ab.
+
+| Waffenklasse | Maximale Reserve |
+| --- | ---: |
+| Pistolen und Revolver | 200 (Calico M950 250) |
+| Maschinenpistolen | 350 |
+| Gewehre und Karabiner | 400 |
+| DMR, Scharfschützengewehre und Flinten | 150 |
+| Leichte Maschinengewehre | 600 |
+| Weitere Maschinengewehre | 750 |
+| Granat- und Raketenwerfer | 40 |
+| Spezialwaffen | 100–600 |
+| Werkzeuge und Schild | 30–800 |
+
+Die Brechstange benötigt keine Munition. Das Murmeltier kann am Handgerät 30 Reserveeinheiten tragen. Die 80 Einheiten Bordmunition gehören zur Drohne.
+
 **U → Hauptmunition** zeigt die nächste Patrone und den gemeinsamen Vorrat der Waffe. Wähle die Sorte und bestätige mit U oder Eingabe. Standard-, Brand-, Explosiv- und alle anderen passenden Ladungen greifen auf dieselbe Reserve zu. Auch die beiden Hände eines Akimbo-Paars teilen sie. Ein Unterlauf hat seinen eigenen Vorrat pro Kaliber.
 
 Ein reiner Sortenwechsel klappt bei voller Reserve. Die Patrone wechselt beim Einrasten des Magazins, Einlegen des Bolzens oder Einsetzen in die Kammer. Nur zusätzliche Patronen kosten Reserve. Beim Schnellabwurf geht die Restladung verloren.

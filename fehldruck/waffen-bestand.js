@@ -198,8 +198,10 @@ export function pruefeWaffe(g,s,platz=-1){
  if(g.id==='sechser'||g.id==='sw500'){
   if(!trommel(g.chambers,g.chamber,g.mag,capacity(g))||g.chambers.filter(k=>k==='spent').length!==g.spent)return false
  }else if(g.chambers!==undefined||g.chamber!==undefined)return false
- if(g.altReserve!==undefined&&(g.id!=='bow'||!zahl(g.altReserve,2048)||g.altReserve<=maxReserve(g.id)))return false
- if(g.reserve>(g.altReserve??maxReserve(g.id)))return false
+ // Alte Armbrüste konnten oberhalb der damaligen 15 Bolzen einen
+ // Bestandsschutz tragen. Er darf die neue reguläre Grenze nicht senken.
+ if(g.altReserve!==undefined&&(g.id!=='bow'||!zahl(g.altReserve,2048)||g.altReserve<=15))return false
+ if(g.reserve>Math.max(g.altReserve??0,maxReserve(g.id)))return false
  if(g.handwahl!==undefined&&(!canPair(g.id)||!bool(g.handwahl)))return false
  if(g.spent&&(!huelsen100(g.id)&&!['revolver','double','gl','flare','sechser','sw500'].includes(g.id)||g.mag+g.spent>capacity(g)))return false
  if(g.silencer!==gedaempft(g.muzzle,g.barrel)||g.id!=='gatling'&&g.rotorIndex!==undefined)return false

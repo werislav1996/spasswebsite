@@ -7,8 +7,6 @@ import {roundsOf,setRounds,addReserve,reserveOf} from './munition.js'
 import {capacity} from './ausruestung.js'
 import {belegung128} from './arsenal128.js'
 
-// Platz für die bei einer Sortenwahl entnommenen Serienpatronen.
-export const reserve128={judge:35,axe:32,nitro:12,rsh12:32}
 export const zwilling128=id=>id==='snake'||id==='af2011'||id==='nitro'
 export function belegungGeaendert128(id,vor,nach){
  return belegung128[id]?.some(key=>vor[key]!==nach[key])

@@ -271,7 +271,7 @@ console.log(count,'Montagen, alle Sorten, Mengenbilanz, Akimbo, Abbruch, Mischka
 {
  const w=createWeapons(),g=makeGun('mp'),b=makeGun('mp5'),c=makeGun('uzi')
  w.slots=[c,g,b];w.slot=2
- g.mag=9;g.reserve=148;b.reserve=146;c.reserve=159
+ g.mag=9;g.reserve=maxReserve(g.id)-2;b.reserve=maxReserve(b.id)-4;c.reserve=maxReserve(c.id)-1
  const q=makeGun('mp')
  initialAmmo(q,'normal',true)
  Object.assign(q,{mag:5,reserve:6,rounds:['fire','hard','normal','normal','normal']})
@@ -283,7 +283,7 @@ console.log(count,'Montagen, alle Sorten, Mengenbilanz, Akimbo, Abbruch, Mischka
  assert.equal(transfer(w,g,q,false,(ziel,n)=>quittung.push([ziel.id,n])),7)
  assert.deepEqual(quittung,[['mp',2],['uzi',1],['mp5',4]])
  assert.equal(patronen(q),betrag-7);assert.equal(rounds(w,q),0)
- assert.deepEqual([g.mag,g.reserve,c.reserve,b.reserve,w.slot],[9,150,160,150,2])
+ assert.deepEqual([g.mag,g.reserve,c.reserve,b.reserve,w.slot],[9,maxReserve(g.id),maxReserve(c.id),maxReserve(b.id),2])
  assert.deepEqual(q.rounds,['fire','hard','normal','normal','normal'])
  assert.equal(reserveOf(q),1)
  for(const [i,target] of w.slots.entries())assert.deepEqual(target.stock,vor.w.slots[i].stock)

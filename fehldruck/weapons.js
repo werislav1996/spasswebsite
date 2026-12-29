@@ -10,7 +10,7 @@ import {stufe53,seitlich53,verstelle53,stuetzSchritt53,ladeMix53,gurtFolge53} fr
 import {handgriff138,aufladen138,impuls138} from './technik138.js';
 import {zusatz136,schussbereit136,moerser142,peilziel142} from './spezial136.js';
 import {doppel128} from './arms-128-daten.js';
-import {reserve128,zwilling128,schnell128,abwerfen128,belegungGeaendert128,kammern128,drehen128,kuerzen128,entnehmen128,laeufe128,abzug128,wechseln128,laden128,bestuecken128,ladeplan128} from './mechanik128.js';
+import {zwilling128,schnell128,abwerfen128,belegungGeaendert128,kammern128,drehen128,kuerzen128,entnehmen128,laeufe128,abzug128,wechseln128,laden128,bestuecken128,ladeplan128} from './mechanik128.js';
 import {lupe33} from './werkstatt-zubehoer.js';
 import {sdProfile,sdLauf,sdHinweis} from './werkstatt-sd.js';
 import {ecke,spannung,zusatz,wurf,rakete} from './spezial120.js'
@@ -23,9 +23,9 @@ import {art100,handtaste,einzeln100,huelsen100,handgriff100,einzelPlan,zyklus100
 import {abzug,resetHaende,vorgemerkt} from './handwahl.js';
 const kammern=id=>id==='sw500'||id==='sechser';
 import {gedaempft,schaefte,schlittenFaktoren,festerLauf,festeMündung,mitLaser} from './werkstatt-teile.js';
-import {takesLoad,loadTypes,validLoad,loadSpec,stockFor,neueSorte33,neueSorte29fg,zusatzSorte,reserveOf,addReserve,initialAmmo,roundsOf,setRounds,storeAmmo,validAmmo,loadName} from './munition.js';
-export {loads,takesLoad,validLoad,loadTypes,loadName,reserveOf} from './munition.js';
-import {suchbar,sicherung,kassette,verriegle,werkzeugSchaden,einholen,harpunenReserve} from './arsenal-ladung.js';
+import {takesLoad,loadTypes,validLoad,loadSpec,stockFor,neueSorte33,neueSorte29fg,zusatzSorte,maxReserve,reserveOf,addReserve,initialAmmo,roundsOf,setRounds,storeAmmo,validAmmo,loadName} from './munition.js';
+export {loads,takesLoad,validLoad,loadTypes,loadName,maxReserve,reserveOf} from './munition.js';
+import {suchbar,sicherung,kassette,verriegle,werkzeugSchaden,einholen} from './arsenal-ladung.js';
 import {suche,bestätigt,rotor,naechstesRohr} from './schwer.js';
 import {schussbild} from './streuung.js';
 import {wall,eyes,vec,clear,len} from './space.js';
@@ -762,9 +762,6 @@ export function pickup(w,item,t=0,preferred=w.slot,exemplar=false){
   // Das leere Fach muss auch nach JSON.stringify im Spielstand stehen.
   return old===g?null:old??null;
 }
-export function maxReserve(id){
-  return reserve128[id]??({alpenblick:6,gotthard:30,murmeltier:3,gaemse:1,javelin:6,hornisse:6,billard:18,corner:102,compound:18,blade:12,mortar:12,tvrocket:7,sticky:24,ash12:70,cop357:32,martini:24,gm94:12,piat:6,s18:10,xm25:8,harpoon:harpunenReserve,bow:15,double:24,bar:0,dual:0,fern:20,flamer:240,m82:18,gl:4,rocket:3,quad:8,gatling:360,sechser:12,taser:8})[id]??GUNS[id].cap*5;
-}
 export const launcher=id=>['javelin','billard','hornisse','murmeltier'].includes(id)||werfer120(id)||id==='gm94'||id==='piat'||id==='xm25'||id==='quad'||id==='gl'||id==='rocket'||id==='sechser';
 export function supplies(w,practice=false,factor=1){
   for(const g of w.slots)if(g&&g.id!=='bar'){
@@ -1327,7 +1324,7 @@ function processReload(w,g,t,emit){
 export function pruefeWechsel(w,g,t){
   const r=w.reload;
   const ganze=(n,limit)=>Number.isInteger(n)&&n>=0&&n<=limit;
-  const cap=capacity(g),max=g.altReserve??maxReserve(g.id);
+  const cap=capacity(g),max=Math.max(maxReserve(g.id),g.altReserve??0);
   if(!ganze(r.initial,cap)||!ganze(r.initialLeft,cap)||!ganze(r.initialReserve,max)||
     !Number.isFinite(r.start)||r.start<0||r.start>t||typeof r.closing!=='boolean'||
     r.fast!==undefined&&r.fast!==true||!g.leftLoaded&&r.initialLeft)return false;

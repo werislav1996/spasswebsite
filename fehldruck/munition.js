@@ -10,6 +10,25 @@ import {gueltigKSG,rohrLaden,kopie} from './arsenal63-mechanik.js'
 // Sorte dagegen an der physischen Kammer, auch wenn mehrere Plätze frei sind.
 import {mengeFür,pulver,sprengprofil} from './ladungsprofile.js'
 import {capacity,fitsSlot} from './ausruestung.js'
+import {klasseVon} from './werkstatt-klassen.js'
+
+// Die Klasse bestimmt nur die Tragegrenze. Jedes Exemplar behält seine
+// eigene Reserve, auch wenn mehrere Waffen dieselbe Grenze haben.
+// Startausgabe, geladene Magazine und die Bordmunition zählen separat.
+const reserveKlasse={
+ pistolen:200,revolver:200,mp:350,gewehre:400,dmr:150,sniper:150,
+ flinten:150,lmg:600,mg:750,werfer:40,spezial:100,werkzeuge:200
+}
+const reserveModell={
+ // Die Calico behält ihre bisherige höhere Reserve.
+ calico:250,corner:200,tomahawk:200,flamer:600,
+ nail:300,saw:800,gletscher:600,gaemse:30,hornisse:30,murmeltier:30,alpenblick:30,
+ // Die Brechstange braucht keine Munition. Der alte Paarfund verwendet die P226.
+ bar:0,dual:0
+}
+export function maxReserve(id){
+ return reserveModell[id]??reserveKlasse[klasseVon.get(id)?.key]??0
+}
 export const retired=['paint','air','baton']
 export const loads={
  buck:['Grobschrot','Sieben Körner auf kurze Distanz.'],

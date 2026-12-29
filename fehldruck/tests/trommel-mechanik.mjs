@@ -188,11 +188,12 @@ for(const id of ['g18','b93','mp7','pistol','compact','eagle','mp','mp5','uzi'])
  wechseln({magazine:'drum',akimbo:true})
  assert.equal(g.reserve,1)
  g.mag=48;g.left=49
+ const nachschub=Math.ceil((maxReserve(g.id)-g.reserve)*.37)
  const r=laden(false,false,aktion=>{if(aktion==='grip')supplies(w,false,.37)})
  assert.deepEqual(r.hands,['R'])
- assert.deepEqual([g.mag,g.left,g.reserve],[50,49,31])
+ assert.deepEqual([g.mag,g.left,g.reserve],[50,49,nachschub-1])
  assert.deepEqual(laden().hands,['L'])
- assert.deepEqual([g.mag,g.left,g.reserve],[50,50,30])
+ assert.deepEqual([g.mag,g.left,g.reserve],[50,50,nachschub-2])
 }
 
 // Im Paarbetrieb bleibt eine angefangene 93R-Salve an ihrer Trommel.

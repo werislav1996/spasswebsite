@@ -1,6 +1,6 @@
 // Die kommende Sorte gehört zum Ladewunsch. Die bereits belegten Rohre
 // behalten ihre Wirkung bis zum Einrasten der neuen Kassette.
-import {loadTypes,roundsOf,reserveOf,addReserve,setRounds} from './munition.js'
+import {loadTypes,roundsOf,reserveOf,maxReserve,addReserve,setRounds} from './munition.js'
 import {clear,eyes,len,sound} from './space.js'
 const frei=k=>k==='smoke'||k==='signal'
 export const suchbar=g=>!frei(g.selected)&&!frei(g.rounds?.[0])
@@ -73,13 +73,12 @@ export function arsenalUebernahme(s,quelle){
 
 // Geborgen wird nur der im Spiel tatsächlich verschossene Leinenbolzen.
 // Ein gespeicherter Fund darf die Reserve höchstens einmal wieder auffüllen.
-export const harpunenReserve=12
 export function einholen(s,emit){
  const w=s.w,g=w.slots[w.slot]
  if(g?.id!=='harpoon'||w.reload||w.install||w.outgoing||w.switchUnder||w.inspect||s.t<w.ready)return false
  const von=eyes(s.p)
  const index=s.harpunen?.findIndex(q=>q.bis>s.t&&len(von,q)<=55&&clear(s,von,q,.04))??-1
- if(index<0||reserveOf(g)>=harpunenReserve){
+ if(index<0||reserveOf(g)>=maxReserve(g.id)){
   emit({type:'hint',text:index<0?'Keine freie Harpune in Sicht':'Reserve voll'})
   return false
  }

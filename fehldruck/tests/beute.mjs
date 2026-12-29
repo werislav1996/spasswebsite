@@ -73,9 +73,9 @@ for(const [key,x,y,z] of [['bow',31.9,0,28],['swap',52.5,0,34.75]]){
 }
 {
  const s=start(),mp=equip(s,'mp'),e=down(s,2)
- mp.reserve=149
+ mp.reserve=maxReserve(mp.id)-1
  const prev=e.drop.gun.mag+e.drop.gun.reserve
- step(s,{},dt);assert.equal(mp.reserve,150)
+ step(s,{},dt);assert.equal(mp.reserve,maxReserve(mp.id))
  assert.equal(e.drop.gun.mag+e.drop.gun.reserve,prev-1)
  mp.reserve=130;step(s,{use:true},dt);assert.equal(mp.reserve,130+prev-1)
  assert.equal(current(saved(s).w).mag,30)
@@ -123,16 +123,16 @@ for(const [key,x,y,z] of [['bow',31.9,0,28],['swap',52.5,0,34.75]]){
  assert(s.flags.ammo1)
  assert(events.some(e=>e.text==='Reserve +6'))
  for(let i=0;i<3;i++)step(s,{use:true},dt)
- assert.deepEqual([g.reserve,g.stock.subsonic],[75,0])
+ assert.deepEqual([g.reserve,g.stock.subsonic],[maxReserve(g.id),0])
 }
 {
  const s=start();Object.assign(s.p,{x:16.9,z:29.52})
  aim(s,point(spots.ammo1));assert.equal(focus(s)?.key,'ammo1')
- step(s,{use:true},dt);assert(s.flags.ammo1);assert.equal(current(s.w).reserve,60)
+ step(s,{use:true},dt);assert(s.flags.ammo1);assert.equal(current(s.w).reserve,maxReserve(current(s.w).id))
  delete s.flags.ammo1
  step(s,{use:true},dt);assert(!s.flags.ammo1)
  current(s.w).reserve=4;step(s,{use:true},dt)
- assert(s.flags.ammo1);assert.equal(current(s.w).reserve,60)
+ assert(s.flags.ammo1);assert.equal(current(s.w).reserve,maxReserve(current(s.w).id))
 }
 {
  const s=start();equip(s,'bar')
@@ -239,8 +239,8 @@ for(const difficulty of ['easy','normal','hard']){
  s.t+=.5
  const vorher=structuredClone(q)
  assert.equal(rounds(s.w,q.gun),2);assert.deepEqual(q,vorher)
- step(s,{autoAmmo:false},dt);assert.equal(g.reserve,148)
- step(s,{autoAmmo:true},dt);assert.equal(g.reserve,150);assert.equal(g.mag,6)
+ step(s,{autoAmmo:false},dt);assert.equal(g.reserve,maxReserve(g.id)-2)
+ step(s,{autoAmmo:true},dt);assert.equal(g.reserve,maxReserve(g.id));assert.equal(g.mag,6)
  assert.equal(patronen(q.gun),58);assert.equal(s.w.slot,1)
  const geladen=lesen(JSON.stringify(s))
  assert(geladen);const rest=geladen.enemies[e.id].drop,meine=current(geladen.w)

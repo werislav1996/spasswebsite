@@ -1,6 +1,6 @@
 // Echte Ausrüstung, Abzüge, Munitionsbilanz und Kontrollpunkte aller Paare.
 import assert from 'node:assert/strict'
-import {makeGun,updateWeapons,current,commitConfig,capacity,planGun,cartridge,supplies,transfer} from '../weapons.js'
+import {makeGun,maxReserve,updateWeapons,current,commitConfig,capacity,planGun,cartridge,supplies,transfer} from '../weapons.js'
 import {canPair,fitsSlot,config,waehleTeil} from '../ausruestung.js'
 import {pruefeMontage,pruefeWaffe} from '../waffen-bestand.js'
 import {newGame} from '../mission.js'
@@ -137,6 +137,8 @@ for(const id of paare){
  current(f.w).leftSchrot=2
  assert(!restore(JSON.stringify(f),s.op))
  const q=planGun(makeGun('lemat'),null,{...config(g),akimbo:true}).gun
+ // Genau eine Patrone bleibt im Fundstück, wenn die Reserve voll ist.
+ g.reserve=maxReserve(g.id)-patronen(q)+1
  const gesamt=patronen(q)+patronen(g)
  transfer(w,g,q)
  assert.equal(patronen(q)+patronen(g),gesamt)
