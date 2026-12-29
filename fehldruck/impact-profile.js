@@ -13,6 +13,9 @@ const gross={...lang,schub:1.55}
 const garbe={bis:6,abfall:32,schwer:true,schrot:true}
 
 const zeilen=[
+ [standard,'luchs',98,.24],[{...gross,bis:25,abfall:88,schub:1.68},'nitro',204,.84],
+ [revolver,'rsh12',142,.63],[revolver,'judge',81,.39],[kurz,'alien',45,.085],
+ [garbe,'axe',17,.48],[kurz,'af2011',53,.15],[{...gewehr,serie:5.5},'snake',57,.22],
  [kurz,'corner',55,.13],[standard,'compound',88,.27],[kurz,'throwing blade',81,.17],[{...kurz,serie:4},'saw',35,.08],
  [revolver,'cop357',97,.41],[revolver,'lemat',91,.39],
  [{...standard,bis:29},'gyrojet',82,.31],[schnell,'calico',44,.14],

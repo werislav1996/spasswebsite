@@ -19,7 +19,7 @@ import {modelle,treffer} from '../werkstatt-suche.js'
 import {alle112} from './arsenal112-liste.mjs'
 const ids='corner compound tvrocket sticky throwing blade saw mortar'.split(' ')
 assert.deepEqual(neu120,ids)
-assert.deepEqual(modelle.slice(-8),ids)
+assert.deepEqual(modelle.slice(112,120),ids)
 assert.deepEqual(modelle.slice(0,112).sort(),[...alle112].sort())
 assert.deepEqual(treffer('Spezial 8'),ids)
 function spiel(id){
@@ -148,10 +148,10 @@ for(const id of ['throwing','blade']){
   const op=kennung(n),alt=newGame(false,op),m=karte(op)
   alt.difficulty='normal'
   const neu=m.auslagen.filter(f=>f.ausgabe===6)
-  for(const f of neu)delete alt.items[f.id]
+  for(const f of m.auslagen.filter(f=>f.ausgabe>5))delete alt.items[f.id]
   alt.sw.auslagen=5
   const jetzt=lesen(JSON.stringify(alt))
-  assert.equal(jetzt?.sw.auslagen,6,op)
+  assert.equal(jetzt?.sw.auslagen,7,op)
   for(const [k,g] of Object.entries(alt.items))assert.deepEqual(jetzt.items[k],g)
   for(const f of neu){
    assert.equal(jetzt.items[f.id].id,f.waffe)

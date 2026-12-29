@@ -2,6 +2,38 @@
 // Im Spiel bleiben Schaft, Front, Optik, Griff und Munition einzeln wählbar.
 const entwurf=(name,text,teile,load)=>({name,text,teile:{grip:'struktur',...teile},...(load?{load}:{})})
 const formen={
+ luchs:[
+  entwurf('Holzwurfarm','Offener Rahmen mit leichter Auflage.',{grip:'wood',barrel:'short'}),
+  entwurf('Spurensucher','Sichtfenster über dem Magazin und ein leiser Sehnenschlag.',{grip:'rubber',optic:'dot',magazine:'clear',beschlag:'dampfer'},'marker'),
+  entwurf('Alpenjäger','Verstärkte Wurfarme und langer Bolzenschacht.',{optic:'holo',magazine:'long',barrel:'heavy',laser:'on',support:'vertical',zubehoer:'sehne'},'heavy')],
+ nitro:[
+  entwurf('Gravur','Gravierte Seitenplatten und dunkel gebeizter Holzschaft.',{grip:'wood',schaft:'wood'}),
+  entwurf('Grosswild','Gepolsterter Schaft und Jagdvisier für den Einzelschuss.',{grip:'rubber',optic:'scope',barrel:'long',schaft:'pad'},'hard'),
+  entwurf('Donnerkeil','Kompaktes Laufpaar mit breitem Dämpfer und taktischem Schaft.',{grip:'leather',optic:'holo',schaft:'factory',barrel:'short',muzzle:'suppressor',fireMode:'both',zubehoer:'halter'},'heavy')],
+ rsh12:[
+  entwurf('Stahlrahmen','Tiefliegender Lauf und Griff aus Holz.',{grip:'wood'}),
+  entwurf('Kurzfassung','Kurzer Lauf mit Rotpunkt und Schnelllader.',{grip:'rubber',optic:'dot',barrel:'short',zubehoer:'speedloader'},'hard'),
+  entwurf('Zwei Hähne','Ein Paar mit getrennten Trommeln und verlängerten Läufen.',{grip:'contour',akimbo:true,barrel:'long',laser:'on',zubehoer:'speedloader'},'fire')],
+ judge:[
+  entwurf('Grenzrichter','Breiter Abzugsbügel mit Holzheft.',{grip:'wood'}),
+  entwurf('Streifendienst','Kompakte Schrotbelegung und Mikrovisier.',{grip:'rubber',optic:'dot',barrel:'short',zubehoer:'speedloader'},'buck'),
+  entwurf('Schlichtung','Wechsel aus Einzelgeschossen und Schrotgarben.',{grip:'leather',schaft:'light',barrel:'long',optic:'reflex',laser:'on',kammer1:'slug',kammer2:'buck',kammer3:'slug',kammer4:'buck',kammer5:'bird'})],
+ alien:[
+  entwurf('Zehnerring','Griff mit Handballenauflage und fester Visierlinie.',{grip:'target'},'match'),
+  entwurf('Rennschlitten','Breiter Magazinschacht und Sportkompensator.',{grip:'rubber',optic:'dot',muzzle:'brake',magazine:'long',zubehoer:'trichter'},'match'),
+  entwurf('Sprintpaar','Grosse Trommeln, schlanke Griffschalen und beide Hände frei für den Abzug.',{grip:'skeleton',magazine:'drum',akimbo:true,laser:'combo'})],
+ axe:[
+  entwurf('Sattelleder','Holzschaft und Ledergriff am Unterhebel.',{grip:'leather',schaft:'wood'}),
+  entwurf('Holzfäller','Langes Rohr mit Reflexvisier und Gummipolster.',{grip:'rubber',optic:'reflex',magazine:'long',barrel:'long',schaft:'pad'},'slug'),
+  entwurf('Wirbelwind','Kurze Läufe, grosse Hebel und getrennte Repetierfolgen.',{akimbo:true,barrel:'short',zubehoer:'spin',laser:'on'},'bird')],
+ af2011:[
+  entwurf('Doppeladler','Holzeinlagen um das zweireihige Griffstück.',{grip:'wood'}),
+  entwurf('Zwei Fenster','Zwei Schlitze mit Reflexvisier und verbreitertem Magazinschacht.',{grip:'rubber',optic:'reflex',magazine:'long',zubehoer:'trichter'}),
+  entwurf('Vierfach','Zwei Doppelrahmen mit separaten Lasermodulen.',{grip:'skeleton',laser:'on',akimbo:true,beschlag:'doppelpunkt',magazine:'long'},'fire')],
+ snake:[
+  entwurf('Zweireiher','Ruhiger Griff und offene Visierung für den Wechselbetrieb.',{grip:'rubber',schaft:'factory'}),
+  entwurf('Doppelspur','Zwei sichtbare Magazinfüllungen mit getrennten Ladungen.',{grip:'contour',optic:'dot',magazine:'clear',support:'angled',fireMode:'both',links:'normal',rechts:'tracer'}),
+  entwurf('Stützfeuer','Zwei Trommeln und ein Zweibein für lange Feuerfolgen.',{grip:'tape',optic:'thermal',magazine:'drum',support:'bipod',schaft:'pad',barrel:'heavy',fireMode:'dualauto',muzzle:'brake',links:'normal',rechts:'hard'})],
  corner:[
   entwurf('Streifenholz','Holzwangen am Träger, freies Kameragelenk.',{grip:'wood'}),
   entwurf('Nachtwache','Gedämpfte Front, Punktvisier und Lampe.',{grip:'rubber',optic:'dot',muzzle:'suppressor',laser:'light'},'subsonic'),

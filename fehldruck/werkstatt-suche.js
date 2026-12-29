@@ -1,3 +1,4 @@
+import {neu128} from './arsenal128.js'
 import {proben36} from './werkstatt-36.js'
 import {daempferStufe} from './werkstatt-33.js'
 import {neu120} from './arsenal120.js'
@@ -25,6 +26,9 @@ import {atlas} from './swiss-atlas.js'
 
 // Alternative Bezeichnungen führen alle zum selben Exemplar.
 const suchnamen={
+ luchs:['Repetierarmbrust','Bolzen','Lynx'],nitro:['Nitro Express','Doppelbüchse'],rsh12:['RSh 12','Revolverkarabiner'],
+ judge:['Mischladung','Schrot-Revolver','Trommelbelegung'],alien:['Sportpistole','Wettkampfpistole'],
+ axe:['Unterhebel','Unterhebelschrotflinte'],af2011:['AF 2011','Doppelpistole','Vierfachschuss'],snake:['Doppellauf','Gilboa','Mischladung'],
  cop357:['Derringer','Vierling'],martini:['Martini Henry','Fallblock'],tkb059:['TKB 059','Dreilauf'],
  lemat:['Le Mat','Schrotlauf'],gyrojet:['MBA Gyrojet','Raketenpistole'],gm94:['GM 94','Pumpwerfer'],
  fg42:['Fallschirmjägergewehr 42'],ash12:['ShAK 12','ASh 12'],piat:['Federwerfer'],
@@ -45,13 +49,14 @@ for(const [klasse,ids] of klassen)for(const id of ids){
  if(id==='dual')continue
  const namen=[id,GUNS[id].name,klasse,...(suchnamen[id]??[])]
  const kit=kitIds.includes(id)
+ if(neu128.includes(id))namen.push('Doppelspiel','Arsenal 128','Neu')
  if(neu120.includes(id))namen.push('Spezial 8','Version34','Neu')
  if(neu112.includes(id))namen.push('Best of 12','Arsenal 112','Neu','Version33')
  if(kit)namen.push(kitVersion(id),'Modernisierungskit',kits[id].kitmodern.name)
  if(traeger(id))namen.push('Unterlaufmodul')
  if(modernisiert[id])namen.push('Modernisiert')
  if(freieUmbauten[id])namen.push('Freier Umbau')
- if(!frei32[id]&&!neu120.includes(id)&&!neu112.includes(id))namen.push(frei29a[id]?'2.9a':ids29b.includes(id)?'2.9b':'2.9c')
+ if(!frei32[id]&&!neu128.includes(id)&&!neu120.includes(id)&&!neu112.includes(id))namen.push(frei29a[id]?'2.9a':ids29b.includes(id)?'2.9b':'2.9c')
  if(ids32a.includes(id))namen.push('3.2a')
  if(ids32c.includes(id))namen.push('3.2c')
  if(ids32d.includes(id))namen.push('3.2d')
@@ -97,8 +102,8 @@ for(const [klasse,ids] of klassen)for(const id of ids){
  index.set(id,orte)
 }
 // Neue Nummern folgen auf den vorhandenen Bestand. Die Auswahl bleibt nach Klasse gruppiert.
-const bisher=[...index.keys()].filter(id=>!neu120.includes(id)&&!neu100.includes(id)&&!neu112.includes(id))
-export const modelle=[...bisher,...neu100,...neu112,...neu120]
+const bisher=[...index.keys()].filter(id=>!neu128.includes(id)&&!neu120.includes(id)&&!neu100.includes(id)&&!neu112.includes(id))
+export const modelle=[...bisher,...neu100,...neu112,...neu120,...neu128]
 // Zusammengehörige Fachbegriffe müssen ein einzelnes Teil beschreiben.
 // «SD Kurz» darf z.B. nicht durch SD Lang plus Kurzlauf erfüllt sein.
 const fachbegriffe=new Map([
@@ -110,7 +115,7 @@ const fachbegriffe=new Map([
  ['benotigtkitii',id=>daempferStufe[id]===2]
 ])
 function suchworte(suche){
- return suche.replace(/\b3\.([3456])\b/g,'Version3$1').replace(/\b2\.8\b/g,'Version28').replace(/\b(kapitel|nr\.?)\s*(\d{1,2})\b/gi,(_,k,n)=>k+n.padStart(2,'0'))
+ return suche.replace(/\bspezial\s+8\b/gi,'Spezial8').replace(/\b3\.([3456])\b/g,'Version3$1').replace(/\b2\.8\b/g,'Version28').replace(/\b(kapitel|nr\.?)\s*(\d{1,2})\b/gi,(_,k,n)=>k+n.padStart(2,'0'))
   .replace(/\bsd(?:[\s-]*lauf)?[\s-]+(kurz|universal|lang|schwer)\b/gi,'sd$1')
   .replace(/\bben(?:ö|oe?)tigt[\s-]*kit(?:[\s-]*(ii?|[12]))?\b/gi,(_,n='')=>'benotigtkit'+(n==='1'?'i':n==='2'?'ii':n))
   .split(/\s+/).map(norm).filter(Boolean)

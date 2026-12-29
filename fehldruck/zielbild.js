@@ -1,3 +1,4 @@
+import {bolzenTempo,flightProfiles} from './flugbahn.js'
 import {unterName} from './unterlauf.js'
 import {papierRuhe} from './training.js'
 import {loadName} from './munition.js'
@@ -83,7 +84,27 @@ export function fadenkreuz(c,s,camera,h,aim){
  if(!g.akimbo&&!modul&&!scheibe)c.globalAlpha=Math.min(1,(.77-aim)/.44)
  const r=Math.max(4,A),flinte=a.kreis.korn>0
  c.beginPath()
- if(id==='werfer'){
+ if(id==='luchs'){
+  // Fallmarken für 20, 40 und 60 m bei waagerechter Schussrichtung.
+  const {gravity,lift}=flightProfiles.luchs,v=bolzenTempo(g,cartridge(s.w,g))
+  const f=h/(2*Math.tan(camera.fov*Math.PI/360))
+  for(const d of [-1,1]){c.moveTo(d*r,0);c.lineTo(d*(r+6),0)}
+  c.moveTo(-1,0);c.lineTo(1,0)
+  for(const m of [20,40,60]){
+   const y=f*(gravity*m/(2*v*v)-lift/v),b=6-m/16
+   c.moveTo(-b,y);c.lineTo(b,y)
+  }
+ }else if(id==='af2011'||id==='snake'||id==='nitro'){
+  const beide=id==='af2011'||['both','dualauto','burst'].includes(g.fireMode)
+  for(const d of [-1,1]){
+   c.moveTo(d*(r+4),-4);c.lineTo(d*r,-4);c.lineTo(d*r,4);c.lineTo(d*(r+4),4)
+   if(beide){c.moveTo(d*2,-1);c.lineTo(d*2,1)}
+  }
+  if(!beide){c.moveTo(-1,0);c.lineTo(1,0)}
+ }else if(id==='alien'){
+  c.moveTo(-.6,0);c.lineTo(.6,0)
+  for(const d of [-1,1]){c.moveTo(d*r,0);c.lineTo(d*(r+3),0)}
+ }else if(id==='werfer'){
   // Die fehlende obere Hälfte lässt die Flugbahn im Blick.
   c.arc(0,0,Math.max(13,r),0,Math.PI)
   for(const d of [-1,1]){c.moveTo(5*d,0);c.lineTo(18*d,0)}
@@ -94,7 +115,7 @@ export function fadenkreuz(c,s,camera,h,aim){
  }else if(modul&&!flinte){
   c.moveTo(-8,0);c.lineTo(-2,0);c.moveTo(2,0);c.lineTo(8,0)
   c.moveTo(0,3);c.lineTo(0,9)
- }else if(flinte&&!g.akimbo){
+ }else if(flinte&&(!g.akimbo||id==='axe'||id==='judge')){
   // Kompakte Anzeige. Die volle Streuellipse bleibt im Schussbild erhalten.
   const auto=id==='automatik'||(id==='rotation'||id==='aa12')&&g.fireMode==='auto'
   const rx=auto?Math.max(4,A*.5):r,ry=Math.max(4,auto?B*.5:B)
@@ -114,7 +135,7 @@ export function fadenkreuz(c,s,camera,h,aim){
   else c.arc(0,0,9*k,-Math.PI*.39,Math.PI*1.39)
  }else{
   const werfer=['gl','sechser','rocket','quad','flare','gm94','piat'].includes(id)
-  const kurz=['pistol','compact','revolver','eagle','shield'].includes(id)
+  const kurz=['pistol','compact','revolver','eagle','shield','rsh12','judge'].includes(id)
   for(let i=0;i<4;i++){
    if(i!==2||!werfer){c.moveTo(0,r);c.lineTo(0,r+(kurz?7:5))}
    c.rotate(Math.PI/2)

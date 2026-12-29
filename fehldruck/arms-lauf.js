@@ -1,3 +1,4 @@
+import {doppel128} from './arms-128-daten.js'
 import {sdProfile,sdLauf} from './werkstatt-sd.js';
 // Modell, Schraubgewinde und Effekte verwenden dieselbe Achse in Millimetern.
 // Der Serienlauf ist Teil des Originalmodells. Nur seine freiliegenden
@@ -14,6 +15,20 @@ function bremse(parent,id){
  p.name='Abnehmbare Mündungsbremse';
  // Zwei bzw. drei freie seitliche Gasfenster zwischen den Querwänden.
  const n=l<57?2:3,ende=l-5,schritt=(ende-11)/n;
+ if(doppel128[id]){
+  const x=doppel128[id],radius=laufMass[id][2]*.69
+  for(const s of [-1,1]){
+   barrel(p,iron,0,-5,radius+2,15,s*x)
+   box(p,coal,0,s*(h*.5-2),-(l+7)*.5,w*.81,5,l-10)
+   for(let i=0;i<=n;i++){
+    const z=-11-i*schritt
+    if(s<0)bevel(p,i===n?steel:iron,0,0,z,w,h,Math.min(9,schritt*.48),4)
+    barrel(p,K,0,z-2,radius,6,s*x)
+   }
+   ring(p,nickel,s*x,0,-l+1,radius,1)
+  }
+  return p
+ }
  barrel(p,iron,0,-5,r,15);
  barrel(p,steel,0,-6,r+1,3);
  for(const s of [-1,1])box(p,coal,0,y+s*(h*.5-2.5),-(l+7)*.5,w*.63,5,l-10);
@@ -114,7 +129,11 @@ function laufbuendel(p,id,k,d){
   barrel(p,K,y,z-d,r*.79,2,x)
   ring(p,nickel,x,y,z-d-1,r*.81,1.05)
  }
- if(id==='tkb059'){
+ if(doppel128[id]){
+  for(const x of [-doppel128[id],doppel128[id]])rohr(x,0,radius)
+  if(k==='long')bevel(p,coal,0,3,25-d,doppel128[id]*2,13,13,3)
+  if(k==='heavy')bevel(p,coal,0,0,30,doppel128[id]*2+radius*2,2*radius+1,46,5)
+ }else if(id==='tkb059'){
   for(const x of [-25,0,25])rohr(x,0,radius)
   if(k==='heavy'){
    // Ein gemeinsames Joch verbindet die drei Rohre. Die Mündungen
@@ -148,7 +167,7 @@ export function laufBau(a){
  if(!laufMass[id])return;
  if(a.lauf)a.lauf.name='Laufgruppe';
  a.laeufe={};
- if(id==='double')return;
+ if(id==='double'||id==='luchs')return;
  for(const k of laeufe(id)){
   const delta=laufDelta({id,barrel:k});
   if(delta<=0||k==='sleeve'||sdLauf(k))continue;
@@ -254,10 +273,10 @@ export function laufBild(a,g,variant,install,aktion,ramp){
   }else if(a.id==='revolver'){
    a.lauf.scale.z=1+kurz/(a.front-128);
    a.lauf.position.z=(a.lauf.scale.z-1)*128;
-  }else if(a.neu?.neu112){
+  }else if(a.neu?.neu112||a.neu?.serie128){
    // Um die Anschlussebene kürzen. Eine blosse Verschiebung würde beim
    // Öffnen der COP überstehende Rohre hinter den Patronenböden zeigen.
-   const anfang=a.id==='piat'?417:a.id==='tkb059'?85:['cop357','gyrojet','calico'].includes(a.id)?45:71
+   const anfang=a.neu?.serie128?(['rsh12','judge','nitro'].includes(a.id)?110:75):a.id==='piat'?417:a.id==='tkb059'?85:['cop357','gyrojet','calico'].includes(a.id)?45:71
    a.lauf.scale.z=1+kurz/(a.front-anfang)
    a.lauf.position.z=(a.lauf.scale.z-1)*anfang
   }else a.lauf.position.z=-kurz;

@@ -45,7 +45,7 @@ def pruefen(browser, url, mobil):
         for text, n in [('SD Kurz', 40), ('SD Lang', 31), ('benötigt Kit I', 6),
                         ('Benötigt Kit II', 2), ('MP5 SD Kurz', 1), ('Spezial 8', 8),
                         ('3.4', 8), ('3.5 Gabelschaft', 18), ('Sonderprobe 3.6', 57),
-                        ('Spantgehäuse', 6), ('Sonderprobe', 120), ('', 120)]:
+                        ('Spantgehäuse', 6), ('Sonderprobe', 128), ('Doppelspiel', 8), ('', 128)]:
             p.fill('#benchSearch', text)
             assert p.locator('#benchGun option').count() == n, text
             assert p.locator('#benchFund').inner_text(), text

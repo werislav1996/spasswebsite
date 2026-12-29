@@ -1,3 +1,4 @@
+import {doppel128} from './arms-128-daten.js'
 import {kitTraeger} from './werkstatt-kits.js'
 import {gewehre29b,ids29c} from './werkstatt-29bc.js'
 import {bau29b} from './arms-29b.js'
@@ -666,6 +667,9 @@ export function firearm(parent,id,side=1){
   railsOn(a);
   laufBau(a);
   beschlaege(a,witness);
+  if(id==='nitro'){
+    for(const part of [a.can,a.bremse,a.laser,...Object.values(a.laeufe||{})])if(part?.isObject3D)a.neu.rohre.add(part);
+  }
   for(const name of ['mag','slide','rotor','knob','fold','gate','pump','arrow','bolt']){
     if(a[name])a[name].name=name;
   }
@@ -705,8 +709,10 @@ export function firearm(parent,id,side=1){
       q.position.x=x;q.visible=false;body.add(q);return q;
     });
   }
-  if(id==='double'){
-    a.secondFlash=a.flash.clone();body.add(a.secondFlash);a.secondFlash.visible=false;
+  if(id==='double'||doppel128[id]){
+    a.secondFlash=a.flash.clone();
+    if(doppel128[id])a.secondFlash.name='Zweites Mündungslicht';
+    body.add(a.secondFlash);a.secondFlash.visible=false;
   }
   if(serie[id]&&id!=='harpoon'||['pistol','dual','mp','carbine','compact','shield','rifle','lmg','pump','lever','mp5','uzi','sg550','akm','m82','rotation','eagle','fern'].includes(id)){
     const side=-a.side;

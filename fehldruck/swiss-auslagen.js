@@ -85,7 +85,19 @@ const spezial=[
  [9,'Talstation','compound',-41.2,2.61,0],
  [11,'Vorführpanzer','tvrocket',36,15.61,0]
 ]
-export const bestueckung=n=>[...plan[n],...reserveschraenke(n),...kisten(n,arsenal,3),...kisten(n,nachtrag,4),...kisten(n,bestOf,5),...kisten(n,spezial,6)]
+// Ausgabe 7 · Freie Wandabschnitte mit begehbarer Vorderseite. Die
+// Bezeichnungen der Räume entsprechen den Knoten der jeweiligen Mission.
+const doppelspiel=[
+ [4,'Bootshaus','luchs',23,60.11,0],
+ [4,'Elternzimmer','nitro',15.5,4.39,2],
+ [2,'Schleusengang','rsh12',-222,27.61,0],
+ [1,'Arkaden','judge',141.6,138.61,0],
+ [2,'Fahrzeughalle','alien',186.61,257,1],
+ [9,'Garderobe','axe',472.75,4.36,0],
+ [8,'Schlaftrakt','af2011',-46.39,-61.2,1],
+ [11,'Prüfspur','snake',63,15.61,0]
+]
+export const bestueckung=n=>[...plan[n],...reserveschraenke(n),...kisten(n,arsenal,3),...kisten(n,nachtrag,4),...kisten(n,bestOf,5),...kisten(n,spezial,6),...kisten(n,doppelspiel,7)]
 export function auslagen(m){
  m.waffenorte??={}
  m.auslagen=[]

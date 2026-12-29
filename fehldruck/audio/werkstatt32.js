@@ -7,7 +7,13 @@ import {hatKlang32d,antwort32d,kontakte32d} from './werkstatt32d.js'
 import {schwingung,stoss,puffer} from './arsenal100.js'
 
 // Grundkörper und Beschlag in Hz, Nachklang in ms, Helligkeit des Anschlags.
+const doppelspiel={
+ luchs:[496,2410,18,.38],nitro:[148,1157,51,.27],rsh12:[236,1641,36,.44],judge:[387,1827,22,.37],
+ alien:[621,3070,13,.62],axe:[277,1271,31,.28],af2011:[336,2351,23,.49],snake:[322,2582,19,.54]
+}
+const zusatz=id=>Object.hasOwn(doppelspiel,id)
 const material={
+ ...doppelspiel,
  double:[181,1624,36,.26],w1887:[234,1147,21,.18],hs10:[472,2240,12,.46],
  m1911:[516,3154,17,.71],mp40:[287,1891,33,.56],garand:[161,1255,43,.19],
  stg44:[349,1538,25,.68],mg34:[388,2633,16,.75],
@@ -18,8 +24,8 @@ const material={
  flamer:[221,932,24,.29],bar:[157,564,16,.13],shield:[205,1529,35,.47],
  harpoon:[484,1661,19,.65]
 }
-const praefix=id=>hatKlang32d(id)?'32d_':hatKlang32c(id)?'32c_':'32a_'
-const detailKlang=id=>hatDetail(id)||hatKlang32c(id)||hatKlang32d(id)
+const praefix=id=>zusatz(id)?'128_':hatKlang32d(id)?'32d_':hatKlang32c(id)?'32c_':'32a_'
+const detailKlang=id=>zusatz(id)||hatDetail(id)||hatKlang32c(id)||hatKlang32d(id)
 function ausfuehrung(g){
  if(!g)return
  if(g.gehaeuse==='frei32'&&Object.hasOwn(frei32,g.id))return 'frei'

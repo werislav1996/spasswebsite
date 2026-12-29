@@ -172,7 +172,7 @@ function zweitesMagazin(id,typ,n,aktiv,sorten){
 export function pruefeWaffe(g,s,platz=-1){
  if(!s.sw&&(g?.dienst!==undefined||g?.herkunft!==undefined))return false
  if(!basis(g)||Object.hasOwn(g,'daempfer')||!zweitesMagazin(g.id,g.magazine,g.zweitMag,g.zweitAktiv,g.zweitRounds)||!pruefeUnterlauf(g,s.t)||!schwererBestand(g,s)||!validAmmo(g,variantFor(s.w,g))||!zahl(g.left,capacity(g))||!bool(g.leftLoaded)||
-    !zahl(g.leftSpent,['revolver','saa'].includes(g.id)?6:0)||!g.leftLoaded&&(g.left||g.leftSpent||g.leftFireAt)||
+    !zahl(g.leftSpent,['revolver','saa','rsh12','judge'].includes(g.id)?capacity(g):0)||!g.leftLoaded&&(g.left||g.leftSpent||g.leftFireAt)||
     !zeit(g.leftFireAt,s.t+4)||!zeit(g.nextAt,s.t+4)||!zeit(g.fireAt,s.t+4)||
     !zahl(g.mag+g.left+g.reserve,2100)||g.heat!=null&&!zeit(g.heat,1)||g.heatedAt!=null&&!zeit(g.heatedAt,s.t+.01))return false
  if(Object.hasOwn(g,'detail')!==hatDetail(g.id))return false
@@ -193,7 +193,7 @@ export function pruefeWaffe(g,s,platz=-1){
   !g.akimbo&&Object.entries(config({id:'dual'})).every(([k,v])=>g[k]===v)
  const c=config(g),v=variantFor(s.w,g)
  if(!validConfig(g,v,c)||!Object.keys(c).every(k=>g[k]===c[k])||setConfig({...g},c).alt!==g.alt||!canPair(g.id)&&
-    (g.left||g.leftLoaded||g.leftFireAt||g.leftSpent)||['revolver','saa'].includes(g.id)&&g.leftSpent+g.left>6)return false
+    (g.left||g.leftLoaded||g.leftFireAt||g.leftSpent)||['revolver','saa','rsh12','judge'].includes(g.id)&&g.leftSpent+g.left>capacity(g))return false
  if(g.altPlatz!==undefined&&(!s.altbestand||!frueher(g.id)||![1,2].includes(g.altPlatz)||platz!==-2&&g.altPlatz!==platz))return false
  return platz<0||fitsSlot(g.id,platz)||g.altPlatz===platz
 }

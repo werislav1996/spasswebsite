@@ -1,3 +1,5 @@
+import {belegung128} from './arsenal128.js'
+import {kammern128,seiten128} from './mechanik128.js'
 import {naechste} from './streuung.js'
 import {rolle} from './waffenrollen.js'
 import {loadTypes,loadName,effectOf,reserveOf} from './munition.js'
@@ -37,6 +39,7 @@ const symbole={
  geklappt:'M3 4V20H6V13H21V9H6V4ZM14 17L18 21L22 17M18 21V14',
  zoom:'M2 8L7 10H17L22 7V17L17 14H7L2 16ZM11 8V16'
 }
+const ladeSymbol=key=>belegung128.judge.includes(key)?'drum':belegung128.snake.includes(key)?'magazine':key
 const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+symbole[k]+'"/></svg>'
 const text=(el,v)=>{if(el.textContent!==v)el.textContent=v}
 export function sperre(s){
@@ -93,6 +96,10 @@ export function materialausgabe(state,controls,emit,wechsel){
   if(folge!==teilefolge){
    teilefolge=folge
    const vorne=['barrel','vorderschaft','muzzle','laser','support','extra','underLoad','carrier'],oben=['optic','zoom','slide','gehaeuse','detail','zubehoer','ansicht']
+   // Die fünf Kammern auf beide Seiten verteilen. So bleiben die
+   // Schaltflächen auch im Querformat auf Touchgeräten getrennt.
+   if(g.id==='judge')vorne.push(...belegung128.judge.slice(0,3))
+   if(g.id==='snake')vorne.push(...belegung128.snake)
    if(model.ansicht)vorne.push('load')
    else oben.push('load')
    const dock=k=>oben.includes(k)?'oben':vorne.includes(k)?'vorn':'hinten'
@@ -104,7 +111,7 @@ export function materialausgabe(state,controls,emit,wechsel){
     const d=dock(r.key),a=zonen.find(t=>t.includes(r)),k=a.indexOf(r)
     const n=order.indexOf(r),t=n<paar?n:n-paar
     const style='--i:'+k+';--n:'+a.length+';--reihe:'+Math.floor(t/2)+';--spalte:'+(t%2)
-    return '<button data-row="'+j+'" data-part="'+r.key+'" data-dock="'+d+'" data-band="'+(n<paar?'top':'base')+'" style="'+style+'">'+icon(r.key)+
+    return '<button data-row="'+j+'" data-part="'+r.key+'" data-dock="'+d+'" data-band="'+(n<paar?'top':'base')+'" style="'+style+'">'+icon(ladeSymbol(r.key))+
      '<span><small>'+r.label+'</small><strong></strong></span></button>'
    }).join('')
    linien.innerHTML=rows.map(()=>'<g><path/><circle r="3.5"/></g>').join('')
@@ -119,11 +126,12 @@ export function materialausgabe(state,controls,emit,wechsel){
     const sym=istTrommel(g.magazine)?(doppeltrommel(g.id,g.magazine)?'twinDrum':'drum'):'magazine'
     el.querySelector('svg path').setAttribute('d',symbole[sym])
    }
-   const kurz=r.key==='muzzle'&&({linear:'Kompensator',flash:'Feuerdämpfer'})[g.muzzle]
+   const kurz=belegung128[g.id]?.includes(r.key)&&g[r.key]==='standard'?'Hauptladung':r.key==='muzzle'&&({linear:'Kompensator',flash:'Feuerdämpfer'})[g.muzzle]
    text(el.querySelector('strong'),kurz||label.split(' · Kimme')[0])
    el.title=r.label+' · '+label
   }
   const plan=planConfig(state().w,config(g,serie)),ziel=plan.gun
+  const fach=belegung128[g.id]?.indexOf(row.key)??-1
   const unter=row.key==='underLoad',stock=plan.stock?{underStock:plan.stock}:state().w
   root.classList.toggle('schiene',row.options.length>5)
   root.classList.toggle('mehrzeilig',row.options.length>4)
@@ -139,7 +147,7 @@ export function materialausgabe(state,controls,emit,wechsel){
   q('.wahl').classList.toggle('fehler',!freigabe)
   wahl.innerHTML=row.options.map((o,k)=>{
    const mounted=o.value===original[row.key],on=o===c
-   const info=row.key==='ansicht'?on?'Aktiv':'Anzeigen':unter?unterVorrat(stock,g,o.value)+' frei'+(on?' · Wahl':''):row.key==='load'?reserveOf(aktiv,o.value)+' frei'+(on?' · Wahl':''):mounted?'✓ Montiert':on?'Vorschau':'Wählen'
+   const info=row.key==='ansicht'?on?'Aktiv':'Anzeigen':unter?unterVorrat(stock,g,o.value)+' frei'+(on?' · Wahl':''):row.key==='load'||fach>=0?reserveOf(aktiv,o.value==='standard'?g.load:o.value)+' frei'+(on?' · Wahl':''):mounted?'✓ Montiert':on?'Vorschau':'Wählen'
    return '<button data-option="'+k+'" data-value="'+o.value+'" aria-pressed="'+on+'"'+(o.disabled?' disabled':'')+'>'+
     (istTrommel(o.value)?icon(doppeltrommel(g.id,o.value)?'twinDrum':'drum'):unter&&o.value==='fire'?icon('fire'):'')+'<span>'+o.label.replace(/(Automatik|Repetier)schrot/,'$1<wbr>schrot').replace(/(Granat|Flammen)werfer/,'$1<wbr>werfer').replace('Mündungsfeuerdämpfer','Mündungs<wbr>feuerdämpfer').replace('Linearkompensator','Linear<wbr>kompensator')+'</span><small>'+(o.disabled?'Gesperrt':info)+'</small></button>'
   }).join('')
@@ -159,7 +167,19 @@ export function materialausgabe(state,controls,emit,wechsel){
   const k=cartridge(state().w,aktiv,aktiv.akimbo?naechste(state())[0]?.hand:undefined)
   const aktuell=aktiv.mag||aktiv.akimbo&&aktiv.left?loadName(g.id,k):'leer'
   const details=['magazine','support','detail','zubehoer','beschlag','ansicht','slide','barrel','vorderschaft','muzzle','carrier'].includes(row.key)
-  const tip=unter?(problem||'Geladen · '+(ziel.under.rounds.length?unterName(g,ziel.under.rounds[0]):'leer')+'   /   Nächste · '+unterName(g,g.underLoad)+'   /   '+hinweis):
+  let platz
+  if(fach>=0){
+   const sorte=k=>k?loadName(g.id,k):'leer'
+   if(g.id==='judge'){
+    platz=sorte(kammern128(aktiv)[fach])
+    if(aktiv.akimbo)platz='R '+platz+' / L '+sorte(kammern128(aktiv,true)[fach])
+   }else{
+    const m=seiten128(aktiv)[fach]
+    platz=m.n?m.n+' × '+sorte(m.load):'leer'
+   }
+  }
+  const tip=fach>=0?'Geladen '+platz+' → '+loadName(g.id,c.value==='standard'?g.load:c.value)+' · '+(problem||hinweis):
+   unter?(problem||'Geladen · '+(ziel.under.rounds.length?unterName(g,ziel.under.rounds[0]):'leer')+'   /   Nächste · '+unterName(g,g.underLoad)+'   /   '+hinweis):
    row.key==='load'?'Geladen '+aktuell+' → '+loadName(g.id,g.load)+' · '+(problem||hinweis):
    (problem||hinweis)+(details?'':' · '+(serie==='prisma'?'Remington 700 Prisma · Hartkern, Brand oder Explosiv':rolle[g.akimbo&&g.id==='pistol'?'dual':g.id]))
   const gesperrt=[...new Set(row.options.map(o=>o.disabled).filter(Boolean))]
@@ -167,7 +187,7 @@ export function materialausgabe(state,controls,emit,wechsel){
   if(vergleich)info.innerHTML='Standard → '+c.label+' · '+vergleich
   else text(info,tip)
   if(gesperrt.length)info.append(' · '+gesperrt.join(' / '))
-  root.classList.toggle('munition',unter||row.key==='load')
+  root.classList.toggle('munition',unter||row.key==='load'||fach>=0)
   // Die untere Tastenreihe schon vor dem nächsten 3D-Bild freihalten.
   platzFuerWahl()
   layout=null
@@ -284,7 +304,7 @@ export function materialausgabe(state,controls,emit,wechsel){
   }
   rows.forEach(({key},j)=>{
    const side=model.gun.akimbo&&model.left&&points.L?points.L:points
-   const pt=side[key]??({load:side.magazine,underLoad:side.support,geklappt:side.schaft??side.grip,schaft:side.grip})[key]
+   const pt=side[key]??(belegung128[model.gun.id]?.includes(key)?side.magazine:null)??({load:side.magazine,underLoad:side.support,geklappt:side.schaft??side.grip,schaft:side.grip})[key]
    const el=linien.children[j],dot=el.lastElementChild
    el.style.display=pt?'':'none'
    if(!pt)return

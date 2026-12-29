@@ -49,7 +49,7 @@ for(const id of kitIds){
   const teile=groups({...p.g,gehaeuse})
   const auswahl=k=>teile.find(q=>q.key===k)?.options.map(o=>o.value)??[]
   const support=auswahl('support').find(k=>['kurz','angled','vertical'].includes(k))??'none'
-  const c={...basis,gehaeuse,support,laser:canLaser(id,gehaeuse)?'combo':canLight(id,gehaeuse)?'light':'none'}
+  const c={...basis,gehaeuse,...(id==='rsh12'?{schaft:'factory'}:{}),support,laser:canLaser(id,gehaeuse)?'combo':canLight(id,gehaeuse)?'light':'none'}
   assert(W.commitConfig(p.w,c,p.s.t),id)
   const m=p.w.install
   p.phase(m,.42)
@@ -165,7 +165,7 @@ for(const id of ['pump','w1897']){
  nah(lokal(griff,p.b).z,sichtbar(p.b,'Anker · Stütze').position.z)
  nah(lokal(sichtbar(p.b,'Laserdiode'),p.b).z,sichtbar(p.b,'Anker · Laser').position.z)
 }
-assert.equal(angebote,240)
+assert.equal(angebote,256)
 assert.equal(wechsel,84)
-assert.equal(paare,20)
+assert.equal(paare,25)
 console.log(angebote,'Kitwechsel, Inspektionen und Ladungen,',paare,'Paare,',wechsel,'Unterlaufabläufe')

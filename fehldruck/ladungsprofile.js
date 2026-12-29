@@ -5,6 +5,14 @@ function gruppe(ids,fläche,radius,impuls,laut,ball,brand,takte,vorrat,nachschub
  const profil={fläche,radius,impuls,laut,ball,brand,takte,vorrat,nachschub}
  for(const id of ids.split(' '))klasse[id]=profil
 }
+gruppe('luchs',39,1.79,.46,23,.57,2,5,[9,6],[3,2])
+gruppe('nitro',64,2.02,.74,30,.81,4,6,[8,6],[2,2])
+gruppe('rsh12',26,1.23,.35,16,.37,2,5,[12,8],[4,3])
+gruppe('judge',19,1.09,.31,14,.32,2,4,[10,6],[4,2])
+gruppe('alien',5,.63,.10,6,.16,1,3,[24,16],[8,5])
+gruppe('axe',26,1.35,.39,19,.46,3,4,[12,8],[4,3])
+gruppe('af2011',4,.55,.08,5,.14,1,3,[32,20],[10,6])
+gruppe('snake',13,1.02,.21,13,.29,1,5,[60,40],[20,12])
 gruppe('c96 pistol compact dual shield g18 b93',5,.65,.10,6,.16,1,3,[24,16],[8,5])
 gruppe('mp9 fmg9 mp mp5 uzi p90 vector mp7 bizon',7,.80,.14,9,.21,1,4,[48,36],[16,12])
 gruppe('sw500 revolver eagle lemat gyrojet',19,1.15,.29,15,.33,2,5,[12,8],[4,3])
@@ -26,7 +34,7 @@ export function sprengprofil(a){
  if(a.load==='explosive'){
   if(a.id==='bow'||a.id==='compound')return {fläche:61,radius:2.5,impuls:.55,laut:29,ball:.75}
   if(a.legacy4)return {fläche:73,radius:2.13,impuls:.76,laut:29,ball:.85}
-  if(!a.altkorn&&['neostead','ksg','pump','double','rotation','spas','aa12','repetier','automatik'].includes(a.id))return {...klasse[a.id],radius:.42,ball:.15}
+  if(!a.altkorn&&['axe','judge','neostead','ksg','pump','double','rotation','spas','aa12','repetier','automatik'].includes(a.id))return {...klasse[a.id],radius:.42,ball:.15}
   return klasse[a.id]
  }
  if(a.id==='sticky')return {fläche:a.damage,radius:3,impuls:.52,laut:32,ball:.83}

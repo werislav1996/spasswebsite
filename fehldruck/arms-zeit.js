@@ -27,7 +27,7 @@ const eps=1e-7; // wie processReload und unterLaden
 export function ladephase(r,id,sekunden,hand='R',start=0,dauer=r.duration){
  const lokal=Math.min(1,Math.max(0,(sekunden-start)/dauer));
  // Die Werkbank hat keine Tonspur. Bogen und Einzellader arbeiten in Sekunden.
- if(id==='mosin'||einzeln100(id)||!r.marks?.length||r.fromCase||id==='bow'||['ksg','sw500','c96','sks','k31'].includes(id)||id==='pump'||id==='spas'||id==='lever'||id==='sechser'||id==='repetier')return lokal;
+ if(id==='snake'||id==='mosin'||einzeln100(id)||!r.marks?.length||r.fromCase||id==='bow'||['ksg','sw500','c96','sks','k31'].includes(id)||id==='pump'||id==='spas'||id==='lever'||id==='sechser'||id==='repetier')return lokal;
  const ziele=bild[r.kind==='koppeln'?'koppeln':id==='flamme'?'automatik':id]??magazin;
  let vorher=start,pose=0;
  for(const [zeit,name,seite='R'] of r.marks){

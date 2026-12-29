@@ -112,8 +112,8 @@ for(const id of kitIds){
  }
 }
 assert.deepEqual(fehler,[])
-assert.equal(modelle,240)
-assert.equal(paare,9)
-// Arsenal 112 ergänzt fünf Panorama- und drei Holovisiere je Kit-Stufe.
-assert.equal(linien,664+2*(5+3))
+assert.equal(modelle,256)
+assert.equal(paare,11)
+// Pro Kit-Stufe kommen 19 weitere offene Visiere hinzu.
+assert.equal(linien,680+2*19)
 console.log(modelle,'Kitschalen,',paare,'Akimbo-Entwürfe,',linien,'Sichtlinien mit jeweils verfügbarem Licht geprüft')

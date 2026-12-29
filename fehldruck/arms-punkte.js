@@ -6,6 +6,7 @@ import {gedaempft,festerLauf,festeMündung} from './werkstatt-teile.js';
 // Gemeinsame Beschläge der Seiten- und Unterbauschienen in Millimetern.
 // Der Abstand bezieht sich auf die Frontfläche des unveränderten Laufes.
 const schienen={
+ luchs:[-52,-29,236],nitro:[-47,-22,284],rsh12:[-39,-10,69],judge:[0,-42,57],alien:[0,-38,34],axe:[-40,-23,156],af2011:[0,-42,45],snake:[-62,-11,185],
  corner:[-49,-8,145],tvrocket:[-69,-6,226],sticky:[-56,6,118],mortar:[-62,-4,124],blade:[0,-41,205],
  // Die Lichtaustritte bleiben vor dem Hubbereich bzw. seitlich ausserhalb
  // der Vorwärtspumpen. Die Höhen beziehen sich jeweils auf die Laufachse.
@@ -45,6 +46,7 @@ export function shieldWindow(g,aim=0){
 // Aussenbreite. Bei abgeflachten Gehäusen folgen die freie Höhe über
 // der Laufachse und die Tiefe darunter. Visierlinie und Laser bleiben frei.
 const muendungen={
+ nitro:[173,81,21,25],rsh12:[145,54,22,33],judge:[117,42],alien:[105,32],axe:[133,44],af2011:[124,55,16,20],snake:[159,83,20,22],
  g11:[144,39],rhino:[154,42,19,23],saa:[155,36,15,21],bren:[198,48],dp27:[196,48],
  m1919:[199,52],lewis:[179,54],chauchat:[183,42],cop357:[84,52,25,27],tkb059:[135,85,18,22],
  corner:[133,35],
@@ -97,6 +99,7 @@ export const laufMass={
 };
 export const festerVorsprung=variant=>({kurier:126,kurz:-49,prisma:55,match:37,sturm:52})[variant]??0;
 export function laufDelta(g,variant=g.variant){
+ if(g.id==='luchs')return 0;
  if(sdLauf(g.barrel)&&!festerLauf(g.id,variant)&&!festeMündung(g.id,variant))
   return Math.round(suppressorLength(g.id)*sdProfile[g.barrel].anteil);
  const m=laufMass[g.id];
@@ -147,6 +150,7 @@ export const schienenSitz={
 // Montagepunkte in Körperkoordinaten. Die Kit-Unterlaufträger benutzen
 // dieselbe Schiene für Handgriffe und Waffenmodule.
 export const kitSitz={
+ luchs:[-26,-305],nitro:[-24,-290],rsh12:[-20,-168],judge:[-12,-163],alien:[-15,-138],axe:[-26,-223],af2011:[-15,-158],snake:[-29,-304],
  mp9:[-37,-154],svd:[-43,-327],mag58:[-52,-379],bizon:[-63,-288],
  rifle:[-46,-314],fern:[-54,-374],m82:[-54,-412],m95:[-53,-320],
  vss:[-47,-224],wa2000:[-51,-276],sg550sn:[-46,-354],s18:[-53,-405],

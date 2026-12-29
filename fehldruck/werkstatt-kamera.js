@@ -2,10 +2,13 @@ import {gyroWeg} from './arsenal112-mechanik.js'
 import {auswurfpose,fenster,huelsenbild,werkzeug,stiftbild} from './auswurf.js'
 import {magazinpose,magazinbild} from './magazin-abwurf.js'
 import {laufspitze} from './muendungsbild.js'
-import {flightProfiles} from './flugbahn.js'
+import {flightProfiles,bolzenTempo} from './flugbahn.js'
 
 // Die Draufsicht folgt einer Baugruppe, die Rundumansicht behält den
 // Blickwinkel der Ruhepose bei. Die Handkamera bleibt unabhängig davon.
+// Weg des Luchs-Spannschlittens in Metern. Die Flugzeit zum Ende der
+// Schiene richtet sich nach Wurfarmen, Sehne und der geladenen Sorte.
+export const bolzenzeit=g=>.385/bolzenTempo(g,g.rounds?.[0]??g.selected)
 const T=globalThis.THREE
 const V=()=>new T.Vector3()
 function rahmen(a){
@@ -25,6 +28,11 @@ function nahpunkt(a,art,p){
  if(art==='under'){
   const modul=Object.keys(a.module??{}).find(k=>a.supports[k]?.visible)
   if(modul)return a.supports[modul].getWorldPosition(p)
+ }
+ if(id==='luchs'&&art==='shot')return a.body.localToWorld(p.set(0,3,-586))
+ if(art==='reload'){
+  if(id==='nitro')return a.body.localToWorld(p.set(-22,15,-15))
+  if(a.neu?.zylinder)return a.neu.zylinder.localToWorld(p.set(0,0,a.neu.tiefe))
  }
  if(werkzeug(id)&&art==='shot'){
   p.copy(laufspitze(a));p.z-=63
@@ -58,7 +66,7 @@ export function startwinkel(id,detail,art){
  }
  const unten=id==='ksg'||id==='p90'
  const x=fenster[id]?.[0]
- const links=x<0||['sw500','revolver','sechser','double','g11','gl','flare'].includes(id)
+ const links=x<0||['nitro','judge','rsh12','sw500','revolver','sechser','double','g11','gl','flare'].includes(id)
  return {yaw:(links?-1:1)*(detail?1.03:1.32),pitch:detail?(unten?-.92:id==='c96'?.89:.32):.18}
 }
 
@@ -104,8 +112,11 @@ export function werkstattkamera(arms,options){
  const bolzen=stiftbild(szene,1)
  const drehung=new T.Quaternion(),winkel=new T.Euler()
  const faelle=[]
+ let pfeil
+ const start=V(),tempo=V()
  function leeren(){
   for(const f of faelle)f.teil.freigeben()
+  if(pfeil){pfeil.removeFromParent();pfeil=null}
   faelle.length=0
   folge=raum=fluege=null
  }
@@ -119,6 +130,15 @@ export function werkstattkamera(arms,options){
   raum=teile.map(a=>a.body.visible?rahmen(a):null)
   fluege=[]
   schuss=ablauf.marken.find(m=>m.art==='shot')
+  const g=ablauf.anfang.w.slots[0]
+  if(schuss&&g.id==='luchs'&&teile[0].neu?.pfeil){
+   const quelle=teile[0].neu.pfeil
+   pfeil=quelle.clone()
+   quelle.getWorldPosition(start)
+   quelle.getWorldQuaternion(pfeil.quaternion)
+   tempo.set(0,0,-385/bolzenzeit(g)).applyQuaternion(pfeil.quaternion)
+   szene.add(pfeil)
+  }
   // Ein einmal abgelöstes Teil folgt nicht der nächsten Handbewegung.
   // Aus dem Takt des Auswurfs lesen, auch bei einem Sprung ans Clipende.
   for(const {zeit,pose,e} of ablauf.magazine){
@@ -154,6 +174,11 @@ export function werkstattkamera(arms,options){
   }
  }
  function ausgabe(t,hand,a){
+  if(pfeil){
+   const u=t-schuss.zeit
+   pfeil.visible=u>=0&&u<.055
+   pfeil.position.copy(start).addScaledVector(tempo,u)
+  }
   if(geschoss)geschoss.q.visible=false
   if(a?.id==='gyrojet'&&schuss&&t>=schuss.zeit&&t<schuss.zeit+.06){
    if(!geschoss){geschoss=rakete();szene.add(geschoss.q)}
@@ -193,7 +218,7 @@ export function werkstattkamera(arms,options){
     const a=werkzeug(s.w.slots[0].id)&&schuss?arms.probe(renderer,s,options)[0]:null
     arms.render(renderer,s,dt,options)
     ausgabe(t,null,a)
-    if(fluege.length||faelle.length||a)renderer.render(szene,arms.camera)
+    if(fluege.length||faelle.length||a||pfeil?.visible)renderer.render(szene,arms.camera)
     return
    }
    const teile=arms.probe(renderer,s,options)
@@ -245,7 +270,7 @@ export function werkstattkamera(arms,options){
    kamera.position.set(0,0,3700).applyQuaternion(kamera.quaternion).add(ziel)
    renderer.render(a.body,kamera)
    ausgabe(t,hand,a)
-   if(fluege.length||faelle.length||werkzeug(a.id)||geschoss?.q.visible)renderer.render(szene,kamera)
+   if(fluege.length||faelle.length||werkzeug(a.id)||pfeil?.visible||geschoss?.q.visible)renderer.render(szene,kamera)
   }finally{renderer.autoClear=auto}
  }
  return {bild,leeren}

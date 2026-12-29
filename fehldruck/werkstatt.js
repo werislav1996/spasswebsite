@@ -36,6 +36,7 @@ const html=`
   <div role="group" aria-label="Waffenklassen">
    <button data-katalog="alle">Alle</button>
    ${waffenklassen.map(k=>'<button data-katalog="'+k.key+'" title="'+k.name+' · '+k.ids.length+'">'+k.label+'</button>').join('')}
+   <button data-katalog="128" title="Die acht neuen Modelle 121–128">Doppelspiel</button>
    <button data-katalog="akimbo" title="Als Waffenpaar nutzbar">Akimbo</button>
   </div>
   <output id="benchCount" aria-live="polite"></output>
@@ -463,7 +464,8 @@ export function attachBench(onclose,testen,vorschau){
     const sdWechsel=row.key==='barrel'&&sdLauf(value.value)
     const kitWechsel=row.key==='gehaeuse'&&kitStufe(g)>kitStufe(c)&&
      Object.keys(c).some(k=>k!=='gehaeuse'&&c[k]!==g[k])
-    if(!original&&(kitWechsel||sdWechsel&&(g.muzzle!=='standard'||g.slide==='extended'))){
+    const paarWechsel=['rsh12','judge','axe'].includes(id)&&['schaft','support','akimbo'].some(k=>row.key!==k&&g[k]!==c[k])
+    if(!original&&(kitWechsel||paarWechsel||sdWechsel&&(g.muzzle!=='standard'||g.slide==='extended'))){
      original=mods;mods=structuredClone(original);modern=false
      status.textContent='Vorschau · nicht gespeichert'
     }
@@ -533,7 +535,10 @@ export function attachBench(onclose,testen,vorschau){
   for(const key of options)load.add(new Option(loadName(id,key)+(active==='prisma'&&key==='hard'?' · Vorgabe':''),key))
   load.value=profilwert(w,g,'load')||'auto'
   load.disabled=false
-  el('Ladung').textContent=load.parentElement.hidden?'':effectOf(id,cartridge(w,g))
+  const belegung=id==='judge'?'Kammern':id==='snake'?'Magazine':''
+  el('Ladung').textContent=load.parentElement.hidden?'':belegung?
+   'Die Hauptmunition gilt nur für '+belegung+' mit der Einstellung «Wie Hauptladung». Feste Sorten bleiben beim Nachladen erhalten.':
+   effectOf(id,cartridge(w,g))
   const close=id==='bar'
   const gripHelp=griff==='weight'?(close?'Mehr Schaden, kürzere Reichweite.':'Ruhigerer Lauf, langsamer im Anschlag.'):
    griff==='rush'?(close?'Längerer Ausfall, weniger Schaden.':'Schneller im Anschlag, mehr Streuung.'):''
@@ -546,6 +551,13 @@ export function attachBench(onclose,testen,vorschau){
    integriert?spec.name+' · '+integriert:id==='g36c'?spec.hint:GUNS[id].hint
   el('Note').hidden=el('Handling').hidden=!pistole
   el('Handling').textContent=g.akimbo?'M schaltet auf getrennte Abzüge. Die linke und rechte Maustaste steuern dann je eine Hand. Am Controller LT und RT, auf Touch Links und Rechts.':
+   id==='snake'?'Zwei Magazine mit je '+spec.cap/2+' Plätzen. Beim Wechsel wird jede Seite getrennt abgerechnet.':
+   id==='rsh12'?'Mit Stützgriff wird der Karabinerrahmen montiert. Akimbo nimmt Schaft und Stützgriff ab.':
+   id==='judge'?'Fünf Kammern. B dreht zur nächsten geladenen Patrone. Mit Schnelllader werden freie Plätze gemeinsam bestückt.':
+   id==='af2011'?'Zwei Läufe mit je '+spec.cap/2+' Patronen. M trennt die Abzüge im Akimbo-Modus.':
+   id==='nitro'?'Nach einem Einzelschuss ersetzt die Stützhand nur die verbrauchte Patrone.':
+   id==='axe'?'Der grosse Drehbügel ermöglicht das Repetieren mit einer Hand. Akimbo nimmt den Schaft ab.':
+   id==='luchs'?'Mit dem Handhebel folgen die Bolzen schneller aufeinander. Die Magazinwahl bestimmt die Anzahl der Bolzen.':
    g.magazine==='coil'?'Nagelrolle mit '+spec.cap+' Plätzen. '+(id==='nail'?'Hochdruck verbraucht zwei Nägel pro Schuss.':'Der Durchschlag verbraucht zwei Bolzen pro Schuss.'):
    g.magazine==='cassette'?'Vier Bolzen. Nach dem Schuss spannt die Stützhand die Sehne. R füllt die Kassette nach.':
    g.magazine==='drum'&&!usesMagazine(id)?'Der Gurt fasst '+spec.cap+' Patronen. Beim Nachladen wird der Deckel geöffnet und der Gurt eingelegt.':

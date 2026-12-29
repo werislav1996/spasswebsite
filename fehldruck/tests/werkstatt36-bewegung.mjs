@@ -84,6 +84,6 @@ for(const id of modelle){
  }
  gesamt++
 }
-assert.equal(gesamt,112)
+assert.equal(gesamt,120)
 assert(wechsel>100)
 console.log({ladewege:wege.size,inspektionen:pruefen.size,schaefte:kipp.length,gesamt,wechsel})

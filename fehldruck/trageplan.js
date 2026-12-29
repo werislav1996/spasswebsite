@@ -35,6 +35,9 @@ export function ausstattung(w,g){
  const v=variantFor(w,g),c=config(g,v)
  return [muendungsText(g.id,v),...groups(g,v).map(row=>{
   const o=row.options.find(q=>q.value===c[row.key])
+  if(['links','rechts'].includes(row.key)||row.key.startsWith('kammer')){
+   return c[row.key]==='standard'||!o?'':row.label+' · '+o.label
+  }
   if(row.key==='geklappt'&&!c.geklappt||row.key==='schaft'&&c.schaft===row.options[0]?.value)return ''
   if(['support','grip','magazine','extra','barrel','slide','carrier','muzzle','zubehoer','beschlag'].includes(row.key)&&['standard','none','factory'].includes(c[row.key]))return ''
   if(row.key==='laser'&&c.laser==='on')return 'Laser an'

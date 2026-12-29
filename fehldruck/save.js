@@ -221,9 +221,9 @@ function inventory(s,initial){
   const r=w.reload,waffe=w.slots[w.slot],einzeln=einzeln100(waffe.id)
   // Die leere M1919 mit Gurttrommel braucht bis zu 6,08 s. Den exakten
   // Ablauf validiert pruefeWechsel einschliesslich aller Zeitmarken.
-  const dauer=einzeln?10:waffe.id==='m1919'&&waffe.magazine==='beltDrum'?7:6
+  const dauer=einzeln||waffe.id==='axe'?10:waffe.id==='m1919'&&waffe.magazine==='beltDrum'?7:6
   if(r&&(!record(r)||r.id!==w.slots[w.slot].id||!finite(r.start)||!between(r.duration,.1,dauer)||
-    !list(r.marks,einzeln?22:20,m=>Array.isArray(m)&&between(m[0],0,dauer)&&typeof m[1]==='string'&&
+    !list(r.marks,waffe.id==='axe'?26:einzeln?22:20,m=>Array.isArray(m)&&between(m[0],0,dauer)&&typeof m[1]==='string'&&
       (m[2]===undefined||m[2]==='L'||m[2]==='R'))||!integer(r.at,r.marks.length)))return false
   if(w.mode&&(!record(w.mode)||!finite(w.mode.start)||!between(w.mode.duration,.01,1)))return false
   return list(w.pulses,8,e=>record(e)&&finite(e.time)&&finite(e.seed)&&

@@ -1,3 +1,4 @@
+import {zubehoer128} from './arms-128.js'
 // Zubehör entsteht nur bei Bedarf und bleibt am jeweiligen Exemplar.
 // Keine Geometrie im Renderpfad neu erzeugen, auch beim Zurückspulen.
 import {group,bake,box,bevel,barrel,ring,rod,screw,PI,K,iron,steel,coal,nickel,brass,leather} from './arms-mesh.js'
@@ -70,6 +71,7 @@ function bau(a,key,k){
  const {id,body}=a
  const p=group(id==='shield'?a.guard:body)
  p.name='Zubehör · '+(k==='hoch'?'Erhöhte Wange':teile33[id][key].label)
+ if(a.neu?.serie128){zubehoer128(a,p,k);return bake(p)}
  if(form33(a,p,k))return bake(p)
  if(k==='schirm'){
   // Die Blende sitzt direkt am drehbaren Kamerakopf.

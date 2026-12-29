@@ -42,6 +42,14 @@ const kit={
 // Die beiden neuen Kitstufen nutzen dieselben Kameras. Die Spielzeit
 // bleibt auch bei der Dreiersalve unverändert, nur der Player läuft langsamer.
 const nachwuchs={
+ luchs:{...nah('Nächsten Bolzen zuführen','shot',-1.28,.59,280,[-32,-46,-195],'zufuhr'),tempo:.5},
+ nitro:nah('Nur eine Kammer nachladen','reload',-1.02,.51,203,[-28,12,-21],'kammer'),
+ rsh12:{...nah('Hahn spannen und feuern','shot',-1.29,.38,158,[-32,19,-65],'hahn'),tempo:.5},
+ judge:nah('Mischtrommel nachladen','reload',-.91,.31,166,[-27,9,-61],'gemischt'),
+ alien:{...nah('Verschluss unter der Brücke','shot',-1.45,.06,96,[-14,30,-95],'zeitlupe'),tempo:.125},
+ axe:{name:'Unterhebel im Wechsel',art:'shot',kamera:'hand',wechsel:'wirbel',tempo:.5},
+ af2011:{name:'Vierfachschuss',art:'shot',kamera:'hand',wechsel:'vierfach',tempo:.25},
+ snake:{...nah('Doppelschuss mit zwei Magazinen','shot',-.75,-.26,342,[-42,-43,-119],'zwilling'),tempo:.25},
  corner:nah('Kamerakopf schwenken','aim',-1.1,.84,440,[0,0,-243]),
  compound:nah('Sehne ausziehen','shot',-1.55,.06,743,[0,0,0]),
  tvrocket:nah('Rakete einsetzen','reload',-1.41,.25,407,[0,0,150]),

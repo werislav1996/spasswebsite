@@ -31,6 +31,7 @@ export function panzerwirkung(v,schaden,waffe,station,kontext){
   else if(werfer.has(waffe))faktor=1
   else if(waffe==='grenade'||waffe==='wrack')faktor=.45
   else if(kontext?.bord)faktor=.2
+  else if(waffe==='nitro')faktor=kontext?.load==='hard'?.28:.2
   else if(waffe==='m82')faktor=kontext?.load==='hard'?.32:.25
   else faktor=kontext?.load==='hard'?.22:.12
  }

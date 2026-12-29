@@ -1,3 +1,4 @@
+import {sorten128,namen128} from './arsenal128.js'
 import {sorten120,namen120} from './arsenal120.js'
 import {arsenal100,neu100} from './arsenal100-profile.js'
 import {gueltigKSG,rohrLaden,kopie} from './arsenal63-mechanik.js'
@@ -7,6 +8,7 @@ import {mengeFür,pulver} from './ladungsprofile.js'
 import {capacity,canPair,fitsSlot} from './ausruestung.js'
 export const retired=['paint','air','baton']
 export const loads={
+ buck:['Grobschrot','Sieben Körner auf kurze Distanz.'],
  decoy:['Lockpfeil','Ein Geräusch an der Einschlagstelle lenkt Wachen ab.'],
  match:['Matchpatrone','Engere Streuung und etwas mehr Zeit bis zum nächsten Schuss.'],
  subsonic:['Unterschall','Leiserer Schussknall, weniger Reichweite und Trefferwirkung. Der Verschluss bleibt hörbar.'],
@@ -59,7 +61,7 @@ for(const [sorte,liste] of Object.entries(sorten100))
  for(const id of liste.split(' '))table[id].push(sorte)
 // Sorten der neuen Modelle. Das TKB gibt drei Patronen in einem
 // Impuls ab, seine Geschosse bilden keine Schrotgarbe.
-Object.assign(table,sorten120,{
+Object.assign(table,sorten128,sorten120,{
  cop357:['normal','hard','match','soft'],
  martini:['normal','hard','match','fire'],
  tkb059:['normal','hard','tracer','match'],
@@ -73,7 +75,7 @@ Object.assign(table,sorten120,{
  f2000:['normal','hard','match','tracer','subsonic'],
  neostead:['normal','slug','bird','dragon','explosive']
 })
-export const schrot=id=>id!=='tkb059'&&arsenal100[id]?.gun.pellets>1||['ksg','pump','double','rotation','spas','aa12','repetier','automatik'].includes(id)
+export const schrot=id=>id==='judge'||id!=='tkb059'&&arsenal100[id]?.gun.pellets>1||['ksg','pump','double','rotation','spas','aa12','repetier','automatik'].includes(id)
 export const modul=id=>['werfer','repetier','automatik','flamme'].includes(id)
 table.werfer=['normal','flash','gas','fire']
 for(const id of ['ksg','pump','double','rotation','spas','aa12','repetier','automatik'])table[id]=['normal','slug','dragon','explosive']
@@ -112,6 +114,9 @@ export const loadTypes=(id,variant)=>variant==='prisma'&&id==='rifle'?['hard','f
 export const takesLoad=id=>Object.hasOwn(table,id)
 export const validLoad=(id,variant,type)=>(modul(id)?variant==null:id==='dual'||fitsSlot(id,1)||fitsSlot(id,0))&&loadTypes(id,variant).includes(type)
 export function loadName(id,type){
+ if(type==='normal'&&namen128[id])return namen128[id]
+ if(id==='luchs')return {fire:'Brandbolzen',explosive:'Sprengbolzen',soft:'Betäubungsbolzen',decoy:'Lockbolzen'}[type]??loads[type][0]
+ if(id==='nitro'&&type==='heavy')return 'Schwere Expresspatrone'
  if(type==='normal'&&namen120[id])return namen120[id]
  if(id==='compound'&&type!=='decoy')return {marker:'Ortungspfeil',fire:'Brandpfeil',explosive:'Sprengpfeil'}[type]
  if(type==='normal'){
@@ -130,7 +135,11 @@ export function loadName(id,type){
  if(id==='bow')return type==='fire'?'Brandbolzen':'Explosivbolzen'
  return loads[type][0]
 }
-export const effectOf=(id,k)=>k==='explosive'&&schrot(id)?'Stärkere Körner. Die Garbe teilt sich eine kleine Druckwelle.':
+export const effectOf=(id,k)=>id==='luchs'&&k==='soft'?'Betäubt ungeschützte Wachen nach knapp 0,7 Sekunden. Schild und Boss widerstehen.':
+ id==='luchs'&&k==='normal'?'Liegt der Bolzen frei, nimmst du ihn im Vorbeigehen wieder auf.':
+ id==='luchs'&&k==='marker'?'Markiert ein getroffenes Ziel sechs Sekunden lang. Geringe Trefferwirkung.':
+ id==='nitro'&&k==='heavy'?'Mehr Wirkung und Rückstoss. Längere Erholung nach dem Schuss.':
+ k==='explosive'&&schrot(id)?'Stärkere Körner. Die Garbe teilt sich eine kleine Druckwelle.':
  id==='werfer'&&k==='fire'?'Drei Sekunden Feuer. Wer bleibt, erleidet mehr Schaden als durch Spreng. Frühe Flucht hilft.':
  id==='bow'&&k==='normal'?'Leise und aus Holz rückholbar. Deutliche Flugzeit.':
  id==='bow'&&k==='explosive'?'Stärkerer Treffer plus Druckwelle. Laut, langsamer, nicht rückholbar.':
@@ -141,7 +150,11 @@ export const effectOf=(id,k)=>k==='explosive'&&schrot(id)?'Stärkere Körner. Di
 // bodyDamage gilt nur für den direkten Personenkontakt. Druck, Nachbrand
 // und die Panzerregeln werden unabhängig davon berechnet.
 export function loadSpec(b,k,id){
+ if(id==='judge'&&['buck','bird','slug','dragon','explosive'].includes(k))
+  b={...b,pellets:7,damage:12,spread:.077,range:31}
  switch(k){
+  case 'marker':return id==='luchs'?{...b,damage:9}:b
+  case 'heavy':return id==='nitro'||id==='luchs'?{...b,damage:Math.round(b.damage*1.23),kick:b.kick*1.22,rate:b.rate*1.08}:b
   case 'match':return {...b,rate:b.rate*1.06,spread:b.spread*.78}
   case 'subsonic':return {...b,damage:Math.round(b.damage*.88),range:b.range*.82,kick:b.kick*.91}
   case 'tracer':return {...b,spread:b.spread*1.08}
@@ -165,6 +178,7 @@ export function loadSpec(b,k,id){
 }
 const neueLadung=new Set(['match','subsonic','tracer','bird'])
 export function limit(id,k){
+ if(id==='judge'&&k==='buck')return 25
  if(k==='bird')return 24
  if(id==='martini'&&k==='hard')return 15
  if(id==='cop357'&&k==='hard')return 24
@@ -182,7 +196,7 @@ export function stockFor(id,full=false,base='normal'){
   else if(full)stock[k]=max
   // Ein Serienmagazin je möglicher Hand. Die zweite Hand bucht beim
   // Ziehen aus diesem Vorrat ab, auch bei später gewähltem Akimbo.
-  else if(neueLadung.has(k))stock[k]=Math.min(capacity({id})*(canPair(id)?2:1),max)
+  else if(neueLadung.has(k)||k==='buck')stock[k]=Math.min(capacity({id})*(canPair(id)?2:1),max)
   else stock[k]=Math.min(mengeFür(id,k,'nachschub')??9,Math.ceil(max*.42))
  }
  return stock
@@ -210,14 +224,24 @@ export function roundsOf(g,left=false){
 }
 export function setRounds(g,list,left=false){
  if(g.ksg&&!left)return rohrLaden(g,list)
+ // Ein neu gesetztes Magazin beginnt mit der Grundbelegung. Getrenntes
+ // Laden stellt die tatsächlichen Plätze gleich anschliessend wieder her.
+ if(g.id==='judge'){
+  g[left?'liveLeft128':'live128']=(1<<list.length)-1
+  g[left?'chamberLeft128':'chamber128']=0
+ }
+ if(!left&&g.id==='snake'){g.links128=Math.floor(list.length/2);g.next128=0}
  g[left?'left':'mag']=list.length
  const key=left?'leftRounds':'rounds'
  if(list.some(k=>k!=='normal'))g[key]=list
  else delete g[key]
 }
+const plätze128=['live128','liveLeft128','chamber128','chamberLeft128','links128','next128']
 export function storeAmmo(g){
  const {selected,stock,rounds,leftRounds,chamberLoads}=g
- return {selected,...(g.ksg?{ksg:kopie(g.ksg)}:{}),stock:{...stock},...(rounds?{rounds:[...rounds]}:{}),...(leftRounds?{leftRounds:[...leftRounds]}:{}),...(chamberLoads?{chamberLoads:[...chamberLoads]}:{})}
+ const plätze={}
+ for(const k of plätze128)if(g[k]!==undefined)plätze[k]=g[k]
+ return {selected,...plätze,...(g.ksg?{ksg:kopie(g.ksg)}:{}),stock:{...stock},...(rounds?{rounds:[...rounds]}:{}),...(leftRounds?{leftRounds:[...leftRounds]}:{}),...(chamberLoads?{chamberLoads:[...chamberLoads]}:{})}
 }
 export function initialAmmo(g,k,legacy=false){
  if(!takesLoad(g.id))return
@@ -230,7 +254,8 @@ export function initialAmmo(g,k,legacy=false){
  if(g.ksg)g.ksg.wahl[g.ksg.aktiv]=k
  if(!legacy&&bank(g,k)!=='reserve'){
   // Auch eine Werkstattvorgabe bekommt nur den vorhandenen Spezialvorrat.
-  const n=Math.min(g.mag,g.stock[k])
+  const hand=sorten128[g.id]&&g.akimbo&&!g.leftLoaded
+  const n=Math.min(g.mag,hand?Math.ceil(g.stock[k]/2):g.stock[k])
   g.reserve+=g.mag;g.mag=n;g.stock[k]-=n
   if(g.chambers)g.chambers=g.chambers.map((_,i)=>i<n?'live':'empty')
  }
@@ -246,6 +271,17 @@ export function initialAmmo(g,k,legacy=false){
  }
 }
 export function validAmmo(g,v){
+ for(const key of plätze128)if(g[key]!==undefined&&g.id!==(['links128','next128'].includes(key)?'snake':'judge'))return false
+ if(g.id==='snake'){
+  const n=g.links128,cap=capacity(g)/2
+  if(!Number.isInteger(n)||n<0||n>cap||g.mag-n<0||g.mag-n>cap||![0,1].includes(g.next128))return false
+  if(Array.isArray(g.rounds)&&g.rounds.some((k,i)=>k!==g.rounds[i<n?0:n]))return false
+ }
+ if(g.id==='judge')for(const left of [false,true]){
+  const mask=left?g.liveLeft128:g.live128,i=left?g.chamberLeft128:g.chamber128
+  if(!Number.isInteger(mask)||mask<0||mask>31||!Number.isInteger(i)||i<0||i>=5||
+     mask&&!(mask&(1<<i))||mask.toString(2).replaceAll('0','').length!==(left?g.left:g.mag))return false
+ }
  if(g.losePatronen!==undefined&&(!schlaufen(g)||!Number.isInteger(g.losePatronen)||g.losePatronen<0||g.losePatronen>reserveOf(g,g.selected)))return false
  if(g.id!=='ksg'&&g.ksg!==undefined)return false
  if(!takesLoad(g.id))return ['selected','baseLoad','stock','rounds','leftRounds','chamberLoads'].every(k=>g[k]===undefined)

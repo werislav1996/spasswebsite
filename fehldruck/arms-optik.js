@@ -1,3 +1,4 @@
+import {doppel128} from './arms-128-daten.js'
 import {detailAnker} from './arms-kit32.js'
 import {kitIds,kitStufe} from './werkstatt-kits.js'
 import {PI,K,iron,steel,coal,nickel,brass,red,group,box,cyl,ring,barrel,bevel,screw,wear,legend,facette,bake,rod} from './arms-mesh.js';
@@ -8,6 +9,7 @@ import {mitLaser,mitLicht} from './werkstatt-teile.js';
 import {groups,capacity} from './ausruestung.js';
 const T=globalThis.THREE;
 const rails={
+ luchs:[-44,70],nitro:[-34,41],rsh12:[-74,54],judge:[-64,43],alien:[-61,34],axe:[-53,31],af2011:[-52,30],snake:[-74,64],
  cop357:[-80,38],lemat:[-116,49],gyrojet:[-88,38],calico:[-195,82],
  martini:[-181,42],tkb059:[-86,56],gm94:[-34,78],fg42:[-80,51],
  ash12:[-94,73],piat:[-83,72],f2000:[-81,79],neostead:[-61,73],
@@ -528,13 +530,13 @@ export function railsOn(a){
    farbringe(paar,l);
    a.koepfe={duplex:paar};
   }
-  else if(id==='cop357'||id==='tkb059'){
+  else if(doppel128[id]||id==='cop357'||id==='tkb059'){
    const vier=id==='cop357'
    bevel(g,iron,0,0,-2,mass.width-6,mass.height-6,15,4)
    bevel(g,coal,0,0,-l*.5,mass.width-2,mass.height-3,l-14,6)
    for(const z of [9,l*.7,l-11])bevel(g,iron,0,0,-z,mass.width,mass.height,5,5)
-   for(const x of vier?[-10,10]:[-25,0,25])for(const y of vier?[-10,10]:[0]){
-    barrel(g,steel,y,-l+4,vier?9:12,8,x)
+   for(const x of doppel128[id]?[-doppel128[id],doppel128[id]]:vier?[-10,10]:[-25,0,25])for(const y of vier?[-10,10]:[0]){
+    barrel(g,steel,y,-l+4,vier||id==='af2011'?9:12,8,x)
     barrel(g,K,y,-l+.5,vier?5:7,1,x)
    }
   }

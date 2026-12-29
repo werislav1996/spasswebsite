@@ -1,3 +1,4 @@
+import {doppel128} from './arms-128-daten.js'
 import {zubehoerBild} from './arms-zubehoer33.js'
 import {kitSchale,kitPose,kitHand} from './arms-kitpose29d.js'
 import {poseFrei32,handFrei32} from './arms-frei32.js'
@@ -520,7 +521,7 @@ function mount(rig,s,a,view){
   const loadRoll=id==='pump'||id==='spas'?-1.18:id==='revolver'?.58:id==='lever'?.94:id==='double'?.29:id==='lmg'||id==='gatling'?-.24:id==='quad'?-.28:id==='nail'?.53:a.mag?(short?-.48:-.53):.76;
   const present=a.mag?loading:0;
   const seat=loading*pulse(rp,.63,.685,.69,.76);
-  const flash=!['compound','throwing','blade','saw'].includes(id)&&mostRecent&&(!mostRecent.suppress||mostRecent.load==='dragon'||mostRecent.linkeLadung==='dragon')&&a.flash.children.length>0&&age>=0&&
+  const flash=!['luchs','compound','throwing','blade','saw'].includes(id)&&mostRecent&&(!mostRecent.suppress||mostRecent.load==='dragon'||mostRecent.linkeLadung==='dragon')&&a.flash.children.length>0&&age>=0&&
     (age<.028||mostRecent.serial!==a.seen&&age<.068);
   const rest=free*(short?-.049:-.023);
   body.visible=reach<.96;
@@ -611,11 +612,17 @@ function mount(rig,s,a,view){
   const tube=mostRecent?.tube??g.tube??0;
   const ecke=mostRecent?.fromChamber??Math.max(g.mag-1,0);
   const zentral=id==='lemat'&&(mostRecent&&age<.2?mostRecent.alt:g.alt);
-  const outletX=id==='quad'?(tube%2?46:-46):id==='cop357'?(ecke%2?10:-10):0;
+  const outletX=doppel128[id]?(mostRecent?.lauf===0?-1:1)*doppel128[id]:id==='quad'?(tube%2?46:-46):id==='cop357'?(ecke%2?10:-10):0;
   const unterMund=a.module?.[mostRecent?.under];
   const mund=unterMund?unterMund.g.position.z-unterMund.length:-front+(zentral?5:0);
   const outletY=unterMund?unterMund.g.position.y+unterMund.axis:a.height+(id==='quad'?(tube<2?46:-46):id==='gatling'?36:zentral?-32:id==='cop357'?(ecke>1?10:-10):0);
   a.flash.position.set(outletX,outletY,mund-4);
+  if(doppel128[id]){
+    a.secondFlash.visible=!!(a.flash.visible&&mostRecent?.lauf===2);
+    a.secondFlash.position.set(-outletX,outletY,mund-4);
+    a.secondFlash.rotation.z=-a.flash.rotation.z;
+    a.secondFlash.scale.copy(a.flash.scale);
+  }
   if(a.seitenlicht){
     if(flash)a.flash.scale.multiplyScalar(.59);
     for(const q of a.seitenlicht){
@@ -1340,6 +1347,7 @@ export function createArms({vorladen=true}={}){
     const a=rig.guns[g.id][q.hand==='L'?1:0];
     if(!a?.body.visible)return null;
     const p=laufspitze(a);
+    if(doppel128[g.id]&&q.lauf!=null)p.x=(q.lauf===0?-1:1)*doppel128[g.id];
     if(g.id==='double'){
       const paar=posed.w.pulses.at(-1);
       const links=zweiter||(q.lauf!=null?q.lauf===1:paar?.alt&&q.serial===paar.serial+1);

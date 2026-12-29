@@ -5,6 +5,7 @@ const form=(laenge,durchmesser,typ='messing')=>({laenge,durchmesser,typ})
 const klein=form(23,11),kurz=form(32,13),lang=form(52,14,'schulter'),gross=form(72,19,'schulter')
 const schrot=form(58,23,'rot'),wurf=form(67,46,'wurf')
 const sorten={
+ nitro:form(79,23),rsh12:form(55,17),judge:form(38,14),alien:klein,axe:form(54,16,'rot'),af2011:kurz,snake:lang,
  cop357:form(32,12),lemat:form(31,12),martini:form(58,17,'schulter'),tkb059:lang,fg42:lang,
  ash12:form(55,17,'schulter'),calico:klein,f2000:form(45,11,'schulter'),gm94:wurf,neostead:schrot,
  w1887:schrot,hs10:schrot,benelli:schrot,w1897:schrot,striker:schrot,shockwave:schrot,six12:schrot,
@@ -21,6 +22,7 @@ export const huelse=id=>sorten[id]||lang
 // Auswurffenster an den jeweiligen Gehäusen, nicht am austauschbaren Lauf.
 // Angegeben sind seitlicher Abstand, Höhe und Längsposition.
 export const fenster={
+ alien:[19,11,-50],axe:[28,14,-52],af2011:[23,13,-56],snake:[39,12,-107],
  fg42:[34,14,-134],tkb059:[46,10,99],ash12:[37,15,108],calico:[0,-34,-76],
  f2000:[42,13,-307],gm94:[0,-37,-93],neostead:[0,-38,90],
  w1887:[0,36,-99],hs10:[41,14,96],benelli:[32,13,-99],w1897:[30,13,-97],shockwave:[31,12,-94],
@@ -69,6 +71,7 @@ export function auswurfpose(a,e){
   // Auch die Rücklaufgruppe der M82 und S18 bewegt sich beim Schuss.
   teil=a.fenster.parent
   p.copy(a.fenster.position)
+  if((id==='snake'||id==='af2011')&&e.lauf!=null)p.x=Math.abs(p.x)*(e.lauf===0?-1:1)
  }
  // Beim Ausstossen aus der Trommel behält jede Hülse ihre Kammer.
  // Die leichte Streuung muss beim Rückwärtsspulen reproduzierbar sein.

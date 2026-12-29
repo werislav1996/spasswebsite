@@ -3,10 +3,11 @@ import {schallFaktor} from './werkstatt-sd.js'
 import {modul} from './munition.js'
 // Schall am Lauf, Verschluss am Schützen und Licht sind getrennte Signale.
 // Betäubungsmunition dämpft den Knall, lässt den sichtbaren Lauf aber unverändert.
-const suppressedRadius={eagle:8.6,revolver:7.1,mp5:3.35,mp:4.2,akm:6.7,sg550:5,carbine:4.9,uzi:4.1,
+const suppressedRadius={nitro:16,rsh12:10,alien:3.6,axe:9.2,af2011:7.4,snake:8.3,eagle:8.6,revolver:7.1,mp5:3.35,mp:4.2,akm:6.7,sg550:5,carbine:4.9,uzi:4.1,
  rifle:7.8,fern:8.7,m82:15.5,pump:10.1,rotation:12.4}
 export const knallFaktor=a=>(a.load==='subsonic'?.74:1)*(modul(a.id)?1:schallFaktor(a))
 export function shotNoise(a){
+ if(a.id==='luchs')return {mechanism:a.beschlag==='dampfer'?1.2:2.3,report:0,flash:0}
  const quiet=!modul(a.id)&&(a.silencer||a.variant==='kurier'||a.id==='vss'),bright=a.load==='dragon'
  const tool=lautlos120(a.id)||a.id==='bow'||a.id==='harpoon'||a.id==='bar'||a.id==='taser'||a.id==='nail'&&!a.alt
  const mechanism=a.id==='eagle'?4.7:a.id==='revolver'?4.3:a.id==='m82'?5.1:a.id==='bow'?2.15:tool?2.7:2.95

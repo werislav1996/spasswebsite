@@ -4,10 +4,11 @@ import {kitStufe} from './werkstatt-kits.js'
 import {config,setConfig,usasTrommel,istTrommel} from './ausruestung.js'
 import {usesMagazine,capacity} from './weapons.js'
 import {vorfuehrung,hz,wechselwahl} from './werkstatt-probe.js'
-import {werkstattkamera,startwinkel} from './werkstatt-kamera.js'
+import {werkstattkamera,startwinkel,bolzenzeit} from './werkstatt-kamera.js'
 import {fenster,werkzeug} from './auswurf.js'
 
-const beimLaden=new Set(['rhino','saa','striker','sw500','revolver','flare','gl','sechser','double'])
+const austritt=id=>werkzeug(id)||id==='luchs'
+const beimLaden=new Set(['rhino','saa','striker','sw500','revolver','flare','gl','sechser','double','rsh12','judge','nitro'])
 const namen={
  suppressor:'Montage',underSwitch:'Unterlauf wählen',underOpen:'Modul öffnen',underInsert:'Patrone einsetzen',
  underMag:'Modul laden',underClose:'Modul schliessen',underPump:'Repetieren',
@@ -135,17 +136,17 @@ export function player(el,{arms,audio,options},repaint){
   film=key==='model'?null:vorfuehrung(exemplar,p,key,wechsel)
   kamera?.leeren()
   ablauf=film?.ablauf()
-  if(film&&key==='shot'&&(werkzeug(g.id)||probe?.muendung)){
+  if(film&&key==='shot'&&(austritt(g.id)||probe?.muendung)){
    const i=ablauf.marken.findIndex(m=>m.art==='shot')
-   if(i>=0)ablauf.marken.splice(i+1,0,{art:'abflug',zeit:ablauf.marken[i].zeit+(probe?.muendung ? .009 : g.id==='nail'?.002:.004)})
+   if(i>=0)ablauf.marken.splice(i+1,0,{art:'abflug',zeit:ablauf.marken[i].zeit+(probe?.muendung ? .009 : g.id==='luchs'?bolzenzeit(g):g.id==='nail'?.002:.004)})
   }
   if(film&&liste.replaceChildren){
    liste.replaceChildren(new Option('Anfang','0'),...ablauf.marken.map(m=>new Option(sek(m.zeit)+'  /  '+name(m,g),String(m.zeit))))
   }
   phase.hidden=true
-  el('Auswurf').hidden=!!film||!fenster[g.id]&&!beimLaden.has(g.id)&&!werkzeug(g.id)||el('Clips').hidden
-  el('Auswurf').textContent=werkzeug(g.id)?'Austritt':'Auswurf'
-  el('Abwurf').hidden=!!film||!usesMagazine(g.id)||el('Clips').hidden
+  el('Auswurf').hidden=!!film||!fenster[g.id]&&!beimLaden.has(g.id)&&!austritt(g.id)||el('Clips').hidden
+  el('Auswurf').textContent=austritt(g.id)?'Austritt':'Auswurf'
+  el('Abwurf').hidden=!!film||g.id==='snake'||!usesMagazine(g.id)||el('Clips').hidden
   el('Wechsel').hidden=key!=='reload'||!wechselwahl(g)
   el('Sprung').title=ablauf?.magazine.length?'Beim Loslassen anhalten':'Zum schnellen Abwurf wechseln'
   for(const k in varianten)varianten[k].setAttribute('aria-pressed',String(k===wechsel))

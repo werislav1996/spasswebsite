@@ -1,6 +1,6 @@
 import {sdLauf,sdHinweis} from './werkstatt-sd.js'
 import {mitLaser,mitLicht,gedaempft} from './werkstatt-teile.js'
-import {art100} from './arsenal100-mechanik.js'
+import {handtaste} from './arsenal100-mechanik.js'
 // Ein Plan für Tasten, Controller, Rad und die Beschriftung der Handgriffe.
 // Nur von realen Eingaben ausführen. Die Anzeige selbst schreibt keinen Spielzustand.
 import {config,canLaser,waehleTeil,fireModes,groups,hatZoom} from './ausruestung.js'
@@ -13,7 +13,7 @@ import {eigeneFahrt} from './swiss-fuhrpark.js'
 import {sperre} from './montage.js'
 
 export const haltMs=300
-export const modus={pump:'Pumpe',single:'Einzel',burst:'Salve',auto:'Auto',both:'Beide'}
+export const modus={pump:'Pumpe',single:'Einzel',burst:'Salve',auto:'Auto',dualauto:'Doppelauto',both:'Beide'}
 const eintrag=(key,icon,text,locked=false)=>({key,icon,text,locked:!!locked})
 const bord={
  car:[['mirror','Rückblick'],['front','Vorne']],tank:[['auto','MG'],['cannon','Kanone']],
@@ -38,7 +38,7 @@ export function waffenAktion(s){
  const wait=!!(s.pose||w.mode||w.install||w.reload||w.outgoing||w.switchUnder||w.swing||w.contact||t<w.ready)
  const alt=(icon,text,extra=false)=>eintrag('alt',icon,text,wait||extra)
  if(g.under?.active)return g.support==='flamme'?null:eintrag('wahl','ammo','Munition',wait)
- if(g.akimbo&&art100(id))return alt('both',g.handwahl?'Wechsel':'Getrennt')
+ if(g.akimbo&&handtaste(id))return alt('both',g.handwahl?'Wechsel':'Getrennt')
  if(id==='corner')return alt('swap',['Links','Rechts','Gerade'][w.winkel120||0])
  if(id==='tvrocket')return s.projectiles?.some(q=>q.item==='tvrocket'&&!q.frei)?eintrag('alt','rocket','Kamera aus',false):null
  if(id==='sticky')return alt('grenade','Zünden · '+(s.haft120?.length||0),!s.haft120?.length)
@@ -50,16 +50,19 @@ export function waffenAktion(s){
  if(id==='neostead')return alt('swap',g.alt?'Eine Sorte':'Sortenwechsel')
  if(id==='ksg')return eintrag('alt','swap',g.ksg.wechsel!=null?'Abbrechen':g.ksg.aktiv?'Röhre A':'Röhre B',s.pose||w.install||w.outgoing||t<w.ready)
  if(id==='quad')return alt('lock',!suchbar(g)?'Nur frei':g.seek?'Frei':'Erfassen',!suchbar(g))
+ if(id==='judge')return alt('swap','Kammer',g.mag<2&&(!g.akimbo||g.left<2))
+ if(id==='luchs')return alt('swap',g.fireMode==='pump'?'Halbauto':'Handhebel')
  if(id==='sechser')return alt('swap','Kammer',g.mag<2)
  if(id==='harpoon')return alt('hook','Einholen',!s.harpunen?.some(q=>q.bis>t))
  if(id==='spas')return alt('swap',g.fireMode==='pump'?'Halbauto':'Pumpe')
  if(id==='gatling')return alt('rotor',g.motor?'Stopp':'Vorlauf',g.hot||!g.mag)
  if(id==='pump')return alt('shove','Stossen')
- if(id==='revolver')return g.alt?null:alt('cock','Spannen',!(g.mag||g.left))
+ if(id==='revolver'||id==='rsh12')return g.alt?null:alt('cock','Spannen',!(g.mag||g.left))
  const modes=fireModes(id)
  if(modes.length>1){
   const m=modes[(modes.indexOf(g.fireMode)+1)%modes.length]
-  return id==='double'?alt(m==='single'?'one':'both',m==='single'?'Ein Lauf':'Beide'):
+  if(id==='snake')return alt(m==='dualauto'?'auto':m,{single:'Ein Lauf',both:'Beide',auto:'Wechsel',dualauto:'Doppelauto',burst:'3 × 2'}[m])
+  return id==='double'||id==='nitro'?alt(m==='single'?'one':'both',m==='single'?'Ein Lauf':'Beide'):
    alt(m,m==='burst'&&['compact','vector','an94'].includes(id)?'Doppel':modus[m])
  }
  if(id==='pistol')return sdLauf(g.barrel)||variantFor(w,g)==='match'||!['standard','suppressor'].includes(g.muzzle)?null:alt('can',g.silencer?'Abnehmen':'Dämpfen')
@@ -127,7 +130,7 @@ export function radAktionen(s){
  const frei=!sperre(s),liste=[]
  const a=waffenAktion(s),u=laufAktion(s)
  if(a)liste.push(a)
- if(g.akimbo&&!art100(g.id)&&!s.sw?.seat&&!s.held&&!s.transit)liste.push(eintrag('optik','both',g.handwahl?'Handwechsel':'Hände getrennt',!frei))
+ if(g.akimbo&&!handtaste(g.id)&&!s.sw?.seat&&!s.held&&!s.transit)liste.push(eintrag('optik','both',g.handwahl?'Handwechsel':'Hände getrennt',!frei))
  if(u)liste.push(u)
  if(options('zoom')&&!g.akimbo&&a?.icon!=='zoom'&&!g.under?.active)
   liste.push(eintrag('optik','zoom',options('zoom')[1-g.zoom].label,!frei))

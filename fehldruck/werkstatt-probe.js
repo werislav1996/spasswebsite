@@ -1,3 +1,5 @@
+import {bestuecken128} from './mechanik128.js'
+import {belegung128} from './arsenal128.js'
 // Eigenes Exemplar, dieselben Simulationsschritte wie im Spiel. Die Zeitachse
 // kann rückwärts laufen, ohne Munition zu buchen oder Töne erneut auszugeben.
 import {huelsen100} from './arsenal100-mechanik.js'
@@ -18,12 +20,12 @@ function entladen(w){
   g.chambers.fill('spent')
   g.chamberLoads.fill(null)
  }
- if(huelsen100(g.id)||['double','revolver','gl','flare','sechser','sw500'].includes(g.id))g.spent=n
- if(g.akimbo&&(g.id==='revolver'||huelsen100(g.id)))g.leftSpent=n
+ if(huelsen100(g.id)||['double','revolver','gl','flare','sechser','sw500','rsh12','judge','nitro'].includes(g.id))g.spent=n
+ if(g.akimbo&&(['revolver','rsh12','judge'].includes(g.id)||huelsen100(g.id)))g.leftSpent=n
  supplies(w,true)
 }
 
-export const wechselwahl=g=>usesMagazine(g.id)&&capacity(g)>1
+export const wechselwahl=g=>g.id!=='snake'&&usesMagazine(g.id)&&capacity(g)>1
 
 function ladeprobe(w,art){
  const g=current(w),n=capacity(g)
@@ -61,6 +63,11 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
   w.underStock=ausgabe(true)
  }
  w.mods={[id]:structuredClone(profil)}
+ const wirbel=id==='axe'&&wechsel==='wirbel',vierfach=id==='af2011'&&wechsel==='vierfach'
+ if(wirbel||vierfach){
+  exemplar=current(w)
+  setConfig(exemplar,{...config(exemplar),akimbo:true,...(wirbel?{schaft:'none',zubehoer:'spin'}:{})})
+ }
  // Im Spiel lädt die zweite Hand erst beim Ziehen. Die Vorschau beginnt
  // nach dieser Montage, sonst würde sie den ersten Tastendruck abfangen.
  if(!einbau&&exemplar.akimbo&&!exemplar.leftLoaded){
@@ -71,6 +78,21 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
  // Die Sonderproben verändern nur die Kopie im Vorführraum. Die C96
  // braucht das feste Magazin schon vor dem Berechnen der Ladekapazität.
  const probe=current(w)
+ if(wirbel||vierfach)probe.handwahl=true
+ else if(art==='shot'&&probe.handwahl)probe.handwahl=false
+ const hahn=id==='rsh12'&&wechsel==='hahn'
+ if(hahn)probe.alt=false
+ // Nur wenn alle Plätze der Hauptladung folgen, belegt die Vorführung
+ // zwei davon als Beispiel. Eine eigene Reihenfolge hat immer Vorrang.
+ const frei=belegung128[id]?.every(k=>probe[k]==='standard')
+ if(id==='judge'&&wechsel==='gemischt'&&frei){
+  setConfig(probe,{...config(probe),kammer1:'normal',kammer2:'buck',kammer3:'bird',kammer4:'slug',kammer5:'dragon'})
+ }
+ if(id==='snake'&&wechsel==='zwilling'){
+  setConfig(probe,{...config(probe),fireMode:'both',...(frei?{links:'normal',rechts:'tracer'}:{})})
+  entladen(w)
+  bestuecken128(probe)
+ }
  const wahl=wechsel==='feuerwahl'&&id==='g18'
  const salve=wechsel==='raffica'&&id==='b93'
  // Klappgriff und Ladestreifen brauchen im Schwenkbereich freie Sicht.
@@ -131,7 +153,7 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
  }
  if(wechsel==='letzte'&&id==='garand')setRounds(probe,[probe.selected??'normal'])
  if(wechsel==='rest'&&id==='flamer')setRounds(probe,Array(3).fill('normal'))
- if(wechsel==='kammer'&&id==='double'){
+ if(wechsel==='kammer'&&(id==='double'||id==='nitro')){
   setRounds(probe,[probe.selected??'normal'])
   probe.spent=1
  }
@@ -150,12 +172,14 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
   if(einbau&&schritt===1){
    commitConfig(s.w,config(exemplar),s.t,ausgabeTon,undefined,exemplar.under?.selected)
   }
+  const rechts=schritt===18,links=vierfach?rechts:schritt===77
   const input=einbau?{}:modul?{under:schritt===1,reload:schritt===54,
    pressed:schritt===abzug,fire:schritt>=abzug&&schritt<abzug+(exemplar.support==='flamme'?30:1)}:
    art==='aim'?{aim:schritt>=20&&schritt<159,alt:(id==='shield'||id==='corner')&&(schritt===15||schritt===175)}:
    stoss?{pressed:schritt===18,fire:schritt>=18&&current(s.w).mag>nachStoss}:
    wahl||salve?{alt:wahl&&schritt===30,pressed:schritt===66,fire:schritt===66||wahl&&schritt>66&&schritt<96}:
-   zentral?{alt:schritt===30,pressed:schritt===75,fire:schritt===75}:
+   wirbel||vierfach?{fire:links||rechts,pressed:links||rechts,links,linksDruck:links,rechts,rechtsDruck:rechts}:
+   zentral||hahn?{alt:schritt===30,pressed:schritt===75,fire:schritt===75}:
    art==='shot'?{pressed:schritt===18,fire:schritt>=18&&
    (id==='compound'?schritt<110:id==='saw'?schritt<124:id==='gatling'?schritt<86:id==='flamer'?schritt<67:schritt===18)}:
    schritt===1||schnell&&schritt===8?{[art]:true}:{}
@@ -170,7 +194,7 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
  }
  const kurz=['salve','strahl','kanal','zeitlupe','doppelstoss','drehkammer'].includes(wechsel)
  const schusszeit=kurz?.61:stoss?.85:id==='gatling'?1.65:1.5
- const dauer=art==='aim'?1.9:modul?abzug/hz+1.25:art==='shot'?schusszeit:
+ const dauer=wirbel?1.72:vierfach?.83:art==='aim'?1.9:modul?abzug/hz+1.25:art==='shot'?schusszeit:
   (w[art]?.start-start||dt)+(w[art]?.duration??0)+.16
  function zeige(zeit,emit){
   const ziel=Math.floor(Math.min(dauer,Math.max(0,zeit))*hz+1e-6)

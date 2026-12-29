@@ -1,3 +1,4 @@
+import {pose128,hand128,wechselSnake} from './arms-128-pose.js'
 import {pose120,hand120} from './arms-120.js'
 import {pose112,hand112} from './arms-112-pose.js'
 import {kitStufe} from './werkstatt-kits.js'
@@ -43,6 +44,7 @@ const hebelweg=new T.Vector3(),drehpunkt=new T.Vector3(),greifen=new T.Vector3()
 // SIX12 dagegen auf der linken Seite aus dem hinteren Rahmen heraus.
 export function wechsel100(a,g,r,p,zeigen){
  const {id,side,mag,spare,magHome}=a,{art}=arsenal100[id]
+ if(id==='snake'&&r.seiten128)return wechselSnake(a,g,r,p,zeigen)
  const {out,insert,lock}=wechselMarken(id)
  const gurt=art==='belt',clip=art==='clip',oben=aufwärts(art)
  const vor=alt(a,r),behalt=!!vor&&!r.fast
@@ -359,7 +361,8 @@ export function pose100(a,g,v){
  v.fassen=r||g.akimbo?0:weight*hub(u,hin,ab-.073,bis+.026,zurueck)
  body.rotation.z+=side*.17*v.test*v.view.amount
  if(f.heck)body.position.z-=Math.max(0,f.heck-150)*(v.free*.48+v.aim*.78)
- if(f.spezial)pose120(a,g,v)
+ if(f.serie128)pose128(a,g,v,wirbel)
+ else if(f.spezial)pose120(a,g,v)
  else if(f.neu112)pose112(a,g,v)
  else{
   if(f.patrone)einzeln(a,g,v)
@@ -407,6 +410,7 @@ const achse=new T.Vector3(1,0,0),anker=new T.Vector3(0,-51,-15)
 export function hand100(a,g,v,main,off,track){
  const {neu:f,side,id,mag}=a,{art}=arsenal100[id],{rp:p,reload:r}=v
  const folgen=(teil,x,y,z,u,roll=.58,h=off)=>track(h.g,teil,x,y,z,.063,.21,roll,u)
+ if(f.serie128&&hand128(a,g,v,folgen,main,track))return
  if(f.spezial)hand120(a,v,folgen)
  if(f.neu112&&f.patrone)return hand112(a,g,v,folgen,main)
  if(f.hebel&&!g.akimbo){

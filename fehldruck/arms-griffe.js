@@ -18,6 +18,7 @@ const farbe={
 const pistole=[106,20.3,24,.204,1],leicht=[103,19,22,.159,1],lang=[116,18,23,.31,4],
  schwer=[121,19.5,25,.255,5],werkzeug=[112,18,22,.11,2],holz=[117,18,23,.37,7];
 const formen={
+ luchs:lang,nitro:holz,rsh12:schwer,judge:pistole,alien:leicht,axe:holz,af2011:[110,24,25,.22,4],snake:schwer,
  corner:lang,compound:werkzeug,tvrocket:schwer,sticky:schwer,throwing:leicht,blade:leicht,saw:werkzeug,mortar:schwer,
  cop357:[92,18,20,.32,4],lemat:[116,18,22,.38,9],gyrojet:[108,20,25,.185,2],calico:leicht,
  tkb059:schwer,gm94:schwer,piat:schwer,ash12:schwer,f2000:[115,19,24,.185,2],neostead:werkzeug,fg42:holz,martini:holz,

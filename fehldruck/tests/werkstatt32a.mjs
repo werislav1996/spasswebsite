@@ -4,6 +4,7 @@ import {ids32d} from '../werkstatt-32d.js'
 import {belag} from '../werkstatt-belag.js'
 import {waffenklassen} from '../werkstatt-klassen.js'
 import assert from 'node:assert/strict'
+import {neu128} from '../arsenal128.js'
 import {neu120} from '../arsenal120.js'
 import {neu12} from './arsenal112-liste.mjs'
 import {acht} from './werkstatt29a-liste.mjs'
@@ -21,7 +22,7 @@ import {patronen} from '../beute.js'
 
 const kit='carbine sg550 scar g28 bow taser gatling rocket quad xm25 nail rivet flamer bar shield harpoon'.split(' ')
 const ids=[...acht,...kit]
-assert.equal(new Set(modelle).size,120)
+assert.equal(new Set(modelle).size,128)
 assert.equal(new Set(ids).size,24)
 assert.deepEqual(treffer('Best of 12'),neu12)
 assert.deepEqual(treffer('Arsenal 112'),neu12)
@@ -37,7 +38,7 @@ for(const {key,label,ids} of waffenklassen){
 for(const [id,key] of Object.entries({pistol:'pistolen',mp40:'mp',lmg:'lmg',g28:'dmr',fern:'sniper',mg34:'mg',double:'flinten'}))
  assert(treffer('',key).includes(id))
 assert.deepEqual(treffer('Zeigermanometer'),['rivet'])
-assert.deepEqual(treffer('Sattelleder'),['w1887'])
+assert.deepEqual(treffer('Sattelleder'),['w1887','axe'])
 let vorlagen=0,staende=0,proben=0,teile=0
 for(const id of modelle){
  assert(belag(id),id+' · Griffbelag der Werkstatt')
@@ -49,14 +50,14 @@ for(const id of modelle){
   assert.deepEqual(decodeProfiles({version:9,mods}),mods)
   applyDefault({mods},g)
   assert.deepEqual(config(g),p.config,id+' '+art)
-  assert.equal(!!sonderproben(g).length,acht.includes(id)&&art==='frei'||art==='kittaktik'||(neu12.includes(id)||neu120.includes(id))&&art==='kitmodern',id+' '+art)
+  assert.equal(!!sonderproben(g).length,acht.includes(id)&&art==='frei'||art==='kittaktik'||(neu12.includes(id)||neu120.includes(id)||neu128.includes(id))&&art==='kitmodern',id+' '+art)
   varianten.add(JSON.stringify(p))
   vorlagen++
  }
  assert.equal(varianten.size,6,id)
 }
-assert.equal(vorlagen,720)
-for(const id of [...ids,...neu12,...neu120,...ids32c,...ids32d]){
+assert.equal(vorlagen,768)
+for(const id of [...ids,...neu12,...neu120,...neu128,...ids32c,...ids32d]){
  const frei=acht.includes(id),p=entwurf(id,null,frei?'frei':'kittaktik')
  const s=newGame(false,'tower'),w=s.w
  s.t=5;w.slot=fitsSlot(id,1)?1:0
@@ -88,6 +89,14 @@ for(const id of [...ids,...neu12,...neu120,...ids32c,...ids32d]){
    assert(i<240,id)
    s.t+=dt
    updateWeapons(s,{},dt)
+  }
+  if(w.reload&&(id==='judge'||id==='snake')){
+   lese()
+   for(let j=0;w.reload;j++){
+    assert(j<600,id)
+    s.t+=dt
+    updateWeapons(s,{},dt)
+   }
   }
   assert.deepEqual(config(g),c)
   assert.equal(patronen(g),bestand)
@@ -163,5 +172,5 @@ for(const id of [...ids,...neu12,...neu120,...ids32c,...ids32d]){
  assert(!groups(g).some(r=>r.key==='detail'))
  wechsel(config({id}))
 }
-assert.equal(proben,103)
+assert.equal(proben,111)
 console.log({modelle:modelle.length,vorlagen,proben,teile,staende})

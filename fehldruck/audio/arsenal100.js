@@ -7,6 +7,10 @@ import {arsenal100} from '../arsenal100-profile.js'
 // Anschlag am Schaft bzw. der Griffschale (ms).
 // Handrepetierer erhalten den Rücklauf ausschliesslich über ihre Zeitmarken.
 const stimmen={
+ luchs:[211,2491,867,363,0,22],nitro:[44,1275,204,1020,0,51],
+ rsh12:[62,1689,401,651,0,35],judge:[111,2063,514,398,0,31],
+ alien:[172,3705,1057,166,33,14],axe:[84,1543,359,478,0,43],
+ af2011:[94,2650,524,373,64,29],snake:[117,2884,670,267,49,21],
  corner:[132,2843,1142,244,48,28],compound:[164,1912,812,395,0,34],
  tvrocket:[48,1413,291,922,0,58],sticky:[72,952,487,328,0,41],
  throwing:[288,2782,1091,228,0,12],blade:[178,3077,1853,272,0,20],
@@ -61,13 +65,21 @@ export function puffer(ctx,clips,key,dauer,render){
  for(let j=0;j<x.length;j++)x[j]=.88*Math.tanh(x[j])*Math.min(1,j/5,(x.length-1-j)/160)
  clips.set(key,b)
 }
-function schuss(x,id,nummer,leise,schrotlauf=false){
+function schuss(x,id,nummer,leise,schrotlauf=false,paar=false){
  const [bass,hell,f,ms,ruecklauf,anschlag]=stimmen[id]
  // Der tiefe Gehäuseanteil bleibt konstant. Abbrand und Austritt
  // variieren bei jedem Anschlag, auch bei kurzen Feuerstössen.
  const kern=hell*1789+(leise?77:0),seed=kern+nummer*113,v=[1,.982,1.019,.993][nummer]
  // Federgerät und Raketenpistole haben keinen konventionellen Mündungsknall.
  // Eigene Geräusche für Sehne, Klingen, Zweitaktmotor und Raketenstrahl.
+ if(id==='luchs'){
+  // Rastklinke, Sehne und der kurze Luftzug am Bolzenschacht.
+  stoss(x,0,seed,.98,.006,.87)
+  for(const h of [1,2,4])schwingung(x,.002,h*bass*v,.83/h,.049)
+  stoss(x,.005,seed+71,1.54,.04,.19,.008)
+  schwingung(x,.025,f*v,.17,.031)
+  return
+ }
  if(id==='compound'){
   stoss(x,0,seed,.64,.021,.62)
   for(const h of [1,2,3,5])schwingung(x,.003,h*bass*v,.81/h,.084)
@@ -133,6 +145,16 @@ function schuss(x,id,nummer,leise,schrotlauf=false){
  if(schrotlauf||id==='gm94'){
   schwingung(x,.008,schrotlauf?62:74,.87,.067)
   stoss(x,.015,seed+71,3.9,.061,.082)
+ }
+ if(paar||id==='af2011'){
+  const ab=id==='nitro'?.016:id==='snake'?.006:.009
+  stoss(x,ab,seed+922,2.13*kraft,.017,.67)
+  schwingung(x,ab,bass*1.12*v,.89*kraft,t)
+  schwingung(x,ab+.002,hell*.81*v,.47*kraft,.012)
+ }
+ if(id==='nitro'||id==='rsh12'){
+  stoss(x,.018,seed+3007,3.95*kraft,t,.043,.008)
+  schwingung(x,.023,bass*.78*v,.62*kraft,t*.8)
  }
  if(id==='tkb059'){
   for(const t of [.003,.007]){
@@ -200,7 +222,15 @@ function handgriff(x,id,art){
  }
  rastung(0,oben,1)
  rastung(ab,unten,.76)
- if(id==='calico'&&(art==='out'||art==='insert')){
+ if(id==='luchs'&&(art==='pumpBack'||art==='boltBack'||art==='lever')){
+  for(let j=0;j<5;j++)rastung(.011+j*.014,1.12+j*.12,.42)
+  stoss(x,.004,hell*113,1.2,.036,.31,.021)
+ }else if(id==='nitro'&&(art==='unlatch'||art==='lock')){
+  schwingung(x,.009,172,.86,.047)
+  rastung(.037,1.21,.69)
+ }else if(id==='af2011'&&(art==='insert'||art==='out')){
+  rastung(ab+.013,1.29,.7)
+ }else if(id==='calico'&&(art==='out'||art==='insert')){
   for(let j=0;j<5;j++)rastung(.011+j*.011,1+j*.19,.28)
  }else if(id==='piat'&&art==='unlatch'){
   for(let j=0;j<5;j++)rastung(.015+j*.024,.78+j*.09,.55)
@@ -242,6 +272,11 @@ export function ladeKlang100(ctx,clips,id){
  for(let k=0;k<4;k++){
   const dauer=.001*stimmen[id][3]
   puffer(ctx,clips,id+k,dauer,x=>schuss(x,id,k,false))
+  if(id==='judge')puffer(ctx,clips,id+'Buck'+k,dauer,x=>schuss(x,id,k,false,true))
+  if(id==='nitro'||id==='snake'){
+   puffer(ctx,clips,id+'Both'+k,dauer,x=>schuss(x,id,k,false,false,true))
+   if(leise)puffer(ctx,clips,id+'BothQuiet'+k,dauer*.81,x=>schuss(x,id,k,true,false,true))
+  }
   if(id==='lemat')puffer(ctx,clips,'lematSchrot'+k,dauer,x=>schuss(x,id,k,false,true))
   if(leise)puffer(ctx,clips,id+'Quiet'+k,dauer*.81,x=>schuss(x,id,k,true))
  }

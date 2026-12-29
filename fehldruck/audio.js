@@ -315,7 +315,7 @@ export function createAudio() {
   function shot(id,silent=false,pos=null,time,variant='',alt=false,attacker,load,hand,silencer,tube,bugseite=0,folge=0,teile) {
     if(reading(state))return false
     if(!queue(()=>shot(id,silent,pos,time,variant,alt,attacker,load,hand,silencer,tube,bugseite,folge,teile)))return false
-    const daempfer=silencer??(silent&&load!=='soft')
+    const daempfer=id!=='luchs'&&(silencer??(silent&&load!=='soft'))
     if(daempfer){
       if(id==='c96')ladeC96(ctx,clips)
       else ladeLeise29bc(ctx,clips,id)
@@ -326,15 +326,17 @@ export function createAudio() {
     ladeKlang100(ctx,clips,base)
     const courier=base==='mp'&&variant==='kurier',prism=base==='rifle'&&variant==='prisma'
     // Eine gedämpfte Prisma behält ihren Verschluss und ihr Hartkerngeräusch.
+    const modell=base==='judge'&&['buck','bird','dragon','explosive'].includes(load)?'judgeBuck':
+      (base==='nitro'||base==='snake')&&teile?.salve128?base+'Both':base
     const quiet=!courier&&(base==='vss'||base==='vp9'||daempfer)&&
-      (clips.has(base+'Quiet0')?base+'Quiet':dampedKey(base==='double'&&alt?'both':base))
+      (clips.has(modell+'Quiet0')?modell+'Quiet':dampedKey(base==='double'&&alt?'both':base))
     // Ein kurzer Einsatz je tatsächlichem Impuls. Erst der letzte Ton
     // der G11-Folge trägt den vollen Ausklang, auch bei einem Restschuss.
-    const key=base==='g11'&&!daempfer&&folge>1?'g11Burst':courier?variant:quiet||(prism?variant:alt&&alternate[base]||base)
+    const key=base==='g11'&&!daempfer&&folge>1?'g11Burst':courier?variant:quiet||(prism?variant:alt&&alternate[base]||modell)
     const quelle=choose(counters,key)
     const damped=!!quiet||courier,light=!damped&&load==='soft',unterschall=own&&load==='subsonic'
-    const heavy=['ash12','piat','martini','gm94','tkb059','s18','pkm','sw500','m82','rotation','eagle','lmg','mg42','m60','double','m95','mg34','m1919','mag58','rpd'].includes(base),
-      long=['fg42','neostead','svd','g28','m14ebr','sg550sn','k31','stgw57','sks','ksg','fern','rifle','pump','lever','wa2000','fal','g3','sg553'].includes(base)
+    const heavy=['nitro','rsh12','ash12','piat','martini','gm94','tkb059','s18','pkm','sw500','m82','rotation','eagle','lmg','mg42','m60','double','m95','mg34','m1919','mag58','rpd'].includes(base),
+      long=['snake','axe','fg42','neostead','svd','g28','m14ebr','sg550sn','k31','stgw57','sks','ksg','fern','rifle','pump','lever','wa2000','fal','g3','sg553'].includes(base)
     // Beide Ausbauten teilen sich Direktweg und Zeitstempel mit der Serie.
     // Der kurze Eigenklang wird vor dem Abspielen ins PCM eingemischt.
     mischeEigenklang(clips.get(quelle),base,damped)
@@ -1237,7 +1239,7 @@ export function createAudio() {
         if(beds.has('furnace')||!probe&&zuendung>=state?.w?.ignite)return
         zuendung=e.time??t
       }
-      if(e.lauf!==1||e.serialPair==null)eigenerSchuss(e,e.time??t)
+      if(e.salve128?!e.zweit128:e.lauf!==1||e.serialPair==null)eigenerSchuss(e,e.time??t)
       // Der Fang oder das Gelenk ertönt erst an der Simulationsmarke.
       // Die leere Trommel und der TASER haben keinen Schlittenfang.
       if(e.last&&e.id==='quad'&&e.beschlag==='warner')sound('erfassung','ui',.36,8)

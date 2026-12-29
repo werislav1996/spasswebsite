@@ -177,7 +177,7 @@ function breakShield(s,e,emit){
 }
 // Ausschliesslich ein direkter Schuss bzw. ein Bolzen kann den Kopfbonus
 // auslösen. Ein hoher Aufschlag der Presse oder einer Flasche zählt regulär.
-const ballistic=id=>instant.has(id)||['harpoon','dual','bow','nail','rivet','gyrojet'].includes(id)
+const ballistic=id=>instant.has(id)||['harpoon','dual','bow','luchs','nail','rivet','gyrojet'].includes(id)
 function flushHit(emit,info){
  emit({type:'blood',...info})
 }
@@ -226,7 +226,7 @@ export function injure(s,e,amount,at,id,emit,options={}){
  // Der erste Impuls bestimmt Ausweichschritt und Drehrichtung. Er
  // ist kürzer als ein gezielter Stoss und bewegt nie durch eine Wand.
  const previous=options.group?.get(e.id),pellets=1+(previous?.pellets??0)
- const close=(schrot(id)||id==='lemat'&&options.alt)&&distance<=6
+ const close=(schrot(id)&&(id!=='judge'||['buck','bird','dragon','explosive'].includes(options.load))||id==='lemat'&&options.alt)&&distance<=6
  e.impactWeight=clamp((amount/94+(heavy?.21:.03)+(close?.18:.08)*(pellets-1))*(boss?.44:1),.11,1)
  e.impactYaw=options.velocity&&!options.explosive?Math.atan2(options.velocity.x,-options.velocity.z):face(options.source||p,e)
  const kopf=head||options.kopfkontakt
@@ -553,13 +553,13 @@ function contactHit(s,hit,a,emit,cosmetic=true,velocity,group,flight){
   sound(emit,'latch',ort)
   return
  }
- if(a.id==='compound'&&a.load==='decoy'){
+ if((a.id==='compound'||a.id==='luchs')&&a.load==='decoy'){
   const ort=hit.side??at
   notice(s,ort,21,false,'impact')
   sound(emit,'metal',ort)
   return
  }
- if(flight&&!e&&hit.body&&!hit.body.fahrzeug&&['compound','throwing'].includes(a.id)&&a.load==='normal'&&inMap(s,hit.side||at)){
+ if(flight&&!e&&hit.body&&!hit.body.fahrzeug&&['compound','throwing','luchs'].includes(a.id)&&a.load==='normal'&&inMap(s,hit.side||at)){
   const f=s.bergung120??=[]
   if(f.length>=18)f.shift()
   f.push({...copy(hit.side||at),id:a.id,bis:s.t+45})
@@ -572,6 +572,17 @@ function contactHit(s,hit,a,emit,cosmetic=true,velocity,group,flight){
  if(a.id==='flare'){
   flash(s,a,hit,emit,active)
   notice(s,at,a.alt?7:14,true)
+  return
+ }
+ if(a.id==='luchs'&&a.load==='soft'&&e&&!e.shield&&e.kind!=='boss'){
+  // Die Verzögerung hängt an der Generation der Figur. Ein am Schiessstand
+  // nachbesetzter Platz übernimmt nie den Treffer seines Vorgängers.
+  if(!e.hp||e.ko||e.board||e.verschüttet)return
+  const ziele=s.betaubt128??=[],index=s.enemies.indexOf(e),generation=e.generation??0
+  if(index>=0&&!ziele.some(q=>q.index===index&&q.generation===generation))
+   ziele.push({index,generation,bis:s.t+.68,serial:a.serial??0})
+  s.hit=s.t
+  sound(emit,'latch',at)
   return
  }
  if(a.id==='taser'){tase(s,e,at,flight?.origin||a.origin,emit,injure);return}
@@ -607,7 +618,7 @@ function contactHit(s,hit,a,emit,cosmetic=true,velocity,group,flight){
   impact(s,hit,a,emit,cosmetic)
   // Eine nahe Scheibe oder ein harter Abprall bleibt selbst neben
   // einem leisen Lauf hörbar. Der Suchpunkt ist der Einschlag.
-  if(a.silent&&ballistic(a.id)&&a.id!=='bow'&&a.id!=='nail')
+  if(a.silent&&ballistic(a.id)&&a.id!=='bow'&&a.id!=='luchs'&&a.id!=='nail')
    notice(s,at,hit.body.mat==='glass'?12:hit.body.mat==='metal'?5:2.6,true,hit.body.mat==='glass'?'glass':'impact')
   return
  }
@@ -622,8 +633,8 @@ function contactHit(s,hit,a,emit,cosmetic=true,velocity,group,flight){
   owner:flight?flight.owner:'player',source:flight?.origin,distance:flight?len(flight.origin||s.p,at):undefined,
   direct:true,contact:hit.contact,load:a.load,carrier:a.carrier,through,initial,brand:fire,hand:a.hand,akimbo:a.akimbo,ruhig:a.ruhig,velocity,group,alt:a.alt,hard:a.load==='hard'||a.id==='rivet'&&a.alt})
  if(fire&&e.hp)igniteTarget(s,e,a,flight?.origin||a.origin||s.p,emit,at)
- if(a.load==='marker'&&e.hp&&!e.shield)e.markUntil=Math.max(e.markUntil||0,s.t+(a.id==='bow'?6:3))
- if((a.id==='harpoon'||a.load==='slug'&&!regulaer(s,e))&&!e.shield){
+ if(a.load==='marker'&&e.hp&&!e.shield)e.markUntil=Math.max(e.markUntil||0,s.t+(a.id==='bow'||a.id==='luchs'?6:3))
+ if((a.id==='harpoon'||a.id==='luchs'&&a.load==='heavy'||a.load==='slug'&&!regulaer(s,e))&&!e.shield){
   e.fall=face(flight?.origin||a.origin||s.p,e);e.pushOwner='player'
   const kraeftig=a.id==='harpoon'&&flight?.harpunenflug===2
   e.push=Math.max(e.push||0,e.kind==='boss'?1.1:kraeftig?6.6:4.35);e.fallFrom=e.y
@@ -640,9 +651,9 @@ function contactHit(s,hit,a,emit,cosmetic=true,velocity,group,flight){
 // Nach einer Lage ist die Energie für einen zweiten Durchschuss verbraucht.
 function passageThrough(s,hit,v,a){
  const b=hit.body,p=hit.at,bolt=a.id==='rivet',hard=a.load==='hard'||bolt&&a.alt
- if(!['normal','hard',undefined].includes(a.load)||!b?.penetrable||s.armory!==5||b.gate||b.dynamic||b.floor||b.requires||!bolt&&!takesLoad(a.id)||
-   !hard&&!bolt&&!['rifle','fern','m82','lever'].includes(a.id))return
- const strong=a.id==='m82'
+ if(!['normal','hard',undefined].includes(a.load)&&!(a.id==='nitro'&&a.load==='heavy')||!b?.penetrable||s.armory!==5||b.gate||b.dynamic||b.floor||b.requires||!bolt&&!takesLoad(a.id)||
+   !hard&&!bolt&&!['rifle','fern','m82','lever','nitro'].includes(a.id))return
+ const strong=a.id==='m82'||a.id==='nitro'
  const limit=b.mat==='wood'?(bolt&&hard?1.24:hard?.84:strong?.55:.29):b.mat==='paper'?(bolt&&hard?1.65:hard?1.12:strong?.93:.54):0
  if(!limit)return
  const edge=(k,lo,hi)=>Math.abs(v[k])<1e-8?Infinity:((v[k]<0?lo:hi)-p[k])/v[k]
@@ -772,7 +783,7 @@ export function personenTreffer(s,hit,velocity,origin,erlaubt,emit){
  explode(s,{id:'rocket',origin},hit.at,src,emit,hit.victim,velocity,null,hit.body,hit.contact,erlaubt)
 }
 function explode(s,a,at,source,emit,direct,velocity,flug,fläche,contact,erlaubt){
- const small=a.load==='explosive',kugel=small&&a.id!=='bow',profil=sprengprofil(a)
+ const small=a.load==='explosive',kugel=small&&!['bow','luchs'].includes(a.id),profil=sprengprofil(a)
  const pos=copy(at),src=copy(source),{radius:reach,fläche:power,impuls,ball,laut}=profil
  const klasse=a.id==='gm94'?2:!small?3:reach<1?1:2
  const effect=d=>Math.max(0,1-d/reach)
@@ -974,7 +985,7 @@ export function shot(s,a,emit){
   const origin=laufStart(a.origin,reihe,i,links,a.pellets)
   const faktor=origin===links?zweite:muendung
   if(!faktor)continue
-  const lauf=a.id==='double'?(origin===links?1:a.lauf):i
+  const lauf=a.id==='double'?(origin===links?1:a.lauf):(a.lauf??i)
   let hit=aimHit(s,start,dir,a.range),target=hit.at
   if(flightItem(a.id)){
    if(a.id==='mortar')target=add(origin,vec(a.yaw,a.pitch),a.range)
@@ -1103,12 +1114,20 @@ function spezialSchritt(s,emit){
    if(hit.victim||hit.body)contactHit(s,hit,{id:g.id,origin,damage:74,range:1.94,load:'normal',hand:'R',silent:true},emit,true,v)
   }
  }
+ if(s.betaubt128?.length)s.betaubt128=s.betaubt128.filter(q=>{
+  const e=s.enemies[q.index]
+  if(!e||e.hp<=0||e.ko||e.board||e.verschüttet||(e.generation??0)!==q.generation)return false
+  if(s.t<q.bis)return true
+  if(active(s,e))injure(s,e,1,add(e,{x:0,y:.85,z:0}),'luchs',emit,
+    {owner:'player',serial:q.serial,load:'soft',still:true,ko:true,hand:'R'})
+  return false
+ })
  if(s.bergung120?.length)s.bergung120=s.bergung120.filter(q=>{
   if(q.bis<=s.t)return false
   const fach=w.slots.find(b=>b?.id===q.id)
   if(!fach||fach.reserve>=bergLimit(q.id)||w.reload||w.install||len(eyes(s.p),q)>2.14||!clear(s,eyes(s.p),q,.04))return true
   bergen(fach,'normal',1)
-  emit({type:'hint',text:q.id==='compound'?'Pfeil geborgen':'Wurfmesser geborgen',duration:.85})
+  emit({type:'hint',text:q.id==='compound'?'Pfeil geborgen':q.id==='luchs'?'Bolzen geborgen':'Wurfmesser geborgen',duration:.85})
   return false
  })
  const ausloesen=w.zuenden120&&g?.id==='sticky'

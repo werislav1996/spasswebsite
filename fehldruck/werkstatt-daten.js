@@ -17,7 +17,8 @@ function daten(g,spec){
  const werte={}
  if(g.id==='flare')werte.Leuchtzeit='7,25 s'
  else werte.Direktschaden=(spec.pellets>1?spec.pellets+' × ':'')+zahl(spec.bodyDamage??spec.damage)
- if(g.id!=='bar')werte.Kapazität=(g.ksg||g.akimbo?'2 × ':'')+zahl(spec.cap)
+ if(g.id==='snake'||g.id==='af2011')werte.Kapazität=(g.akimbo?'4 × ':'2 × ')+zahl(spec.cap/2)
+ else if(g.id!=='bar')werte.Kapazität=(g.ksg||g.akimbo?'2 × ':'')+zahl(spec.cap)
  werte.Reichweite=zahl(spec.range)+' m'
  if(g.id!=='bar'){
   const probe={t:10,p:{yaw:0,pitch:0,speed:0,ground:true},w:{slots:[g],slot:0,aim:0,last:-10}}

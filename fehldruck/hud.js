@@ -1,3 +1,4 @@
+import {seiten128,kammern128} from './mechanik128.js'
 import {anzeige120} from './spezial120.js'
 import {villaHinweis} from './swiss-villa-wache.js'
 import {fundHinweis} from './swiss-planmarke.js'
@@ -264,10 +265,27 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   const art=gun.id==='xm25'?' · '+(gun.luft?'Luft':'Aufschlag')+' · '+loadName(gun.id,nextLoad):gun.id==='quad'?' · '+loadName(gun.id,nextLoad)+(gun.seek?' · Zielsuche':' · Frei'):
    ['mg42','pkm'].includes(gun.id)?' · Hitze '+Math.round(heatAt(gun,t)*100)+' % · '+loadName(gun.id,nextLoad):
    gun.id==='spas'?' · '+(gun.fireMode==='pump'?'Pumpe':'Halbauto')+' · '+loadName(gun.id,nextLoad):gun.id==='gatling'?(gun.hot?' · Kühlpause':gun.motor?' · Vorlauf':' · '+loadName(gun.id,nextLoad)):gun.id==='flamer'?(gun.alt?' · Fächer':' · Strahl'):takesLoad(gun.id)?' · '+loadName(gun.id,nextLoad):''
-  const kammer=gun.id==='tkb059'?' · '+Math.floor(gun.mag/3)+' Salven':gun.id==='neostead'?(gun.alt?' · R im Wechsel':' · R sortenrein'):gun.akimbo?(gun.handwahl?' · L/R':' · Wechsel'):['sechser','sw500'].includes(gun.id)?' · K'+(gun.chamber+1):''
+  const kammer=gun.id==='nitro'?' · '+(gun.fireMode==='both'?'Beide':'Ein Lauf')+' '+(gun.mag>1?'●':'○')+(gun.mag?'●':'○'):
+   gun.id==='luchs'?' · '+(gun.fireMode==='pump'?'Hebel':'Selbstspanner'):gun.id==='rsh12'&&gun.alt?' · Gespannt':
+   gun.id==='tkb059'?' · '+Math.floor(gun.mag/3)+' Salven':gun.id==='neostead'?(gun.alt?' · R im Wechsel':' · R sortenrein'):gun.akimbo?(gun.handwahl?' · L/R':' · Wechsel'):['sechser','sw500'].includes(gun.id)?' · K'+(gun.chamber+1):''
   const u=gun.under,an=u?.active,leere=an&&!u.rounds.length
   $('ammo').classList.toggle('modul',!!an)
-  if(gun.id==='lemat'){
+  if(gun.id==='snake'&&!an){
+   const [links,rechts]=seiten128(gun)
+   const folge={single:'Ein Lauf',both:'Beide',auto:'Wechsel',dualauto:'Doppelauto',burst:'3 × 2'}
+   const sorte=a=>loadName(gun.id,a.load)+' / '+reserveOf(gun,a.load)
+   update('ammo','<small>'+nummer+'Snake · '+folge[gun.fireMode]+'</small>'+
+    '<em>L</em> '+links.n+' | <em>R</em> '+rechts.n+'<small>'+sorte(links)+(links.load===rechts.load?'':' · '+sorte(rechts))+'</small>')
+  }else if(gun.id==='judge'){
+   const reihe=left=>{
+    const kuerzel={normal:'N',hard:'H',buck:'G',bird:'F',slug:'S',dragon:'D',explosive:'E',fire:'B'}
+    const i=(left?gun.chamberLeft128:gun.chamber128)||0
+    return kammern128(gun,left).map((k,j)=>j===i?'<b>['+(kuerzel[k]||'–')+']</b>':kuerzel[k]||'·').join(' ')
+   }
+   update('ammo','<small>'+nummer+'Judge'+art+kammer+'</small>'+
+    (gun.akimbo?'<em>L</em> '+gun.left+' | <em>R</em> ':'')+gun.mag+' <span>/ '+reserveOf(gun,nextLoad)+'</span>'+
+    '<small>'+(gun.akimbo?'L '+reihe(true)+'　 R ':'')+reihe(false)+'</small>')
+  }else if(gun.id==='lemat'){
    const mitte=gun.alt
    const aktiv=mitte?gun.schrot:gun.mag,reserve=mitte?gun.schrotReserve:remaining
    const andere=mitte?'Trommel '+gun.mag+' / '+remaining:'Schrotlauf '+gun.schrot+' / '+gun.schrotReserve

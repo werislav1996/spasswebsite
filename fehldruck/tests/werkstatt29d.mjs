@@ -1,4 +1,5 @@
 import {modul33} from '../werkstatt-33.js'
+import {neu128} from '../arsenal128.js'
 import {neu120} from '../arsenal120.js'
 import {neu12} from './arsenal112-liste.mjs'
 // node tests/werkstatt29d.mjs
@@ -26,16 +27,16 @@ import {neu29d,neu29e,neu29f,neu29g,neu29h} from './werkstatt29a-liste.mjs'
 assert.deepEqual(ids29d,neu29d)
 assert.deepEqual(Object.keys(kits29d),neu29d)
 assert.equal(new Set(neu29d.map(id=>kits29d[id].kitmodern.name)).size,35)
-assert.equal(new Set(modelle).size,120)
+assert.equal(new Set(modelle).size,128)
 const traeger=['stg44','garand','stgw57','sks','fal','g3']
 assert.deepEqual(neu29d.filter(traeger29d),traeger)
 for(const k of ['2.9d','Modernisierungskit','Laser','Kombimodul']){
  assert.deepEqual(treffer(k,'29d').sort(),neu29d.slice().sort(),k)
 }
-assert.equal(treffer('Laser').length,105)
+assert.equal(treffer('Laser').length,113)
 assert.equal(treffer('Automatikschrot').length,14)
 assert.deepEqual(treffer('Unterlaufmodul','29d').sort(),traeger.slice().sort())
-const alle=[...neu29d,...neu29e,...neu29f,...neu29g,...neu29h,...neu12,...neu120]
+const alle=[...neu29d,...neu29e,...neu29f,...neu29g,...neu29h,...neu12,...neu120,...neu128]
 assert.deepEqual([...alle].sort(),[...modelle].sort())
 for(const [code,liste] of [['29f',neu29f],['29g',neu29g],['29h',neu29h]]){
  for(const k of ['2.'+code.slice(1),'Modernisierungskit'])
@@ -44,7 +45,7 @@ for(const [code,liste] of [['29f',neu29f],['29g',neu29g],['29h',neu29h]]){
 for(const k of ['Dreiersalve','Einzelfeuer','Dauerfeuer'])
  assert.deepEqual(treffer(k),modelle.filter(id=>groups({id}).find(r=>r.key==='fireMode')?.options.some(o=>o.label===k)))
 assert.deepEqual(kitIds,alle)
-assert.equal(new Set(alle.map(id=>kits[id].kitmodern.name)).size,120)
+assert.equal(new Set(alle.map(id=>kits[id].kitmodern.name)).size,128)
 assert.deepEqual(alle.filter(kitTraeger).sort(),[...traeger,'aug','famas',...Object.keys(modul33)].sort())
 for(const k of ['2.9e','Modernisierungskit','Laser','Kombimodul'])
  assert.deepEqual(treffer(k,'29e').sort(),neu29e.slice().sort(),k)
@@ -81,6 +82,11 @@ function spiel(id){
   tick({},Math.ceil(dauer*.41/dt));lesen()
   tick({},Math.ceil(dauer*.32/dt))
   assert(!w.install);assert.deepEqual(config(g),c)
+  if(w.reload&&(id==='judge'||id==='snake')){
+   lesen()
+   tick({},Math.ceil(w.reload.duration/dt)+1)
+   assert(!w.reload)
+  }
   wechsel++
  }
  return {s,w,g,tick,lesen,einbau,events}
@@ -88,8 +94,8 @@ function spiel(id){
 for(const id of modelle){
  const grund=config({id})
  assert.deepEqual(entwurf(id,null,'serie').config,grund)
- // Die Modelle 101–120 haben eigene Gehäuse und weiterhin ihre bisherigen Vorlagen.
- if(neu12.includes(id)||neu120.includes(id)){
+ // Die Modelle 101–128 haben eigene Gehäuse und weiterhin ihre bisherigen Vorlagen.
+ if(neu12.includes(id)||neu120.includes(id)||neu128.includes(id)){
   assert(kits[id])
   for(const [art,key] of [[false,'klassik112'],[true,'modern112'],['frei','frei112']]){
    const profil=entwurf(id,null,art),mods={[id]:profil}
@@ -154,7 +160,7 @@ for(const id of modelle){
   assert.equal(patronen(g),nachher)
  }
 }
-assert.equal(paare,9)
+assert.equal(paare,11)
 for(const id of alle.filter(mitModul))for(const stufe of kitTraeger(id)?['kittaktik']:['kitmodern','kittaktik'])for(const support of Object.keys(moduleNamen)){
  const {s,w,g,tick,lesen,einbau,events}=spiel(id)
  const c={...entwurf(id,null,stufe).config,support,magazine:'standard'}

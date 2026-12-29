@@ -17,6 +17,7 @@ import {sorte4} from './waffen-bestand.js'
 
 const profile=(speed,gravity,lift,maxRange,maxDamage)=>Object.freeze({speed,gravity,lift,maxRange,maxDamage})
 export const flightProfiles=Object.freeze({
+ luchs:profile(58,6,.29,arsenal63.luchs.gun.range,Math.ceil(arsenal63.luchs.gun.damage*1.25)),
  compound:profile(53,6,.32,88,148),throwing:profile(22,8,.62,34,98),
  blade:profile(37,5,.19,42,128),tvrocket:profile(36,0,0,110,204),
  sticky:profile(29,8,.75,67,116),mortar:profile(27,14,0,91,162),
@@ -39,7 +40,12 @@ const heavyBolt=profile(35,8.5,.59,90,140),kurzerWerfer=profile(24,12,1.43,65,98
 export const flightProfile=(id,load)=>id==='werfer'?kurzerWerfer:id==='bow'&&load==='explosive'?heavyBolt:flightProfiles[id]
 // Ein bereits abgeschossener Bolzen behält beim Laden seine Flugbahn.
 const alteHarpune=profile(28,8.2,.61,55,117)
-export const profilImFlug=q=>q.item==='compound'?{...flightProfiles.compound,speed:23+30*(q.zug??1)}:q.item==='harpoon'&&q.harpunenflug===undefined?alteHarpune:flightProfile(q.item,q.load)
+// Die Ausrüstung des Abschusses bleibt bei Waffenwechsel und Laden massgebend.
+export function bolzenTempo(g,k){
+ const grund=k==='heavy'?43:k==='explosive'?46:58
+ return grund*(g?.barrel==='short'?.93:g?.barrel==='heavy'?1.09:1)*(g?.zubehoer==='sehne'?1.07:1)
+}
+export const profilImFlug=q=>q.item==='luchs'?{...flightProfiles.luchs,speed:bolzenTempo(q.setup,q.load)}:q.item==='compound'?{...flightProfiles.compound,speed:23+30*(q.zug??1)}:q.item==='harpoon'&&q.harpunenflug===undefined?alteHarpune:flightProfile(q.item,q.load)
 export const flightItem=id=>id==='werfer'||typeof id==='string'&&Object.hasOwn(flightProfiles,id)
 function traeger(a){
  return modul(a.id)?{carrier:a.carrier,carrierVariant:a.carrierVariant??null}:{}
@@ -92,6 +98,7 @@ export function launchBolt(s,a,origin,target){
  const start={item:a.id,load:a.load??'normal'}
  if(a.id==='harpoon')start.harpunenflug=2
  if(a.id==='compound')start.zug=a.zug??1
+ if(a.id==='luchs')start.setup=config(a)
  const {speed,lift}=profilImFlug(start)
  const len=distance(origin,target)
  if(!(len>1e-7))return false
@@ -258,6 +265,7 @@ export function salve(s,a,vectors,guard){
   owner:guard?'guard':'player',hand:a.hand||'R',rays}
  if(reihe)q.reihe=reihe
  if(a.id==='cop357')q.fromChamber=a.fromChamber
+ if(!guard&&['nitro','snake','af2011'].includes(a.id))q.lauf=a.lauf
  if(a.id==='double'&&!guard){
   if(a.lauf!=null)q.lauf=a.lauf
   if(a.zweiterUrsprung)q.zweiterUrsprung=position(a.zweiterUrsprung)
@@ -306,7 +314,9 @@ function validSalvo(s,q){
     !Array.isArray(q.rays)||!q.rays.length||!instant.has(q.item))return false
  const id=q.item,guard=q.owner==='guard'
  // Historische Flüge ohne Laufnummer behalten ihren gemeinsamen Ursprung.
- if(q.lauf!==undefined||q.zweiterUrsprung!==undefined){
+ if(['nitro','af2011','snake'].includes(id)){
+  if(guard||![0,1].includes(q.lauf)||q.zweiterUrsprung!==undefined)return false
+ }else if(q.lauf!==undefined||q.zweiterUrsprung!==undefined){
   if(guard||id!=='double'||![0,1].includes(q.lauf)||q.alt!==(q.zweiterUrsprung!==undefined))return false
   if(q.alt){
    const a=q.origin,b=q.zweiterUrsprung
@@ -340,7 +350,7 @@ function validSalvo(s,q){
   count=(q.altkorn?1:spec.pellets)*(id==='double'&&q.alt?2:1)
   if(q.load==='explosive'&&schrot(id)&&!q.altkorn&&!garbenstand(s,q,count))return false
  }
- const penetrates=q.load==='hard'||q.load==='normal'&&['rifle','fern','lever','m82'].includes(id)
+ const penetrates=q.load==='hard'||q.load==='normal'&&['rifle','fern','lever','m82','nitro'].includes(id)||q.load==='heavy'&&id==='nitro'
  let prior=-1
  return q.rays.length<=count&&q.rays.every(r=>{
   if(!point(r)||!inMap(s,r)||!point(r.direction)||Math.abs(size(r.direction)-1)>1e-6||
@@ -365,11 +375,14 @@ function validSalvo(s,q){
 // Die Grenzen betreffen Sicherungen, niemals den Effektspeicher.
 const playerLimit=2*Math.ceil(152*1.1/bulletSpeed/.045)
 export function validProjectiles(s,xyz){
+ if(s.betaubt128!==undefined&&(!Array.isArray(s.betaubt128)||s.betaubt128.length>s.enemies.length||
+   !s.betaubt128.every(q=>q&&Number.isInteger(q.index)&&s.enemies[q.index]&&s.enemies[q.index].kind!=='boss'&&
+    Number.isSafeInteger(q.generation)&&q.generation>=0&&Number.isSafeInteger(q.serial)&&q.serial>=0&&inside(q.bis,0,s.t+.681))))return false
  if(s.haft120!==undefined&&(!Array.isArray(s.haft120)||s.haft120.length>6||!s.haft120.every(q=>
   point(q)&&inMap(s,q)&&validLoad('sticky',null,q.load)&&Number.isSafeInteger(q.serial)&&q.serial>=0&&
   (q.wagen===undefined||typeof q.wagen==='string'&&point(q.delta)&&size(q.delta)<20))))return false
  if(s.bergung120!==undefined&&(!Array.isArray(s.bergung120)||s.bergung120.length>18||!s.bergung120.every(q=>
-  point(q)&&inMap(s,q)&&['throwing','compound'].includes(q.id)&&inside(q.bis,0,s.t+45.01))))return false
+  point(q)&&inMap(s,q)&&['throwing','compound','luchs'].includes(q.id)&&inside(q.bis,0,s.t+45.01))))return false
  if(s.w?.winkel120!==undefined&&![0,1,2].includes(s.w.winkel120))return false
  if(!Array.isArray(s.enemies)||!pruefeSpezial(s,inMap)||!validEffects(s,inMap,validLoad)||!Array.isArray(s.projectiles)||s.projectiles.length>24+playerLimit+6*s.enemies.length)return false
  if(s.flug4Bis!==undefined&&(!inside(s.flug4Bis?.t,0,s.t)||!Number.isSafeInteger(s.flug4Bis.serial)||

@@ -1,6 +1,14 @@
 // Die zwei Fächer werden unabhängig vom Gehäuse und vom alten Ausbau
 // gespeichert. Jedes Modell führt nur die zu seinen Bewegungen passenden Teile.
 const teile={
+ luchs:['sehne Verstärkte Sehne','dampfer Sehnendämpfer'],
+ nitro:['halter Patronenhalter','mantel Laufmantel'],
+ rsh12:['speedloader Schnelllader','etui Patronenetui'],
+ judge:['speedloader Schnelllader','etui Patronenetui'],
+ alien:['trichter Wettbewerbstrichter','bruecke Visierbrücke'],
+ axe:['spin Grosser Drehhebel','halter Patronenhalter'],
+ af2011:['trichter Doppeltrichter','doppelpunkt Zweiter Laser'],
+ snake:['fenster Magazinfenster','buegel Schutzbügel'],
  corner:['fenster Magazinmonitor','schirm Kamerablende'],
  compound:['stab Stabilisator','ringe Rollenschutz'],
  tvrocket:['warner Startwarnung','schutz Rohrschutz'],
@@ -138,6 +146,11 @@ export function hinweis33(k,id){
  if(id==='gm94'&&k==='marke')return 'Ein Sortenzeichen je geladener Patrone. Der Messingstrich markiert die nächste.'
  if(id==='rocket'&&k==='modus')return 'Im Ring steht die geladene Sorte. Das kleine Fenster zeigt die gewählte Reserve, solange sie reicht.'
  switch(k){
+  case 'speedloader':return 'Schneller Trommelwechsel. Die Belegung folgt der gespeicherten Wahl.'
+  case 'sehne':return 'Straffere Sehne für den Bolzenabwurf.'
+  case 'dampfer':return 'Dämpft den Sehnenschlag.'
+  case 'spin':return 'Der breite Bügel erlaubt eine Drehbewegung beim Repetieren.'
+  case 'doppelpunkt':return 'Zweiter Emitter. Für den Strahl Laser oder Kombimodul einschalten.'
   case 'lupe':return 'Mit offener Visierung, Rotpunkt, Reflex, Panorama oder Holo zwischen Nahsicht und 2,5× wechseln.'
   case 'wange':return 'Höhe der Wange separat wählen. Beim Einklappen folgt sie dem Schaft.'
   case 'fenster':case 'salve':case 'rohre':case 'kammer':return 'Die Anzeige folgt der aktuellen Ladung.'

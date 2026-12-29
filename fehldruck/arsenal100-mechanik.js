@@ -3,23 +3,26 @@
 import {arsenal63} from './arsenal63-profile.js'
 
 export const art100=id=>arsenal63[id]?.art
+// Bei den neuen Trommeln bleibt B zum Vorspannen bzw. Weiterdrehen frei.
+export const handtaste=id=>art100(id)&&id!=='rsh12'&&id!=='judge'
 export const einzeln100=id=>['lever','tube','pump','cylinder'].includes(art100(id))
 export const huelsen100=id=>id==='martini'||['cylinder','cassette'].includes(art100(id))
-export const handgriff100=id=>id==='martini'||['lever','pump','bolt','manual','strip','cylinder','cassette'].includes(art100(id))
+export const handgriff100=id=>id==='luchs'||id==='martini'||['lever','pump','bolt','manual','strip','cylinder','cassette'].includes(art100(id))
 
 export function einzelPlan(g,spec,bedarf,haende,marks){
  const art=art100(g.id),trommel=art==='cylinder'
  const erste=trommel?.41:.28
+ const schnell=g.zubehoer==='speedloader'
  const zeit=g.extra==='speedloader'?.16:Math.max(.2,(spec.empty-erste-.32)/spec.cap)
  // Beide Seiten belegen in der Handkamera gleich lange Abschnitte.
  // Die kürzere Folge bekommt etwas mehr Zeit für den Griffwechsel.
  const n=haende.length,max=Math.max(...bedarf)
- const dauer=erste+zeit*max+.32
+ const dauer=schnell?1.52:erste+zeit*max+.32
  haende.forEach((h,j)=>{
   const start=dauer*j
   marks.push([start+.1,'open',h],[start+.27,'grip',h])
   if(huelsen100(g.id))marks.push([start+.31,'eject',h])
-  for(let i=1;i<=bedarf[j];i++)marks.push([start+erste+zeit*max*i/bedarf[j],'shell',h])
+  for(let i=1;i<=bedarf[j];i++)marks.push([start+(schnell?.94+(i-1)*.006:erste+zeit*max*i/bedarf[j]),'shell',h])
   marks.push([start+dauer-.14,'latch',h])
  })
  return dauer*n
@@ -31,6 +34,7 @@ export function zyklus100(id,rate,last,plan){
  const art=art100(id)
  if(['sticky','saw','tvrocket','mortar','blade','throwing','compound'].includes(id))return
  if(id==='piat'||id==='gyrojet'||id==='martini'||id==='cop357')return
+ if(id==='luchs'){plan(.17*rate,'lever');plan(.79*rate,'lock');return}
  if(id==='tkb059'){
   for(let i=0;i<3;i++)plan(.022+i*.013,'eject')
   if(last)plan(.068,'slide')

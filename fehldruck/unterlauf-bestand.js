@@ -59,6 +59,7 @@ export function pruefeModule(s){
    !zeit(a.start,s.t)||s.t>a.start+a.duration+1/120||Math.abs(w.ready-a.start-.3)>1e-6||
    g.under.active!==(s.t+1e-7>=a.start+.15?a.to:!a.to)))return false
  if(w.install?.underLoad!==undefined&&!unterTypen(w.install.after).includes(w.install.underLoad))return false
+ if(['nitro','judge','snake'].includes(r?.kind))return r.kind===g.id&&!g.under?.active&&!w.install&&!w.mode&&!w.outgoing
  if(r?.kind==='zentral')return g.id==='lemat'&&g.alt&&!w.install&&!w.mode&&!w.outgoing
  if(r?.kind==='koppeln')return ['g36c','sg550'].includes(g.id)&&g.magazine==='coupled'&&!g.under?.active&&!w.install&&!w.mode&&!w.outgoing
  if(r?.kind!==undefined)return r.kind==='under'&&!w.install&&!w.mode&&!w.outgoing&&ladeprobe(w,g,s.t)
