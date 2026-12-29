@@ -1,3 +1,4 @@
+import {sdLauf,sdHinweis} from './werkstatt-sd.js'
 import {mitLaser,mitLicht,gedaempft} from './werkstatt-teile.js'
 import {art100} from './arsenal100-mechanik.js'
 // Ein Plan für Tasten, Controller, Rad und die Beschriftung der Handgriffe.
@@ -55,7 +56,7 @@ export function waffenAktion(s){
   return id==='double'?alt(m==='single'?'one':'both',m==='single'?'Ein Lauf':'Beide'):
    alt(m,m==='burst'&&['compact','vector','an94'].includes(id)?'Doppel':modus[m])
  }
- if(id==='pistol')return variantFor(w,g)==='match'||!['standard','suppressor'].includes(g.muzzle)?null:alt('can',g.silencer?'Abnehmen':'Dämpfen')
+ if(id==='pistol')return sdLauf(g.barrel)||variantFor(w,g)==='match'||!['standard','suppressor'].includes(g.muzzle)?null:alt('can',g.silencer?'Abnehmen':'Dämpfen')
  if(id!=='lever'&&!g.akimbo&&hatZoom(g))return alt('zoom',groups(g,variantFor(w,g)).find(q=>q.key==='zoom').options[1-g.zoom].label)
  const options={
   lever:['lever','Schnell','Gezielt'],bar:['bar','Wucht','Querhieb'],shield:['shield','Heben','Senken'],
@@ -136,6 +137,7 @@ export function radAktionen(s){
 }
 export function radUmbau(s,key,emit){
  const {w,t}=s,g=current(w),c=config(g),grund=sperre(s)
+ if(key==='silencer'&&sdLauf(g.barrel)){emit({type:'hint',text:sdHinweis});return true}
  if(key==='laser'&&!canLaser(g.id,g.gehaeuse))Object.assign(c,waehleTeil(g,key,mitLicht(c.laser)?'none':'light'))
  else if(key==='laser')c.laser=mitLicht(c.laser)?(mitLaser(c.laser)?'light':'combo'):(mitLaser(c.laser)?'none':'on')
  else if(key==='silencer'&&(c.muzzle==='standard'||gedaempft(c.muzzle)))c.muzzle=gedaempft(c.muzzle)?'standard':'suppressor'

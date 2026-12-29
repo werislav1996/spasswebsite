@@ -1,3 +1,4 @@
+import {sdModelle} from './werkstatt-sd.js'
 import {waffenklassen,klasseVon,passtKlasse} from './werkstatt-klassen.js'
 import {ids32a,frei32} from './werkstatt-32a.js'
 import {kitIds,kits,kitRunden,kitVersion} from './werkstatt-kits.js'
@@ -58,7 +59,9 @@ for(const [klasse,ids] of klassen)for(const id of ids){
  if(hat('barrel','precision'))zubehoer.push('Präzisionslauf')
  if(canLaser(id,g.gehaeuse))zubehoer.push('Laserpointer','Taschenlampe','Leuchte','Licht','Kombimodul')
  else if(canLight(id,g.gehaeuse))zubehoer.push('Taschenlampe','Leuchte','Licht')
- if(festeMündung(id)==='suppressor')zubehoer.push('Integrierter Schalldämpfer')
+ if(sdModelle[id])zubehoer.push('SD-Lauf','Integrallauf','Schalldämpferlauf','Integrierter Schalldämpfer')
+ if(hat('muzzle','suppressor'))zubehoer.push('Dämpfer abnehmbar','Schalldämpfer abnehmbar')
+ if(festeMündung(id)==='suppressor')zubehoer.push('Integrierter Schalldämpfer','fest gedämpft')
  if(takesLoad(id))for(const k of loadTypes(id))zubehoer.push(loadName(id,k))
  teile.set(id,zubehoer.map(norm))
  const orte=fundplaetze(id).map(ort=>{
@@ -80,7 +83,7 @@ function suchworte(suche){
 // Kurze Modellnummern wie 25 oder 550 sollen keine Magazin- oder Zoomwerte treffen.
 const passend=(id,worte)=>index.get(id)?.find(q=>worte.every(w=>
  q.begriffe.some(name=>name.includes(w))||
- w.length>=3&&/[a-z]/.test(w)&&teile.get(id).some(name=>name.includes(w))))
+ (w.length>=3&&/[a-z]/.test(w)||w==='sd')&&teile.get(id).some(name=>name.includes(w))))
 export const fundTreffer=(id,suche='')=>passend(id,suchworte(suche))
 export function treffer(suche='',filter='alle',funde=new Set(),status=filter){
  const klasse=klassenwort.get(norm(suche))

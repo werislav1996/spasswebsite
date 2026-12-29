@@ -1,3 +1,4 @@
+import {sdLauf,sdText,sdHinweis} from './werkstatt-sd.js'
 import {arbeitslicht,ids29h} from './werkstatt-29fgh.js'
 import {hatDetail,kitDetails,kitIds,kitStufe,kitTeile,kitTraeger} from './werkstatt-kits.js'
 import {magazine26} from './werkstatt-26.js'
@@ -184,6 +185,7 @@ function extras(id,variant,form){
 }
 // Freiraum für Tank und Magazin in beiden Wechselrichtungen prüfen.
 export function sperrgrund(id,c){
+ if(sdLauf(c.barrel)&&c.muzzle!=='standard')return sdHinweis
  if(kitStufe(c)&&c.extra==='light'&&(id==='shield'||id==='nail'))return 'Das Arbeitslicht hat im Kit ein eigenes Fach.'
  if(kitStufe(c)&&c.akimbo&&c.support!=='none')return 'Stützgriffe sind für die Einzelwaffe vorgesehen.'
  if(arsenal63[id]){
@@ -215,17 +217,21 @@ const mitDetail=[...keys,'detail']
 // silencer als abgeleitetes Signal für bisherige Bild- und Klangpfade.
 export function config(g,variant=g.variant??null){
  const id=g.id,fest=festeMündung(id,variant)
- const barrel=festerLauf(id,variant)||id==='gatling'&&typeof g.barrel==='number'?'standard':g.barrel??'standard'
+ const barrel=festerLauf(id,variant)||fest&&sdLauf(g.barrel)||id==='gatling'&&typeof g.barrel==='number'?'standard':g.barrel??'standard'
  return {optic:g.optic??grundOptik(id),laser:g.laser??'none',
   fireMode:g.fireMode??fireModes(id)[0],zoom:g.zoom??0,akimbo:g.akimbo??false,
   magazine:g.magazine??'standard',grip:g.grip??'factory',support:g.support??arsenal63[id]?.stuetze[0]??'none',extra:g.extra??'none',
   schaft:g.schaft??schaefte[id]?.[0]??'none',geklappt:g.geklappt??false,
-  muzzle:fest??g.muzzle??(g.silencer?'suppressor':'standard'),barrel,slide:g.slide??'standard',
+  muzzle:fest??g.muzzle??(g.silencer&&!sdLauf(barrel)?'suppressor':'standard'),barrel,slide:g.slide??'standard',
   ...(hatDetail(id)||hatDetail(g.carrier)?{detail:g.detail??'standard'}:{}),
   gehaeuse:g.gehaeuse??'none',vorderschaft:g.vorderschaft??'standard',carrier:id==='shield'?g.carrier??g.shieldCarrier??'factory':'factory'}
 }
 export function waehleTeil(g,key,value,variant=g.variant??null){
  const c={...config(g,variant),[key]:value}
+ if(key==='barrel'&&sdLauf(value)){
+  c.muzzle='standard'
+  if(c.slide==='extended')c.slide='standard'
+ }
  // Beim Abrüsten nur kitgebundene Teile lösen. planGun bucht die
  // verbliebene Modulladung regulär zurück in den gemeinsamen Vorrat.
  if(key==='gehaeuse'&&kitStufe(g)>kitStufe(c)){
@@ -349,7 +355,7 @@ export function setConfig(g,c){
  if(g.extra!==c.extra)delete g.losePatronen
  for(const k of keys)g[k]=c[k]
  if(hatDetail(g.id))g.detail=c.detail??'standard'
- g.silencer=gedaempft(c.muzzle)
+ g.silencer=gedaempft(c.muzzle,c.barrel)
  if(g.id==='pistol')g.alt=g.silencer
  else if(fern.includes(g.id))g.alt=c.optic==='scope'&&!!c.zoom
  else if(fireModes(g.id).length>1)g.alt=c.fireMode!==fireModes(g.id)[0]
@@ -402,7 +408,7 @@ export function modeLabel(id,mode){
  return mode==='burst'?({2:'Doppelschuss',3:'Dreiersalve',5:'Fünfersalve'})[burstSize(id)]:
   mode==='auto'?'Dauerfeuer':mode==='both'?'Beide Läufe':id==='double'?'Ein Lauf':'Einzelfeuer'
 }
-const laufText={
+const laufText={...sdText,
  short:['Kurz','Kompakter und schneller im Anschlag. Etwas weniger Reichweite.'],
  standard:['Standard','Serienlänge und unveränderte Abstimmung.'],
  long:['Verlängert','Mehr Reichweite. Langsamer im Anschlag.'],
@@ -454,7 +460,14 @@ export function groups(g,variant=g.variant??null){
  }
  if(aufnahmen[id])beschlag('vorderschaft','Vorderschaft',['standard',...aufnahmen[id][5]],vorderteile)
  beschlag('barrel','Lauf',laeufe(id,variant),laufText)
- beschlag('muzzle','Mündung',muendungen(id,variant),muendungText)
+ const lauf=list.find(r=>r.key==='barrel')
+ if(lauf)for(const teil of lauf.options)if(sdLauf(teil.value)){
+  if(g.muzzle&&g.muzzle!=='standard')teil.hint+=' Ersetzt '+muendungText[g.muzzle][0]+'.'
+  if(g.slide==='extended')teil.hint+=' Wechselt zum Serienschlitten.'
+ }
+ if(sdLauf(g.barrel)){
+  add('muzzle','Mündung · gesperrt',[{...o('standard','Im Lauf integriert',sdHinweis),disabled:sdHinweis}])
+ }else beschlag('muzzle','Mündung',muendungen(id,variant),muendungText)
  beschlag('slide','Schlitten',schlitten(id),schlittenText)
  if(canLaser(id,g.gehaeuse))add('laser','Licht & Laser',[
   o('none','Ohne Modul','Freie Schiene.'),
@@ -560,7 +573,7 @@ export function groups(g,variant=g.variant??null){
   o(true,'Akimbo','Abwechselnd feuern, grössere Streuung. Beide teilen die Reserve.')])
  for(const row of list)if(['support','magazine','slide','barrel'].includes(row.key)){
   for(const teil of row.options){
-   const grund=sperrgrund(id,{...g,[row.key]:teil.value})
+   const grund=sperrgrund(id,row.key==='barrel'?waehleTeil(g,row.key,teil.value,variant):{...g,[row.key]:teil.value})
    if(grund)teil.disabled=row.key==='barrel'?'Erst den Extended-Schlitten wechseln. Er benötigt den verlängerten Lauf.':grund
   }
  }

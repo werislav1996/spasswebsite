@@ -1,4 +1,5 @@
 import {kitDetails,kitStufe,kits,kitTraeger} from './werkstatt-kits.js'
+import {sdLauf,sdHinweis} from './werkstatt-sd.js'
 import {waffenklassen} from './werkstatt-klassen.js'
 import {modernisiert,freieUmbauten,vorlage,entwurf,geaendert} from './werkstatt-vorschlag.js'
 import {belag} from './werkstatt-belag.js'
@@ -392,6 +393,7 @@ export function attachBench(onclose,testen,vorschau){
     option.title=o.disabled||o.hint
     option.disabled=!!o.disabled;sel.add(option)
    }
+   if(row.key==='muzzle'&&sdLauf(g.barrel))sel.disabled=true
    sel.value=String(g[row.key]);lab.append(sel);el('Parts').append(lab)
    const wahl=row.options.find(o=>o.value===g[row.key])
    if(row.key==='slide'&&g.slide!=='standard'){
@@ -404,7 +406,7 @@ export function attachBench(onclose,testen,vorschau){
     info.className='teilHinweis';info.textContent=wahl.hint;lab.after(info)
    }
    const grund=row.options.find(o=>o.disabled)?.disabled
-   if(grund){
+   if(grund&&!sel.disabled){
     const hinweis=document.createElement('small')
     const namen=row.options.filter(o=>o.disabled).map(o=>o.label).join(', ')
     hinweis.textContent=grund.startsWith(namen+' ')?grund:namen+' · '+grund
@@ -415,7 +417,17 @@ export function attachBench(onclose,testen,vorschau){
     if(!value)return
     const c=waehleTeil(g,row.key,value.value,active)
     if(!validConfig(g,active,c))return
+    const sdWechsel=row.key==='barrel'&&sdLauf(value.value)
+    if(sdWechsel&&!original&&(g.muzzle!=='standard'||g.slide==='extended')){
+     original=mods;mods=structuredClone(original);modern=false
+     status.textContent='Vorschau · '+[g.muzzle!=='standard'?'Mündungsaufsatz abgenommen':'',g.slide==='extended'?'Serienschlitten eingesetzt':''].filter(Boolean).join(' · ')
+    }
     if(id==='pistol'&&row.key==='grip'&&mods.dual)delete mods.dual.grip
+    if(row.key==='barrel'&&sdLauf(g.barrel)&&!sdWechsel&&original?.[id]?.config){
+     const vorher=original[id].config
+     const probe={...c,muzzle:vorher.muzzle}
+     if(validConfig(g,active,probe))c.muzzle=vorher.muzzle
+    }
     const profil=mods[id]??={}
     // Eine geerbte Variante kann ausserhalb der Werkbank wechseln. Ihre
     // festen Teile überlagern die freie Auswahl nur, solange sie aktiv ist.
@@ -458,6 +470,7 @@ export function attachBench(onclose,testen,vorschau){
    const ziel=option.value==='auto'?(VARIANTS[global]?.id===id?global:null):option.value||null
    if(ziel===active)continue
    const grund=[]
+   if(festeMündung(id,ziel)&&sdLauf(g.barrel))grund.push(sdHinweis)
    if(festerLauf(id,ziel)&&g.barrel!=='standard')grund.push('Dafür zuerst den Serienlauf wählen.')
    if(festeMündung(id,ziel)&&!festeMündung(id,active)&&g.muzzle!=='standard')grund.push('Zuerst die Mündung auf Serie stellen.')
    if(g.extra==='fine'&&ziel!=='prisma')grund.push('Zuerst das Zielfernrohr wählen und „Feines Absehen“ zurücksetzen.')
@@ -481,7 +494,7 @@ export function attachBench(onclose,testen,vorschau){
    griff==='rush'?(close?'Längerer Ausfall, weniger Schaden.':'Schneller im Anschlag, mehr Streuung.'):''
   el('Note').textContent=[griff==='rubber'?'Gedämpfter Rücklauf, etwas langsamer im Anschlag.':gripHelp,active?VARIANTS[active].hint+'.':''].filter(Boolean).join(' ')
   el('Number').textContent='NR. '+String(ids.indexOf(id)+1).padStart(2,'0')+'  /  '+ids.length
-  const integriert=muendungsText(id,active)
+  const integriert=sdLauf(g.barrel)?sdHinweis:muendungsText(id,active)
   el('Action').textContent=ansicht?ansichten.find(v=>v.value===ansicht).hint:
    g.optic==='variable'?'Wechselglas · M wechselt zwischen Leuchtring 1× und Feinabsehen 6×.':
    g.optic==='thermal'?'AC-130-Wärmebild · M wechselt zwischen 2× und 5×.':

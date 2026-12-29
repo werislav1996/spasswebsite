@@ -1,3 +1,4 @@
+import {sdProfile,sdLauf,sdHinweis} from './werkstatt-sd.js';
 import {zentral,zentralProfil,zentralPlan,wechselrohre,rohrfolge,salvoLeer,laufversatz} from './arsenal112-mechanik.js';
 import {arsenal63,feld63,pruefung63,streifen,wechsel63} from './arsenal63-profile.js';
 import {doppelrohr,kopie,naechste,umstellen,rohrSchuss,pumpEnde,streifenPlan,trommelPlan} from './arsenal63-mechanik.js';
@@ -120,6 +121,7 @@ export function fundKonflikt(w,id,welt){
   const teile=[...vorhandeneWaffen(w,welt)].filter(g=>g?.id===model);
   if(w.install?.id===model)teile.push(w.install.before,w.install.after);
   if(w.mods?.[model]?.config)teile.push(w.mods[model].config);
+  if(fest&&teile.some(c=>sdLauf(c.barrel)))return sdHinweis;
   if(lauf&&teile.some(c=>c.barrel!=='standard'))return 'Zuerst im Archiv den Serienlauf wählen';
   if(fest&&teile.some(c=>c.muzzle!=='standard'&&c.muzzle!==fest))return 'Zuerst im Archiv die Mündung auf Serie stellen';
   return '';
@@ -201,7 +203,7 @@ export function weaponSpec(w,g=current(w),hand){
   const b=VARIANTS[variantFor(w,g)]||GUNS[g.id];
   return {...a,reach:b.reach-unterlaufPunkt(g).back,ads:a.ads*(istTrommel(g.magazine)?1.16:g.magazine==='long'?1.075:1)};
 }
-const laufwerte={short:{ads:.92,range:.92},long:{ads:1.08,range:1.1},sleeve:{ads:1.07,kick:.9},heavy:{ads:1.11},precision:{ads:1.09}};
+const laufwerte={...sdProfile,short:{ads:.92,range:.92},long:{ads:1.08,range:1.1},sleeve:{ads:1.07,kick:.9},heavy:{ads:1.11},precision:{ads:1.09}};
 // Dieselbe Grenze gilt für die Simulation und für gespeicherte Geschosse.
 export function reichweite(serie,c){
   return serie*(laufwerte[c?.barrel]?.range??1)*(schlittenFaktoren[c?.slide]?.range??1);
@@ -788,6 +790,8 @@ function service(w,time,emit){
   }
 }
 export function installDuration(id,before,after,loadLeft){
+  if(before.barrel!==after.barrel&&(sdLauf(before.barrel)||sdLauf(after.barrel)))
+    return after.akimbo?2.1:before.magazine!==after.magazine||before.support!==after.support?1.82:1.22;
   if(before.support!==after.support&&(modul(before)||modul(after)))return before.magazine!==after.magazine?1.55:1.14;
   if(before.magazine!==after.magazine&&[before.magazine,after.magazine].some(istTrommel))return after.akimbo?1.46:1.03;
   if(loadLeft)return id==='revolver'?1.18:.84;
@@ -903,6 +907,7 @@ function activate(w,g,t,emit){
     c.fireMode=modes[(modes.indexOf(c.fireMode)+1)%modes.length];
     setConfig(g,c);
   }else if(id==='pistol'){
+    if(sdLauf(c.barrel)){emit({type:'hint',text:sdHinweis});return;}
     if(!['standard','suppressor'].includes(c.muzzle)){
       emit({type:'hint',text:'Aufsatz montiert · für Schalldämpfer unter U die Mündung wechseln'});return;
     }
@@ -1280,7 +1285,7 @@ export function muzzleBlocked(s,hand){
   const g=current(s.w),eye=eyes(s.p),dir=vec(s.p.yaw,s.p.pitch);
   const zu=p=>!clear(s,eye,p,0)||!!wall(s,p,dir,.31).body;
   if(zu(start))return true;
-  if(g.under?.active||!aufsatzLaenge(g,variantFor(s.w,g)))return false;
+  if(g.under?.active||!sdLauf(g.barrel)&&!aufsatzLaenge(g,variantFor(s.w,g)))return false;
   const {width,height,offsetY}=suppressorSize(g.id);
   const right=vec(s.p.yaw+Math.PI*.5),up=vec(s.p.yaw,s.p.pitch+Math.PI*.5);
   return [-1,1].some(sign=>[right,up].some(axis=>{
@@ -1358,7 +1363,7 @@ function shoot(s,g,time,emit,hand='R'){
     g.phase=g.rotorIndex/6;
     if(g.hot||last)g.motor=false;
   }
-  const variant=variantFor(w,g),silencer=gedaempft(config(g,variant).muzzle);
+  const variant=variantFor(w,g),silencer=gedaempft(config(g,variant).muzzle,g.barrel);
   const suppress=silencer||id==='vss',cocked=id==='revolver'&&g.alt;
   const action=suppress?'silenced':id==='bow'?'bolt':cocked?'cocked':id==='double'&&paired?'both':last?'last':'fire';
   if(!schrot&&(id==='revolver'||huelsen100(id)))g[hand==='L'?'leftSpent':'spent']++;

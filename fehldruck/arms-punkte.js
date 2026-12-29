@@ -1,3 +1,4 @@
+import {sdLauf,sdProfile} from './werkstatt-sd.js'
 import {kitStufe} from './werkstatt-kits.js'
 import {modell100} from './arms-100-daten.js'
 import {aufnahmen} from './vorderschaft.js';
@@ -43,6 +44,7 @@ export function shieldWindow(g,aim=0){
 // Aussenbreite. Bei abgeflachten Gehäusen folgen die freie Höhe über
 // der Laufachse und die Tiefe darunter. Visierlinie und Laser bleiben frei.
 const muendungen={
+ g11:[144,39],
  martini:[212,46],fg42:[205,48],ash12:[218,63],calico:[154,41],f2000:[187,52],neostead:[176,57],
  k31:[192,44],wa2000:[189,54,16,38],mosin:[229,45],m1918:[214,48],rpd:[210,54,20,30],
  w1897:[198,50],striker:[162,59],shockwave:[128,57],six12:[154,58],
@@ -89,6 +91,8 @@ export const laufMass={
 };
 export const festerVorsprung=variant=>({kurier:126,kurz:-49,prisma:55,match:37,sturm:52})[variant]??0;
 export function laufDelta(g,variant=g.variant){
+ if(sdLauf(g.barrel)&&!festerLauf(g.id,variant)&&!festeMündung(g.id,variant))
+  return Math.round(suppressorLength(g.id)*sdProfile[g.barrel].anteil);
  const m=laufMass[g.id];
  if(!m||festerLauf(g.id,variant))return 0;
  // Für verlängerte und schwere Läufe gilt deren eigene Aussenkontur.
@@ -97,7 +101,7 @@ export function laufDelta(g,variant=g.variant){
  return g.barrel==='sleeve'?Math.round(m[2]*3.8):g.barrel==='short'?-m[0]:g.barrel==='long'?m[1]:g.barrel==='heavy'?12:g.barrel==='precision'?24:0;
 }
 export function aufsatzLaenge(g,variant=g.variant){
- if(festeMündung(g.id,variant))return 0;
+ if(sdLauf(g.barrel)||festeMündung(g.id,variant))return 0;
  const l=suppressorLength(g.id);
  if(g.muzzle==='flash')return Math.round(l*.31);
  if(g.muzzle==='linear')return Math.round(l*.57);

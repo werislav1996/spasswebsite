@@ -113,7 +113,9 @@ for(const id of neu112){
  }
  for(const gehaeuse of werte('gehaeuse')){
   for(const barrel of werte('barrel')){
-   const c={...basis,gehaeuse,barrel,laser:'combo',muzzle:felder.find(f=>f.key==='muzzle')?.options.at(-1).value??'standard'}
+   const start={id,...basis,gehaeuse,laser:'combo'}
+   const mund=groups(start).find(f=>f.key==='muzzle')?.options.filter(o=>!o.disabled).at(-1)
+   const c=waehleTeil({...start,muzzle:mund?.value??'standard'},'barrel',barrel)
    const p=pruefe(id,c)
    if(id==='cop357'){
     const block=sichtbar(p.b,'Vierlaufblock')

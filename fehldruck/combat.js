@@ -1,3 +1,4 @@
+import {schallFaktor} from './werkstatt-sd.js'
 import {gyroWeg,gyroTempo,gyroFaktor} from './arsenal112-mechanik.js'
 import {gefahr,geschuetzt,gefahrBlick} from './dienst-schutz.js'
 import {schonung} from './dienst-wunden.js'
@@ -863,7 +864,7 @@ function flyBolt(s,q,dt,emit,previous){
 // Betäubungsmunition dämpft den Knall, lässt den sichtbaren Lauf aber unverändert.
 const suppressedRadius={eagle:8.6,revolver:7.1,mp5:3.35,mp:4.2,akm:6.7,sg550:5,carbine:4.9,uzi:4.1,
  rifle:7.8,fern:8.7,m82:15.5,pump:10.1,rotation:12.4}
-const knallFaktor=a=>a.load==='subsonic'?.74:1
+const knallFaktor=a=>(a.load==='subsonic'?.74:1)*(modul(a.id)?1:schallFaktor(a))
 export function shotNoise(a){
  const quiet=!modul(a.id)&&(a.silencer||a.variant==='kurier'||a.id==='vss'),bright=a.load==='dragon'
  const tool=a.id==='bow'||a.id==='harpoon'||a.id==='bar'||a.id==='taser'||a.id==='nail'&&!a.alt

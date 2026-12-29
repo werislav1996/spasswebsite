@@ -188,7 +188,7 @@ export function pruefeWaffe(g,s,platz=-1){
  if(g.reserve>(g.altReserve??maxReserve(g.id)))return false
  if(g.handwahl!==undefined&&(!canPair(g.id)||!bool(g.handwahl)))return false
  if(g.spent&&(!huelsen100(g.id)&&!['revolver','double','gl','flare','sechser','sw500'].includes(g.id)||g.mag+g.spent>capacity(g)))return false
- if(g.silencer!==gedaempft(g.muzzle)||g.id!=='gatling'&&g.rotorIndex!==undefined)return false
+ if(g.silencer!==gedaempft(g.muzzle,g.barrel)||g.id!=='gatling'&&g.rotorIndex!==undefined)return false
  if(g.id==='dual')return platz===-1&&!s.op&&g.mag===0&&g.reserve===0&&g.leftLoaded&&
   !g.akimbo&&Object.entries(config({id:'dual'})).every(([k,v])=>g[k]===v)
  const c=config(g),v=variantFor(s.w,g)

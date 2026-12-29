@@ -1,3 +1,4 @@
+import {sdLauf} from './werkstatt-sd.js'
 import {imHeck} from './arms-rahmen.js'
 import {visierTeil,visierSitz} from './arms-optik.js';
 import {usasTrommel,istTrommel} from './ausruestung.js'
@@ -410,7 +411,9 @@ export function ausgabeHands(a,g,v,main,off,track){
      const greifen=pulse(now.griffPhase,.016,.14,.76,.99);
      track(off.g,a.points.vorderschaft,12,-28,0,.08,.16,1.19,greifen);
     }
-    if(before.muzzle!==after.muzzle&&before.magazine===after.magazine&&a.aufsatz){
+    if(before.barrel!==after.barrel&&(sdLauf(before.barrel)||sdLauf(after.barrel))){
+     track(off.g,a.points.barrel,-13,-14,12,.09,.18,1.13,pulse(seq,.06,.21,.74,.94))
+    }else if(before.muzzle!==after.muzzle&&before.magazine===after.magazine&&a.aufsatz){
      const t=now.kopfPhase??seq;
      track(off.g,a.aufsatz,-16,-13,-24,.13,.14,1.04+.33*Math.sin(12*t),pulse(t,.01,.14,.83,.99));
     }

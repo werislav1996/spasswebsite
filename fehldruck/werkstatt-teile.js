@@ -1,3 +1,4 @@
+import {sdLauf,sdModelle} from './werkstatt-sd.js'
 import {rahmen112} from './werkstatt-112.js'
 import {frei32} from './werkstatt-32a.js'
 import {kits,kitIds,kitTraeger} from './werkstatt-kits.js'
@@ -36,7 +37,7 @@ for(const [teil,ids] of Object.entries({
 for(const [teil,ids] of Object.entries(schaefte26))
  for(const id of ids.split(' '))schaefte[id]=[...schaefte[id],teil]
 // Eine abnehmbare Mündung pro Modell. Die Bauform bestimmt das Modell.
-export const schalldaempfer=[...neu63.filter(id=>arsenal63[id].mund.includes('suppressor')),
+export const schalldaempfer=['g11','martini',...neu63.filter(id=>arsenal63[id].mund.includes('suppressor')),
  'pistol','compact','revolver','eagle','mp','mp5','uzi','carbine','sg550','akm','lever',
  'lmg','rifle','fern','m82','pump','double','rotation','g18','b93','p90','vector',
  'mp7','bizon','scar','aug','famas','g36c','spas','aa12','m60','mg42','shield'
@@ -55,11 +56,13 @@ const laufart={K:'short',S:'standard',V:'long',H:'heavy',P:'precision'}
 const laufwahl=Object.fromEntries(Object.entries(laufprofile).map(([id,arten])=>[id,Array.from(arten,k=>laufart[k])]))
 for(const id of ['carbine','sg550','akm','scar','g36c','aug','famas','stgw57','svd','m14ebr','g28','sg550sn',
  'sks','k31','rifle','fern','m82','lmg','pkm','m60','mg42','fal','g3','sg553','martini','fg42','ash12','f2000'])laufwahl[id].push('sleeve')
+for(const [id,optionen] of Object.entries(sdModelle))laufwahl[id]=[...(laufwahl[id]??serie),...optionen]
 export const festerLauf=(id,variant)=>id==='mp'&&(variant==='kurier'||variant==='kurz')
-export const laeufe=(id,variant)=>festerLauf(id,variant)?serie:laufwahl[id]??serie
+export const laeufe=(id,variant)=>festerLauf(id,variant)?serie:
+ festeMündung(id,variant)?(laufwahl[id]??serie).filter(k=>!sdLauf(k)):laufwahl[id]??serie
 const einfach=['standard','suppressor','brake'],doppel=['standard','suppressor','duplex']
 const frei=[...einfach,'flash','linear']
-export const gedaempft=k=>k==='suppressor'||k==='duplex'
+export const gedaempft=(k,lauf)=>k==='suppressor'||k==='duplex'||sdLauf(lauf)
 export const mitLaser=k=>k==='on'||k==='combo'
 export const mitLicht=k=>k==='light'||k==='combo'
 const integriert={suppressor:['suppressor'],brake:['brake'],compensator:['compensator']}
@@ -67,6 +70,7 @@ export const festeMündung=(id,variant)=>id==='s18'||id==='m95'?'brake':id==='vp
  id==='pistol'&&variant==='match'?'compensator':id==='carbine'&&variant==='sturm'?'brake':null
 export function muendungen(id,variant){
  const fest=festeMündung(id,variant)
+ if(id==='g11'||id==='martini')return [...arsenal63[id].mund,'suppressor']
  return arsenal63[id]?.mund??(fest?integriert[fest]:id==='double'?doppel:id==='shield'?einfach:schalldaempfer.includes(id)?frei:serie)
 }
 const ganz=['standard','match','light','tactical','stainless','extended']

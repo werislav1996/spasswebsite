@@ -1,3 +1,5 @@
+import {sdLauf,sdProfile} from './werkstatt-sd.js'
+import {config,setConfig} from './ausruestung.js'
 import {sonderproben} from './werkstatt-sonderprobe.js'
 import {kitStufe} from './werkstatt-kits.js'
 import {usasTrommel,istTrommel} from './ausruestung.js'
@@ -36,6 +38,13 @@ export function player(el,{arms,audio,options},repaint){
  function probenwahl(){
   if(!proben?.replaceChildren)return
   const liste=el('Clips').hidden?[]:sonderproben(g)
+  if(sdLauf(g.barrel)&&!el('Clips').hidden){
+   // Der Schiessstand benutzt Kopien desselben Exemplars mit identischer Ladung.
+   for(const [name,barrel,muzzle] of [['Knall · Serie','standard','standard'],
+    ['Knall · Aufsatz','standard','suppressor'],['Knall · '+sdProfile[g.barrel].name,g.barrel,'standard']]){
+    liste.push({name,art:'shot',kamera:'hand',vergleich:{barrel,muzzle}})
+   }
+  }
   proben.hidden=!liste.length
   proben.replaceChildren(...liste.map(probe=>{
    const b=document.createElement('button')
@@ -118,7 +127,13 @@ export function player(el,{arms,audio,options},repaint){
   if(!film)modellZoom=zoom.value
   else zoom.value=modellZoom
   art=key
-  film=key==='model'?null:vorfuehrung(g,profil,key,wechsel)
+  let exemplar=g,p=profil
+  if(probe?.vergleich){
+   const c={...config(g),...probe.vergleich}
+   exemplar=setConfig(structuredClone(g),c)
+   p={...profil,config:c}
+  }
+  film=key==='model'?null:vorfuehrung(exemplar,p,key,wechsel)
   kamera?.leeren()
   ablauf=film?.ablauf()
   if(film&&key==='shot'&&(werkzeug(g.id)||probe?.muendung)){
@@ -199,7 +214,7 @@ export function player(el,{arms,audio,options},repaint){
    knoepfe[1].textContent=g.id==='bar'?'Schlag':'Schuss'
    knoepfe[2].disabled=g.id==='bar'
    for(const b of knoepfe){
-    if(b.dataset.clip==='install')b.hidden=!kitStufe(g)&&g.gehaeuse!=='frei32'
+    if(b.dataset.clip==='install')b.hidden=!kitStufe(g)&&g.gehaeuse!=='frei32'&&!sdLauf(g.barrel)
     if(b.dataset.clip==='under')b.hidden=!g.under
    }
    el('Clips').hidden=!!ansicht&&ansicht!=='all'

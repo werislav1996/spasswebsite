@@ -1,3 +1,4 @@
+import {sdProfile,sdLauf} from './werkstatt-sd.js';
 // Modell, Schraubgewinde und Effekte verwenden dieselbe Achse in Millimetern.
 // Der Serienlauf ist Teil des Originalmodells. Nur seine freiliegenden
 // Bauteile sind beweglich. Gehäuse, Handschutz und Magazin bleiben am Griff.
@@ -150,7 +151,7 @@ export function laufBau(a){
  if(id==='double')return;
  for(const k of laeufe(id)){
   const delta=laufDelta({id,barrel:k});
-  if(delta<=0||k==='sleeve')continue;
+  if(delta<=0||k==='sleeve'||sdLauf(k))continue;
   const p=a.laeufe[k]=group(parent,0,height,-front);
   p.name=k==='heavy'?'Schwerer Lauf':k==='precision'?'Präzisionslauf':'Verlängerter Lauf';
   if(k==='long'&&langesRohr(a,p,delta)){
@@ -191,6 +192,57 @@ function befestigen(a,g,variant,gewinde,install,aktion,ramp){
  p.rotation.z=gelenk||sitz===1?0:sitz*PI*4;
 }
 
+// Erst bei der ersten Montage bauen. Der Mantel reicht hinter die bisherige
+// Front, die Stirnseite endet genau am gemeinsamen Schussanker.
+function sdBau(a,k){
+ const {id}=a,profil=sdProfile[k],d=laufDelta({id,barrel:k})
+ const {width,height,offsetY}=suppressorSize(id)
+ const p=group(a.break||a.returning||a.body)
+ p.name='SD-Lauf · '+profil.name
+ const r=Math.min(height*.47,Math.max(11,width*.46))
+ const lang=d+Math.min(a.front*.35,r*(k==='sdShort'?2.3:3.4))
+ const farbe=k==='sdHeavy'?iron:k==='sdLong'?steel:coal
+ const xListe=id==='double'?[-17,17]:[0]
+ for(const x of xListe){
+  const radius=id==='double'?15:r
+  const h=group(p,x,offsetY,0)
+  h.scale.x=id==='double'?1:width/height
+  barrel(h,farbe,0,lang*.5+2,radius*.92,lang-4)
+  barrel(h,K,0,lang-6,radius,12)
+  barrel(h,steel,0,5,radius*.94,6)
+  barrel(h,coal,0,2,radius*.85,4)
+  barrel(h,K,-offsetY,.5,radius*.36,1)
+  const n=k==='sdHeavy'?7:k==='sdLong'?3:k==='sdShort'?2:4
+  for(let j=0;j<n;j++)barrel(h,j===0?nickel:iron,0,lang*(.24+j*.54/n),radius,k==='sdHeavy'?6:3)
+  for(const s of [-1,1]){
+   box(h,iron,s*radius*.91,0,lang*.58,2.8,radius*.65,lang*.69)
+   box(h,k==='sdShort'?brass:nickel,s*radius*.98,0,lang*.82,2,radius*.18,lang*.13)
+  }
+ }
+ if(id==='double')box(p,iron,0,offsetY,lang*.58,21,18,lang*.78)
+ return bake(p)
+}
+function sdBild(a,g,install){
+ const alt=install?.before.barrel,neu=install?.after.barrel
+ const wechsel=alt!==neu&&(sdLauf(alt)||sdLauf(neu))
+ const t=wechsel?install.phase:1
+ const k=wechsel?(t<.47?alt:neu):g.barrel
+ const aktiv=sdLauf(k)
+ if(aktiv){
+  a.sdTeile??={}
+  const p=a.sdTeile[k]??=sdBau(a,k)
+  const weg=wechsel?Math.max(0,1-Math.abs(t-.47)/.34):0
+  const gelenk=a.break?.position
+  p.position.set(-38*weg,a.height-(gelenk?.y||0)-76*weg,-a.front-laufDelta({id:a.id,barrel:k})-(gelenk?.z||0)-93*weg)
+  p.rotation.z=weg*.46
+  a.points.barrel.position.set(p.position.x,p.position.y+(gelenk?.y||0),p.position.z+(gelenk?.z||0)+24)
+  if(a.can)a.can.visible=false
+  if(a.bremse)a.bremse.visible=false
+  if(a.koepfe)for(const q of Object.values(a.koepfe))q.visible=false
+ }
+ if(a.sdTeile)for(const [key,p] of Object.entries(a.sdTeile))p.visible=key===k
+}
+
 export function laufBild(a,g,variant,install,aktion,ramp){
  const d=laufDelta(g,variant),kurz=Math.min(d,0),basis=a.front+d;
  const gewinde=basis+festerVorsprung(variant),front=gewinde+aufsatzLaenge(g,variant);
@@ -210,7 +262,7 @@ export function laufBild(a,g,variant,install,aktion,ramp){
    a.lauf.position.z=(a.lauf.scale.z-1)*anfang
   }else a.lauf.position.z=-kurz;
  }
- frontBild(a,d);
+ frontBild(a,sdLauf(g.barrel)?0:d);
  if(a.neu){
   // Bei Schlittenpistolen steht nur der lange Lauf über die Front.
   // Das Korn bleibt mit dem Schlitten verbunden und fährt mit ihm zurück.
@@ -253,6 +305,7 @@ export function laufBild(a,g,variant,install,aktion,ramp){
  if(a.prismaKopf)a.prismaKopf.position.z=-d;
  if(a.can)befestigen(a,g,variant,gewinde,install,aktion,ramp);
  a.points.barrel.position.set(0,a.height,-(a.compact?.visible?gewinde:basis)+18);
+ sdBild(a,g,install);
  a.points.muzzle.position.set(0,a.height,-front);
  a.points.silencer.position.copy(a.points.muzzle.position);
  a.points.slide.position.set(-21,a.height,-basis*.49);
