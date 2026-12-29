@@ -48,12 +48,13 @@ for(const id of ['judge','rsh12','nitro']){
  assert.deepEqual(sorten(links),['fire','normal',undefined])
 }
 
-for(const magazine of ['standard','long','clear','drum'])for(const kit of [false,true]){
- const p=probe('snake',60,{magazine,zubehoer:'fenster',...(kit?{gehaeuse:'kittaktik',detail:'plus'}:{})})
+for(const magazine of ['standard','long','clear','drum','compactDrum'])for(const gehaeuse of ['none','kittaktik','frei112']){
+ const p=probe('snake',60,{magazine,gehaeuse,zubehoer:'fenster',...(gehaeuse==='kittaktik'?{detail:'plus'}:{})})
  const max=p.cap/2
  function pruefen(links,rechts){
   for(const [ort,n] of [['links',links],['rechts',rechts]]){
    const band=p.b.getObjectByName('Füllung '+ort),leer=p.b.getObjectByName('Leer '+ort)
+   nah(lokal(band.parent,p.b).z,gehaeuse==='frei112'?156:-119)
    assert.equal(band.visible,n>0)
    assert.equal(leer.visible,!n)
    if(n)nah(band.scale.x,n/max)
@@ -151,4 +152,4 @@ for(const key of ['inspect','reload','outgoing','install']){
  assert.equal(laserKontakte(s).length,0)
  w[key]=null
 }
-console.log('Getrennte Munitionsfarben, acht Magazinfenster-Konfigurationen, AF2011 mit bis zu vier Strahlen und getrennter Deckung geprüft.')
+console.log('Getrennte Munitionsfarben, 15 Magazinfenster-Konfigurationen, AF2011 mit bis zu vier Strahlen und getrennter Deckung geprüft.')

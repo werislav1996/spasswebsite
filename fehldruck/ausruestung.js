@@ -84,8 +84,8 @@ export const hatZoom=g=>lupe33(g)||zusatzZoom(g.optic)||g.optic==='scope'&&(fern
 // Die bisherigen Trommeln bleiben unter ihrem gespeicherten Schlüssel erhalten.
 export const istTrommel=k=>k==='drum'||k==='twin'||k==='coil'||k==='compactDrum'||k==='beltDrum'
 export const usasTrommel=k=>k!=='box'&&k!=='clear'
-export const doppeltrommel=(id,k='drum')=>k==='twin'||k==='drum'&&(id==='carbine'||id==='g36c')
-export const trommelName=(id,k)=>k==='compactDrum'?'Kompakttrommel':k==='beltDrum'?'Gurttrommel':id==='lewis'?'Tellermagazin':k==='coil'?'Nagelrolle':doppeltrommel(id,k)?'Doppeltrommel':['lmg','m60','mg42'].includes(id)?'Gurttrommel':'Trommel'
+export const doppeltrommel=(id,k='drum')=>k==='twin'||k==='drum'&&(id==='carbine'||id==='g36c'||id==='snake')||id==='snake'&&k==='compactDrum'
+export const trommelName=(id,k)=>k==='compactDrum'?(id==='snake'?'Kompakt-Doppeltrommel':'Kompakttrommel'):k==='beltDrum'?'Gurttrommel':id==='lewis'?'Tellermagazin':k==='coil'?'Nagelrolle':doppeltrommel(id,k)?'Doppeltrommel':['lmg','m60','mg42'].includes(id)?'Gurttrommel':'Trommel'
 const magazin={...feld63('magazine'),
  pistol:{standard:12,long:17,drum:32},compact:{standard:9,long:12,drum:24},eagle:{standard:7,long:9,drum:15},
  mp:{standard:30,long:40,drum:60,twin:90},mp5:{standard:30,long:40,drum:50},uzi:{standard:32,long:40,drum:50},
@@ -198,9 +198,10 @@ function extras(id,variant,form){
  if(variant==='prisma')return ['none','fine']
  return ['none',...(extras47[id]??[])]
 }
+const paarOhneSchaft=['rsh12','judge','alien','axe','af2011']
 // Freiraum für Tank und Magazin in beiden Wechselrichtungen prüfen.
 export function sperrgrund(id,c){
- if(c.akimbo&&['rsh12','judge','axe'].includes(id)&&c.schaft!=='none')return 'Akimbo benötigt zwei Waffen ohne Schulterstütze.'
+ if(c.akimbo&&paarOhneSchaft.includes(id)&&c.schaft!=='none')return 'Akimbo benötigt zwei Waffen ohne Schulterstütze.'
  if(id==='rsh12'&&c.schaft==='none'&&c.support!=='none')return 'Der Stützgriff benötigt den Karabinerrahmen.'
  if(c.akimbo&&faecher33.some(k=>einzeln33(id,c[k])))return 'Dieses Teil benötigt die freie Stützhand.'
  if(c.muzzle==='suppressor'&&kitStufe(c)<daempferStufe[id])return kitSperre(id)
@@ -280,7 +281,7 @@ export function waehleTeil(g,key,value,variant=g.variant??null){
   }
   if(!kitStufe(c)&&g.id==='shield'&&g.laser==='light'&&c.extra==='none')c.extra='light'
  }
- if(['rsh12','judge','axe'].includes(g.id)){
+ if(paarOhneSchaft.includes(g.id)){
   if(key==='akimbo'&&value){
    c.schaft='none';c.geklappt=false;c.support='none'
   }
@@ -552,7 +553,7 @@ export function groups(g,variant=g.variant??null){
    const n=magazin[id][key],gross=key==='long',serie=key==='standard'
    if(id==='m2')return o(key,(serie?'Gurtkasten':gross?'Grosser Kasten':'Leichter Kasten')+' · '+n,
     serie?'Die Stützhand führt den Gurt von der Seite ein.':gross?'Mehr Platz. Anschlag und Laden dauern länger.':'Weniger Vorrat. Schneller im Anschlag.')
-   if(id==='snake'||id==='af2011')return o(key,({standard:'Serie',long:'Lang',stick:'Überlang',clear:'Klarsicht',drum:'Trommelmagazin'})[key]+' · 2 × '+n/2,id==='snake'?'Ein Magazin pro Lauf. Bei Bedarf nur eine Seite wechseln.':'Zwei verbundene Reihen, eine Patrone je Lauf.')
+   if(id==='snake'||id==='af2011')return o(key,({standard:'Serie',long:'Lang',stick:'Überlang',clear:'Klarsicht',drum:'Grosse Doppeltrommel',compactDrum:'Kompakt-Doppeltrommel',twin:'Doppeltrommel'})[key]+' · 2 × '+n/2,id==='snake'?'Ein Magazin pro Lauf. Bei Bedarf nur eine Seite wechseln.':'Zwei verbundene Reihen, eine Patrone je Lauf.')
    if(id==='luchs')return o(key,(serie?'Serie':gross?'Lang':'Klarsicht')+' · '+n,'Ein Bolzen pro Schuss. Der Vorrat folgt der Zuführung.')
    if(id==='axe')return o(key,(serie?'Kurz':'Verlängert')+' · '+n,'Einzeln nachladen. Beim Schiessen wird der Ladevorgang unterbrochen.')
    if(id==='dp27')return o(key,(gross?'Grosser Teller':'Tellermagazin')+' · '+n,'Der Teller sitzt oben und dreht sich beim Schuss.')

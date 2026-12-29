@@ -3,7 +3,7 @@ import {belegung128} from './arsenal128.js'
 // Eigenes Exemplar, dieselben Simulationsschritte wie im Spiel. Die Zeitachse
 // kann rückwärts laufen, ohne Munition zu buchen oder Töne erneut auszugeben.
 import {huelsen100} from './arsenal100-mechanik.js'
-import {config,setConfig} from './ausruestung.js'
+import {config,setConfig,waehleTeil} from './ausruestung.js'
 import {kits} from './werkstatt-kits.js'
 import {ausgabe} from './unterlauf.js'
 import {makeGun,commitConfig,createWeapons,current,updateWeapons,supplies,capacity,planConfig,usesMagazine} from './weapons.js'
@@ -66,7 +66,9 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
  const wirbel=id==='axe'&&wechsel==='wirbel',vierfach=id==='af2011'&&wechsel==='vierfach'
  if(wirbel||vierfach){
   exemplar=current(w)
-  setConfig(exemplar,{...config(exemplar),akimbo:true,...(wirbel?{schaft:'none',zubehoer:'spin'}:{})})
+  const paar=waehleTeil(exemplar,'akimbo',true)
+  if(wirbel)paar.zubehoer='spin'
+  setConfig(exemplar,paar)
  }
  // Im Spiel lädt die zweite Hand erst beim Ziehen. Die Vorschau beginnt
  // nach dieser Montage, sonst würde sie den ersten Tastendruck abfangen.

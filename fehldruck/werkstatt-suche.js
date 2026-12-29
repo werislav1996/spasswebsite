@@ -55,7 +55,7 @@ for(const [klasse,ids] of klassen)for(const id of ids){
  const namen=[id,GUNS[id].name,klasse,...(suchnamen[id]??[])]
  const kit=kitIds.includes(id)
  if(neu136.includes(id))namen.push('Einsatz 8','Arsenal 136','Neu')
- if(neu128.includes(id))namen.push('Doppelspiel','Arsenal 128','Neu')
+ if(neu128.includes(id))namen.push('Doppelspiel','Arsenal 128','Version38','Version39','Neu')
  if(neu120.includes(id))namen.push('Spezial 8','Version34','Neu')
  if(neu112.includes(id))namen.push('Best of 12','Arsenal 112','Neu','Version33')
  if(kit)namen.push(kitVersion(id),'Modernisierungskit',kits[id].kitmodern.name)
@@ -70,6 +70,7 @@ for(const [klasse,ids] of klassen)for(const id of ids){
  if(ids32d.includes(id)||proben36[id])namen.push('Version36')
  const proben=[...sonderproben({id,gehaeuse:'kittaktik',detail:'plus'})]
  if(frei32[id])proben.push(...sonderproben({id,gehaeuse:'frei32'}))
+ if(neu128.includes(id))proben.push(...sonderproben({id,gehaeuse:'frei112'}))
  if(proben.length){
   namen.push('Sonderprobe')
   probentitel.set(id,proben.map(p=>norm(p.name)))
@@ -124,7 +125,7 @@ const fachbegriffe=new Map([
  ['benotigtkitii',id=>daempferStufe[id]===2]
 ])
 function suchworte(suche){
- return suche.replace(/\b(spezial|einsatz)\s+8\b/gi,(_,serie)=>serie+'8').replace(/\b3\.([3456])\b/g,'Version3$1').replace(/\b2\.8\b/g,'Version28').replace(/\b(kapitel|nr\.?)\s*(\d{1,2})\b/gi,(_,k,n)=>k+n.padStart(2,'0'))
+ return suche.replace(/\b(spezial|einsatz)\s+8\b/gi,(_,serie)=>serie+'8').replace(/\b3\.([345689])\b/g,'Version3$1').replace(/\b2\.8\b/g,'Version28').replace(/\b(kapitel|nr\.?)\s*(\d{1,2})\b/gi,(_,k,n)=>k+n.padStart(2,'0'))
   .replace(/\b(?:sd(?:[\s-]*lauf)?|(?:schalld(?:ä|ae?)mpfer|integral)[\s-]*lauf)[\s-]*(kurz|universal|lang|schwer)(?:[\s-]*lauf)?\b/gi,'sd$1')
   .replace(/\b(ben(?:ö|oe?)tigt[\s-]*)?kit(?:[\s-]*(ii?|[12])(?!\.\d))?\b/gi,
    (_,pflicht,n='')=>(pflicht?'benotigtkit':'kit')+(n==='1'?'i':n==='2'?'ii':n))

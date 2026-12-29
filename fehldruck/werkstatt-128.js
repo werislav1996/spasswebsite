@@ -35,12 +35,12 @@ export const kits128={
   {optic:'hybrid',schaft:'pad',barrel:'heavy',fireMode:'both',support:'vertical',zubehoer:'fenster',beschlag:'buegel',links:'normal',rechts:'fire'})
 }
 export const details128={
- luchs:wahl('Bolzenzuführung','Glatt','Bolzenskala','Die Markierungen zeigen den Bolzenvorrat.'),
- nitro:wahl('Kammern','Dunkel','Doppelanzeige','Zwei Felder machen die Belegung je Lauf sichtbar.'),
- rsh12:wahl('Trommelrand','Glatt','Fünf Marken','Die fünf Markierungen zeigen die Belegung der Trommel.'),
- judge:wahl('Trommel','Schlicht','Kammeranzeige','Fünf Markierungen erleichtern die Kontrolle der Trommel.'),
- alien:wahl('Visierbrücke','Offen','Kontrastkante','Die farbige Kante betont die feste Visierlinie.'),
- axe:wahl('Unterhebel','Blank','Kontrastbügel','Eine farbige Einfassung zeigt den Hebelweg.'),
- af2011:wahl('Zwillingsblock','Glatt','Doppelmarke','Zwei Markierungen trennen die beiden Läufe.'),
- snake:wahl('Magazinschacht','Offen','Doppelskala','Beide Magazine zeigen ihren eigenen Füllstand.')
+ luchs:wahl('Bolzenzuführung','Glatt','Sperrklinke und Andruckrolle','Die Klinke folgt dem Spannhebel. Die Rolle wandert mit dem Bolzenvorrat.'),
+ nitro:wahl('Kammern','Dunkel','Geteilte Auszieher','Beim Abkippen laufen beide Auszieher aus. Die Messingstifte zeigen die belegten Kammern.'),
+ rsh12:wahl('Hahnmechanik','Glatte Wange','Geriffelte Hahnwippe','Die Wippe folgt dem Hahn. Fünf Stifte zeigen die verbleibenden Patronen.'),
+ judge:wahl('Trommel','Schlicht','Fünferkranz mit Rastfeder','Der Kranz dreht mit der Trommel. Fehlende Messingstifte kennzeichnen leere Kammern.'),
+ alien:wahl('Visierbrücke','Offen','Brückengleiter','Unter der feststehenden Brücke gleitet eine geriffelte Zunge mit dem Schlitten zurück.'),
+ axe:wahl('Unterhebel','Blank','Bügelnocken','Der Nocken mit Lederauflage dreht sich beim Repetieren um die Achse des Unterhebels.'),
+ af2011:wahl('Zwillingsblock','Glatt','Zwei Federpakete','Beim Rücklauf werden beide Federn gestaucht. Die Anschläge sinken am leeren Magazin ein.'),
+ snake:wahl('Magazinschacht','Offen','Getrennte Magazinwippen','Beim Wechsel schwenkt jeweils eine Wippe aus. Die Stifte folgen beiden Füllständen getrennt.')
 }

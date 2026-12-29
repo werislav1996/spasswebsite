@@ -79,8 +79,22 @@ const nachwuchs={
  f2000:{...nah('Vier Hülsen vorn auswerfen','shot',1.45,.21,154,[49,21,-324],'kanal'),tempo:.125},
  neostead:nah('Beide Röhren laden','reload',-.34,.97,133,[0,93,53],'roehren')
 }
+// Bei den freien Gehäusen den ausgewählten Umbau beibehalten. Besonders
+// beim hinteren Schacht der Snake liegt die Zuführung ausserhalb des
+// Bildausschnitts der Kit-Vorführung.
+const freiesGehäuse={
+ luchs:nah('Spannhebel prüfen','inspect',-1.34,.57,245,[-20,0,-227]),
+ nitro:nah('Laufpaar abkippen','inspect',-.73,.55,214,[0,12,-57]),
+ rsh12:nah('Trommel einschwenken','reload',-.74,.27,236,[-39,-14,-48]),
+ judge:nah('Fünf Kammern prüfen','inspect',-.71,.36,151,[-28,2,-53]),
+ alien:{...nah('Rücklauf der Alien','shot',1.42,.27,114,[8,15,-58]),tempo:.125},
+ axe:nah('Ladeklappe von der Seite','reload',1.36,-.2,176,[15,-26,-94]),
+ af2011:nah('Beide Reihen wechseln','reload',-1.07,-.47,335,[0,-124,18]),
+ snake:nah('Bullpup von unten laden','reload',-.98,-.56,387,[-27,-129,156])
+}
 export const detailProben={...proben36,...proben32c,...proben32d}
 export function sonderproben(g){
+ if(g.gehaeuse==='frei112'&&Object.hasOwn(freiesGehäuse,g.id))return [freiesGehäuse[g.id]]
  if((g.gehaeuse==='kitmodern'||g.gehaeuse==='kittaktik')&&Object.hasOwn(nachwuchs,g.id))return [nachwuchs[g.id]]
  if(g.gehaeuse==='frei32')return frei[g.id]??[]
  if(g.gehaeuse==='kittaktik'&&g.detail==='plus'&&Object.hasOwn(detailProben,g.id))return [detailProben[g.id]]

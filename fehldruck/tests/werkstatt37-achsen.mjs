@@ -5,6 +5,7 @@ import './swiss-three.mjs'
 import {config,groups,validConfig,setConfig,waehleTeil} from '../ausruestung.js'
 import {laufDelta,aufsatzLaenge} from '../arms-punkte.js'
 import {modelle} from '../werkstatt-suche.js'
+import {neu128} from '../arsenal128.js'
 import {umbau35} from '../werkstatt-formen35.js'
 import {makeGun,createWeapons} from '../weapons.js'
 globalThis.document={createElement:()=>({getContext:()=>({fillText(){},drawImage(){}})})}
@@ -12,7 +13,7 @@ const {createArms}=await import('../arms.js')
 const rig=createArms({vorladen:false}),okular=rig.scene.getObjectByName('Okular')
 const renderer={domElement:{width:1280,height:720},compile(){},clearDepth(){},render(){}}
 const fehler=[]
-let lauf=0,glas=0,zoom=0
+let lauf=0,glas=0,zoom=0,licht=0
 for(const id of modelle){
  const w=createWeapons(),g=w.slots[0]=makeGun(id)
  const s={practice:true,t:5,p:{x:0,y:0,z:0,ground:true,speed:0,eye:1.65,pitch:0,yaw:0,hp:100},w}
@@ -26,7 +27,8 @@ for(const id of modelle){
   rig.camera.updateMatrixWorld()
   return a
  }
- for(const gehaeuse of ['none','kittaktik',umbau35[id]].filter(Boolean)){
+ const rahmen=neu128.includes(id)?optionen(config({id}),'gehaeuse'):['none','kittaktik',umbau35[id]].filter(Boolean)
+ for(const gehaeuse of rahmen){
   const grund=wahl(config({id}),'gehaeuse',gehaeuse)
   for(const barrel of optionen(grund,'barrel')){
    const b=wahl(grund,'barrel',barrel)
@@ -37,6 +39,25 @@ for(const id of modelle){
     if(Math.abs(a.points.muzzle.position.z-z)>.001||Math.abs(a.flash.position.z+4-z)>.001)
      fehler.push([id,gehaeuse,barrel,muzzle,z,a.points.muzzle.position.z,a.flash.position.z])
     lauf++
+    if(!neu128.includes(id))continue
+    // Ab der jeweiligen Austrittsfläche darf der Strahl weder den
+    // Vordergriff noch den Laufmantel oder den Mündungsaufsatz treffen.
+    for(const support of optionen(c,'support')){
+     const zubehoer={...c,support,laser:'combo'}
+     if(!validConfig(g,null,zubehoer))continue
+     const hand=zeichne(zubehoer,0),modul=new Set(),teile=[]
+     hand.laser.traverse(m=>modul.add(m))
+     hand.body.traverseVisible(m=>{
+      if(m.geometry?.attributes.paint&&!modul.has(m)&&!m.material.defines?.INK)teile.push(m)
+     })
+     for(const [quelle,d] of [[hand.leuchte,21],[hand.led,4]]){
+      const start=quelle.localToWorld(new THREE.Vector3(0,0,-d))
+      const achse=quelle.localToWorld(new THREE.Vector3(0,0,-d-5)).sub(start).normalize()
+      const hit=new THREE.Raycaster(start,achse).intersectObjects(teile,false)[0]
+      if(hit)fehler.push([id,gehaeuse,barrel,muzzle,support,quelle.name,hit.object.parent.name])
+      licht++
+     }
+    }
    }
   }
   for(const optic of optionen(grund,'optic')){
@@ -62,6 +83,7 @@ for(const id of modelle){
   }
  }
 }
-console.log({modelle:modelle.length,lauf,glas,zoom,fehler:fehler.length})
+console.log({modelle:modelle.length,lauf,glas,zoom,licht,fehler:fehler.length})
+assert(licht>=1404)
 assert(lauf>=240&&glas>100&&zoom>0)
 assert.deepEqual(fehler.slice(0,20),[])

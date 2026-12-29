@@ -1,18 +1,20 @@
 # FEHLDRUCK · Waffen und Werkstatt
 
+[Doppelspiel und Waffenwerkstatt 3.8 und 3.9](WAFFEN-UPDATE-3.8-3.9.md)
+
 [Best of 12 und neue Fundorte](ARSENAL112.md) · [Alle 37 Neuzugänge, Fundorte und Akimbo-Steuerung](ARSENAL100.md) · [Neue Filme und Trefferbilder](previews/arsenal/index.html) · [16 neue Fundorte](UPDATE-4.md) · [Bisherige 47 Modelle und Bedienung](ARSENAL47.md) · [Bisherige Fundorte](ARSENAL.md) · [Messwerte aller Modelle](STREUUNG.md)
 
 [Frühere Abnahme im Tramdepot ansehen](previews/umbau/index.html) · [Acht Fundorte im Bild](previews/umbau/index.html#funde) · [Handgriffe und fünf weitere Filme](BEWEGUNGEN.md)
 
 ## Waffenschrank im Werkhof
 
-In **Überleben** beginnst du mit der SIG Sauer P226. Am Schrank im HQ kaufst du mit **F** aus 120 Grundmodellen. Wähle Modell und Platz, bevor du den Preis bestätigst. Bei einer Waffe im Gepäck füllst du die gerade gewählte Munitionssorte auf. Die Einsatzcredits und die Umbauten im laufenden Spiel bleiben auf diesen Durchgang beschränkt. [Preise, Steuerung und FAMAS-Vergleich](WERKHOF.md)
+In **Überleben** beginnst du mit der SIG Sauer P226. Am Schrank im HQ kaufst du mit **F** aus 136 Grundmodellen. Wähle Modell und Platz, bevor du den Preis bestätigst. Bei einer Waffe im Gepäck füllst du die gerade gewählte Munitionssorte auf. Die Einsatzcredits und die Umbauten im laufenden Spiel bleiben auf diesen Durchgang beschränkt. [Preise, Steuerung und FAMAS-Vergleich](WERKHOF.md)
 
 ## Materialausgabe vor dem Einsatz
 
 Bei SWISSMAN, den fünf Sondereinsätzen und den sechs Einsätzen der Zweiten Schicht kannst du deine Waffen vor dem Start ändern. Ein Modell belegt einen Platz. Das Feld **Waffenpaar** zeigt bei geeigneten Waffen getrennte Magazine an. Die zweite Hand bezieht ihre Munition aus der Reserve. **Zurück** verwirft die Auswahl. Bei einem Neustart vom Kontrollpunkt gilt der gespeicherte Bestand.
 
-Sobald du eine Mission erfolgreich beendest, meldet der Bericht **Alle Startwaffen freigeschaltet**. In jedem Menü für die Materialausgabe findest du nun 120 Modelle nach Waffenart geordnet. Pro Hauptplatz stehen 98 zur Wahl, für die Seitenwaffe 36. Vierzehn Maschinenpistolen passen auf beide Platztypen. Die SIG Sauer P226 Akimbo wählst du als SIG Sauer P226 mit **Waffenpaar**. Übung und Duell zählen nicht. Die Freigabe bleibt im Browserprofil und in der Laufbahnsicherung erhalten.
+Sobald du eine Mission erfolgreich beendest, meldet der Bericht **Alle Startwaffen freigeschaltet**. In jedem Menü für die Materialausgabe findest du nun 136 Modelle nach Waffenart geordnet. Pro Hauptplatz stehen 108 zur Wahl, für die Seitenwaffe 42. Vierzehn Maschinenpistolen passen auf beide Platztypen. Die SIG Sauer P226 Akimbo wählst du als SIG Sauer P226 mit **Waffenpaar**. Übung und Duell zählen nicht. Die Freigabe bleibt im Browserprofil und in der Laufbahnsicherung erhalten.
 
 In Zürich öffnet sich der Zugriff erst am Koffer im Schlafzimmer. In Adlerauge sind SG 550 und M82 mit Zielfernrohr vorausgewählt. Bei einem Start ohne M82 kannst du sie im Leitstand links am mittleren Fenster eintauschen. Zwischen Kapiteln werden die mitgeführten Modelle und die Paarwahl vorgemerkt. Die Ausgabe füllt die Startmunition auf und berücksichtigt die Werkstatt. Die Leihwaffe M82 aus Adlerauge bleibt dort. An den [16 blauen Reservespinden](UPDATE-4.md) und den [13 bisherigen Spezialspinden](SWISSMAN-V6-TRUPP.md) findest du weitere Waffen, die du mitnehmen oder am selben Platz zurücktauschen kannst.
 

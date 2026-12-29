@@ -12,10 +12,10 @@ import {schaefte,klappbar,einschiebbar} from './werkstatt-teile.js';
 import {halterVorrat} from './munition.js';
 const minze=0x61d7c5,gelb=0xffbf38,dunkel=0x334353,s=[-1,1];
 const fest112=['tkb059','ash12','piat','f2000','neostead']
-const abstand={cop357:35,martini:47,tkb059:229,lemat:35,gyrojet:35,gm94:47,fg42:47,ash12:235,piat:173,calico:35,f2000:242,neostead:204,
+const abstand={alien:36,af2011:36,rsh12:36,cop357:35,martini:47,tkb059:229,lemat:35,gyrojet:35,gm94:47,fg42:47,ash12:235,piat:173,calico:35,f2000:242,neostead:204,
  shockwave:152,p08:33,m1911:34,m92:34,p210:34,compact:35,mp9:49,fmg9:50,s18:65,hs10:212,six12:212,wa2000:228,m95:256,m60:75,ksg:224,xm25:221,g11:220,c96:19,shield:29,eagle:35,pistol:40,revolver:51,g18:37,b93:39,mp:38,mp5:46,mp7:42,uzi:47,nail:41,
  p90:196,aug:277,famas:345,quad:313,rocket:181,flamer:138,fern:78,m82:76};
-const anschlag={cop357:161,martini:324,lemat:202,gyrojet:198,gm94:282,fg42:289,calico:230,
+const anschlag={alien:223,af2011:239,rsh12:246,luchs:298,cop357:161,martini:324,lemat:202,gyrojet:198,gm94:282,fg42:289,calico:230,
  p08:201,m1911:195,m92:209,p210:194,c96:230,compact:176,mp9:203,fmg9:217,mac10:188,vz61:177,mp40:217,fern:290,xm25:221,shield:181,eagle:197,pistol:185,revolver:199,g18:172,b93:212,mp:168,mp5:222,mp7:184,uzi:232,
  nail:169,scar:309,vector:255,bizon:258,spas:306,m60:324,mg42:317,harpoon:261};
 function schaft(a,k){
@@ -51,6 +51,25 @@ function schaft(a,k){
    bevel(p,0xb79969,0,24,l*.58,52,31,l*.55,10)
    if(k==='pad')bevel(p,K,0,-26,l+19,57,118,21,9)
   }
+  return p
+ }
+ if(['alien','af2011','rsh12'].includes(id))p.position.y=-25;
+ if(id==='luchs'&&k==='skeleton'){
+  // Die offene Wange lässt den Blick durch zwei Dreiecke frei.
+  const l=ende-z
+  form(p,iron,[[-17,-7,20,22],[3,-8,28,29],[23,-8,24,22]])
+  for(const i of s){
+   rod(p,dunkel,[i*17,4,5],[i*22,8,l],9)
+   rod(p,iron,[i*17,-23,6],[i*22,-74,l],8)
+   rod(p,steel,[i*18,-46,l*.45],[i*20,7,l*.68],6)
+   rod(p,steel,[i*20,7,l*.68],[i*22,-74,l],6)
+   screw(p,i*27,-6,3,5)
+   screw(p,i*27,7,l*.68,4)
+  }
+  bevel(p,coal,0,17,l*.65,51,16,l*.54,6)
+  bevel(p,dunkel,0,-32,l,57,112,23,8)
+  bevel(p,K,0,-32,l+11,56,109,13,6)
+  for(let i=-4;i<=4;i++)box(p,coal,0,-32+i*11,l+18,48,5,5)
   return p
  }
  if(Object.hasOwn(schulter35,k)){
@@ -174,9 +193,11 @@ function schaft(a,k){
   if(knick){
    // Das Scharnier sitzt am äusseren Rand. Der feste Sattel bleibt
    // beim seitlichen Einschwenken auf beiden Händen mit dem Griff verbunden.
-   const x=(id==='striker'||id==='gm94'?53:id==='calico'?41:31)*a.side;
+   // An der Snake muss die eingeklappte Stütze beide Magazinschächte
+   // und deren Sichtfenster auch beim kurzen Bullpup-Heck freilassen.
+   const x=(id==='striker'||id==='gm94'?53:id==='snake'?46:id==='calico'?41:31)*a.side;
    const lager=a.schaftlager=teil(body,'Gelenksattel',0,p.position.y,z);
-   if(id==='striker'||id==='gm94'||id==='calico'){bevel(lager,coal,x*.5,-9,0,63,40,22,6);rod(p,iron,[0,-9,0],[-x,-9,0],9)}
+   if(id==='striker'||id==='gm94'||id==='calico'||id==='snake'){bevel(lager,coal,x*.5,-9,0,63,40,22,6);rod(p,iron,[0,-9,0],[-x,-9,0],9)}
    bevel(lager,iron,x*.35,-8,0,52,30,17,4);
    cyl(p,steel,0,-9,0,8,42);
    bevel(p,iron,-x*.5,-9,0,Math.abs(x)+8,23,15,4);

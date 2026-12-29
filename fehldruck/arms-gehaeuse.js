@@ -141,6 +141,10 @@ export function serienRahmen(a){
    a.sockel.push(p)
   }
  if(heckschacht[id]){
+  if(id==='snake'){
+   a.neu.verschlusslager=group(body)
+   a.neu.verschlusslager.add(...a.neu.verschluesse)
+  }
   a.magVorn=a.magHome
   a.magHinten=[a.magHome[0],a.magHome[1],heckschacht[id]]
  }
@@ -240,9 +244,17 @@ export function rahmenWahl(a,key='none'){
  a.rahmenAktiv=rahmen[key]
  a.rahmenAktiv.visible=true
  if(a.rahmenAktiv.gelenkTeil)a.rahmenAktiv.gelenkTeil.visible=true
+ if(id==='axe')a.neu.serienHebel.visible=!a.rahmenAktiv.gelenkTeil
+ if(id==='nitro')a.neu.serienVorderschaft.visible=!a.rahmenAktiv.gelenkTeil
  if(a.magHinten){
   a.magHome=imHeck(id,key)?a.magHinten:a.magVorn
-  if(a.schacht26)a.schacht26.position.z=a.magHome[2]-a.magVorn[2]
+  const hub=a.magHome[2]-a.magVorn[2]
+  if(a.schacht26)a.schacht26.position.z=hub
+  if(id==='snake'){
+   // Beide Verschlüsse und der reale Hülsenauswurf folgen dem Schacht.
+   a.neu.verschlusslager.position.z=hub
+   a.fenster.position.z=a.magHome[2]+12
+  }
  }
  if(a.kippsteg)a.kippsteg.visible=key==='kippsteg'
  a.points.gehaeuse.position.set(-24,-6,-Math.min(137,a.front*.49))

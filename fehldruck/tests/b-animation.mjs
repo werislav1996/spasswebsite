@@ -162,7 +162,7 @@ function arsenal(key,hz){
  // F2000 speichert die erste Hülse, die TKB verschiesst drei Patronen.
  // Von den acht Spezialmodellen wirft nur der C1 eine Hülse aus.
  const huelse=feuer&&key!=='flamme'&&!['six12','g11','gyrojet','piat','f2000','harpoon','flamer','taser','rocket','quad','nail','rivet','bow',
-  'compound','tvrocket','sticky','throwing','blade','saw','mortar'].includes(id)
+  'compound','tvrocket','sticky','throwing','blade','saw','mortar','luchs','gaemse','javelin','hornisse'].includes(id)
  // Wegstecken und Ziehen mit echter Wechselphase.
  p.draw()
  w.slots[1]=W.makeGun(id==='pistol'?'mp':'pistol')
@@ -212,7 +212,9 @@ function arsenal(key,hz){
    if(huelsen100(id))assert.equal(shot.cases().length,0,key+' vor dem Öffnen')
    shot.step({reload:true});shot.until(()=>!shot.w.reload)
   }
-  assert.equal(shot.cases().length,id==='tkb059'?3:+huelse,key+' Auswurf')
+  // Die Luchs verschiesst einen Bolzen. Die AF2011 feuert beide Läufe
+  // mit einem Abzug und wirft für jeden Lauf eine eigene Hülse aus.
+  assert.equal(shot.cases().length,id==='tkb059'?3:id==='af2011'?2:+huelse,key+' Auswurf')
   if(auto){
    const a=probe(key,hz,!mod&&fireModes(id).includes('auto')?{fireMode:'auto'}:{})
    if(id==='lever')a.g.alt=true
@@ -243,7 +245,9 @@ function arsenal(key,hz){
    a.step({fire:true});a.step({})
    a.until(()=>a.s.t>=Math.max(a.g.fireAt,a.g.leftFireAt,a.g.nextAt))
   }
-  assert.deepEqual(a.shots().map(e=>e.hand),['R','L'],key+' beide Hände')
+  const haende=id==='af2011'?['R','R','L','L']:['R','L']
+  assert.deepEqual(a.shots().map(e=>e.hand),haende,key+' beide Hände')
+  if(id==='af2011')assert.equal(new Set(a.shots().map(e=>e.origin.x)).size,4,'Vier eigene Mündungen')
   a.step({reload:true});a.until(()=>!a.w.reload)
   for(const [h,side] of [['L',-1],['R',1]]){
    const gun=rig.scene.getObjectByName(id+'-'+h)

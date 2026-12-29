@@ -699,7 +699,8 @@ function mount(rig,s,a,view){
   if(a.neu&&reload&&!reload.fromCase)ladeblick(a,rp,view);
   if(a.mag){
     exchange(a,g,reload,rp,weight,u);
-    ladebogen(a,g,reload,rp);
+    // Snake führt die beiden Magazine einzeln, auch im hinteren Schacht.
+    if(!reload?.seiten128)ladebogen(a,g,reload,rp);
     const change=view.install;
     const versetzen=change&&a.magHinten&&
       imHeck(id,change.before.gehaeuse)!==imHeck(id,change.after.gehaeuse);
@@ -928,6 +929,11 @@ function mount(rig,s,a,view){
   body.updateMatrixWorld(true);
   track(main.g,body,side*3,-66,8,-.13,0,0);
   if(anim.wirbel)hauptgriff100(a,anim,main,track);
+  else if(id==='axe'&&a.neu.unterhebel.rotation.x){
+    // Auch bei zwei Unterhebeln folgt jede Griffhand nur dem eigenen Bügel.
+    const buegel=a.neu.unterhebel;
+    track(main.g,buegel,side*3,-43,67,-.13,0,0,ramp(buegel.rotation.x,0,.15));
+  }
   if(!dual||partner){
     if(!dual){
       if(!unterGriff(anim,off,track)&&!stuetzhand(a,g,off,track))track(off.g,body,...a.off,short?-.17:.065,short?.06:.27,short?.17:1.33);

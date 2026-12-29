@@ -1,12 +1,17 @@
+import {zufuhr39} from './arms-zufuhr39.js'
+import {rahmen38} from './arms-rahmen38.js'
 // Acht eigene Mechaniken. Der gemeinsame Ursprung von Handkamera und
 // Werkbank bleibt die Griffachse. Nur bewegliche Baugruppen bleiben getrennt.
-import {PI,K,coal,iron,steel,nickel,red,brass,leather,wood,orange,box,cyl,barrel,rod,ring,bevel,screw,streak} from './arms-mesh.js'
+import {PI,K,coal,iron,steel,nickel,red,brass,leather,wood,box,cyl,barrel,rod,ring,bevel,screw,streak} from './arms-mesh.js'
 import {teil} from './arms-serie.js'
+import {snakeMagazin,afMagazin} from './arms-magazine38.js'
 import {modell100} from './arms-100-daten.js'
 import {doppel128,afLaser} from './arms-128-daten.js'
 import {mitLaser} from './werkstatt-teile.js'
 import {details128} from './werkstatt-128.js'
-import {kammern128,seiten128} from './mechanik128.js'
+import {mechanik39} from './arms-kit39.js'
+import {halterVorrat} from './munition.js'
+import {seiten128} from './mechanik128.js'
 
 const seiten=[-1,1],blau=0x384655,mint=0x64efe2,nuss=0x884323
 const reihe=(n,fn)=>Array.from({length:n},(_,i)=>fn(i))
@@ -29,6 +34,8 @@ function bolzen(p,y,z){
  for(const s of seiten)box(p,mint,0,y+s*4,z+54,3,4,25,.07*s)
 }
 export function magazin128(parent,a,n,witness,k){
+ if(a.id==='snake')return snakeMagazin(parent,n,witness,k)
+ if(a.id==='af2011')return afMagazin(parent,n,witness,k)
  const p=teil(parent,'Magazinkörper'),top=teil(p,'Zubringerpatrone')
  if(a.id==='luchs'){
   const h=n*12+12
@@ -42,39 +49,12 @@ export function magazin128(parent,a,n,witness,k){
   witness(p,n,-18,-4,17,h-10,12,true).userData.felder=n
   return [-17,-h*.67,18]
  }
- if(a.id==='snake'){
-  const drum=k==='drum',h=drum?119:k==='long'?232:161
-  for(const s of seiten){
-   const b=teil(parent,s<0?'Zuführung links':'Zuführung rechts',s*24,0,0)
-   bevel(b,k==='clear'?0x425d66:iron,0,-h/2,0,35,h,69,6)
-   for(const t of seiten)for(const z of [-22,22])box(b,coal,t*17,-h/2,z,4,h-25,8)
-   bevel(b,coal,0,-h,0,41,12,75,4)
-   if(drum){
-    barrel(b,coal,-h,0,50,82,s*30)
-    for(const t of seiten)ring(b,steel,s*30,-h,t*41,37,3)
-    barrel(b,iron,-h,0,17,89,s*30)
-   }
-   const m=teil(b,'Vorrat',s*18,0,0)
-   box(b,K,s*18,-h*.5,0,2,h-12,22)
-   box(m,brass,1.4*s,-(h-14)*.5,0,2,h-14,17)
-   for(let i=1;i<9;i++)box(b,coal,s*20,-h*i/9,0,2,2,21)
-   barrel(teil(b,'Zubringer'),brass,4,0,6,54)
-  }
-  // Das gemeinsame Sichtfenster sitzt auf der linken Rückkante. Die
-  // äusseren Skalen bewegen sich mit ihrem jeweiligen Magazin.
-  parent.getObjectByName('Zuführung links').add(p)
-  witness(top,10,-16,-5,33,h-18,4).userData.felder=10
-  return [-18,-h*.61,0]
- }
- const paar=a.id==='af2011',w=paar?43:28,h=k==='stick'?111:k==='long'?59:k==='drum'?72:paar?33:26
- for(const s of paar?seiten:[0]){
-  const x=11*s
-  bevel(p,iron,x,-h/2,6,paar?20:w,h,39,3)
-  barrel(top,brass,0,6,5,28,x)
-  box(p,coal,x,-h*.5,26,10,h-12,3)
- }
+ const w=28,h=k==='stick'?111:k==='long'?59:k==='drum'?72:26
+ bevel(p,iron,0,-h/2,6,w,h,39,3)
+ barrel(top,brass,0,6,5,28)
+ box(p,coal,0,-h*.5,26,10,h-12,3)
  bevel(p,coal,0,-h,6,w+7,11,47,4)
- box(p,paar?nickel:mint,0,-h+5,6,w+4,3,45)
+ box(p,mint,0,-h+5,6,w+4,3,45)
  if(k==='drum'){
   barrel(p,coal,-h,6,54,60)
   ring(p,steel,0,-h,36,46,3)
@@ -85,12 +65,13 @@ export function magazin128(parent,a,n,witness,k){
  return [-w/2,-h*.73,6]
 }
 
-// Die Schalen verändern Kontur und Material, niemals die Lage der
-// beweglichen Teile, der Patronenfenster oder der Hand.
+// Serie und Kit teilen die Grundform. Die drei Wechselrahmen bringen
+// eigene Profile und, wo nötig, Einsätze für die beweglichen Gruppen mit.
 export function schale128(p,a,key='none'){
- const {id}=a,{w}=modell100[id],klassik=key==='klassik112'||key==='none'&&['nitro','axe'].includes(id)
- const modern=key==='modern112'||key.startsWith('kit'),frei=key==='frei112'
- const c=klassik?nuss:modern?blau:frei?steel:coal,ak=klassik?brass:modern?steel:frei?orange:nickel
+ if(rahmen38(p,a,key))return
+ const {id}=a,{w}=modell100[id],klassik=key==='none'&&['nitro','axe'].includes(id)
+ const modern=key.startsWith('kit')
+ const c=klassik?nuss:modern?blau:coal,ak=klassik?brass:modern?steel:nickel
  if(id==='luchs'){
   bevel(p,c,0,1,-33,w,47,144,8)
   for(const s of seiten){
@@ -184,7 +165,7 @@ export function schale128(p,a,key='none'){
   bevel(p,iron,0,-31,-119,92,32,86,7)
   for(const s of seiten){
    bevel(p,c,s*23,12,-281,40,61,237,8)
-   for(let j=0;j<11;j++)box(p,frei?ak:K,s*43,17,-187-19*j,4,17,11,.36)
+   for(let j=0;j<11;j++)box(p,K,s*43,17,-187-19*j,4,17,11,.36)
    box(p,ak,s*43,-5,-266,3,3,174)
   }
   bevel(p,blau,0,45,-73,47,43,203,8)
@@ -251,9 +232,10 @@ function express(a){
  f.rohre=teil(f.gelenk,'Laufpaar',0,16,98)
  f.rohre.add(lauf)
  bevel(f.rohre,iron,0,-1,-114,69,32,37,6)
- bevel(f.rohre,wood,0,-12,-275,59,34,253,12)
- maserung(f.rohre,30,-14,-295,177)
- for(const z of [-390,-166])bevel(f.rohre,coal,0,-8,z,63,38,13,5)
+ const q=f.serienVorderschaft=teil(f.rohre,'Serienvorderschaft')
+ bevel(q,wood,0,-12,-275,59,34,253,12)
+ maserung(q,30,-14,-295,177)
+ for(const z of [-390,-166])bevel(q,coal,0,-8,z,63,38,13,5)
  f.kammern=seiten.map(s=>{
   barrel(f.rohre,blau,13,-62,17,99,s*17)
   barrel(f.rohre,K,13,-13,13,4,s*17)
@@ -303,7 +285,7 @@ function hebel(a){
  f.rohrPlus=teil(b,'Verlängertes Röhrenmagazin')
  barrel(f.rohrPlus,coal,-14,-393,12,58)
  f.unterhebel=teil(b,'Unterhebel',0,-19,-59)
- const q=f.unterhebel
+ const q=f.serienHebel=teil(f.unterhebel,'Serienbügel')
  rod(q,iron,[0,0,0],[0,-42,8],5)
  rod(q,iron,[0,-42,8],[0,-51,53],5)
  rod(q,iron,[0,-51,53],[0,-70,88],5)
@@ -338,6 +320,7 @@ export function bau128(a){
    return q
   })
  }
+ zufuhr39(a)
 }
 
 // Unterhalb der Kit-Skala hat jedes Magazin sein eigenes Sichtfenster.
@@ -355,12 +338,20 @@ function magazinfenster(a,p){
   box(band,brass,20,0,0,40,7,2)
   const leer=teil(rand,'Leer '+ort,0,-2,7)
   for(const r of seiten)box(leer,red,0,0,0,14,3,2,0,0,r*PI/4)
-  return {band,leer}
+  // Über der Skala sind die obersten Patronen direkt zu sehen.
+  bevel(p,steel,s*46,27,0,10,30,52,3)
+  box(p,K,s*51,27,0,3,22,44)
+  const patronen=reihe(4,j=>{
+   const q=teil(p,'Sichtpatrone',s*53,34-j*5,0)
+   box(q,brass,0,0,0,2,3,38)
+   return q
+  })
+  return {band,leer,patronen}
  })
  p.pose33=(g,v)=>{
-  p.position.set(0,-56,-119)
+  p.position.set(0,-56,a.magHome[2])
   const stand=seiten128(g),f=a.neu
-  for(const [i,{band,leer}] of fenster.entries()){
+  for(const [i,{band,leer,patronen}] of fenster.entries()){
    // Das entnommene Magazin behält bis zum Einrasten seine Ladung.
    // Nur das Fenster am freien Schacht muss schon leer sein.
    const draussen=v.reload?.seiten128&&i===f.aktiv&&
@@ -369,6 +360,7 @@ function magazinfenster(a,p){
    band.visible=n>0
    band.scale.x=n?n*2/v.cap:1
    leer.visible=!n
+   for(const [j,q] of patronen.entries())q.visible=j<n
   }
  }
 }
@@ -377,6 +369,14 @@ function magazinfenster(a,p){
 export function zubehoer128(a,p,k){
  const {id,neu:f}=a
  const an=(x,y,z)=>{p.pose33=()=>p.position.set(x,y,z)}
+ // Etuis beider Hände teilen die Reserve. Erst die rechte, dann die
+ // linke Seite füllen, damit dieselbe Patrone nicht doppelt zu sehen ist.
+ const vorrat=patronen=>{
+  p.vorrat33=g=>{
+   const vorhanden=halterVorrat(g)-(a.side<0?patronen.length:0)
+   for(const [i,q] of patronen.entries())q.visible=i<vorhanden
+  }
+ }
  switch(k){
  case 'sehne':
   for(const s of seiten)ring(p,brass,s*15,0,0,8,2)
@@ -391,11 +391,13 @@ export function zubehoer128(a,p,k){
   an(0,9,-540);break
  case 'halter':
   bevel(p,leather,0,0,0,14,63,91,7)
-  for(const z of [-29,0,29]){
-   cyl(p,id==='axe'?red:brass,9,0,z,10,63)
-   cyl(p,id==='axe'?brass:nickel,9,32,z,11,5)
-   cyl(p,leather,9,-2,z,12,27)
-  }
+  vorrat([-29,0,29].map(z=>{
+   const q=teil(p,'Reservepatrone',10,0,z)
+   cyl(q,id==='axe'?red:brass,0,0,0,10,63)
+   cyl(q,id==='axe'?brass:nickel,0,32,0,11,5)
+   for(const h of [-12,10])ring(p,leather,10,h,z,11,2,PI/2)
+   return q
+  }))
   an(id==='axe'?27:32,0,id==='axe'?-229:42);break
  case 'mantel':
   f.rohre.add(p)
@@ -411,7 +413,11 @@ export function zubehoer128(a,p,k){
   an(21,-67,11);break
  case 'etui':
   bevel(p,leather,0,0,0,21,53,35,5)
-  for(let i=0;i<3;i++)cyl(p,brass,0,18,i*11-11,5,28)
+  vorrat(reihe(3,i=>{
+   const q=teil(p,'Reservepatrone',0,18,i*11-11)
+   cyl(q,brass,0,0,0,5,28)
+   return q
+  }))
   an(-21,-68,12);break
  case 'trichter':
   bevel(p,iron,0,0,0,id==='alien'?49:61,15,60,6)
@@ -455,7 +461,8 @@ const lager={
 export const anker128=Object.fromEntries(Object.entries(lager).map(([id,[x,y,z]])=>[id,[-x-9,y,z]]))
 export function kit128(f,{riegel}){
  const {a,q,t}=f,{id}=a,[x,y,z,n]=lager[id],l=n>2?n*8+8:49
- const c=f.c=t?0x253844:0x856848,ak=f.akzent=t?mint:0xffb948
+ const c=f.c=t?0x253844:0x856848
+ f.akzent=t?mint:0xffb948
  for(const s of seiten){
   bevel(q,c,x*s,y-5,z,11,26,l+17,5)
   for(const d of [-1,1])screw(q,s*(x+6),y-7,z+d*(l/2+3),3)
@@ -466,20 +473,6 @@ export function kit128(f,{riegel}){
  f.detailBau=(_,neu)=>{
   const p=neu(q,details128[id].options[1].label,-x-9,y,z)
   bevel(p,coal,0,0,0,9,16,l,3)
-  const felder=reihe(n,i=>{
-   const u=teil(p,'Marke '+(i+1),-5,0,(i-(n-1)/2)*(n===2?18:8))
-   box(u,ak,0,0,0,3,n===1?4:9,n===1?41:n===2?13:5)
-   return u
-  })
-  return (g,v)=>{
-   const links=a.side<0,zahl=links?g.left:g.mag
-   const stamm=doppel128[id]?seiten128(g,links):id==='judge'?kammern128(g,links):null
-   for(const [i,k] of felder.entries()){
-    if(doppel128[id]){
-     k.visible=stamm[i].n>0
-     k.scale.y=stamm[i].n/(v.cap*.5)
-    }else k.visible=n===1||(stamm?!!stamm[i]:i<n*zahl/v.cap)
-   }
-  }
+  return mechanik39[id](p,a)
  }
 }

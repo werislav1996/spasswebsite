@@ -49,7 +49,8 @@ def pruefen(browser, url, mobil):
                         ('SD Kurz', 40), ('SD Lang', 31), ('benötigt Kit I', 6),
                         ('Benötigt Kit II', 2), ('MP5 SD Kurz', 1), ('Spezial 8', 8),
                         ('3.4', 8), ('3.5 Gabelschaft', 18), ('Sonderprobe 3.6', 57),
-                        ('Spantgehäuse', 6), ('Sonderprobe', 136), ('Einsatz 8', 8), ('Doppelspiel', 8), ('', 136)]:
+                        ('Spantgehäuse', 6), ('Sonderprobe', 136), ('Einsatz 8', 8), ('Doppelspiel', 8),
+                        ('3.8', 8), ('Sonderprobe 3.9', 8), ('', 136)]:
             p.fill('#benchSearch', text)
             assert p.locator('#benchGun option').count() == n, text
             assert p.locator('#benchFund').inner_text(), text
@@ -137,8 +138,23 @@ def pruefen(browser, url, mobil):
             assert zeilen()['Direktschaden'][1] == schaden, id
             assert schaden in p.text_content('#benchStats'), id
             breite()
+        p.select_option('#benchGun', 'snake')
+        wahl('gehaeuse', 'frei112')
+        wahl('magazine', 'compactDrum')
+        assert zeilen()['Kapazität'] == ['2 × 30', '2 × 40'], zeilen()
+        assert 'Bullpup' in zeilen()['Gehäuse'][1]
+        breite()
+        assert p.is_visible('#benchClips [data-clip=install]')
+        assert p.text_content('#benchProben button') == 'Bullpup von unten laden', p.inner_text('#benchProben')
+        klick('#benchProben button')
+        assert p.is_visible('#benchTransport')
+        klick('#benchClips [data-clip=model]')
+        p.select_option('#benchGun', 'af2011')
+        wahl('magazine', 'twin')
+        assert zeilen()['Kapazität'] == ['2 × 8', '2 × 24'], zeilen()
+        breite()
         assert not fehler, fehler
-        print(typ, 'Suche, Vorlagen, Umbau, Vorschau, Aufsatz, Takt, Serienwerte und Doppelschüsse OK', flush=True)
+        print(typ, 'Suche, Modellwechsel, Vorlagen, gemerkter Umbau, Vorschau, Aufsatz, Salventakt, Serienwerte, Doppelschüsse und Doppeltrommeln OK', flush=True)
     except Exception:
         if fehler:
             print(typ, fehler, flush=True)

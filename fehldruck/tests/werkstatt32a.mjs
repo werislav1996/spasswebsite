@@ -51,7 +51,8 @@ for(const id of modelle){
   assert.deepEqual(decodeProfiles({version:9,mods}),mods)
   applyDefault({mods},g)
   assert.deepEqual(config(g),p.config,id+' '+art)
-  assert.equal(!!sonderproben(g).length,acht.includes(id)&&art==='frei'||art==='kittaktik'||(neu12.includes(id)||neu120.includes(id)||neu128.includes(id)||neu136.includes(id))&&art==='kitmodern',id+' '+art)
+  const frei=art==='frei'&&(acht.includes(id)||neu128.includes(id))
+  assert.equal(!!sonderproben(g).length,frei||art==='kittaktik'||(neu12.includes(id)||neu120.includes(id)||neu128.includes(id)||neu136.includes(id))&&art==='kitmodern',id+' '+art)
   varianten.add(JSON.stringify(p))
   vorlagen++
  }

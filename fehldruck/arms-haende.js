@@ -42,6 +42,12 @@ export function handarbeit(a,v,main,off,freieHand){
  // auf dem Beschlag und der Zeigefinger ausserhalb des Bügels.
  main.daumen.rotation.x=-.21*druckpunkt
  main.glieder[2].ende.rotation.y+=.13*druckpunkt
+ if(a.id==='axe'){
+  const buegel=a.neu.unterhebel.rotation.x
+  main.finger.rotation.y-=.44*buegel
+  main.glieder[1].ende.rotation.y+=.28*buegel
+  main.glieder[2].mitte.rotation.y+=.19*buegel
+ }
  if(!freieHand)return
  let los=Math.max(pruefen*.34,(v.umgriff||0)*.71),press=0
  if(r&&!r.fromCase){
@@ -73,11 +79,22 @@ export function handarbeit(a,v,main,off,freieHand){
    press=Math.max(press,puls(p,ein-.11,ein-.016,ein+.007,ein+.085))
   }else los=Math.max(puls(p,.012,.064,.092,.19),puls(p,.784,.867,.909,1))
  }
+ // Der Griff folgt derselben Handspur wie die tatsächlich bewegte
+ // Patrone. Daumen und Zeigefinger halten sie bis zur Rastmarke.
+ const griff39=v.ladegriff39
+ if(griff39){los=griff39.los;press=griff39.druck}
  if(view.strike)los=0
- const schub=Math.max(v.druck||0,druckpunkt)
- greifen(off,los,schub,Math.max(press,schub),v.griffweite,v.fest)
+ const schub=Math.max(v.druck||0,druckpunkt,griff39?.druck||0,v.hebelgriff||0)
+ greifen(off,los,schub,Math.max(press,schub),griff39?.weit??v.griffweite,v.fest)
  off.daumen.rotation.x=-.31*schub
  off.glieder[0].ende.rotation.y+=.17*schub
+ if(griff39?.pinzette){
+  const halten=v.zugriff*(1-los)
+  off.druck.rotation.y+=.24*halten
+  off.daumen.rotation.y-=.31*halten
+  off.glieder[1].mitte.rotation.y-=.31*halten
+  off.glieder[2].ende.rotation.y-=.44*halten
+ }
 }
 
 const ende=new globalThis.THREE.Vector3()

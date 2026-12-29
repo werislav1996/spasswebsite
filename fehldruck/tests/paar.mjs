@@ -9,6 +9,9 @@ import {restore} from '../save.js'
 import {stand,eyes,vec,wall} from '../space.js'
 const dt=1/120
 const anzahl=g=>g.mag+g.left+g.reserve+(g.zweitMag??0)
+// Eine gemischte Trommel oder zwei unterschiedlich bestückte Schächte
+// ziehen auch aus den Reserven der jeweils gewählten Sondermunition.
+const gesamt=g=>anzahl(g)+Object.values(g.stock??{}).reduce((summe,n)=>summe+n,0)
 const schuss=e=>e.type==='shot'
 function pruefstand(id='pistol',welt=false){
  const s=welt?newGame():{p:{x:0,y:0,z:0,pitch:0,yaw:0,eye:1.65,speed:0,ground:true},w:createWeapons()}
@@ -52,11 +55,17 @@ for(const id of Object.keys(GUNS).filter(k=>k!=='dual')){
    if(sperrgrund(id,c)||c.geklappt&&!klappbar(c.schaft)){assert(!validConfig(g,v,c));continue}
    const r=pruefstand(id);r.w.variant=v
    assert(validConfig(r.g,v,c))
-   const start=anzahl(r.g)
+   const start=gesamt(r.g)
    assert(commitConfig(r.w,c,r.s.t))
    r.weiter(Math.max(150,Math.ceil((r.w.install?.duration??0)/dt)+1))
+   // Die Kammer- oder Magazinbelegung startet nach dem Einbau einen
+   // eigenen Ladevorgang. Erst nach dem Verriegeln abdrücken.
+   if(r.w.reload){
+    r.weiter(Math.ceil(r.w.reload.duration/dt)+1)
+    assert(!r.w.reload,id+' Ladevorgang nach Einbau')
+   }
    assert.deepEqual(config(r.g),c)
-   assert.equal(anzahl(r.g),start)
+   assert.equal(gesamt(r.g),start,id+' Gesamtvorrat nach Umbau')
    const laden=structuredClone(r.g)
    assert.deepEqual(JSON.parse(JSON.stringify(laden)),laden)
    assert(weaponSpec(r.w).ads>0)

@@ -53,7 +53,11 @@ for(const id of ids){
    optionen++
   }
   const extra=sonderproben(g)
-  assert.equal(extra.length,Number(String(stufe).startsWith('kit')))
+  assert.equal(extra.length,Number(stufe==='frei'||String(stufe).startsWith('kit')))
+  if(stufe==='frei'){
+   assert.deepEqual(treffer('Sonderprobe '+extra[0].name),[id])
+   if(id==='snake')assert.equal(extra[0].ort[2],156)
+  }
   for(const {art,wechsel} of ['shot','reload','aim','inspect','install'].map(art=>({art})).concat(extra)){
    const film=vorfuehrung(g,p,art,wechsel)
    const {marken}=film.ablauf(),events=[]

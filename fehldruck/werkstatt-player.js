@@ -1,5 +1,6 @@
 import {sdLauf,sdProfile} from './werkstatt-sd.js'
 import {sonderproben} from './werkstatt-sonderprobe.js'
+import {neu128} from './arsenal128.js'
 import {kitStufe} from './werkstatt-kits.js'
 import {config,setConfig,usasTrommel,istTrommel} from './ausruestung.js'
 import {usesMagazine,capacity} from './weapons.js'
@@ -214,8 +215,9 @@ export function player(el,{arms,audio,options},repaint){
    g=exemplar;profil=p
    knoepfe[1].textContent=g.id==='bar'?'Schlag':'Schuss'
    knoepfe[2].disabled=g.id==='bar'
+   const rahmen=neu128.includes(g.id)&&['klassik112','modern112','frei112'].includes(g.gehaeuse)
    for(const b of knoepfe){
-    if(b.dataset.clip==='install')b.hidden=!kitStufe(g)&&g.gehaeuse!=='frei32'&&!sdLauf(g.barrel)
+    if(b.dataset.clip==='install')b.hidden=!rahmen&&!kitStufe(g)&&g.gehaeuse!=='frei32'&&!sdLauf(g.barrel)
     if(b.dataset.clip==='under')b.hidden=!g.under
    }
    el('Clips').hidden=!!ansicht&&ansicht!=='all'

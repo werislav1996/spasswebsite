@@ -132,7 +132,16 @@ function laufbuendel(p,id,k,d){
  if(doppel128[id]){
   for(const x of [-doppel128[id],doppel128[id]])rohr(x,0,radius)
   if(k==='long')bevel(p,coal,0,3,25-d,doppel128[id]*2,13,13,3)
-  if(k==='heavy')bevel(p,coal,0,0,30,doppel128[id]*2+radius*2,2*radius+1,46,5)
+  if(id==='af2011'&&k==='precision'){
+   for(const x of [-11,11]){
+    barrel(p,steel,0,-6,10,13,x)
+    for(const z of [-4,-10])ring(p,brass,x,0,z,10,1)
+   }
+  }
+  if(k==='heavy'){
+   if(id==='af2011')bevel(p,iron,0,0,-2,47,24,14,5)
+   else bevel(p,coal,0,0,30,doppel128[id]*2+radius*2,2*radius+1,46,5)
+  }
  }else if(id==='tkb059'){
   for(const x of [-25,0,25])rohr(x,0,radius)
   if(k==='heavy'){
