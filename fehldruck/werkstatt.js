@@ -1,4 +1,4 @@
-import {ids29d,ids29e,kitStufe,kits,kitTraeger} from './werkstatt-kits.js'
+import {kitRunden,kitVersion,kitStufe,kits,kitTraeger} from './werkstatt-kits.js'
 import {ids29b,ids29c} from './werkstatt-29bc.js'
 import {neu100} from './arsenal100-profile.js'
 import {modernisiert,freieUmbauten,runde28,frei29a,vorlage,entwurf,geaendert} from './werkstatt-vorschlag.js'
@@ -33,8 +33,7 @@ const html=`
   </label>
   <div role="group" aria-label="Modellfilter">
    <button data-katalog="alle">Alle</button>
-   <button data-katalog="29e">2.9e · ${ids29e.length}</button>
-   <button data-katalog="29d">2.9d · ${ids29d.length}</button>
+   ${Object.entries(kitRunden).map(([k,ids])=>'<button data-katalog="'+k+'">'+kitVersion(ids[0])+' · '+ids.length+'</button>').join('')}
    <button data-katalog="28">2.8 · ${runde28.length}</button>
    <button data-katalog="29a">2.9a · ${Object.keys(frei29a).length}</button>
    <button data-katalog="29b">2.9b · ${ids29b.length}</button>
@@ -309,7 +308,7 @@ export function attachBench(onclose,testen,vorschau){
   const vorschlag=vorlage(id,art)
   el('Kit').hidden=!kit
   if(kit){
-   el('KitName').textContent=(ids29e.includes(id)?'2.9e':'2.9d')+' · Modernisierungskit · '+kit.kitmodern.name
+   el('KitName').textContent=kitVersion(id)+' · Modernisierungskit · '+kit.kitmodern.name
    for(const b of el('Kit').querySelectorAll('button')){
     b.setAttribute('aria-pressed',String(aktiv&&!bearbeitet?art===b.dataset.kit:montiertAls(b.dataset.kit)))
     b.disabled=aktiv&&bearbeitet
@@ -317,7 +316,7 @@ export function attachBench(onclose,testen,vorschau){
    el('KitInfo').textContent=aktiv&&bearbeitet?'Eigene Änderungen zuerst übernehmen oder verwerfen.':
     kitTraeger(id)?g.under?'Unterlauf testen zeigt Wechsel, Laden und Schuss. Im Einsatz mit T umschalten.':
      'Taktisch schaltet vier Waffenmodule unter Unterlauf frei. Licht und Laser bleiben separat.':
-     'Vollständige Entwürfe zur Vorschau. Für einzelne Teile nur das Gehäuse wechseln.'
+     stufe?'Original, Modernisiert oder Taktisch wählen und die Teile einzeln anpassen.':kit.kitmodern.text
   }
   const ziel=entwurf(id,null,art).config
   const montiert=passt(ziel)

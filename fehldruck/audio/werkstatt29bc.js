@@ -112,15 +112,15 @@ const kraft={
  index:.5,lever:.66,string:.59,spring:.43,pump:.65,pumpBack:.68,pumpForward:.7,
  click:.41,tick:.4,mode:.43,suppressor:.45,dry:.4,wheel:.5
 }
-function form(e,g){
+function form(e,g,offen){
  const {id,action:k,inspection,empty}=e
  if(k==='grip'){
   if(id==='bar')return 'wicklung'
   if(id==='shield')return 'riemen'
-  if(g.grip==='wood'||!frei(g)&&rahmenHolz.has(id))return 'holz'
+  if(g.grip==='wood'||!offen&&rahmenHolz.has(id))return 'holz'
  }
  if(k==='underSwitch')return 'umschalten'
- if(k==='tick'&&id==='bar'&&frei(g))return 'marke'
+ if(k==='tick'&&id==='bar'&&offen)return 'marke'
  if(id==='shield'&&inspection&&k==='unlatch')return 'platte'
  if(!inspection&&empty===undefined){
   if(k==='belt')return 'glied'
@@ -128,7 +128,7 @@ function form(e,g){
  }
  return k
 }
-function bewegtesTeil(g,e,k){
+function bewegtesTeil(g,e,k,offen){
  const {id,magazine:m}=g
  if(k==='lock'){
   if(id==='quad'&&e.tubes)return 'rohre'+e.tubes.map(Number).join('')
@@ -141,7 +141,7 @@ function bewegtesTeil(g,e,k){
  if(k==='boltForward'&&streifen.has(id)&&e.empty!==undefined)return 'streifen'
  if(!magazin.has(k))return ''
  if(e.koppeln)return 'schwenk'
- if(stoffkasten.has(id)&&!frei(g)&&(k==='out'||k==='insert'))return 'stoff'
+ if(stoffkasten.has(id)&&!offen&&(k==='out'||k==='insert'))return 'stoff'
  if(id==='dp27'||id==='lewis')return 'teller'
  if(m==='drum'||m==='twin'||m==='coil'||id==='rotation'&&m!=='box')return 'trommel'
  if(m==='light')return 'kurz'
@@ -273,9 +273,13 @@ function kontakt(x,id,k,teil,offen){
 const nachlauf=new Set(['glied','ventil','slide','boltBack','boltForward','index','spring','lever','string','pumpBack','pumpForward'])
 export function griff29bc(ctx,clips,e,g){
  if(!ausbau29bc(g)||e.id!==g.id&&!(e.action==='underSwitch'&&g.support===e.id))return null
- const k=form(e,g)
+ return grundgriff29bc(ctx,clips,e,g,frei(g))
+}
+export function grundgriff29bc(ctx,clips,e,g,offen){
+ if(!Object.hasOwn(stimmen,g.id))return null
+ const k=form(e,g,offen)
  if(!Object.hasOwn(kraft,k))return null
- const {id}=g,offen=frei(g),teil=bewegtesTeil(g,e,k)
+ const {id}=g,teil=bewegtesTeil(g,e,k,offen)
  const clip='29bc_'+id+'_'+k+(offen?'_frei':'')+(teil?'_'+teil:'')
  if(!clips.has(clip))puffer(ctx,clips,clip,k==='einholen'?.35:k==='glied'?.084:.238,
   x=>kontakt(x,id,k,teil,offen))

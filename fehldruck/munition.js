@@ -78,7 +78,10 @@ export const neueSorte28=id=>zusatz28.get(id)
 // Eigene Kopie je Modell. Das VSS teilt seine Serienliste mit anderen Gewehren.
 const zusatz29e=new Map([['vss','subsonic'],['m82','match']])
 for(const [id,k] of zusatz29e)table[id]=[...table[id],k]
-export const zusatzSorte=id=>zusatz29e.get(id)??neueSorte28(id)
+const zusatz29fg=new Map([['svd','match'],['m14ebr','match'],['scar','match'],['pistol','match'],['mp','subsonic']])
+for(const [id,k] of zusatz29fg)table[id]=[...table[id],k]
+export const neueSorte29fg=id=>zusatz29fg.get(id)
+export const zusatzSorte=id=>neueSorte29fg(id)??zusatz29e.get(id)??neueSorte28(id)
 export const loadTypes=(id,variant)=>variant==='prisma'&&id==='rifle'?['hard','fire','explosive','match']:Object.hasOwn(table,id)?table[id]:standard
 export const takesLoad=id=>Object.hasOwn(table,id)
 export const validLoad=(id,variant,type)=>(modul(id)?variant==null:id==='dual'||fitsSlot(id,1)||fitsSlot(id,0))&&loadTypes(id,variant).includes(type)

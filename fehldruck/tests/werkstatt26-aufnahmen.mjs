@@ -11,7 +11,8 @@ const formen={
  m95:['loch','rippen','steg'],w1887:['holz'],hs10:['rippen'],benelli:['rippen','sport'],w1897:['holz'],
  shockwave:['rippen','holz'],six12:['rippen'],thompson:['holz'],garand:['holz'],
  fal:['holz','loch'],an94:['rippen'],stg44:['loch'],wa2000:['holz'],mosin:['holz'],
- g3:['holz','rippen'],sg553:['steg','rippen','sport'],m1918:['holz'],rpd:['holz']
+ g3:['holz','rippen'],sg553:['steg','rippen','sport'],m1918:['holz'],rpd:['holz'],
+ mag58:['loch','rippen','steg']
 }
 const name=k=>'Vorderschaft · '+vorderteile[k][0]
 const werte=(id,key)=>groups({id}).find(r=>r.key===key)?.options.map(o=>o.value)??[]

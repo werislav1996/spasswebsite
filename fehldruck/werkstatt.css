@@ -267,11 +267,16 @@
 #benchClips [data-clip=install]{grid-column:span 2}
 #benchClips [data-clip=under]{grid-column:span 2}
 #benchClips [data-clip=install]:has(+[hidden]),#benchClips [data-clip=install][hidden]+[data-clip=under]{grid-column:1/-1}
-#bench .benchSearch button:is([data-katalog="29d"],[data-katalog="29e"]){border-color:#146049}
-@media(max-width:1050px){
- #bench .benchSearch [role=group]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));flex-basis:100%}
- #bench .benchSearch label{min-width:0;flex-basis:auto}
- #benchCount{order:2}
+#bench .benchSearch button:is([data-katalog="29d"],[data-katalog="29e"],[data-katalog="29f"],[data-katalog="29g"],[data-katalog="29h"]){border-color:#146049}
+/* Oben die fünf Kit-Runden mit Alle, darunter die übrigen Filter. */
+#bench .benchSearch [role=group]{order:2;display:flex;flex-wrap:wrap;flex-basis:100%;gap:5px}
+#bench .benchSearch button{flex:1 0 12%;font-size:clamp(16px,2.1vw,19px);padding-inline:2px}
+#bench .benchSearch button:nth-child(-n+6){flex-basis:15%}
+#bench .benchSearch label{min-width:0;flex-basis:auto}
+#benchCount{order:1}
+@media(max-width:780px){
+ #bench .benchSearch button:nth-child(-n+9){flex-basis:29%}
+ #bench .benchSearch button:nth-child(n+10){flex-basis:21%}
 }
 @media(max-width:660px){
  #benchVorschlag:has(#benchKit:not([hidden])) .musterwahl{grid-row:auto}

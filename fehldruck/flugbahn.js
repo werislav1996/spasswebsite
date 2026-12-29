@@ -146,7 +146,10 @@ function intact(s,q){
  if(Math.abs(q.vx-d.x*p.speed)>.001||Math.abs(q.vz-d.z*p.speed)>.001||
     Math.abs(q.vy-(d.y*p.speed+p.lift-age*p.gravity))>p.gravity/60+.001||
     distance(q.origin,q)>span*(p.speed+p.lift+p.gravity*span/2)+.08)return false
- if(q.range>reichweite(p.maxRange,q.setup)+.001||q.damage>p.maxDamage)return false
+ // Das Modul hat eine eigene Reichweite. Der Lauf des Trägers wirkt
+ // nur auf die Hauptwaffe, auch mit kurzem oder verlängertem Lauf.
+ const grenze=modul(id)?p.maxRange:reichweite(p.maxRange,q.setup)
+ if(q.range>grenze+.001||q.damage>p.maxDamage)return false
  if((id==='nail'||id==='rivet')&&q.load!=='normal'){
   const base=id==='nail'?(q.alt?145:68):(q.alt?265:125)
   if(q.damage!==werkzeugSchaden(id,q.load,base)||q.glass||q.sheet||q.through)return false

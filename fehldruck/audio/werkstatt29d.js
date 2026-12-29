@@ -1,12 +1,14 @@
-// 2.9d · Resonanzen der Wechselgehäuse. Die Bank liefert den ursprünglichen
+// 2.9d–h · Resonanzen der Wechselgehäuse. Die Bank liefert den ursprünglichen
 // Impuls und die Spieluhr den Kontakt. Zusätzliche Stimmen sind nicht nötig.
-import {kitStufe,kitTraeger} from '../werkstatt-kits.js'
+import {stimmen29fgh,antwort29fgh,grundgriff29fgh,kitBeschlag,beschlag29fgh} from './werkstatt29fgh.js'
+import {kitStufe} from '../werkstatt-kits.js'
 import {griff100,puffer,schwingung,stoss} from './arsenal100.js'
 import {griff42} from './waffen42.js'
 
 // Grundton und Rand in Hz, Ausklang in ms. Der optionale Holzeinsatz
 // gehört nur zur ersten Stufe. Die Griffschale bleibt separat hörbar.
 const stimmen={
+ ...stimmen29fgh,
  rifle:[253,1867,31,1],fern:[194,1682,36],m82:[124,1207,44],m95:[152,1501,32],
  vss:[211,1143,21,1],wa2000:[294,1967,25,1],sg550sn:[328,2110,17],s18:[137,951,49],
  aug:[311,1626,15],famas:[370,1980,16],an94:[413,2182,13],g11:[498,2489,12],
@@ -43,7 +45,9 @@ function farbe(id,stufe){
 export function schuss29d(ctx,clips,take,g,leise){
  const stufe=kitStufe(g)
  if(!stufe||!clips.has(take))return take
- const modul=Object.hasOwn(module,g.id)&&kitTraeger(g.carrier),id=modul?g.carrier:g.id
+ // Auch die sechs Gewehre mit serienmässigem Unterlauf können jetzt
+ // ein Kit tragen. Der Schuss nennt sein Trägermodell immer selbst.
+ const modul=Object.hasOwn(module,g.id),id=modul?g.carrier:g.id
  if(!Object.hasOwn(stimmen,id))return take
  const duplex=id==='double'&&g.muzzle==='duplex'
  const key='29d_'+id+'_'+stufe+'_'+take+(duplex?'_duplex':'')
@@ -66,6 +70,8 @@ export function schuss29d(ctx,clips,take,g,leise){
  if(modul){
   schwingung(y,.018,module[g.id],.14,.013)
   stoss(y,.023,seed+19,.25,.006,.36)
+ }else if(Object.hasOwn(stimmen29fgh,id)){
+  antwort29fgh(y,id,{f,h,seed,metall},leise)
  }else if(teller.has(id)){
   stoss(y,.041,seed+43,a*2,.016,.46,.004)
   schwingung(y,.049,h*.78,a,.019)
@@ -85,7 +91,7 @@ const alias={index:'drumIndex',mode:'click',shell:'shellIn',pump:'pumpBack',belt
 const anschlag={grip:.35,tick:.39,switch:.41,senken:.2,anlegen:.26,mode:.46,dry:.39,
  belt:.51,shell:.49,lock:.63,lever:.68,pumpBack:.67,pumpForward:.71,riegel:.28,auflage:.31,zweibein:.49}
 const unterlauf={underSwitch:.45,underOpen:.57,underClose:.62,underPump:.63,underInsert:.54,underMag:.59,dry:.38}
-function kontakt(x,k,teil,material){
+function kontakt(x,k,teil,material,schalter){
  const {f,h,d,holz,metall,seed}=material
  function rast(t,hz,pegel=1,dauer=d,rau=.71){
   stoss(x,t,seed+Math.round(32000*t),pegel,.005,rau)
@@ -103,8 +109,8 @@ function kontakt(x,k,teil,material){
   rast(0,f,1.32,d,.45)
   rast(.021,h,.87,metall?.027:.012)
   if(Object.hasOwn(module,teil))schwingung(x,.013,module[teil],.52,.019)
-  if(teil==='light'||teil==='combo')rast(.042,1180,.64,.006)
-  if(teil==='on'||teil==='combo')rast(.061,2240,.56,.005)
+  if(schalter==='light'||schalter==='combo')rast(.042,1180,.64,.006)
+  if(schalter==='on'||schalter==='combo')rast(.061,2240,.56,.005)
  }else if(teil&&Object.hasOwn(module,teil)){
   const z=module[teil]
   if(k==='underPump'){
@@ -167,23 +173,30 @@ export function griff29d(ctx,clips,e,g,einbau){
  const glied=action==='belt'&&!e.inspection&&e.empty===undefined
  const k=montage?action==='lock'?'einrasten':'ansetzen':glied?'glied':action
  const kasten=['out','insert','lock','unlatch'].includes(k)
+ const neu=Object.hasOwn(stimmen29fgh,g.id)
+ const beschlag=neu&&!modul?kitBeschlag(g.id,kit,k,e,stufe):''
  const teil=g.id==='shockwave'&&g.support==='loop'&&k.startsWith('pump')?'schlaufe':
   g.id==='wa2000'&&k==='riegel'&&kit.optic==='thermal'?'sensor':
   g.id==='g11'&&k==='einrasten'&&kit.laser!=='none'?kit.laser:modul?id:montage&&Object.hasOwn(module,kit.support)?kit.support:
-  k==='insert'&&g.extra==='speedloader'?'lader':
+  beschlag?beschlag:k==='insert'&&g.extra==='speedloader'?'lader':
   kasten&&teller.has(id)?'teller':kasten&&['drum','twin'].includes(g.magazine)?'trommel':''
- const clip='29d_'+g.id+'_'+stufe+'_'+k+(teil?'_'+teil:'')
  // Die Originalkontakte behalten Hebel, Kniegelenk, Schlitten und Hahn.
  // Ein Gurt gibt im Schuss genau ein Glied ab. Das längere Band gehört
  // ausschliesslich zum Laden und Prüfen.
  const eigen=montage||modul||glied||k==='riegel'||k==='auflage'||k==='zweibein'
+ const grund=neu&&!eigen?grundgriff29fgh(ctx,clips,e,g,stufe):null
+ // Bei gleichzeitigem Einbau bleiben Modul und Lichtschalter hörbar.
+ const zusatz=k==='einrasten'&&beschlag&&beschlag!==teil?'_'+beschlag:''
+ const clip='29d_'+g.id+'_'+stufe+'_'+k+(teil?'_'+teil:'')+zusatz+(grund?'_'+grund.clip:'')
  if(!clips.has(clip)){
-  const alt=eigen?null:griff100(ctx,clips,e)||griff42(e)
+  const alt=eigen?null:grund||griff100(ctx,clips,e)||griff42(e)
   const basis=eigen?null:clips.get(alt?.clip)||clips.get(alias[k]??k)
   const orig=basis?.getChannelData(0)
   const zeit=k==='underPump'?.359:glied?.08:Math.max(.176,(orig?.length||0)/32000)
   puffer(ctx,clips,clip,zeit,x=>{
-   kontakt(x,k,teil,farbe(g.id,stufe))
+   const material=farbe(g.id,stufe)
+   kontakt(x,k,teil,material,beschlag||teil)
+   if(beschlag&&k!=='einrasten')beschlag29fgh(x,beschlag,k,material)
    if(teil==='schlaufe'){
     stoss(x,.028,12657,.89,.035,.21,.014)
     stoss(x,.092,5934,.42,.022,.14)
@@ -192,21 +205,21 @@ export function griff29d(ctx,clips,e,g,einbau){
    if(orig)for(let j=0;j<orig.length;j++)x[j]=x[j]*.55+orig[j]*1.09
   })
  }
- const rate=k==='slide'?schlitten[g.slide]??1:k==='underSwitch'&&g.under?.active===false?.82:1
+ const rate=k==='slide'?schlitten[g.slide]??1:k==='underSwitch'&&g.under?.active===false?.82:grund?.rate??1
  const pegel=modul?unterlauf[k]:glied?.34:montage?k==='einrasten'?.67:.51:anschlag[k]??.57
- return {clip,pegel:pegel*(e.inspection?.86:1),rate,
+ return {clip,pegel:grund?.pegel??pegel*(e.inspection?.86:1),rate,
   pan:modul?-.19:glied||k==='belt'?id==='pkm'?.3:-.25:undefined,
-  abwurf:!gurt.has(id),oberflaeche:!eigen,
-  folge:!e.inspection&&e.empty===undefined&&folge.has(k)}
+  abwurf:!e.koppeln&&!gurt.has(id)&&grund?.abwurf!==false,oberflaeche:!eigen&&grund?.oberflaeche!==false,
+  folge:grund?.folge||!e.inspection&&e.empty===undefined&&folge.has(k)}
 }
 
 // Die sichtbaren Kontakte des Riegels sind Posen ohne Munitionsbuchung.
 // Beim Springen oder nach einer Pause keine verpassten Griffe nachholen.
 export function bewegung29d(){
- let alt,steht=false,montage,pruefung
+ let alt,steht=false,montage,pruefung,eingeholt
  return (s,g,ton)=>{
   if(!g||g!==alt){
-   alt=g;steht=false;montage=pruefung=null
+   alt=g;steht=false;montage=pruefung=null;eingeholt=undefined
    if(!g)return
   }
   const {w,t}=s,{id}=g
@@ -229,6 +242,10 @@ export function bewegung29d(){
     if(t-at<.12)marke('riegel',g.akimbo&&!pruefung.marke?'R':'L',at)
     pruefung.marke++
    }
+  }
+  if(id==='harpoon'&&w.einholZeit!==eingeholt){
+   eingeholt=w.einholZeit
+   if(t>=eingeholt&&t-eingeholt<.1)marke('einholen','L',eingeholt)
   }
   if(g.support!=='bipod'||w.brace<.15)steht=false
   else if(!steht&&w.brace>=.8){steht=true;marke('zweibein')}

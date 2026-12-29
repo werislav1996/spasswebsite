@@ -18,6 +18,8 @@ Für die **Winchester Model 1887** und die **High Standard Model 10B** unter **A
 
 [**Waffen-Update 3.0 · Trefferwirkung, Schutzwesten, Schrot und Dauerfeuer für 87 Grundmodelle**](WAFFEN-UPDATE-3.0.md)
 
+[**Waffenwerkstatt 2.9f bis 2.9h · 47 Modelle mit 94 neuen Entwürfen und fünf zusätzlichen Munitionsfächern**](WAFFENWERKSTATT-2.9fgh.md)
+
 [**Waffenwerkstatt 2.9e · 18 weitere Modernisierungskits und Unterlaufmodule für AUG A1 und FAMAS F1**](WAFFENWERKSTATT-2.9e.md)
 
 [**Waffenwerkstatt 2.9d · 35 Modernisierungskits, 70 Entwürfe und sechs neue Unterlaufträger**](WAFFENWERKSTATT-2.9d.md)

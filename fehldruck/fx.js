@@ -8,7 +8,7 @@ import {ruhePose} from './impact-gelenke.js'
 import {machinery} from './dienst-zeichen.js'
 import {modul} from './munition.js'
 import {mitLaser} from './werkstatt-teile.js'
-import {istTrommel,doppeltrommel} from './ausruestung.js'
+import {usasTrommel,istTrommel,doppeltrommel} from './ausruestung.js'
 import {zonenRadius} from './wirkung.js'
 import {flammenspur} from './flammenspur.js'
 import {focusLeft} from './fokus.js'
@@ -718,7 +718,7 @@ export function createFX(scene){
       mag.teil?.freigeben()
       mag.teil=null;mag.radius=null;mag.auswurf=e;wartend=true
       mag.waffe=e.id;mag.magazinart=e.magazine;mag.bodenzeit=null
-      mag.trommel=istTrommel(e.magazine)||e.id==='rotation'&&e.magazine!=='box'?e.id:null
+      mag.trommel=istTrommel(e.magazine)||e.id==='rotation'&&usasTrommel(e.magazine)?e.id:null
       return;
     }
     if(e.type==='case'){

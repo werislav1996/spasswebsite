@@ -35,6 +35,7 @@ export const aufnahmen={
  ksg:[-81,81,48,-35,21,pumpe],rotation:[220,416,43,-41,29,schwer],
  aa12:[224,437,40,-39,30,schwer],xm25:[144,310,46,-44,28,schwer],
  lmg:[248,438,43,-43,31,schwer],pkm:[268,464,45,-43,31,schwer],
+ mag58:[276,480,42,-46,29,schwer],
  m60:[279,505,47,-51,27,schwer],mg42:[275,556,42,-40,30,schwer]
 }
 export const vorderteile={

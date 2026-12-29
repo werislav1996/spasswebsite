@@ -480,6 +480,9 @@ export function poseMP29(a,g,v){
  const f=a.mp29[g.gehaeuse]
  schalten(a,f)
  if(a.id==='fmg9')koffer(a,g,v,f)
+ // Griff und Schubkappe gehören zum Grundmodell. Auch die Kit-Schalen
+ // nutzen die Handwege in handMP29, haben aber keinen Eintrag in a.mp29.
+ if(a.id==='mp7'&&(f||a.rahmenAktiv?.userData.kit))mp7Probe(a,g,v)
  if(!f)return
  for(const {mag,n,band,marke,l,rad} of f.anzeigen){
   if(!mag.visible||!mag.parent.visible)continue
@@ -488,7 +491,6 @@ export function poseMP29(a,g,v){
   if(marke)marke.position.z=l*.84*(anteil-.5)
   if(rad)rad.rotation.z=(1-anteil)*1.78*PI
  }
- if(a.id==='mp7')mp7Probe(a,g,v)
  if(f.sperre)f.sperre.rotation.x=.83*Math.max(v.weight*hub(v.u,.31,.39,.62,.67),v.reload?hub(v.rp,.06,.151,.64,.69):0)
  if(f.raste)f.raste.rotation.x=.58*Math.max(v.weight*hub(v.u,.333,.43,.501,.55),v.reload?hub(v.rp,.094,.174,.25,.336):0)
  if(f.riemen){
