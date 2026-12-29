@@ -29,8 +29,8 @@ export function trassenbau85({teil,ramps}){
  }
  for(const [a,b] of [[-63,-21],[-17,66]])wand(-42.09,-42.09,a,b)
  for(const [a,b] of [[-63,-21],[-17,.5],[3.5,66]])wand(-37.91,-37.91,a,b)
- wand(-42,-38,-67.09,-67.09);wand(-42,-38,66.09,66.09)
- for(const [x,a,b] of [[-7.91,-67,-63],[-84.09,-21,-17],[80.09,-21,-17]])wand(x,x,a,b)
+ // Die äusseren vier Gangenden führen jetzt in die Aussenbezirke.
+ wand(-7.91,-7.91,-67,-63)
  for(const [i,{x,z,a,c}] of bauwerke85.entries()){
   const block=(u,v,w,d,h,y=0,ton84=c)=>Object.assign(teil('fabrik',x+u,z+v,w,d,h,y,'metal'),{ton84})
   // Das Erdgeschoss bleibt durchquerbar. Seitenaufgang und beidseitige

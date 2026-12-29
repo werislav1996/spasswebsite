@@ -11,7 +11,7 @@ export function umgebung({begin,end,box,flat}){
  for(const [l,r,a,b] of fahrbahnflaechen(-800,800,-800,800))flat((l+r)/2,-.52,(a+b)/2,r-l,b-a,0x585e58)
  for(let i=-10;i<=10;i++)for(let j=-9;j<=9;j++){
   const x=36*i,z=34*j
-  if(Math.abs(x)<162&&Math.abs(z)<162||j===3&&i>0)continue
+  if(Math.abs(x)<205&&Math.abs(z)<164||j===4&&i>0)continue
   const n=Math.abs(37*i+13*j+17*i*j)
   flat(x,-.43,z,30,28,n%4?0x77756a:0x515e4e)
   if(n%7===0)continue
@@ -31,14 +31,14 @@ export function ringboden({flat,box,sign}){
  const schild=(t,x,y,z,w,h,a,c,f=paper)=>sign(t,x,y,z,w,h,a,f,c,0,0,54)
  for(const a of [-1,1]){
   for(const z of [-16,19]){
-   for(let x=75;x<119;x+=4.2)flat(a*x,.016,z,2.2,.12,paper,12)
-   for(const i of [-1,1])flat(a*97,.012,z+i*3.1,45,.085,gelb,12)
+   for(let x=75;x<159;x+=4.2)flat(a*x,.016,z,2.2,.12,paper,12)
+   for(const i of [-1,1])flat(a*117,.012,z+i*3.1,85,.085,gelb,12)
   }
   for(let z=-84;z<=84;z+=6)flat(a*115,.012,z,.15,3,paper,12)
   for(let x=-113;x<=113;x+=6)flat(x,.012,a*92,3,.15,paper,12)
   schild('HQ   ↑',75.66*a,2.5,1,4,.95,a*R,red)
   schild('07   RANGIERBAHNHOF',a*42,3.4,-65.65,11,.91,P,petrol)
-  schild('07   RANGIERBAHNHOF',a*42,2.85,-95.14,11,.91,0,petrol)
+  schild('07   RANGIERBAHNHOF',a*42,2.85,-130.14,11,.91,0,petrol)
   for(const x of [-4,-45]){
    const richtung=x===-4?-1:1
    flat(x+a*3.8,.017,richtung*77,.14,36,gelb,12)
@@ -93,9 +93,9 @@ export function ringboden({flat,box,sign}){
    schild('10   VERLADEKAI',x,9.78,74+a*.87,8,.83,a>0?0:P,gelb,black)
   }
  }
- for(let x=-38;x<=119;x+=4){
-  flat(x,.007,94,4,.58,charcoal,7)
-  flat(x,.017,94,1.97,.58,gelb,12)
+ for(let x=-38;x<=159;x+=4){
+  flat(x,.007,129,4,.58,charcoal,7)
+  flat(x,.017,129,1.97,.58,gelb,12)
  }
  for(const a of [-1,1])flat(41.5+a*1.17,6.332,56.5,.09,24.8,gelb,12)
  for(const [x,z,t,yaw,c] of [[-72,-16,'08   BUSDEPOT',R,blau],[72,19,'09   UMSPANNWERK',-R,petrol],[-4,-61,'07   GLEIS',0,petrol],[-45,62,'10   KAI',P,rost]])
@@ -150,27 +150,27 @@ export function aussenring(k){
  }
  // Kraftwerk. Isolatoren und gekröpfte Kupferleitungen folgen den
  // vorhandenen Trafos. Die Querstrasse unter dem Wartungssteg bleibt frei.
- const luefter=k.begin(120.021,1.64,34)
+ const luefter=k.begin(160.021,1.64,34)
  for(let i=0;i<6;i++){
   const a=i*P/3
-  B(120.021,1.64+.581*Math.sin(a),34+.581*Math.cos(a),.061,.294,1.021,steel,6,-a)
+  B(160.021,1.64+.581*Math.sin(a),34+.581*Math.cos(a),.061,.294,1.021,steel,6,-a)
  }
  k.end()
  for(const z of [34,42]){
-  B(120.147,1.59,z,.08,3.01,3.591,slate,6)
+  B(160.147,1.59,z,.08,3.01,3.591,slate,6)
   if(z===34){
-   C(120.082,1.64,z,2.311,.049,2.311,black,6,0,0,R)
-   C(119.956,1.64,z,.317,.139,.317,gelb,6,0,0,R)
+   C(160.082,1.64,z,2.311,.049,2.311,black,6,0,0,R)
+   C(159.956,1.64,z,.317,.139,.317,gelb,6,0,0,R)
    for(let i=-4;i<=4;i++){
     const d=i*.231
-    B(119.958,1.64,z+d,.038,2*Math.sqrt(1.311-d*d),.033,charcoal,7)
+    B(159.958,1.64,z+d,.038,2*Math.sqrt(1.311-d*d),.033,charcoal,7)
    }
   }else{
-   S('KÜHLUNG   2',120.081,2.516,z,2.972,.549,-R,black,gelb)
+   S('KÜHLUNG   2',160.081,2.516,z,2.972,.549,-R,black,gelb)
    for(let i=-1;i<=1;i++){
-    C(120.033,1.558,z+i*.809,.665,.22,.665,white,6,0,0,R)
-    W(119.905,1.558,z+i*.809,119.905,1.81,z+i*.809+.072*i,.051,red)
-    B(120.042,.848,z+i*.809,.118,.097,.373,petrol,12)
+    C(160.033,1.558,z+i*.809,.665,.22,.665,white,6,0,0,R)
+    W(159.905,1.558,z+i*.809,159.905,1.81,z+i*.809+.072*i,.051,red)
+    B(160.042,.848,z+i*.809,.118,.097,.373,petrol,12)
    }
   }
  }
@@ -182,43 +182,43 @@ export function aussenring(k){
  }
  // Am westlichen Ende erzählt der Pegel von den Hochwassern. Bögen
  // und Messlatten sind flach auf die geschlossene Kanalmauer gesetzt.
- B(-88.3,2.44,95.14,62.94,4.26,.052,blau)
+ B(-88.3,2.44,130.14,62.94,4.26,.052,blau)
  for(let i=0;i<62;i++){
   const x=-118.74+i,h=1.51+.254*Math.sin(i*.79)
-  B(x,h/2+.33,95.077,1.004,h,.048,petrol)
-  B(x,h+.32,95.043,1.003,.141,.041,paper)
+  B(x,h/2+.33,130.077,1.004,h,.048,petrol)
+  B(x,h+.32,130.043,1.003,.141,.041,paper)
  }
  for(const [x,jahr,h] of [[-112,'1910',3.19],[-94,'1999',3.97],[-76,'2005',3.37],[-61,'2021',3.71]]){
-  B(x,2.56,95.011,.524,4.42,.052,white)
-  for(let i=0;i<14;i++)B(x,1+.254*i,94.976,i%4?.23:.433,.057,.043,charcoal)
-  B(x,h,94.923,1.73,.12,.061,gelb,12)
-  S(jahr,x-1.89,h,94.958,1.944,.538,P,white,blau)
-  B(x,4.988,95.04,2.957,.177,.377,0xffda97,12)
-  F(x,.028,93.675,7.2,5.3,0xffda97,13)
+  B(x,2.56,130.011,.524,4.42,.052,white)
+  for(let i=0;i<14;i++)B(x,1+.254*i,129.976,i%4?.23:.433,.057,.043,charcoal)
+  B(x,h,129.923,1.73,.12,.061,gelb,12)
+  S(jahr,x-1.89,h,129.958,1.944,.538,P,white,blau)
+  B(x,4.988,130.04,2.957,.177,.377,0xffda97,12)
+  F(x,.028,128.675,7.2,5.3,0xffda97,13)
  }
- S('KANALWACHE   /   PEGEL',-85,3.153,95.057,10.72,1.068,P,paper,blau)
+ S('KANALWACHE   /   PEGEL',-85,3.153,130.057,10.72,1.068,P,paper,blau)
  // Die Schilder und das Grün am anderen Uferabschnitt stehen über dem
  // Betonsockel. Der Uferweg und die dahinterliegende Fährspur bleiben frei.
  for(const x of [-34,21,66,111]){
-  k.halo(x,.789,95.092,.951,.951,1.021,0xf45b34,12,0,P)
+  k.halo(x,.789,130.092,.951,.951,1.021,0xf45b34,12,0,P)
   for(let i=0;i<4;i++){
    const a=(i+.5)*R
-   B(x+.409*Math.cos(a),.789+.409*Math.sin(a),95.067,.193,.156,.124,white,12,0,0,a)
+   B(x+.409*Math.cos(a),.789+.409*Math.sin(a),130.067,.193,.156,.124,white,12,0,0,a)
   }
   for(let j=-1;j<=1;j++){
-   B(x+j*3.6,.79,95.114,.13,1.115,.067,gelb,12)
-   F(x+j*3.6,.031,94.443,.133,.952,gelb,12)
+   B(x+j*3.6,.79,130.114,.13,1.115,.067,gelb,12)
+   F(x+j*3.6,.031,129.443,.133,.952,gelb,12)
   }
  }
  const kaesten=[-22,8,39,79,100]
- for(const x of kaesten)B(x,1.224,95.433,5.803,.597,.402,slate,6)
- const pflanzen=k.begin(39,1.41,95.4)
+ for(const x of kaesten)B(x,1.224,130.433,5.803,.597,.402,slate,6)
+ const pflanzen=k.begin(39,1.41,130.4)
  for(const x of kaesten){
   for(let i=0;i<24;i++){
    const X=x+(i-11.5)*.224,h=.231+.292*Math.abs(Math.sin(x+i))
-   E(X,1.46,95.4,.392,.48,.336,i%3?laub:gruen,23)
-   W(X,1.47,95.36,X+.11,1.47+h,95.36,.037,laub)
-   if(i%3===0)E(X+.11,1.47+h,95.36,.168,.154,.167,i%2?gelb:white)
+   E(X,1.46,130.4,.392,.48,.336,i%3?laub:gruen,23)
+   W(X,1.47,130.36,X+.11,1.47+h,130.36,.037,laub)
+   if(i%3===0)E(X+.11,1.47+h,130.36,.168,.154,.167,i%2?gelb:white)
   }
  }
  k.end()

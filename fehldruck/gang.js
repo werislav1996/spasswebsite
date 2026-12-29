@@ -367,8 +367,11 @@ function takt(s,e,g,dt,emit){
    f.schwung.probe=0
   }
  }
- // Die schnelle Flugphase endet vor Treppen und beim Abbremsen.
- if(v>4.45&&!art.berg){
+ // Beim seitlichen Ausweichen pendelt das Tempo kurz um die
+ // Sprintgrenze. Während des vollen Laufs den Schwung zu Ende
+ // führen, bevor ein Schuh zu lange am alten Bodenpunkt bleibt.
+ const weiterlaufen=s.hof&&art.lauf===1&&g.fuesse.some(f=>f.schwung?.sprint||f.boden&&dist(f,e)>.5)
+ if((v>4.45||weiterlaufen)&&!art.berg){
   sprint(s,e,g,dt,v,x,z,emit)
   becken(e,g,dt,art,v,limp)
   return
@@ -417,9 +420,9 @@ function takt(s,e,g,dt,emit){
     Math.abs(g.schulter)<1e-6&&Math.abs(g.h-alt)<1e-8&&g.fuesse.every(f=>f.flach&&f.stand>.7))
   ruhend.set(g,e.duck||0)
 }
-export function gangSchritt(s,dt,emit){
+export function gangSchritt(s,dt,emit,gruppe=s.enemies){
  if(!(dt>0))return
- for(const e of s.enemies){
+ for(const e of gruppe){
   const g=e.gang
   if(!aktiv(s,e)){
    if(g)delete e.gang

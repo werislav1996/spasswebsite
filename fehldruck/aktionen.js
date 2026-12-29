@@ -1,3 +1,4 @@
+import {flotte87,folge87} from './werkhof-flotte87.js'
 import {ablegenFrei142} from './ablage142.js'
 import {zusatzText138,zuender138} from './technik138.js'
 import {sdLauf,sdHinweis} from './werkstatt-sd.js'
@@ -23,6 +24,10 @@ const bord={
 }
 export const amBug=s=>eigeneFahrt(s)?.pave?.station==='bug'
 export function waffenAktion(s){
+ if(s.hof?.luft?.fach){
+  const a=s.hof.luft,n=flotte87[a.art].modi[folge87(a)]
+  return eintrag('alt',n.dienst?'swap':n.auto?'auto':'grenade',n.name)
+ }
  if(s.hof?.luft)return s.hof.luft.art==='ac'?eintrag('alt',...bord.ac[wechsel(s.hof.luft)]):
   eintrag('alt','swap',s.hof.luft.flug?'Übersicht':s.hof.luft.wahl?'West':'Ost')
  if(s.sw?.adlerauge?.drohnen.aktiv)return eintrag('alt','swap','Wechsel',s.sw.adlerauge.drohnen.angriff)

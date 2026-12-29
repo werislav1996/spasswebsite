@@ -74,6 +74,7 @@ export function hqBau84({teil,solids}){
  Object.assign(teil84(1.82,7,.25,2.8,1.24,8.26,'reserve84'),{abAusbau:7500})
  zentrale85(teil84,anschluss)
  militaer86(teil84)
+ militaer87(teil84)
 }
 
 // Die fünf Podeste haben jeweils eine offene Scharte am Aufstieg. Der umlaufende Wehrgang bleibt frei.
@@ -129,6 +130,13 @@ export function flugort85(h){
  const t=h.zeit-d.ab
  const von=t<=3?d.umleitung||parkposition:parkposition
  const v=Math.min(1,Math.max(0,Math.min(t,7-t)/3)),u=v*v*(3-2*v)
+ if(h.maxHp>=40000){
+  // Erst den offenen Startschacht verlassen, dann in den Suchflug drehen.
+  // Das gilt in umgekehrter Richtung auch für den Rückweg.
+  const oben=Math.max(dach87(h)+4.5,27),steg=Math.min(1,v/.31),flug=Math.max(0,(v-.31)/.69)
+  const a=flug*flug*(3-2*flug),start=von.y+(oben-von.y)*steg*steg*(3-2*steg)
+  return {x:von.x+(d.ziel.x-von.x)*a,y:start+(Math.max(oben,d.ziel.y)-oben)*a+Math.sin(a*Math.PI)*3,z:von.z+(d.ziel.z-von.z)*a}
+ }
  return {x:von.x+(d.ziel.x-von.x)*u,y:von.y+(d.ziel.y-von.y)*u+Math.sin(u*Math.PI)*7,z:von.z+(d.ziel.z-von.z)*u}
 }
 
@@ -137,7 +145,13 @@ export const kellertore86=[
  {id:'ugw',name:'Keller West',x:-8,y:-3.2,z:2,w:.22,d:2.96,ug:true},
  {id:'ugo',name:'Keller Ost',x:8,y:-3.2,z:7,w:.22,d:4,ug:true}
 ]
-export const haustore86=[...sperren84,...kellertore86]
+export const schotten87=[
+ {id:'bn',name:'Bunker Nord',x:0,y:-3.2,z:4.65,w:2.24,d:.21},
+ {id:'bs',name:'Bunker Süd',x:0,y:-3.2,z:9.35,w:2.24,d:.21},
+ {id:'bw',name:'Bunker West',x:-3.19,y:-3.2,z:7,w:.21,d:1.58},
+ {id:'bo',name:'Bunker Ost',x:3.19,y:-3.2,z:7,w:.21,d:1.58}
+].map(t=>({...t,ug:true,hp:55000}))
+export const haustore86=[...sperren84,...kellertore86,...schotten87]
 export const podium86=[
  {id:0,x:-6,z:-2.64,a:0,b:-1,name:'Nord'},
  {id:1,x:-11.76,z:6.55,a:-1,b:0,name:'West'},
@@ -178,4 +192,71 @@ function militaer86(teil){
  for(const [x,z,w,d] of [[-.19,2.42,.22,3.24],[5.89,2.21,.18,3.61],[.76,3.97,1.72,.18],[4.96,3.97,2.04,.18]]){
   teil(x,z,w,d,2.93,-3.2,'kammer86').abAusbau=20000
  }
+}
+
+// Über den bisherigen Wehrtürmen liegen das geschützte Quartier,
+// ein offenes Flugdeck und der westlich versetzte Rundumstand.
+export const etagen87=[
+ {name:'Kommandobunker',y:-3.2},{name:'EG',y:0},{name:'1. OG',y:4.26},{name:'2. OG',y:8.26},
+ {name:'Kerndeck',y:12.26},{name:'Drohnendeck',y:15.46},
+ {name:'Mannschaft',y:20.26,hp:40000},{name:'Flugdeck',y:24.26,hp:55000},{name:'Rundumstand',y:28.26,hp:75000}
+]
+export const dach87=h=>h.maxHp>=75000?28.26:h.maxHp>=55000?24.26:h.maxHp>=40000?20.26:hqHoehe
+export const express87={x:-1.37,z:11.95}
+export const kern87={x:0,z:7,y:-3.2}
+export const flugdeck87={x:6,z:9,y:24.26}
+export const pult87=[{x:-4.74,z:7,y:20.26},{x:1.62,z:7,y:-3.2,hp:55000},{x:-5,z:7,y:28.26,hp:75000}]
+export function turmorte87(h){
+ const y=dach87(h),xOst=h.maxHp>=75000?.12:9.08
+ return [[-9.08,-.08],[xOst,-.08],[xOst,h.maxHp>=75000?10.27:13.06],[-9.08,13.06]].map(([x,z],id)=>({id,x,y,z}))
+}
+function militaer87(teil){
+ const neu=(hp,art,x,z,w,d,h,y)=>Object.assign(teil(x,z,w,d,h,y,art),{abAusbau:hp,fest87:true})
+ for(const {hp,y} of etagen87.slice(6)){
+  const l=-10,r=hp===75000?1:10
+  // Freier Startkorridor über dem Radar auf dem unteren Drohnendeck.
+  const platte=(a,b,c,d)=>neu(hp,'platte87',(a+b)/2,(c+d)/2,b-a,d-c,.29,y-.29).floor=true
+  platte(l,r,-1,11.22)
+  platte(l,-.52,11.22,14)
+  if(r>1)platte(.72,r,11.22,14)
+  for(const z of [-.91,13.91]){
+   if(z<0)neu(hp,'wehr87',(l+r)/2,z,r-l,.18,.86,y)
+   else for(const [a,b] of [[l,-.52],[.72,r]])if(b-a>.5)neu(hp,'wehr87',(a+b)/2,z,b-a,.18,.86,y)
+  }
+  for(const x of [l+.09,r-.09])neu(hp,'wehr87',x,6.49,.18,14.76,.86,y)
+  // Niedrige Brüstung trennt den offenen Flugschacht von der Liftfläche.
+  neu(hp,'wehr87',-.582,12.6,.12,2.8,.84,y)
+  neu(hp,'wehr87',.12,11.24,1.4,.12,.84,y)
+  if(r>1)neu(hp,'wehr87',.79,12.6,.12,2.8,.84,y)
+ }
+ const stock=(...a)=>neu(40000,...a),y=20.26
+ // Zwei Schlafsäle mit durchgängigem Mittelgang. Die Scharten bleiben
+ // unter dem Fenstersturz offen, so dass nur die Mündung vorstehen muss.
+ for(const a of [-1,1]){
+  const x=a*4.87
+  stock('dach87',x,6.37,5.9,8.16,.18,y+3.36)
+  for(const z of [2.4,10.34]){
+   stock('brust87',x,z,5.9,.18,1.19,y)
+   stock('sturz87',x,z,5.9,.18,1.44,y+1.92)
+   for(const i of [-2.82,0,2.82])stock('pfosten87',x+i,z,.19,.19,.73,y+1.19)
+  }
+  stock('brust87',7.72*a,6.37,.2,7.97,1.19,y)
+  stock('sturz87',7.72*a,6.37,.2,7.97,1.44,y+1.92)
+  for(const z of [4.74,7.96])stock('pfosten87',7.72*a,z,.2,.37,.73,y+1.19)
+  for(const z of [3.9,8.84])stock('wand87',2.03*a,z,.2,3.05,3.36,y)
+  for(const z of [3.48,9.24])stock('koje87',a*6.08,z,2.36,1.15,1.88,y)
+  stock('spind87',a*2.66,9.13,.91,1.75,2.41,y)
+ }
+ stock('pult87',-4.74,7,1.84,.81,.92,y)
+ // Der begehbare Bunker behält beide Querwege zum Netz und zur
+ // Werkbank. Zwei versetzte Schleusen decken die Zugänge zum Leitstand.
+ const bunker=(...a)=>neu(55000,...a)
+ for(const t of schotten87)bunker('sperre84',t.x,t.z,t.w,t.d,2.91,t.y).tor84=t.id
+ for(const a of [-1,1]){
+  for(const z of [5.35,8.65])bunker('schott87',3.19*a,z,.35,1.75,2.96,-3.2)
+  for(const x of [-2.21,2.21])bunker('schott87',x,7+a*2.35,2.19,.28,2.96,-3.2)
+ }
+ bunker('pult87',pult87[1].x,7,.73,1.93,1.09,-3.2)
+ neu(75000,'pult87',-5,7,1.92,.82,1.09,28.26)
+ neu(75000,'kern87',0,7,1.17,1.17,2.12,-3.2)
 }

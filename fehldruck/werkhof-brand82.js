@@ -3,7 +3,7 @@
 import {clear,len,eyes,sound,wall} from './space.js'
 import {hurt,active,injure} from './combat.js'
 import {blastDamage,impact} from './environment.js'
-import {werkhof} from './werkhof-plan.js'
+import {ausserhalbHof,werkhof} from './werkhof-plan.js'
 
 const trafos=werkhof.bruch.filter(b=>b.hofBruch&&b.art==='trafo')
 const lager=werkhof.bruch.filter(b=>b.art==='kiste'||b.leitung84)
@@ -11,13 +11,13 @@ const erfasst=new WeakSet()
 export function blechNeu(h){
  const reste=h.schrott83??[]
  if(!Array.isArray(reste)||reste.length>6||reste.some(p=>!Number.isFinite(p?.x)||!Number.isFinite(p.z)||
-   Math.abs(p.x)>120||Math.abs(p.z)>95||p.ab!=null&&(!Number.isFinite(p.ab)||p.ab>h.zeit)))return false
+   ausserhalbHof(p.x,p.z)||p.ab!=null&&(!Number.isFinite(p.ab)||p.ab>h.zeit)))return false
  h.blech83=reste.map(({x,z,ab})=>({ab,kind:'hof',mat:'metal',x,y:.43,z,w:2.12,d:2.78,h:.86,
   left:x-1.06,right:x+1.06,back:z-1.39,front:z+1.39,low:0,high:.86}))
  return true
 }
 function bergen(h,b){
- if(b.wasser||b.y>.1||['trafo','lager'].includes(b.art)||Math.abs(b.x)>120||Math.abs(b.z)>95)return
+ if(b.wasser||b.y>.1||['trafo','lager'].includes(b.art)||ausserhalbHof(b.x,b.z))return
  const reste=(h.schrott83||[]).filter(q=>Math.hypot(q.x-b.x,q.z-b.z)>3.1)
  h.schrott83=[...reste.slice(-5),{x:b.x,z:b.z,ab:b.ab}]
  blechNeu(h)

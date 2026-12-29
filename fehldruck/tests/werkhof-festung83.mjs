@@ -26,7 +26,9 @@ const schutz=werkhof.solids.filter(b=>b.abAusbau)
 for(const {hp} of stufen83){
  s.hof.maxHp=hp
  for(const {x,z} of rand)assert(stand(s,x,y,z,.33),hp+' · Wehrgang ' + [x,z])
- for(const b of schutz)assert.equal(!!obstacle(s,b),hp>=b.abAusbau)
+ // Die Bunkerschotten sind anfangs offen. Die Gegenprobe mit
+ // verriegelten Türen läuft für alle vier in werkhof-zentrale87.
+ for(const b of schutz)assert.equal(!!obstacle(s,b),hp>=b.abAusbau&&!b.tor84,b.art+' · '+hp)
  const anzahl=[]
  for(const t of Object.values(posten))for(const d of [1,2.6]){
   const q={x:t.x+d*t.dx,y:1.56,z:t.z+d*t.dz}

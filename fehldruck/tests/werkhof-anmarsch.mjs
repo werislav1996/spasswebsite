@@ -83,7 +83,7 @@ console.log('Werkhof · Anmarsch, Staffelung und Aufträge in Wellen '+wellen.jo
 for(const hz of [30,60,120]){
  const s=werkhofStart(newGame(),31),v=fahrzeug('tank',1),still=()=>{}
  v.waffenausfall=true
- const wache={x:-3,y:0,z:-94.25,hp:100}
+ const wache={x:-3,y:0,z:-129.25,hp:100}
  s.enemies=[wache]
  s.hof.wagen=[v]
  for(let i=0;i<7*hz;i++){

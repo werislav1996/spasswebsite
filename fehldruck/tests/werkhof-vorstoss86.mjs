@@ -68,7 +68,7 @@ for(const n of [38,42]){
  const trupp=Array.from({length:n===38?2:4},(_,i)=>ein(s,platz(h.plan,i)))
  assert.equal(new Set(trupp).size,trupp.length)
  const gesehen=new Set()
- for(let i=0;i<(n===38?46:100)/dt;i++){
+ for(let i=0;i<(n===38?63:117)/dt;i++){
   weiter(s)
   for(const e of trupp)if(!e.hang83&&(n===38?e.y>=3.9:e.y< -3.1))gesehen.add(e.front)
  }

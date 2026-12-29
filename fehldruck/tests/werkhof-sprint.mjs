@@ -53,6 +53,22 @@ for(const hz of [30,60,120]){
   assert(e.gang.fuesse.every(f=>f.boden&&f.flach))
  }
 }
+// Beim seitlichen Ausweichen im Anmarsch wechselt die KI mehrmals
+// innerhalb weniger Schritte zwischen Laufen und Sprinten.
+{
+ const dt=1/30
+ Object.assign(e,{x:0,y:0,z:-21,yaw:0});delete e.gang
+ const kurve=[[8.2,-.195],[3.8,-.235],[3.8,-.151],[4.36,-.261],[4.36,-.543],[4.42,-.629],
+  [4.42,-.525],[4.42,-.852],[4.42,-.812],[4.12,-.408],[4.6,-.075],[4.42,-.062],
+  [4.42,-.075],[4.36,-.407],[4.12,-.636],[8.2,-.644],[4.36,-.202],[4.36,.16],[4.36,.327],[4.6,-.021]]
+ for(const [v,yaw] of kurve){
+  gangStart(s);s.t+=dt;e.yaw=yaw
+  const richtung=yaw+Math.PI*4/13
+  e.x+=Math.sin(richtung)*v*dt;e.z-=Math.cos(richtung)*v*dt;e.walk=v
+  gangSchritt(s,dt,leer)
+  for(const f of e.gang.fuesse)assert(dist(f,e)<.82,[s.t,v,dist(f,e)])
+ }
+}
 // Mitten im Sprint die Laufrichtung wechseln und den Schwung sichern.
 for(let k=0;k<240;k++){
  const dt=1/120

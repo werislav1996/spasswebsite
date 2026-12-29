@@ -92,3 +92,15 @@
  #hofPult85 .posten86>*{grid-column:span 3}
  #hofPult85 .posten86:not(.ort86)>:nth-child(3){grid-column:1/-1}
 }
+#hofPult85 .zusammen87 button{flex:1 1 166px;background:#234742}
+#hofPult85 .zusammen87 button:not(:disabled){color:var(--mint);border-color:#669894}
+#hofPult85 .posten86 input{width:100%;margin:4px 0;font-size:13px;color:#ddf7ee;background:#112326;border:1px solid #56757a;padding:5px 7px}
+#hofPult85 .posten86 input::placeholder{color:#a1bbbc}
+#hofKarte80 #hofPult85 .sektor87{font-size:12px;min-height:26px;padding:2px 7px;color:var(--mint)}
+#hofPult85 .soldat87{grid-template-columns:1.25fr 1.2fr 1fr auto}
+@media(max-width:740px){
+ #hofPult85 .soldat87{grid-template-columns:repeat(6,minmax(0,1fr))}
+ #hofPult85 .soldat87>*{grid-column:span 3}
+ #hofPult85 .tabs86 button{flex:1 1 42%}
+ #hofPult85 .zusammen87 button{flex-basis:116px}
+}

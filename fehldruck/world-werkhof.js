@@ -1,3 +1,4 @@
+import {stadtbild87} from './werkhof-stadtbild87.js'
 import {quartierbild84} from './werkhof-viertelbild84.js'
 import {festungsbild,festungsteil} from './werkhof-festungsbild83.js'
 import {bezirke,bezirksteil} from './werkhof-bezirke83.js'
@@ -126,11 +127,11 @@ export function baueWerkhof(scene){
  unterfuehrung(k)
  ringraeume(k)
  bezirke(k)
- box(-92,-.21,104,108,.4,16,0x525960,4)
- flat(55,-.18,kanalZ,190,16,0x315466,4)
- flat(0,-.23,kanalZ+24,305,32,0x736e64,5)
+ box(-110,-.21,138,140,.4,16,0x525960,4)
+ flat(77,-.18,kanalZ,234,16,0x315466,4)
+ flat(0,-.23,kanalZ+24,390,32,0x736e64,5)
  ringboden(k)
- const randbild=aussenring(k)
+ const randbild=aussenring(k),stadt87=stadtbild87(k)
  // Anlieferung, Verschiebegleis und nummerierte Containerbuchten.
  for(const z of [-16,19])for(const a of [-1,1]){
   for(let j=0;j<8;j++)flat((42+4.2*j)*a,.016,z,2.2,.12,paper,12)
@@ -466,21 +467,21 @@ export function baueWerkhof(scene){
  for(let j=0;j<7;j++)box(-30+j*.5,1.57,-10.72,.11,.65,.15,j%2?red:steel)
  for(let j=0;j<8;j++)box(1.65,1.28+j*.46,-28,.12,.48,.16,j%2?paper:red)
  // Silhouette jenseits der Werksmauer und des Kanals.
- box(-137,14,-52,6.2,28,19,0x71818b,5)
+ box(-180,14,-52,6.2,28,19,0x71818b,5)
  for(let i=0;i<31;i++){
   const x=-135+i*9,y=10+(i*37)%23
   for(const a of [-1,1]){
-   const z=a*(124+i%3*7)
+   const z=a*(159+i%3*7)
    box(x,y/2,z,9.2,y,14,i%3?0x857e74:0x81939d,5)
    for(let l=3;l<y-1;l+=3.4)box(x,l,z-a*7.05,7.8,1.4,.13,i%4?slate:0xc69e62,6)
   }
   if(i%3)for(const a of [-1,1]){
-   const p=a*(135+i%4),z=x*.64
+   const p=a*(175+i%4),z=x*.64
    cyl(p,2,z,.24,4,.24,0x563d30)
    ell(p,4.9,z,1.8+i%2,2+i%3,2,0x52664e)
   }
  }
- box(59,20,-119,12,40,10,blau,6)
+ box(59,20,-154,12,40,10,blau,6)
  const viertel=quartierbild84(k)
  const festung=festungsbild(k),kulisse=umgebung(k),einbauten=stellungsbild(k),bruch=bruchbild(k)
  k.finish()
@@ -513,7 +514,7 @@ export function baueWerkhof(scene){
   for(;n<spuren.length;n++)spuren[n].visible=false
  }
  return {root,uniforms:k.uniforms,update(s,opt,auge){
-  randbild(s,opt)
+  randbild(s,opt);stadt87(s,opt)
   pruefeTore(s)
   kulisse.visible=!!s.hof.luft
   luftbild(s)

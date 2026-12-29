@@ -1,5 +1,6 @@
 // Werkhof 8.3c/d · Modulwirkung, Kartenbau, Ego-Steuerung und Migration.
 import assert from 'node:assert/strict'
+import {posten87} from '../werkhof-posten87.js'
 import {posten86} from '../werkhof-posten86.js'
 import {posten85} from '../werkhof-posten85.js'
 import {posten84} from '../werkhof-posten84.js'
@@ -81,7 +82,7 @@ function ton(events,name){assert(events.some(e=>e.type==='sound'&&e.name===name)
  assert(starten(s))
  h.lauf=h.plan.menge;hofSchritt(s,dt,still)
  s.mode='paused'
- const namen=Object.keys(module82).filter(art=>!Object.hasOwn(posten84,art)&&!Object.hasOwn(posten85,art)&&!Object.hasOwn(posten86,art))
+ const namen=Object.keys(module82).filter(art=>!Object.hasOwn(posten87,art)&&!Object.hasOwn(posten84,art)&&!Object.hasOwn(posten85,art)&&!Object.hasOwn(posten86,art))
  assert.equal(namen.length,14)
  const v=h.versorgung
  for(const [k,art] of [...namen,'wache','wache','wache','wache','flak','granat'].entries()){

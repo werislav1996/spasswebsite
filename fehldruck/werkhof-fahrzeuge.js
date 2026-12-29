@@ -13,9 +13,9 @@ import {freieSchussbahn} from './dienst-sicht.js'
 // Boote bleiben im Industriekanal hinter dem Waschplatz.
 // Die Absetzpunkte liegen am Ende der geraden Zufahrten. Zusätzliche
 // Wegpunkte in den Kurven verändern den Zeitpunkt des Funkspruchs nicht.
-const spur=[[20,-105],[3,-105],[0,-104],[-2.5,-102],[-4,-98],[-4,-22],ladehalt.Nord,[-8,-16],[-12,-13],[-14,-9],[-14,12.5]]
-const sued=[[-66,105],[-54,105],[-50,104],[-47,101],[-45,96],[-45,27],ladehalt.Süd,[-39,20],[-21,20]]
-const wasser=[[143,kanalZ],[63,kanalZ],[-29,kanalZ],[98,kanalZ]]
+const spur=[[20,-140],[3,-140],[0,-139],[-2.5,-137],[-4,-133],[-4,-22],ladehalt.Nord,[-8,-16],[-12,-13],[-14,-9],[-14,12.5]]
+const sued=[[-66,140],[-54,140],[-50,139],[-47,136],[-45,131],[-45,27],ladehalt.Süd,[-39,20],[-21,20]]
+const wasser=[[183,kanalZ],[63,kanalZ],[-29,kanalZ],[98,kanalZ]]
 const flug=[[-184,-25,23],[-32,-22,18],[22,-22,16],[31,20,19],[72,-53,23],[83,57,19],[-26,22,16],[-94,32,22]]
 // Für den Absetzflug nur einmal zum Schwebepunkt vor der Halle hinunter.
 // Die Kufen bleiben über Kopfhöhe. Auch am Boden kann niemand eingeklemmt werden.
@@ -50,7 +50,7 @@ export const wagenLimit=n=>n<11?1:n<20?2:4
 // dessen Kasten dann genau ihre eigene erste Wegmarke belegt.
 export function kurveBelegt(h,front){
  return h.wagen.some(v=>v.hp>0&&v.front===front&&
-  (front==='Nord'?v.box.back< -92:front==='Süd'&&v.box.front>92))
+  (front==='Nord'?v.box.back< -127:front==='Süd'&&v.box.front>127))
 }
 export function spuren(h,a,aktiv){
  if(h.wagen.length>=wagenLimit(h.welle))return []
@@ -58,7 +58,7 @@ export function spuren(h,a,aktiv){
  const tore=typ==='Nord'?(a.front==='Süd'||a.front!=='Nord'&&a.weg%2?['Süd','Nord']:['Nord','Süd']):
   typ==='Luft'&&h.welle>=20?['Luft','Ostflug']:[typ]
  return tore.filter(t=>!h.wagen.some(v=>(v.ostflug?'Ostflug':v.front)===t)&&
-  !aktiv.some(e=>e.front===t&&(t==='Nord'?e.z< -92:t==='Süd'&&e.z>92)))
+  !aktiv.some(e=>e.front===t&&(t==='Nord'?e.z< -127:t==='Süd'&&e.z>127)))
 }
 function kontur(v){
  const {w,d,h}=fahrzeugMasse(v.kind),a=Math.abs(Math.cos(v.yaw)),b=Math.abs(Math.sin(v.yaw))

@@ -1,14 +1,16 @@
-// Die Missionsbahnen behalten ihre Drehrichtung und Höhe. Nur die Lage
-// der beiden Kreismittelpunkte folgt der Grösse des Werkhofs.
+// Nur die Überlebenskarte nutzt diese Sensorbahnen.
+import {blick87} from './werkhof-flug87.js'
 import {angle,clamp,dist,face,vec,wall} from './space.js'
 import {drohnenOrt} from './swiss-adlerauge-drohnen.js'
 import {zeitleiste} from './swiss-orbit.js'
 import {randX,randZ,kanalZ} from './werkhof-plan.js'
 
-const versatz=[{x:-randX/2+24,z:44},{x:randX/2-66,z:56}]
+// Auf der grösseren Karte schneidet die östliche Achse andernfalls
+// das Dach des Stegs vor dem ersten Ziel.
+const versatz=[{x:-randX/2+24,y:0,z:44},{x:randX/2-66,y:20,z:56}]
 export function sensor(wahl,t){
  const b=drohnenOrt(wahl,t),d=versatz[wahl]
- return {x:b.x+d.x,y:b.y,z:b.z+d.z,id:b.id}
+ return {x:b.x+d.x,y:b.y+d.y,z:b.z+d.z,id:b.id}
 }
 const umlauf=zeitleiste({trupp:true}).dauer
 // Geschlossener Kurs um den ganzen Hof, auch am Übergang zwischen zwei
@@ -16,13 +18,14 @@ const umlauf=zeitleiste({trupp:true}).dauer
 // auch wenn das Fadenkreuz die äussere Kante des Kanals erreicht.
 export function orbit(t){
  const u=t*2*Math.PI/umlauf
- return {x:Math.sin(u)*(randX+86),y:210-20*Math.cos(u),z:Math.cos(u)*(kanalZ+66)}
+ return {x:Math.sin(u)*(randX+86),y:340-20*Math.cos(u),z:Math.cos(u)*(kanalZ+40)}
 }
 const winkel=(b,p)=>({yaw:face(b,p),pitch:Math.atan2(p.y-b.y,dist(b,p))})
 export function blick(h){
  const a=h.luft
  if(!a)return null
- if(a.art==='ac')return {...a.optik,...winkel(a.optik,a),roll:0,fov:a.bildwinkel,far:520}
+ if(a.fach)return blick87(a)
+ if(a.art==='ac')return {...a.optik,...winkel(a.optik,a),roll:0,fov:a.bildwinkel,far:630}
  const q=a.flug,optik={fov:a.zoom?16:48,far:480,roll:0}
  if(q)return {...q.ort,yaw:q.yaw,pitch:q.pitch,id:'sinkflug',...optik}
  return {...sensor(a.wahl,h.zeit),yaw:a.yaw,pitch:a.pitch,...optik}

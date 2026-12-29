@@ -1,5 +1,6 @@
 // Auftrag, Schussablauf und Dienste arbeiten unabhängig von der sichtbaren
 // Detailstufe. Für den Spielstand zählen Vorrat, Ausrichtung und Wartezeit.
+import {posten87,klang87} from './werkhof-posten87.js'
 import {aktiv85} from './werkhof-posten85.js'
 import {posten86,vorrat86,grad86,geschuetz86,rang86,strom86} from './werkhof-posten86.js'
 import {wagen86,schaden86} from './werkhof-treffer86.js'
@@ -25,26 +26,26 @@ function einsatz(h,b,p,z,emit,n=1){
  ablauf.set(b,a)
  if(z)schwenken(b,p,z)
  b.rest=Math.max(0,b.rest-n)
- b.zeit=posten86[b.art].takt
- if(posten86[b.art].höhe&&!b.rest)deckungNeu(h)
- sound(emit,klang(b.art),p)
+ b.zeit=module82[b.art].takt
+ if(module82[b.art].höhe&&!b.rest)deckungNeu(h)
+ sound(emit,posten87[b.art]?klang87(b.art):klang(b.art),p)
  return a
 }
 const zieltyp=new Set(['pionier','techniker','sprenger','rueckeroberer','mechaniker','kommandeur'])
-function feuer(s,b,p,emit){
- const h=s.hof,m=posten86[b.art],art=b.art
- const nest=art==='nest',kanone=art==='kanone',rakete=art==='panzerabwehr',salve=art==='salve',luft=art==='ciws'
+export function feuer(s,b,p,emit){
+ const h=s.hof,m=module82[b.art],art=b.art
+ const nest=art==='nest',kanone=art==='kanone',rakete=art==='panzerabwehr',salve=art==='salve',luft=art==='ciws'||!!m.luft
  // Nur die schwenkbaren Kanonen können im Modus Luft zusätzlich den
  // Luftraum abdecken. Die CIWS bleibt ausschliesslich für Flugziele frei.
- const gemischt=b.prio86==='luft'&&(art==='zwilling'||kanone)
+ const gemischt=b.prio86==='luft'&&(art==='zwilling'||kanone||m.schaden&&!luft)
  let ziel,wert=Infinity
  function pruefe(e,z,typ,obj){
   const d=len(p,z)
-  if(d>m.radius||d<(kanone?9:salve?10:rakete?12:0)||nest&&Math.abs(angle(face(b,z)-(b.grundwinkel||0)))>Math.PI/3)return
-  const bonus=typ==='wagen'?(kanone||rakete?e.typ==='tank'?125:80:0):zieltyp.has(e.typ)?10:0
+  if(d>m.radius||d<(m.spreng?8:kanone?9:salve?10:rakete?12:0)||nest&&Math.abs(angle(face(b,z)-(b.grundwinkel||0)))>Math.PI/3)return
+  const bonus=typ==='wagen'?(kanone||rakete||m.spreng?e.typ==='tank'?125:80:0):zieltyp.has(e.typ)?10:0
   const fliegend=typ==='drohne'||typ==='schwarm'||flug(e)||e.front==='Luft'
   const rang=gemischt?d-(fliegend?200:0):rang86(b,e,d,d-bonus-(e.markiert83>h.zeit?6:0))
-  if(rang>=wert||!sichtbar(s,p,z,typ==='wagen'?e.id:null))return
+  if(rang>=wert||m.lenkung&&h.flug85?.some(g=>g.obj===(obj||e))||!sichtbar(s,p,z,typ==='wagen'?e.id:null))return
   ziel={e,z,typ,obj,d};wert=rang
  }
  if(!nest&&!salve)for(const v of h.wagen){
@@ -82,13 +83,19 @@ function feuer(s,b,p,emit){
   ;(h.granaten83??=[]).push(...bahnen)
   return
  }
+ if(m.lenkung){
+  einsatz(h,b,p,z,emit)
+  const typflug=typ==='wagen'?'heli':typ==='soldat'?'schirm':typ
+  ;(h.flug85??=[]).push({art,typ:typflug,e,obj:obj||e,end:z,pos:p,v:vec(b.yaw,b.pitch),rest:2.5,b,tempo:m.lenkung,schaden:m.schaden})
+  return
+ }
  if(rakete){
   einsatz(h,b,p,z,emit)
   ;(h.flug85??=[]).push({art,typ:'panzer',e,obj:e,end:z,pos:p,v:vec(b.yaw,b.pitch),rest:2.6,b})
   return
  }
- const alt=ablauf.get(b),reihe=luft?30:kanone?7:nest?0:20
- if(luft&&(!alt||alt.ab+.53<h.zeit)){
+ const alt=ablauf.get(b),reihe=m.serie||(luft?30:kanone?7:nest?0:20)
+ if((art==='ciws'||art==='m134paar')&&(!alt||alt.ab+.53<h.zeit)){
   schwenken(b,p,z)
   ablauf.set(b,{ab:h.zeit,anlauf:true,folge:0})
   b.zeit=.31
@@ -96,23 +103,24 @@ function feuer(s,b,p,emit){
  }
  const a=einsatz(h,b,p,z,emit)
  a.folge=(alt&&h.zeit-alt.ab<.6?alt.folge||0:0)+1
- if(reihe&&a.folge>=reihe){b.zeit=kanone?1.68:1.05;a.heiss=true}
+ if(reihe&&a.folge>=reihe){b.zeit=kanone||m.spreng?1.68:1.05;a.heiss=true}
  emit({type:'hostile',id:'steinwaechter',pos:p,end:z,time:s.t})
  const quelle='posten_'+art
- if(typ==='wagen')wagen86(b,s,e.id,kanone?173:luft?55:34,kanone?'rocket':'m2',z,emit,null,false,quelle)
+ if(typ==='wagen')wagen86(b,s,e.id,m.schaden||(kanone?173:luft?55:34),kanone||m.spreng?'rocket':'m2',z,emit,null,false,quelle)
  else if(typ==='drohne'||typ==='schwarm'){
   if(typ==='drohne'){delete e.salven83;e.pause83=s.t+10}
   else obj.hp=0
   b.treffer86=(b.treffer86||0)+1;b.abschuss86=(b.abschuss86||0)+1
   emit({type:'boom',pos:{...z},id:'grenade',klasse:1,ball:.51})
- }else schaden86(b,s,e,kanone?152:nest?41:luft?75:53,z,'m2',emit,{owner:'player',source:p,direct:true,hofWaffe:quelle})
- if(!kanone)return
- emit({type:'boom',pos:z,id:'grenade',klasse:2,ball:1.36})
+ }else schaden86(b,s,e,m.schaden||(kanone?152:nest?41:luft?75:53),z,'m2',emit,{owner:'player',source:p,direct:true,hofWaffe:quelle})
+ if(!kanone&&!m.spreng)return
+ const radius=m.spreng||2.4
+ emit({type:'boom',pos:z,id:'grenade',klasse:2,ball:radius*.57})
  for(const q of s.enemies){
   if(q===e||!active(s,q))continue
   const at=mitte(q),d=len(at,z)
-  if(d>=2.4||!clear(s,z,at,.03,false,typ==='wagen'?e.id:null))continue
-  const druck=Math.ceil(90*(1-d/2.4))
+  if(d>=radius||!clear(s,z,at,.03,false,typ==='wagen'?e.id:null))continue
+  const druck=Math.ceil((m.spreng?m.schaden*.72:90)*(1-d/radius))
   schaden86(b,s,q,druck,at,'grenade',emit,{owner:'player',source:z,explosive:true,environment:true,druck,hofWaffe:quelle})
  }
 }

@@ -1,13 +1,17 @@
 import {GUNS} from './weapons.js'
+import {posten87} from './werkhof-posten87.js'
+import {flotte87} from './werkhof-flotte87.js'
 import {posten86} from './werkhof-posten86.js'
 import {posten85} from './werkhof-posten85.js'
 import {posten84} from './werkhof-posten84.js'
 import {buche} from './werkhof-kasse.js'
 
-const extras={zug86:'Versorgungszug',boot86:'Patrouillenboot',predator:'Predator',ac_minigun:'AC-130 · 25 mm',ac_spreng:'AC-130 · 40 mm',ac_schwer:'AC-130 · 105 mm',grenade:'Sprengmittel',sonstige:'Sonstige',aufgabe:'Ergeben',ko:'K. o.',trupp:'Gegner ausgeschaltet'}
+const extras={soldat87:'Eigener Trupp',panzerzug87:'Panzerzug',zug86:'Versorgungszug',boot86:'Patrouillenboot',predator:'Predator',ac_minigun:'AC-130 · 25 mm',ac_spreng:'AC-130 · 40 mm',ac_schwer:'AC-130 · 105 mm',grenade:'Sprengmittel',sonstige:'Sonstige',aufgabe:'Ergeben',ko:'K. o.',trupp:'Gegner ausgeschaltet'}
 for(const art of ['turm','flamme','rakete','claymore'])extras['posten_'+art]=posten84[art].name
 for(const art of ['schrot','praezision','minigun','moerser','abfang','bunker'])extras['posten_'+art]=posten85[art].name
 for(const art of ['nest','zwilling','kanone','salve','panzerabwehr','ciws','fern'])extras['posten_'+art]=posten86[art].name
+for(const [art,m] of Object.entries(posten87))if(m.schaden)extras['posten_'+art]=m.name
+for(const [art,m] of Object.entries(flotte87))extras[art]=m.name
 export const waffenname=id=>Object.hasOwn(extras,id)?extras[id]:Object.hasOwn(GUNS,id)?GUNS[id].name:extras.sonstige
 export const stufen={easy:'Leicht',normal:'Normal',hard:'Schwer'}
 export const statistik=()=>({waffen:{},fahrzeuge:0,aufgaben:0,bosse:0})
@@ -29,14 +33,14 @@ export function abrechnen(h,e,betrag){
  const id=e.resigned?'aufgabe':e.ko?'ko':e.hofWaffe||'trupp'
  const b=h.statistik
  const quelle=waffenname(id)===extras.sonstige?'sonstige':id
- buche(h,betrag,waffenname(quelle),'abschuss',quelle)
+ buche(h,betrag,waffenname(quelle),'abschuss',quelle,e.ort87)
  if(!kill)return
  if(e.box)b.fahrzeuge++
  if(e.typ==='boss')b.bosse++
  b.waffen[quelle]=(b.waffen[quelle]||0)+1
  const a=h.aufgabe
  if(!a||a.fertig||!e.hofWaffe)return
- const luft=quelle==='predator'||quelle.startsWith('ac_')
+ const luft=Object.hasOwn(flotte87,quelle)||quelle==='predator'||quelle.startsWith('ac_')
  if(a.art==='wechsel'){
   if(a.ids.includes(quelle))return
   a.ids.push(quelle)

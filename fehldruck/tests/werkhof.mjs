@@ -101,7 +101,7 @@ for(const system of ['shop','predator','ac'])for(const tod of ['p','hof']){
  s[tod].hp=0;h.lauf=h.plan.menge;hofSchritt(s,dt,stumm)
  assert.equal(s.mode,'report');assert.equal(h.fertig,0);assert.equal(h.geld,1000)
  assert(!h.shop&&!h.luft&&!h.ladungen.length)
- assert.deepEqual(neu().hof.bereit,{predator:0,ac:0})
+ assert.deepEqual(neu().hof.bereit,{predator:0,ac:0,apache:0,a10:0,reaper:0,blackhawk:0,littlebird:0})
 }
 // Der Katalog umfasst jedes spielbare Einzelmodell einschliesslich der Sonderwaffen.
 const modelle=katalog.flatMap(g=>g[1])
@@ -229,7 +229,10 @@ for(const radius of [.32,.34,.46]){
 }
 for(const id of typen.filter(k=>verzeichnis[k][6])){
  const s=neu(),v=fahrzeug(id,0);s.hof.wagen.push(v)
- for(let j=0;j<3600;j++){s.t+=dt;fahrdienst(s,v,dt,stumm,stumm,stumm)}
+ // Die verlängerte nördliche Zufahrt benötigt beim Panzer knapp über
+ // 30 Sekunden. Andere Fahr- und Flugproben behalten ihre Laufzeit.
+ const dauer=v.front==='Nord'?40:30
+ for(let j=0;j<dauer/dt;j++){s.t+=dt;fahrdienst(s,v,dt,stumm,stumm,stumm)}
  if(v.front==='Nord')assert(v.halt,id+' '+JSON.stringify([v.x,v.z]))
  const hit=aimHit(s,{x:v.x,y:49,z:v.z},{x:0,y:-1,z:0},60)
  if(!hit.body?.art)assert.equal(hit.body?.fahrzeug,v.id)
@@ -316,6 +319,10 @@ for(const [schwer,x] of [[false,1.1],[false,2.8],[true,26]]){
  const ereignisse=[]
  for(let i=0;i<110;i++)hofEingabe(s,{pressed:!i,fire:!i},dt,q=>ereignisse.push(q))
  if(schwer){
+  // Die AC-130 umfliegt die grössere Karte weiter aussen. Erst nach
+  // dem Einschlag der einzelnen 105-mm-Granate den Schaden prüfen.
+  for(let i=110;i<2/dt&&h.ladungen.length;i++)hofEingabe(s,{},dt,q=>ereignisse.push(q))
+  assert.equal(h.ladungen.length,0)
   assert.equal(panzer.hp,0)
   assert.equal(e.hp,hp)
  }else{

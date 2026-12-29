@@ -1,20 +1,26 @@
+import {ausserhalbHof} from './werkhof-plan.js'
 import {vorrat86} from './werkhof-posten86.js'
 // Für Einsatzkarte, Mini-HUD und Alarm dieselben Etagen zählen.
 // Fahrbahn, Überflüge und die Dächer der Nachbarn zählen nicht.
 import {hqStufe,stufen83,platzLimit,module82} from './werkhof-basis82.js'
 import {etagen,stock} from './werkhof-baukarte82.js'
 import {aussenOrt} from './werkhof-aussen83.js'
-import {hoch85,podium86,schutzdeck84} from './werkhof-hqbau84.js'
+import {etagen87,hoch85,podium86,schutzdeck84} from './werkhof-hqbau84.js'
 import {bezirke84,anzahl85,imBesitz} from './werkhof-felder85.js'
 import {credits} from './werkhof-kasse.js'
 
 export function etagenlage(aktiv){
- const n=[0,0,0,0]
+ const n=[0,0,0,0],deck87=[0,0,0]
  let treppen=0,keller=0,drohnen=0,wehr=0,turm=0,seile=0
  for(const e of aktiv){
   if(e.box||e.hang83)continue
   if(e.y<-.3){
    if(Math.abs(e.y+3.2)<.6&&Math.abs(e.x)<8.2&&e.z>=0&&e.z<=16)keller++
+   continue
+  }
+  if(e.y>19){
+   const i=Math.round((e.y-20.26)/4)
+   if(i>=0&&i<3&&Math.abs(e.y-etagen87[i+6].y)<.5&&e.x>=-10&&e.x<=(i===2?1:10)&&e.z>=-1&&e.z<=14)deck87[i]++
    continue
   }
   if(e.y>14){
@@ -33,10 +39,14 @@ export function etagenlage(aktiv){
   n[i]++
   if(i>=2&&e.haus?.aufgang)treppen|=e.haus.aufgang==='Westtreppe'?1:2
  }
- return {n,treppen,keller,drohnen,wehr,turm,seile,alarm:seile||n[3]||drohnen||turm||wehr?3:n[2]?2:n[1]||n[0]||keller?1:0}
+ return {n,treppen,keller,drohnen,wehr,turm,seile,deck87,alarm:deck87.some(Boolean)||seile||n[3]||drohnen||turm||wehr?3:n[2]?2:n[1]||n[0]||keller?1:0}
 }
 function ebenen(h,l){
  const oben=[]
+ for(let i=2;i>=0;i--){
+  const q=etagen87[i+6],anzahl=l.deck87?.[i]||0
+  if(q.hp<=h.maxHp||anzahl)oben.push([q.name,anzahl])
+ }
  if(h.maxHp>=20000||l.seile)oben.push(['Seilplattformen',l.seile])
  if(h.maxHp>=15000||l.wehr||l.turm)oben.push(['Ecktürme',l.turm],['Nordplattform',l.wehr])
  if(h.maxHp>=5500||l.drohnen)oben.push(['Drohnendeck',l.drohnen])
@@ -137,7 +147,7 @@ export function kartenAktionen(dialog,state,breite,hoehe,nah,gesamt,update){
   if(nah()||!h.zielwahl83)return
   const r=gross.getBoundingClientRect(),f=Math.min(gross.clientWidth/breite,gross.clientHeight/hoehe)
   const x=(e.clientX-r.x-r.width/2)/f,z=(e.clientY-r.y-r.height/2)/f
-  if(Math.abs(x)>120||Math.abs(z)>95)return
+  if(ausserhalbHof(x,z))return
   h.marke83={x,y:0,z};h.zielwahl83=false
   update()
  })

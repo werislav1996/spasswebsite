@@ -542,14 +542,14 @@ export function path(s,from,to,budget=450,r=.32){
  const boden=new Map(),gitter=new Map()
  function hoehe(x,z,y){
   if(!Number.isInteger(y))return floorAt(x,z,y,s)
-  const k=s.sw?2*x+z*65536+y*1073741824:2*x+z*1024+y*524288
+  const k=s.sw||s.hof?2*x+z*65536+y*1073741824:2*x+z*1024+y*524288
   let h=boden.get(k)
   if(h===undefined){h=floorAt(x,z,y,s);boden.set(k,h)}
   return h
  }
  function frei(x,y,z){
   if(!Number.isInteger(y))return stand(s,x,y,z,r)
-  const k=s.sw?2*x+z*65536+y*1073741824:2*x+z*1024+y*524288
+  const k=s.sw||s.hof?2*x+z*65536+y*1073741824:2*x+z*1024+y*524288
   let ja=gitter.get(k)
   if(ja===undefined){ja=stand(s,x,y,z,r);gitter.set(k,ja)}
   return ja

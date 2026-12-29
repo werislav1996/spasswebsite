@@ -2,11 +2,12 @@
 // Hologramm und den geladenen Pausenstand kommen aus derselben Prüfung.
 import {hqEtagen,hqHoehe,hofBoden,stationen} from './werkhof-plan.js'
 import {buche,credits} from './werkhof-kasse.js'
+import {posten87} from './werkhof-posten87.js'
 import {posten82} from './werkhof-posten82.js'
 import {posten86,tor86,vorrat86,upgradePreis86,nachfuehren86} from './werkhof-posten86.js'
 import {posten84,neupreis} from './werkhof-posten84.js'
 import {posten85,aktiv85} from './werkhof-posten85.js'
-import {sperren84,ausstieg86,hoch85,schrank85,pult85} from './werkhof-hqbau84.js'
+import {express87,sperren84,ausstieg86,hoch85,schrank85,pult85} from './werkhof-hqbau84.js'
 import {bezirke84,revier85,raster85,rabatt86,imHaus86,kapazitaet85,anzahl85} from './werkhof-felder85.js'
 import {stand,dist,angle} from './space.js'
 
@@ -22,13 +23,16 @@ export const stufen83=[
  {name:'Hochsicherheitsbasis',hp:10000,preis:18000,info:'Zweiter Generator, Sprinkler, Leitstelle und verstärkte Verteidigung.'},
  {name:'Festungskomplex',hp:15000,preis:25000,info:'Vier Ecktürme, Kommandoschutz, zweites Deck und verbesserte Reserve.'},
  {name:'Militärfestung',hp:20000,preis:35000,info:'Lastenaufzug, vier Seilrutschen, einzeln schaltbare Läden und ausfahrbare Plattformen.'},
- {name:'Kommandofestung',hp:30000,preis:50000,info:'Kommandobunker, verstärkte Verteidigung und 48 Bauplätze am HQ.'}
+ {name:'Kommandofestung',hp:30000,preis:50000,info:'Kommandobunker, verstärkte Verteidigung und 48 Bauplätze am HQ.'},
+ {name:'Militärkommando',hp:40000,preis:70000,info:'Mannschaftsquartier, Expresslift, gepanzerte Scharten und vier steuerbare Dachgeschütze.'},
+ {name:'Strategische Festung',hp:55000,preis:95000,info:'Kommandobunker, Flugdeck, Schleusen, Etagenstrom, Lösch- und Reparaturautomatik.'},
+ {name:'Hochsicherheitskommando',hp:75000,preis:135000,info:'Rundumplattform, schwere Geschütze, Reservekern, Eingreiftrupp und automatische Versorgung.'}
 ]
 export const hqStufe=h=>Math.max(1,stufen83.filter(q=>q.hp<=h.maxHp).length)
 export const bauLimit=12
-export const platzLimit=h=>h.maxHp>=30000?48:h.maxHp>=20000?42:h.maxHp>=15000?36:h.maxHp>=10000?30:bauLimit+2*(hqStufe(h)-1)
+export const platzLimit=h=>h.maxHp>=75000?80:h.maxHp>=55000?64:h.maxHp>=40000?56:h.maxHp>=30000?48:h.maxHp>=20000?42:h.maxHp>=15000?36:h.maxHp>=10000?30:bauLimit+2*(hqStufe(h)-1)
 const maximal=(h,art)=>art==='wache'?3+Math.floor((hqStufe(h)-1)/2):module82[art].limit??platzLimit(h)
-export const module82={...posten82,...posten84,...posten85,...posten86}
+export const module82={...posten82,...posten84,...posten85,...posten86,...posten87}
 export const ziele86=['nah','stark','spezial','luft']
 const zaehler=n=>n===undefined||Number.isSafeInteger(n)&&n>=0&&n<1e9
 const grundriss={hof:{wagen:[]},damage:{}}
@@ -37,7 +41,7 @@ const winkel=(a,max)=>Number.isFinite(a)&&Math.abs(a)<=max
 const ort=(x,y,z)=>hqEtagen.includes(y)&&Number.isInteger(x)&&Number.isInteger(z)&&Math.abs(x)<=30&&
  Math.abs(z-7)<=25&&(!y||(y===hqHoehe?Math.abs(x)<=12&&z>=-3&&z<=17:Math.abs(x)<=8&&z>=1&&z<=13))
 function schliessweg(p){
- if(ausstieg86(p))return true
+ if(ausstieg86(p)||p.revier85===undefined&&dist(p,express87)<(module82[p.art]?.höhe?1.8:1.13))return true
  const r=module82[p.art]?.höhe?1.02:.46
  if(module82[p.art]?.höhe&&(hoch85.some(b=>p.y===b.unten.y&&dist(p,b.unten)<1.47)||
     p.y===0&&dist(p,schrank85)<1.9||pult85.some(q=>q.y===p.y&&dist(q,p)<1.45)))return true
@@ -52,9 +56,10 @@ function grund(p,bauten){
  if(schliessweg(p))return 'Schliessbereich freihalten'
  if(y===hqHoehe&&Object.values(stationen).some(q=>dist(q,p)<2.35))return 'Station freihalten'
  if(y===0&&[[0,1],[-8,7],[8,7],[0,-1.6],[-10.6,7],[10.6,7]].some(([u,v])=>Math.hypot(x-u,z-v)<1.3))return 'Türschutz freihalten'
+ if(y&&(posten87[art]?.mobil||art==='graben'))return 'Nur am Boden einsetzbar'
  const deckung=module82[art].höhe
  if(deckung&&y===hqHoehe&&Math.hypot(x+5.18,z-2.32)<1.7)return 'Startposition freihalten'
- const r=art==='draht'||art==='zaun'||deckung?1.02:['generator','flak','mg','turm','flamme','rakete','foerderer','flutlicht','abfang','moerser','minigun','schrot','praezision','werkstatt','radar','loescher','zwilling','kanone','salve','panzerabwehr','ciws','flickdrohne','kurier','fern','mobil'].includes(art)?.67:.46
+ const r=art==='draht'||art==='zaun'||deckung?1.02:posten87[art]?.mobil?1:posten87[art]?.schaden?.76:['generator','flak','mg','turm','flamme','rakete','foerderer','flutlicht','abfang','moerser','minigun','schrot','praezision','werkstatt','radar','loescher','zwilling','kanone','salve','panzerabwehr','ciws','flickdrohne','kurier','fern','mobil'].includes(art)?.67:.46
  if(!stand(grundriss,x,y,z,r,deckung||1.5))return 'Kein freier Platz'
  for(const dx of [-r,r])for(const dz of [-r,r])if(!eben(x+dx,y,z+dz))return 'Treppen und Kanten freihalten'
  if(bauten.some(q=>q!==p&&q.y===y&&dist(q,p)<2.3))return 'Zu nahe am Nachbarposten'
@@ -92,12 +97,12 @@ export function verschiebeAlt(v){
 // der Treppensperren bei der Übernahme eines Pausenstands freiräumen.
 export function torplaetze85(v,alt=true){
  const liste=v?.bauten
- if(!Array.isArray(liste)||liste.length>(alt?26:68)||liste.some(b=>!b||!Number.isInteger(b.x)||!Number.isInteger(b.z)||(!ort(b.x,b.y,b.z)&&(alt||revier85(b)===undefined))||!Object.hasOwn(module82,b.art)))return
+ if(!Array.isArray(liste)||liste.length>(alt?26:112)||liste.some(b=>!b||!Number.isInteger(b.x)||!Number.isInteger(b.z)||(!ort(b.x,b.y,b.z)&&(alt||revier85(b)===undefined))||!Object.hasOwn(module82,b.art)))return
  for(const b of liste){
   // Neue Stadtbauten ragen stellenweise in die alten Feldraster.
   // Nur geometrisch blockierte Plätze im selben Bezirk neu suchen.
   const feld=b.revier85!==undefined&&revier85(b)===b.revier85
-  if(!schliessweg(b)&&!imHaus86(b)&&!(feld&&grund(b,[])==='Kein freier Platz'))continue
+  if(!schliessweg(b)&&!imHaus86(b)&&!(feld&&['Kein freier Platz','Relais und Fahrwege freihalten','Treppen und Kanten freihalten'].includes(grund(b,[]))))continue
   for(let d=1;d<=16;d++){
    let ziel
    for(let x=b.x-d;x<=b.x+d;x++)for(let z=b.z-d;z<=b.z+d;z++){
@@ -114,9 +119,9 @@ export function gueltigeBasis(v,maxHp=1000){
  if(wartung!==undefined&&(!Number.isSafeInteger(wartung)||wartung<0))return false
  if(v.erweitert85!==undefined&&(!Number.isInteger(v.erweitert85)||v.erweitert85<0||v.erweitert85>15))return false
  if(v.fest86!==undefined&&(!Array.isArray(v.fest86)||v.fest86.length!==4||
-   v.fest86.some((n,i)=>![1,2,3,4].includes(n)||(n>1)!==!!(v.erweitert85&1<<i))))return false
- if(v.verteilung86!==undefined&&(![0,1,2,3,4].includes(v.verteilung86)||v.fest86?.[2]!==4))return false
- if(!Array.isArray(bauten)||bauten.length>platzLimit(h)+64||bauten.some(p=>!p||typeof p.art!=='string'))return false
+   v.fest86.some((n,i)=>![1,2,3,4,5,6,7].includes(n)||(n>1)!==!!(v.erweitert85&1<<i))))return false
+ if(v.verteilung86!==undefined&&(![0,1,2,3,4].includes(v.verteilung86)||!(v.fest86?.[2]>=4)))return false
+ if(!Array.isArray(bauten)||bauten.length>platzLimit(h)+128||bauten.some(p=>!p||typeof p.art!=='string'))return false
  if(anzahl85(v)>platzLimit(h)||bezirke84.some(r=>anzahl85(v,r.id)>kapazitaet85(v,r.id)))return false
  return bauten.every(p=>{
   if(!Object.hasOwn(module82,p.art)||bauten.filter(q=>q.revier85===p.revier85&&q.art===p.art).length>maximal(h,p.art))return false
@@ -141,7 +146,7 @@ export function deckungNeu(h){
   if(!höhe||!b.rest||b.offen84||!aktiv85(h,b))continue
   const quer=Math.abs(b.grundwinkel)===Math.PI/2
   const w=quer?.27:1,d=quer?1:.27
-  h.deckung83.push({kind:'hof',mat:['sack','beton','hesco','mauer','kommando'].includes(b.art)?'concrete':'metal',b,
+  h.deckung83.push({kind:'hof',mat:['sack','graben','schuetzengraben','kaserne','beton','hesco','mauer','kommando'].includes(b.art)?'concrete':'metal',b,
    left:b.x-w,right:b.x+w,back:b.z-d,front:b.z+d,low:b.y,high:b.y+höhe})
  }
 }
@@ -152,9 +157,14 @@ export const preisService=b=>{
  const m=module82[b.art]
  return Math.ceil(m.preis*.45*(vorrat86(b)-b.rest)/m.vorrat)
 }
-export function preisAlle(v,h){
+export function serviceKosten87(v,h){
  const gurt=Object.values(v.posten).reduce((n,q)=>n+(q.geschütz?4*(60-q.schuss):0),0)
- return (v.bauten||[]).reduce((n,b)=>n+(!h||aktiv85(h,b)?preisService(b):0),gurt)
+ const kosten=[0,0,0,0,gurt]
+ for(const b of v.bauten||[])if(!h||aktiv85(h,b))kosten[b.revier85??4]+=preisService(b)
+ return kosten
+}
+export function preisAlle(v,h){
+ return serviceKosten87(v,h).reduce((n,k)=>n+k,0)
 }
 export function alleAuffüllen(h){
  for(const q of Object.values(h.versorgung.posten))if(q.geschütz)q.schuss=60
@@ -232,7 +242,7 @@ export function bauen(s,art,p,ursprung=null){
  const {teil,alt,text,preis,sperre}=bauplan(s,art,p,ursprung)
  if(sperre||art==='versetzen'&&!ursprung)return false
  const h=s.hof,v=h.versorgung
- if(preis&&!buche(h,-preis,text,preis<0?'verkauf':'abwehr'))return false
+ if(preis&&!buche(h,-preis,text,preis<0?'verkauf':'abwehr',null,teil.revier85))return false
  if(art==='abbau'||art==='verkauf')v.bauten.splice(v.bauten.indexOf(teil),1)
  else if(art==='service')teil.rest=vorrat86(teil)
  else if(alt)Object.assign(alt,teil)

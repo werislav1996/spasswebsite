@@ -17,11 +17,12 @@ args.add_argument('--rufe53', action='store_true', help='Zweite Besetzung und ne
 args.add_argument('--rufe54', action='store_true', help='Verletzung, Schutz und Brandhilfe')
 args.add_argument('--rufe55', action='store_true', help='Druckwelle, Bergung, Mehrfachtreffer und Hilfe')
 args.add_argument('--rufe56', action='store_true', help='Verletzung, Bergung und Brand mit sechs Besetzungen')
+args.add_argument('--hofruf87', action='store_true', help='Truppen, Fluggeräte und Konvois')
 args.add_argument('--hofruf86', action='store_true', help='Festung und Aussenversorgung')
 args.add_argument('--hofruf85', action='store_true', help='Leitstelle und Aussenposten')
 args.add_argument('--hofruf84', action='store_true', help='Funkmeldungen im Überleben')
 args = args.parse_args()
-if sum((args.hofruf86, args.hofruf85, args.hofruf84, args.rufe56, args.rufe55, args.rufe54, args.rufe52, args.rufe53, args.ergaenzen)) > 1:
+if sum((args.hofruf87, args.hofruf86, args.hofruf85, args.hofruf84, args.rufe56, args.rufe55, args.rufe54, args.rufe52, args.rufe53, args.ergaenzen)) > 1:
     raise ValueError('Bitte die Rufbank vollständig erzeugen')
 
 lines = json.loads(subprocess.check_output(
@@ -82,7 +83,24 @@ elif args.rufe52:
     roles = {'ruf52/' + role: (model, pace * .92, tone) for role, (model, pace, tone) in roles.items()}
 
 
-if args.hofruf86:
+if args.hofruf87:
+    rufe = {
+        'hofBereit87': 'Trupp einsatzbereit.',
+        'hofBefehl87': 'Auftrag bestätigt.',
+        'hofVerwundet87': 'Verwundet! Wir brauchen einen Sanitäter!',
+        'hofHilfe87': 'Versorgung läuft.',
+        'hofLkw87': 'Konvoi ist unterwegs.',
+        'hofLieferung87': 'Lieferung angekommen.',
+        'hofApache87': 'Apache meldet sich zum Dienst.',
+        'hofThunder87': 'Angriffsflug beginnt.',
+        'hofReaper87': 'Drohne in Position.',
+        'hofHawk87': 'Transport bereit.',
+        'hofBird87': 'Leichter Kampfhubschrauber im Anflug.',
+        'hofZug87': 'Panzerabwehr eröffnet das Feuer.'
+    }
+    lines = {'Werkhof': list(rufe.items())}
+    roles = {k: roles["Martin" if i % 2 == 0 else "Diana"] for i, k in enumerate(rufe)}
+elif args.hofruf86:
     rufe = {
         'hofGefahr86': 'Achtung, der Kern ist schwer beschädigt!',
         'hofAusfall86': 'Verbindung zur Zentrale verloren.',
@@ -187,7 +205,7 @@ def render(model):
         for role, text in turns:
             if role not in roles or roles[role][0] != model:
                 continue
-            key = 'funk86/'+role if args.hofruf86 else 'funk85/'+role if args.hofruf85 else 'funk84/'+role if args.hofruf84 else role+'/'+text
+            key = 'funk87/'+role if args.hofruf87 else 'funk86/'+role if args.hofruf86 else 'funk85/'+role if args.hofruf85 else 'funk84/'+role if args.hofruf84 else role+'/'+text
             if key in clips:
                 continue
             x = spoken(text, role, speaker)
@@ -198,8 +216,8 @@ def render(model):
 for model in [args.thorsten, args.kerstin]:
     render(model)
 index = {}
-bank = 'hofruf86' if args.hofruf86 else 'hofruf85' if args.hofruf85 else 'hofruf84' if args.hofruf84 else 'rufe56' if args.rufe56 else 'rufe55' if args.rufe55 else 'rufe54' if args.rufe54 else 'rufe53' if args.rufe53 else 'rufe52' if args.rufe52 else 'satz'
-name = 'hofruf86' if args.hofruf86 else 'hofruf85' if args.hofruf85 else 'hofruf84' if args.hofruf84 else 'rufe56' if args.rufe56 else 'rufe55' if args.rufe55 else 'rufe54' if args.rufe54 else 'rufe53' if args.rufe53 else 'rufe52' if args.rufe52 else 'stimmen'
+bank = 'hofruf87' if args.hofruf87 else 'hofruf86' if args.hofruf86 else 'hofruf85' if args.hofruf85 else 'hofruf84' if args.hofruf84 else 'rufe56' if args.rufe56 else 'rufe55' if args.rufe55 else 'rufe54' if args.rufe54 else 'rufe53' if args.rufe53 else 'rufe52' if args.rufe52 else 'satz'
+name = 'hofruf87' if args.hofruf87 else 'hofruf86' if args.hofruf86 else 'hofruf85' if args.hofruf85 else 'hofruf84' if args.hofruf84 else 'rufe56' if args.rufe56 else 'rufe55' if args.rufe55 else 'rufe54' if args.rufe54 else 'rufe53' if args.rufe53 else 'rufe52' if args.rufe52 else 'stimmen'
 with wave.open(str(HERE / (bank + '.wav')), 'wb') as wav:
     wav.setparams((1,2,rate,0,'NONE','not compressed'))
     for key, pcm in clips.items():

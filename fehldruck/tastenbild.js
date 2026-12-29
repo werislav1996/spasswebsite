@@ -66,7 +66,7 @@ export function tastenbild(s,q,mobile){
  const funk=aufFuss&&(turm?s.turm142:s.drohne136||(s.boden138?.dienst==='hand'&&s.boden138))
  const wechsel=v?.pave&&!bug&&v.pave.station!=='tuer'
  touch.classList.toggle('paveBug',bug)
- $('stick').hidden=!!turm||fern||!!v&&!auto&&!bug&&!['gondel','kabine'].includes(v.kind)||!!lift
+ $('stick').hidden=!!turm||fern||!!v&&!auto&&!bug&&!luft?.fach&&!['gondel','kabine'].includes(v.kind)||!!lift
  const tasten={
   fire:aufFuss||schuss&&fahrt&&!wechsel,aim:aufFuss&&g.id!=='bar'||schuss&&fahrt&&!wechsel,reload:!!luft||!v&&g.id!=='bar'||v?.kind==='tank'&&fahrt,
   jump:aufFuss||auto&&fahrt,crouch:aufFuss,grenade:aufFuss&&!s.papier&&!s.held,
@@ -76,11 +76,14 @@ export function tastenbild(s,q,mobile){
  for(const btn of touch.children){
   const key=btn.dataset.key
   if(!key||key==='slowPress')continue
-  const show=funk?['fire','aim','alt','reload'].includes(key)||s.drohne136&&['jump','crouch'].includes(key):luft?.art==='predator'?['fire','aim','use','alt','reload'].includes(key):fern?(drohne.angriff?['fire','aim','use']:['fire','aim','alt','use']).includes(key):tasten[key]&&(btn.dataset.aus!=='1'||v)
+  const show=funk?['fire','aim','alt','reload'].includes(key)||s.drohne136&&['jump','crouch'].includes(key):luft&&luft.art!=='ac'?['fire','aim','use','alt','reload'].includes(key):fern?(drohne.angriff?['fire','aim','use']:['fire','aim','alt','use']).includes(key):tasten[key]&&(btn.dataset.aus!=='1'||v)
   if(btn.hidden===!!show)btn.hidden=!show
   if(!show)continue
   let a={icon:key},hold='',art=''
   if(luft&&key==='reload')a={icon:'thermal',text:luft.waerme?'Tag':'Wärme'}
+  else if(luft?.fach&&key==='aim')a={icon:'zoom',text:luft.zoom?'1×':'3×'}
+  else if(luft?.fach&&key==='use')a={icon:'exit',text:'Zurück'}
+  else if(luft?.fach&&key==='fire')a={icon:'fire',text:luft.art==='blackhawk'?'Winde':'Feuer'}
   else if(funk&&key==='aim')a={icon:'zoom',text:funk.zoom?'Weit':'Zoom'}
   else if(funk&&key==='fire')a={icon:'fire',text:s.drohne136?s.drohne136.spion?'Markieren':'Auslösen':'Feuer'}
   else if(funk&&key==='jump')a={icon:'jump',text:'Steigen'}

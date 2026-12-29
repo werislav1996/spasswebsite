@@ -1,4 +1,6 @@
 import {installVerwaltung86} from './werkhof-verwaltung86.js'
+import {installFest87} from './werkhof-festpult87.js'
+import {konvoiText87} from './werkhof-nachschub87.js'
 import {installHQ86} from './werkhof-pult86.js'
 import {nutzen86,status86,namen86,ausbau86,kosten86,ertrag86,bezirke84,zentrum85,anzahl85,kapazitaet85,imBesitz} from './werkhof-felder85.js'
 import {erweitern85,bauzeit85,budgets85,entwurf85,vorlage85,moment85} from './werkhof-logistik85.js'
@@ -82,7 +84,8 @@ export function install85(dialog,state,emit,aktualisieren,bau,schliessen){
   ausgabe.textContent=text
   aktualisieren()
  }
- const verwaltung=installVerwaltung86(p,state,emit,antwort,schliessen)
+ const verwaltung=installVerwaltung86(p,state,emit,antwort,schliessen,()=>{zeigen(false);aktualisieren()})
+ const refreshFest=installFest87(p,state,emit,antwort)
  const refreshHQ=installHQ86(p,state,emit,antwort)
  taste.onclick=()=>{zeigen(!dialog.classList.contains('leitung85'));aktualisieren()}
  budget.onchange=()=>{
@@ -127,7 +130,7 @@ export function install85(dialog,state,emit,aktualisieren,bau,schliessen){
  function refresh(s){
   if(!dialog.classList.contains('leitung85'))return
   const h=s.hof,v=h.versorgung,n=hqStufe(h),q=h.quartier84
-  refreshHQ(s);verwaltung.refresh(s)
+  refreshHQ(s);refreshFest(s);verwaltung.refresh(s)
   const saldo=h.verdient-h.beginn.verdient-(h.konto.ausgaben-h.beginn.ausgaben)
   el('hofSaldo85').textContent=credits(h.geld)+' · Welle '+h.welle+' · Bilanz '+(saldo>0?'+':'')+credits(saldo)
   el('hofBasis85').textContent='HQ '+n+' · '+stufen83[n-1].name
@@ -147,10 +150,10 @@ export function install85(dialog,state,emit,aktualisieren,bau,schliessen){
    const [b,k,a]=block.querySelectorAll('button')
    block.classList.toggle('alarm',druck>0||!!(h.besetzt86&1<<r.id))
    block.querySelector('p').textContent=namen86[st]+' · '+status86(h,r)+' · '+anzahl85(v,r.id)+' / '+max+' Plätze'
-   block.querySelector('p').append(document.createElement('br'),nutzen86(h,r))
+   block.querySelector('p').append(document.createElement('br'),nutzen86(h,r)+konvoiText87(h,r.id))
    b.disabled=!besitz||!bauPause(s);k.disabled=!besitz&&h.dachblick84!==5+r.id
    k.textContent=h.dachblick84===5+r.id&&h.monitor83?'Bild aus':'Kamera'
-   a.textContent=preis?'+4 · '+credits(preis):'Ausgebaut'
+   a.textContent=preis?(st===6?'+8 · ':'+4 · ')+credits(preis):'Ausgebaut'
    a.disabled=b.disabled||!preis||h.geld<preis
   }
   el('hofPraemie85').textContent='Wellenprämie · '+credits(200+25*h.welle)

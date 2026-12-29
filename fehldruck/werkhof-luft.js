@@ -1,3 +1,5 @@
+import {system87,flugSchritt87} from './werkhof-flug87.js'
+import {flotte87,modus87} from './werkhof-flotte87.js'
 import {zielalarm86} from './werkhof-anflug86.js'
 import {flugspur83,spur83} from './werkhof-effekte83.js'
 import {blastDamage} from './environment.js'
@@ -27,6 +29,7 @@ export const hofLadung={
 }
 
 export function system(art,t){
+ if(Object.hasOwn(flotte87,art))return system87(art)
  const ac=art==='ac'
  // Auch aus dem südlichen Orbit liegt die erste Marke vor dem HQ-Dach.
  const a={art,kind:art,x:0,y:0,z:ac?-21:-10,waerme:ac,schuss:0,zoom:false,state:'fahrt',wahl:0,stoerung:0}
@@ -42,6 +45,7 @@ export function startLuft(s,art,emit=()=>{}){
  const a=h.luft=h.systeme[art]??=system(art,h.zeit)
  a.ab=h.zeit;h.stoerung=a.stoerung;delete h.quittung
  if(art==='predator')erfassen(s,a)
+ if(a.fach)sound(emit,flotte87[art].funk)
  h.shop=null;s.p.sprinting=false;s.p.speed=s.w.aim=s.w.sprint=0
  resetFocus(s);resetTrigger(s.w);sound(emit,'camera')
  return true
@@ -56,6 +60,7 @@ export function endeLuft(s,emit=()=>{}){
   a.abzug=a.sperre=false;a.stoss=0
  }else{
   delete a.flug;a.gehalten=false
+  if(a.fach){a.abzug=false;a.tonBis=a.pull=0;a.zoom=false}
  }
  abmelden(s)
  h.luft=null;h.sperre=true;resetTrigger(s.w);sound(emit,'camera')
@@ -74,7 +79,7 @@ export function fussgegner(s,e){
 // nur den ersten sichtbaren Gegner, ohne den späteren Flug an ihn zu binden.
 export function werkhofZiel(s){
  const h=s.hof,a=h.luft,b=blick(h)
- const hit=aimHit(s,b,vec(b.yaw,b.pitch),240)
+ const hit=aimHit(s,b,vec(b.yaw,b.pitch),b.far)
  const e=hit.victim,id=hit.body?.fahrzeug,laedt=h.zeit+1e-8<a.schuss
  const ziel={art:null,id:null,artZiel:'Gelände',entfernung:hit.d,at:hit.at,frei:+!laedt,
   grund:laedt?'Lädt':hit.body?'Einschlagpunkt':'Freier Schuss'}
@@ -103,12 +108,12 @@ function vormerken(s,q){
  rememberGuards(s,p);flightObstacles(s,p)
 }
 function einschlag(s,hit,q,emit){
- const {at,body,victim}=hit,h=s.hof,hofWaffe=q.predator?'predator':'ac_'+q.waffe
+ const {at,body,victim}=hit,h=s.hof,hofWaffe=q.art87||(q.predator?'predator':'ac_'+q.waffe)
  if(q.predator&&victim&&!fussgegner(s,victim))return 'Person geschützt'
  const src=add(at,q.v,-.13)
  spur83(h,q,hit)
  if(q.radius){
-  const klein=q.id==='gatling',ball=q.radius*.47,kaliber=q.predator?'predator':q.waffe
+  const klein=q.id==='gatling'||q.schnell87,ball=q.radius*.47,kaliber=q.predator?'predator':klein?'minigun':q.waffe
   sound(emit,'explode',at,{klasse:klein?1:3,ball,kaliber})
   emit({type:'boom',pos:at,klasse:klein||q.id==='gl'?2:3,ball,id:q.id,kaliber,mat:body?.mat})
   if(!klein){
@@ -143,11 +148,11 @@ function einschlag(s,hit,q,emit){
   bilanz(bordwirkung(v,vorher))
  }
  // Die aktuelle Explosion trifft noch die intakte Deckung.
- if(q.radius)blastDamage(s,src,emit,q.radius,q.id==='gatling'?1:3)
+ if(q.radius)blastDamage(s,src,emit,q.radius,q.id==='gatling'||q.schnell87?1:3)
  if(abschuesse>=2)h.serie={anzahl:abschuesse,bis:h.zeit+1.6}
  if(abschuesse>=2||wrack)sound(emit,abschuesse>=2?'hofSerie84':'hofWagen84')
  if(!meldung)return 'Einschlag'
- if(!q.predator&&h.luft?.art==='ac'){
+ if(!q.predator&&h.luft?.art===(q.art87||'ac')){
   const alt=h.quittung,art=meldung.art
   if(bordmeldung(alt&&{...alt,alter:h.zeit-alt.ab},art)){
    const text=art==='abpraller'?'Abpraller':meldung.text[0]+meldung.text.slice(1).toLowerCase()
@@ -163,6 +168,18 @@ function abschuss(s,a,i,emit){
  if(ac){
   const [id,,speed]=bordDaten[a.waffe],{kraft,radius}=hofLadung[a.waffe]
   q={id,speed,kraft,radius,pos:add(b,v,.93),v,rest:b.far,waffe:a.waffe,ab:h.zeit,nr:s.stats.shots+1}
+ }else if(a.fach){
+  const {id,speed,kraft,radius,waffe,gelenkt,auto}=modus87(a)
+  q={id,speed,kraft,radius,pos:add(b,v,.93),v,rest:b.far,waffe,ab:h.zeit,nr:s.stats.shots+1,
+   art87:a.art,schnell87:auto}
+  if(gelenkt&&!(h.stoerung>h.zeit)&&!h.radarDefekt84){
+   const hit=aimHit(s,b,v,b.far)
+   if(!kamerarauch(s,b,hit.at)){
+    const e=hit.victim
+    q.folge87=fussgegner(s,e)?e:h.wagen.find(v=>v.id===hit.body?.fahrzeug&&v.hp>0)
+    if(q.folge87)sound(emit,'hofLaser87')
+   }
+  }
  }else{
   const tempo=Math.max(35,a.entfernung)/3.5,pos={x,y,z}
   q={id:'rocket',predator:true,...hofLadung.predator,pos,ort:pos,v,art:a.schluessel?.split('/')[0]||'frei',
@@ -175,7 +192,7 @@ function abschuss(s,a,i,emit){
  h.ladungen.push(q)
  s.stats.shots++
  emit({type:'shot',id:q.id,time:s.t,origin:q.pos,yaw,pitch,air:true,bord:true,
-  ...(ac?{acWaffe:a.waffe}:{predator:true})})
+  ...(ac?{acWaffe:a.waffe}:a.fach?{flug87:a.art,acWaffe:q.schnell87?'minigun':q.waffe}:{predator:true})})
 }
 function predator(s,a,i,emit){
  const h=s.hof,q=a.flug,impuls=i.pressed&&!a.gehalten&&!i.inputLocked
@@ -206,10 +223,19 @@ function weiter(s,q,dt,emit){
  const h=s.hof,verbunden=h.luft?.flug===q
  const dauer=Math.min(dt,q.rest/q.speed)
  if(verbunden)lenken(q,dauer)
+ // Die Reaper behält genau das beim Start erfasste Objekt. Rauch oder
+ // Störung lösen die Bindung. Mauern bleiben im Flug echte Hindernisse.
+ const e=q.folge87
+ if(e){
+  const p=e.box?{x:e.x,y:e.box.y,z:e.z}:eyes(e),d=len(p,q.pos)
+  if(!e.hp||e.abgerechnet||h.stoerung>h.zeit||h.radarDefekt84||kamerarauch(s,q.pos,p)||d<.001)delete q.folge87
+  else q.v={x:(p.x-q.pos.x)/d,y:(p.y-q.pos.y)/d,z:(p.z-q.pos.z)/d}
+ }
  const hit=aimHit(s,q.pos,q.v,dauer*q.speed,spuren.get(q))
  const verloren=q.predator&&kamerarauch(s,q.pos,hit.at)
  q.pos=hit.at
- if(q.predator){q.ort=q.pos;flugspur83(h,q)}
+ if(q.predator)q.ort=q.pos
+ if(q.id==='rocket')flugspur83(h,q)
  q.rest=Math.max(0,q.rest-hit.d)
  if(!verloren&&!hit.body&&!hit.victim&&q.rest>1e-8){
   vormerken(s,q)
@@ -252,6 +278,7 @@ export function luftSchritt(s,i,dt,emit){
   }
  }
  if(h.luft?.art==='predator')predator(s,a,i,emit)
+ if(h.luft?.fach)flugSchritt87(s,a,i,dt,emit,abschuss)
  for(let j=h.ladungen.length-1;j>=0;j--){
   const q=h.ladungen[j]
   // Im Abschusstakt steht die Flugkamera noch auf der Sensorposition.

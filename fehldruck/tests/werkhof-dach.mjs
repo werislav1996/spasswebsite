@@ -8,7 +8,7 @@ import {plan,platz} from '../werkhof-wellen.js'
 import {move,path,dist,face,clear,stand} from '../space.js'
 
 const neu=()=>werkhofStart(newGame(),31),dt=1/60,still=()=>{}
-assert.deepEqual([2*randX,2*randZ],[240,190])
+assert.deepEqual([2*randX,2*randZ],[320,260])
 const welle=plan(31,10)
 assert.deepEqual(new Set(Array.from({length:welle.menge},(_,i)=>platz(welle,i).front)),new Set(Object.keys(tore)))
 const probe=neu()
@@ -52,7 +52,7 @@ for(const wege of [dachrouten,dachflanken])for(const [front,weg] of Object.entri
  // Der Spieler bleibt am Treppenpodest im Erdgeschoss in Deckung.
  Object.assign(s.p,punkt(front==='Nord'?[-3,12]:[-7,3]))
  let oben=false
- for(let j=0;j<60/dt&&e.dach;j++){
+ for(let j=0;j<78/dt&&e.dach;j++){
   s.t+=dt;hofAuftrag(s,e,dt,still)
   if(e.etappe===weg.length&&e.y>=4)oben=true
  }
@@ -72,4 +72,4 @@ for(const id of ['bus','tank','truck'])for(const tor of ['Nord','Süd']){
  }
  assert(v.halt)
 }
-console.log('Werkhof · 240 × 190 m, Treppen und Stege beidseitig, sechs Dachrouten, Deckung und beide Kolonnen geprüft')
+console.log('Werkhof · 320 × 260 m, Treppen und Stege beidseitig, sechs Dachrouten, Deckung und beide Kolonnen geprüft')

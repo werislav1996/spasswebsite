@@ -7,10 +7,10 @@ import {aussenZiel} from './werkhof-aussen83.js'
 // Frei explodierende Geschosse hinterlassen nur ihren Staub in der Luft.
 export function spur83(h,q,treffer){
  const {body,at}=treffer
- if(q.waffe==='minigun'&&q.nr%4)return
+ if((q.waffe==='minigun'||q.schnell87)&&q.nr%4)return
  const liste=h.einschlaege83??=[]
  const boden=!!body?.floor&&(Math.abs(at.y)<.04||Math.abs(at.y-body.high)<.05)
- const r=q.predator?2.25:q.waffe==='schwer'?3.25:q.waffe==='spreng'?1.42:.38
+ const r=q.predator?2.25:q.waffe==='schwer'?3.25:q.schnell87&&q.id==='gl'?.59:q.waffe==='spreng'?1.42:.38
  const dauer=!boden?(r>2?12:r>1?9:6):q.predator?75:q.waffe==='schwer'?96:q.waffe==='spreng'?60:25
  // Ein kurzer Feuerstoss darf die grossen Krater nicht sofort ersetzen.
  // Verbrauchte Spuren zuerst, danach den ältesten kleinen Treffer freigeben.
@@ -23,7 +23,7 @@ export function spur83(h,q,treffer){
  liste.push({...at,boden,r,dauer,ab:h.zeit})
 }
 export function flugspur83(h,q){
- if(!q.predator||h.zeit<(q.rauchAb||0))return
+ if(!q.predator&&!q.art87||h.zeit<(q.rauchAb||0))return
  q.rauchAb=h.zeit+.058
  const spuren=h.schweif83??=[]
  if(spuren.length>=65)spuren.shift()

@@ -36,7 +36,7 @@ export function feldbild86(k){
    }
   }
   sign(['WAFFEN   /   02','BERGUNG','NOTSTROM','FRACHT'][id],x-2.765,2.17,z,2.18,.41,P/2,white,black,0,0,22)
-  const stufen=[2,3,4].map(n=>gruppe(()=>{
+  const stufen=[2,3,4,5,6,7].map(n=>gruppe(()=>{
    for(const j of [-1,1]){
     for(const u of [-1,1]){
      if(n===2)box(j*2.16,-3.46,u*2.06,1.24,.82,.13,slate,6)
@@ -44,6 +44,19 @@ export function feldbild86(k){
      if(n===4)box(j*2.78,.25,u*1.79,.19,.76,.19,gold,12)
     }
     box((n-3)*.45,-.14,j*2.03,.35,.095,.1,mint,12)
+   }
+   if(n===5)for(const j of [-1,1]){
+    box(0,-.81,j*2.41,3.55,.12,.94,ton,6,-j*.1)
+    box(j*1.55,-.95,-2.82,.21,.21,.14,gold,12)
+   }
+   if(n===6)for(const j of [-1,1]){
+    box(j*1.14,.59,1.59,1.87,.12,.89,petrol,6,.25)
+    for(let i=-2;i<=2;i++)box(j*1.14+i*.39,.66,1.59,.04,.03,.88,steel,6,.25)
+   }
+   if(n===7){
+    box(.65,1.46,-1.43,.12,3.12,.12,steel,6)
+    box(.65,3.08,-1.43,.17,.18,.17,gold,12)
+    for(let i=0;i<3;i++)box(.65,1.85+i*.4,-1.43,1.54-i*.32,.086,.09,paper,6)
    }
    if(n===2){
     box(2.38,.61,0,.12,1.32,.12,steel,6)
@@ -91,6 +104,27 @@ export function feldbild86(k){
    }
   }
  })
+ const wagen=haeuser86.map(({ton})=>gruppe(()=>{
+  box(0,.81,0,2.28,.54,5.28,charcoal,6)
+  box(0,1.39,-1.75,2.21,1.48,1.74,ton,6)
+  box(0,2.01,-1.77,2.25,.82,1.77,petrol,6)
+  box(0,2.49,-1.73,2.38,.17,1.95,steel,6)
+  box(0,1.98,.99,2.29,1.86,3.29,slate,6)
+  box(0,2.93,.99,2.35,.13,3.4,ton,6)
+  box(0,1.35,-2.644,1.15,.43,.086,black,6)
+  box(0,2.66,-1.74,.62,.16,.42,mint,12)
+  for(const j of [-1,1]){
+   box(.85*j,1.18,-2.65,.42,.22,.085,white,12)
+   box(.86*j,1.13,2.67,.46,.14,.06,red,12)
+   box(j*1.15,1.93,1,.07,.29,3.24,mint,12)
+   box(j*1.14,2,-2.52,.13,.83,.11,ton,6)
+   for(const a of [-1.7,1,2]){
+    cyl(j*1.09,.49,a,.96,.35,.96,black,6,0,0,P/2)
+    cyl(j*1.28,.49,a,.47,.06,.47,steel,6,0,0,P/2)
+   }
+  }
+ }))
+
  const berge=gruppe(()=>{
   box(0,.83,0,2.54,.72,1.78,gold,6)
   box(.72,1.52,0,1.06,.86,1.65,slate,6)
@@ -113,7 +147,7 @@ export function feldbild86(k){
   box(-2.12,3.07,0,.13,.17,.13,mint,12)
   cyl(0,1.72,0,.61,1.58,.61,steel,6)
  })
- const wachen=[0,3].map(id=>{
+ const wachen=[0,3,4].map(id=>{
   const turm=gruppe(()=>{
    box(0,-.36,0,1.04,.93,1.17,slate,6)
    box(0,.12,0,1.13,.22,1.26,petrol,6)
@@ -123,11 +157,11 @@ export function feldbild86(k){
   const blitz=gruppe(()=>box(0,0,-2.37,.32,.29,.67,gold,12))
   return (h,ruhig)=>{
    const w=h.wache86?.[id],p=w?.pos
-   turm.visible=!!p&&imBesitz(h,bezirke84[id])
+   turm.visible=!!p&&imBesitz(h,bezirke84[id===4?0:id])
    if(id===3)boot.visible=turm.visible
    blitz.visible=false
    if(!turm.visible)return
-   const welle=ruhig||!id?0:.046*Math.sin(4.1*h.zeit)
+   const welle=ruhig||id!==3?0:.046*Math.sin(4.1*h.zeit)
    if(id===3)boot.position.set(p.x,welle,p.z)
    turm.position.set(p.x,p.y+welle,p.z)
    turm.rotation.y=-w.yaw
@@ -139,6 +173,13 @@ export function feldbild86(k){
   }
  })
  return (s,opt)=>{
+  for(const g of wagen)g.visible=false
+  for(const w of s.hof.konvoi87||[]){
+   const g=wagen[w.bezirk]
+   g.visible=!w.fertig
+   g.position.set(w.x,w.hp?(opt.motion?0:.023*Math.sin(8*s.hof.zeit)):-.25,w.z)
+   g.rotation.set(w.hp?0:.12,-w.yaw,w.hp?0:.16)
+  }
   for(const f of felder)f(s.hof,opt.motion)
   for(const w of wachen)w(s.hof,opt.motion)
   const h=s.hof,q=h.bergungFahrt86,t=q?(h.zeit-q.ab)/4:1

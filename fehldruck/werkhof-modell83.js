@@ -3,6 +3,9 @@
 import {black,charcoal,slate,steel,petrol,white,paper,red,light} from './world-ink.js'
 import {clamp,wall,vec} from './space.js'
 import {ausserBetrieb} from './werkhof-module83.js'
+import {posten87} from './werkhof-posten87.js'
+import {postenbild87} from './werkhof-postenbild87.js'
+import {ort87} from './werkhof-abwehr87.js'
 import {posten86,grad86} from './werkhof-posten86.js'
 import {postenbild86} from './werkhof-postenbild86.js'
 import {posten85,aktiv85} from './werkhof-posten85.js'
@@ -187,6 +190,7 @@ function modell(k,art,farbe){
   const g=k.begin();fn();k.end();teile.push(g)
   return g
  }
+ if(posten87[art])return {zeigen:postenbild87(k,t,art,farbe,gruppe),aus(){for(const g of teile)g.visible=false}}
  if(posten86[art])return {zeigen:postenbild86(k,t,art,farbe,gruppe),aus(){for(const g of teile)g.visible=false}}
  if(posten85[art])return {zeigen:postenbild85(k,t,art,farbe,gruppe),aus(){for(const g of teile)g.visible=false}}
  if(posten84[art])return {zeigen:postenbild84(k,t,art,farbe,gruppe),aus(){for(const g of teile)g.visible=false}}
@@ -275,7 +279,8 @@ function modell(k,art,farbe){
 // einer gemeinsamen Würfelcharge. Die volle Simulation läuft weiter.
 function fernbild(k,art){
  const m=module82[art],wand=m.höhe,g=k.begin()
- if(wand)k.box(0,wand/2,0,2,wand,.54,art==='beton'?light:art==='hesco'?kaki:slate,6)
+ if(m.mobil){k.box(0,.524,0,1.38,.86,1.96,oliv,6);k.box(0,1.2,0,1.12,.51,.95,slate,6)}
+ else if(wand)k.box(0,wand/2,0,2,wand,.54,art==='beton'?light:art==='hesco'?kaki:slate,6)
  else{
   const klein=['claymore','draht','sensor','sani','munition','generator','melder','foerderer'].includes(art)
   const h=klein?.49:art==='radar'||art==='flutlicht'?2.3:1.25
@@ -287,8 +292,9 @@ function fernbild(k,art){
  }
  k.end()
  return {zeigen(s,b){
-  g.visible=true;g.position.set(b.x,b.y,b.z)
-  g.rotation.y=-(wand?b.grundwinkel||0:b.yaw)
+  const p=ort87(b)
+  g.visible=true;g.position.set(p.x,p.y,p.z)
+  g.rotation.y=-(wand||m.mobil?b.grundwinkel||0:b.yaw)
   g.scale.y=!aktiv85(s.hof,b)||wand&&(!b.rest||b.offen84)?.12:1
  },aus(){g.visible=false}}
 }
@@ -318,7 +324,8 @@ export function modellPool83(k){
     }
     const zeichen=ränge[rang++],a=b.grundwinkel||0
     zeichen.visible=true;zeichen.rotation.y=-a
-    zeichen.position.set(b.x+j*.085*Math.cos(a),b.y,b.z+j*.085*Math.sin(a))
+    const p=ort87(b)
+    zeichen.position.set(p.x+j*.085*Math.cos(a),p.y,p.z+j*.085*Math.sin(a))
     zeichen.scale.z=module82[b.art].höhe?.58:1
    }
   }

@@ -2,7 +2,55 @@
 
 [Spiel starten](index.html) · [Titelseite](previews/werkhof/Hauptmenue.png) · [Sondermissionen](previews/werkhof/Sondermissionen.png) · [Hof](previews/werkhof/Hof.png) · [Disposition](previews/werkhof/HQ.png) · [Galerie](previews/werkhof/Galerie.png)
 
-## Werkhof 8.6 · Kommandofestung
+## Werkhof 8.7 · Stadtverteidigung
+
+### Schnellkauf und Leitstelle
+
+**F → Munition** am Waffenschrank füllt alle fehlenden Reserven mit einem Kauf auf. Auf der Taste steht der Gesamtpreis. Die Sorten einer Waffe greifen auf dieselbe Reserve zu. Du behältst die gewählte Sorte und alle geladenen Patronen. Die gemeinsame Unterlaufmunition wird je Kaliber einmal berechnet. Handgranaten kaufst du unter **Sprengmittel**. Unter **Versorgung → Verteidigung** kannst du alle aktiven Posten und Türgeschütze auf einmal versorgen.
+
+**L → Leitstelle → Posten** gruppiert die Abwehr nach Geschützen, Flugabwehr, Deckung, Versorgung, Aufklärung, Fahrzeugen und Fallen. Kombiniere Gebiet, Gruppe, Typ und Zustand. Mit **Auffüllen** oder **Aufrüsten** bearbeitest du die gefilterten Posten gemeinsam. Der Knopf zeigt Stückzahl und Gesamtpreis. Aufrüsten erhöht die Stufe um eins und behält den bisherigen Fehlbestand bei. Sind zu wenig Credits verfügbar, bleibt die ganze Auswahl unverändert. Mit **Ziel für die Auswahl** setzt du den Zielvorrang gemeinsam.
+
+Unter **Sichtfeld** siehst du die horizontale Sichtlinie des ausgewählten Geschützes bis zu Hindernissen. Für Versorgungsgeräte zeigt die Karte den Einsatzradius. Die tatsächliche Flugbahn kann bei erhöhten Zielen und indirektem Feuer abweichen. Unter **Versorgung** stehen der bisherige Saldo pro Gebiet und die Kosten, die die Automatik beim aktuellen Bestand abrechnen würde.
+
+### Stadt und Nachschub
+
+Der begehbare Bereich liegt innerhalb von **320 × 260 m**. Im Norden führen die Gleise zum Panzerzug. Im Westen liegen Wohnhöfe und Garagen, im Osten das Kraftwerk, im Süden der Hafen mit Schiff und Leuchtturm. Dachübergänge und unterirdische Wege verbinden die Bezirke. Setze auf der Einsatzkarte eine Marke für die Wegvorschau. Wird kein kompletter Weg gefunden, zeigt sie die Luftlinie.
+
+Ab Bezirksstufe 5 fährt während der Welle ein Nachschub-LKW vom HQ zum Bezirk und zurück. An beiden Enden versorgt er nahe Soldaten und die bedürftigsten Posten. Feinde können den LKW ausschalten. Die nächste Welle bringt einen Ersatz. Eine Garnison aus bis zu drei Soldaten bewacht das Relais. Der erste ist Kommandant und verkürzt in 16 m Umkreis die Feuerpause der anderen Soldaten um 15 %. Bei Verlust des Bezirks geht sie verloren. Die gekauften Posten bleiben stehen und werden nach der Rückeroberung wieder aktiv.
+
+### Eigene Soldaten
+
+Unter **L → Leitstelle → Truppen** kannst du in der Baupause Soldaten am HQ oder einem eigenen Relais anwerben. Du beginnst mit vier Stammplätzen. Ab HQ 12 kommen je Stufe zwei dazu. Ein aktiver Mannschaftsbunker stellt zwei weitere Plätze bereit, bis zu 16 insgesamt.
+
+| Rolle | Sold | Aufgabe |
+| --- | ---: | --- |
+| Infanterist | 1’200 Cr | Sichert einen Zugang oder folgt dir |
+| Scharfschütze | 2’400 Cr | Bekämpft sichtbare Ziele bis 87 m |
+| MG-Schütze | 2’650 Cr | Deckt den Anmarsch mit langen Feuerstössen |
+| Sanitäter | 1’850 Cr | Versorgt verletzte Soldaten und hilft Verwundeten auf |
+| Pionier | 1’950 Cr | Repariert beschädigte Deckungen |
+| Panzerabwehr | 3’250 Cr | Priorisiert Fahrzeuge |
+| Drohnenpilot | 2’500 Cr | Markiert Gegner für den Trupp |
+| Fahrer | 1’600 Cr | Hält Fahrzeuge einsatzbereit und beschleunigt ihr Feuer |
+
+Wähle **Stellung halten**, **HQ verteidigen**, **Bezirk sichern**, **Begleiten**, **Verwundete bergen**, **Posten reparieren** oder **Patrouille zur Marke**. Sende den Befehl einzeln oder an alle. Eine Patrouille pendelt zwischen dem Standort bei der Befehlsausgabe und der gesetzten Marke. Beim Sichern muss der Trupp fünf Sekunden am feindfreien Relais bleiben. Blaue Punkte stehen für Verbündete, orange Kreuze für Verwundete.
+
+### Fünf weitere Fluggeräte
+
+Alle sieben Systeme bleiben über die Wellen hinweg verfügbar. Am Pult wählst du das Fluggerät. Mit **WASD** steuerst du die neuen Maschinen, mit der Maus richtest du die Optik aus. **R** schaltet das Wärmebild, **B** wechselt Waffe oder Windenauftrag, die rechte Maustaste zoomt. **F** bringt dich zurück.
+
+| System | Einsatz |
+| --- | --- |
+| AH-64 Apache | M230 und Hydra 70 |
+| A-10 Thunderbolt II | GAU-8 und Maverick im Vorwärtsflug |
+| MQ-9 Reaper | Hellfire und GBU-12 |
+| UH-60 Black Hawk | Trupp absetzen, Verwundete bergen oder Fracht liefern |
+| AH-6 Little Bird | M134 und Hydra 70 |
+
+Der Black Hawk setzt bis zu sechs zusätzliche Soldaten für die aktuelle Welle ab. Die Bergung holt Verwundete zum HQ zurück. Die drei Aufträge nutzen dieselbe Winde mit sechs Sekunden Wartezeit. Bei mehreren Relaisalarmen wird zuerst der Bezirk mit der kürzesten verbleibenden Zeit angezeigt.
+
+
+### Wellenpause
 
 Vor Welle 1 hast du 30 Sekunden. **Zwischen zwei Wellen bleiben 90 Sekunden**, auch bei schnellen Angriffen und nach dem Laden einer gesicherten Pause. Mit **H** startest du früher. Für 250 Cr kannst du die Bauzeit einmal um 30 Sekunden verlängern. Der offene Shop hält den Countdown an.
 
@@ -10,7 +58,7 @@ Unter **L → Leitstelle** siehst du den aktuellen Kontostand, die Bilanz der la
 
 ### Hauptquartier
 
-Du startest auf dem Dach des höchsten begehbaren Hauses. Die **26 × 22 m grosse Wehrplattform** hat einen umlaufenden Gittergang. Durch die Gitter siehst du den Bereich vor den Eingängen. Im Westen kaufst du am Waffenschrank ein, in der Mitte verteidigst du den Funkkern und im Osten steuerst du AC-130 und Predator. Die kurzen Wege zwischen den Stationen bleiben frei.
+Du startest auf dem Dach des höchsten begehbaren Hauses. Die **26 × 22 m grosse Wehrplattform** hat einen umlaufenden Gittergang. Durch die Gitter siehst du den Bereich vor den Eingängen. Im Westen kaufst du am Waffenschrank ein, in der Mitte verteidigst du den Funkkern und im Osten steuerst du die sieben Fluggeräte. Die kurzen Wege zwischen den Stationen bleiben frei.
 
 | Ebene | Verteidigung |
 | --- | --- |
@@ -44,6 +92,9 @@ Du startest auf dem Dach des höchsten begehbaren Hauses. Die **26 × 22 m gross
 | 10 · Festungskomplex | 25’000 Cr | 15’000 | 36 | 7 | Nach Welle 40. Vier Ecktürme, Nordplattform, verstärkte Reserve und automatische Reparatur |
 | 11 · Militärfestung | 35’000 Cr | 20’000 | 42 | 8 | Nach Welle 50. Lastenaufzug, vier Seilplattformen, Läden, Kellerzugänge und Munitionsraum |
 | 12 · Kommandofestung | 50’000 Cr | 30’000 | 48 | 8 | Nach Welle 65. Plattformgeschütze und Reparaturdrohne |
+| 13 · Militärkommando | 70’000 Cr | 40’000 | 56 | 9 | Nach Welle 80. Quartier, Expresslift, Panzerscharten und vier steuerbare Geschütze |
+| 14 · Strategische Festung | 95’000 Cr | 55’000 | 64 | 9 | Nach Welle 100. Bunker, Flugdeck, Schleusen und schaltbare Stromkreise |
+| 15 · Hochsicherheitskommando | 135’000 Cr | 75’000 | 80 | 10 | Nach Welle 125. Rundumplattform, Reservekern und ein Eingreiftrupp bei höchstens 20 % Halt |
 
 Ab **HQ 11** findest du unter **L → Leitstelle → Hausschutz** zwei Kellertore mit je 320 Halt und zehn Panzerläden. Kopple die Läden an die Tore oder steuere sie einzeln. Der Suchscheinwerfer kann suchen, eine Richtung halten oder ausgeschaltet werden. Die vier Plattformen lassen sich einzeln einfahren. Im Keller gibt es einen Munitionsraum für bis zu zwei Reservemagazine der aktiven Waffe pro Welle. Ein Lastenaufzug ergänzt die bestehenden Zugänge.
 
@@ -123,7 +174,17 @@ Zehn weitere Posten stehen in der Bauauswahl. Die Preise in der Tabelle gelten v
 | Fernturm | 4’500 | Ab HQ 8. Während der Welle vor Ort oder über die Leitstelle übernehmen und mit **F** verlassen |
 | Kommandobunker | 9’000 | Ab HQ 12. Markiert Gegner und beschleunigt die Abwehr in 29 m Umkreis |
 
-**L → Leitstelle → Posten** filtert alle 52 Typen nach Gebiet und Bauart. Der Bestand zeigt Position, Vorrat, Treffer und Abschüsse. Stufe 2 kostet 50 %, Stufe 3 kostet 80 % des Grundpreises. Pro Aufrüstung wächst die Kapazität um 25 % des Ausgangswerts, der Halt von Deckungen um 32 %. Bei geeigneten Posten wählst du als Zielvorrang automatisch, nah, stark, Spezialisten oder Luftziele. Die Fernsteuerung lässt deinen Körper am Standort zurück.
+#### 20 zusätzliche Verteidigungen in 8.7
+
+| Gruppe | Typen |
+| --- | --- |
+| Deckung | Panzergraben, Panzersperre, Schützengraben, gepanzerte Schleuse |
+| Geschütze | M2-Doppellafette, M134-Doppellafette, 30-mm-Geschütz, 40-mm-Bofors |
+| Flugabwehr | Gepard, Stinger, Flugabwehrradar, Abfangraketenstellung |
+| Infrastruktur | Feldlazarett, Munitionslager, Fahrzeugwerkstatt, Mannschaftsbunker |
+| Fahrzeuge | Bewaffneter Geländewagen, Schützenpanzer, mobile Flugabwehr, Kommandowagen |
+
+**L → Leitstelle → Posten** filtert alle 72 Typen nach Gebiet und Bauart. Der Bestand zeigt Position, Vorrat, Treffer und Abschüsse. Stufe 2 kostet 50 %, Stufe 3 kostet 80 % des Grundpreises. Pro Aufrüstung wächst die Kapazität um 25 % des Ausgangswerts, der Halt von Deckungen um 32 %. Bei geeigneten Posten wählst du als Zielvorrang automatisch, nah, stark, Spezialisten oder Luftziele. Die Fernsteuerung lässt deinen Körper am Standort zurück.
 
 Drehe, versetze oder versorge gebaute Posten auf der Karte. Beim Verkauf erhältst du bis zur Hälfte des Kaufpreises, abhängig vom Restvorrat. Leere Posten lassen sich abbauen. Die Kamera braucht Sichtkontakt. Der Bewegungsmelder erkennt Eindringlinge durch Wände auf seiner Etage.
 
@@ -141,14 +202,14 @@ Drücke am Relais einmal **F** und bleibe drei Sekunden in der Markierung. Sicht
 
 Bei Verlust bleiben die bezahlten Posten und Erweiterungen erhalten. Die Verteidigung ruht, es fallen keine Nachschubkosten an. Der Gegner errichtet Deckungen und schickt pro Standort und Welle einmal zwei Verstärkungen. Die erste Rückeroberung je Standort und Welle bringt 400 Cr.
 
-Jedes Relais startet mit vier Plätzen. **+4** erweitert es nacheinander auf acht, zwölf und sechzehn. Die drei Schritte kosten 1’950, 4’500 und 8’000 Cr. Zusammen mit 48 HQ-Plätzen stehen maximal **112 Plätze** zur Verfügung.
+Jedes Relais startet mit vier Plätzen. Erweiterungen kosten nacheinander 1’950, 4’500, 8’000, 12’000, 19’000 und 28’000 Cr. Die sieben Stufen bieten 4, 8, 12, 16, 20, 24 und 32 Plätze. Mit vier vollständig ausgebauten Bezirken und HQ 15 sind 208 Posten möglich.
 
 | Bezirk | Ausbau und Nutzen |
 | --- | --- |
-| **N** · Rangierbahnhof | Ein Reservemagazin je Welle. Ab Stufe 2 öffnet die Waffenwerkbank in der Zugwache. Ab Stufe 3 gibt es zwei Magazine und das Zuggeschütz. |
-| **W** · Busdepot | 15 % Rabatt auf neue Posten. Ab Stufe 3 übernimmt der Bergetrupp Fahrzeugwracks und der Rabatt steigt auf 20 %, auf Stufe 4 auf 25 %. |
-| **O** · Umspannwerk | 30, 45, 60 oder 75 s Ersatzstrom. Auf Stufe 4 kannst du unter **Versorgung** bei Stromausfall ein Gebiet bevorzugen. |
-| **S** · Hafen | Je nach Stufe 350, 500, 700 oder 1’000 Cr pro Welle. Ab Stufe 3 fährt ein bewaffnetes Patrouillenboot. |
+| **N** · Rangierbahnhof | Ein Reservemagazin je Welle. Ab Stufe 2 öffnet die Waffenwerkbank in der Zugwache. Ab Stufe 3 gibt es zwei Magazine und das Zuggeschütz. Ab Stufe 5 kommen ein drittes Magazin und die Kanone am Panzerzug hinzu. |
+| **W** · Busdepot | 15 % Rabatt auf neue Posten. Ab Stufe 3 übernimmt der Bergetrupp Fahrzeugwracks und der Rabatt steigt auf 20 %, auf Stufe 4 auf 25 %. Ab Stufe 5 versorgt die mobile Werkstatt die Fahrzeuge. |
+| **O** · Umspannwerk | 30 bis 120 s Ersatzstrom. Ab Stufe 7 gilt der Ersatzstrom für alle Gebiete. Auf Stufe 4 bis 6 kannst du unter **Versorgung** bei Stromausfall ein Gebiet bevorzugen. |
+| **S** · Hafen | Je nach Stufe 350, 500, 700, 1’000, 1’400, 1’800 oder 2’400 Cr pro Welle. Ab Stufe 3 fährt ein bewaffnetes Patrouillenboot. |
 
 Ab Stufe 2 erhältst du im Norden und Süden automatisch Munition für Feldposten und im Westen Reparaturen für Deckungen. Unter **Versorgung** stellst du den bezahlten Nachschub ein. Ein Gesamtlimit von 250 bis 5’000 Cr gilt für alle Standorte zusammen. Die Automatik ist anfangs aus. Lokale Limits und die Wahl zwischen niedrigen Beständen, Munition und Reparatur bestimmen die Reihenfolge. Das verfügbare Budget kann auch für Teilfüllungen reichen. Die Sofortwartung kostet extra.
 
@@ -319,7 +380,7 @@ Auf ebenem Grund wechselt der Lauf oberhalb von 4,45 m/s zum Sprint. Der freie F
 
 **T01 bis T11** markieren offene Durchgänge. Die grünen Leuchten am Rahmen und die Nummern auf dem Boden sind von beiden Seiten sichtbar. Eine zusätzliche Lichtleiste reagiert auf Personen an der Schwelle. An den sechs Zufahrten mit rotem Sperrzeichen zeigen die weissen Pfeile, wo Angreifer hereinkommen. Die Lichtschranken markieren die Grenze des Verteidigungsbereichs. Durch sie hindurch kannst du schiessen.
 
-Der Werkhof misst 240 × 190 m. Der Rangierbahnhof im Norden, das Busdepot im Westen, das Umspannwerk im Osten und der Verladekai im Süden ergänzen den bisherigen Hof. Vom HQ aus sind im 25-cm-Raster rund 38’066 m² und im 12,5-cm-Raster 37’899 m² ebener Boden erreichbar. Dächer, Treppen, Kanal und verdeckte Gegnerzugänge zählen separat.
+Der Werkhof misst 320 × 260 m. Der Rangierbahnhof im Norden, das Busdepot im Westen, das Umspannwerk im Osten und der Verladekai im Süden ergänzen den bisherigen Hof. Vom HQ aus sind im 12,5-cm-Raster rund 73’040 m² ebener Boden erreichbar. Dächer, Treppen, Kanal und verdeckte Gegnerzugänge zählen separat.
 
 Das HQ steht zwischen der Fahrzeughalle 01 im Westen und dem Materiallager 02 im Osten. Vor dem Nordausgang führt rechts ein Steg zur abgerückten Dachtreppe. Die zweite Treppe steht zwischen der westlichen Hälfte des HQ und dem Waschplatz. Folge den gelben Bodenmarkierungen **DACH**.
 
@@ -332,7 +393,7 @@ Das HQ steht zwischen der Fahrzeughalle 01 im Westen und dem Materiallager 02 im
 
 - `index.html` bei `#actions`, `main.js` bei `dialog`, `launch`, `keepProgress` und `menu`. SWISSMAN liest die Reihenfolge aus `swiss-reihenfolge.js`, einschliesslich 7 → 13 → 8. `sondermenue.js` zeigt Erstausgabe, Zweite Schicht und Einzeleinsätze. Die entsprechenden Quellen sind `names`, `folge` in `schicht-orte.js` und `editions` in `extras.js`. Die Einzelmissionen bleiben Hochhaus, Tramdepot, Güterhafen, Posttunnel und Banktresor.
 - `werkhof.js` bei `werkhofStart`, `hofEingabe`, `hofAuftrag`, `hofSchritt` und `rest`. Der Zustand liegt in `s.hof` innerhalb der vorhandenen Schleife in `main.js` und `mission.js`. Aktive Sekunden kommen aus der Bildzeit, die Bewegungsphysik aus den Simulationsschritten. Der Lauf hat weder Kampagnen-ID noch Missionskontrollpunkt. Die beste **vollständig überstandene** Welle bleibt unter `nassfutter.fehldruck.werkhof.v1`. `werkhof-stand.js` verwendet daneben die Schlüssel `nassfutter.fehldruck.werkhof.stand.v1` und `nassfutter.fehldruck.werkhof.best.v1`. Bei blockiertem Speicher gelten Stand und Rekorde nur in der Sitzung. Defekte Daten werden verworfen.
-- `werkhof-plan.js` definiert die 240 × 190 m grosse Spielfläche, sechs Dachrouten und zwei separate Aussenposten, die Kanalwache und sechs Lichtschranken. `werkhof-wege81.js` definiert die 16 Bodenwege, Umgehungen und Abkürzungen. `werkhof-bruch81.js` und `werkhof-bruchbild81.js` verknüpfen die zerstörbaren Bauteile mit ihren sichtbaren Schäden. `world-werkhof.js` baut die Szene, `space.js` und `layout.js` verwenden die gleichen Flächen für Navigation, Körper und Sichtstrahlen. Die Galerie liegt vier Meter über dem Hof. Die Treppen und Stege haben durchgehende Kollisionsrampen. Für die beiden Aussenposten nutzt die KI separate Anmarschwege.
+- `werkhof-plan.js` definiert die 320 × 260 m grosse Spielfläche, sechs Dachrouten und zwei separate Aussenposten, die Kanalwache und sechs Lichtschranken. `werkhof-wege81.js` definiert die 16 Bodenwege, Umgehungen und Abkürzungen. `werkhof-bruch81.js` und `werkhof-bruchbild81.js` verknüpfen die zerstörbaren Bauteile mit ihren sichtbaren Schäden. `world-werkhof.js` baut die Szene, `space.js` und `layout.js` verwenden die gleichen Flächen für Navigation, Körper und Sichtstrahlen. Die Galerie liegt vier Meter über dem Hof. Die Treppen und Stege haben durchgehende Kollisionsrampen. Für die beiden Aussenposten nutzt die KI separate Anmarschwege.
 - `werkhof-handel.js` bei `angebot` und `buchen`, `werkhof-luft.js` bei `startLuft`, `blick`, `luftSchritt` und `endeLuft`. Die Bordsteuerung verwendet `swiss-bord.js`. `werkhof-anzeige.js` und `werkhof.css` stellen Einkauf, Warnungen, Zeit und Ergebnis dar.
 
 ## Gegner und Rotation
@@ -498,6 +559,21 @@ Bei langsamer Softwaregrafik lassen sich die Eingabeprüfungen mit `--eingaben` 
 Die Prüfung `werkhof-bau81.mjs` misst den freien Streifen um das HQ im 25-cm-Raster. `werkhof-wege81.mjs` durchläuft alle 16 Bodenwege mit Sabotage am Ziel und prüft die zusätzlichen Flanken, Tordurchbrüche und gesperrten Zugänge. `werkhof-bruch81.mjs` prüft einzelne Treffer, Explosionen, alte Pausenstände und die Wiederherstellung der Deckung.
 
 Die Prüfung `werkhof-dach.mjs` kontrolliert alle Treppen und Stege mit Spielerbewegung und KI in beiden Richtungen. Sie prüft ausserdem den Aufstieg und Abstieg von sechs Fernschützen, die Deckung unter den Dächern und die Fahrzeugspuren im Norden und Süden.
+
+### Prüfungen für 8.7
+
+| Teil | Überprüfung |
+| --- | --- |
+| 8.7a | Baupläne mit unveränderter Stufe und neuem Zielvorrang, Strompuffer, gleichzeitige Alarme |
+| 8.7b | Stadt, Dachwege, Schächte, Spawn-Sichtlinien und neue Kartengrenzen |
+| 8.7c | HQ 13–15, Stromkreise, Liftstationen, Reserve und Dachgeschütze |
+| 8.7d | Sieben Bezirksstufen, Konvois, Gegenfeuer und Wiederaufnahme |
+| 8.7e | 20 neue Posten, drei Ausbaustufen, 208 belegte Plätze |
+| 8.7f | Acht Soldatenrollen, Patrouillen, Rettung, Rückeroberung und Gegnerreaktionen |
+| 8.7g | Fünf Fluggeräte, Zieloptik, Windenaufträge, Nachladen und Spielstände |
+| 8.7h | Sammelkauf, Postenfilter, Mehrfachbuchungen, Sichtfelder, Mobilansicht und Tonprüfung |
+
+`node tests/werkhof-einsatz87.mjs` prüft die gemeinsame Simulation. Ergänzend laufen `werkhof-stadt87.mjs`, `werkhof-zentrale87.mjs`, `werkhof-abwehr87.mjs`, `werkhof-flug87.mjs` sowie die bisherigen Werkhoftests. Die Browserprobe für Leitstelle, Truppen und Konvois startest du mit `python tests/werkhof-browser.py /tmp/werkhof87 --bilder --trupp87 --software`.
 
 ### Prüfungen für 8.6
 

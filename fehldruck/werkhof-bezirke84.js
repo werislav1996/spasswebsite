@@ -21,7 +21,7 @@ export function vorteile84(h){
 }
 export function bezirkspraemie84(s,emit){
  const h=s.hof
- if(h.reviere84&8)buche(h,ertrag86(h),'Verladekai · Ertrag','aufgabe','hafen')
+ if(h.reviere84&8)buche(h,ertrag86(h),'Verladekai · Ertrag','aufgabe','hafen',3)
  let geliefert=0
  for(const id of [0,1,3])geliefert+=lieferung86(h,id)
  if(geliefert)sound(emit,'hofFracht86')
@@ -29,7 +29,7 @@ export function bezirkspraemie84(s,emit){
  const w=s.w,waffen=[current(w),...w.slots]
  for(const g of waffen){
   if(!g||g.under?.active)continue
-  const n=Math.min(maxReserve(g.id)-reserveOf(g),capacity(g,variantFor(w,g))*(ausbau86(h.versorgung,0)>=3?2:1))
+  const n=Math.min(maxReserve(g.id)-reserveOf(g),capacity(g,variantFor(w,g))*(ausbau86(h.versorgung,0)>=5?3:ausbau86(h.versorgung,0)>=3?2:1))
   if(!Number.isInteger(n)||n<=0)continue
   addReserve(g,g.selected??'normal',n)
   melden(h,'Güterzug · +'+n+' Reserve');sound(emit,'latch')
@@ -56,6 +56,23 @@ function feind(s,e,r,radius){
  return Math.abs(e.y)<1&&!e.hang83&&!(e.stun>s.t)&&Math.abs(r.x-e.x)<radius&&Math.abs(r.z-e.z)<radius&&
   dist(e,r)<radius&&active(s,e)&&clear(s,eyes(e),r,.2)
 }
+export function sichern87(h,r,emit){
+ const bit=1<<r.id,zurueck=!!(h.besetzt86&bit)
+ h.reviere84=(h.reviere84||0)|bit
+ if(zurueck){
+  h.besetzt86&=~bit;besatzung86(h)
+  // Einmalige Prämie pro Standort und Welle, kein wiederholter Verkauf.
+  if(!((h.geborgen86||0)&bit)){
+   h.geborgen86=(h.geborgen86||0)|bit
+   buche(h,400,r.name+' · Rückeroberung','aufgabe',null,r.id)
+  }
+ }
+ vorteile84(h);deckungNeu(h)
+ if(h.erobern84?.r===r)delete h.erobern84
+ if(h.marke83?.x===r.x&&h.marke83.z===r.z)delete h.marke83
+ melden(h,r.name+' gesichert · '+nutzen86(h,r))
+ sound(emit,zurueck?'hofBefreit86':'hofBezirk84')
+}
 export function revierSchritt84(s,dt,emit){
  const h=s.hof,a=h.erobern84
  if(a){
@@ -65,21 +82,7 @@ export function revierSchritt84(s,dt,emit){
    if(!umkaempft)a.zeit+=dt
    a.blockiert=umkaempft
    if(a.zeit>=3-1e-8){
-    const bit=1<<a.r.id,zurueck=!!(h.besetzt86&bit)
-    h.reviere84=(h.reviere84||0)|bit
-    if(zurueck){
-     h.besetzt86&=~bit;besatzung86(h)
-     // Einmalige Prämie pro Standort und Welle, kein wiederholter Verkauf.
-     if(!((h.geborgen86||0)&bit)){
-      h.geborgen86=(h.geborgen86||0)|bit
-      buche(h,400,a.r.name+' · Rückeroberung','aufgabe')
-     }
-    }
-    vorteile84(h);deckungNeu(h)
-    delete h.erobern84
-    if(h.marke83?.x===a.r.x&&h.marke83.z===a.r.z)delete h.marke83
-    melden(h,a.r.name+' gesichert · '+nutzen86(h,a.r))
-    sound(emit,zurueck?'hofBefreit86':'hofBezirk84')
+    sichern87(h,a.r,emit)
    }
   }
  }
@@ -106,7 +109,8 @@ export function revierSchritt84(s,dt,emit){
    if(b.revier85===j&&b.rest>0&&!(b.ausBis83>h.zeit)&&!b.offen84&&
     (strom86(h,b)||['beton','sack','draht','hesco','mauer','stahl','nest'].includes(b.art)))wachen++
   }
-  tempo[j]=Math.min(drang,1.5)*(1-.06*Math.min(wachen,5))
+  const trupp=drang?h.soldaten87?.filter(b=>b.hp>0&&dist(b,r)<10&&Math.abs(b.y)<2).length||0:0
+  tempo[j]=Math.min(drang,1.5)*(1-.06*Math.min(wachen,5)-.09*Math.min(4,trupp))
   druck[j]=Math.max(0,druck[j]+dt*(drang?tempo[j]:-.5))
   if(druck[j]<45-1e-8)continue
   h.reviere84&=~(1<<j);druck[j]=tempo[j]=0
@@ -134,7 +138,7 @@ export function verkehr84(s,dt,emit){
   const u=t<dauer?f:1-f,k=u*u*(3-2*u),x=i?-93+6*k:-43+20*k
   const low=i?4.8*Math.sin(Math.PI*u):0
   const stop=p=>p.y>=-.4&&p.y<m.h+low+.15&&Math.abs(p.x-x)<m.w/2+.79&&Math.abs(p.z-m.z)<m.d/2+.79
-  const halt=stop(s.p)||s.enemies.some(e=>e.hp>0&&!e.escaped&&stop(e))
+  const halt=stop(s.p)||s.enemies.some(e=>e.hp>0&&!e.escaped&&stop(e))||h.soldaten87?.some(e=>e.hp>0&&stop(e))
   if(halt)continue
   if((m.t||0)%dauer<=2&&t%dauer>2&&dist(m,s.p)<52)sound(emit,i?'hofKran84':'hofZug84',m)
   m.t=t

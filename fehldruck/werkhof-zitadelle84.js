@@ -1,10 +1,12 @@
+import {etagen87,express87,pult87,kern87,dach87} from './werkhof-hqbau84.js'
+import {gueltig87,letzterStand87,kreisAn87,festung87} from './werkhof-festung87.js'
 import {schaechte85} from './werkhof-trassen85.js'
 import {gueltigeZiele86} from './werkhof-anflug86.js'
 import {strom86} from './werkhof-posten86.js'
 import {technik86,schalte86,gueltigeTechnik86,standort86} from './werkhof-technik86.js'
 // Mechanischer Zustand, Reserve, Abholungen und Generatorwahl werden gespeichert.
 // Anflüge, Warnungen und laufende Bewegungen enden mit dem aktuellen Einsatz.
-import {werkhof,hqHoehe,aggregat} from './werkhof-plan.js'
+import {werkhof,hqHoehe,aggregat,ausserhalbHof} from './werkhof-plan.js'
 import {haustore86,podium86,lasten86,aktivDeck86,lift84,leiter84,schutzdeck84,hoch85,hilfe85,pult85,flugort85} from './werkhof-hqbau84.js'
 import {loeschen85} from './werkhof-abwehr85.js'
 import {buche,credits} from './werkhof-kasse.js'
@@ -22,7 +24,8 @@ const huellen=werkhof.solids.filter(b=>b.tor84)
 const verbaut=(h,b)=>!b.abAusbau||b.abAusbau<=h.maxHp
 const schaden=s=>bauteile.filter(b=>verbaut(s.hof,b)&&s.damage?.[b.damageId])
 const namen={funk:'Radarverteiler',strom:'Notstromverteiler',netz:'Kellergenerator',ersatz:'Ersatzgenerator'}
-const festigkeit=t=>t.ug?320:t.treppe?96:168
+const freigegeben=(h,t)=>h.maxHp>=(t.hp||(t.ug?20000:4000))
+const festigkeit=t=>t.hp?940:t.ug?320:t.treppe?96:168
 const soldat=e=>e.hp>0&&!e.abgerechnet&&!e.resigned&&!e.escaped&&!e.hang83
 const nachricht=(h,text)=>{h.meldung=text;h.warnBis=h.zeit+2.2}
 const nah=(p,q,h)=>Math.abs(p.y-h)<.38&&dist(p,q)<1.54
@@ -32,9 +35,9 @@ const zustand=h=>h.quartier84??={tore:{}}
 export function gueltigHQ84(h){
  const q=h.quartier84
  if(q===undefined)return true
- if(!q||typeof q!=='object'||Array.isArray(q)||Object.keys(q).some(k=>!['reserve','tore','magazin','rest','generator85','hilfe85','park86','licht86','laden86','auto86','preset86'].includes(k)))return false
+ if(!q||typeof q!=='object'||Array.isArray(q)||Object.keys(q).some(k=>!['reserve','tore','magazin','rest','generator85','hilfe85','park86','licht86','laden86','auto86','preset86','kern87','strom87','turm87'].includes(k)))return false
  if(q.auto86!==undefined&&typeof q.auto86!=='boolean'||q.preset86!==undefined&&!gueltigeZiele86(q.preset86))return false
- if(!gueltigeTechnik86(h,q))return false
+ if(!gueltig87(h,q)||!gueltigeTechnik86(h,q))return false
  if(q.generator85!==undefined&&(typeof q.generator85!=='boolean'||h.maxHp<10000))return false
  if(q.hilfe85!==undefined&&(h.maxHp<10000||!Number.isInteger(q.hilfe85)||q.hilfe85<1||q.hilfe85>h.fertig+1))return false
  if(q.reserve!==undefined&&(typeof q.reserve!=='boolean'||h.maxHp<7500))return false
@@ -42,11 +45,11 @@ export function gueltigHQ84(h){
  if(!q.tore||typeof q.tore!=='object'||Array.isArray(q.tore))return false
  if(q.rest!==undefined&&(!q.rest||typeof q.rest!=='object'||Array.isArray(q.rest)))return false
  for(const [id,halt] of Object.entries(q.rest||{})){
-  const tor=haustore86.find(t=>(!t.ug||h.maxHp>=20000)&&t.id===id)
+  const tor=haustore86.find(t=>freigegeben(h,t)&&t.id===id)
   if(!tor||q.tore[id]!==0||!Number.isFinite(halt)||halt<=0||halt>festigkeit(tor))return false
  }
  for(const [id,halt] of Object.entries(q.tore)){
-  const tor=haustore86.find(t=>(!t.ug||h.maxHp>=20000)&&t.id===id)
+  const tor=haustore86.find(t=>freigegeben(h,t)&&t.id===id)
   if(!tor||h.maxHp<4000||!Number.isFinite(halt)||halt!==-1&&(halt<0||halt>festigkeit(tor)))return false
  }
  return true
@@ -64,6 +67,20 @@ function schadpunkt(s){
 export function hqFokus84(s){
  const p=s.p,h=s.hof
  if(!h||h.shop||s.pose||h.mg83||h.ego83||h.fahrt84||!p.ground||Math.abs(p.x)>13||p.z< -4||p.z>18)return
+ if(h.maxHp>=40000){
+  if(dist(p,express87)<.96){
+   const n=etagen87.findIndex(q=>Math.abs(p.y-q.y)<.3)
+   if(n>=0){
+    const runter=etagen87[n].y===dach87(h)||n>0&&p.z>express87.z+.06
+    const stock=etagen87[n+(runter?-1:1)]
+    return stelle('express','Express '+(runter?'↓ ':'↑ ')+stock.name+' · Nord ↑ / Süd ↓',{...express87,y:p.y},{ziel:stock.y})
+   }
+  }
+  if(h.maxHp>=75000&&p.y< -2&&dist(p,kern87)<1.3)
+   return stelle('kern87',h.quartier84?.kern87?'Tiefenkern erneuern · 4’500 Cr':'Tiefenkern · Bereit',kern87)
+  const pult=pult87.find(q=>!(q.hp>h.maxHp)&&nah(p,q,q.y))
+  if(pult)return stelle('leitstelle','Militärkommando · Leitstelle',pult)
+ }
  if(h.maxHp>=20000){
   if(dist(p,lasten86)<1.14&&[-3.2,0,hqHoehe].some(y=>Math.abs(p.y-y)<.23)){
    const ziel=p.y< -1?hqHoehe:-3.2
@@ -113,7 +130,7 @@ export function hqFokus84(s){
  if(h.maxHp<4000)return
  let tor,d=1.67
  for(const t of haustore86){
-  if(t.ug&&h.maxHp<20000)continue
+  if(!freigegeben(h,t))continue
   if(Math.abs(p.y-t.y)>.36)continue
   const r=torEntfernung(p,t)
   if(r<d){d=r;tor=t}
@@ -136,7 +153,7 @@ function hausSchaden(s,b){
 }
 function frei(s,b){
  const belegt=p=>overlaps(b,p.x,p.y,p.z,.48,1.87)
- return !belegt(s.p)&&!s.enemies.some(e=>soldat(e)&&belegt(e))
+ return !belegt(s.p)&&!s.enemies.some(e=>soldat(e)&&belegt(e))&&!(s.hof.soldaten87||[]).some(t=>t.hp>0&&belegt(t))
 }
 function buchen(h,n,text){
  if(buche(h,-n,text,'reparatur'))return true
@@ -164,19 +181,19 @@ function bedieneTor(s,t,emit){
  if(q.rest&&halt<=0)delete q.rest[t.id]
  ;(h.antrieb84??={})[t.id]=h.zeit
  nachricht(h,t.name+(halt<0?' instand gesetzt':halt?' geöffnet':' verriegelt'))
- sound(emit,halt<0?'hofReparatur84':'hofTor84',t)
+ sound(emit,halt<0?'hofReparatur84':t.hp?'hofPanzertor87':'hofTor84',t)
 }
 function fahrbeginn(s,f,emit){
- const h=s.hof,p=s.p,last=f.key==='hq84-last',lift=last||f.key==='hq84-lift',deck=f.key==='hq84-deck'
+ const h=s.hof,p=s.p,express=f.key==='hq84-express',last=f.key==='hq84-last',lift=last||f.key==='hq84-lift',deck=f.key==='hq84-deck'
  const ziel=f.ausstieg?f.ausstieg:deck?f.ziel===hqHoehe?treppeUnten:treppeOben:f.pos
  if(lift&&!strom86(h,{})&&(last||p.y>=0&&f.ziel>=0))return nachricht(h,'Aufzug ausser Betrieb · Fluchtleiter benutzen')
  if(!stand(s,ziel.x,f.ziel,ziel.z)||h.deckung83?.some(b=>overlaps(b,ziel.x,f.ziel,ziel.z,.33,1.77)))
   return nachricht(h,'Ausstieg blockiert')
- h.fahrt84={art:last?'last':lift?'lift':deck?'deck':f.ausstieg?'aussicht':'leiter',mitte:f.mitte,ab:h.zeit,von:p.y,bis:f.ziel,x:p.x,z:p.z,
-  zielX:ziel.x,zielZ:ziel.z,dauer:.65+Math.abs(p.y-f.ziel)/(lift?4.85:3.58)}
+ h.fahrt84={art:express?'express':last?'last':lift?'lift':deck?'deck':f.ausstieg?'aussicht':'leiter',mitte:f.mitte,ab:h.zeit,von:p.y,bis:f.ziel,x:p.x,z:p.z,
+  zielX:ziel.x,zielZ:ziel.z,dauer:express?.37+Math.abs(p.y-f.ziel)/10:.65+Math.abs(p.y-f.ziel)/(lift?4.85:3.58)}
  p.ground=false;p.speed=p.vy=0
  resetTrigger(s.w)
- sound(emit,last?'hofLast86':lift?'hofLift84':f.ausstieg?'hofTurmleiter85':'hofLeiter84',p)
+ sound(emit,express?'hofExpress87':last?'hofLast86':lift?'hofLift84':f.ausstieg?'hofTurmleiter85':'hofLeiter84',p)
 }
 function abfahrt(s,rampe,emit){
  const h=s.hof,p=s.p,ziel=schaechte85[rampe.id]
@@ -215,7 +232,7 @@ function fahren(s,emit){
   p.z=f.z+(f.zielZ-f.z)*x
   p.y=f.von+(f.bis-f.von)*e
  }
- if(!['lift','last','seil'].includes(f.art)){
+ if(!['lift','last','seil','express'].includes(f.art)){
   const n=Math.floor(Math.abs(p.y-f.von)/.68)
   if(n!==(f.sprosse||0)){f.sprosse=n;sound(emit,'metal',p)}
  }
@@ -253,6 +270,12 @@ export function hqBedienen84(s,i,emit=still){
   if(!buchen(h,45*teile.length,'Hauswerkstatt'))return true
   ersetzen(s,teile)
   synchronisiereHQ84(s);nachricht(h,teile.length+' Hausteile ersetzt');sound(emit,'hofReparatur84',schaltwerk)
+ }else if(f.key==='hq84-kern87'){
+  if(!h.quartier84?.kern87)return true
+  if(h.phase==='welle'){nachricht(h,'Tiefenkern in der Pause erneuern');return true}
+  if(!buchen(h,4500,'Tiefenkern'))return true
+  h.quartier84.kern87=false
+  nachricht(h,'Tiefenkern bereit');sound(emit,'hofReparatur84',kern87)
  }else if(f.key==='hq84-reserve'){
   if(!h.quartier84?.reserve)return true
   if(h.phase==='welle'){nachricht(h,'Reserve in der Pause erneuern');return true}
@@ -302,7 +325,7 @@ export function hqSperre84(s,e,dt,emit=still){
  if(sabotage(s,e,dt,emit))return true
  if(h.maxHp<4000||!h.quartier84?.tore||Math.abs(e.x)>11.5||e.z< -2.5||e.z>16)return false
  for(const t of haustore86){
-  if(t.ug&&h.maxHp<20000)continue
+  if(!freigegeben(h,t))continue
   const halt=schloss(h,t)
   if(halt<=0||Math.abs(e.y-t.y)>.67||torEntfernung(e,t)>(t.treppe?1.58:1.85))continue
   e.walk=e.wind=e.sabotage=e.erfasst=0;e.visible=false
@@ -320,9 +343,22 @@ export function hqSperre84(s,e,dt,emit=still){
  return false
 }
 
+const suchhoehe=h=>h.maxHp>=40000?Math.max(27,dach87(h)+4.5):24
 const kernstoerung=(h,e,p)=>{e.markiert83=h.zeit+5;e.stun=Math.max(e.stun||0,p)}
 export function hqRettung84(s,emit=still){
  const h=s.hof
+ if(h.maxHp>=75000&&h.phase==='welle'&&s.p.hp>0){
+  letzterStand87(h,emit)
+  if(h.hp<=0&&h.quartier84?.reserve&&!h.quartier84.kern87){
+   h.quartier84.kern87=true;h.hp=9500;h.notsignal84=h.zeit+3
+   for(const e of s.enemies)if(soldat(e)&&dist(e,aggregat)<28){
+    kernstoerung(h,e,s.t+6);e.sabotage=0
+   }
+   nachricht(h,'Tiefenkern +9’500 · Notabwehr ausgelöst')
+   sound(emit,'hofTiefenkern87',kern87)
+   return
+  }
+ }
  if(h.hp<=0&&(h.maxHp<7500||h.quartier84?.reserve||s.p.hp<=0))sound(emit,'hofAusfall86')
  if(h.hp>0||h.phase!=='welle'||h.maxHp<7500||h.quartier84?.reserve||s.p.hp<=0)return
  zustand(h).reserve=true
@@ -343,7 +379,7 @@ function drohne(s,emit){
  for(const e of s.enemies){
   if(!soldat(e))continue
   const d=dist(aggregat,e)
-  if(d>=abstand||!clear(s,{...start,y:24},eyes(e),.4))continue
+  if(d>=abstand||!clear(s,{...start,y:suchhoehe(h)},eyes(e),.4))continue
   ziel=e;abstand=d
  }
  if(!ziel)return
@@ -370,6 +406,7 @@ export function hqSchritt84(s,dt,emit=still){
   }
  }
  technik86(s,dt,emit)
+ festung87(s,dt,emit)
  if(h.maxHp>=20000&&h.welle>0&&h.quartier84?.magazin!==h.welle&&!h.fahrt84&&s.p.ground&&
     Math.abs(s.p.y+3.2)<.38&&dist(s.p,lager)<2.48&&!s.w.reload&&!s.w.install){
   const g=current(s.w)
@@ -388,7 +425,7 @@ export function hqSchritt84(s,dt,emit=still){
  if(!d)return
  if(h.zeit>d.ab+7||h.radarDefekt84||h.dunkel83||h.phase!=='welle'){delete h.drohne84;return}
  if(!d.gescannt&&h.zeit>=d.ab+3.2){
-  const pos={x:d.ziel.x,y:24,z:d.ziel.z}
+  const pos={x:d.ziel.x,y:suchhoehe(h),z:d.ziel.z}
   for(const e of s.enemies)if(soldat(e)&&dist(e,pos)<(d.auftrag?18:12)&&clear(s,pos,eyes(e),.3)){
    kernstoerung(h,e,s.t+(d.auftrag?2.7:1.8))
    if(d.auftrag)e.markiert83=h.zeit+12
@@ -404,7 +441,7 @@ function auftrag85(s){
  const h=s.hof,teile=werkhof.bruch.filter(b=>hausSchaden(s,b)),tore=[]
  let preis=2*(h.maxHp-h.hp)+teile.length*45
  for(const t of haustore86){
-  if(t.ug&&h.maxHp<20000)continue
+  if(!freigegeben(h,t))continue
   const halt=schloss(h,t)||h.quartier84?.rest?.[t.id]
   if(!halt||halt===festigkeit(t))continue
   preis+=halt<0?120:Math.ceil(120*(festigkeit(t)-halt)/festigkeit(t))
@@ -435,7 +472,7 @@ export function leitstelle85(s,aktion,emit=still){
  }
  if(aktion==='drohne'){
   const ziel=h.marke83
-  if(!Number.isFinite(ziel?.x)||!Number.isFinite(ziel.z)||Math.abs(ziel.x)>120||Math.abs(ziel.z)>95)return antwort(false,'Ziel auf der Einsatzkarte markieren')
+  if(!Number.isFinite(ziel?.x)||!Number.isFinite(ziel.z)||ausserhalbHof(ziel.x,ziel.z))return antwort(false,'Ziel auf der Einsatzkarte markieren')
   if(h.phase!=='welle'||h.dunkel83||h.radarDefekt84)return antwort(false,'Drohne benötigt Strom und Radar im Angriff')
   if(h.drohne84?.auftrag||h.drohne84?.gescannt||!h.drohne84&&h.nextFlug84>h.zeit)
    return antwort(false,'Drohne lädt · '+Math.max(0,Math.ceil(h.nextFlug84-h.zeit))+' s')
@@ -464,7 +501,7 @@ export function leitstelle85(s,aktion,emit=still){
  }
  const alle=aktion==='zu'||aktion==='auf',schliessen=aktion==='zu'
  if(!alle){
-  const tor=haustore86.find(t=>(!t.ug||h.maxHp>=20000)&&t.id===aktion)
+  const tor=haustore86.find(t=>freigegeben(h,t)&&t.id===aktion)
   if(!tor)return antwort(false,'Unbekannte Sperre')
   const halt=schloss(h,tor)
   bedieneTor(s,tor,emit)
@@ -473,7 +510,7 @@ export function leitstelle85(s,aktion,emit=still){
  }
  let n=0,blockiert=0
  for(const t of haustore86){
-  if(t.ug&&h.maxHp<20000)continue
+  if(!freigegeben(h,t))continue
   const vorher=schloss(h,t)
   if(vorher<0){blockiert++;continue}
   if((vorher>0)===schliessen)continue
@@ -501,7 +538,7 @@ function automatik85(s,dt,emit){
   }
   h.luftalarm85=alarm
  }
- if(!(h.sprinkler85>h.zeit)&&(h.wracks?.length||h.gluht83)){
+ if(h.maxHp<55000&&!(h.sprinkler85>h.zeit)&&(h.wracks?.length||h.gluht83)){
   h.sprinkler85=h.zeit+.4
   for(const p of geschosse85){
    if(!loeschen85(s,p,p.y<12?10:15))continue
@@ -510,21 +547,21 @@ function automatik85(s,dt,emit){
    sound(emit,'hofBrandwache85',p)
   }
  }
- if(h.maxHp<15000||h.gefahr>h.zeit||h.hp>=h.maxHp){
+ if(h.maxHp<15000||!kreisAn87(h,4)||h.gefahr>h.zeit||h.hp>=h.maxHp){
   h.flick85=0
   return
  }
  h.flick85=(h.flick85||0)+dt
- if(h.flick85>=8){
+ if(h.flick85>=(h.maxHp>=55000?4:8)){
   h.flick85=0
-  h.hp=Math.min(h.maxHp,h.hp+20)
+  h.hp=Math.min(h.maxHp,h.hp+(h.maxHp>=55000?85:20))
   h.wartung85=h.zeit
   sound(emit,'hofService85',aggregat)
  }
 }
 
 function luftlage85(s){
- const heli=s.hof.wagen.find(v=>v.kind==='heli'&&v.hp>0&&dist(v,aggregat)<105)
+ const heli=s.hof.wagen.find(v=>v.kind==='heli'&&v.hp>0&&dist(v,aggregat)<(s.hof.maxHp>=55000?158:105))
  let ziel=heli,art=heli?.typ==='transportheli'?'Truppentransport':'Helikopter'
  for(const e of s.enemies){
   if(!(e.hp>0)||e.abgerechnet||e.escaped||e.resigned)continue

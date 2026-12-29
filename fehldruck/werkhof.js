@@ -1,5 +1,7 @@
 import {einsatz86,marsch86,stoerimpuls86,umstieg86} from './werkhof-vorstoss86.js'
 import {ertrag86} from './werkhof-felder85.js'
+import {truppSchritt87,truppPause87,abwehrTrupp87} from './werkhof-trupp87.js'
+import {konvoiSchritt87} from './werkhof-nachschub87.js'
 import {felddienst86} from './werkhof-felddienst86.js'
 import {schacht85} from './werkhof-schacht85.js'
 import {nachschub85,wellenpause86} from './werkhof-logistik85.js'
@@ -47,7 +49,7 @@ export function werkhofStart(s,seed=Math.floor(Math.random()*4294967296),optione
  s.difficulty=Object.hasOwn(stufen,optionen.stufe)?optionen.stufe:'normal'
  s.hof={seed,maxHp:1000,stufe:s.difficulty,modus:{tempo:!!optionen.tempo,ohneHeilung:!!optionen.ohneHeilung},
   konto:neuesKonto(),statistik:statistik(),zeit:0,phase:'vorbereitung',bis:30,hp:1000,geld:1000,verdient:0,kasse:0,
-  fertig:0,welle:1,plan:plan(seed,1),lauf:0,version:0,nach:[],wagen:[],ladungen:[],systeme:{},bereit:{predator:0,ac:0}}
+  fertig:0,welle:1,plan:plan(seed,1),lauf:0,version:0,nach:[],wagen:[],ladungen:[],systeme:{},soldaten87:[],konvoi87:[],bereit:{predator:0,ac:0,apache:0,a10:0,reaper:0,blackhawk:0,littlebird:0}}
  versorgungStart(s);wellenziel(s.hof);kranStellen(s.hof);verkehrStart84(s.hof)
  return s
 }
@@ -304,6 +306,7 @@ function angriff(s,e,dt,emit){
  if(e.assisting!=null||e.rescuedBy!=null)return false
  if(!e.route86&&e.suche85!=null&&taktik85(s,e,dt,emit,hurt))return true
  if(hqSperre84(s,e,dt,emit)||barriere(s,e,dt,emit))return true
+ if(abwehrTrupp87(s,e,emit))return true
  // Der Saboteur wehrt sich kurz gegen unmittelbaren Sichtkontakt.
  // Ohne erneute Annäherung bleibt Zeit, den Funkkern anzugreifen.
  if(e.auftrag&&(e.abwehrBis>s.t||!(e.auftragBis>s.t))&&dist(e,p)<3.6&&hofSicht(s,e,eyes(e),eyes(p),3.6)){
@@ -513,6 +516,7 @@ export function hofSchritt(s,dt,emit){
  verkehr84(s,dt,emit)
  revierSchritt84(s,dt,emit)
  felddienst86(s,emit)
+ konvoiSchritt87(h,dt,emit);truppSchritt87(s,dt,emit)
  kranSchritt(s,emit)
  nachbrand(s,emit)
  aussenSchritt(s,emit)
@@ -551,7 +555,7 @@ export function hofSchritt(s,dt,emit){
  h.wagen=h.wagen.filter(v=>!v.abgerechnet||s.t-v.aus<2.5)
  eintritt(s,emit)
  if(rest(s))return
- h.fertig=h.welle;merken(h.fertig);bezirkspraemie84(s,emit)
+ h.fertig=h.welle;merken(h.fertig);truppPause87(h);bezirkspraemie84(s,emit)
  const kosten86=nachschub85(h,emit);ergebnis(h)
  h.abschluss.hafen85=ertrag86(h);h.abschluss.service86=kosten86
  delete h.bauzeit85;delete h.gluht83;delete h.geborgen86

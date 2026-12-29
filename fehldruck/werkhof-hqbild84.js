@@ -1,3 +1,4 @@
+import {festungsbild87} from './werkhof-festungsbild87.js'
 import {komplex86} from './werkhof-komplex86.js'
 // Bewegliche Baugruppen benutzen die gleichen Achsen und Schaltkreise
 // wie die Sperren. Alle Einzelteile bleiben instanziert.
@@ -112,7 +113,7 @@ function schacht(k){
  for(const a of [-1,1])box(lift84.x+a*.78,.016,lift84.z,.124,.043,1.76,gelb,12)
  k.end()
  return s=>{
-  const f=s.hof.fahrt84
+  const f=Math.abs(s.p.x)<=14&&s.p.z<20?s.hof.fahrt84:null
   platte.visible=f?.art==='lift'
   if(platte.visible)platte.position.y=s.p.y
   for(const {g,lift,y} of luken){
@@ -223,19 +224,20 @@ function aufklaerer(k){
   scan.visible=!!d&&t>2.91&&t<4.2&&g.visible&&!opt.flash
   if(!g.visible)return
   g.position.copy(flugort85(h))
+  g.scale.setScalar(stufe>=13?.54:1)
   if(!d){g.rotation.set(0,0,0);return}
   const p=d.ziel
   g.rotation.set(opt.motion?0:Math.sin(2*t)*.16,Math.atan2(p.x,p.z-12),0)
   if(scan.visible){
    const a=clip((t-2.91)/1.29)
-   scan.position.set(p.x,p.y-a*17,p.z);scan.scale.set(1+a*(d.auftrag?35:23),1,1+a*(d.auftrag?35:23))
+   scan.position.set(p.x,g.position.y-a*(g.position.y-2),p.z);scan.scale.set(1+a*(d.auftrag?35:23),1,1+a*(d.auftrag?35:23))
   }
  }
 }
 export function hqBild84(k){
  untergeschoss(k)
  const defekte=sicherungen(k),fahrt=schacht(k),tore=torbild(k)
- const stufen=[6,7,8].map(n=>ausbau(k,n)),flug=aufklaerer(k),zentrale=kommandobild85(k),komplex=komplex86(k)
+ const stufen=[6,7,8].map(n=>ausbau(k,n)),flug=aufklaerer(k),zentrale=kommandobild85(k),komplex=komplex86(k),festung=festungsbild87(k)
  const kern=k.begin()
  for(let i=-2;i<=2;i++)k.box(1.64,8.9,7+i*.51,.046,.612,.161,gruen,12)
  k.end()
@@ -247,6 +249,7 @@ export function hqBild84(k){
   fahrt(s)
   zentrale(s,opt,stufe,v)
   komplex(s,opt,stufe,v)
+  festung(s,opt,stufe,v)
   for(let i=0;i<3;i++){
    const g=stufen[i]
    g.visible=stufe>=i+6
@@ -267,9 +270,9 @@ export function hqBild84(k){
   for(const {t:tor,g,bruch} of tore){
    const halt=h.quartier84?.tore?.[tor.id]||0
    const u=opt.motion?1:clip((t-(h.antrieb84?.[tor.id]??-1))/.47)
-   g.visible=stufe>=(tor.ug?11:6)&&halt>=0&&(halt>0||u<1)
+   g.visible=stufe>=(tor.hp?14:tor.ug?11:6)&&halt>=0&&(halt>0||u<1)
    g.scale.y=Math.max(.007,halt>0?u:1-u)
-   bruch.visible=stufe>=(tor.ug?11:6)&&halt<0
+   bruch.visible=stufe>=(tor.hp?14:tor.ug?11:6)&&halt<0
   }
   flug(h,opt,stufe)
   kern.visible=stufe>=8&&!h.quartier84?.reserve

@@ -4,7 +4,7 @@ import {fahrbahnflaechen} from './werkhof-haus82.js'
 import {black,slate,steel,white,paper,red,petrol} from './world-ink.js'
 const P=Math.PI,R=P/2,gelb=0xffbf44
 export function unterfuehrung({box,flat,cyl,sign}){
- for(const [l,r,v,b] of fahrbahnflaechen(-147.5,147.5,-120,96)){
+ for(const [l,r,v,b] of fahrbahnflaechen(-180,180,-150,130)){
   box((l+r)/2,-.21,(v+b)/2,r-l,.4,b-v,0x525960,4)
  }
  for(const a of [-1,1]){

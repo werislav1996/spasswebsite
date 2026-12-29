@@ -63,7 +63,7 @@ function vier(s){
    assert(erweitern85(s,i,emit))
    assert.equal(alt-h.geld,[0,1950,4500,8000][n])
   }
-  assert(!erweitern85(s,i,emit))
+  assert.equal(ausbau86(v,i),4)
   assert.equal(kapazitaet85(v,i),16)
  }
  assert.equal(ertrag86(h),1000)
@@ -92,7 +92,7 @@ function vier(s){
  const stand86=laden(s),t=auspacken(stand86)
  assert.deepEqual(t.hof.lokal86,h.lokal86)
  assert(t.hof.feldAus86&&t.hof.versorgung.verteilung86===1)
- for(const fehler of [a=>a.versorgung.fest86[2]=5,a=>a.versorgung.verteilung86=7,a=>a.lokal86[0].limit=42,
+ for(const fehler of [a=>a.versorgung.fest86[2]=8,a=>a.versorgung.verteilung86=7,a=>a.lokal86[0].limit=42,
   a=>a.besetzt86=1,a=>a.feldAus86='ja',a=>a.versorgung.bauten[0].stufe86=4]){
   const a=JSON.parse(stand86);fehler(a.hof)
   assert.equal(auspacken(JSON.stringify(a)),null)
@@ -162,7 +162,7 @@ for(const typ of ['patrol','techniker']){
  // Der Hallenkörper zwischen Zug und Ziel blockiert das Feuer.
  Object.assign(e,{x:-38,y:0,z:-70,hp:350,vest:0,stun:0})
  h.zeit+=1;felddienst86(s,emit);assert.equal(e.hp,350)
- for(const [id,x,z,klang] of [[0,-32,-72,'hofZugwehr86'],[3,-23,91,'hofHafen86']]){
+ for(const [id,x,z,klang] of [[0,-32,-72,'hofZugwehr86'],[3,-23,126,'hofHafen86']]){
   assert(stand(s,x,0,z))
   Object.assign(e,{x,y:0,z,hp:350,vest:0,stun:0})
   h.zeit+=1

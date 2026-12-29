@@ -38,13 +38,19 @@ export function versorgung(box,state,emit){
  ort.onchange=()=>wählen(wahl)
  liste.onclick=e=>{
   const b=e.target.closest('button')
-  if(b)wählen(b.dataset.bedarf)
+  if(b&&art==='munition'){if(!taste.disabled)taste.click()}
+  else if(b&&art==='abwehr'&&b.dataset.bedarf==='alle'){
+   wählen('alle')
+   if(!taste.disabled)taste.click()
+  }
+  else if(b)wählen(b.dataset.bedarf)
  }
  taste.onclick=()=>{
   const s=state(),h=s.hof
   if(!aktiv||!h)return
   const a=bedarfAngebote(s,art,ort.value).liste.find(a=>a.key===wahl)
   const ok=a&&!a.sperre&&bedarfKaufen(s,art,wahl,ort.value)
+  if(ok&&art==='munition')emit?.({type:'sound',name:'latch'})
   if(!ok)emit?.({type:'sound',name:'click'})
   else if(['ausbau','abwehr','sprengmittel'].includes(art)&&!['stufe','ausbau'].includes(wahl))emit?.({type:'sound',name:'hofAufbau'})
   ausgabe.textContent=ok?a.name+' · −'+credits(a.preis)+' · Bestand '+credits(h.geld):'Kauf nicht möglich'
@@ -60,12 +66,13 @@ export function versorgung(box,state,emit){
   // Beständen aktualisieren und den Fokus auf der gewählten Karte lassen.
   const v=h.versorgung,g=s.w.slots[s.w.slot],post=v.posten[ort.value]
   const neu=[h.phase,h.geld,h.zeit<h.kasse,h.hp,h.maxHp,s.p.hp,s.p.armor,s.w.grenades,v.helm,
-   g?.id,g?.selected,g?.reserve,g?.under?.active,!!(s.w.reload||s.w.install||s.w.outgoing||s.w.switchUnder||s.pose),
+   art==='munition'?s.w.slots.map(q=>q?.reserve).join():null,g?.id,g?.selected,g?.reserve,g?.under?.active,!!(s.w.reload||s.w.install||s.w.outgoing||s.w.switchUnder||s.pose),
    h.systeme.ac?.flugschutz?.vorrat,post.schuss,post.geschütz,Math.floor(post.halt),
    v.ladungen.Nord,v.ladungen.Süd,v.posten.Nord.mine,v.posten.West.mine,v.posten.Ost.mine].join('|')
   if(neu===stand)return
   stand=neu
   for(const tab of tabs)tab.setAttribute('aria-pressed',tab.dataset.bereich===art)
+  liste.classList.toggle('alle87',art==='munition')
   const daten=bedarfAngebote(s,art,ort.value),angebote=daten.liste
   $('header strong').textContent=daten.text
   $('label').hidden=art!=='abwehr'
@@ -80,16 +87,17 @@ export function versorgung(box,state,emit){
     liste.append(b)
    }
    b.dataset.bedarf=q.key
+   b.disabled=art==='munition'&&!!q.sperre
    b.setAttribute('aria-pressed',a===q)
    b.classList.toggle('bedarfFehlt',h.geld<q.preis)
-   b.children[0].textContent=q.name
+   b.children[0].textContent=art==='munition'?'Alle Reserven auffüllen':q.name
    b.children[1].textContent=q.wert
    b.children[2].textContent=q.preis?credits(q.preis):q.sperre
   })
   $('footer b').textContent=a?a.name+(art==='abwehr'&&a.key!=='alle'?' · '+ort.value:'')+'   /   '+a.wert:''
   $('footer p').textContent=a?.info??'Wechsle zur gewünschten Waffe und öffne den Schrank erneut.'
   taste.disabled=!a||!!a.sperre
-  taste.textContent=!a?'Keine Munition':a.sperre||'Kaufen · '+credits(a.preis)
+  taste.textContent=!a?'Keine Munition':a.sperre||(art==='munition'?'Alle auffüllen · ':'Kaufen · ')+credits(a.preis)
   taste.setAttribute('aria-label',a?a.name+' · '+taste.textContent:taste.textContent)
   if(a&&!a.sperre){
    const rest=document.createElement('small')

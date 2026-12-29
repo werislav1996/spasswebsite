@@ -8,6 +8,7 @@ import {schaftText,griffText} from './werkstatt-teile.js'
 import {klassen,platznamen} from './trageplan.js'
 import {fitsSlot,targetSlot,validConfig,config} from './ausruestung.js'
 import {GUNS,makeGun,planGun,select,maxReserve,pickup,resetTrigger} from './weapons.js'
+import {ausgabe,fach,summeUnterlauf} from './unterlauf.js'
 import {reserveOf,addReserve} from './munition.js'
 import {schrank85} from './werkhof-hqbau84.js'
 import {stationen,hqHoehe} from './werkhof-plan.js'
@@ -44,6 +45,32 @@ export function reparaturPreis(h){
 
 // Dieselbe Berechnung speist die Vorschau und unmittelbar vor der Buchung
 // den tatsächlichen Kauf. Ohne Änderungswunsch wird die Reserve angeboten.
+// Ein Preis für alle getragenen Waffen. Sorten nutzen bereits dieselbe
+// Reserve. Geladene Unterlaufpatronen sind Teil des gemeinsamen Limits.
+export function munition87(s,w=s.w){
+ const kauf=[],faecher=new Set(),grenzen=ausgabe()
+ let preis=0,menge=0
+ for(const g of w.slots)if(g){
+  const max=maxReserve(g.id),n=max-reserveOf(g)
+  if(n>0&&grundpreis(g.id)){
+   preis+=Math.ceil(grundpreis(g.id)*.37*n/max);menge+=n
+   kauf.push(()=>addReserve(g,g.selected??'normal',n))
+  }
+  if(g.under)faecher.add(fach(g))
+ }
+ if(faecher.size){
+  for(const g of [...w.slots,...Object.values(s.items),...s.enemies.flatMap(e=>[e.drop?.gun,e.sideDrop?.gun,e.rearm?.gun])])
+   if(g?.under)grenzen[fach(g)].normal-=g.under.rounds.length
+  for(const f of faecher){
+   const n=grenzen[f].normal-summeUnterlauf(w.underStock[f])
+   if(n<=0)continue
+   preis+=n*({gel:3,granaten:34,schrot:8}[f]);menge+=n
+   kauf.push(()=>{w.underStock[f].normal+=n})
+  }
+ }
+ return {preis,menge,auffuellen(){for(const fn of kauf)fn()}}
+}
+
 export function angebot(s,id,wahl,c){
  if(!Object.hasOwn(preise,id))return null
  const h=s.hof,w=s.w,slot=targetSlot(w,id,wahl??w.slot)
@@ -55,9 +82,9 @@ export function angebot(s,id,wahl,c){
  const posten=c?umbauPosten(vor,config(g),config(makeGun(id))):[]
  const umbau=posten.length>0,kosten=posten.reduce((sum,p)=>sum+p.preis,0)
  const schrot=id==='lemat'&&g.alt,sorte=g.selected??'normal',reserve=reserveOf(g)
- const max=maxReserve(id),fehlt=Math.max(0,max-reserve)
+ const max=maxReserve(id),paket=besitz&&!umbau?munition87(s):null
  const fund=!!h.fund&&id==='rocket'&&(!besitz||!umbau&&!g.mag&&!reserve)
- const grund=fund?0:besitz?umbau?0:Math.ceil(preise[id]*.37*fehlt/(max||1)):preise[id]
+ const grund=fund?0:besitz?umbau?0:paket.preis:preise[id]
  const preis=grund+kosten
  // Eine Quittung gilt für genau ein bezahltes Exemplar. Ein abgelegtes
  // Modell oder ein Gratisfund hat ohne zugehörigen Kauf keinen Rückwert.
@@ -73,7 +100,7 @@ export function angebot(s,id,wahl,c){
   speicher50[id][g.magazine]].filter(Boolean).join(' · '):'Magazin'
  return {id,slot,waffe:GUNS[id].name,platz:platznamen[slot],alt:alt?GUNS[alt.id].name:'frei',
   ...(g.akimbo?{links:handVorrat(g,'L')}:{}),
-  gun:g,stock:plan?.stock,grund,posten,kosten,umbau,verkauf,gesperrt,besitz,fund,preis,teile,mag:handVorrat(g,'R'),reserve,max,sorte,schrot,munition:'Reserve',kaufbar:!gesperrt&&(!besitz||umbau||fehlt>0)&&h.geld>=preis}
+  gun:g,stock:plan?.stock,grund,posten,kosten,umbau,verkauf,gesperrt,besitz,fund,preis,teile,mag:handVorrat(g,'R'),reserve,max,sorte,schrot,munition:'Reserve',kaufbar:!gesperrt&&(!besitz||umbau||fund||paket.preis>0)&&h.geld>=preis}
 }
 function verkaufen(s,a,w){
  const h=s.hof
@@ -107,8 +134,9 @@ export function buchen(s,id,wahl,teile){
   if(verkauf){
    if(!verkaufen(s,a,w))return false
   }else if(a.besitz&&!a.umbau){
-   addReserve(w.slots[a.slot],a.sorte,a.max-a.reserve)
-   if(!buche(h,-a.preis,a.waffe,'munition',id))return false
+   if(a.fund)addReserve(w.slots[a.slot],a.sorte,a.max-a.reserve)
+   else munition87(s,w).auffuellen()
+   if(!buche(h,-a.preis,a.fund?a.waffe:'Munition','munition',a.fund?id:null))return false
   }else{
    const g=a.gun,alt=w.slots[a.slot]
    if(!validConfig(g,null,config(g)))return false

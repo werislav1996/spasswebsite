@@ -34,7 +34,7 @@ for(const seed of [0,31,342718,4294967295])for(let n=1;n<=30;n++){
   if(n<=4)assert.equal(trupp.filter(a=>a.weg===0).length,p.menge/2)
  }
 }
-for(const [n,x,z] of [[1,-7,-95],[2,-120,-16],[2,-120,1],[3,120,18],[3,120,1],[4,-45,95]]){
+for(const [n,x,z] of [[1,-7,-130],[2,-160,-16],[2,-160,1],[3,160,18],[3,160,1],[4,-45,130]]){
  const s=neu(n)
  Object.assign(s.p,{x,y:0,z})
  hofSchritt(s,dt,still)

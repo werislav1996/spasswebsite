@@ -1,3 +1,5 @@
+import {posten87,klang87} from './werkhof-posten87.js'
+import {abwehr87} from './werkhof-abwehr87.js'
 import {ausbau86} from './werkhof-felder85.js'
 import {posten86,rang86,grad86,strom86} from './werkhof-posten86.js'
 import {abwehr86,dienste86} from './werkhof-abwehr86.js'
@@ -36,7 +38,7 @@ export function deckungAngriff(s,e,dt,emit){
   const b=q.b,halt=b.rest
   e.yaw=face(e,b);e.walk=e.wind=e.sabotage=e.erfasst=0
   e.raise=s.t;e.visible=false
-  b.rest=Math.max(0,b.rest-(e.typ==='pionier'?75:e.kind==='boss'?48:24)*dt)
+  b.rest=Math.max(0,b.rest-(b.art==='graben'?4:1)*(e.typ==='pionier'?75:e.kind==='boss'?48:24)*dt)
   if(!b.rest||Math.ceil(halt/24)!==Math.ceil(b.rest/24)){
    const pos=ort(b,.82)
    sound(emit,deckungTon85(b.art),pos)
@@ -181,6 +183,7 @@ function fliegen(s,dt,emit){
 // Ein leeres Zielgebiet kostet weder Stromladungen noch Munition.
 export function modulAktion(s,b,emit){
  b.zeit=.23
+ if(Object.hasOwn(posten87,b.art))return abwehr87(s,b,emit)
  if(Object.hasOwn(posten86,b.art))return abwehr86(s,b,emit)
  if(Object.hasOwn(posten85,b.art))return abwehr85(s,b,emit)
  switch(b.art){
@@ -195,13 +198,14 @@ export function modulAktion(s,b,emit){
 const strombedarf=new Set(['kamera','licht','melder','granat','flak','wache','turm','flamme','rakete','reparatur','foerderer','flutlicht','koeder','zaun',
  'schrot','praezision','minigun','moerser','abfang','werkstatt','radar','bunker'])
 export function ausserBetrieb(h,b){
- return !aktiv85(h,b)||b.ausBis83>h.zeit||!strom86(h,b)&&(strombedarf.has(b.art)||!!posten86[b.art]?.strom)
+ return !aktiv85(h,b)||b.ausBis83>h.zeit||(strombedarf.has(b.art)||!!module82[b.art]?.strom)&&!strom86(h,b)
 }
 export function netzSchritt(s,dt,emit){
  const h=s.hof,v=h.versorgung
  if(h.montage83&&!h.montage83.gespielt){
   const b=h.montage83.teil
   sound(emit,'hofAufbau')
+  if(b&&posten87[b.art]?.höhe)sound(emit,klang87(b.art),b)
   if(b&&posten86[b.art]?.höhe)sound(emit,'hof'+b.art[0].toUpperCase()+b.art.slice(1)+'86',b)
   h.montage83.gespielt=true
  }
@@ -213,7 +217,7 @@ export function netzSchritt(s,dt,emit){
  const ausfall=h.plan.totalausfall85||h.netzDefekt84||[h.plan.spezial,h.plan.zweite].some(name=>name==='Stromausfall'||name==='Blackout')
  const zentral=(!h.plan.totalausfall85||h.notbetrieb85)&&h.maxHp>=3000&&!h.netzDefekt84
  const netz=ausfall&&h.gesichert83===h.welle&&aussenOrt(h).typ==='strom'
- if(h.pufferWelle84!==h.welle){h.pufferWelle84=h.welle;h.puffer84=30+15*(ausbau86(v,2)-1)}
+ if(h.pufferWelle84!==h.welle||h.phase!=='welle'){h.pufferWelle84=h.welle;h.puffer84=30+15*(ausbau86(v,2)-1)}
  const reserve=ausfall&&!zentral&&!netz&&h.umspann84&&h.puffer84>0
  const generator=ausfall&&!zentral&&!netz&&!reserve&&v.bauten?.find(b=>b.art==='generator'&&aktiv85(h,b)&&b.rest>0&&!(b.ausBis83>h.zeit))
  const vorher=h.generator83

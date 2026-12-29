@@ -1,3 +1,4 @@
+import {kolonne87,beschleunigung87} from './werkhof-abwehr87.js'
 import {grad86,rang86,strom86} from './werkhof-posten86.js'
 import {befehl86} from './werkhof-abwehr86.js'
 import {schaden86} from './werkhof-treffer86.js'
@@ -12,7 +13,7 @@ import {active,injure} from './combat.js'
 import {wagenTreffer} from './werkhof-fahrzeuge.js'
 import {clear,smokeFree,dist,face,sound} from './space.js'
 
-const passiv=new Set(['sack','stahl','generator','mg','draht','schiebetor','beton','hesco','mauer','poller','festungstor','fern'])
+const passiv=new Set(['sack','stahl','generator','mg','draht','schiebetor','beton','hesco','mauer','poller','festungstor','fern','graben','panzerigel','schleuse'])
 const türen=Object.entries(posten),zufahrten=Object.entries(ladungen)
 const vor=(p,d,y)=>({x:p.x+d*p.dx,y,z:p.z+d*p.dz})
 const mitte=e=>({x:e.x,y:e.y+1.1-(e.duck||0),z:e.z})
@@ -145,11 +146,12 @@ export function versorgungSchritt(s,dt,emit){
    sound(emit,'latch')
   }
  }
+ kolonne87(s,dt,emit)
  if(h.phase!=='welle')return
  if(v.bauten?.length)for(const b of v.bauten){
   // Höhere Stufen verkürzen die Zielsuche, Kühlung und Serviceintervalle.
   // Ein Kommandobunker wirkt nur einmal, auch bei überlappenden Radien.
-  b.zeit=Math.max(0,b.zeit-dt*(1+.1*grad86(b)+(befehl86(h,b)?.2:0)))
+  b.zeit=Math.max(0,b.zeit-dt*(1+.1*grad86(b)+Math.max(befehl86(h,b)?.2:0,beschleunigung87(h,b))))
   if(!b.rest||b.zeit||ausserBetrieb(h,b))continue
   if(b.art==='sensor')blitz(s,b,emit)
   else if(b.art==='wache')wache(s,b,b,null,emit)

@@ -1,4 +1,5 @@
 import {feldbau86} from './werkhof-felder85.js'
+import {stadtbau87,unterstadt87} from './werkhof-stadt87.js'
 import {stadtbau86,unterstadt86} from './werkhof-stadt86.js'
 import {imGang85,trassenbau85} from './werkhof-trassen85.js'
 import {fabrikbau84,untergrund84} from './werkhof-fabrik84.js'
@@ -17,15 +18,15 @@ export const stationen={
 }
 export const punkt=([x,z,y=0])=>({x,y,z})
 // An den Ausfahrten zählt die Lichtschranke, sonst die Innenkante der Mauer.
-export const randX=120,randZ=95,kanalZ=randZ+8
+export const randX=160,randZ=130,kanalZ=randZ+8
 // Haltemarkierungen und der Funkspruch des Nachschubs teilen sich den Zielpunkt.
 export const ladehalt={Nord:[-5,-19],Süd:[-43,22]}
 export const ausserhalbHof=(x,z)=>Math.abs(x)>randX||Math.abs(z)>randZ
 export const tore={
- Nord:[[16,-105],[12,-105],[20,-105],[22,-99.25]],
- West:[[-128,-6.4],[-127,1],[-128,6.4]],
- Ost:[[128,-6.4],[127,1],[128,6.4]],
- Süd:[[-66,105],[-69,105],[-72,105]]
+ Nord:[[16,-140],[19,-140],[22,-140],[25,-140]],
+ West:[[-168,-6.4],[-167,-1],[-168.42,6.4]],
+ Ost:[[168,-6.4],[167,1],[168,6.4]],
+ Süd:[[-66,140],[-69,140],[-72,140]]
 }
 const sperrlinien=[
  {x:0,z:-randZ,w:20,quer:true,a:1},
@@ -52,27 +53,29 @@ const dach=(art,x,z,w,d,h)=>teil(art,x,z,w,d,.26,h,'metal')
 // seitliche Tasche deckt jeden Einstieg auch gegen hohe Blickwinkel.
 for(const a of [-1,1]){
  const x=a*(randX+.4)
- wand(x,1,.42,25,5.4);wand(x,-57.7,.42,75.4,4.3);wand(x,59.7,.42,71.4,3.1)
- wand(a*129.4,0,.46,50,5);wand(a*124.9,-24,9,.46,4);wand(a*124.9,24,9,.46,4)
- wand(a*65.2,-95.4,110.4,.42,4.6)
+ wand(x,1,.42,25,5.4);wand(x,-75.2,.42,110.4,4.3);wand(x,77.2,.42,106.4,3.1)
+ wand(a*169.4,0,.46,50,5);wand(a*164.9,-24,9,.46,4);wand(a*164.9,24,9,.46,4)
+ wand(a*85.2,-130.4,150.4,.42,4.6)
  // Beide Laufwege knicken vor der Einfahrt ab. Der Trupp kann auch
  // dann verdeckt antreten, wenn der Spieler an der Lichtschranke wartet.
- for(const z of [-8,8])wand(a*126.1,z,6.6,.35,5.3)
- dach('zufahrt',a*124.9,1,9.3,25.6,5.4)
+ for(const z of [-8,8])wand(a*166.1,z,6.6,.35,5.3)
+ dach('zufahrt',a*164.9,1,9.3,25.6,5.4)
  // Die alten Torhäuser bleiben als Durchgänge mit Querverbindungen.
  wand(a*75.4,1,.42,25,5.4);wand(a*75.4,-26,.42,12,4.3)
  wand(a*75.4,-51,.42,12,4.3);wand(a*75.4,36,.42,24,3.1)
  wand(a*42.7,-65.4,29,.42,4.6)
 }
-dach('zufahrt',16,-104,21,14.4,6)
-wand(26,-104,.45,14,6)
-wand(14.5,-97.5,23,.55,6);wand(5,-111,43,.5,5);wand(-10.5,-102,.5,14,4)
-wand(-88.2,95.4,64.4,.45,6);wand(40.2,95.4,160.4,.48,1.35)
-wand(-65.25,100.7,20,.45,6);wand(-57.5,111,36,.45,5);wand(-75.4,103,.45,16,6);wand(-40,103,.45,16,5)
-dach('zufahrt',-65.7,103,19.4,16,6)
+dach('zufahrt',16,-139,21,14.4,6)
+wand(26,-139,.45,14,6)
+wand(14.5,-132.5,23,.55,6);wand(5,-146,43,.5,5);wand(-10.5,-137,.5,14,6)
+// Gegen die flache Sicht vom neuen Stellpult hinter der Strassenkurve.
+wand(17,-136.84,18,.32,6)
+wand(-108.2,130.4,104.4,.45,6);wand(60.2,130.4,200.4,.48,1.35)
+wand(-65.25,135.7,20,.45,6);wand(-57.5,146,36,.45,5);wand(-75.4,138,.45,16,6);wand(-40,138,.45,16,5)
+dach('zufahrt',-65.7,138,19.4,16,6)
 // Die ganze Fähre entsteht unter dem Dach, auch beim flachen Blick
 // der westlichen Predator-Kamera. Über der Kabine bleibt ein Meter frei.
-wand(136,96,31,.5,4.65);dach('zufahrt',136,kanalZ,31,15,4.65)
+wand(176,131,31,.5,4.65);dach('zufahrt',176,kanalZ,31,15,4.65)
 wand(-65.7,65.4,19.4,.45,6)
 for(const x of [-23,11,68])wand(x,65.4,17,.48,1.35)
 
@@ -267,23 +270,23 @@ for(const a of [-1,1]){
 ramps.push([-54.5,-51.5,43.25,56.25,'z',spedition,0,32],[-14,-11,42.6,52.6,'z',kanal,0,26],
  [-48.75,-36.2,38.5,41.5,'x',spedition,kanal,8],[-33.5,-30.5,11.3,24,'z',halle,kanal,14])
 export const dachflanken={
- West:[[-124,18],[-100,18],[-79,18],[-70,22],[-70,46],[-69,56],[-53,58],[-53,42,spedition],[-54,34,spedition],[-54,23,spedition]],
- Süd:[[-46,98],[-45,68],[-24,59],[-12.5,54],[-12.5,40,kanal],[-32,40,kanal],[-32,27,kanal]]
+ West:[[-164,18],[-100,18],[-79,18],[-70,22],[-70,46],[-69,56],[-53,58],[-53,42,spedition],[-54,34,spedition],[-54,23,spedition]],
+ Süd:[[-46,133],[-45,68],[-24,59],[-12.5,54],[-12.5,40,kanal],[-32,40,kanal],[-32,27,kanal]]
 }
 
 // Kurze Wegabschnitte halten die Suche lokal. Ein Schütze auf der
 // Gegenseite muss erst den Treppenfuss anlaufen und dann den First.
 export const dachrouten={
- Nord:[[-4,-97],[-4,-67],[-4,-37],[-4,-25],[6.7,-22],[6.7,-9,hq],[6.7,2,hq],[1,2,hq]],
- Süd:[[-46,98],[-45,68],[-41,40],[-8,40],[-6.5,35.5],[-6.5,23,hq],[-6.5,12,hq],[-2,12,hq]],
- West:[[-124,18],[-100,18],[-79,18],[-56,18],[-56,5.5],[-38,5.5,halle],[-31,-2,halle],[-22,-2,halle]],
- Ost:[[124,-16],[100,-16],[79,-16],[59,-16],[59,-3.5],[37,-3.5,lager],[26,-2,lager]]
+ Nord:[[-4,-132],[-4,-67],[-4,-37],[-4,-25],[6.7,-22],[6.7,-9,hq],[6.7,2,hq],[1,2,hq]],
+ Süd:[[-46,133],[-45,68],[-41,40],[-8,40],[-6.5,35.5],[-6.5,23,hq],[-6.5,12,hq],[-2,12,hq]],
+ West:[[-164,18],[-100,18],[-79,18],[-56,18],[-56,5.5],[-38,5.5,halle],[-31,-2,halle],[-22,-2,halle]],
+ Ost:[[164,-16],[100,-16],[79,-16],[59,-16],[59,-3.5],[37,-3.5,lager],[26,-2,lager]]
 }
 // Bei einem Spieler auf dem Aussenposten kann die Sicherung die
 // nähere Stellung erreichen, während Saboteure weiter zum Aggregat laufen.
 export const aussenposten={
- West:[[-124,-16],[-82,-16],[-71,-37.5],[-87,-37.5,depot],[-96,-37.5,depot]],
- Ost:[[124,20],[98,20],[84.5,21],[84.5,34,steg],[92,35,steg]]
+ West:[[-164,-16],[-82,-16],[-71,-37.5],[-87,-37.5,depot],[-96,-37.5,depot]],
+ Ost:[[164,20],[98,20],[84.5,21],[84.5,34,steg],[92,35,steg]]
 }
 unterbau({teil,ramps,rails})
 ringbau({teil,dach,ramps,rails})
@@ -292,6 +295,7 @@ hqBau84({teil,solids})
 fabrikbau84({teil,dach,ramps})
 trassenbau85({teil,ramps})
 stadtbau86({teil,dach,ramps})
+stadtbau87({teil,ramps})
 // An der Anlegestelle jedes neuen Stegs auch das vorhandene Geländer
 // öffnen. Die Lücke bleibt bei einem Einsturz als Absprung erhalten.
 for(const [l,r,z] of [[-90.5,-87.5,-51],[-102.5,-99.5,-73.7],[4.6,7.6,72.75]]){
@@ -362,8 +366,13 @@ for(const b of solids)if(b.fabrik84&&!b.folge84)bruch.push(b)
 export const werkhof={solids,decks,ramps,rails,hallentore,sperrlinien,bruch,tunnelboden,stufenkante:.014}
 // Im Aussenring prüfen die KI-Wege sehr viele ebene Bodenpunkte. Nur
 // Treppen im selben 16-m-Feld kommen für eine Höhenänderung infrage.
-const treppenFelder=[]
-const feld=(x,z)=>x+10+(z+8)*20
+const treppenFelder=[],dachFelder=[]
+const feld=(x,z)=>x+13+(z+11)*26
+for(const q of dachplatten){
+ for(let x=Math.floor((q.x-q.w/2)/16);x<=Math.floor((q.x+q.w/2)/16);x++)
+  for(let z=Math.floor((q.z-q.d/2)/16);z<=Math.floor((q.z+q.d/2)/16);z++)
+   (dachFelder[feld(x,z)]??=[]).push(q)
+}
 for(const t of ramps){
  const [l,r,a,b]=t
  for(let x=Math.floor(l/16);x<=Math.floor(r/16);x++)
@@ -375,9 +384,11 @@ export function hofBoden(x,z,y,damage,hof){
  if(Math.abs(x)>randX+10||Math.abs(z)>randZ+17)return -50
  // Unter der auskragenden Plattform enden zwei Podeste und zwei
  // Brücken. Zuerst die höchste erreichbare, geschlossene Platte suchen.
+ const ort=feld(Math.floor(x/16),Math.floor(z/16))
  let boden=0
  if(y>=3.43){
-  for(const q of dachplatten){
+  const platten=dachFelder[ort]
+  if(platten)for(const q of platten){
    if(q.deck86!==undefined&&hof?.quartier84?.park86&1<<q.deck86)continue
    if(q.abAusbau&&!(hof?.maxHp>=q.abAusbau))continue
    const h=q.y+q.h/2
@@ -385,11 +396,11 @@ export function hofBoden(x,z,y,damage,hof){
   }
   if(!boden&&x>=galerietreppe&&x<=36&&z>=-10&&z<=-5)boden=4
  }else if(y<-.57){
-  if(imGang85(x,z)||untergrund84(x,z)||unterstadt86(x,z))return tunnelboden
+  if(imGang85(x,z)||untergrund84(x,z)||unterstadt86(x,z)||unterstadt87(x,z))return tunnelboden
   if(imKeller(x,z))boden=tunnelboden
   else if(x>=-106&&x<=-103&&z>=-38.5&&z<=-35.5)boden=-1.25
  }
- const treppen=treppenFelder[feld(Math.floor(x/16),Math.floor(z/16))]
+ const treppen=treppenFelder[ort]
  // In gestapelten Fluchten kann derselbe Grundriss drei Stufenhöhen
  // haben. Die höchste erreichbare Stufe muss über der Platte liegen.
  if(treppen)for(let i=treppen.length-1;i>=0;i--){

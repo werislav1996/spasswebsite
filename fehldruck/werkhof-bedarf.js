@@ -1,39 +1,17 @@
-import {current,GUNS,maxReserve,variantFor,commitConfig,resetTrigger} from './weapons.js'
-import {capacity,config} from './ausruestung.js'
-import {loadTypes,loadName,effectOf,addReserve,reserveOf,validAmmo} from './munition.js'
 import {buche,credits} from './werkhof-kasse.js'
-import {station,grundpreis} from './werkhof-handel.js'
-import {hqStufe,stufen83,platzLimit,preisAlle,alleAuffüllen} from './werkhof-basis82.js'
+import {station,munition87} from './werkhof-handel.js'
+import {hqStufe,stufen83,platzLimit,serviceKosten87,preisAlle,alleAuffüllen} from './werkhof-basis82.js'
 import {posten,ladungen} from './werkhof-schutz.js'
 
 export const bereiche={munition:'Munition',medizin:'Medizin',schutz:'Schutz',sprengmittel:'Sprengmittel',
  abwehr:'Verteidigung',ausbau:'HQ-Ausbau',luft:'Luftunterstützung'}
 
 function patronen(s,artikel){
- const w=s.w,g=current(w)
- if(!g||!grundpreis(g.id))return 'Zuerst eine Waffe ausrüsten.'
- const id=g.id,name=GUNS[id].name,max=maxReserve(id)
- if(!max)return name+' benötigt keine Munition.'
- const v=variantFor(w,g),reserve=reserveOf(g),fehlt=Math.max(0,max-reserve)
- const sorte=g.selected??'normal',pack=Math.min(capacity(g,v),fehlt)
- function paket(key,k,n,bezeichnung,info){
-  const wechsel=k!==sorte
-  artikel(key,bezeichnung,Math.ceil(grundpreis(id)*.37*n/max),
-   n?'+'+n+' Reserve'+(wechsel?' · Sorte wechseln':''):'Reserve voll',info,
-   !n?'Reserve voll':g.under?.active?'Erst auf Hauptwaffe wechseln':'',()=>{
-    // Die Sorten teilen sich den Vorrat. Erst einen gültigen Umbau mit
-    // der normalen Ladeanimation planen, dann die Buchung freigeben.
-    const neu=structuredClone(w),gun=current(neu)
-    addReserve(gun,k,n)
-    if(wechsel&&!commitConfig(neu,config(gun,v),s.t,()=>{},k))return
-    if(!validAmmo(gun,v)||reserveOf(gun)>max)return
-    resetTrigger(neu)
-    return ()=>{s.w=neu}
-   },false,id)
- }
- if(capacity(g,v)>1)paket('einzeln',sorte,Math.min(1,fehlt),'Einzeln','Eine Einheit für die aktuelle Sorte. Die geladene Munition bleibt im Lauf.')
- for(const k of loadTypes(id,v))paket(k,k,pack,loadName(id,k),effectOf(id,k))
- return name+' · '+loadName(id,sorte)+' · '+reserve+' / '+max+' Reserve'
+ const {preis,menge,auffuellen}=munition87(s)
+ artikel('alle','Munition',preis,menge?'+'+menge+' Reserve':'Reserven voll',
+  'Füllt alle mitgeführten Waffen und Unterläufe auf. Die Reserve gilt für jede Munitionsart. Geladene Magazine und die gewählte Sorte bleiben erhalten.',
+  !preis&&'Alle Reserven voll',()=>auffuellen)
+ return 'Alle Waffen · alle Munitionsarten'
 }
 
 function status(s){
@@ -107,7 +85,7 @@ function sortiment(s,art,seite){
   const nächste=stufen83[stufe]
   if(nächste){
    const plus=nächste.hp-h.maxHp,preis=nächste.preis-(h.maxHp===1150?500:0)
-   const ab=[0,0,0,0,0,10,15,20,30,40,50,65][stufe]
+   const ab=[0,0,0,0,0,10,15,20,30,40,50,65,80,100,125][stufe]
    artikel('stufe','Stufe '+(stufe+1)+' · '+nächste.name,preis,'+'+plus+' HQ · '+platzLimit({maxHp:nächste.hp})+' Posten',
     nächste.info+' Das Maximum steigt auf '+nächste.hp+' HQ.',h.fertig<ab&&'Nach Welle '+ab+' verfügbar',()=>()=>{h.maxHp=nächste.hp;h.hp+=plus},true)
   }
@@ -120,7 +98,7 @@ function sortiment(s,art,seite){
  }
  if(art==='luft'){
   const f=h.systeme.ac?.flugschutz,n=8-(f?.vorrat??8)
-  text='AC-130 · '+(8-n)+' / 8 Flares · Beide Systeme unbegrenzt verfügbar'
+  text='AC-130 · '+(8-n)+' / 8 Flares · Alle sieben Systeme unbegrenzt verfügbar'
   artikel('flares','Flares',45*n,'+'+n+' Täuschkörper','Füllt die Täuschkörper der AC-130 auf. Ein Flugwechsel setzt den Vorrat nicht zurück.',
    !n&&'Vorrat voll',()=>()=>{f.vorrat=8})
   artikel('kühler','Flare-Kühlung',390,'+50 % Kühlleistung','Die Flares der AC-130 sind nach rund 3,7 Sekunden wieder einsetzbar.',
@@ -142,7 +120,7 @@ export function bedarfKaufen(s,art,key,seite='Nord'){
  const a=sortiment(s,art,seite).liste.find(e=>e.key===key)
  if(!a||a.sperre||!(a.preis>0))return false
  const abschliessen=a.plan()
- if(!abschliessen||!buche(h,-a.preis,a.name+(art==='abwehr'&&key!=='alle'?' · '+seite:''),art,a.id))return false
+ if(!abschliessen||!buche(h,-a.preis,a.name+(art==='abwehr'&&key!=='alle'?' · '+seite:''),art,a.id,art==='abwehr'&&key==='alle'?serviceKosten87(h.versorgung,h):4))return false
  abschliessen()
  h.kasse=h.zeit+.42
  return true

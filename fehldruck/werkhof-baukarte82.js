@@ -1,7 +1,8 @@
 import {bezirke84,zentrum85,rabatt86,anzahl85,kapazitaet85,imBesitz} from './werkhof-felder85.js'
+import {sparten87} from './werkhof-sparten87.js'
 import {sound} from './space.js'
 import {neupreis} from './werkhof-posten84.js'
-import {hqStufe,platzLimit,bauPause,module82,bauplan,bauen,richtung,preisAlle,alleAuffüllen} from './werkhof-basis82.js'
+import {hqStufe,platzLimit,bauPause,module82,bauplan,bauen,richtung,preisAlle,serviceKosten87,alleAuffüllen} from './werkhof-basis82.js'
 import {hqEtagen} from './werkhof-plan.js'
 import {startEgo83} from './werkhof-ego83.js'
 import {buche,credits} from './werkhof-kasse.js'
@@ -19,6 +20,14 @@ export const bauMenü=`
    ${bezirke84.map(r=>'<option value="'+r.id+'">'+r.name+'</option>').join('')}
   </select>
   <button id="hofBauen" aria-pressed="false">Bauen</button>
+  <div id="hofFilter87" hidden>
+   <select id="hofBausparte87" aria-label="Postenkategorie">
+    <option value="">Alle Kategorien</option><option value="stern">★ Favoriten</option>
+    ${Object.keys(sparten87).map(k=>'<option>'+k+'</option>').join('')}
+   </select>
+   <button id="hofStern87" aria-label="Favorit" aria-pressed="false">☆</button>
+   <label><input type="checkbox" id="hofFrei87"> Nur freigeschaltete Posten</label>
+  </div>
   <div id="hofWerkzeug" hidden>
    <select aria-label="Posten wählen">
     ${Object.entries(module82).map(([k,q])=>'<option value="'+k+'">'+q.name+' · '+credits(q.preis)+'</option>').join('')}
@@ -44,6 +53,45 @@ export function baukarte(dialog,state,breite,hoehe,wechsel,schliessen,emit=()=>{
  const karte=el('canvas'),ebenen=el('#hofEtagen')
  const drehen=el('#hofDrehen83'),ego=el('#hofEgo83'),service=el('#hofService83')
  const gebiet=el('#hofGebiet85')
+ const filter=el('#hofFilter87'),sparte=el('#hofBausparte87'),frei=el('#hofFrei87'),stern=el('#hofStern87')
+ const optionen=[...wahl.options],speicher='werkhof-favoriten87'
+ let favoriten=new Set(),liste
+ try{
+  const arten=JSON.parse(localStorage.getItem(speicher))
+  if(Array.isArray(arten))favoriten=new Set(arten.filter(a=>Object.hasOwn(module82,a)))
+ }catch{}
+ stern.onclick=()=>{
+  const art=wahl.value
+  if(!module82[art])return
+  if(favoriten.has(art))favoriten.delete(art)
+  else favoriten.add(art)
+  try{localStorage.setItem(speicher,JSON.stringify([...favoriten]))}catch{}
+  liste=null;wechsel(true)
+ }
+ sparte.onchange=frei.onchange=()=>{meldung='';ursprung=null;wechsel(true)}
+ function katalog(h){
+  const stufe=hqStufe(h),auswahl=sparte.value,key=auswahl+':'+frei.checked+':'+stufe
+  if(liste!==key){
+   const vor=wahl.value
+   const treffer=optionen.filter(opt=>{
+    const m=module82[opt.value]
+    if(!m)return true
+    if(frei.checked&&m.ab>stufe)return false
+    return !auswahl||(auswahl==='stern'?favoriten.has(opt.value):sparten87[auswahl].includes(opt.value))
+   })
+   wahl.replaceChildren(...treffer)
+   if(treffer.some(o=>o.value===vor))wahl.value=vor
+   if(!treffer.some(o=>module82[o.value])){
+    meldung=auswahl==='stern'?'Markiere zuerst einen Posten mit ☆.':'Noch keine Freigabe in dieser Kategorie.'
+   }
+   liste=key
+  }
+  stern.disabled=!module82[wahl.value]
+  const aktiv=favoriten.has(wahl.value)
+  stern.setAttribute('aria-pressed',aktiv)
+  stern.textContent=aktiv?'★':'☆'
+  stern.title=aktiv?'Aus Favoriten entfernen':'Zu Favoriten hinzufügen'
+ }
  let zentrum=zentrum85
  function auswählen(id){
   zentrum=bezirke84[id]||zentrum85
@@ -73,7 +121,7 @@ export function baukarte(dialog,state,breite,hoehe,wechsel,schliessen,emit=()=>{
  }
  service.onclick=()=>{
   const s=state(),h=s.hof,n=preisAlle(h.versorgung,h)
-  if(!aktiv||!bauPause(s)||!n||!buche(h,-n,'Alle Posten versorgen','abwehr'))return
+  if(!aktiv||!bauPause(s)||!n||!buche(h,-n,'Alle Posten versorgen','abwehr',null,serviceKosten87(h.versorgung,h)))return
   alleAuffüllen(h);h.montage83={ab:h.zeit}
   meldung='Alle versorgt · −'+credits(n);wechsel(true)
  }
@@ -130,10 +178,11 @@ export function baukarte(dialog,state,breite,hoehe,wechsel,schliessen,emit=()=>{
   modus.disabled=!erlaubt
   modus.textContent=erlaubt?(aktiv?'Bau beenden':'Bauen')+' · '+anzahl+'/'+limit:h.luft?'Zum Bauen Luftbild verlassen':'Bauen in der Wellenpause'
   modus.setAttribute('aria-pressed',aktiv)
-  werkzeug.hidden=!aktiv
+  filter.hidden=werkzeug.hidden=!aktiv
   karte.tabIndex=aktiv?0:-1
   karte.classList.toggle('bauen',aktiv)
   if(!aktiv)return {zentrum,y:hqEtagen[ebene]}
+  katalog(h)
   for(const opt of wahl.options){
    const m=module82[opt.value]
    if(!m)continue

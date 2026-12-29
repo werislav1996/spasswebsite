@@ -1,3 +1,4 @@
+import {flotte87} from './werkhof-flotte87.js'
 import {eingabeart} from './eingabeart.js'
 import {bezirke84,imBesitz,ausbau86,restzeit86} from './werkhof-felder85.js'
 import {hqStufe} from './werkhof-basis82.js'
@@ -28,7 +29,7 @@ function buchung(g){
  return (g.betrag>0?'+':'−')+credits(Math.abs(g.betrag))+' · '+art+g.text
 }
 function optik(a,mobil,schwarz){
- const art=a.art==='predator'?'Predator':'AC-130'
+ const art=a.fach?flotte87[a.art].ruf:a.art==='predator'?'Predator':'AC-130'
  return art+' · '+(a.waerme?(schwarz?'IR−':'IR+'):'Tag')+(mobil?'':eingabeart==='pad'?' [X]':' [R]')
 }
 function licht(h,art){
@@ -132,7 +133,7 @@ export function hofAnzeige80(state,controls,emit,wechsel){
   if(s.hit!==treffer){
    treffer=s.hit
    const getroffen=s.enemies.find(e=>e.hit===treffer)||h.wagen.find(v=>v.hit===treffer)
-   const id=getroffen?.hofWaffe||(a?(a.art==='predator'?'predator':'ac_'+a.waffe):s.w.slots[s.w.slot]?.id)
+   const id=getroffen?.hofWaffe||(a?(a.art==='ac'?'ac_'+a.waffe:a.art):s.w.slots[s.w.slot]?.id)
    treffertext='Treffer · '+waffenname(id)
   }
   zeile('hofTreffer',s.t-treffer<.55?treffertext:'')

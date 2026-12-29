@@ -1,4 +1,4 @@
-import {bezirke84,imBesitz,ausbau86,kosten86} from './werkhof-felder85.js'
+import {bezirke84,imBesitz,ausbau86,kosten86,hafen87} from './werkhof-felder85.js'
 import {bauPause,bauplan,deckungNeu,module82,preisService,ziele86} from './werkhof-basis82.js'
 import {vorrat86,nachfuehren86} from './werkhof-posten86.js'
 import {aktiv85} from './werkhof-posten85.js'
@@ -18,7 +18,7 @@ export function gueltigeLogistik85(q){
  const service=q.abschluss?.service86
  if(service!==undefined&&(!Number.isInteger(service)||service<0||service>5000||service>q.abschluss.ausgaben))return false
  const bonus=q.abschluss?.hafen85
- if(bonus!==undefined&&(![0,350,500,700,1000].includes(bonus)||bonus>q.abschluss.extras))return false
+ if(bonus!==undefined&&(!hafen87.includes(bonus)||bonus>q.abschluss.extras))return false
  return (q.budget85===undefined||budgets85.includes(q.budget85))&&
   (q.bauzeit85===undefined||q.bauzeit85===q.fertig+1)
 }
@@ -26,7 +26,7 @@ export function erweitern85(s,id,emit){
  const h=s.hof,r=bezirke84[id],v=h.versorgung
  const stufe=ausbau86(v,id),preis=kosten86[stufe]
  if(!r||!imBesitz(h,r)||!bauPause(s)||!preis||
-  !buche(h,-preis,r.name+' · Stufe '+(stufe+1),'ausbau'))return false
+  !buche(h,-preis,r.name+' · Stufe '+(stufe+1),'ausbau',null,id))return false
  v.fest86??=bezirke84.map(a=>ausbau86(v,a.id))
  v.fest86[id]++
  v.erweitert85=(v.erweitert85||0)|1<<id
@@ -70,9 +70,10 @@ function angebot(h,id,automatisch){
  }
  return {summe,summen,ausfuehren(){for(const f of auftrag)f();deckungNeu(h)}}
 }
+export const vorschau87=h=>angebot(h,null,true).summen
 export function ortService86(s,id,emit){
  const h=s.hof,q=angebot(h,id??4,false)
- if(emit&&bauPause(s)&&q.summe&&buche(h,-q.summe,(bezirke84[id]?.name||'HQ')+' · Wartung','abwehr')){
+ if(emit&&bauPause(s)&&q.summe&&buche(h,-q.summe,(bezirke84[id]?.name||'HQ')+' · Wartung','abwehr',null,id)){
   q.ausfuehren();sound(emit,'hofDepot85')
   return {ok:true,preis:q.summe}
  }
@@ -81,7 +82,7 @@ export function ortService86(s,id,emit){
 export function nachschub85(h,emit){
  if(!h.budget85)return 0
  const q=angebot(h,null,true)
- if(!q.summe||!buche(h,-q.summe,'Automatischer Nachschub','abwehr'))return 0
+ if(!q.summe||!buche(h,-q.summe,'Automatischer Nachschub','abwehr',null,q.summen))return 0
  q.ausfuehren();sound(emit,'hofDepot85')
  return q.summe
 }
@@ -93,7 +94,7 @@ export function entwurf85(s,id,daten,anwenden=false,emit=()=>{}){
  const h=s.hof,v=h.versorgung,liste=(v.bauten||[]).map(b=>({...b}))
  const sperre=text=>({ok:false,text})
  if(!bauPause(s))return sperre('In der Baupause am Boden verfügbar')
- if(!Array.isArray(daten)||!daten.length||daten.length>(id===undefined?48:16))return sperre('Kein Bauplan')
+ if(!Array.isArray(daten)||!daten.length||daten.length>(id===undefined?80:32))return sperre('Kein Bauplan')
  if(id!==undefined&&(!bezirke84[id]||!imBesitz(h,bezirke84[id])))return sperre('Zuerst das Relais sichern')
  const probe={...s,hof:{...h,versorgung:{...v,bauten:liste}}}
  let preis=0,n=0
@@ -115,11 +116,15 @@ export function entwurf85(s,id,daten,anwenden=false,emit=()=>{}){
    if(plan.sperre)return sperre(plan.sperre)
    Object.assign(b,plan.teil);vormerken(plan);neu=true
   }
-  if(neu){n++;if(p.prio86)b.prio86=p.prio86}
+  if(neu||p.prio86!==b.prio86){
+   n++
+   if(p.prio86)b.prio86=p.prio86
+   else delete b.prio86
+  }
  }
  if(!n)return sperre('Bauplan steht bereits')
  if(anwenden){
-  if(!buche(h,-preis,'Bauplan · '+n+' Posten','abwehr'))return sperre('Guthaben reicht nicht')
+  if(preis&&!buche(h,-preis,'Bauplan · '+n+' Posten','abwehr',null,id))return sperre('Guthaben reicht nicht')
   v.bauten=liste;deckungNeu(h);h.bauNr=(h.bauNr||0)+1
   h.montage83={ab:h.zeit};sound(emit,'hofFeld85')
  }

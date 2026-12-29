@@ -109,7 +109,7 @@ function betrieb(s,dt,emit){
   h.flickbasis86={x:0,y:16,z:9.7,art:'flickdrohne',rest:12,zeit:0}
  }
  function dienst(b){
-  if(b.rest<=0)return
+  if(b.rest<=0||!strom86(h,b))return
   b.zeit-=dt
   if(b.zeit>0)return
   abwehr86(s,b,emit)

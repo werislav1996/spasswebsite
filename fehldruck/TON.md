@@ -1,5 +1,9 @@
 # FEHLDRUCK · Klang der beiden Kampagnen und der fünf Sondereinsätze
 
+## Werkhof West 8.7
+
+Die zwölf neuen Funksprüche begleiten die Truppbefehle, Verwundetenhilfe, LKW, Panzerabwehr und die fünf Fluggeräte. `python audio/stimmen.py de_DE-thorsten-high.onnx de_DE-kerstin-low.onnx --hofruf87` erzeugt [Sprachbank](audio/hofruf87.wav) und [Index](audio/hofruf87.js). Die Effekte für Festung, Fahrzeuge, Fluggeräte und Soldaten mischt der Werkhof aus den vorhandenen Quellen. `node tests/werkhof-ton83.mjs` prüft 46 Sprachsegmente und 162 Effektsignale.
+
 ## Werkhof West 8.6
 
 [Zwölf weitere Durchsagen](audio/hofruf86.wav) melden unter anderem eine Rückeroberung, Gegenangriffe, Bergung und Störungen. Die drei Werkhof-Sprachbanken teilen sich eine Sprechpause. Die 40 neuen [Geräuschmischungen](audio/werkhof83.js) nutzen die vorhandenen Aufnahmen für Abwehr, Fahrzeuge, Haustechnik, Versorgung und Feindbewegungen. Die Geräusche am Einsatzort folgen Richtung und Entfernung.

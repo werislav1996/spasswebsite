@@ -5,7 +5,9 @@ import {gueltigHQ84,synchronisiereHQ84} from './werkhof-zitadelle84.js'
 import {blechNeu} from './werkhof-brand82.js'
 import {kranStellen} from './werkhof-kran83.js'
 import {deckungNeu,verschiebeAlt,torplaetze85} from './werkhof-basis82.js'
-import {werkhof} from './werkhof-plan.js'
+import {ladeTrupp87,truppStand87} from './werkhof-trupp87.js'
+import {flugstand87,ladeFlug87} from './werkhof-flug87.js'
+import {werkhof,randX,randZ} from './werkhof-plan.js'
 // Nur gesicherte Pausen werden geladen. Die neue Szene beginnt im HQ,
 // ohne alte Projektile, Kameras, Tastendrücke oder bereits bezahlte Gegner.
 import {newGame} from './mission.js'
@@ -36,11 +38,11 @@ const int=(n,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(n)&&n>=0&&n<=max
 const zahl=(n,max=1e10)=>Number.isFinite(n)&&n>=0&&n<=max
 const auswahl=(obj,keys)=>Object.fromEntries(keys.map(k=>[k,obj[k]]))
 const zahlen=['shots','hits','kills','ko','heads','alarms','detections']
-function luftstand({ac,predator}){
- return {ac:ac&&{...auswahl(ac,['waerme','stufe','waffe','bord']),...auswahl(ac.flugschutz,['vorrat','kuehlung'])},
+function luftstand({ac,predator,...rest}){
+ return {flotte87:flugstand87(rest),ac:ac&&{...auswahl(ac,['waerme','stufe','waffe','bord']),...auswahl(ac.flugschutz,['vorrat','kuehlung'])},
   predator:predator&&auswahl(predator,['waerme','wahl','schuss'])}
 }
-function laden(h,{ac,predator}){
+function laden(h,{ac,predator,flotte87}){
  if(ac){
   const a=system('ac',h.zeit)
   Object.assign(a,auswahl(ac,['waerme','stufe','waffe','bord']))
@@ -54,7 +56,7 @@ function laden(h,{ac,predator}){
   const a=h.systeme.predator=Object.assign(system('predator',h.zeit),auswahl(predator,['waerme','wahl','schuss']))
   ausrichten(a,h.zeit)
  }
- return true
+ return ladeFlug87(h,flotte87)
 }
 function kasse(h){
  const k=h.konto
@@ -68,7 +70,7 @@ function kasse(h){
  return ein===h.verdient&&aus===k.ausgaben
 }
 const felder=['seed','zeit','fertig','stufe','modus','hp','maxHp','geld','verdient','statistik','versorgung',
- 'feldAus86','besetzt86','lokal86','budget85','bauzeit85','nacht85','quartier84','reviere84','dachblick84','profil83','marke83','abschluss','beginn','kranOst83','schrott83','monitor83','wieder83','aussen83','auftraege83','signal83','gesichert83','schwarz','radiusAus','quittungen80','letzterKauf','sparziel','fund','fundMoeglich']
+ 'bilanz87','feldAus86','besetzt86','lokal86','budget85','bauzeit85','nacht85','quartier84','reviere84','dachblick84','profil83','marke83','abschluss','beginn','kranOst83','schrott83','monitor83','wieder83','aussen83','auftraege83','signal83','gesichert83','schwarz','radiusAus','quittungen80','letzterKauf','sparziel','fund','fundMoeglich']
 // Nur bekannte, ortsfeste Bauteile. Ein alter 8.0-Stand beginnt unbeschädigt.
 function bauschaden(s){
  const stand={}
@@ -98,14 +100,14 @@ function packen(s){
  })
  return JSON.stringify({version:1,t:s.t,stats:auswahl(s.stats,zahlen),p:auswahl(s.p,['hp','armor']),
   w:{...auswahl(w,['slot','grenades','serial','underStock']),slots},
-  hof:{...auswahl(h,felder),baujahr83:true,baujahr85:true,baujahr86:true,bauschaden:bauschaden(s),systeme:luftstand(h.systeme),konto:auswahl(h.konto,['nr','ausgaben','summen'])}})
+  hof:{...auswahl(h,felder),baujahr83:true,baujahr85:true,baujahr86:true,baujahr87:true,gruppe87:truppStand87(h),bauschaden:bauschaden(s),systeme:luftstand(h.systeme),konto:auswahl(h.konto,['nr','ausgaben','summen'])}})
 }
 export function auspacken(text){
  try{
   if(!text||text.length>1e6)return null
   const {version,t,stats,p,w,hof:q}=JSON.parse(text)
   if(!q?.baujahr83&&q?.versorgung)verschiebeAlt(q.versorgung)
-  if(!q?.baujahr86)torplaetze85(q?.versorgung,!q?.baujahr85)
+  if(!q?.baujahr87||!q?.baujahr86)torplaetze85(q?.versorgung,!q?.baujahr85)
   if(q?.abschluss!==undefined){
    const a=q.abschluss
    if(a?.welle!==q.fertig||!zahl(a.t,q.zeit)||
@@ -144,7 +146,7 @@ export function auspacken(text){
   for(const [id,n] of Object.entries(q.quittungen80||{}))if(!grundpreis(id)||grundpreis(id)!==n)return null
   Object.assign(h,auswahl(q,felder))
   const m=h.marke83
-  if(m!==undefined&&(!Number.isFinite(m?.x)||Math.abs(m.x)>120||!Number.isFinite(m.z)||Math.abs(m.z)>95||m.y!==0))return null
+  if(m!==undefined&&(!Number.isFinite(m?.x)||Math.abs(m.x)>randX||!Number.isFinite(m.z)||Math.abs(m.z)>randZ||m.y!==0))return null
   if(h.dachblick84!==undefined&&!int(h.dachblick84,8)||h.profil83!==undefined&&!int(h.profil83,2))return null
   if(!gueltigeLogistik85(q)||!vorteile84(h)||!blechNeu(h)||!gueltigHQ84(h))return null
   deckungNeu(h);kranStellen(h);besatzung86(h)
@@ -161,6 +163,7 @@ export function auspacken(text){
   }
   if(!laden(h,q.systeme)||!bauteile(s,q.bauschaden))return null
   synchronisiereHQ84(s)
+  if(!ladeTrupp87(s,q.gruppe87))return null
   s.w.optic=w.slots[w.slot].zoom;resetTrigger(s.w)
   return s
  }catch{return null}

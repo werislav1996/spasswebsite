@@ -78,3 +78,26 @@
 #hofKarte80 .werkzeug83{display:grid;grid-template-columns:1fr 1fr;gap:5px}
 #hofKarte80 #hofEgo83{background:var(--mint);color:#162420}
 #hofKarte80 #hofWerkzeug p{margin:0}
+
+#hofShop.waffenbank #hofAmmo87{white-space:nowrap;border-color:var(--mint);color:var(--mint)}
+#hofShop.waffenbank #hofAmmo87:hover:not(:disabled){color:var(--ink);background:var(--mint)}
+#hofBedarf .alle87 button{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;justify-items:start;padding:18px;gap:4px 18px}
+#hofBedarf .alle87 button:before{content:'';grid-row:1/3;width:54px;height:48px;background:repeating-linear-gradient(90deg,currentColor 0 7px,transparent 7px 11px);clip-path:polygon(0 18%,7% 0,14% 18%,20% 18%,27% 0,34% 18%,40% 18%,48% 0,55% 18%,60% 18%,68% 0,75% 18%,80% 18%,89% 0,96% 18%,96% 82%,0 82%,0 87%,96% 87%,96% 100%,0 100%)}
+#hofBedarf .alle87 button small{grid-column:2}
+#hofBedarf .alle87 button strong{grid-column:3;grid-row:1/3;font-size:18px;padding:0}
+@media(max-width:560px){
+ #hofShop.waffenbank #hofTitel{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+ #hofShop.waffenbank #hofAmmo87{margin-right:auto}
+ #hofBedarf .alle87 button{padding:10px;gap:5px 10px}
+ #hofBedarf .alle87 button strong{font-size:14px}
+ #hofBedarf .alle87 button:before{width:32px;height:34px}
+}
+@media(max-height:450px){
+ #hofBedarf .alle87 button{padding:6px;min-height:44px;gap:0 7px}
+ #hofBedarf .alle87 button:before{height:32px;width:30px}
+}
+
+@media(max-width:360px){
+ #hofBedarf nav button{font-size:14px;padding-inline:2px}
+ #hofShop.waffenbank .row button{padding-inline:5px}
+}

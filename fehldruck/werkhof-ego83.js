@@ -84,7 +84,7 @@ export function bauFokus83(s){
  if(h.mg83)return ziel('mgEnde',h.fernblick86?'Fernturm verlassen':'M2 verlassen')
  const mg=erreichbar(s)
  if(mg?.art==='fern')return ziel('mgStart','Fernturm · '+(h.phase!=='welle'?'Im Angriff verfügbar':!strom86(h,mg)?'Kein Strom':mg.ausBis83>h.zeit?'Gestört':mg.rest?mg.rest+' Schuss':'Leer'))
- if(tor86(mg))return ziel('bauTor84',(mg.art==='schiebetor'?'Schiebetor':posten86[mg.art].kurz)+' '+(mg.offen84?'schliessen':'öffnen'))
+ if(tor86(mg))return ziel('bauTor84',(mg.art==='schiebetor'?'Schiebetor':module82[mg.art].kurz)+' '+(mg.offen84?'schliessen':'öffnen'))
  if(mg&&mg.rest&&!(mg.ausBis83>h.zeit))return ziel('mgStart','M2 bedienen · '+mg.rest+' Schuss')
 }
 export function bauHinweis83(s){

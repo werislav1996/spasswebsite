@@ -350,10 +350,12 @@ export function input(getState,getOptions,pause){
   if(e.pointerType==='mouse'&&!button&&!wheel.open())return
   if(!button&&e.target!==canvas&&!wheel.open())return
   setTouch(true)
-  const kind=wheel.open()?'pick':button?.dataset.key||(!getState().hof?.luft&&!amPult(getState())&&(touch.classList.contains('mirrored')?innerWidth-x:x)<innerWidth*.43?'walk':'look')
+  const s=getState(),luft=s.hof?.luft
+  const stickzone=(!luft||luft.fach)&&!amPult(s)&&(touch.classList.contains('mirrored')?innerWidth-x:x)<innerWidth*.43
+  const kind=wheel.open()?'pick':button?.dataset.key||(stickzone?'walk':'look')
   if(kind!=='look'&&has(kind))return
   if(button?.hidden||button?.getAttribute('aria-disabled')==='true')return
-  const s=getState(),g=current(s.w)
+  const g=current(s.w)
   const q={kind,x,y,button,start:at(e),target:button||e.target}
   if(kind==='swap'&&(s.sw?.seat==='ac'||s.sw?.seat==='tank'||s.hof?.luft?.art==='ac')){
    e.preventDefault()

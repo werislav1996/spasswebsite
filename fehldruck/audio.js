@@ -42,6 +42,7 @@ import {flugwarnung} from './swiss-flugabwehr.js'
 import {installUmwelt} from './audio/umwelt.js'
 import {installNight,phrase,leaderPulse} from './audio/nachtsatz.js'
 import {werk} from './audio/werk.js'
+import {hofruf87} from './audio/hofruf87.js'
 import {hofruf86} from './audio/hofruf86.js'
 import {hofruf85} from './audio/hofruf85.js'
 import {hofruf84} from './audio/hofruf84.js'
@@ -172,6 +173,7 @@ export function createAudio() {
     loadBank('rufe55',rufe55,16000,clips).catch(err=>console.warn('FEHLDRUCK · Bergungsrufe nur als Text',err.message)),
     loadBank('hofruf84',hofruf84,16000,clips).catch(err=>console.warn('FEHLDRUCK · Kein Werkhoffunk',err.message)),
     loadBank('hofruf85',hofruf85,16000,clips).catch(err=>console.warn('FEHLDRUCK · Kein Werkhoffunk',err.message)),
+    loadBank('hofruf87',hofruf87,16000,clips).catch(err=>console.warn('FEHLDRUCK · Kein Werkhoffunk',err.message)),
     loadBank('hofruf86',hofruf86,16000,clips).catch(err=>console.warn('FEHLDRUCK · Kein Werkhoffunk',err.message)),
     loadBank('rufe54',rufe54,16000,clips).catch(err=>console.warn('FEHLDRUCK · Verletzungsrufe nur als Text',err.message)),
     loadBank('rufe53',rufe53,16000,clips).catch(err=>console.warn('FEHLDRUCK · Ersatzbesetzung fehlt',err.message)),
@@ -653,14 +655,23 @@ export function createAudio() {
     if(d.token)volleys.set(d.token,{hit,body:under,volume:a.volume,akzent})
     return !!hit
   }
-  const funkBis84=new WeakMap()
+  const funkBis84=new WeakMap(),meldungen87=new WeakMap()
+  const funkpause87={hofZug87:45,hofHilfe87:24,hofVerwundet87:12,hofBefehl87:5,hofLieferung87:18,hofLkw87:18}
   function play(name,pos=null,detail=null){
     if(!queue(()=>play(name,pos,detail)))return false
-    const bank=state?.hof&&(Object.hasOwn(hofruf86,'funk86/'+name)?hofruf86:
+    const bank=state?.hof&&(Object.hasOwn(hofruf87,'funk87/'+name)?hofruf87:Object.hasOwn(hofruf86,'funk86/'+name)?hofruf86:
       Object.hasOwn(hofruf85,'funk85/'+name)?hofruf85:Object.hasOwn(hofruf84,'funk84/'+name)?hofruf84:null)
     if(bank){
-      const key=(bank===hofruf86?'funk86/':bank===hofruf85?'funk85/':'funk84/')+name,t=ctx.currentTime
-      if(t>=(funkBis84.get(state.hof)||0)){
+      const key=(bank===hofruf87?'funk87/':bank===hofruf86?'funk86/':bank===hofruf85?'funk85/':'funk84/')+name,t=ctx.currentTime
+      // Automatische Dienste und der Panzerzug erzeugen mehrere Ereignisse
+      // hintereinander. Nur den Funkspruch begrenzen, die Geräusche bleiben.
+      const abstand=funkpause87[name]||0
+      const sperren=meldungen87.get(state.hof)
+      if(t>=(funkBis84.get(state.hof)||0)&&(!abstand||t>=(sperren?.[name]||0))){
+        if(abstand){
+          const bis=sperren||{}
+          bis[name]=t+abstand;meldungen87.set(state.hof,bis)
+        }
         funkBis84.set(state.hof,t+bank[key][1]/16000+.55)
         sound(key,'dialog',.74,8,t+.12,1,0,3900)
       }

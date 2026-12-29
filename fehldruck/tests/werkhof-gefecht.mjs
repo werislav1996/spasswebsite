@@ -30,7 +30,10 @@ for(const n of wellen){
   if(e.type==='werkhofEintritt')eintritte.push(e.id)
   assert(!['save','extraSave','swissSave','chapter','report'].includes(e.type))
  }
- for(;anzahl<hz*(210+n*2)&&h.phase!=='pause'&&s.mode==='play';anzahl++){
+ // Die 320 × 260 m grosse Karte verlängert bei gleichbleibender
+ // Besetzungsgrenze besonders die späteren Nachschubfolgen.
+ const zeitlimit=210+n*(lang?3:2)
+ for(;anzahl<hz*zeitlimit&&h.phase!=='pause'&&s.mode==='play';anzahl++){
   step(s,{guide:anzahl===0},dt,emit)
   const aktiv=s.enemies.filter(e=>active(s,e)),wagen=h.wagen.filter(v=>v.hp)
   for(const e of aktiv)if(e.gang?.fuesse.some(f=>f.schwung?.sprint)){

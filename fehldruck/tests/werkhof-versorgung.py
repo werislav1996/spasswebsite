@@ -62,8 +62,11 @@ def prüfe(p):
             assert v['x'] >= 0 and v['x'] + v['width'] <= w + 1, (w,sel,v)
             assert v['y'] >= 0 and v['y'] + v['height'] <= h + 1, (w,sel,v)
     p.set_viewport_size(dict(width=390,height=844))
-    kauf('fire')
-    p.wait_for_function("()=>zustand().w.slots[0].selected==='fire'&&!zustand().w.reload")
+    assert p.locator('.bedarfListe button').count() == 1
+    vor = p.evaluate('zustand().w.slots[0].reserve')
+    p.tap('[data-bedarf=alle]')
+    p.wait_for_function('(n)=>zustand().w.slots[0].reserve>n && bedarfKauf.disabled', arg=vor)
+    p.wait_for_function('()=>zustand().hof.zeit>=zustand().hof.kasse')
     p.tap('[data-bereich=schutz]')
     kauf('helm')
     assert p.evaluate('zustand().hof.versorgung.helm') == 25
@@ -82,10 +85,17 @@ def prüfe(p):
     assert 'Flares' in p.locator('#hofBedarf header').inner_text()
     p.tap('#hofMehr')
     assert p.locator('#sortiment').is_visible() and not p.locator('#hofBedarf').is_visible()
+    # Direkt am Waffenschrank alle Reserven mit einem Klick nachkaufen.
+    p.evaluate("zustand().w.slots[0].reserve-=3")
+    p.wait_for_function('()=>!hofAmmo87.disabled')
+    vorher=p.evaluate('zustand().hof.geld')
+    p.tap('#hofAmmo87')
+    p.wait_for_function('(n)=>zustand().hof.geld<n && hofAmmo87.disabled', arg=vorher)
+    bild('Schnellkauf')
     p.keyboard.press('Escape')
     p.wait_for_function('()=>!hofShop.open')
     assert not fehler, fehler
-    print('Versorgung · Formate, Sortenwahl, Schutz, Stellungen, Kasse und Rückkehr OK')
+    print('Versorgung · Formate, Sammelkauf, Schutz, Stellungen, Kasse und Rückkehr OK')
 
 
 with ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=GAME.parent)) as server, sync_playwright() as pw:

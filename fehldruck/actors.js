@@ -1454,6 +1454,62 @@ export function cast(scene,images,s,stage=scene){
   }
  }
  select(s)
+ // Eigene Trupps teilen sich die Bewegungs- und Waffenanimationen mit
+ // den Wachen. Getrennter Pool, damit Zielerfassung und Beute rein
+ // gegnerisch bleiben, auch nach dem Wechsel in eine Kampagnenmission.
+ const truppPool=[]
+ function verbuendete(s,kamera,ir,options){
+  for(const r of truppPool){r.root.visible=r.drohne.visible=false;r.vergeben=false}
+  for(const e of s.hof?.soldaten87||[]){
+   if(kamera){
+    umkreis.center.set(e.x,e.y+1.3,e.z)
+    if(!bildfeld.intersectsSphere(umkreis))continue
+   }
+   const job=duty(e,s)
+   let r=truppPool.find(q=>!q.vergeben&&q.job===job&&q.rolle===e.rolle&&q.leitung===(e.dienst==='wache'&&!e.slot))
+   if(!r){
+    r=person(joint(stage),'guard',images,job)
+    r.rolle=e.rolle;r.leitung=e.dienst==='wache'&&!e.slot;r.loot=joint(stage);shadow(r);montiere(r,shape,bake)
+    const kennung=joint(r.root,0,2.19),farbe=e.rolle==='sanitaet'?0xffffff:0x39ffd4
+    const med=e.rolle==='sanitaet',schwer=e.rolle==='panzer'
+    for(const j of r.limbs)shape(j.arm,0x04e0bf,0,-.135,0,.184,.095,.217)
+    shape(r.body,0x08665f,0,.34,-.236,.42,.49,.21)
+    shape(r.body,farbe,0,.4,-.351,.34,.069,.038)
+    shape(r.body,0x1c2e38,0,.26,-.357,.26,.13,.046)
+    if(schwer){
+     shape(r.body,0x55613e,.19,.44,-.38,.146,1.1,.146,0,0,0,-.31)
+     shape(r.body,0x15272d,.356,.96,-.38,.18,.14,.18,0,0,0,-.31)
+    }
+    if(med)shape(r.body,farbe,0,.4,-.352,.067,.29,.038)
+    if(e.dienst==='wache'&&!e.slot)shape(r.helm,0xffbd40,0,.122,.162,.17,.057,.04)
+    for(const j of [-1,1])shape(kennung,farbe,.085*j,0,0,.23,.058,.069,0,0,0,j*.64)
+    r.kennung=kennung
+    r.drohne=joint(stage)
+    if(e.rolle==='drohne'){
+     shape(r.drohne,0x264444,0,0,0,.39,.16,.37)
+     for(const j of [-1,1])for(const a of [-1,1]){
+      shape(r.drohne,0x09e7ad,.18*j,0,.18*a,.36,.045,.07,0,0,-a*j*.785)
+      shape(r.drohne,0x1b3233,.32*j,.06,.32*a,.36,.04,.36,1)
+     }
+     bake(r.drohne)
+    }
+    bake(r.root);truppPool.push(r)
+   }
+   r.vergeben=true;r.root.visible=true;r.loot.visible=false
+   if(r.root.userData.ir)waermePerson(r.root,false)
+   if(e!==r.actor)assign(r,e,s)
+   setAppearance(r,r.profile,detailFor(r,e,options.camera,options.viewHeight))
+   pose(r,e,s.t,null,null,null,e.gang?.schulter||0,s,options)
+   r.kennung.position.y=e.hp?2.18:.8
+   r.kennung.rotation.y=options.camera?Math.atan2(options.camera.position.x-e.x,options.camera.position.z-e.z)-r.root.rotation.y:0
+   if(e.rolle==='drohne'&&e.hp){
+    r.drohne.visible=true;r.drohne.position.set(e.x,e.y+4.96+(options.motion?0:.08*Math.sin(s.t*3)),e.z)
+    r.drohne.rotation.y=-e.yaw
+   }
+   if(ir)waermePerson(r.root,true,e,s.t)
+  }
+ }
+
  const spritzer=spritzBild52(stage,1024)
  function update(s,dt,options={}){
   spritzer.start()
@@ -1465,6 +1521,7 @@ export function cast(scene,images,s,stage=scene){
   const viele=s.probe53&&s.enemies.length>=20
   const kamera=options.spielansicht&&(s.sw||s.hof||viele)&&options.camera
   if(kamera)bildfeld.setFromProjectionMatrix(projektion.multiplyMatrices(kamera.projectionMatrix,kamera.matrixWorldInverse))
+  if(s.hof?.soldaten87?.length||truppPool.length)verbuendete(s,kamera,infrarot,options)
   for(const e of s.enemies){
    const r=rigs[e.id]
    if(r.root.userData.ir)waermePerson(r.root,false)

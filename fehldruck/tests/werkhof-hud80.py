@@ -145,7 +145,7 @@ def prüfen(p, mobil, grössen):
     klick('#hofBauen')
     p.select_option('#hofWerkzeug select','wache')
     x,y=p.locator('.hofPlan canvas').evaluate('''e=>{
-      const r=e.getBoundingClientRect(),f=4*Math.min(e.clientWidth/258,e.clientHeight/220)
+      const r=e.getBoundingClientRect(),f=4*5*Math.min(e.clientWidth/e.width,e.clientHeight/e.height)
       return [r.x+r.width/2,r.y+r.height/2-12*f]
     }''')
     if mobil:

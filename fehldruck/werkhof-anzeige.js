@@ -1,3 +1,6 @@
+import {dach87} from './werkhof-hqbau84.js'
+import {flotte87} from './werkhof-flotte87.js'
+import {flugbild87} from './werkhof-flugbild87.js'
 import {restzeit86} from './werkhof-felder85.js'
 import {orte86,schnell86,alarm86} from './werkhof-anflug86.js'
 import {blick84,wechsel84} from './werkhof-monitor83.js'
@@ -10,6 +13,7 @@ import {resetTrigger} from './weapons.js'
 import {waffenschrank} from './werkstatt-schrank.js'
 import {angriffsseiten} from './werkhof-karte80.js'
 import {hofAnzeige80} from './werkhof-hud80.js'
+import {bedarfKaufen,bedarfAngebote} from './werkhof-bedarf.js'
 import {versorgung} from './werkhof-versorgung.js'
 import {credits} from './werkhof-kasse.js'
 import {buchen,reparaturPreis} from './werkhof-handel.js'
@@ -21,7 +25,9 @@ import {gasClear} from './wirkung.js'
 import {eingabeart} from './eingabeart.js'
 
 const $=id=>document.getElementById(id)
-const name={predator:'Predator',ac:'AC-130'}
+const name={predator:'Predator',ac:'AC-130',...Object.fromEntries(Object.entries(flotte87).map(([id,f])=>[id,f.name]))}
+const beladung={predator:'Nachladen 2 s',ac:'25 / 40 / 105 mm'}
+for(const [art,f] of Object.entries(flotte87))beladung[art]=f.modi.map(m=>m.name).join(' / ')
 const sek=t=>Math.max(0,Math.ceil(t-1e-8))+' s'
 const text=(id,v)=>{if($(id).textContent!==v)$(id).textContent=v}
 function status(h,id){
@@ -50,6 +56,7 @@ export function werkhofAnzeige(state,controls,pad,emit,karte){
  function ende(){schliessen(false);instrumente.ende()}
  function umschalten(an){
   nachschub=an
+  $('hofAmmo87').hidden=an
   shop.classList.toggle('versorgung80',an)
   shop.classList.toggle('waffenbank',!an)
   $('sortiment').hidden=an
@@ -58,6 +65,20 @@ export function werkhofAnzeige(state,controls,pad,emit,karte){
   text('quittung','');shop.scrollTop=0
   if(an)bedarf.öffnen()
   else{bedarf.schliessen();schrank.öffnen()}
+ }
+ function munition(s){
+  const q=bedarfAngebote(s,'munition').liste[0]
+  text('hofAmmo87',q.preis?'Munition · '+credits(q.preis):'Munition voll')
+  $('hofAmmo87').disabled=!!q.sperre
+ }
+ $('hofAmmo87').onclick=()=>{
+  const s=state()
+  if(!shop.open||nachschub||s.hof?.shop!=='schrank')return
+  const geld=s.hof.geld
+  if(bedarfKaufen(s,'munition','alle')){
+   text('quittung','Alle Reserven voll · −'+credits(geld-s.hof.geld))
+   emit({type:'sound',name:'latch'});munition(s);schrank.aktualisieren()
+  }
  }
  $('hofMehr').onclick=()=>{if(shop.open&&state().hof?.shop==='schrank')umschalten(!nachschub)}
  function kassenton(h){
@@ -84,7 +105,7 @@ export function werkhofAnzeige(state,controls,pad,emit,karte){
   if(shop.open||!key)return
   controls.flush();controls.unlock();pad.freeze()
   text('hofTitel',stationen[key].text)
-  $('hofMehr').hidden=key!=='schrank'
+  $('hofMehr').hidden=$('hofAmmo87').hidden=key!=='schrank'
   $('sortiment').hidden=key!=='schrank';$('luftwahl').hidden=key!=='pult'
   if(key==='pult'){
    $('hofKurs86').value=''
@@ -167,13 +188,20 @@ export function werkhofAnzeige(state,controls,pad,emit,karte){
   if(h.shop==='pult')for(const art of Object.keys(name)){
    const b=$(art+'Taste')
    b.disabled=false
-   text(b.id,status(h,art)+(art==='ac'?' · 25 / 40 / 105 mm':' · Nachladen 2 s'))
+   if(!b.firstElementChild){
+    const info=document.createElement('small')
+    info.textContent=beladung[art]
+    b.append(document.createElement('span'),info)
+   }
+   const v=status(h,art)
+   if(b.firstElementChild.textContent!==v)b.firstElementChild.textContent=v
   }
   if(h.shop==='reparatur'){
    const kosten=reparaturPreis(h)
    $('hofReparatur').disabled=kampf||h.geld<kosten||!kosten||h.zeit<h.kasse
    text('hofReparatur',kampf?'Nur in Pausen':!kosten?'HQ intakt':'+'+kosten/2+' HQ · '+credits(kosten))
   }
+  if(h.shop==='schrank'&&!nachschub)munition(s)
   if(h.shop==='schrank')(nachschub?bedarf:schrank).aktualisieren()
  }
  function bilanz(s){
@@ -247,10 +275,11 @@ export function hofZeichen(s,c,w,h,project,text,marker,mobile,opt={}){
    text(alarm?'! '+r.k+' · '+restzeit86(u,id)+' s':r.k+' ◇',
     v.x,v.y,klein?12:16,alarm?gelb:hell)
   }
-  const q=project({...aggregat,y:hqHoehe+2.65})
+  const q=project({...aggregat,y:dach87(u)+2.65})
   if(q.visible&&Math.hypot(q.x-x,q.y-y)>54&&q.y>h*.17&&q.y<h*.78)text('HQ',q.x,q.y,klein?14:19,hell)
  }
- if(a.art==='predator'){
+ if(a.fach)flugbild87(c,u,b,w,h,pad,mobile,text,project,zielmarken)
+ else if(a.art==='predator'){
   const rest=Math.max(0,a.schuss-u.zeit-1e-8)
   predatorAnzeige(c,s,w,h,mobile,pad,klein,opt,{
    drohnen:{aktiv:a,angriff:a.flug,wahl:a.wahl},blick:b,rest,dauer:ladezeit,
@@ -262,7 +291,7 @@ export function hofZeichen(s,c,w,h,project,text,marker,mobile,opt={}){
   bordRahmen(c,w,h)
   zielmarken()
   bordVisier(c,x,y,bordRadius(h,basis,a.pull),a.bord[a.waffe])
-  bordInfo(c,a,w,h,basis,klein,b.fov,u.ladungen.filter(q=>!q.predator).length,a.waerme)
+  bordInfo(c,a,w,h,basis,klein,b.fov,u.ladungen.filter(q=>!q.predator&&!q.art87).length,a.waerme)
   const quittung=u.quittung
   if(quittung?.art&&quittung.bis>u.zeit)treffersignal(c,{
    ...quittung,alter:u.zeit-quittung.ab,

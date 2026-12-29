@@ -136,12 +136,13 @@ for(const fahrend of [false,true]){
  nah(len(b,blick(h)),0)
 }
 {
- const {h,tick}=probe('predator')
- for(let n=0;n<250;n++){
+ const {s,h,tick}=probe('predator')
+ for(let n=0;n<300;n++){
   for(let j=0;j<2;j++){
    const b=blick(h)
+   assert(clear(s,b,{x:0,y:0,z:-10}))
    for(const x of [-randX,randX])for(const z of [-randZ,kanalZ+3])
-    assert(len(b,{x,y:0,z})<240)
+    assert(len(b,{x,y:0,z})<b.far)
    tick({alt:true},0)
   }
   tick({},1)
@@ -154,9 +155,9 @@ for(const fahrend of [false,true]){
  for(let t=0;t<240;t+=.5){
   const b=blick(h)
   assert(clear(s,b,{x:0,y:0,z:-21}));assert(clear(s,b,{x:0,y:hqHoehe,z:4}))
-  assert(kanalZ+3+(b.z-kanalZ-3)*32/b.y<116.88)
-  assert(-randZ+(b.z+randZ)*40/b.y> -114)
-  assert(randX+(Math.abs(b.x)-randX)*28/b.y<133.9)
+  assert(kanalZ+3+(b.z-kanalZ-3)*32/b.y<152)
+  assert(-randZ+(b.z+randZ)*40/b.y> -149)
+  assert(randX+(Math.abs(b.x)-randX)*28/b.y<173)
   tick({},.5)
  }
 }

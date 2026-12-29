@@ -134,7 +134,7 @@ function fahrt(s,art,ziel){
  assert.equal(sichern(s),'gespeichert')
  const geladen=auspacken(json)
  assert.deepEqual(geladen?.hof.quartier84,h.quartier84)
- for(const [k,v] of [['tore',{ugw:321}],['park86',16],['licht86',3],['laden86',{10:true}],['preset86',[null,null,{x:123,y:2,z:2}]],['auto86','ja']]){
+ for(const [k,v] of [['tore',{ugw:321}],['park86',16],['licht86',3],['laden86',{10:true}],['preset86',[null,null,{x:163,y:2,z:2}]],['auto86','ja']]){
   const alt=JSON.parse(json)
   alt.hof.quartier84[k]=v
   assert.equal(auspacken(JSON.stringify(alt)),null,k)

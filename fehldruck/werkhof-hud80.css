@@ -184,3 +184,14 @@
 #hofFeld86 .aktiv{color:var(--mint)}
 #hofFeld86 .alarm{color:var(--warn)}
 @media(max-width:520px),(max-height:420px){#hofFeld86:not([hidden]){font-size:10px;gap:.35em}}
+
+/* Die komplette Flotte befindet sich nur im geöffneten Leitstand. */
+#hofShop:has(#luftwahl:not([hidden])){width:min(710px,94vw);max-height:94dvh;overflow:auto}
+#luftwahl .flotte87{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#luftwahl .flotte87 button{min-width:0;white-space:normal;text-align:left;display:grid;gap:3px;font-size:clamp(16px,2.35vh,21px);padding:.52em .68em}
+#luftwahl .flotte87 small{font:600 clamp(12px,1.68vh,14px)/1.3 Text,sans-serif;letter-spacing:normal;text-transform:none;color:inherit}
+#luftwahl .flotte87 button:last-child{grid-column:1/-1}
+@media(max-width:530px){#luftwahl .flotte87{grid-template-columns:1fr}}
+#hofKarte80 #hofFilter87:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) 40px;gap:4px;margin-top:6px}
+#hofKarte80 #hofFilter87 label{grid-column:1/-1;cursor:pointer;font-size:.9em}
+#hofKarte80 #hofFilter87 button[aria-pressed=true]{color:#242c2e;background:var(--gold)}

@@ -1,3 +1,4 @@
+import {flotte87} from './werkhof-flotte87.js'
 import {kellertore86,podium86,schutz86,aktivDeck86} from './werkhof-hqbau84.js'
 import {werkhof} from './werkhof-plan.js'
 import {leitstelle85} from './werkhof-zitadelle84.js'
@@ -29,7 +30,7 @@ export function installHQ86(p,state,emit,antwort){
   <div class="befehle85">${kursziele.map(id=>'<button id="hofZiel'+id+'86">'+orte86[id].name+'</button>').join('')}
    <button id="hofAuto86"></button>
   </div>
-  <p>Im Luftbild das Fadenkreuz auf ein Ziel legen und hier speichern. Bei Alarm kann die Kamera automatisch zum angegriffenen Relais wechseln.</p>
+  <p>Im Luftbild das Fadenkreuz auf ein Ziel legen und hier speichern. Bei Alarm wechselt die Automatik zum Relais mit der kürzesten Restzeit.</p>
   <div class="befehle85">
    <select id="hofSlot86" aria-label="Zielplatz"><option value="0">Ziel 1</option><option value="1">Ziel 2</option><option value="2">Ziel 3</option></select>
    <button id="hofMerken86">Speichern</button><button id="hofAnflug86">Anpeilen</button>
@@ -68,7 +69,8 @@ export function installHQ86(p,state,emit,antwort){
   el('Merken').disabled=!h.luft||!!h.luft.flug
   el('Anflug').disabled=!h.luft||!!h.luft.flug||!q?.preset86?.[slot()]
   for(const id of kursziele)el('Ziel'+id).textContent=(alarm86(h,id)?'⚠ ':'')+orte86[id].name
-  el('Luftbilanz').textContent='Abschüsse · 25 mm '+(w.ac_minigun||0)+' · 40 mm '+(w.ac_spreng||0)+' · 105 mm '+(w.ac_schwer||0)+' · Predator '+(w.predator||0)
+  el('Luftbilanz').textContent='Abschüsse · 25 mm '+(w.ac_minigun||0)+' · 40 mm '+(w.ac_spreng||0)+' · 105 mm '+(w.ac_schwer||0)+' · Predator '+(w.predator||0)+
+   Object.keys(flotte87).filter(id=>w[id]).map(id=>' · '+flotte87[id].ruf+' '+w[id]).join('')
  }
  return refresh
 }

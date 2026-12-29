@@ -1,4 +1,4 @@
-import {posten86,rang86,vorrat86,grad86} from './werkhof-posten86.js'
+import {rang86,vorrat86,grad86} from './werkhof-posten86.js'
 import {schaden86,wagen86} from './werkhof-treffer86.js'
 // Gefecht und Logistik der mobilen Posten. Nur der Posten selbst ist Teil
 // des Spielstands. Projektile, Ablenkungen und Fahrten enden mit der Welle.
@@ -223,13 +223,13 @@ function wagenImTor(h,b){
 export function schalten84(s,b,emit){
  const h=s.hof
  if(!aktiv85(h,b)||!b.rest)return
- if(b.offen84&&(sperrbereich(b,s.p)||wagenImTor(h,b)||s.enemies.some(e=>active(s,e)&&sperrbereich(b,e,.49)))){
-  h.meldung=(posten86[b.art]?.kurz||'Schiebetor')+' · Durchgang belegt';h.warnBis=h.zeit+1.4
+ if(b.offen84&&((h.soldaten87||[]).some(e=>e.hp>0&&sperrbereich(b,e,.4))||sperrbereich(b,s.p)||wagenImTor(h,b)||s.enemies.some(e=>active(s,e)&&sperrbereich(b,e,.49)))){
+  h.meldung=(module82[b.art]?.kurz||'Schiebetor')+' · Durchgang belegt';h.warnBis=h.zeit+1.4
   return
  }
  b.offen84=!b.offen84
  ablauf.set(b,{ab:h.zeit})
  h.bauNr=(h.bauNr||0)+1
  deckungNeu(h)
- sound(emit,b.art==='poller'?'hofPoller86':b.art==='festungstor'?'hofFestungstor86':'hofSchiebetor',oben(b,1))
+ sound(emit,b.art==='schleuse'?'hofSchleuse87':b.art==='poller'?'hofPoller86':b.art==='festungstor'?'hofFestungstor86':'hofSchiebetor',oben(b,1))
 }

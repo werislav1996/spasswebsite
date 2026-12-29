@@ -9,7 +9,7 @@ import {floorAt} from '../layout.js'
 import {stand,clear,dist,path,move,eyes} from '../space.js'
 
 const neu=()=>werkhofStart(newGame(),31),s=neu(),still=()=>{}
-const stellen=[[-56,-81],[-100,-37],[94,35],[33,75],[-115,92],[-115,-92],[115,-92],[115,92]]
+const stellen=[[-56,-81],[-100,-37],[94,35],[33,75],[-115,92],[-115,-92],[115,-92],[115,92],[-155,127],[-155,-127],[155,127],[155,-127]]
 function flaeche(m){
  const breite=2*randX*m,tiefe=2*randZ*m,n=breite*tiefe
  const feld=new Uint8Array(n),liste=new Uint32Array(n)
@@ -37,10 +37,12 @@ function flaeche(m){
 for(const [m,vorher] of [[4,17181.1875],[8,17119.4375]]){
  const qm=flaeche(m)
  console.log('Raster',100/m,'cm ·',qm,'m² zusammenhängend am Boden · vorher',vorher,'m²')
- assert(qm>=35000&&qm>=2*vorher)
+ assert(qm>=68000&&qm>=2*vorher)
 }
 // Umlaufbahn für Spieler und schwere Gegner, auch an den Eckpunkten.
 for(const a of [-1,1]){
+ for(let x=-155;x<=155;x+=.25)assert(stand(s,x,0,a*127,.46))
+ for(let z=-127;z<=127;z+=.25)assert(stand(s,a*155,0,z,.46))
  for(let x=-115;x<=115;x+=.25)assert(stand(s,x,0,a*92,.46))
  for(let z=-92;z<=92;z+=.25)assert(stand(s,a*115,0,z,.46))
 }
@@ -90,7 +92,7 @@ for(const [start,ende] of [[41,68],[68,41]]){
  for(let i=0;i<270;i++)move(s,p,0,(ende-start)/270,.46)
  assert(Math.abs(p.z-ende)<.001&&Math.abs(p.y-6.26)<.001)
 }
-assert.equal(kanalZ,103)
+assert.equal(kanalZ,138)
 for(const id of ['bus','truck','van','tow','ferry','boat']){
  for(const front of ['ferry','boat'].includes(id)?['Kanal']:['Nord','Süd']){
   const v=fahrzeug(id,1,front),rufe=[]

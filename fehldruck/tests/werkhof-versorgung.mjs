@@ -66,7 +66,7 @@ function welle(s){
  assert(!gültigeVersorgung(h.versorgung,1000))
 }
 
-// Grundpakete und sämtliche angebotenen Sorten aller Serienmodelle.
+// Gemeinsame Reserve mit sämtlichen Sorten aller Serienmodelle.
 let pakete=0
 {
  const s=neu(),w=structuredClone(s.w)
@@ -76,7 +76,7 @@ let pakete=0
   s.w=structuredClone(w);s.w.slot=targetSlot(s.w,id,0);s.w.slots[s.w.slot]=makeGun(id)
   if(!maxReserve(id)){
    assert.equal(id,'bar')
-   assert.equal(bedarfAngebote(s,'munition').liste.length,0)
+   assert.equal(bedarfAngebote(s,'munition').liste.length,1)
    continue
   }
   for(const k of loadTypes(id)){
@@ -84,10 +84,14 @@ let pakete=0
    // Die Gämse beginnt mit vollem Vorrat.
    if(reserveOf(g)===maxReserve(id))g.reserve--
    const vorher=reserveOf(g)
-   kauf(s,'munition',k)
-   assert.equal(current(s.w).selected??'normal',k)
+   if(g.selected!==undefined)g.selected=k
+   if(g.ksg)g.ksg.wahl[g.ksg.aktiv]=k
+   const wahl=g.selected
+   assert.deepEqual(bedarfAngebote(s,'munition').liste.map(a=>a.key),['alle'])
+   kauf(s,'munition','alle')
+   assert.equal(current(s.w).selected,wahl)
    assert(validAmmo(current(s.w),null),id)
-   assert(reserveOf(current(s.w))>vorher&&reserveOf(current(s.w))<=maxReserve(id),id)
+   assert(reserveOf(current(s.w))>vorher&&reserveOf(current(s.w))===maxReserve(id),id)
    pakete++
    s.w=structuredClone(w);s.w.slot=targetSlot(s.w,id,0)
   }
@@ -95,13 +99,13 @@ let pakete=0
 }
 {
  const s=neu(),vor=reserveOf(current(s.w))
- kauf(s,'munition','einzeln')
- assert.equal(reserveOf(current(s.w)),vor+1)
+ kauf(s,'munition','alle')
+ assert(reserveOf(current(s.w))>vor)
  const g=current(s.w),h=s.hof
  h.zeit++;g.reserve=maxReserve(g.id)-1
- kauf(s,'munition','normal')
+ kauf(s,'munition','alle')
  h.zeit++
- assert(!bedarfKaufen(s,'munition','normal'))
+ assert(!bedarfKaufen(s,'munition','alle'))
  assert.equal(reserveOf(current(s.w)),maxReserve(g.id))
  current(s.w).reserve=3;s.w.ready=s.t+5
  const kasse=h.geld
@@ -189,4 +193,4 @@ for(const [seite,p] of Object.entries(ladungen)){
  s.p.x=5.33;assert(startLuft(s,'predator'));endeLuft(s)
  assert(startLuft(s,'ac'));assert.equal(h.luft,ac)
 }
-console.log('Werkhof 8.0e/g · 142 Modelle · '+pakete+' Munitionspakete · Schutz, Nachschub, Stellungen und Luftsysteme OK')
+console.log('Werkhof 8.0e/g · 142 Modelle · '+pakete+' Munitionsvarianten · Schutz, Nachschub, Stellungen und Luftsysteme OK')

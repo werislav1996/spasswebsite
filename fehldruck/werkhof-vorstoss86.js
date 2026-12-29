@@ -1,3 +1,4 @@
+import {vorrat86,strom86,geschuetz86} from './werkhof-posten86.js'
 import {routen} from './werkhof-wege81.js'
 import {schaechte85} from './werkhof-trassen85.js'
 import {leitern86} from './werkhof-stadt86.js'
@@ -23,9 +24,16 @@ export function besetzen86(s,r,emit){
 // Angriffsziel beim Welleneintritt bewerten. Die Vorwarnung nennt die
 // richtigen Fronten, der Trupp nimmt die schwächere der offenen Flanken.
 export function einsatz86(h){
- if(![32,90,150].includes(h.welle)||!h.reviere84)return
- const wert=r=>(h.versorgung.bauten||[]).filter(b=>b.revier85===r.id&&b.rest&&!(b.ausBis83>h.zeit)).length
- const ziele=bezirke84.filter(r=>imBesitz(h,r)&&h.plan.fronten.includes(richtungen[r.id])).sort((a,b)=>wert(a)-wert(b))
+ if(!h.reviere84||h.welle<29||[29,60,100].includes(h.welle))return
+ const werte=[0,0,0,0]
+ for(const b of h.versorgung.bauten||[]){
+  if(b.revier85==null||!b.rest||b.offen84||b.ausBis83>h.zeit||!strom86(h,b))continue
+  werte[b.revier85]+=b.rest/vorrat86(b)*(geschuetz86.has(b.art)?2:1)*(1+.25*((b.stufe86||1)-1))
+ }
+ for(const b of h.soldaten87||[])if(b.hp)for(const r of bezirke84)if(dist(b,r)<18)werte[r.id]+=b.hp/b.maxHp
+ const ziele=bezirke84.filter(r=>imBesitz(h,r)&&h.plan.fronten.includes(richtungen[r.id]))
+ const wechsel=r=>(r.id+h.welle+h.seed)%4
+ ziele.sort((a,b)=>werte[a.id]-werte[b.id]||wechsel(a)-wechsel(b))
  h.plan.feldziele86=ziele.map(r=>richtungen[r.id])
 }
 export function stoerimpuls86(s,emit){

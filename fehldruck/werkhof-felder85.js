@@ -12,9 +12,9 @@ export const imBesitz=(h,r)=>!!((h.reviere84||0)&1<<r.id)
 export const zentrum85={x:0,z:7,k:'HQ',name:'Hauptquartier'}
 export const revier85=p=>p.y===0?bezirke84.find(r=>Math.abs(p.x-r.x)<=15&&Math.abs(p.z-r.z)<=12)?.id:undefined
 export const ausbau86=(v,id)=>v.fest86?.[id]??(v.erweitert85&1<<id?2:1)
-export const kapazitaet85=(v,id)=>4*ausbau86(v,id)
-export const kosten86=[0,1950,4500,8000]
-export const namen86=['','Relais','Befestigter Posten','Militärstützpunkt','Aussenfestung']
+export const kapazitaet85=(v,id)=>[0,4,8,12,16,20,24,32][ausbau86(v,id)]
+export const kosten86=[0,1950,4500,8000,12000,19000,28000]
+export const namen86=['','Relais','Befestigter Posten','Militärstützpunkt','Aussenfestung','Militärbasis','Regionale Festung','Vollständiger Stützpunkt']
 export const haeuser86=[
  {x:-15,z:-63,name:'Zugwache',ton:0xb76034},
  {x:-80,z:-26,name:'Bergetrupp',ton:0xc58e36},
@@ -59,17 +59,18 @@ export function raster85(p,r){
  return true
 }
 
+export const hafen87=[0,350,500,700,1000,1400,1800,2400]
 export function nutzen86(h,r){
  const n=ausbau86(h.versorgung,r.id)
  if(n===1)return r.nutzen
  return [
-  (n>=3?'Zuggeschütz · 2 Magazine':'Werkbank · 1 Magazin')+' · Munitionsfracht',
-  (n>=3?'Bergung · ':'')+[0,15,15,20,25][n]+' % Rabatt · Reparatur',
-  (30+15*(n-1))+' s Notstrom'+(n===4?' · Stromziel wählen':' · Radar'),
-  (n>=3?'Patrouillenboot · ':'')+[0,350,500,700,1000][n]+' Cr je Welle'
- ][r.id]
+  (n>=5?'Panzerzug · 3 Magazine':n>=3?'Zuggeschütz · 2 Magazine':'Werkbank · 1 Magazin')+' · Munitionsfracht',
+  (n>=5?'Werkstatt · ':n>=3?'Bergung · ':'')+rabatt86({...h,rabatt84:true})+' % Rabatt · Reparatur',
+  (30+15*(n-1))+' s Notstrom'+(n===7?' · Gesamtnetz':n>=4?' · Stromziel wählen':' · Radar'),
+  (n>=3?'Patrouillenboot · ':'')+hafen87[n]+' Cr je Welle'
+ ][r.id]+(n>=5?' · Garnison '+(n-4):'')
 }
-export const ertrag86=h=>h.reviere84&8?[0,350,500,700,1000][ausbau86(h.versorgung,3)]:0
+export const ertrag86=h=>h.reviere84&8?hafen87[ausbau86(h.versorgung,3)]:0
 export const rabatt86=h=>h.rabatt84?(h.versorgung?.fest86?.[1]>=4?25:h.versorgung?.fest86?.[1]===3?20:15):0
 export const restzeit86=(h,i)=>h.tempo86?.[i]>0?Math.ceil((45-(h.druck84?.[i]||0))/h.tempo86[i]):0
 export function status86(h,r){
@@ -79,6 +80,6 @@ export function status86(h,r){
  if(h.besetzt86&1<<r.id)return 'Feindbesetzt'
  if(!imBesitz(h,r))return 'Relais besetzen'
  if(h.phase==='welle'&&h.vorwarn85?.[r.id]>h.zeit+16)return 'Trupp im Anmarsch'
- if(h.dunkel83&&!(h.umspann84&&h.versorgung.verteilung86===r.id))return 'Stromausfall'
+ if(h.dunkel83&&!(h.umspann84&&(h.versorgung.verteilung86===r.id||h.versorgung.fest86?.[2]===7)))return 'Stromausfall'
  return 'Gesichert'
 }

@@ -1,6 +1,18 @@
 // Die Posten nutzen die geladenen Geräuschquellen. Pro Signal liegen
 // Zeitpunkt, Tonhöhe, Pegel und Länge jedes mechanischen Teils fest.
+import {flugton87} from '../werkhof-flugton87.js'
+import {festton87} from '../werkhof-festton87.js'
 export const werkhofKlang={
+  ...festton87,...flugton87,
+  hofZug87:[['explode',0,.88,.62,.54],['stamp',.12,.74,.42],['chainLoad',.24,1.12,.23]],
+  hofBereit87:[['latch',0,1.41,.37],['erfassung',.12,1.08,.3,.17]],
+  hofBefehl87:[['click',0,1.18,.34],['erfassung',.08,1.31,.28,.14]],
+  hofVerwundet87:[['erfassung',0,.83,.33,.14],['erfassung',.16,.69,.28,.14]],
+  hofHilfe87:[['airValve',0,1.45,.38,.23],['latch',.31,.86,.33]],
+  hofTrupp87:[['stamp',0,1.65,.38,.21],['explode',0,2.39,.24,.12],['chainLoad',.037,2.14,.18,.12]],
+  hofDrohne87:[['gatlingMotor',0,1.63,.17,.18],['erfassung',.045,1.91,.29,.12]],
+  hofLkw87:[['van',0,.79,.48,.53],['airValve',.53,.72,.26,.25]],
+  hofLieferung87:[['gateStop',0,1.06,.32,.52],['chainLoad',.22,.91,.34]],
   hofAufbau:[['chainLoad',0,1.24,.41],['metal1',.14,.89,.42],['latch',.29,1.17,.54]],
   hofAusbau:[['airValve',0,.76,.58],['roller',.18,.61,.42],['stamp',.56,.66,.45],['chainLoad',.8,.88,.3],['metal1',1.29,.88,.49]],
   hofGenerator:[['van',0,.63,.36,.88],['roller',.14,.83,.31,.55],['latch',.48,.73,.39]],

@@ -188,6 +188,80 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
             press('l');wait('document.getElementById("hofKarte80").open')
             shot('Einsatzkarte')
             click('hofKarteZu')
+            if '--trupp87' in argv:
+                p.evaluate("""async()=>{
+                  const s=zustand(),h=s.hof
+                  const {buche}=await import('./werkhof-kasse.js')
+                  const {vorteile84}=await import('./werkhof-bezirke84.js')
+                  Object.assign(h,{maxHp:75000,hp:75000,reviere84:15,phase:'pause',bis:h.zeit+90,fertig:125,welle:126})
+                  buche(h,720000,'Bauprobe','welle')
+                  vorteile84(h)
+                  probe.step(s,{},1/120,probe.emit);probe.render(0)
+                }""")
+                press('l');click('hofKommando85')
+                for i in range(4):
+                    b=p.locator('[data-ausbau="'+str(i)+'"]')
+                    for _ in range(6):
+                        b.click()
+                    assert b.is_disabled()
+                shot('Ausbau')
+                click('hofTab386')
+                for rolle in ['infanterie','schuetze','mg','sanitaet','technik','panzer','drohne','fahrer']:
+                    p.select_option('#hofRolle87',rolle)
+                    click('hofRekrut87')
+                p.select_option('#hofBefehl87','folgen')
+                click('hofAlle87')
+                assert p.evaluate("zustand().hof.soldaten87.length===8&&zustand().hof.soldaten87.every(q=>q.befehl==='folgen')")
+                shot('Truppen')
+                p.evaluate("""async()=>{
+                  const s=zustand(),{bauen}=await import('./werkhof-basis82.js')
+                  for(const art of ['zwilling','m2paar','bofors','gepard','garage','panzerigel']){
+                   let ok=false
+                   for(let z=-7;z<18&&!ok;z++)for(let x=-11;x<12&&!ok;x++)if(bauen(s,art,{x,y:0,z}))ok=true
+                   if(!ok)throw Error(art)
+                  }
+                  for(const b of s.hof.versorgung.bauten)b.rest=0
+                }""")
+                click('hofTab186')
+                p.select_option('#hofSparte87','Geschütze')
+                assert p.locator('#hofListe86 .posten86').count()==3
+                click('hofAuffuellen87');click('hofUpgrade87')
+                assert p.evaluate("zustand().hof.versorgung.bauten.filter(b=>b.rest&&b.stufe86===2).length===3")
+                p.locator('#hofListe86 input').first.fill('Nordzugang')
+                p.locator('#hofListe86 input').first.press('Tab')
+                shot('Geschuetze')
+                p.locator('#hofListe86 .sektor87').first.click()
+                assert p.evaluate("zustand().hof.auswahl87.name87==='Nordzugang'")
+                shot('Sichtfeld')
+                click('hofKommando85')
+                for w,h in [(390,844),(568,320),(1136,660)]:
+                    p.set_viewport_size({'width':w,'height':h})
+                    for i in range(4):
+                        click('hofTab'+str(i)+'86')
+                        assert p.evaluate("""()=>{const q=document.querySelector('#hofPult85')
+                          return q.scrollWidth<=q.clientWidth+1 && q.clientHeight>90}"""),[w,h,i]
+                        if w==390 and i in [1,3]:
+                            shot('Mobil-'+str(i))
+                click('hofKarteZu')
+                p.evaluate("""()=>{
+                  const s=zustand()
+                  Object.assign(s.p,{x:0,y:0,z:-14,yaw:Math.PI,pitch:-.03})
+                  for(let i=0;i<90;i++)probe.step(s,{},1/60,probe.emit)
+                  probe.render(0)
+                }""")
+                shot('Soldaten')
+                assert p.evaluate("zustand().hof.soldaten87.length===20")
+                p.evaluate("""()=>{
+                  const s=zustand()
+                  s.hof.phase='welle'
+                  for(let i=0;i<125;i++)probe.step(s,{},1/60,probe.emit)
+                  Object.assign(s.p,{x:-8,y:0,z:-32,yaw:1.57,pitch:-.06})
+                  probe.render(0)
+                }""")
+                shot('Konvoi')
+                assert not errors,errors[:3]
+                print('8.7 · Soldaten, Garnison, Konvoi, Sammelaktionen und Sichtfeld bestanden',flush=True)
+                raise SystemExit(0)
             if '--verwaltung' in argv:
                 p.evaluate("""async()=>{
                   const s=zustand(),h=s.hof
@@ -205,7 +279,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
                     b=p.locator('[data-ausbau="'+str(i)+'"]')
                     for _ in range(3):
                         b.click()
-                    assert b.is_disabled()
+                    assert not b.is_disabled()
                 assert p.evaluate('zustand().hof.versorgung.fest86.every(n=>n===4)')
                 shot('Leitstelle')
                 p.evaluate("""async()=>{
@@ -270,7 +344,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
                 p.evaluate("zustand().hof.zeit+=1.3")
                 ort(-12,-55,-.37,'Zugwache')
                 x=p.evaluate("zustand().hof.wache86[3].pos.x")
-                ort(x,90,3.14,'Patrouillenboot')
+                ort(x,125,3.14,'Patrouillenboot')
                 p.evaluate("zustand().hof.phase='welle'")
                 press('l');click('hofKommando85');click('hofTab186')
                 p.locator('#hofListe86 button',has_text='Übernehmen').click()

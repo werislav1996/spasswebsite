@@ -2,9 +2,9 @@ import {hqAufstieg,hqHoehe,unterquerung} from './werkhof-haus82.js'
 // Werkhof West, Bodengruppen. Der Treffpunkt vor jeder Tür liegt
 // ausserhalb der Sperre. Die letzte Etappe liegt bereits im Gebäude.
 const nord=[[0,-3],[0,4]],west=[[-12,7],[-6,7]],ost=[[12,7],[6,7]]
-const rangier=[[-4,-97],[-4,-67]],spedition=[[-46,98],[-45,68]]
-const westTor=[[-124,-16],[-100,-16],[-79,-16]]
-const ostTor=[[124,-16],[100,-16],[79,-16]]
+const rangier=[[-4,-132],[-4,-67]],spedition=[[-46,133],[-45,68]]
+const westTor=[[-164,-16],[-100,-16],[-79,-16]]
+const ostTor=[[164,-16],[100,-16],[79,-16]]
 
 export const routen={
  Nord:[
@@ -18,15 +18,15 @@ export const routen={
   [...westTor,[-56,-16],[-34,-16],[-14,-16],[-10,-7],...nord],
   // Das Seitentor führt zwischen die beiden Wartungsbuchten.
   [...westTor,[-56,-16],[-48,-8],[-44,1],[-26,1],[-19,5],...west],
-  [[-124,18],[-100,18],[-79,18],[-48,18],[-28,18],[-12,18],...west],
-  [[-124,18],[-100,18],[-79,18],[-54,18],[-33,18],[-11,18],[11,18],...ost]
+  [[-164,18],[-100,18],[-79,18],[-48,18],[-28,18],[-12,18],...west],
+  [[-164,18],[-100,18],[-79,18],[-54,18],[-33,18],[-11,18],[11,18],...ost]
  ],
  Ost:[
   [...ostTor,[57,-16],[33,-16],[14,-16],[14,-6],...ost],
-  [[124,20],[100,20],[79,20],[55,20],[32,20],[12,18],...ost],
+  [[164,20],[100,20],[79,20],[55,20],[32,20],[12,18],...ost],
   // Über das offene Trafofeld und im Rücken der Lagerhalle.
   [...ostTor,[67,-22],[47,-22],[33,-28],[20,-25],[12,-12],[8,-5],...nord],
-  [[124,20],[100,20],[79,20],[54,20],[31,19],[11,18],[-12,18],...west]
+  [[164,20],[100,20],[79,20],[54,20],[31,19],[11,18],[-12,18],...west]
  ],
  Süd:[
   [...spedition,[-45,42],[-45,19],[-29,18],[-12,18],...west],

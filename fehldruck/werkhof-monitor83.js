@@ -1,3 +1,5 @@
+import {dach87} from './werkhof-hqbau84.js'
+import {hqHoehe} from './werkhof-plan.js'
 import {strom86} from './werkhof-posten86.js'
 // Zweitbild im existierenden WebGL-Kontext. Der kleine Ausschnitt wird vor
 // dem Hauptbild gerendert. Das Hauptbild überschreibt ihn im selben Frame.
@@ -12,7 +14,8 @@ export const blick84=['Dach','Nord','West','Ost','Süd',...bezirke84.map(r=>r.na
 // Aussenkameras sitzen über den Anfahrten. Ihre Blickachse folgt dem
 // Relaisplatz, die eigentliche Leitstellenansicht bleibt auf dem Hauptbild.
 const mast85=[[-3,8.9,-64],[-78,8.6,-13],[76,8.6,-12],[-34,8.8,60]]
-const rand84=[[0,22,14,0,12,7],[0,15,-3.6,0,1,-29],[-12.8,15,7,-38,1,7],[12.8,15,7,38,1,7],[0,15,17.6,0,1,43]]
+const mastHQ=hqHoehe+2.74
+const rand84=[[0,hqHoehe+10,14,0,hqHoehe,7],[0,mastHQ,-3.6,0,1,-29],[-12.8,mastHQ,7,-38,1,7],[12.8,mastHQ,7,38,1,7],[0,mastHQ,17.6,0,1,43]]
 for(const r of bezirke84)rand84.push([...mast85[r.id],r.x,1,r.z])
 export function wechsel84(h){
  // Eine verlorene Verbindung behält ihr Standbild „Kein Signal“, bis der
@@ -94,8 +97,9 @@ export function monitor83(renderer,scene){
    cam.rotation.set(b.pitch,-b.yaw,0,'YXZ')
   }else{
    const [x,y,z,a,b,c]=rand84[h.dachblick84||0]
-   const versatz=h.maxHp>=15000&&h.dachblick84===1?2.58:0
-   cam.position.set(x,y+versatz,z);cam.lookAt(a,b,c)
+   const aufbau=revier?0:dach87(h)-hqHoehe
+   const versatz=aufbau||(!revier&&h.maxHp>=15000&&h.dachblick84===1?2.58:0)
+   cam.position.set(x,y+versatz,z);cam.lookAt(a,b+(h.dachblick84?0:aufbau),c)
   }
   const f=Math.min(1,quelle.width/breite,quelle.height/hoehe),w=Math.floor(breite*f),v=Math.floor(hoehe*f)
   const ratio=renderer.getPixelRatio(),test=renderer.getScissorTest()

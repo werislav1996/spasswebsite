@@ -76,9 +76,9 @@ export function waffenschrank(box,state,kaufen,schliessen){
   const b=el('#hofKauf')
   b.disabled=(verkauf?!q.verkauf:!q.kaufbar)||gesperrt(s)
   b.textContent=verkauf?'Verkauf bestätigen · +'+cr(q.verkauf):q.gesperrt?'Gerät zuerst einholen':
-   !q.kaufbar?q.besitz&&!q.umbau&&q.reserve>=q.max?'Vorrat voll':'Es fehlen '+cr(q.preis-h.geld):
+   !q.kaufbar?q.besitz&&!q.umbau&&!q.preis&&!q.fund?'Vorrat voll':'Es fehlen '+cr(q.preis-h.geld):
    tausch(q)&&!geprüft?'Tausch prüfen':q.fund&&!q.preis?'Fund nehmen · gratis':
-    (q.besitz?q.umbau?'Umbau bestätigen':'Reserve auffüllen':tausch(q)?'Tausch bestätigen':'Kaufen')+' · '+cr(q.preis)
+    (q.besitz?q.umbau?'Umbau bestätigen':'Alle Waffen auffüllen':tausch(q)?'Tausch bestätigen':'Kaufen')+' · '+cr(q.preis)
  }
  const schrank={html,wechsel,detail,zurück,prüfen,prüft:()=>geprüft,zustand:state,entwurf:()=>teile,
   preis:id=>preis(id).preis,
@@ -86,7 +86,7 @@ export function waffenschrank(box,state,kaufen,schliessen){
   etikett(id,feld){
    const q=preis(id),wert=document.createElement('small')
    if(!q)return
-   wert.textContent=q.fund?'Fund · gratis':q.besitz&&!q.umbau&&q.reserve>=q.max?'Besitz · voll':(q.besitz?'Besitz · ':'')+cr(q.preis)
+   wert.textContent=q.fund?'Fund · gratis':q.besitz&&!q.umbau&&!q.preis&&!q.fund?'Besitz · voll':(q.besitz?'Besitz · ':'')+cr(q.preis)
    if(q.besitz)feld.classList.add('bankBesitz')
    if(q.fund)feld.classList.add('bankGratis')
    if(q.preis>state().hof.geld)wert.classList.add('bankTeuer')
@@ -129,7 +129,7 @@ export function waffenschrank(box,state,kaufen,schliessen){
     if(!q||!(verkauf?q.verkauf:q.kaufbar)||gesperrt(state()))return
     if(tausch(q)&&!geprüft){prüfen();return}
     if(kaufen(wahl,q.slot,verkauf?'verkauf':teile)){
-     const text=verkauf?'verkauft · +'+cr(q.verkauf):q.besitz?q.umbau?'umgebaut':'Reserve aufgefüllt':'ausgegeben'
+     const text=verkauf?'verkauft · +'+cr(q.verkauf):q.besitz?q.umbau?'umgebaut':'Alle Reserven voll':'ausgegeben'
      wechsel();aktualisieren()
      document.getElementById('quittung').textContent=q.waffe+' · '+text
      zurListe()
