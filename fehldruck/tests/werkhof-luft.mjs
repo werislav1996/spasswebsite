@@ -12,6 +12,7 @@ import {makeGun,planGun} from '../weapons.js'
 import {waehleTeil} from '../ausruestung.js'
 import {fahrzeug,fahrdienst} from '../werkhof-fahrzeuge.js'
 import {ladezeit as mission} from '../swiss-adlerauge-drohnen.js'
+import {bordDaten} from '../swiss-bord.js'
 
 const feuer={pressed:true,fire:true},nah=(a,b)=>assert(Math.abs(a-b)<1e-7,a+' / '+b)
 assert.equal(ladezeit,2);assert.equal(mission,10)
@@ -31,6 +32,31 @@ function probe(art,fps=60){
  }
  return {s,h,a,dt,tick,bis,fertig,emit,ereignisse}
 }
+// Ein Geschoss pro Probe. Beim Verlassen des Pults endet der Feuerstoss,
+// das bereits abgefeuerte Geschoss fliegt bis zum Einschlag weiter.
+for(const [art,id,kraft,radius,versatz] of [
+ ['ac','gatling',96,3.6,[0,3,4]],
+ ['predator','rocket',900,14,[0,11,16]]
+]){
+ for(const x of versatz){
+  const {s,h,tick,emit,ereignisse}=probe(art)
+  assert(starten(s));hofSchritt(s,.01,emit)
+  const e=s.enemies[0],hp=e.hp
+  Object.assign(e,{x,y:0,z:-10})
+  tick(feuer)
+  for(let j=0;j<15&&!h.ladungen.length;j++)tick()
+  const [q]=h.ladungen
+  assert.equal(q.kraft,kraft);assert.equal(q.radius,radius)
+  assert(endeLuft(s))
+  for(let j=0;j<360&&h.ladungen.length;j++)tick()
+  const treffer=ereignisse.filter(e=>e.type==='boom'&&e.id===id)
+  assert.equal(treffer.length,1);nah(treffer[0].ball,radius*.47)
+  if(x>radius)assert.equal(e.hp,hp)
+  else if(x===0||art==='predator')assert.equal(e.hp,0)
+  else assert(e.hp>0&&e.hp<hp)
+ }
+}
+assert.deepEqual(bordDaten.minigun,['gatling',.045,840,48,2.6])
 for(const fps of [15,30,60,144]){
  const {s,h,a,tick,bis,fertig,ereignisse}=probe('predator',fps)
  assert(!a.waerme);assert.equal(blick(h).id,'droneWest')

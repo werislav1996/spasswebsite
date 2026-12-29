@@ -139,9 +139,11 @@ function abschuss(s,a,i,emit){
  if(ac){
   const [id,,speed,kraft,radius]=bordDaten[a.waffe]
   q={id,speed,kraft,radius,pos:add(b,v,.93),v,rest:b.far,waffe:a.waffe,ab:h.zeit,nr:s.stats.shots+1}
+  // Nur die Werkhof-Ladung verstärken. Die Missionen teilen sich bordDaten.
+  if(a.waffe==='minigun'){q.kraft=96;q.radius=3.6}
  }else{
   const tempo=Math.max(35,a.entfernung)/3.5,pos={x,y,z}
-  q={id:'rocket',predator:true,kraft:550,radius:9,pos,ort:pos,v,art:a.schluessel?.split('/')[0]||'frei',
+  q={id:'rocket',predator:true,kraft:900,radius:14,pos,ort:pos,v,art:a.schluessel?.split('/')[0]||'frei',
    ziel:a.ziel,ab:h.zeit,bis:h.zeit+5.4,ende:null,start:pos,kurs:yaw,yaw,pitch,sollYaw:yaw,sollPitch:pitch,
    tempo,speed:tempo,rest:tempo*5.4,losgelassen:!i.fire,boost:false}
   a.flug=q;a.schuss=h.zeit+ladezeit;a.frei=0

@@ -283,12 +283,13 @@ assert.equal(bestwelle(),30)
 assert.deepEqual([...speicher.keys()],['nassfutter.fehldruck.v2','nassfutter.fehldruck.werkhof.v1'])
 assert.equal(speicher.get('nassfutter.fehldruck.v2'),'unberührt')
 console.log('OK · 3 × 30 Wellen, Rotation bis Welle 15 ·',typen.length,'Typen')
-// Minigun neben der Figur, schwerer Direkttreffer auf eine volle Panzerung.
-for(const schwer of [false,true]){
+// Kurzer 25-mm-Stoss nahe am Einschlag und am Rand der Druckwelle,
+// danach ein schwerer Direkttreffer auf eine volle Panzerung.
+for(const [schwer,x] of [[false,1.1],[false,2.8],[true,20]]){
  const s=neu(),h=s.hof
  pult(s);starten(s);hofSchritt(s,dt,stumm)
  const e=s.enemies[0],hp=e.hp,panzer=fahrzeug('tank',72)
- Object.assign(e,{x:schwer?20:1.1,y:0,z:-10})
+ Object.assign(e,{x,y:0,z:-10})
  assert(startLuft(s,'ac'))
  if(schwer){
   h.wagen.push(panzer);Object.assign(panzer,{x:0,z:-10})
@@ -302,7 +303,8 @@ for(const schwer of [false,true]){
   assert.equal(panzer.hp,0)
   assert.equal(e.hp,hp)
  }else{
-  assert(0<e.hp&&e.hp<hp)
+  if(x===1.1)assert.equal(e.hp,0)
+  else assert(0<e.hp&&e.hp<hp)
   assert.equal(ereignisse.filter(q=>q.type==='boom'&&q.id==='gatling').length,2)
  }
 }

@@ -49,6 +49,8 @@ AC-130 und Predator stehen schon vor der ersten Welle zur Verfügung. Du kannst 
 
 **AC-130** startet im Wärmebild und kreist um den Werkhof. Die Zielmarke hält den anvisierten Punkt im Raum. Mit **B** oder **RB** wechselst du zwischen 25, 40 und 105 mm. **M**, das Mausrad oder **Y** wechseln die Sichtwinkel 53°, 15° und 5°. Im Touchlayout gibt es eigene Tasten dafür. Bei einer Raketenwarnung löst du mit **G**, **Steuerkreuz ↓** oder **Flares** die Täuschkörper aus. Pro Partie gibt es acht Ladungen mit je 5,5 Sekunden Abkühlzeit. Das Geschütz bleibt bei gestörtem Datenlink bedienbar.
 
+Im Überlebensmodus verursacht die **25-mm-Minigun** der AC-130 bei einem Volltreffer 96 Schaden pro Geschoss. Ihre Druckwelle reicht 3,6 m weit. Die **Predator-Rakete** verursacht bei einem Volltreffer 900 Schaden und hat einen Explosionsradius von 14 m. Bei beiden sinkt der Schaden mit der Entfernung zum Einschlag. Feste Deckung hält die Druckwelle auf. Direkte 25-mm-Treffer prallen weiterhin an Kampfpanzern ab.
+
 ## Waffen auf der Werkbank
 
 Öffne im Archiv **Arsenal** oder am Waffenschrank **F**. Die Werkbank zeigt die Seitenansichten der 142 Grundmodelle. Wähle zwischen 14 Klassen, etwa Pistolen, Revolvern, MPs, Gewehren, DMRs, Snipern, Schrotflinten, LMGs und MGs. Granatwerfer und Raketenwerfer haben eigene Gruppen. Zu den Sonderwerfern gehören PIAT, Haftwerfer und Handmörser. Akimbo und Umbauten bleiben beim jeweiligen Grundmodell.
