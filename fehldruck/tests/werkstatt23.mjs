@@ -160,8 +160,8 @@ assert.equal(modelle,66)
 for(const [wort,alt,neu] of [
  ['brueckengriff',22,['tkb059','ash12','f2000']],
  ['Wärmebild',23,['martini','tkb059','fg42','ash12','f2000','neostead']],
- ['Wechselglas',40,['martini','tkb059','fg42','f2000']],
- ['Panoramavisier',63,['tkb059','gm94','fg42','ash12','calico','f2000','neostead']]
+ ['Wechselglas',40,['martini','tkb059','fg42','ash12','f2000','neostead']],
+ ['Panoramavisier',63,['cop357','martini','tkb059','lemat','gyrojet','gm94','fg42','ash12','piat','calico','f2000','neostead']]
 ]){
  const liste=treffer(wort)
  assert.equal(liste.filter(id=>alle100.includes(id)).length,alt,wort)

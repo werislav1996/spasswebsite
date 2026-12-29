@@ -114,5 +114,6 @@ for(const id of kitIds){
 assert.deepEqual(fehler,[])
 assert.equal(modelle,240)
 assert.equal(paare,9)
-assert.equal(linien,664)
+// Arsenal 112 ergänzt fünf Panorama- und drei Holovisiere je Kit-Stufe.
+assert.equal(linien,664+2*(5+3))
 console.log(modelle,'Kitschalen,',paare,'Akimbo-Entwürfe,',linien,'Sichtlinien mit jeweils verfügbarem Licht geprüft')

@@ -209,12 +209,13 @@
 #benchTable th:first-child{width:36%;text-align:left}
 #benchTable thead{background:#ddd9c9}
 #benchTable tr>:nth-child(2){color:#0d493b;background:#51aa9329}
-#benchTable td{text-wrap:pretty}
-#benchTable tbody td{font-size:12px}
+#benchTable tbody td{font-size:12px;text-wrap:pretty}
 #benchTable .abweichung{background:#f1dea677}
 #benchTable .abweichung th{box-shadow:inset 3px 0 #a42724;padding-left:8px}
 @media(max-width:660px){
  #benchCompare{order:-2}
+ #benchTable tbody th{font-size:12px;text-wrap:balance}
+ #benchTable tbody td{padding-inline:2px;letter-spacing:-.2px}
  #bench .benchCollection{font-size:12px}
  #bench .benchCollection>div:first-child{display:grid;gap:2px}
  #bench .benchCollection button{padding:5px 8px;font-size:17px;min-height:40px}
