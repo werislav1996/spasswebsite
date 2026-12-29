@@ -136,6 +136,10 @@ export function zugBild(k,moving,lauf){
  for(const a of bahn.bruecken){
   flat(a,.029,ab+.57,1.68,1.15,gold,11)
   for(let n=0;n<4;n++)flat(a,.038,ab+.11+n*.27,1.69,.079,black)
+  // Die Wegmarken rollen mit dem Postabteil zurück.
+  for(const z of [194,195.61]){
+   for(const j of [-1,1])flat(a+j*.167,.026,z,.456,.087,gold,11,j*-.733)
+  }
  }
  box(x,2.89,198,2.81,.104,.36,white,12)
  end();moving.push(s=>post.position.z=ab+5+(s.wagenWeg??0))

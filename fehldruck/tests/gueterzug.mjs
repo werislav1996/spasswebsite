@@ -7,6 +7,7 @@ import {newGame} from '../mission.js'
 import {floorAt} from '../layout.js'
 import {stand,move,path,clear} from '../space.js'
 import {trennung} from '../schicht-lage.js'
+import {schichtAktion,schichtZiel} from '../schicht-weg.js'
 import {restore} from '../save.js'
 const laden=s=>restore(JSON.stringify(s),'zug')
 const {dach:h,kupplung:k}=bahn
@@ -55,6 +56,19 @@ for(const [a,b,hin] of luken){
 for(const x of bahn.bruecken){
  const s=newGame(false,'zug'),e=s.enemies[0]
  const lauf=()=>{s.t+=1/120;trennung(s,()=>{})}
+ // Den Frachtschein wirklich nehmen. Ohne ihn hält der Postwagen
+ // unabhängig von der Belegung beider Brücken an der Kupplung.
+ Object.assign(s.p,{x:x<bahn.mitte?2:2.6,z:196.5})
+ schichtAktion(s,'post',()=>{})
+ assert(s.flags.post)
+ const [text,ziel]=schichtZiel(s)
+ assert.equal(ziel[0],x)
+ assert.match(text,x<bahn.mitte?/Links/:/Rechts/)
+ for(let i=0;i<160&&s.p.z>k-1;i++){
+  const [X,,Z]=schichtZiel(s)[1],dx=X-s.p.x,dz=Z-s.p.z,f=Math.max(1,Math.hypot(dx,dz)/.045)
+  move(s,s.p,dx/f,dz/f,.32)
+ }
+ assert(s.p.z<=k-1,'Direkt vom Frachtschein auf die Brücke bei X '+x)
  Object.assign(s.p,{x,z:k-.37})
  for(let n=0;n<1200;n++)lauf()
  assert(!s.flags.wagenAb&&stand(s,x,0,k),'Füsse auf der Brücke')

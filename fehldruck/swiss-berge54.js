@@ -21,6 +21,7 @@ export function wegeBerge54(m,{P,W,N}){
  }else if(m.n===11){
   zugang(N.Pausenraum,'E',-30.1,2.7)
   zugang(N.Kulissenbau,'N',1279.6,3.44)
+  zugang(N.Kulissenbau,'W',0,4.2)
  }else if(m.n===12)zugang(N.Publikumsfoyer,'S',95.2,3.08)
 }
 
@@ -222,12 +223,15 @@ export function bauBerge54(m){
     B(138.5,5.21,z,18.93,.37,.23,anthrazit,6)
     for(const u of [-1,1]){
      licht(138.5+4*u,z,4.993,3.48)
-     B(138.5+8.19*u,2.68,z,.28,5.36,.35,gelb,6)
      B(138.5+2.54*u,.018,z,.125,.023,5.1,gelb,6)
     }
    }
+   // Stützen nur auf geschlossenen Wandfeldern. Der frühere Träger
+   // vor der Hallengasse stand frei mitten in der Toröffnung.
+   for(const z of [l+2,l+11,l+20,r-2])B(129.12,2.68,z,.074,5.36,.35,gelb,6)
+   for(const z of l===17?[19,29,37,47]:[75,86,98,109])B(147.88,2.68,z,.074,5.36,.35,gelb,6)
    for(const x of [132.86,144.23])for(let j=0;j<3;j++){
-    const z=l+(r-l)*(.24+.28*j)
+    const z=l===71&&x>140&&j===2?97.8:l+(r-l)*(.24+.28*j)
     if(x>140&&z<84&&l===71)continue
     rampe(x,z,2.87,3.24,1.16+(j%2)*.68,j===2?blau:holz)
     for(const d of [-1,1])B(x,.067,z+d*1.31,3.02,.134,.235,anthrazit,6)
@@ -247,6 +251,12 @@ export function bauBerge54(m){
   for(let i=0;i<12;i++)B(138.5,.042,50+i*1.83,3.79,.02,.52,0xe9dfb8,4)
   schild('P2   /   HALLENGASSE',147.89,81,4.83,-R,blau,4.46)
   schild('FREIER AUSGANG   →',147.89,103.5,4.32,-R,gruen,4.31)
+  for(const [z,name] of [[81,'NORD'],[103.5,'SÜD']]){
+   for(const d of [-1,1])B(144.6,.027,z+d*2.14,6.66,.019,.12,weiss,4)
+   S(name+'   ↑',144.2,.042,z,3.26,.81,-R,weiss,z===81?blau:gruen,0,-R)
+   for(const d of [-1,1])for(let i=0;i<6;i++)
+    B(147.887,.15+i*.3,z+d*(z===81?3:2.7),.041,.29,.32,i%2?gelb:anthrazit,6)
+  }
   // Empfang der Gepäckstücke. Das Gepäckband steht auf der Rückseite
   // des gedeckten Bereichs und hat einen festen Abschluss am Scanner.
   teil('Förderband',130.18,93,.98,.91,15.4,anthrazit)
@@ -260,6 +270,22 @@ export function bauBerge54(m){
   }
  }
  if(m.n===11){
+  teil('Probentorsturz',1251.5,0,.21,3.24,4.2,rot,2.76)
+  schild('BÜHNE   /   PROBE',1251.37,0,3.96,-R,rot,3.3)
+  for(const z of [-2.2,2.2])for(let i=0;i<9;i++)
+   B(1251.4,6.15+i*.3,z,.08,.29,.2,i%2?anthrazit:gelb,6)
+  for(let i=0;i<15;i++){
+   const x=1226.85+1.7*i
+   B(x,6.019,0,1.65,.034,3.68,i%3?0x85847b:0x918d84,17)
+   for(const j of [-1,1])B(x,6.038,j*1.66,1.38,.015,.055,weiss,4)
+  }
+  // Ausgemusterte Kulissenteile auf Böcken geben seitliche Deckung.
+  for(const [x,z,farbe] of [[1234,-8.8,blau],[1244.6,-14,rot]]){
+   teil('Stapel Bühnenböden',x,z,4.48,1.11,1.52,holz,0,'wood',19)
+   for(let i=0;i<5;i++)B(x,6.17+i*.203,z,4.51,.047,1.57,farbe,6)
+   for(const j of [-1,1])B(x+j*1.44,6.56,z,.125,1.16,1.62,anthrazit,6)
+   S('BERN   /   BODEN',x,6.63,z+.815,2.06,.34,0,weiss,farbe)
+  }
   // Zwei echte Arbeitsräume hinter der Attrappe. Die Nordtür rahmt
   // die seitliche Kulisse ein. Der direkte Weg aus der Pause bleibt frei.
   const saal=raum('Schreinerei',1247.5,1270,-35.6,-24.6,4.45,'wood')
@@ -267,6 +293,10 @@ export function bauBerge54(m){
   const pruefen=ort('Farbmuster',1279.6,-8.47),blick=ort('Kulissenblick',1279.6,-.5)
   weg('Pausenraum',saal,ort('Lackschleuse',1274,-30.1),farbe,
    ort('Musterwagen',1279.6,-20.1),pruefen,blick,'Kulissenbau')
+  // Nach dem Absteigen kann man direkt zur Probe durch den Garten.
+  // Den Wegknoten am Fuss der rollenden Wand auf der Südseite passieren.
+  weg('Inselende',ort('Kulissenwagen',1213,5.8),ort('Rasenkante',1226,3.2),
+   ort('Probeplatz',1237,0),ort('Probentor',1251.5,0),'Kulissenbau')
   dach('Schreinerei',1247.5,1270,-35.6,-24.6,4.45)
   dach('Absaugung',1270,1284.5,-35.6,-12.5,4.45)
   nord(-35.6,1247.5,1284.5,4.45,[[1250,1258,1.48,3.37],[1274,1281,1.29,3.29]],0x8b5b44)
@@ -327,8 +357,13 @@ export function bauBerge54(m){
   for(const x of [562,603,644]){
    const z=linie('Bahnquerung','Unterführung',x)
    for(const s of [-1,1]){
-    teil('Tunnelnische',x,z+s*10.4,2.2,1.21,1.14,0x808780,0,'concrete',17)
-    B(x,7.36,z+s*10.4,.73,.31,.38,gelb,12)
+    // Die schrägen Tunnelwände sind 11 m von der Achse entfernt.
+    // Schmale Leuchtkästen liegen direkt an der Wand hinter der Rinne.
+    const seitlich=z+s*11.38
+    teil('Tunnelnische',x,seitlich,1.26,1.21,.52,0x808780,0,'concrete',17)
+    B(x,7.36,seitlich,.73,.31,.38,gelb,12)
+    B(x,7.02,seitlich,1.28,.17,.56,anthrazit,6)
+    for(const u of [-1,1])B(x+u*.64,6.78,seitlich,.043,.64,.42,gelb,11)
    }
   }
  }

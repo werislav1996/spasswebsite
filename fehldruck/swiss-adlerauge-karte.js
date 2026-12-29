@@ -318,7 +318,9 @@ export function sonnrain(m,{P,L,W,Z,N,A,solid}){
  for(const x of [-10,7])teile('Stegsturz',x,22.05,58,.24,.92,2.91)
  raum('Kabelkammer',9,35,26,2,8,6,true,'kabelW21 steuerN66')
  raum('Wendepodest',24,35,26,2,6,5,true,'kofferS60')
- raum('Ostschleuse',24,9,36,2,6,5,true,'telefonE57')
+ // Die Nordwand schliesst bündig an den Wartungsgang an. Die
+ // Treppenschwelle an der Südseite bleibt dabei auf z=11,5.
+ raum('Ostschleuse',24,9.5,36,2,6,4,true,'telefonE57')
  treppe('Gittersteg','Kabelkammer')
  verbindung('Kabelkammer','Wendepodest')
  treppe('Wendepodest','Ostschleuse')
@@ -420,7 +422,6 @@ export function sonnrain(m,{P,L,W,Z,N,A,solid}){
  deck('Wartungsgang',28,6,36,6,22,3)
  quer(17,39,4.5);quer(15.5,21,7.5);quer(27,39,7.5)
  solid('sroof',28,39.75,6,22,.15,3)
- for(const x of [21,27])laengs(x,6.5,7.5)
  raum('Wartungsschleuse',42,6,36,6,6,5,true)
  loch('Wartungsschleuse','W',6,2.6)
  const tor=tuer('Personalportal',39,6,36,6,'Wartungsgang','Wartungsschleuse',false,2.6)

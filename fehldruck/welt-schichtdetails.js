@@ -36,9 +36,26 @@ function gepaeck(k,b,moving){
  moving.push(s=>{marke.position.z=z+.405+.319*Math.min(1,(s.t%2.4)/.64)})
 }
 export function hallenweg(k,moving){
- const {sign,wire,begin,end}=k
- sign('←  GALERIE    /    UNTERFÜHRUNG  →',44.7,3.8,46,11.7,.94,0,white,blue)
- for(const x of [39.2,50.2])wire(x,4.24,46,x,13,46,.045,charcoal)
+ const {sign,wire,begin,end,box,flat,cyl}=k
+ // Beide Pfeile hängen vor dem Hallenpfeiler und haben eine Rückseite
+ // für Reisende, die von der Annahme zum Schalter zurückkommen.
+ box(43.25,3.78,46,10.22,.95,.14,blue)
+ sign('←  GALERIE   /   UNTERFÜHRUNG  →',43.25,3.78,46.08,10.12,.79,0,white,blue)
+ sign('BILLETTE   /   HALLE    ↑',43.25,3.78,45.92,8,.74,P,white,blue)
+ for(const x of [38.5,48])wire(x,4.24,46,x,13,46,.045,charcoal)
+ // Ab dem oberen Absatz zieht sich ein gerippter Leitstreifen an
+ // der Bank vorbei. Die Querlinie lässt die Fluchtbahn vor dem Kiosk frei.
+ for(const j of [-1,0,1]){
+  flat(62.04+j*.11,5.035,22.43,.046,6.41,gold)
+  flat(56.31,5.035,25.64+j*.11,11.48,.046,gold)
+ }
+ for(let i=0;i<5;i++)flat(63.96,5.034,19+i*.11,2.65,.049,gold)
+ // Zurückgelassener Schal und Reiseflasche auf der Sitzfläche.
+ box(59.72,5.524,21.29,.83,.038,.43,ox,17)
+ box(59.72,5.37,21.58,.83,.34,.036,ox,17)
+ for(const j of [-1,1])box(59.72+j*.31,5.368,21.601,.056,.339,.01,gold)
+ cyl(58.95,5.648,21.32,.141,.284,.141,blue)
+ cyl(58.95,5.814,21.32,.152,.058,.152,steel)
  const gastgeber=gast(k,19.4,0,60.58,9)
  gastgeber.body.rotation.y=.51
  gastgeber.arm.rotation.z=1.51
@@ -57,6 +74,32 @@ export function hallenweg(k,moving){
   arm.rotation.z=alarm?.17:1.45+.14*Math.sin(s.t*2.5)
   arm.rotation.x=alarm?-2.6:0
  })
+}
+function zeitungsstand(k,b){
+ const {box,sign,wire,flat,cyl}=k,{x,y,z,w,h,d}=b
+ const lo=y-h/2,hi=lo+h,front=z-d/2
+ box(x,y-.085,z,w,h-.17,d,wood,14)
+ box(x,lo+.063,z,w+.034,.127,d+.027,charcoal)
+ box(x,hi-.196,z,w+.041,.076,d+.033,ox)
+ // Die gebündelten Exemplare liegen niedriger als die stehende
+ // Augenlinie. Die Anzeige darüber hängt separat vom Hallendach.
+ for(let i=-2;i<=2;i++){
+  const X=x+i*.707,Y=hi-.027*Math.abs(i)
+  box(X,y,front-.012,.647,.721,.037,paper)
+  sign('MORGENROT',X,y+.27,front-.035,.619,.123,P,white,ox)
+  for(let j=0;j<6;j++)box(X,y+.134-j*.071,front-.037,.48-(j+i+3)%3*.054,.024,.012,slate)
+  box(X,(hi-.158+Y)/2,z,.574,Y-hi+.158,.79,paper)
+  flat(X,Y+.009,z,.062,.804,ox)
+  for(const j of [-1,1])box(X+.183*j,Y+.009,z+.28,.154,.022,.086,black)
+ }
+ box(x,8.05,z,4.26,1.03,.19,ox)
+ for(const j of [-1,1]){
+  wire(x+j*1.84,8.51,z,x+j*1.84,10.71,z,.049,steel)
+  cyl(x+j*1.84,8.53,z,.11,.126,.11,steel)
+  const a=j<0?P:0
+  sign('MORGENROT',x,8.191,z+j*.108,3.91,.555,a,white,ox)
+  sign('SPÄTAUSGABE    /    2  FR.',x,7.746,z+j*.108,4.24,.334,a,black,gold)
+ }
 }
 function gedeck(k,b){
  const {box,cyl,ell,sign,halo,flat}=k,{x,z,w,h,d}=b,top=b.y+h/2
@@ -79,17 +122,44 @@ function gedeck(k,b){
  cyl(x-.04,top+.105,z+.31,.196,.236,.196,white,0,0,0,1.39)
  halo(x-.06,top+.206,z+.31,.112,.117,.162,white)
 }
-export function sonnensegel(k,m){
- const {x,y,z,w,h,d}=m.sichtstoff[0]
- const {cyl,box,flat,sign}=k
- cyl(x,y+h/2+.091,z,.252,d+.17,.252,green,0,R)
- for(let i=-5;i<=5;i++){
-  const Z=z+i*d/11
-  box(x,y,Z,w,h,d/11+.002,i%2?paper:green,17)
-  box(x,y-h/2+.079,Z,w+.008,.039,d/11,gold)
+function dachbeet(k,b){
+ const {box,ell,cyl,wire,sign}=k,{x,y,z,w,h,d}=b,oben=y+h/2
+ box(x,y,z,w,h,d,wood,14)
+ box(x,oben-.047,z,w+.038,.094,d+.041,green)
+ box(x,oben,z,w-.081,.018,d-.11,charcoal)
+ for(const j of [-1,1])box(x,y,z+j*(d/2-.25),w+.029,h,.061,steel)
+ const lavendel=z<13
+ sign(lavendel?'LAVANDE':'MENTHE',x-w/2-.01,y+.04,z,1.19,.217,-R,paper,green)
+ for(let i=-4;i<=4;i++){
+  const Z=z+i*.331,X=x+.099*Math.sin(i*4)
+  ell(X,oben+.065,Z,.43,.294,.436,green)
+  for(const j of [-1,1]){
+   const H=oben+.34+.073*Math.cos(i+j)
+   wire(X,oben+.119,Z,X+.11*j,H,Z-.057*j,.023,green)
+   if(lavendel)cyl(X+.11*j,H,Z-.057*j,.081,.23,.081,i%2?0x9d90cf:0xb6a0ed)
+   else ell(X+.11*j,H-.069,Z-.057*j,.257,.096,.14,0x76a359,0,0,i,-j*.598)
+  }
  }
- for(const j of [-1,1])sign('DU  LAC    /    PETIT  DÉJEUNER',x+j*.032,y+.24,z,3.82,.42,j*R,paper,green)
- flat(x+.08,10.026,z,.31,d,black,16)
+}
+export function sonnensegel(k,m){
+ const {x,y,z,h,d}=m.sichtstoff[5],oben=y+h/2
+ const {cyl,box,flat,sign,halo}=k
+ cyl(x,oben+.104,z,.123,d*m.sichtstoff.length+.17,.123,green,0,R)
+ for(const [i,b] of m.sichtstoff.entries()){
+  const neigung=(i%2?1:-1)*.18,breite=b.d/Math.cos(neigung)
+  box(x,b.y,b.z,b.w,b.h,breite+.014,i%2?green:paper,17,0,neigung)
+  const saum=b.y-b.h/2+.039
+  box(x,saum,b.z,b.w+.011,.061,breite,gold,0,0,neigung)
+  cyl(x,saum-.061,b.z,.079,breite,.079,i%2?green:paper,17,R,neigung)
+  halo(x,oben+.071,b.z,.213,.214,.097,gold,0,0,R)
+ }
+ // Der Läufer und die offenen Enden kennzeichnen den Durchgang.
+ flat(x+.69,10.022,z,5.7,1.77,green,17)
+ for(const j of [-1,1]){
+  flat(x+.69,10.027,z+j*.764,5.7,.054,gold)
+  sign('DURCHGANG  ↑',x+j*1.05,10.034,z,1.42,.43,j*R,paper,green,0,-R)
+  sign('DU  LAC    /    PETIT  DÉJEUNER',x+j*.102,oben-.28,z,3.82,.384,j*R,paper,green)
+ }
 }
 function messstand(k,b,moving){
  const {x,y,z,w,h,d}=b,{box,cyl,wire,sign,begin,end}=k
@@ -169,7 +239,9 @@ export function schichtDetail(k,b,moving){
  k.shade(b.x,b.y-b.h/2,b.z,b.w+.2,b.d+.2)
  switch(b.detail){
  case 'etiketten':return gepaeck(k,b,moving)
+ case 'zeitungsstand':return zeitungsstand(k,b)
  case 'fruehstueck':return gedeck(k,b)
+ case 'dachbeet':return dachbeet(k,b)
  case 'mast':return k.cyl(b.x,b.y,b.z,b.w,b.h,b.d,steel)
  case 'druckstand':return messstand(k,b,moving)
  case 'decklast':return decklast(k,b,moving)
@@ -180,14 +252,14 @@ export function schichtDetail(k,b,moving){
 // Autorenzeile. Die Satzfächer bleiben für den Griff von Norden frei.
 export function abzug(k){
  const {box,sign,wire,cyl,flat}=k
- for(const [x,y,z,a] of [[24.58,.829,15.56,0],[57.76,1.224,15.51,P]]){
-  const j=a===0?1:-1
-  box(x,y,z,1.19,.029,.84,paper)
-  sign('MORGENROT',x,y+.021,z-j*.288,1.08,.147,a,black,paper,0,-R)
-  for(let i=-3;i<=3;i++)flat(x,y+.021,z+i*.046,.92,.013,slate)
-  sign('ANONYM',x-j*.25,y+.021,z+j*.26,.462,.109,a,black,paper,0,-R)
-  wire(x-j*.506,y+.034,z+j*.29,x+j*.039,y+.034,z+j*.224,.023,red)
-  sign('DIANA',x+j*.271,y+.021,z+j*.26,.406,.128,a,ox,paper,0,-R)
+ // Auch in der Bibliothek kommt man von Norden an den Tisch.
+ for(const [x,y,z] of [[24.58,.829,15.56],[57.76,1.224,15.51]]){
+  box(x,y,z,1.19,.029,.89,paper)
+  sign('MORGENROT',x,y+.021,z+.301,1.08,.176,P,black,paper,0,-R)
+  for(let i=-2;i<=2;i++)flat(x,y+.021,z+i*.054,.92,.013,slate)
+  sign('ANONYM',x+.25,y+.021,z-.277,.507,.143,P,black,paper,0,-R)
+  wire(x+.512,y+.034,z-.324,x-.039,y+.034,z-.239,.022,red)
+  sign('DIANA',x-.271,y+.021,z-.277,.458,.165,P,ox,paper,0,-R)
  }
  cyl(58.47,1.245,15.49,.037,.51,.037,ox,0,R,.164)
  // Eingelassene Rollen vor den beiden Archivportalen.

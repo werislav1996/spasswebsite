@@ -39,6 +39,10 @@ export function arbeitsinsel(k,b,m,moving){
   flat(x,.023,z+1.1,.57,.76,paper,14)
   box(x,.33,z+.81,.57,.61,.018,paper)
   for(let i=0;i<12;i++)box(x+.09*Math.cos(i*.76),.6-i*.048,z+.826,.047,.05,.008,ox)
+  // Sichtbarer Standplatz an der Aussenseite der Lichtschranke.
+  for(let j=0;j<6;j++)flat(98.1,.034,13.3+j*1.78,.125,1.02,gold,11)
+  flat(98.1,.035,25.05,2.2,.12,gold,11)
+  sign('R 17',98.1,.044,24,1.68,.57,P,black,gold,0,-R)
   for(const q of m.kontakte){
    const [a,,b]=q.ort
    // Farbige Kontaktmarken liegen unter der Schiene, ohne die Fahrt zu sperren.
@@ -64,6 +68,17 @@ export function arbeitsinsel(k,b,m,moving){
   box(u,h*.63,z+d/2+.033,.238,.036,.06,light)
  }
  if(zoll){
+  // Um das Hafenbecken und die Container herum zum einzigen Nordsteg.
+  // Eine glatte Linie auf der Fahrbahn bleibt auch im Regen lesbar.
+  for(const X of [58,66]){
+   flat(X,.059,10.95,.105,12.2,gold,11)
+   flat(X+(X-62)*.81,.059,4.9,6.6,.105,gold,11)
+  }
+  flat(62,.059,17,8.1,.105,gold,11)
+  sign('←  ZOLL',55.5,.64,7.953,2.18,.42,P,paper,gruen)
+  sign('NORDSTEG  →',69,1.72,6.948,3.35,.58,P,paper,gruen)
+  sign('ZOLL  ↑',66,.073,14.8,1.44,.44,0,paper,gruen,0,-R)
+  sign('K 04  ↑',58,.073,14.8,1.44,.44,0,paper,gruen,0,-R)
   sign('ZOLL   /   NORDKAI',x,h*.344,z+.584,1.71,.258,0,white,gruen)
   tischlicht(k,x-1.1,h,z-.13,gruen)
   const uv=k.stamp('Zoll / Laufkarte',1.46,(c,W,H)=>{
@@ -130,6 +145,7 @@ export function dachspur(k,moving){
  }
 }
 
+const farben=[gruen,blau,ox,0x644476,0x885430]
 const kunden=[
  ['SPARBUCH',['Einlage','Schalter 4','Zinsnachtrag'],'NACHTRAG'],
  ['TERMIN',['Emil Keller','Pensionierung','Unterlagen fehlen'],'VERTAGT'],
@@ -141,7 +157,7 @@ export function beratungstisch(k,x,y,z){
  const {box,cyl,poster,sign}=k,i=beratung.indexOf(z+1)
  const [name,inhalt,stempel]=kunden[i]
  tischlicht(k,x+.79,y,z-.19,gruen)
- const blatt=beleg(k,name,inhalt,stempel,gruen)
+ const blatt=beleg(k,name,inhalt,stempel,farben[i])
  poster(blatt,x-.05,y+.012,z,.412,.526,.051*i,0,-R)
  if(i===0){
   box(x-.714,y+.14,z,.63,.28,.56,slate,6)
@@ -164,10 +180,21 @@ export function beratungstisch(k,x,y,z){
 }
 
 export function saalschwellen(k){
+ // Die Nordwand ist geschlossen. Der Durchlass liegt im Zählraum
+ // um die Ecke und ist vom Personalgang aus nicht zu sehen.
+ k.sign('NORDTOR   →',109.8,2.14,23.85,4.36,.74,P,paper,gruen)
  for(const [x,y,z,w,d] of matten){
-  k.flat(x,y+.019,z,w,d,gruen,17)
+  const i=beratung.indexOf(z),farbe=farben[i]
+  k.flat(x,y+.019,z,w,d,farbe,17)
   for(const a of [-1,1])k.flat(x+a*(w*.5-.062),y+.024,z,.046,d,gold)
-  k.sign('↑  SAAL',101.76,y+.033,z,1.55,.381,R,paper,gruen,0,-R)
-  k.sign('PERSONAL',111.846,1.62,z+1.54,1.15,.268,-R,paper,gruen)
+  k.sign('↑  SAAL',101.76,y+.033,z,1.55,.381,R,paper,farbe,0,-R)
+  k.sign('PERSONAL',111.846,1.62,z+1.54,1.15,.268,-R,paper,farbe)
+  // Von beiden Zugängen aus erkennt man den Vorgang schon vor der Tür.
+  for(const [X,a] of [[100.84,-R],[112.16,R]]){
+   k.box(X,1.51,z-1.93,.05,1.33,1.85,farbe,6)
+   const v=X+Math.sign(a)*.034
+   k.sign('0'+(i+1),v,1.68,z-1.93,.82,.7,a,paper,farbe)
+   k.sign(kunden[i][0],v,1.1,z-1.93,1.69,.314,a,black,gold)
+  }
  }
 }

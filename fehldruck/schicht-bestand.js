@@ -3,16 +3,20 @@
 import {stand} from './space.js'
 import {floorAt} from './layout.js'
 
-function ausweichen(s,q,r,h,neu){
+function ausweichen(s,q,r,h,neu,ziel){
  if(stand(s,q.x,q.y,q.z,r,h))return true
  // Bewegte Wagen liefern für jeden Kollisionsaufruf einen neuen Quader.
- const schluessel=b=>b.nachlauf&&b.ausbau||b
+ // Zusammen versetzte Teile (z.B. Veloständer und Rückwand) können
+ // beim Ausweichen dieselbe Kennung vom Filter erhalten.
+ const schluessel=(b,gruppe)=>typeof gruppe==='string'?gruppe:b.nachlauf&&b.ausbau||b.kind==='roll'&&b.damageId||b
  const alt=new Set()
  const erstumbau=!neu&&s.schutzplan===1&&!s.umgestellt
  const ursprung=stand(s,q.x,q.y,q.z,r,h,b=>{
-  const neuHier=neu?neu(b):b.mobiliar&&(erstumbau||b.kind==='detail')
+  const neuHier=neu?neu(b):b.mobiliar&&(erstumbau||s.schichtWeg===2&&b.kind==='detail')||
+   s.schichtWeg<4&&(b.detail==='zeitungsstand'||b.detail==='dachbeet'||
+     s.op==='villa'&&(b.key==='ammo2'||b.key==='med2'||b.damageId==='villa-paper1'))
   if(!neuHier)return false
-  alt.add(schluessel(b))
+  alt.add(schluessel(b,neu&&neuHier))
   return true
  })
  if(!alt.size&&!erstumbau)return true
@@ -21,12 +25,13 @@ function ausweichen(s,q,r,h,neu){
  const {x,y,z}=q
  const boden=floorAt(x,z,y,s)
  const andere=[s.p,...s.enemies].filter(e=>e!==q&&e.hp>0&&Math.abs(e.y-y)<1.7)
- const frei=b=>alt.has(schluessel(b))
+ const frei=b=>alt.has(schluessel(b,neu?.(b)))
  // Ringsuche in 10-cm-Schritten. Rechteckige Möbel lösen sich am schnellsten
  // entlang einer Achse. Diagonalen helfen neben Pfosten und am Türrahmen.
  for(let i=1;i<=24;i++)for(let j=0;j<16;j++){
   const dx=.1*i*Math.cos(j*Math.PI/8),dz=.1*i*Math.sin(j*Math.PI/8)
   const X=x+dx,Z=z+dz
+  if(ziel&&!ziel(q,X,Z))continue
   if(!stand(s,X,y,Z,r,h)||andere.some(e=>(X-e.x)**2+(Z-e.z)**2<.48))continue
   let sicher=true
   for(let k=1;k<=i;k++){
@@ -54,18 +59,18 @@ export function alteStandorte(s){
  if(s.schichtWeg||s.sw&&s.sw.n>7&&s.sw.n!==11)return true
  return platzSchaffen(s,ortsdetail)
 }
-function platzSchaffen(s,neu){
- if(!s.transit&&!s.sw?.seat&&!ausweichen(s,s.p,neu?.33:.308,s.p.crouch?1.1:1.74,neu))return false
+export function platzSchaffen(s,neu,ziel,radius=neu?.33:.308){
+ if(!s.transit&&!s.sw?.seat&&!ausweichen(s,s.p,radius,s.p.crouch?1.1:1.74,neu,ziel))return false
  for(const e of s.enemies){
-  if(!ausweichen(s,e,.32,e.hp<=0?.51:1.71,neu))return false
-  for(const q of [e.drop,e.sideDrop,...Object.values(e.parts||{})])if(q&&!ausweichen(s,q,.16,.36,neu))return false
+  if(!ausweichen(s,e,.32,e.hp<=0?.51:1.71,neu,ziel))return false
+  for(const q of [e.drop,e.sideDrop,...Object.values(e.parts||{})])if(q&&!ausweichen(s,q,.16,.36,neu,ziel))return false
  }
  return true
 }
 
 export function alterGrundriss(s){
  if(s.umgestellt!=null&&(s.schutzplan!==1||s.umgestellt!==true))return false
- if(s.schichtWeg!==2&&(s.schutzplan!==1||s.umgestellt))return true
+ if(s.schichtWeg===4&&(s.schutzplan!==1||s.umgestellt))return true
  if(!platzSchaffen(s))return false
  if(s.schutzplan===1)s.umgestellt=true
  return true

@@ -76,7 +76,7 @@ export function newGame(practice=false,op=null,plan,carry=[],difficulty){
  if(op){
   if(op==='depot')s.shuntTime=0
   const m=editions[op],[x,y,z,yaw]=m.spawn
-  if(m.chronik)s.schichtWeg=3
+  if(m.chronik)s.schichtWeg=4
   else {s.einsatzWeg=1;s.auftragsplan=1;s.lineTime=0}
   s.op=op;s.items={bonus5:makeGun(specials[op][0])};s.flags.shot=true
   Object.assign(s.p,{x,y,z,yaw})

@@ -3,9 +3,9 @@ import {stand53,laden53} from './spritzer-bestand53.js'
 // Eigener Speicherbereich. Alte Kontrollpunkte, Archiv und Bestenlisten sind
 // weder Freischaltbedingung noch Schreibziel. Sortierte, geprüfte Generationen
 // erlauben Wiederherstellung auch nach einem unterbrochenen Speichervorgang.
-import {alteStandorte} from './schicht-bestand.js'
+import {alteStandorte,platzSchaffen} from './schicht-bestand.js'
 import {ortsstand} from './swiss-ortsstand.js'
-import {werkstand,werkMauer} from './swiss-werkstand.js'
+import {werkstand,werkMauer,werkNische} from './swiss-werkstand.js'
 import {frueherDienst} from './swiss-altdienst.js'
 import {alteStationen,neueStrasse,fahrpause} from './swiss-mittelland-stand.js'
 import {vorUmbau,vorKai,vorEinrichtung,alterFussradius} from './swiss-altbau.js'
@@ -29,7 +29,8 @@ import {pruefeFahrt} from './swiss-fahrt.js'
 import {ladePave} from './swiss-pave-waffen.js'
 import {uebergang,planGueltig} from './startauswahl.js'
 import {ladeEtappe} from './swiss-auftrag.js'
-import {dienstStand} from './swiss-schichtdienst.js'
+import {altAlltag,zielAlltag} from './swiss-alltag.js'
+import {dienstStand,altSchichtdienst,zielSchichtdienst,alteOstschleuse} from './swiss-schichtdienst.js'
 import {belegstand} from './swiss-bildbeweis.js'
 import {bergungGueltig} from './swiss-abschleppdienst.js'
 import {auftaktLaden} from './swiss-auftakt.js'
@@ -119,6 +120,17 @@ export function lesen(raw){
   if(!ortsstand(s,m))return null
   if(!nachtplan(s,m)||!ladeEtappe(s,m)||!planGueltig(s))return null
   if(!dienstStand(s)||alteKarte&&!alteStandorte(s))return null
+  if(q.wegestand===undefined){
+   if(q.n===11)werkNische(s,m)
+   if(q.n===13)alteOstschleuse(s)
+   if([3,5,10,11,13].includes(q.n)){
+    const [neu,ziel]=q.n<=5?[altAlltag,zielAlltag]:[altSchichtdienst,zielSchichtdienst]
+    // Gleicher Fussradius wie in der Bewegung. Freie Standorte bleiben erhalten.
+    if(!platzSchaffen(s,b=>neu(b,q.n),(p,x,z)=>ziel(p,x,z,q.n),.32))return null
+   }
+   q.wegestand=1
+  }
+  if(q.wegestand!==1)return null
   if(!q.seat&&untergrund(m,s.p.x,s.p.z,s.p.y,false,s)<0&&!s.transit&&!s.p.motion)return null
   if(alt)for(const e of s.enemies)e.route=[]
   delete q.griff;q.breach=0

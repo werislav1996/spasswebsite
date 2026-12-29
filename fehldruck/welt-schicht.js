@@ -522,10 +522,13 @@ function sturm(k,m,moving){
  }
  box(55,9.47,59,18.32,.62,17.32,paper)
  for(const x of [47,64]){cyl(x,12,65,.21,6,.21,slate);cyl(x,15,65,.43,.41,.43,red,12)}
- const fahne=begin(33,7.66,9.28)
- for(let i=0;i<6;i++)box(33.18+.31*i,7.66,9.28,.34,.48-i*.036,.45-i*.032,i%2?paper:ox)
+ // Selbst wenn der Windsack bei Flaute durchhängt, bleibt seine
+ // Unterkante über der Textzeile und ausserhalb der Zufahrt.
+ const achse=9.11,fahne=begin(33,achse,9.28)
+ for(let i=0;i<6;i++)box(33.18+.31*i,achse,9.28,.34,.48-i*.036,.45-i*.032,i%2?paper:ox)
  end()
- box(33,6.59,9.28,.12,2.69,.12,steel)
+ box(33,(5+achse)/2,9.28,.12,achse-5,.12,steel)
+ cyl(33,achse+.071,9.28,.22,.31,.22,charcoal)
  moving.push((s,_,u,o)=>{
   const {stoss:kraft}=kaiWind(s.t)
   fahne.rotation.z=-.73+kraft*.64

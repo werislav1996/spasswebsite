@@ -329,6 +329,30 @@ function schattenried(k,m){
   B(f-.51,9.02,z,.29,.16,d*.82,licht,12)
  }
  S('SCHATTENRIED   /   HANGAR  1',2908.92,10.33,47,24,1.92,-P/2,white,0x203c57)
+ // Geräumter Stellplatz zwischen der Anflugschneise und der Nordhalle.
+ // Zwei Spuren enden an der abgestellten Pistenraupe mit Frontschild.
+ B(2907,-.33,-32,46,.54,21,0x68747e,4)
+ for(const j of [-1,1]){
+  B(2905,-.037,-32+j*1.77,34,.04,.94,0x525960,4)
+  for(let i=0;i<8;i++)B(2889+i*3.55,.003,-32+j*1.77,.21,.042,1.04,0xaab5b9,17)
+  B(2918,.65,-32+j*1.77,7.1,1.44,1.42,charcoal,7)
+  for(let i=0;i<8;i++)B(2914.85+i*.9,1.36,-32+j*1.77,.24,.11,1.44,steel,6)
+  B(2911,-.29,-32+j*10.55,44,1.86,1.93,schnee,21)
+ }
+ B(2918,1.43,-32,6.84,1.52,3.63,0xbd4421,6)
+ B(2916.48,3.01,-32,3.27,1.77,3.57,blaugrau,8)
+ B(2916.48,3.95,-32,3.62,.22,3.83,schnee,21)
+ B(2916.48,4.27,-32,.43,.43,.43,licht,12)
+ B(2913.29,.91,-32,.35,1.69,6.45,0xe97d2b,6,-.09,-.17)
+ // Der rot-weisse Windsack steht deutlich hinter den drei Landelichtern.
+ B(2891,4.26,-18.8,.21,9.7,.21,steel,6)
+ for(let i=0;i<6;i++)k.cyl(2891+i*.79,8.76-i*.115,-18.8,
+  1.43-i*.16,.84,1.43-i*.16,i%2?white:0xd84422,6,0,0,P/2-.14)
+ for(let i=0;i<17;i++){
+  const x=2874+8.16*i,z=-90+7*Math.sin(i*.8)
+  B(x,.07,z,10.6,2.36,5,schnee,21,0,.15*Math.sin(i))
+  if(i%3)baum(k,x,-.62,z-5,1.47+.32*Math.sin(i),i%2)
+ }
  // Ein verschatteter Waldsaum schliesst das Vorfeld auf der Talseite.
  for(let i=0;i<12;i++){
   const x=2854+i*27,z=156+25*Math.cos(i*.91)

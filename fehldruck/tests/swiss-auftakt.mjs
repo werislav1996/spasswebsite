@@ -68,6 +68,7 @@ const angebrochen=structuredClone(tasche(s))
 for(let i=0;i<70;i++)schritt(s,{use:true},speichern)
 assert.deepEqual(tasche(kopie(s)),angebrochen)
 assert.equal(daten.length,3)
+const meldung=kopie(daten[0][1])
 for(const [name,q] of daten){
  assert.equal(unbewaffnet(q),name!=='waffen')
  const spur=[],a=new Map()
@@ -79,14 +80,20 @@ for(const [name,q] of daten){
 }
 assert(unbewaffnet(start())&&!start().sw.auftakt.tv)
 for(const id of [6,7]){
- const q=kopie(offen),t=m.doors[id],ereignisse=[]
- assert(gesperrt(q,id)&&!oeffnen(q,id))
- schauen(q,t.x-(id===6?.94:0),t.z-(id===7?.96:0),t)
- assert.equal(focus(q)?.extra,id)
- assert.match(focus(q).text,/Koffer.*Schlafzimmer/)
- schritt(q,{use:true},e=>ereignisse.push(e))
- assert(ereignisse.some(e=>e.type==='hint'&&e.text===zieltext))
- assert.equal(q.sw.doors[id].ziel,0)
+ const t=m.doors[id]
+ // Auch wer direkt vom Fernseher zur Tür geht, sieht beim Griff
+ // dieselbe nächste Aktion wie unmittelbar nach dem Tastendruck.
+ for(const [q,muster] of [[start(),/Meldung/],[kopie(meldung),/Meldung/],[kopie(offen),/Koffer.*Schlafzimmer/]]){
+  const ereignisse=[]
+  assert(gesperrt(q,id)&&!oeffnen(q,id))
+  schauen(q,t.x-(id===6?.94:0),t.z-(id===7?.96:0),t)
+  const griff=focus(q)
+  assert.equal(griff?.extra,id)
+  assert.match(griff.text,muster)
+  schritt(q,{use:true},e=>ereignisse.push(e))
+  assert(ereignisse.some(e=>e.type==='hint'&&e.text===griff.text))
+  assert.equal(q.sw.doors[id].ziel,0)
+ }
  const neu=l.weiter()
  assert(!gesperrt(neu,id))
  schauen(neu,t.x-(id===6?.94:0),t.z-(id===7?.96:0),t)

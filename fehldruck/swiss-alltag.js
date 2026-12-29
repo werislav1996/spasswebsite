@@ -1,14 +1,34 @@
+import {nadelbaum} from './swiss-varianten.js'
+
 // Ortsdetails abseits der befahrenen Achsen. Die Stoffe stehen getrennt
 // von den festen Körpern, weil sie nur die Sicht unterbrechen.
+const velowand=31.38
+// Die Bohlen liegen auf dem äusseren Rand der verbreiterten Schotterfläche.
+// Die kurzen Seiten enden jeweils an der schräg verlaufenden Fahrbahn.
+const forstrand=[
+ ['Holzbrüstung West',4511.7,4.41,88.22,.4,.82,10.96,'wood'],
+ ['Holzbrüstung Ost',4531.8,4.41,91.11,.4,.82,5.18,'wood'],
+ ['Holzbrüstung Süd',4521.75,4.41,93.7,20.5,.82,.4,'wood']
+]
+export function altAlltag(b,n){
+ if(n===3)return b.type==='laterne'&&b.x===2848.5&&b.z===75.1||forstrand.some(([id])=>id===b.id)
+ // Beide Teile sind gemeinsam in den alten Vorplatz gerückt.
+ if(n===5&&(b.id==='Velohof'||b.id==='Veloständer'))return 'Velohof'
+ return false
+}
+export function zielAlltag(q,x,z,n){
+ // Auf dem Hof bleiben, nicht durch die Mauer ans Ufer wechseln.
+ return n!==5||z<velowand
+}
 const deckung={
  1:[['Fahrplankasten',9.54,5.16,165.43,1.59,2.14,.26],
     ['Frühausgabe',10.08,4.44,165.99,.83,.88,.71,'paper']],
  2:[['Treppenwagen',132,.69,124,6.05,1.02,2.38],
     ...Array.from({length:5},(_,i)=>['Treppenwange '+i,130.05+i*.92,1.35+i*.19,124,.92,.3+i*.38,2.18])],
- 3:[['Polter 38',4528,4.88,88,2.16,1.76,5.68,'wood']],
+ 3:[['Polter 38',4528,4.88,88,2.16,1.76,5.68,'wood'],...forstrand],
  4:[['Wäschewagen',-5,4.47,42.2,2.42,.94,.82]],
- 5:[['Velohof',-53,5.03,32.52,7.4,2.06,.18,'concrete'],
-    ['Veloständer',-53,4.53,33.46,4.28,1.06,1.64]],
+ 5:[['Velohof',-53,5.03,velowand,7.4,2.06,.18,'concrete'],
+    ['Veloständer',-53,4.53,velowand+.94,4.28,1.06,1.64]],
  6:[['Schiffsmotor',2925,.87,3.78,3.36,1.74,1.72]],
  7:[['Werkbank',226.52,48.51,55.36,3.35,1.02,1.11],
     ['Werkzeugwand',228.11,49.12,55.36,.17,2.24,1.11]]
@@ -18,9 +38,10 @@ export function alltagBau(m,solid){
   solid('sbau',x,y,z,w,h,d,mat,{id,bau:true,modell:true,alltag:true})
  }
  if(m.n===3){
-  const q={name:'Forstbucht',x:4521,z:85,y:4,w:18,d:14,phase:6,mat:'concrete'}
+  const q={name:'Forstbucht',x:4521.75,z:85.95,y:4,w:20.5,d:15.9,phase:6,
+   mat:'concrete',ortsbelag:true,stil:23,farbe:0x948471}
   m.podeste.push(q)
-  m.decks.push([4512,4530,78,92,4])
+  m.decks.push([q.x-q.w/2,q.x+q.w/2,q.z-q.d/2,q.z+q.d/2,q.y])
  }
  if(m.n===4)m.sichtstoff=[{x:-5,y:5.48,z:42.2,w:2.36,h:1.14,d:.052}]
  if(m.n===6)m.sichtstoff=[{x:2930.4,y:1.42,z:4.2,w:.056,h:2.46,d:3.8}]
@@ -91,17 +112,56 @@ function treppenwagen(k){
  k.wire(136.74,.069,124.47,137.66,.061,124.71,.068,gummi)
  k.cyl(137.68,.079,124.71,.153,.28,.153,gelb,0,0,0,R)
 }
-// Zweispuriger Abrieb entlang des tatsächlich befahrenen Bogens.
+// Gleiche Anschlusspunkte auf beiden Seiten der Kurve vermeiden Lücken im Abrieb.
 function abrieb(k,y,punkte,farbe){
- for(let i=1;i<punkte.length;i++){
-  const [x,z]=punkte[i-1],[u,v]=punkte[i],a=Math.atan2(v-z,u-x)
-  for(const s of [-.89,.89])k.flat((x+u)/2-s*Math.sin(a),y,(z+v)/2+s*Math.cos(a),Math.hypot(u-x,v-z)+.13,.23,farbe,0,-a)
+ for(const s of [-.89,.89]){
+  let x,z
+  for(const [i,p] of punkte.entries()){
+   const a=punkte[i-1]||p,b=punkte[i+1]||p,winkel=Math.atan2(b[1]-a[1],b[0]-a[0])
+   const u=p[0]-s*Math.sin(winkel),v=p[1]+s*Math.cos(winkel)
+   if(i)k.flat((x+u)/2,y,(z+v)/2,Math.hypot(u-x,v-z)+.052,.197,farbe,0,-Math.atan2(v-z,u-x))
+   x=u;z=v
+  }
  }
 }
+// Der Damm schliesst die offene Fläche zwischen Verladeplatz und
+// Forstzufahrt. Die Grasnarbe beginnt unter der Fahrbahndecke und
+// läuft bis unter den Talboden aus, auch am schrägen Seitenast.
+function forstdamm(k){
+ const ast=-Math.atan2(41,24)
+ function damm(x,z,breite,tiefe,winkel,auslauf,farbe){
+  k.box(x,1.64,z,breite,4.44,tiefe,farbe,23,0,winkel)
+  const a=Math.atan2(4.5,auslauf),r=tiefe/2+auslauf/2-Math.sin(a)-.12
+  k.box(x+r*Math.sin(winkel),3.86-2.25-Math.cos(a),z+r*Math.cos(winkel),
+   breite,2,Math.hypot(auslauf,4.5),farbe,23,a,winkel)
+ }
+ damm(4523,83,68,22,0,15.5,0x50633d)
+ damm(4562,102.5,54,13.8,ast,18.8,0x455d3b)
+ for(const [x,z,g] of [[4506,87,.92],[4510,96,1.38],[4517,100,.75],
+   [4524,103,1.23],[4532,96,.86],[4537,94,1.16],[4543,99,.84],[4549,105,1.42]]){
+  const y=3.66-Math.max(0,z-94)*4.5/15.5
+  nadelbaum(k,x,y,z,g)
+  k.ell(x-.51,y+.27,z-.54,2.4*g,1.34*g,2.15*g,0x47633c,23)
+  k.ell(x+.62,y+.29,z-.23,1.94*g,.97*g,1.66*g,0x727260,17)
+ }
+}
+function holzbruestung(k){
+ for(const [,x,y,z,w,h,d] of forstrand){
+  const quer=w>d,l=Math.max(w,d),n=Math.ceil(l/2.6)
+  // Zwei Schwellen übereinander, an den Stössen verzinkte Klammern.
+  for(const s of [-1,1])k.box(x,y+s*h/4,z,w,h/2-.008,d,s>0?0x936739:0x6c482b,19)
+  for(let j=0;j<=n;j++){
+   const u=(j/n-.5)*(l-.32),px=x+(quer?u:0),pz=z+(quer?0:u)
+   k.box(px,y,pz,quer?.125:w+.024,h+.032,quer?d+.024:.125,stahl,6)
+   k.cyl(px,y+h/2+.024,pz,.077,.047,.077,dunkel,6)
+   if(!quer&&!j)k.box(px,y+.153,pz-.074,.29,.083,.019,gelb,12)
+  }
+ }
+ k.sign('HOLZLAGER   /   38',4521.75,4.615,93.475,1.83,.247,P,papier,0x295346)
+}
 function forstbucht(k){
- // Der Kies läuft am Strassenrand aus, die Fahrspur selbst bleibt frei.
- k.box(4521,1.85,87.5,17.96,3.8,8.92,0x63543c,5)
- k.flat(4521,4.006,88,17.98,7.98,0x847763,5)
+ forstdamm(k)
+ holzbruestung(k)
  abrieb(k,4.025,[[4511,78],[4515,80],[4518,83],[4520,86],[4522,87.6],[4525.4,88]],0x574f40)
  for(let j=0;j<32;j++)k.flat(4526.4+1.17*Math.cos(j*1.6),4.013,88+3.34*Math.sin(j*2.61),.14+j%4*.075,.065,j%3?0xa47b47:0x69482d,19,j)
  for(let j=0;j<2;j++)k.box(4528,4.077,86.35+j*3.3,2.15,.15,.26,0x69482d,19)
@@ -183,12 +243,16 @@ function ausfahrt(k,bewegt,id,x,y,z,weg){
 function velohof(k,bewegt){
  const [wand,staender]=deckung[5]
  k.box(...wand.slice(1,7),0x847f70,5)
- k.box(-53,6.016,32.52,7.43,.104,.254,0xb1ac99,17)
- k.box(-53,4.33,32.52,7.4,.63,.224,0x5b635b,5)
- k.sign('STADTPOLIZEI   /   VELOS',-50.91,5.39,32.415,2.51,.323,P,papier,blau)
- k.sign('ABHOLUNG',-50.71,5.27,32.62,1.66,.29,0,blau,papier)
- ausfahrt(k,bewegt,'swiss05/R3',-49.61,6.07,32.52,19)
+ k.box(-53,6.016,velowand,7.43,.104,.254,0xb1ac99,17)
+ k.box(-53,4.33,velowand,7.4,.63,.224,0x5b635b,5)
+ k.sign('STADTPOLIZEI   /   VELOS',-50.91,5.39,velowand-.105,2.51,.323,P,papier,blau)
+ k.sign('ABHOLUNG',-50.71,5.27,velowand+.1,1.66,.29,0,blau,papier)
+ ausfahrt(k,bewegt,'swiss05/R3',-49.61,6.07,velowand,19)
  const [,x,,z,w]=staender
+ // Der Ständer rückt mitsamt Wand und Abholschild vom Kai zurück.
+ // Die eingelassene Rinne markiert die Grenze zum 1,80 m breiten Uferweg.
+ k.flat(x,4.018,z+.758,w+.62,.135,0x494844,6)
+ for(let i=-19;i<=19;i++)k.flat(x+i*.126,4.022,z+.758,.035,.129,stahl)
  for(const s of [-1,1])k.box(x,4.128,z+s*.53,w,.139,.151,stahl,6)
  for(let j=0;j<6;j++){
   const u=x-1.83+j*.735,c=[rot,blau,0x277064,dunkel,gelb,0x72576a][j]
@@ -205,7 +269,7 @@ function velohof(k,bewegt){
   k.box(u,4.99,z-.37,.527,.047,.056,dunkel)
   k.box(u+.16,4.92,z-.343,.118,.136,.014,papier)
  }
- abrieb(k,4.02,[[-63,27],[-58,27],[-55,27.4],[-52,28.36],[-49,28.5],[-45,28],[-42,27]],0x424345)
+ abrieb(k,4.02,[[-63,27],[-58,27],[-55,27.4],[-52,28.36],[-49,28.5],[-45,28],[-42,27]],0x746e62)
 }
 function reparatur(k,m){
  const [,x,,z,w,,d]=deckung[6][0],petrol=0x30665f,kupfer=0xbb8452

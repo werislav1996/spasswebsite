@@ -119,7 +119,8 @@ export function hof(m,{feld,mast,auto,verteiler}){
  asphalt('Teileausgabe',2862.5,2870,8,25,4)
  auto(2765,0,23.1,2)
  verteiler(2777,0,35)
- for(const [x,z] of [[2776,8],[2803,8],[2800,92],[2825,72],[2855,72],[2907,94],[2947,72],[2998,59]])mast(x,0,z,6.4)
+ // Der Fluter der Serviceausfahrt steht vor dem Eckpfeiler der Prüfhalle.
+ for(const [x,z] of [[2776,8],[2803,8],[2800,92],[2825,72],[2848.5,75.1],[2907,94],[2947,72],[2998,59]])mast(x,0,z,6.4)
  // Das vorhandene Grubenrost bleibt bündig begehbar, mit flacher
  // gelber Kante. Der Spieler kann von beiden Seiten darauf landen.
  for(const b of m.solids)if(b.id==='Werkgrubenrand'){b.y=.082;b.h=.164}

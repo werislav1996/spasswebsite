@@ -46,7 +46,7 @@ for(let i=8;i<=12;i++){
  const s=newGame(false,'swiss'+String(i).padStart(2,'0')),m=karte(s.op)
  for(const d of s.sw.doors)d.open=d.ziel=1
  const {wege,knicke}=m.berg54
- assert.equal(wege.length,1)
+ assert.equal(wege.length,i===11?2:1)
  assert.equal(knicke.length,[0,2,4,1,5][i-8])
  let proben=0
  for(const pfad of [...wege,...knicke])for(let j=1;j<pfad.length;j++){

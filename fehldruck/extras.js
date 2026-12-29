@@ -58,9 +58,11 @@ function tower(){
  // Das Galerieviereck lässt den Blick bis zum Empfang frei.
  for(const x of [2,52]){
   ramps.push([x,x+4,7,19,'z',5,0],[x,x+4,27,39,'z',10,15])
-  const a=x===2?6:52
-  wall(a,0,13,.28,12)
-  wall(a,10,33,.28,12)
+  // Die Innenwand schliesst bündig mit der Laufkante ab. Ragt sie
+  // unter dem Holm vor, gerät beim Abstieg der Fuss in die Wand.
+  const a=x===2?6.07:51.93
+  wall(a,0,13,.14,12)
+  wall(a,10,33,.14,12)
   wall(x+2,0,7,4,.26)
   wall(x+2,10,39,4,.26)
   sign('19 ↑ ARCHIV',x+2,4.35,7.17,3.77,.72,0)
@@ -301,7 +303,8 @@ function port(){
  block('roof',14,7,73,30,.33,34)
  sign('ZOLL  /  04',29.25,5,62,7,1.2,R)
  for(const [x,z,w,d,h] of [[8,23,4,18,6],[17,38,4,15],[22,12,17,4],[31,27,14,4,6],[32,46,18,4],[42,36,4,12],[40,12,4,14],[37,66,4,15,6],[39,82,14,4],[69,15,4,16],[78,25,4,14],[90,20,4,17],[81,43,15,4],[69,53,4,16],[88,57,4,19,6],[79,68,4,13],[74,86.6,10,3.4]])block('container',x,0,z,w,h||3.1,d)
- for(const [x,z,w,d] of [[20,82,4,3],[22,50,4,3],[9,45,5,3],[47,62.12,5,3],[26,35,3,3],[56,10,4,4],[72,29,3,3],[79,56,4,3],[86,81,3,3]])cover(x,0,z,w,d)
+ // Zwei Meter bis zum Geländer für den Fussweg zur Zollbrücke.
+ for(const [x,z,w,d] of [[20,82,4,3],[22,50,4,3],[9,45,5,3],[47,62.12,5,3],[26,35,3,3],[55.5,10,3,4],[72,29,3,3],[79,56,4,3],[86,81,3,3]])cover(x,0,z,w,d)
  // Gestapelte Fracht deckt den Anmarsch zur Nordrampe vor dem
  // Brückenposten. Der Durchgang an der Kaikante bleibt frei.
  cover(56.4,0,30,2.4,7,2.25)

@@ -111,7 +111,9 @@ export function seefluegel(plan,ort,werk){
  haus('pult',19,5,23.74,2,.78,.78)
  haus('pult',34.71,5,23.74,2,.78,.78)
  neu('garderobe',29.5,5,23.83,2.34,2.46,1.17)
- neu('service',15.54,5,31.21,1.62,1.24,1.18)
+ // Der schmale Wäschewagen steht längs an der Zimmerwand. Der Läufer
+ // auf Z 30,5 bleibt auch auf dem Weg zur Personaltür frei.
+ neu('service',15.54,5,31.42,1.62,1.24,.74)
  // Durchsichtiger Ostgang mit einem parallelen offenen Weg. Beide
  // münden auf demselben grossen, ebenen Vorplatz der Dachtreppe.
  for(const [a,b] of [[5,8],[37.5,40]]){

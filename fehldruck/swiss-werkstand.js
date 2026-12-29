@@ -4,6 +4,45 @@ import {untergrund} from './swiss-karte.js'
 import {stand,dist} from './space.js'
 import {achse,fahrzeugMasse} from './swiss-fahrzeugrahmen.js'
 
+// Dieselben drei Rumpfproben und vier Kettenenden wie im Fahrwerk.
+function rumpf(v){
+ const {w,d,h}=fahrzeugMasse(v.kind),r=w*.49,ende=d*.5-r
+ const proben=[-ende,0,ende].map(z=>[achse(v,0,z),r,h-.12])
+ for(const x of [-1,1])for(const z of [-1,1]){
+  proben.push([achse(v,x*(w/2-.21),z*(d/2-.26)),.195,h-.18])
+ }
+ return proben
+}
+
+// Bei schräger Wanne konnte ein einzelnes Kettenende in der schmalen
+// Lücke zwischen der alten Nische und der Tunnelwand stehen.
+export function werkNische(s,m){
+ if(!s.sw.werk||s.sw.seat!=='tank')return
+ const v=s.sw.ride.flotte.find(q=>q.id==='tank')
+ if(v.state!=='fahrt'||v.y!==6)return
+ const b=m.solids.find(q=>q.id==='Tunnelnische'&&dist(q,v)<5)
+ if(!b)return
+ const a=m.nodes.Bahnquerung,c=m.nodes.Unterführung
+ const mitte=a.z+(b.x-a.x)*(c.z-a.z)/(c.x-a.x)
+ const vorher=mitte+Math.sign(b.z-mitte)*10.4
+ const proben=rumpf(v),richtung=Math.sign(v.x-b.x)
+ let hub=0
+ for(const [p,r] of proben){
+  // Die alte Nische war breiter, stand aber weiter zur Fahrbahn.
+  if(Math.abs(p.x-b.x)<1.1+r&&Math.abs(p.z-vorher)<.57+r)return
+  if(Math.abs(p.x-b.x)<b.w/2+r&&Math.abs(p.z-b.z)<b.d/2+r)
+   hub=Math.max(hub,b.w/2+r-(p.x-b.x)*richtung)
+ }
+ if(!hub||!richtung)return
+ const dx=richtung*(hub+.01),schritte=Math.ceil(Math.abs(dx)*20)
+ for(let i=0;i<=schritte;i++)for(const [p,r,h] of proben){
+  const x=p.x+dx*i/schritte
+  if(untergrund(m,x,p.z,6)!==6||!stand(s,x,6,p.z,r,h,q=>
+   q.fahrzeug===v.id||q.panzerwrack||i<schritte&&q.id===b.id&&q.x===b.x&&q.z===b.z))return
+ }
+ v.x+=dx;s.p.x+=dx
+}
+
 // Nur beim Wechsel auf Kartenstand 1. Am Ostring verschob sich die
 // Vorderkante der Mauer um zwei Meter. Der Holzzaun bleibt überfahrbar.
 export function werkMauer(s,m){
@@ -11,12 +50,7 @@ export function werkMauer(s,m){
  const v=s.sw.ride.flotte.find(q=>q.id==='tank')
  if(v.state!=='fahrt'||v.y!==6||Math.abs(v.x-559)>4.3||Math.abs(v.z+239)>5)return
  const b=m.sperren.find(q=>q.damageId==='werk-559'),kante=b.z+b.d/2
- // Dieselben drei Rumpfproben und vier Kettenenden wie im Fahrwerk.
- const {w,d,h}=fahrzeugMasse(v.kind),r=w*.49,ende=d*.5-r
- const proben=[-ende,0,ende].map(z=>[achse(v,0,z),r,h-.12])
- for(const x of [-1,1])for(const z of [-1,1]){
-  proben.push([achse(v,x*(w/2-.21),z*(d/2-.26)),.195,h-.18])
- }
+ const proben=rumpf(v)
  let hub=0
  for(const [p,r] of proben){
   if(Math.abs(p.x-b.x)>=b.w/2+r||p.z+r<=b.z-b.d/2-2)continue

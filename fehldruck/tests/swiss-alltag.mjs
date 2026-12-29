@@ -4,7 +4,7 @@ import {newGame} from '../mission.js'
 import {karte} from '../swiss-karte.js'
 import {abfahrt,konvoiSchritt} from '../swiss-konvoi.js'
 import {alltagBild} from '../swiss-alltag.js'
-import {stand,clear,wall,smokeFree} from '../space.js'
+import {stand,clear,wall,smokeFree,move} from '../space.js'
 import {floorAt} from '../layout.js'
 
 function bau(s){
@@ -14,10 +14,10 @@ function bau(s){
   teile.push(werte)
  }
  const k={begin(){const q={rotation:{}};gruppen.push(q);return q},end(){},
-  box:zeichne,cyl:zeichne,flat:zeichne,ell:zeichne,halo:zeichne,wire:zeichne,sign:zeichne}
+  box:zeichne,cyl:zeichne,flat:zeichne,ell:zeichne,halo:zeichne,wire:zeichne,sign:zeichne,shaft:zeichne}
  alltagBild(k,karte(s.op),bewegt)
  assert(teile.length>0)
- return {gruppen,update:()=>bewegt.forEach(f=>f(s))}
+ return {gruppen,teile,update:()=>bewegt.forEach(f=>f(s))}
 }
 function gang(s,x,y,z,x2,z2){
  const n=Math.ceil(Math.hypot(x-x2,z-z2)*4)
@@ -70,9 +70,22 @@ for(let i=1;i<=7;i++){
    gang(s,140,0,109,140,129)
    break
   case 3:
+   // Von der Werkbank zum Werkzeugfenster und aussen am Fluter vorbei.
+   gang(s,2855,0,72,2855,66)
+   gang(s,2846,0,76,2856,76)
    schutz(s,'Polter 38',4525,5.56,88,4530,88)
    gang(s,4517,4,78,4517,91)
    gang(s,4513,4,88,4526,88)
+   // Um die Stirnseite der Stämme, bis hinter die frühere unsichtbare Kante.
+   gang(s,4525,4,91.45,4531,91.45)
+   schutz(s,'Holzbrüstung Ost',4530,4.65,91.45,4534,91.45)
+   schutz(s,'Holzbrüstung West',4514,4.65,88,4510,88)
+   schutz(s,'Holzbrüstung Süd',4523,4.65,92,4523,95)
+   for(const b of karte(s.op).solids.filter(b=>String(b.id).startsWith('Holzbrüstung'))){
+    assert(!stand(s,b.x,4,b.z),b.id)
+    assert(bild.teile.some(([x,y,z,w,h,d])=>x===b.x&&z===b.z&&w===b.w&&d===b.d&&y>4.5),b.id+' unsichtbar')
+   }
+   assert(!clear(s,{x:4522,y:5.56,z:88},{x:4550,y:5.56,z:82}))
    assert(clear(s,{x:4525,y:5.56,z:84},{x:4550,y:5.56,z:82}))
    break
   case 4:
@@ -85,6 +98,17 @@ for(let i=1;i<=7;i++){
    break
   case 5:
    schutz(s,'Velohof',-53,5.56,30,-53,34)
+   schutz(s,'Veloständer',-53,4.65,34.54,-53,31.5)
+   // Die frühere Klemmstelle z=34.54 sowie die Mitte und die Hofseite des Streifens.
+   for(const z of [33.56,34.04,34.54]){
+    gang(s,-57.5,4,z,-48.5,z)
+    const p={x:-57.5,y:4,z}
+    for(const ziel of [-48.5,-57.5]){
+     move(s,p,ziel-p.x,0,.32)
+     assert(Math.abs(p.x-ziel)<.001,'Veloweg blockiert bei '+p.x+'/'+z)
+    }
+   }
+   assert(!stand(s,-53,4,34.95),'Kaibrüstung muss geschlossen bleiben')
    gang(s,-61,4,27,-42,27)
    signal(s,bild,'swiss05/R3')
    break

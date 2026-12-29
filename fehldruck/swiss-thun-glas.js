@@ -13,8 +13,7 @@ export function glasPlan(m,{solid,N,P,L}){
  L('Glasdach|Fussquerung|Inselgang|Inselende',2.4,'indoor')
  const bau=(id,x,z,w,d,h,farbe,stil=6,mat='metal',modell=false)=>
   solid('sbau',x,6+h/2,z,w,h,d,mat,{id,bau:true,farbe,stil,modell})
- // Gleiche Bodenhöhe wie die bestehenden Knoten. Die drei Streifen
- // verbreitern den Vorplatz und schliessen an die bestehenden Schwellen an.
+ // Gleiche Bodenhöhe wie die bestehenden Knoten.
  m.podeste??=[]
  const platz=(name,x1,x2,z1,z2)=>{
   const {phase,y}=N[name]
@@ -22,6 +21,13 @@ export function glasPlan(m,{solid,N,P,L}){
  }
  platz('Glasdach',1150,1160.5,-21.5,21.5)
  platz('Glasdach',1219.5,1226,-21.5,21.5)
+ // Zwischen Requisite, Pausenraum und Bühneneingang reicht der Rasen
+ // bis an die Fassaden. Die Betonschwelle geht in den Plattenweg über.
+ for(const [l,r,t,b] of [[1226,1251.5,-22,8.5],[1247.5,1251.5,-24.6,-22],
+   [1251.5,1270,-24.6,-12.5]]){
+  platz('Glasdach',l,r,t,b)
+  Object.assign(m.podeste.at(-1),{name:'Kulissenwiese',ortsbelag:true,mat:'wet',farbe:0x56694c,stil:23})
+ }
  platz('Laderampe',1284.5,1300,-5,5)
  m.schutz??=[]
  m.schutz.push({x:1184,y:10.6,z:0,w:68,d:45,h:9.2,klang:'atrium'})

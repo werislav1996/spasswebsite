@@ -1,6 +1,6 @@
 import {karte,untergrund} from './swiss-karte.js'
 import {dist,len,stand,face,angle,clear,eyes,sound} from './space.js'
-import {ausgang,unbewaffnet,zieltext} from './swiss-auftakt.js'
+import {ausgang,unbewaffnet} from './swiss-auftakt.js'
 import {focusLeft} from './fokus.js'
 import {emptyHanded} from './dienst.js'
 import {haende} from './impact-pose.js'
@@ -176,7 +176,9 @@ export function türziel(s){
   if(d>=min||dy<.4||dy>2.3||d>1&&Math.abs(angle(face(s.p,q)-s.p.yaw))>1.12||!clear(s,eyes(s.p),q,.24))continue
   const aktiv=s.sw.doors[q.id].ziel,siegel=versiegelt(s,q.id)
   min=d
-  best={key:'tuer',pos:q,extra:q.id,text:siegel?'Versiegelt · '+Math.ceil(siegel.bis-s.t)+' s':ausgang(s,q)?'Erst den Koffer im Schlafzimmer holen':aktiv?'Tür schliessen':s.sw.n!==4?'Tür öffnen':q.storm?'Öffnen · halten leise · Sprint + F stürmen':'Öffnen · halten leise'}
+  const hinweis=ausgang(s,q)&&(s.sw.auftakt.nei?'Erst den Koffer im Schlafzimmer holen':'Erst die Meldung abwarten.')
+  best={key:'tuer',pos:q,extra:q.id,text:siegel?'Versiegelt · '+Math.ceil(siegel.bis-s.t)+' s':hinweis||(
+   aktiv?'Tür schliessen':s.sw.n!==4?'Tür öffnen':q.storm?'Öffnen · halten leise · Sprint + F stürmen':'Öffnen · halten leise')}
  }
  return best
 }
@@ -189,7 +191,7 @@ export function tuerGriff(s,i,focus,dt,emit,noise){
   if(versiegelt(s,q.extra)){i.use=false;return}
   if(ausgang(s,q.pos)){
    i.use=false
-   emit({type:'hint',text:sw.auftakt.nei?zieltext:'Erst die Meldung abwarten.',duration:1.6})
+   emit({type:'hint',text:q.text,duration:1.6})
    return
   }
   sw.griff={id:q.extra,t:0,sprint:!!i.sprint}

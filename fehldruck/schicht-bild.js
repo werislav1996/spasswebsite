@@ -238,9 +238,9 @@ export function moebel(k,b,moving,m){
  }
  case 'service':
   box(x,y,z,w-.14,h-.25,d-.14,slate)
-  for(const u of [-1,1])for(const v of [-1,1])cyl(x+u*.64,unten+.1,z+v*.48,.21,.112,.21,black,0,R)
+  for(const u of [-1,1])for(const v of [-1,1])cyl(x+u*.64,unten+.1,z+v*(d/2-.092),.21,.112,.21,black,0,R)
   for(const H of [unten+.24,oben-.12])box(x,H,z,w,.11,d,steel)
-  for(let i=0;i<4;i++)box(x-.32,oben-.021+i*.077,z,.78,.075,.71,white)
+  for(let i=0;i<4;i++)box(x-.32,oben-.021+i*.077,z,.78,.075,d-.087,white)
   for(const j of [0,1])cyl(x+.26+j*.31,oben+.13,z,.23,.38,.23,j?petrol:gold)
   sign('107',x,y,z-d/2-.02,.8,.37,P,paper,ox)
   break

@@ -6,7 +6,7 @@ const ctx=new Proxy({measureText:t=>({width:t.length*23}),fillText:t=>schriften.
 globalThis.document={createElement:()=>({getContext:()=>ctx})}
 const {newGame}=await import('../mission.js')
 const {restore}=await import('../save.js')
-const {clear,stand,smokeFree}=await import('../space.js')
+const {clear,stand,smokeFree,move}=await import('../space.js')
 const {editions}=await import('../extras.js')
 const {folge,kaiWind,druckVerzug,archivRollen}=await import('../schicht-orte.js')
 const {boee}=await import('../schicht-lage.js')
@@ -39,18 +39,67 @@ for(const id of folge){
   assert(!reload(alt),id+' aktueller Stand im Möbel')
   alt.schichtWeg=2
   const jetzt=reload(alt)
-  assert(jetzt&&jetzt.schichtWeg===3&&jetzt.p.y===y&&stand(jetzt,jetzt.p.x,y,jetzt.p.z,.308),id+' / '+b.detail)
+  assert(jetzt&&jetzt.schichtWeg===s.schichtWeg&&jetzt.p.y===y&&stand(jetzt,jetzt.p.x,y,jetzt.p.z,.308),id+' / '+b.detail)
   assert.deepEqual(reload(jetzt)?.p,jetzt.p)
  }
 }
 assert(nebengleis(1)-2.32>editions.bahnhof.width)
 assert(schriften.has('HALLE   →')&&schriften.has('GLEIS  2   ↑'))
+// Geradeaus wie im Spielprotokoll, ohne Abkürzung über den Wegfinder.
+function hinUndZurueck(s,x,y,z,X,Z){
+ Object.assign(s.p,{x,y,z})
+ const n=Math.ceil(Math.hypot(X-x,Z-z)/.04)
+ for(const j of [1,-1]){
+  for(let i=0;i<n;i++)move(s,s.p,j*(X-x)/n,j*(Z-z)/n,.32)
+  assert(Math.hypot(s.p.x-(j===1?X:x),s.p.y-y,s.p.z-(j===1?Z:z))<.01,
+   s.op+' bei '+[s.p.x,s.p.y,s.p.z].join('/'))
+ }
+}
+{
+ const s=newGame(false,'bahnhof')
+ assert(schriften.has('SPÄTAUSGABE    /    2  FR.'))
+ assert(!stand(s,16,0,60));s.flags.emilWeg=true
+ hinUndZurueck(s,16,0,61,16,59)
+ hinUndZurueck(s,64,5,20,61,28)
+ hinUndZurueck(s,61,5,28,48,28)
+ const davor={x:57.6,y:6,z:29},dahinter={x:57.6,y:6,z:32}
+ assert(!clear(s,davor,dahinter),'Zeitungsstand als Deckung')
+ assert(clear(s,{...davor,y:6.63},{...dahinter,y:6.63}),'Sicht über die Zeitungen')
+}
 {
  const s=newGame(false,'hotel'),a={x:38,y:11.6,z:13},b={x:46,y:11.6,z:13}
  assert(!smokeFree(s,a,b)&&!smokeFree(s,b,a),'Sicht durch den Stoff')
  assert(clear(s,a,b)&&stand(s,43.5,10,13),'Durchschuss und Durchgang')
  assert(smokeFree(s,{...a,z:18},{...b,z:18}),'freie Sicht neben dem Segel')
+ assert(smokeFree(s,{x:41,y:11,z:9.9},{x:46,y:11,z:9.9}),'freie Sicht unter dem gerafften Saum')
+ assert(!stand(s,10,5,32));s.flags.laraWeg=true
+ hinUndZurueck(s,21,5,30.5,10,30.5)
+ hinUndZurueck(s,10,5,30.5,10,34)
+ hinUndZurueck(s,41,10,13,46,13)
+ hinUndZurueck(s,53.3,10,5.5,53.3,20.4)
  assert(stand(s,38.817,10,13),'Antennenleitung')
+}
+{
+ const s=newGame(false,'villa')
+ assert(!stand(s,30,0,12),'Bücherwand ist anfangs zu')
+ s.flags.buchwand=true;s.t=10;s.actionAt={buchwand:0}
+ hinUndZurueck(s,29.17,0,12,47,12)
+ assert(clear(s,{x:25.14,y:1.65,z:14.27},{x:24.58,y:.86,z:15.56}),'Freie Sicht auf die Korrektur')
+ for(const key of ['ammo2','med2']){
+  const [x,,z]=editions.villa.spots[key]
+  assert(x<23&&stand(s,x,0,z-1),'Zugriff auf '+key)
+ }
+}
+// Beim Wechsel von Stand 3 nur tatsächlich versetzte Möbel umgehen.
+for(const [id,x,y,z] of [['bahnhof',57.6,5,30.8],['hotel',54.36,10,8.5],
+ ['villa',20.05,0,15],['villa',21.83,0,15],['villa',31.34,0,14.9]]){
+ const s=newGame(false,id)
+ Object.assign(s.p,{x,y,z})
+ assert(!reload(s),'Heutiger Standort im Möbel')
+ s.schichtWeg=3
+ const q=reload(s)
+ assert(q&&q.p.y===y&&stand(q,q.p.x,y,q.p.z,.308),'Alter Standort bei '+[id,x,y,z])
+ assert.deepEqual(reload(q)?.p,q.p,'Keine zweite Verschiebung')
 }
 {
  const s=newGame(false,'server')

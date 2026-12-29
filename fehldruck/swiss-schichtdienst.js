@@ -2,6 +2,36 @@
 // laufenden Einsatz speichern, die Karte teilen sich auch geladene Partien.
 import {frachtFrei54,torhub} from './swiss-schattenried-feld.js'
 
+// Nur die neu belegten Stellen in alten Spielständen freiräumen.
+// Insbesondere dürfen die anderen Frachtkisten und das Rolltor nie
+// für die Suche nach einem freien Standort ausgeblendet werden.
+export function altSchichtdienst(b,n){
+ switch(n){
+ case 10:return b.id==='Transportkiste'&&b.x===144.23&&b.z===97.8
+ case 11:return b.id==='Tunnelnische'||b.id==='Stapel Bühnenböden'
+ case 13:return b.auslage==='swiss13/Verteiler West/auslage'||
+   b.kind==='sprop'&&b.room==='Ostschleuse'&&b.type==='telefon'||
+   b.kind==='swall'&&b.x===24&&b.z===7.5&&b.w===6
+ default:return false
+ }
+}
+export function alteOstschleuse(s){
+ // Zwischen alter und neuer Wand gibt es einen 21 cm breiten Streifen,
+ // der heute frei, aber auf der falschen Seite liegt. Auch ihn erfasst
+ // die anschliessende Platzsuche ab der zurückgesetzten Wand.
+ for(const p of [s.p,...s.enemies]){
+  if(p.board||!p.hp||p.y!==36||p.x<21.395||p.x>26.605)continue
+  if(p.z>=6.895&&p.z<=7.105)p.z=7.5
+ }
+}
+export function zielSchichtdienst(q,x,z,n){
+ // Die Trennwand wurde von z=6,5 auf 7,5 zurückgesetzt. Wer auf dem
+ // alten Schleusenboden stand, muss südlich der neuen Wand bleiben.
+ if(n===13&&q.x>=21&&q.x<=27&&q.z>6.5&&q.z<8&&Math.abs(q.y-36)<2)
+  return x>=21&&x<=27&&z>7.5
+ return true
+}
+
 const steg={name:'Technikerbrücke',x:125.75,y:12,z:84,w:10.5,d:2.35,mat:'metal',phase:6}
 export function dienstBau(m,solid){
  if(m.n!==12)return
@@ -110,16 +140,36 @@ function fluchtplan(k,m,bewegt){
   B(17.92+j*.15,37.42,4.7,.05,.18,.02,licht,12,0,0,j*.53)
  }
  S('OST  /  PERSONAL',19.41,38.04,4.703,2.12,.23,0,licht,schwarz)
+ // Vom Kabelstollen bis zur Schwelle dieselbe freie Laufachse markieren.
+ for(const x of [21.6,26.4,31.2,36]){
+  B(x,36.019,6,1.79,.028,.64,schwarz,7)
+  for(const d of [-1,1])B(x,36.036,6+d*.25,1.73,.013,.044,stahl,6)
+ }
+ for(let i=0;i<10;i++)B(38.24,36.023,4.92+i*.24,.32,.027,.235,i%2?warn:schwarz,6)
  const zustand=s=>!s.sw.adlerauge.zug.gesichert?0:s.sw.doors[m.wartung].open===1?2:1
  for(const [i,text] of ['ZUG RETTEN','TOR ÖFFNET','WERKSTATT  →'].entries())anzeige(k,bewegt,s=>zustand(s)===i,()=>{
   const farbe=i===2?0x94ffbc:warn
   B(19,38.31,4.702,3.18,.074,.032,farbe,12)
   S(text,19.41,37.63,4.704,2.12,.36,0,licht,i===2?gruen:rot)
   for(let j=0;j<8;j++)B(21.5+2.25*j,37.19,4.637,1.87,.043,.02,farbe,12)
+  for(const x of [21.6,26.4,31.2,36]){
+   if(i===2)S('↑',x,36.049,6,.61,.43,-R,farbe,schwarz,0,-R)
+   else B(x,36.047,6,.13,.014,.39,farbe,12)
+  }
  })
 }
 function pult(k,bewegt){
  const {sign:S,box:B}=k
+ // Die Kamera ist erst hinter der Durchreiche sichtbar. Der Wegweiser
+ // hängt von beiden Zugängen aus lesbar über der freien Verladegasse.
+ B(199.86,15.14,16.6,.08,.73,3.66,blau,6)
+ S('PFÖRTNER  /  KAMERA',199.81,15.14,16.6,3.42,.43,-R,licht,blau)
+ S('PORTALSTATUS  →',180,12.052,16.65,3.67,.91,0,licht,gruen,0,-R)
+ for(let i=0;i<7;i++)B(182.83+2.41*i,12.027,16.6,1.63,.026,.093,warn,4)
+ for(const [x,n] of [[184.2,'17'],[187.38,'24'],[190.56,'31']]){
+  S('GOTTHARD  /  '+n,x,13.03,13.745,1.44,.32,0,licht,schwarz)
+  for(let i=0;i<4;i++)B(x-.51,12.76-i*.066,13.746,.39+i*.14,.024,.028,licht)
+ }
  // Zwei getrennte Geräte zeigen Freigabe und Zeitpunkt der letzten
  // Stichprobe. Am Gotthard beginnt der Einsatz um 09.00 Uhr.
  const z=19.814
@@ -154,12 +204,16 @@ function pult(k,bewegt){
  B(224.67,15.42,31.62,.091,.17,.16,schwarz,6,0,.4,-.2)
 }
 function schwellen(k,m){
- const {box:B,ell:E}=k
+ const {box:B,ell:E,sign:S}=k
+ // Vom Trockenraum aus auf die seitlich versetzte zweite Tür verweisen.
+ S('BETRIEB  /  MATERIAL   ↑',417.4,136.046,-26,3.92,.91,R,licht,rot,0,-R)
+ for(const x of [422,420.7,414.8,413.6])B(x,136.029,-26,.67,.021,.082,warn,6)
  for(const r of [m.nodes.Landepiste,m.nodes.Flugplatzrand]){
   const {x,y,z,w}=r,platz=r===m.nodes.Flugplatzrand
   for(const d of [-1,1]){
    const ende=x+d*(w/2-.6)
-   B(ende,y+.034,z,1.16,.028,19.24,licht,4)
+   B(ende,y+.032,z,1.7,.027,19.68,schwarz,4)
+   B(ende,y+.066,z,1.16,.028,19.24,licht,12)
    for(const j of [-1,1]){
     for(let i=0;i<(platz?3:1);i++)B(ende-d*i*1.57,y+.14,z+j*10.4,.88,.32,.91,platz?0x87ffbc:warn,12)
     // Die Zufahrt von der Wendebucht bleibt auch optisch frei.
@@ -180,6 +234,14 @@ function fracht(k,bewegt){
   S(frei?'←   NORD   /   FREI':'NORD   /   P2 SPERRT',144.91,2.27,70.78,4.66,.55,P,licht,frei?gruen:rot)
  })
  for(const z of [73,85,94])S('SÜD   ↑',138.5,.036,z,3.1,.83,P,licht,gruen,0,-R)
+ // Auf dem Vorfeld bleibt die östliche Umfahrung der Hallengasse frei.
+ for(const x of [162,182,202]){
+  B(x,.034,86,6.3,.023,2.23,schwarz,4)
+  S('OST  /  AUSFAHRT   ↑',x,.055,86,5.88,1.33,-R,licht,gruen,0,-R)
+ }
+ for(let i=0;i<9;i++)B(165+i*4.9,.034,83.6,3.14,.03,.167,warn,4)
+ for(let i=0;i<6;i++)B(214,.034,88+i*4.9,.167,.03,3.14,warn,4)
+ S('AUSFAHRT   ↑',210,.055,96,5.26,1.33,P,licht,gruen,0,-R)
 }
 export function dienstBild(k,m,bewegt){
  switch(m.n){
@@ -231,6 +293,15 @@ function waschplatz(k,bewegt){
   }
  }
  const z=waschspur(platte)+5
+ // Die gelbe Linie lässt sich bereits aus der tiefen Fahrerposition
+ // zwischen den Bögen verfolgen. Zwei Pfeilspitzen weisen zur Platte.
+ for(const x of [687,701,714]){
+  const f=waschspur(x)+5
+  for(const j of [-1,1]){
+   B(x,6.036,f+j*1.95,10.8,.025,.14,warn,11,0,a)
+   B(x,6.064,f+j*.62,2.63,.028,.42,warn,11,0,a+j*.48)
+  }
+ }
  // Die Platte öffnet das Ventil nur auf dem rechten Streifen.
  B(platte,6.021,z,6.96,.036,3.71,warn,11,0,a)
  B(platte,6.045,z,6.42,.025,3.31,schwarz,7,0,a)
@@ -245,6 +316,22 @@ function waschplatz(k,bewegt){
 function ladekante(k,bewegt){
  const {box:B,sign:S,halo:H}=k
  const {x,y,z,w,d}=steg
+ // Die kabelbestückte Rinne unter dem Übergang hebt sich vom hellen
+ // Pflaster des Hofs ab. Die Stahlplatten decken sie erst bei Freigabe.
+ B(x,y-.088,z,w,.061,11.1,schwarz,7)
+ for(let i=0;i<8;i++){
+  const X=x-4.48+i*1.28
+  B(X,y-.043,z,.12,.055,11.1,stahl,6)
+  for(const j of [-1,1])B(X+j*.23,y-.034,z,.083,.064,11.1,i%3?schwarz:rot,6)
+ }
+ for(const j of [-1,1]){
+  B(x,y-.026,z+j*5.57,w,.12,.27,stahl,6)
+  for(const i of [-1,1])for(let t=0;t<3;t++)
+   B(x+i*5.08,y+.018,z+j*(2.11+1.27*t),.37,.07,.46,warn,11)
+ }
+ // Der Weg vom Aareufer knickt schon am oberen Podest nach rechts.
+ S('SETZEREI   →',-251,12.044,79.67,3.03,.76,0,licht,gruen,0,-R)
+ for(let i=0;i<6;i++)B(-247.83+3.85*i,12.025,80,2.57,.021,.09,0xd5c9a2,17)
  for(const j of [-1,1]){
   const X=x+j*w/2
   B(X,y-.19,z,.16,.38,3.63,schwarz,6)
@@ -264,6 +351,12 @@ function ladekante(k,bewegt){
  // Das Wegschild nutzt den vorhandenen Verteiler neben der Ladekante.
  for(const frei of [false,true])anzeige(k,bewegt,s=>!!s.sw.technikersteg===frei,()=>{
   S(frei?'LADEHOF  →':'STEG GESPERRT',119.92,13.312,82.818,.74,.166,0,licht,frei?gruen:rot)
+  S(frei?'ZUR REGIE  ↑':'STEG GESPERRT',132.4,12.044,84,2.42,.58,R,licht,frei?gruen:rot,0,-R)
+  for(const j of [-1,1])for(const u of [-1,1]){
+   const X=x+j*(w/2-.14),Z=z+u*1.52
+   B(X,12.23,Z,.18,.55,.18,stahl,6)
+   B(X,12.59,Z,.23,.21,.23,frei?0x94ffbc:0xff5529,12)
+  }
   if(!frei)return
   B(x,y-.12,z,w,.23,d,stahl,7)
   for(let i=-7;i<=7;i++)B(x+i*.675,y+.003,z,.036,.014,d,schwarz,6)

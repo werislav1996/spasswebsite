@@ -67,6 +67,11 @@ export function schichtZiel(s){
   if(p.y<.1&&p.z>=60&&f.emilWeg&&p.x<32)return ['Emils Dienstweg · Hinter den Schaltern',[16,1.2,p.x>19&&p.z>65?67:59]]
   if(p.y<.1&&p.z>65&&p.x<33)return ['Rechts am Schalter zur Rolltreppe',[35,1.2,67]]
   if(p.y<.1&&p.z>=60&&p.x<21)return ['Dienstweg zu · Zur öffentlichen Halle',[23,1.2,62]]
+  if(p.y<.1&&p.x>=28&&p.x<39&&p.z>56.3&&p.z<=65){
+   const mitte=m.cart.x+(s.cartProgress??0)*m.cart.dx
+   const links=mitte>35.5
+   return [links?'Links am Rollwagen vorbei':'Rechts am Rollwagen vorbei',[mitte+(links?-2.6:2.6),1.2,55]]
+  }
   const x=p.x<25?18.75:36
   if(p.y>4.9&&x===36){
    if(p.z>26.8&&p.x<39.7)return ['Gleis 2 · Rechts an den Fächern vorbei',[40.5,6.2,28.5]]
@@ -109,6 +114,8 @@ export function schichtZiel(s){
    if(p.z<32)return ['Rote Leitung · Ostgalerie zum Dach',[42,6.2,see.gang]]
    return ['Osttreppe · Über den Balkon',[see.ost,6.2,41.45]]
   }
+  if(f.linse&&p.y>=9.95&&p.z>9.8&&p.x<12.5)
+   return ['Dachgarten · Links am Pflanzkasten vorbei',[5,11.24,9]]
  }
  if(op==='server'&&f.bankrot){
   if(p.x>64){
@@ -121,7 +128,13 @@ export function schichtZiel(s){
    }
    return p.z>43?['Leitstand · Auf die Galerie',[72,1.22,58]]:['Pumpen · Auf die Galerie',[67,1.22,33]]
   }
-  if(s.klappe>.24&&p.z>31.5)return p.x<57.5?['Links am Schott vorbei',[52.5,1.22,29]]:['Rechts am Schott vorbei',[62,1.22,29]]
+  // Erst seitlich aus dem Bereich der Stützen, dann hinter das Schott.
+  // Vor dem linken Durchgang endet ein Rack erst bei Z 29,25.
+  if(s.klappe>.24&&p.z>(p.x<53.5?29.1:30.45)&&p.y<.2){
+   const links=p.x<55||p.z>37.2&&p.x<57.5
+   const vorbei=links?p.x<53.1:p.x>61.25
+   return [links?'Links am Schott vorbei':'Rechts am Schott vorbei',[links?52.5:62,1.22,vorbei?28.6:32.4]]
+  }
   if(p.y>4.65)return ['Im gelben Tor · Zum Lastenlift',[57.5,6.23,4.13]]
   if(p.y>.2||p.z<27.8&&p.x>54)return ['Die Rampe hoch · Verlad',[57.5,6.23,10]]
   return ['Notlicht · Zur Laderampe',[57.5,1.2,26.5]]
@@ -141,9 +154,9 @@ export function schichtZiel(s){
  if(op==='zug'){
   if(!f.post)return auftrag('post')
   if(p.z>bahn.kupplung-.45){
-   const links=p.x<bahn.mitte
-   if(p.z>195.25&&p.x>1.25&&p.x<3.35)return ['Am Postsack vorbei',[links?1:3.6,1.21,195.52]]
-   return ['Postwagen · Gelbe Brücken',[links?1:3.6,1.21,bahn.kupplung-1.5]]
+   const links=p.x<bahn.mitte,x=bahn.bruecken[links?0:1]
+   if(p.z>195.25&&Math.abs(p.x-x)>.22)return [links?'Links am Postsack vorbei':'Rechts am Postsack vorbei',[x,1.21,195.82]]
+   return ['Postwagen · Gelbe Brücken',[x,1.21,bahn.kupplung-1.5]]
   }
   if(!f.luke&&p.z>182)return ['Sortierung · Zwischen den Regalen',[2.3,1.2,181]]
   if(!f.luke)return auftrag('luke')
@@ -161,6 +174,7 @@ export function schichtZiel(s){
   return auftrag('brief')
  }
  if(op==='sturm'&&!f.stromkai){
+  if(p.z>64&&p.x<17)return ['Kai West · Links an der Ablage vorbei',[12,1.2,63.5]]
   if(p.z>62&&p.x<13.5)return ['Kai West · Rechts zum Schaltpult',[14.3,1.2,63.5]]
   return auftrag('stromkai')
  }
@@ -196,7 +210,10 @@ export function schichtZiel(s){
   if(f.satzkasten){
    const e=druckwache(s)
    if(e)return ['Druckerei sichern · Wache ausschalten',[e.x,e.y+1.3,e.z]]
-   if(p.z<24)return ['Privatdruckerei · Zurück durch das Ostportal',[51,1.24,Math.abs(p.x-51)>1.4?22.4:26]]
+   if(p.z<24){
+    const west=p.x<42.5&&p.z>19,x=west?34:51
+    return [west?'Privatdruckerei · Durch das Westportal':'Privatdruckerei · Zurück durch das Ostportal',[x,1.24,Math.abs(p.x-x)>1.4?22.4:26]]
+   }
    return auftrag('ausgabe')
   }
   if(!f.presseWeg&&!f.buchwand){
@@ -405,7 +422,7 @@ export function schichtFortschritt(s,m){
   }
   s.schichtWeg=2
  }
- if(![2,3].includes(s.schichtWeg)||op!=='server'&&op!=='villa'&&f[ziel[op]]||f.probe)return false
+ if(![2,3,4].includes(s.schichtWeg)||op!=='server'&&op!=='villa'&&f[ziel[op]]||f.probe)return false
  // Die Folge prüft dieselben Alternativen wie die Eingabe. Ein gültiger
  // Stand besteht nur aus vollständig abgeschlossenen Vorgängergruppen.
  let offen=false
@@ -431,6 +448,6 @@ export function schichtFortschritt(s,m){
  if(op==='hotel'&&(!!f.cabinRide!==!!f.hotelLift||!!f.hotelLift!==(stage>=2)))return false
  if(f.bandBereit&&(op!=='server'||stage!==4))return false
  if(!alterGrundriss(s))return false
- s.schichtWeg=3
+ s.schichtWeg=4
  return true
 }

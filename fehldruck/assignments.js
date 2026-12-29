@@ -141,6 +141,15 @@ export function assignment(s){
    if((p.z<42)!==(target[2]<42))return ['Durch die Verladung',[18,1.24,target[2]<42?41:43]]
    return [m.tasks[k].title,target]
   }
+  // Am Prüfstand bleibt die letzte Querung das Ziel, auch wenn
+  // R 17 im Bogen kurz auf weniger als sieben Meter herankommt.
+  if(keys.includes('carriage')&&p.y<.1&&p.x>96&&p.x<105&&p.z<26){
+   const bisKontakt=(m.kontakte[2].zeit-s.lineTime)*m.delivery.speed
+   if(bisKontakt<=16&&bisKontakt> -3&&near(assignmentPoint(s,'carriage'))>2.4){
+    if(p.x>99.3&&p.z<20.6)return ['R 17 · Der gelben Spur am Behälter folgen',[98.1,1.24,18]]
+    return ['R 17 · An der Markierung abfangen',[98.1,1.24,24.7]]
+   }
+  }
   if(k==='verdichter'){
    if(p.y>4.8&&p.z<=36){
     if(p.x<54&&p.z>33.1)return ['Pumpen · Zur Galerie',[50.5,6.24,32]]
@@ -173,6 +182,10 @@ export function assignment(s){
   }
  }
  const seite=s.op==='vault'&&bankSeitenraum(p)
+ // Den Wegpunkt hinter die Tür setzen, damit die Raute auch bei einem
+ // schrägen Anlauf erst nach dem letzten Türpfosten zum Nordtor springt.
+ if(s.op==='vault'&&p.x>103.5&&p.z>14&&p.z<24&&target[0]<104)
+  return ['Zählraum · Durch die Seitentür',[103.25,1.24,20.8]]
  if(seite==='suedgang')return target[0]<51?['Personalgang zur Kapselstelle',[29,1.24,86]]:['Zur Beratung',[97,1.24,86]]
  if(seite==='ostgang'&&target[0]<51)return ['Personalgang zur Kapselstelle',[114,1.24,88]]
  if(seite){

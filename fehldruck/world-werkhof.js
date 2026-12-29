@@ -2,7 +2,7 @@ import {smokeFree} from './space.js'
 import {gasClear} from './wirkung.js'
 import {fahrzeugMasse} from './swiss-fahrzeugrahmen.js'
 import {waermeVisier,waermeWagen} from './swiss-waerme.js'
-import {werkhof,kanalZ} from './werkhof-plan.js'
+import {werkhof,kanalZ,galerietreppe} from './werkhof-plan.js'
 import {ringboden,ringteil,umgebung} from './werkhof-ringbild.js'
 import {schutzbild} from './swiss-flugschutz-bild.js'
 import {torbild} from './swiss-hallentore.js'
@@ -333,10 +333,16 @@ export function baueWerkhof(scene){
  schild('01   WERKSTATT',-39.74,5.21,1,3.83,.55,-R,blau)
  schild('02   MATERIAL',23.65,6.43,0,8,1.07,-R,gelb,black)
  box(23.79,6.43,0,.22,1.25,9.9,gelb)
- schild('EINGANG  →',19.92,1.32,-2.34,3.2,.56,-R,gelb,black)
- box(20,1.32,-2.34,.14,.67,3.36,slate)
- schild('GALERIE',19.92,4.7,-7.35,2.46,.5,-R,black)
- box(20,4.69,-7.35,.12,.57,2.54,slate)
+ schild('EINGANG  →',galerietreppe-.08,1.32,-2.34,3.2,.56,-R,gelb,black)
+ box(galerietreppe,1.32,-2.34,.14,.67,3.36,slate)
+ schild('GALERIE',galerietreppe-.08,4.7,-7.35,2.46,.5,-R,black)
+ box(galerietreppe,4.69,-7.35,.12,.57,2.54,slate)
+ // Der farbige Strich biegt erst unter dem Rolltor ab.
+ const spur=galerietreppe+4
+ flat(spur,.029,3,.11,6,gelb,12)
+ flat(spur-.94,.029,6,1.99,.11,gelb,12)
+ flat(spur+.68,.029,0,1.46,.11,gelb,12)
+ for(const a of [-1,1])flat(spur-.25*a,.032,2,.075,.72,gelb,12,-a*.75)
  schild('SALZ  /  03',-26.76,2.65,-26.8,4.1,.64,R)
  box(-31,3.33,-30.96,8.35,.43,.62,blau)
  for(let j=0;j<9;j++)box(-33.65+j*.36,1.6,-30.65,.35,3.2,.16,steel,6)

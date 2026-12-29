@@ -42,7 +42,9 @@ export function bernWege(m,{P,W,N,solid}){
    }
    // Enden auf einem Querpodest nur bis zur äusseren Kante sichern.
    const kurzA=name==='Matte'&&i>1&&a.z===p[i-2].z||name==='Drucksaal'&&i===1||name==='Brücke'&&i===1?2.5:0
-   const kurzB=name==='Matte'&&p[i+1]?.z===b.z||['Laube','Drucksaal'].includes(name)&&i===p.length-1?2.5:0
+   // Auch der letzte ebene Absatz mündet rechtwinklig in die Setzerei.
+   // Der Handlauf endet wie an den anderen Querpodesten vor der Kurve.
+   const kurzB=name==='Matte'&&(p[i+1]?.z===b.z||b===N.Ufertreppe)||['Laube','Drucksaal'].includes(name)&&i===p.length-1?2.5:0
    const tiefe=L-kurzA-kurzB
    Object.assign(lauf.at(-1),{kurzA,kurzB})
    if(tiefe<.01)continue

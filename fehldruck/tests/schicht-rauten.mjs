@@ -8,8 +8,10 @@ import {move,eyes,dist,face,point} from '../space.js'
 
 for(const [op,start,flags,erwartet] of [
  ['bahnhof',null,{},['billet','gepaeck','fach','perron']],
+ ['bahnhof',[36.98,0,59.14],{billet:true},['gepaeck','fach','perron']],
  ['hotel',null,{},['buch','hotelLift']],
  ['hotel',[24,5,25.6],{buch:true,hotelLift:true},['linse','antenne']],
+ ['hotel',[21,5,30.32],{buch:true,hotelLift:true,linse:true,laraWeg:true},['antenne']],
  ['server',null,{},['strom','kaltB','bankrot']],
  ['server',[31,0,10],{strom:true,kaltA:true},['bankrot']],
  ['zug',null,{},['post','luke','bremse','brief']],
@@ -39,4 +41,20 @@ for(const [op,start,flags,erwartet] of [
  }
  assert.deepEqual(erreicht,erwartet,op+' · '+schichtZiel(s)[0]+' bei '+[p.x,p.y,p.z].join('/'))
 }
-console.log('Zehn Wege nach Zielraute durch alle sechs Kapitel bestanden.')
+// Die Lichtschranke hält eine offene Schnellspur frei. Wer vor dem
+// geschlossenen Blatt steht, muss bis hinter die Pfosten geführt werden.
+for(const [x,z,seite] of [[59.25,31.46,'Rechts'],[52.35,33,'Links'],[57.25,31.46,'Rechts']]){
+ const s=newGame(false,'server'),p=s.p
+ s.flags.bankrot=true;s.klappe=1
+ Object.assign(p,{x,z})
+ for(let i=0;i<380&&p.z>26.6;i++){
+  const [text,[X,,Z]]=schichtZiel(s)
+  if(p.z>=31)assert(text.startsWith(seite+' am Schott vorbei'),text)
+  const dx=X-p.x,dz=Z-p.z,f=Math.max(1,Math.hypot(dx,dz)/.042)
+  move(s,p,dx/f,dz/f,.32)
+ }
+ assert(p.z<=26.6,'Schott bei '+x+' / '+z+' endet auf '+p.x+' / '+p.z)
+ Object.assign(p,{x:57.5,z:30.3})
+ assert.match(schichtZiel(s)[0],/Laderampe/,'Hinter dem Schott nicht zurückschicken')
+}
+console.log('Zwölf Wege nach Zielraute und die drei Anläufe am geschlossenen Schott bestanden.')

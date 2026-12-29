@@ -194,7 +194,7 @@ export function gefechtsraum(m,{P,W}){
   bau('Marktgasse','Sandsteinbrunnen','beet',-102.3,138.2,5.34,1.73,1.03,'concrete')
   bau('Marktgasse','Laubentheken','markt',-78.61,147.2,6.4,2.44,2.28,'wood',0x5c7d54)
   bau('Marktgasse','Bücher im Ausverkauf','holz',-98,150.47,3.9,1.08,1.41,'wood')
-  bau('Innenhof','Absatz der Hofmauer','mauer',-3.81,76.05,1.18,9.6,1.27,'concrete')
+  bau('Innenhof','Absatz der Hofmauer','mauer',-3.81,74.95,1.18,7.4,1.27,'concrete')
   bau('Publikumsfoyer','Presseakkreditierung','kontrolle',100,7.77,7.6,2.42,2.24)
   bau('Bühne','Linker Bildflügel','kulisse',15.38,11.7,.52,3.1,2.43,'wood')
   bau('Bühne','Rechter Bildflügel','kulisse',25.4,16.9,.52,2.95,2.29,'wood')

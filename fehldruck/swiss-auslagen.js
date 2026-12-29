@@ -124,7 +124,7 @@ const rand54={
  4:{Keller:[7.12,4.36,2],Haustechnik:[13.12,4.36,2],Wintergarten:[17.71,16.61,2],Elternzimmer:[17.49,4.36,2],Galerie:[1.81,7.52,2]},
  5:{Mehllager:[-58.86,-75.73,1],Materialraum:[-15.36,-64.85,1],Kiosk:[108.12,74.86,2]},
  6:{Werkzeugraum:[2973.64,21.88,1],Schichtbüro:[2877.12,109.14,0]},
- 13:{Garderobe:[-11.13,10.64,0],'Verteiler West':[-51.07,56.73,0],'Gerätebucht Ost':[5.35,1.38,1]},
+ 13:{Garderobe:[-11.13,10.64,0],'Verteiler West':[-51.03,56.73,0],'Gerätebucht Ost':[5.35,1.38,1]},
  9:{Garderobe:[475.86,4.87,3],Gasthaus:[-104.55,76.14,0]},
  10:{Prüfplatz:[-7.64,-4.65,3],Druckvorstufe:[150.64,-43.85,1]},
  11:{Prüfspur:[65.7,15.64,0],Werkzeug:[7.8,33.64,0],Fundus:[1281.14,38.14,1]}

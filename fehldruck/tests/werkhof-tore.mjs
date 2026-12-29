@@ -28,8 +28,7 @@ for(const q of werkhof.sperrlinien){
 assert.equal(werkhof.hallentore.length,11)
 let wege=0
 for(const q of werkhof.hallentore){
- // Vor der mittleren Lageröffnung verläuft die Treppe quer zum Tor.
- const tief=q.x===24&&q.z===0?.5:1.24
+ const tief=1.24
  for(const u of [0,q.w/2-.5,.5-q.w/2])for(const a of [-1,1]){
   const start=punkt(q,u,tief*a),ziel=punkt(q,u,-tief*a)
   assert(clear(s,{...start,y:1.5},{...ziel,y:1.5}))
@@ -42,5 +41,19 @@ for(const q of werkhof.hallentore){
  if(!q.h)continue
  for(const dy of [-.1,.1])
   assert.equal(clear(s,punkt(q,0,-.5,q.h+dy),punkt(q,0,.5,q.h+dy)),dy<0)
+}
+// Das mittlere Tor vom HQ aus wirklich anlaufen, mit der Treppe zur
+// Linken. Auch der Rückweg am Torpfosten vorbei braucht Rangierraum.
+for(const x of [22.55,23,23.3]){
+ const weg=[[11,7],[x,7],[x,1],[25,1]]
+ for(const punkte of [weg,weg.slice().reverse()]){
+  Object.assign(p,{x:punkte[0][0],y:0,z:punkte[0][1],ground:true,vy:0})
+  for(const [x,z] of punkte.slice(1)){
+   for(let t=0;t<350&&dist(p,{x,z})>.05;t++){
+    p.yaw=face(p,{x,z});locomotion(s,{z:1,sprint:true},1/120,still)
+   }
+   assert(dist(p,{x,z})<=.05&&p.y===0,JSON.stringify([p.x,p.y,p.z,x,z]))
+  }
+ }
 }
 console.log('Sechs Zufahrten, freie Anmarschwege und',wege,'Tordurchgänge geprüft')

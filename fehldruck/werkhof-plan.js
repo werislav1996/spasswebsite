@@ -37,9 +37,11 @@ export const routen={
        [[-46,98],[-45,68],[-41,40],[-8,40],[-10,24],[-11,7],[-6,7]] ]
 }
 export const plaetze=[[-2,8],[2,8],[0,6.5],[-1.5,9.5],[1.5,9.5]].map(punkt)
-const solids=[],decks=[[20,36,-10,-5,4]],ramps=[
- [31,34,-5,4,'z',4,0,24],[20,23,-5,4,'z',4,0,24]
-],rails=[[20,-10,20,-5,4],[20,-10,24,-10,4],[23,-5,31,-5,4],[34,-5,36,-5,4],[36,-10,36,-5,4]]
+// Zwischen äusserer Galerietreppe und Tor 05 bleibt ein Längsgang.
+export const galerietreppe=19
+const solids=[],decks=[[galerietreppe,36,-10,-5,4]],ramps=[
+ [31,34,-5,4,'z',4,0,24],[galerietreppe,galerietreppe+3,-5,4,'z',4,0,24]
+],rails=[[galerietreppe,-10,galerietreppe,-5,4],[galerietreppe,-10,24,-10,4],[galerietreppe+3,-5,31,-5,4],[34,-5,36,-5,4],[36,-10,36,-5,4]]
 function teil(art,x,z,w,d,h,boden=0,mat='concrete'){
  const b={kind:'hof',art,x,z,w,d,h,y:boden+h/2,mat}
  solids.push(b);return b
@@ -170,7 +172,7 @@ dach('lager',31,0,14.7,22.6,7.82)
 wand(30,-10.75,12,.29,3.74,4)
 teil('tisch',30,-8.6,3.7,1,1,4,'wood')
 // Die markierten Gassen aus dem HQ und die Mitte beider Buchten frei lassen.
-for(const [x,z,h] of [[27,0,2.7],[28,9.6,1.4],[35,8.5,2.25],[17,-10,1.45],[-20,15,1.34],[22,24,1.34],[-19,-35,1.3],[-33,-20,2.1]]){
+for(const [x,z,h] of [[28.5,0,2.7],[28,9.6,1.4],[35,8.5,2.25],[17,-10,1.45],[-20,15,1.34],[22,24,1.34],[-19,-35,1.3],[-33,-20,2.1]]){
  teil('palette',x,z,3,2,h,0,'wood')
 }
 teil('stapler',34.9,-1,1.65,3.4,2.3,0,'metal')

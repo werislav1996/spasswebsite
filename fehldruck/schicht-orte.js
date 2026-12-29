@@ -67,12 +67,20 @@ function werk(m,wiring,valve,cart,lights,paper,resources,display){
  // Bewegte Kleinteile stehen auf diesen festen Möbeln. Die Markierung
  // erlaubt ein einmaliges Ausweichen beim Laden eines alten Spielstands.
  const neu=(detail,x,y,z,w,h,d,mat='metal')=>m.block('detail',x,y,z,w,h,d,mat,{detail,mobiliar:true})
- if(m.id==='bahnhof')neu('etiketten',49.5,0,39.6,4.3,1.06,1.54)
+ if(m.id==='bahnhof'){
+  neu('etiketten',49.5,0,39.6,4.3,1.06,1.54)
+  neu('zeitungsstand',57.6,5,30.8,3.84,1.22,1.26,'wood')
+ }
  if(m.id==='hotel'){
   neu('fruehstueck',48,10,13,2.46,.81,1.31,'wood')
+  for(const z of [8.5,18.1])neu('dachbeet',54.36,10,z,.78,.88,3.24,'wood')
   for(const z of [9.5,16.5])neu('mast',43.5,10,z,.13,2.76,.13)
-  // Durch den herabhängenden Stoff kann man gehen und feuern.
-  m.sichtstoff=[{x:43.5,y:11.52,z:13,w:.05,h:2.04,d:7}]
+  // Die gefalteten Bahnen teilen sich die obere Kante. An beiden
+  // Enden ist der Saum hochgerafft. Nur der Stoff nimmt die Sicht.
+  m.sichtstoff=Array.from({length:11},(_,i)=>{
+   const h=2.04-[.92,.53,.22,.06,0,0,0,.08,.16,.42,.74][i]
+   return {x:43.5,y:12.54-h/2,z:13+(i-5)*7/11,w:.05,h,d:7/11}
+  })
  }
  if(m.id==='server')neu('druckstand',52.8,0,11.6,2.46,2.36,.62)
  if(m.id==='sturm'){
@@ -153,7 +161,7 @@ function server(plan){
  m.sign('RAMPE   ↑',57.5,3.86,25.77,4.28,.61)
  m.block('notschott',57.5,3.7,31,5.7,3.45,.25,'metal',{dynamic:'schicht',schott:true})
  for(const x of [54.49,60.51])m.block('pier',x,0,31,.26,7.21,.38)
- m.sign('ENTLASTUNG   /   SEITENGANG  →',57.5,4.28,31.36,5.98,.5)
+ m.sign('←   SEITENGÄNGE   →',57.5,4.28,31.36,5.98,.5)
  m.sign('SERVICEBRÜCKE    +5 m  →',63.77,3.22,32,5.64,.56,-R)
  m.decks.push([4,61,3,11,5],[4,18,11,20,5])
  m.rails.push([4,3,61,3,5],[4,3,4,20,5],[4,20,18,20,5],[18,20,18,11,5],[18,11,55,11,5],[61,3,61,5,5],[61,10,61,11,5])
@@ -243,8 +251,8 @@ function villa(plan){
  for(const [x,z] of [[39,32],[51,39],[57,29]])m.block('presse',x,0,z,5,2.78,3.74)
  m.sign('ARCHIV',37.71,3.55,11.5,3,.56,-R);m.sign('VILLA   •   MORGENROT',34,2.19,55.42,6.73,.65)
  return werk(m,[[28,55.42,0,0,'GARTEN'],[18.6,8,-R,1,'FLÜGEL']],[29.56,1.19,23,-R],[16,23,-3,0],
- [[21,0,49],[11,0,13],[23,0,17],[50,0,9],[48,0,30],[37,0,39]],[[8,0,19],[33,0,13],[56,0,42]],
- [[20,0,42],[23,0,15],[40,0,7]],[48,0,54])
+ [[21,0,49],[11,0,13],[23,0,17],[50,0,9],[48,0,30],[37,0,39]],[[8,0,19],[31.34,0,14.9],[56,0,42]],
+ [[20,0,42],[20.05,0,15],[40,0,7]],[48,0,54])
 }
 export function zweiteOrte(plan){
  return Object.fromEntries([bahnhof,hotel,server,zug,sturm,villa].map(fn=>{const m=fn(plan);return [m.id,m]}))

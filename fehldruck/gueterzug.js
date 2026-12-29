@@ -97,7 +97,9 @@ export function gueterzug(plan,ort){
  wall(x,0,k,.8,.35,2.96)
  wall(x,2.49,k,w,.28,.47)
  fach('postsack',x,0,194.4,1.42,2.08,1.27,'paper',post)
- fach('sortiernetz',.59,0,197.4,.92,2.08,3.62,'metal',post)
+ // Das Sortiernetz endet hinter dem Griffpunkt. So bleiben zwischen
+ // Netz und Postsack 1,67 m zum Abbiegen auf die linke Brücke.
+ fach('sortiernetz',.59,0,197.96,.92,2.08,2.5,'metal',post)
  fach('postsack',4.06,0,199,.81,1.3,2.16,'paper',post)
  m.wiring=[[2.3,192.24,0,0,'POST'],[.22,149,Math.PI/2,1,'WERKSTATT']]
  m.valve=[.23,1.19,143,Math.PI/2]
