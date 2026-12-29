@@ -1,6 +1,6 @@
 // Neue Anlagen im regulären Gefecht und mit echter Zieloptik betreiben.
 // Die Bau-, Stufen-, Erstattungs- und Energieprüfungen erfolgen zusätzlich
-// für alle 96 Typen in werkhof-abwehr86.mjs.
+// für alle 103 Typen in werkhof-abwehr86.mjs.
 import assert from 'node:assert/strict'
 import {bau,modell,dt,nord,still} from './werkhof-abwehr-hilfen.mjs'
 import {rekrut87,truppSchritt87} from '../werkhof-trupp87.js'
@@ -23,7 +23,7 @@ import {clear} from '../space.js'
 import {waermeVisier} from '../swiss-waerme.js'
 const arten=Object.keys(posten88)
 assert.equal(arten.length,24)
-assert.equal(new Set(Object.values(module82).map(m=>m.name)).size,96)
+assert.equal(new Set(Object.values(module82).map(m=>m.name)).size,103)
 function aufbau(art,extra){
  const s=bau(180000),h=s.hof,ton=new Set(),emit=q=>{if(q.type==='sound')ton.add(q.name)}
  const m=posten88[art]
@@ -128,7 +128,7 @@ for(const [art,m] of Object.entries(posten88).filter(([,m])=>m.optik)){
    assert(i>=0&&bauen(s,art,frei.splice(i,1)[0]),art+' bei '+x0+' · '+h.versorgung.bauten.length)
   }
  }
- fuellen([...Object.keys(module82),...arten,...arten.slice(0,8)],-27,-17,54,48)
+ fuellen([...Object.keys(module82).filter(k=>!module82[k].dach),...arten,...arten.slice(0,8)],-27,-17,54,48)
  h.reviere84=h.versorgung.erweitert85=15
  h.versorgung.fest86=[10,10,10,10];h.versorgung.verteilung86=4
  for(const r of bezirke84)fuellen([...arten,...Object.keys(module82).slice(0,40)],r.x-18,r.z-15,36,30)

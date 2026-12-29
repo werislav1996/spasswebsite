@@ -1,5 +1,6 @@
 import {posten88} from './werkhof-posten88.js'
 // Kauf, Lager, Bauprüfung und Simulation greifen auf dieselben Daten zu.
+import {dachtypen} from './werkhof-dach.js'
 import {etagen87} from './werkhof-hqbau84.js'
 import {posten87} from './werkhof-posten87.js'
 import {posten82} from './werkhof-posten82.js'
@@ -41,7 +42,7 @@ export const posten86={
   info:'Gepanzerter Beobachtungsstand mit eigener Stromversorgung. Markiert Ziele und beschleunigt die Abwehr im Umkreis um 20 %.'}
 }
 
-const alle={...posten82,...posten84,...posten85,...posten86,...posten87,...posten88}
+const alle={...posten82,...posten84,...posten85,...posten86,...posten87,...posten88,...dachtypen}
 export const tor86=b=>b?.art==='schiebetor'||b?.art==='poller'||b?.art==='festungstor'||b?.art==='schleuse'||b?.art==='drehbruecke'||b?.art==='schutzwand'
 export const grad86=b=>(b.stufe86||1)-1
 export function vorrat86(b){

@@ -173,7 +173,8 @@ function flutlicht(s,b,emit){
  if(an)einsetzen(h,b,emit,'hofFlutlicht',p)
 }
 
-const paket={zwilling:62,kanone:20,salve:6,panzerabwehr:2,ciws:100,fern:36,wache:9,mg:24,flak:8,granat:2,turm:16,rakete:1,flamme:6,schrot:5,praezision:4,minigun:60,moerser:1,abfang:2}
+const paket={tacker:24,aktenwolf:5,durchschlag:4,kleister:3,rotation:60,kurzschluss:5,feierabend:3,
+ zwilling:62,kanone:20,salve:6,panzerabwehr:2,ciws:100,fern:36,wache:9,mg:24,flak:8,granat:2,turm:16,rakete:1,flamme:6,schrot:5,praezision:4,minigun:60,moerser:1,abfang:2}
 function versenden(s,b,emit){
  const h=s.hof,reparatur=b.art==='reparatur',p=oben(b,reparatur?1.76:.72)
  let ziel,wert=1,gestört=false

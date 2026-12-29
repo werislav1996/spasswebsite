@@ -2,6 +2,7 @@ import {flugmodell88} from './werkhof-flugmodell88.js'
 import {stadtbild88} from './werkhof-stadtbild88.js'
 import {stadtbild87} from './werkhof-stadtbild87.js'
 import {quartierbild84} from './werkhof-viertelbild84.js'
+import {amDach} from './werkhof-dach.js'
 import {festungsbild,festungsteil} from './werkhof-festungsbild83.js'
 import {bezirke,bezirksteil} from './werkhof-bezirke83.js'
 import {unterfuehrung,ringraeume} from './werkhof-hausbild82.js'
@@ -208,8 +209,14 @@ export function baueWerkhof(scene){
    b(.76*a,-2.8,.86,.41,.045,.25,paper);b(1.13*a,.7,1.4,.026,3.8,.21,gelb)
   }
  }
+ // Das Visier sieht durch die Laufroste. Massive Platten, Wände und
+ // die Bewegung auf dem Deck behalten ihre normale Geometrie.
+ const roste=k.begin()
+ for(const b of werkhof.solids)if(b.art==='gitter')festungsteil(k,b)
+ k.end()
  for(const b of werkhof.solids){
   const {art,x,y,z,w,h,d}=b,c=farbe[art],lang=w>d
+  if(art==='gitter')continue
   if(b.silo88||art==='wange'||b.hofHolz||b.hofBruch)continue
   if(art==='fabrik'){box(x,y,z,w,h,d,b.ton84,6);continue}
   if(art==='unterbau'){box(x,y-.1,z,w,h,d,slate,6);continue}
@@ -520,6 +527,7 @@ export function baueWerkhof(scene){
   randbild(s,opt);stadt87(s,opt);stadt88(s,opt)
   pruefeTore(s)
   kulisse.visible=!!s.hof.luft
+  roste.visible=!amDach(s.hof.mg83)
   luftbild(s);flug88(s,opt)
   einbauten(s);bruch(s);festung(s,opt);viertel(s,opt)
   k.uniforms.luftsicht.value=s.hof.luft?.art==='ac' ? .24 : s.hof.luft ? .64 : 1

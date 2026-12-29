@@ -1,3 +1,5 @@
+import {amDach} from './werkhof-dach.js'
+import {dachSchritt,kleisterSchritt} from './werkhof-dachfeuer.js'
 import {kolonne87,beschleunigung87} from './werkhof-abwehr87.js'
 import {grad86,rang86,strom86} from './werkhof-posten86.js'
 import {befehl86} from './werkhof-abwehr86.js'
@@ -147,11 +149,14 @@ export function versorgungSchritt(s,dt,emit){
   }
  }
  kolonne87(s,dt,emit)
+ kleisterSchritt(s)
  if(h.phase!=='welle')return
  if(v.bauten?.length)for(const b of v.bauten){
   // Höhere Stufen verkürzen die Zielsuche, Kühlung und Serviceintervalle.
   // Ein Kommandobunker wirkt nur einmal, auch bei überlappenden Radien.
-  b.zeit=Math.max(0,b.zeit-dt*(1+.1*grad86(b)+Math.max(befehl86(h,b)?.2:0,beschleunigung87(h,b))))
+  const delta=dt*(1+.1*grad86(b)+Math.max(befehl86(h,b)?.2:0,beschleunigung87(h,b)))
+  if(amDach(b)){dachSchritt(s,b,delta,ausserBetrieb(h,b),emit);continue}
+  b.zeit=Math.max(0,b.zeit-delta)
   if(b===h.mg83||!b.rest||b.zeit||ausserBetrieb(h,b))continue
   if(b.art==='sensor')blitz(s,b,emit)
   else if(b.art==='wache')wache(s,b,b,null,emit)

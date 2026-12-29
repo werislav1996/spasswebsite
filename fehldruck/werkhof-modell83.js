@@ -2,6 +2,8 @@ import {posten88} from './werkhof-posten88.js'
 import {postenbild88} from './werkhof-postenbild88.js'
 // Ein Pool je Bautyp wächst erst bei der Platzierung. Dieselben Formen
 // dienen als transparentes Bauhologramm, ohne Kollision oder Zielerfassung.
+import {amDach} from './werkhof-dach.js'
+import {dachbild,kleisterbild} from './werkhof-dachbild.js'
 import {black,charcoal,slate,steel,petrol,white,paper,red,light} from './world-ink.js'
 import {clamp,wall,vec} from './space.js'
 import {ausserBetrieb} from './werkhof-module83.js'
@@ -193,6 +195,7 @@ function modell(k,art,farbe){
   return g
  }
  if(posten88[art])return {zeigen:postenbild88(k,t,art,farbe,gruppe),aus(){for(const g of teile)g.visible=false}}
+ if(amDach({art}))return {zeigen:dachbild(k,t,art,farbe,gruppe),aus(){for(const g of teile)g.visible=false}}
  if(posten87[art])return {zeigen:postenbild87(k,t,art,farbe,gruppe),aus(){for(const g of teile)g.visible=false}}
  if(posten86[art])return {zeigen:postenbild86(k,t,art,farbe,gruppe),aus(){for(const g of teile)g.visible=false}}
  if(posten85[art])return {zeigen:postenbild85(k,t,art,farbe,gruppe),aus(){for(const g of teile)g.visible=false}}
@@ -302,7 +305,7 @@ function fernbild(k,art){
  },aus(){g.visible=false}}
 }
 export function modellPool83(k){
- const pool=new Map(),flug=[],raketen=[],geschosse=[],ränge=[]
+ const pool=new Map(),flug=[],raketen=[],geschosse=[],ränge=[],kleister=[]
  return s=>{
   const h=s.hof,liste=h.versorgung?.bauten,probe=h.ego83?.teil
   for(const reihe of pool.values())reihe.n=0
@@ -318,7 +321,7 @@ export function modellPool83(k){
     reihe.teile.push(fern?fernbild(k,b.art):modell(k,b.art,c));neu=true
    }
    reihe.teile[reihe.n++].zeigen(s,b,nacht)
-   if(fern||c||!b.rest||b.offen84)return
+   if(fern||c||!b.rest||b.offen84||amDach(b)&&b===h.mg83)return
    for(let j=0;j<grad86(b);j++){
     if(!ränge[rang]){
      ränge.push(k.begin())
@@ -346,6 +349,7 @@ export function modellPool83(k){
    flug[i].position.copy(h.granaten83[i].pos)
   }
   for(let i=h.granaten83?.length||0;i<flug.length;i++)flug[i].visible=false
+  if(kleisterbild(k,kleister,h.kleisterDach))neu=true
   if(geschossBild85(k,geschosse,h.flug85))neu=true
   if(raketenBild84(k,raketen,h.raketen84)||neu)k.finish()
  }

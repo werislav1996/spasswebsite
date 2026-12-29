@@ -2,6 +2,7 @@
 // Einschlag, eine Lieferung erst nach der tatsächlichen Flugzeit.
 import assert from 'node:assert/strict'
 import {bau,modell,still,dt,nord} from './werkhof-abwehr-hilfen.mjs'
+import {sockel} from '../werkhof-dach.js'
 import {starten,hofSchritt} from '../werkhof.js'
 import {buche} from '../werkhof-kasse.js'
 import {bauen,bauplan,module82,deckungNeu,gueltigeBasis,preisService} from '../werkhof-basis82.js'
@@ -19,7 +20,7 @@ import {clear,smokeFree} from '../space.js'
 
 const arten=Object.keys(posten86),klänge=new Set()
 assert.equal(arten.length,16)
-assert.equal(Object.keys(module82).length,96)
+assert.equal(Object.keys(module82).length,103)
 function aufbau(art,zusatz){
  const s=bau(30000),h=s.hof,ereignisse=[],emit=q=>ereignisse.push(q)
  assert(bauen(s,art,nord),art)
@@ -45,25 +46,26 @@ function aufbau(art,zusatz){
  }
  return {s,h,b,a,e,tick,emit,prüfen}
 }
-// Kauf, Upgrade und Reparatur mit exakter Abbuchung bei allen 96 Modulen.
+// Kauf, Upgrade und Reparatur mit exakter Abbuchung bei allen 103 Modulen.
 for(const [art,m] of Object.entries(module82)){
+ const ort=m.dach?sockel[1]:nord
  const s=bau(180000),h=s.hof
  h.netzDefekt84=true
- assert(bauen(s,art,nord),art)
+ assert(bauen(s,art,ort),art)
  const b=h.versorgung.bauten[0]
  b.rest--
  for(const stufe of [2,3]){
   const geld=h.geld,kosten=upgradePreis86(b)
-  assert(kosten>0&&bauen(s,'upgrade',nord),art)
+  assert(kosten>0&&bauen(s,'upgrade',ort),art)
   assert.equal(geld-h.geld,kosten)
   assert.equal(b.stufe86,stufe)
   assert(vorrat86(b)>m.vorrat)
   assert.equal(b.rest,vorrat86(b)-1)
  }
  assert.equal(upgradePreis86(b),0)
- assert(!bauen(s,'upgrade',nord))
+ assert(!bauen(s,'upgrade',ort))
  const geld=h.geld,kosten=preisService(b)
- assert(bauen(s,'service',nord));assert.equal(geld-h.geld,kosten);assert.equal(b.rest,vorrat86(b))
+ assert(bauen(s,'service',ort));assert.equal(geld-h.geld,kosten);assert.equal(b.rest,vorrat86(b))
  assert(gueltigeBasis(h.versorgung,h.maxHp),art)
  b.rest++
  assert(!gueltigeBasis(h.versorgung,h.maxHp),art)

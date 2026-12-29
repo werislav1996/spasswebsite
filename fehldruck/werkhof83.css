@@ -17,6 +17,7 @@
 }
 @keyframes hof83Warnung{to{background-color:#7b2c17}}
 #game.werkhof.hofBaut83 #armament{display:none}
+#game.werkhof.hofDachHand #touch>:is(#stick,button:not([data-key=fire],[data-key=use])){display:none!important}
 #hofMonitor83,#hofFps83{pointer-events:none;position:absolute;z-index:5;background:#102327;color:#9affe6;font:700 12px/1.4 Text,sans-serif}
 #hofMonitor83{right:2vw;top:22%;width:clamp(128px,18vw,256px);border:2px solid #9af7e2;box-shadow:0 3px 14px #0008}
 #hofMonitor83 canvas{display:block;width:100%}
@@ -125,4 +126,16 @@
 @media(max-width:650px){
  #hofPult85 .konto88{grid-template-columns:repeat(3,minmax(0,1fr));font-size:11px}
  #hofPult85 .konto88 div{padding:5px 4px}
+
+/* Kerndeck · dieselben sechs Plätze in Karte und Bedienfeld. */
+#hofKarte80 #hofDachBauen,#hofDachShop{border-color:var(--mint);color:var(--mint);background:#183539}
+#hofKarte80 #hofDachBauen{margin-top:5px}
+#hofShop.waffenbank:has(#hofDachShop:not([hidden])) #quittung{position:static;max-width:none;text-align:left}
+#hofShop.waffenbank #quittung:empty{display:none}
+#hofSockel>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:4px}
+#hofKarte80 #hofSockel button[aria-pressed=true]{background:var(--mint);color:#122a2d}
+#hofPult85 .posten86 meter~button{display:block;width:100%;margin-top:5px;background:var(--mint);color:#162420}
+@media(max-width:760px){
+ #hofShop .row:has(#hofDachShop:not([hidden])){flex-wrap:wrap;gap:4px}
+ #hofShop .row:has(#hofDachShop:not([hidden])) button{font-size:14px;padding:5px 7px}
 }

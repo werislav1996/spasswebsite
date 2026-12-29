@@ -1,6 +1,7 @@
 import {gruppen88,grade88,rang88,truppService88} from './werkhof-gruppen88.js'
 import {etagen87,dach87} from './werkhof-hqbau84.js'
 import {bergen88,lager88,feldhilfe88,feldgarage88} from './werkhof-lager88.js'
+import {amDach,dachplatz} from './werkhof-dach.js'
 import {sammel87} from './werkhof-sammel87.js'
 import {sparten87} from './werkhof-sparten87.js'
 import {rollen87,befehle87,bezahlt87,plaetze87,rekrut87,befehl87,name87} from './werkhof-trupp87.js'
@@ -80,7 +81,8 @@ export function installVerwaltung86(p,state,emit,antwort,schliessen,aufKarte){
   const row=document.createElement('div'),feld=document.createElement('div')
   row.className='posten86'+(grund?' alarm':'')
   const titel=document.createElement('h3')
-  titel.textContent=r.k+' · '+(m.kurz||m.name)+' · '+(b.stufe86||1)
+  const dach=amDach(b)
+  titel.textContent=(dach?dachplatz(b).name:r.k)+' · '+(m.kurz||m.name)+' · '+(b.stufe86||1)
   const name=document.createElement('input')
   name.maxLength=24;name.value=b.name87||'';name.placeholder='Posten benennen'
   name.setAttribute('aria-label',name.placeholder)
@@ -109,7 +111,7 @@ export function installVerwaltung86(p,state,emit,antwort,schliessen,aufKarte){
    }))
   }
   if(nachfuehren86.has(b.art)){
-   const ziel=auswahl('Zielvorrang · '+m.name,vorrang)
+   const ziel=auswahl('Zielvorrang · '+m.name,dach?vorrang.filter(([k])=>k!=='luft'):vorrang)
    ziel.value=b.prio86||''
    ziel.onchange=()=>{
     if(ziel.value)b.prio86=ziel.value
@@ -117,12 +119,16 @@ export function installVerwaltung86(p,state,emit,antwort,schliessen,aufKarte){
     speichern(h,m.name+' · '+ziel.selectedOptions[0].text)
    }
    row.append(ziel)
-  }else if(b.art==='fern'){
-   row.append(befehl('Übernehmen',h.phase==='welle'&&!grund,()=>{
+  }else if(b.art!=='fern')row.append(document.createElement('span'))
+  if(b.art==='fern'||dach){
+   const nutzen=befehl('Übernehmen',h.phase==='welle'&&!grund&&!h.mg83,()=>{
     if(fern86(s,b))schliessen()
     else antwort('Am Boden mit freier Hand übernehmen')
-   }))
-  }else row.append(document.createElement('span'))
+   })
+   if(dach){
+    werte.append(grund?'':h.mg83===b?' · HAND':' · AUTO',nutzen)
+   }else row.append(nutzen)
+  }
   for(const art of ['service','upgrade']){
    const plan=bauplan(s,art,b),stufe=art==='upgrade'
    const text=stufe?(b.stufe86===3?'Maximal':'Stufe '+((b.stufe86||1)+1)):(max===b.rest?'Voll':'Auffüllen')
@@ -164,12 +170,13 @@ export function installVerwaltung86(p,state,emit,antwort,schliessen,aufKarte){
    taste.title=plus===3?'Alle gefilterten Posten auf Stufe 3 bringen':plus?'Alle gefilterten Posten um eine Stufe verbessern':'Alle gefilterten Posten reparieren und auffüllen'
    sammel.append(taste)
   }
-  const prioritaet=auswahl('Gruppenziel',[['wahl','Ziel für die Auswahl …'],...vorrang])
+  const ziele=treffer.some(b=>nachfuehren86.has(b.art)&&!amDach(b))?vorrang:vorrang.filter(([k])=>k!=='luft')
+  const prioritaet=auswahl('Gruppenziel',[['wahl','Ziel für die Auswahl …'],...ziele])
   prioritaet.disabled=!treffer.some(b=>nachfuehren86.has(b.art))
   prioritaet.onchange=()=>{
    if(prioritaet.value==='wahl')return
    let n=0
-   for(const b of treffer)if(nachfuehren86.has(b.art)){
+   for(const b of treffer)if(nachfuehren86.has(b.art)&&!(amDach(b)&&prioritaet.value==='luft')){
     if(prioritaet.value)b.prio86=prioritaet.value
     else delete b.prio86
     n++

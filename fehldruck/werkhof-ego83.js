@@ -2,6 +2,8 @@ import {ort87} from './werkhof-abwehr87.js'
 import {feuer,bewegung86} from './werkhof-abwehr86.js'
 // Die Karte und die Egoansicht lösen denselben Bauauftrag aus. Die Vorschau
 // ist eine reine Projektion und besitzt weder einen Kontoeintrag noch Deckung.
+import {amDach,dachtypen,dachplatz,sockel} from './werkhof-dach.js'
+import {dachHand,dachstand,loslassen} from './werkhof-dachfeuer.js'
 import {aktiv85} from './werkhof-posten85.js'
 import {torFokus84,schalten84} from './werkhof-abwehr84.js'
 import {bauEtagen88} from './werkhof-hqbau84.js'
@@ -16,7 +18,11 @@ import {eingabeart} from './eingabeart.js'
 import {station} from './werkhof-handel.js'
 
 const sperre={inputLocked:true,focusEnabled:false}
-function verlassen(s){
+function verlassen(s,emit){
+ if(amDach(s.hof.mg83)){
+  loslassen(s.hof,s.hof.mg83)
+  sound(emit,'latch')
+ }
  const sitz=s.hof.fernblick86
  if(sitz){
   s.p.yaw=sitz.yaw;s.p.pitch=sitz.pitch
@@ -30,7 +36,11 @@ function verlassen(s){
 }
 // Das optische Ziel folgt dem Geschütz, der Körper bleibt am Ausgangsort.
 // Nach einem Strom- oder Signalverlust wird der vorherige Blick hergestellt.
-const fernbedienbar=b=>b?.art==='fern'||!!module82[b?.art]?.optik
+export function dachEnde(s,emit){
+ const h=s.hof,b=h.mg83
+ if(amDach(b)&&(h.phase!=='welle'||s.p.hp<=0||h.hp<=0||!b.rest||!strom86(h,b)||b.ausBis83>h.zeit))verlassen(s,emit)
+}
+const fernbedienbar=b=>amDach(b)||b?.art==='fern'||!!module82[b?.art]?.optik
 const dachbatterie=h=>h.phase==='welle'&&h.dachwelle87===h.welle&&h.batterie87?.[0]?.art==='oerlikon'?h.batterie87:null
 const vorhanden=(h,b)=>h.versorgung.bauten?.includes(b)||dachbatterie(h)?.includes(b)
 const getrennt=(h,b)=>module82[b.art].strom&&!strom86(h,b)||ort87(b).hp===0
@@ -47,6 +57,11 @@ export function fern86(s,b){
  if(module82[b.art].optik)Object.assign(h.fernblick86,{optik:true,waerme:0,zoom:false})
  h.mg83=b
  resetTrigger(s.w)
+ if(amDach(b)){
+  loslassen(h,b)
+  h.sperre=true
+  return true
+ }
  p.yaw=b.yaw;p.pitch=b.pitch
  return true
 }
@@ -62,7 +77,11 @@ function vorschau(s,e){
  const y=bauEtagen88.find(y=>Math.abs(y-p.y)<.1)
  const d=clamp((a.y-p.y)/Math.tan(Math.max(.15,-p.pitch)),1.8,6)
  const ort=add(a,vec(p.yaw),d)
- const x=Math.round(ort.x),z=Math.round(ort.z)
+ let x=Math.round(ort.x),z=Math.round(ort.z)
+ if(amDach(e)&&y===bauEtagen88[3]){
+  const platz=sockel.find(q=>dist(q,ort)<=2.4)
+  if(platz){x=platz.x;z=platz.z}
+ }
  const q={x,z,y:y??p.y,yaw:e.yaw}
  const neu=!e.punkt||['x','y','z','yaw'].some(k=>q[k]!==e.punkt[k])||e.geld!==h.geld||e.nr!==h.bauNr||e.rabatt!==h.rabatt84||e.defekt!==h.netzDefekt84||e.reviere!==h.reviere84||e.ausbau!==h.versorgung.erweitert85
  if(neu){
@@ -94,9 +113,9 @@ export function bauFokus83(s){
  if(!h||h.shop||h.luft)return
  const ziel=(key,text)=>({key,text,count:1,index:1})
  if(h.ego83)return ziel('bauEnde','Ego-Bau beenden')
- if(h.mg83)return ziel('mgEnde',h.fernblick86?.optik?'Geschütz verlassen':h.fernblick86?'Fernturm verlassen':'M2 verlassen')
+ if(h.mg83)return ziel('mgEnde',amDach(h.mg83)?'Verlassen':h.fernblick86?.optik?'Geschütz verlassen':h.fernblick86?'Fernturm verlassen':'M2 verlassen')
  const mg=erreichbar(s)
- if(fernbedienbar(mg))return ziel('mgStart',(module82[mg.art].kurz||module82[mg.art].name)+' · '+(h.phase!=='welle'?'Im Angriff verfügbar':getrennt(h,mg)?'Ausser Betrieb':mg.ausBis83>h.zeit?'Gestört':mg.rest?mg.rest+' Schuss':'Leer'))
+ if(fernbedienbar(mg))return ziel('mgStart',(module82[mg.art].kurz||module82[mg.art].name)+' · '+(h.phase!=='welle'?'Im Angriff verfügbar':getrennt(h,mg)?'Ausser Betrieb':mg.ausBis83>h.zeit?'Gestört':mg.rest?amDach(mg)?'Übernehmen · '+mg.rest:mg.rest+' Schuss':'Leer'))
  if(tor86(mg))return ziel('bauTor84',(mg.art==='schiebetor'?'Schiebetor':module82[mg.art].kurz)+' '+(mg.offen84?'schliessen':'öffnen'))
  if(mg&&mg.rest&&!(mg.ausBis83>h.zeit))return ziel('mgStart','M2 bedienen · '+mg.rest+' Schuss')
 }
@@ -105,6 +124,14 @@ export function bauHinweis83(s){
  if(e){
   const a=module82[e.art],drehen=eingabeart==='touch'?'Nachladen':eingabeart==='pad'?'X':'R'
   return a.name+' · '+(e.sperre||credits(e.preis)+' · Feuer zum Bauen')+' · '+drehen+' drehen'
+ }
+ if(amDach(b)){
+  const a=dachstand(h,b),m=dachtypen[b.art]
+  const status=a.gesperrt>h.zeit?'Gesperrt · mindestens 8 m':
+   a.laden!=null?'Laden '+Math.min(100,Math.floor((h.zeit-a.laden)/.6*100))+' %':
+   b.art==='rotation'&&b.zeit>m.takt?'Kühlung '+b.zeit.toFixed(1)+' s':
+   b.zeit>.1?'Lädt '+b.zeit.toFixed(1)+' s':b.art==='durchschlag'?'3× · Feuer halten zum Laden':''
+  return ['HAND',m.name,dachplatz(b).name,b.rest+' / '+vorrat86(b),status].filter(Boolean).join(' · ')
  }
  if(b&&h.fernblick86?.optik){
   const a=bewegung86(b),m=module82[b.art]
@@ -136,15 +163,19 @@ function schuss(s,b,emit){
 export function bauEingabe83(s,i,dt,emit){
  const h=s.hof,e=h.ego83,b=h.mg83,p=s.p
  if(e){
-  if(i.use||i.cancel||!bauPause(s))return verlassen(s)
+  if(i.use||i.cancel||!bauPause(s))return verlassen(s,emit)
   if(i.reload)e.yaw=richtung(e.yaw+Math.PI/2)
   vorschau(s,e)
-  if(i.pressed&&!e.sperre&&bauen(s,e.art,e.punkt))return verlassen(s)
+  if(i.pressed&&!e.sperre&&bauen(s,e.art,e.punkt))return verlassen(s,emit)
   return {...sperre,x:i.x,z:i.z,dx:i.dx,dy:i.dy}
  }
  if(b){
   if(i.use||i.cancel||!aktiv85(h,b)||b.ausBis83>h.zeit||!vorhanden(h,b)||
-   (fernbedienbar(b)?getrennt(h,b)||h.phase!=='welle'||!b.rest:dist(p,b)>2))return verlassen(s)
+   (fernbedienbar(b)?getrennt(h,b)||h.phase!=='welle'||!b.rest:dist(p,b)>2))return verlassen(s,emit)
+  if(amDach(b)){
+   dachHand(h,b,i)
+   return {...sperre}
+  }
   const sitz=h.fernblick86,zoom=sitz?.optik&&i.aim ? .4 : 1
   const dx=(i.dx||0)*zoom,dy=clamp(p.pitch+(i.dy||0)*zoom,-1.1,1.17)-p.pitch
   b.yaw=angle(p.yaw+dx);b.pitch=p.pitch+dy

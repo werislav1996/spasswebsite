@@ -80,8 +80,8 @@ function aufbauen(art,zweit){
  return {s,h,b,a,e,tick,ev,emit,ton}
 }
 assert.equal(Object.keys(posten84).length,10)
-assert.equal(Object.keys(module82).length,96)
-assert.equal(new Set(Object.values(module82).map(m=>m.zeichen)).size,96)
+assert.equal(Object.keys(module82).length,103)
+assert.equal(new Set(Object.values(module82).map(m=>m.zeichen)).size,103)
 
 {
  const s=neu(),h=s.hof
@@ -137,7 +137,7 @@ assert.equal(new Set(Object.values(module82).map(m=>m.zeichen)).size,96)
  starten(s);h.lauf=h.plan.menge;hofSchritt(s,dt,still)
  s.mode='paused'
  h.netzDefekt84=true;h.rabatt84=true
- for(const art of [...Object.keys(module82).filter(a=>!(module82[a].ab>=16)&&!Object.hasOwn(posten87,a)&&!Object.hasOwn(posten85,a)&&!Object.hasOwn(posten86,a)),'sani','sack']){
+ for(const art of [...Object.keys(module82).filter(a=>!module82[a].dach&&!(module82[a].ab>=16)&&!Object.hasOwn(posten87,a)&&!Object.hasOwn(posten85,a)&&!Object.hasOwn(posten86,a)),'sani','sack']){
   let platz
   for(let z=-17;!platz&&z<=22;z+=3)for(let x=-23;x<25;x+=3){
    const q={x,y:0,z}

@@ -9,6 +9,8 @@ import {fallProfil} from './dienst-sturz.js'
 import {sicht51,dauer51} from './anzeige-spuren.js'
 import {waermeVisier,nachtVisier} from './swiss-waerme.js'
 import {sensor} from './spezial120.js'
+import {amDach} from './werkhof-dach.js'
+import {loslassen} from './werkhof-dachfeuer.js'
 import {werkhofStart} from './werkhof.js'
 import {spielplatz} from './werkhof-stand.js'
 import {hofMenue} from './werkhof-menue.js'
@@ -285,6 +287,10 @@ async function boot(){
   if(s.sw?.n===1)r17Gezeichnet(s,false)
   drohneZurueck(s,emit)
   if(s.hof?.shop)hofUI.schliessen(false)
+  if(amDach(s.hof?.mg83)){
+   loslassen(s.hof,s.hof.mg83)
+   s.hof.sperre=true
+  }
   flushBook();if(!s.hof&&!s.sw)logbook.paused(s,checkpoint)
   discardInput(s);if(s.sw)delete s.sw.griff;pausedMode=s.mode;s.mode='paused';controls.flush();resetTrigger(s.w);unlock();audio.pause(true);dialog('escape')
   const training=trainingsplatz(s)
@@ -648,9 +654,11 @@ async function boot(){
     s.hof.format=ratio;camera.fov=q.fov;controls.frame(0,{yaw:0,pitch:0},s.p.pitch)
    }
    if(s.hof.mg83&&!q){
-    camera.position.copy(visier88(s.hof.mg83))
-    camera.rotation.set(p.pitch,-p.yaw,0,'YXZ')
-    camera.fov=s.hof.fernblick86?.zoom?24:64
+    const b=s.hof.mg83
+    camera.position.copy(visier88(b))
+    const blick=amDach(b)?b:p
+    camera.rotation.set(blick.pitch,-blick.yaw,0,'YXZ')
+    camera.fov=b.art==='durchschlag'?2*Math.atan(Math.tan(32*Math.PI/180)/3)*180/Math.PI:s.hof.fernblick86?.zoom?24:64
    }
    west.update(s,options,camera.position)
    const profil=s.hof.profil83

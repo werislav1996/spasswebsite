@@ -1,0 +1,145 @@
+"""Dachkauf aus dem Waffenschrank, Leitstelle und Rückgabe mit echten Eingaben."""
+from functools import partial
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+from shutil import which
+from sys import argv
+from threading import Thread
+from playwright.sync_api import sync_playwright
+from browser import GAME, Handler
+
+ziel = Path(argv[1])
+ziel.mkdir(parents=True, exist_ok=True)
+with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.parent)) as srv, sync_playwright() as pw:
+    Thread(target=srv.serve_forever, daemon=True).start()
+    browser = pw.chromium.launch(executable_path=which('chromium') or pw.chromium.executable_path,
+        args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
+    def probe(r):
+        body = (GAME/'main.js').read_text(encoding='utf8').replace('resize();menu();',
+            'window.zustand=()=>s;window.bild=()=>render(0);resize();menu();')
+        # Die Spielschleife und der HUD laufen durch. Nur bei der Bildprobe
+        # zeichnet SwiftShader die komplette 3D-Szene für den Screenshot.
+        body = body.replace('window.zustand=()=>s;window.bild=()=>render(0);', '''
+ const zeichne=renderer.render.bind(renderer)
+ renderer.render=()=>{}
+ window.zustand=()=>s
+ window.bild=()=>{window.bildpause=true;renderer.render=zeichne;render(0);renderer.render=()=>{}}
+ ''').replace('if(s.hof&&now<last)return','if(window.bildpause||s.hof&&now<last)return')
+        r.fulfill(content_type='text/javascript',body=body.replace('await prepareGraphics()', 'await Promise.resolve()'))
+
+    for mobil in ([False] if '--desktop' in argv else [True] if '--mobil' in argv else [False, True]):
+        p = browser.new_page(device_scale_factor=.5, has_touch=mobil, is_mobile=mobil,
+            viewport={'width':844,'height':390} if mobil else {'width':1280,'height':720})
+        p.set_default_timeout(150000)
+        label = 'mobil' if mobil else 'maus'
+        fehler = []
+        p.on('pageerror', lambda e: (print(e.stack or e,flush=True),fehler.append(str(e))))
+        p.on('console',lambda m: (print(m.text[:800],flush=True),fehler.append(m.text)) if m.type=='error' else None)
+        p.on('response',lambda r: print('HTTP',r.status,r.url,flush=True) if r.status>=400 else None)
+        p.route('**/fehldruck/main.js',probe)
+        def warte(expr):
+            p.wait_for_function('()=>'+expr)
+        def druck(sel):
+            print(label,sel,flush=True)
+            if mobil:
+                p.tap(sel)
+            else:
+                p.click(sel)
+        def bild(name):
+            if '--bilder' in argv and name in ('visier','stick','dach'):
+                p.evaluate('bild()')
+            p.screenshot(path=ziel/(label+'-'+name+'.png'),scale='css')
+            p.evaluate('window.bildpause=false')
+            print(label,name,flush=True)
+            assert not fehler,fehler[:2]
+        def aktion():
+            if mobil:
+                druck('#touch [data-key=use]')
+            else:
+                p.keyboard.press('f')
+        p.goto(f'http://127.0.0.1:{srv.server_port}/fehldruck/index.html',wait_until='domcontentloaded',timeout=60000)
+        p.locator('#menu').wait_for(timeout=150000)
+        if not mobil:
+            p.evaluate("document.getElementById('dragPref').click()")
+        druck('#survival')
+        warte('zustand().hof?.zeit>0')
+        aktion()
+        warte("document.querySelector('#hofShop').open")
+        bild('schrank')
+        druck('#hofDachShop')
+        warte("document.querySelector('#hofKarte80').open")
+        assert p.locator('#hofWerkzeug select').input_value()=='tacker'
+        assert p.locator('#hofSockel button[aria-pressed=true]').inner_text()=='N'
+        assert p.locator('#hofWerkzeug select option').count()==12
+        p.select_option('#hofWerkzeug select','feierabend')
+        assert p.locator('#hofAufstellen').is_disabled()
+        p.select_option('#hofWerkzeug select','tacker')
+        druck('#hofSockel button:nth-child(1)')
+        assert p.locator('#hofSockel button[aria-pressed=true]').inner_text()=='NW'
+        druck('#hofSockel button:nth-child(2)')
+        bild('kauf')
+        druck('#hofAufstellen')
+        assert p.evaluate('zustand().hof.geld')==250
+        druck('#hofKarteZu')
+        druck('#sofort')
+        warte("zustand().hof.phase==='welle'")
+        if mobil:
+            druck('#hofKarteTaste')
+        else:
+            p.keyboard.press('l')
+        druck('#hofKommando85')
+        druck('#hofTab186')
+        bild('leitstelle')
+        druck('#hofListe86 button:text("Übernehmen")')
+        warte("zustand().hof.mg83?.art==='tacker'&&!zustand().hof.sperre")
+        if not mobil:
+            p.keyboard.press('Escape')
+            warte("zustand().mode==='paused'")
+            zeit=p.evaluate('zustand().hof.zeit')
+            p.wait_for_timeout(200)
+            assert p.evaluate('zustand().hof.zeit')==zeit
+            p.keyboard.press('Escape')
+            warte("zustand().mode==='play'&&!zustand().hof.sperre")
+        n=p.evaluate('zustand().hof.mg83.rest')
+        if mobil:
+            assert not p.locator('#touch [data-key=grenade]').is_visible()
+            druck('#touch [data-key=fire]')
+        else:
+            p.mouse.click(625,343)
+        warte('zustand().hof.mg83.rest<'+str(n))
+        bild('visier')
+        aktion()
+        warte('!zustand().hof.mg83&&!zustand().hof.sperre')
+        if not mobil:
+            # Zweites Mal vor Ort einsteigen. Die Figur am Nordplatz und ein
+            # Standard-Pad bereitstellen, dann ausschliesslich Eingaben senden.
+            p.evaluate("""()=>{
+              Object.assign(zustand().p,{x:2,y:12.26,z:.35,ground:true})
+              window.knopf=-1;window.stick=0
+              Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[
+                {index:0,connected:true,buttons:Array.from({length:17},(_,i)=>({pressed:i===knopf})),axes:[0,0,0,stick]}]})
+            }""")
+            p.wait_for_timeout(400)
+            if '--bilder' in argv:
+                p.evaluate("Object.assign(zustand().p,{z:2.5,yaw:0,pitch:-.18})")
+                bild('dach')
+                p.evaluate('zustand().p.z=.35')
+            p.evaluate('knopf=0')
+            warte("zustand().hof.mg83?.art==='tacker'")
+            p.evaluate('knopf=-1')
+            warte('!zustand().hof.sperre')
+            p.evaluate('stick=.5')
+            warte('zustand().hof.mg83.pitch< -1.12')
+            p.evaluate('stick=0')
+            bild('stick')
+            n=p.evaluate('zustand().hof.mg83.rest')
+            p.evaluate('knopf=7')
+            warte('zustand().hof.mg83.rest<'+str(n))
+            p.evaluate('knopf=0')
+            warte('!zustand().hof.mg83')
+            p.evaluate('knopf=-1')
+            warte('!zustand().hof.sperre')
+            print('Gamepad A, Stick, RT, Rückgabe OK',flush=True)
+        assert not fehler
+        p.close()
+    browser.close()

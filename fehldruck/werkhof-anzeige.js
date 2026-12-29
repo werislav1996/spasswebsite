@@ -1,4 +1,5 @@
 import {flugrahmen88,luftzeichen88,wolken88} from './werkhof-flugbild88.js'
+import {amDach} from './werkhof-dach.js'
 import {dach87} from './werkhof-hqbau84.js'
 import {flugliste88,wartung88,repariere88,zielkarte88} from './werkhof-flug88.js'
 import {flotte87} from './werkhof-flotte87.js'
@@ -73,6 +74,13 @@ export function werkhofAnzeige(state,controls,pad,emit,karte){
   const q=bedarfAngebote(s,'munition').liste[0]
   text('hofAmmo87',q.preis?'Munition · '+credits(q.preis):'Munition voll')
   $('hofAmmo87').disabled=!!q.sperre
+ }
+ $('hofDachShop').onclick=()=>{
+  const s=state()
+  if(!shop.open||s.hof?.shop!=='schrank'||s.hof.phase==='welle')return
+  schliessen(false)
+  $('hofKarteTaste').click()
+  $('hofDachBauen').click()
  }
  $('hofAmmo87').onclick=()=>{
   const s=state()
@@ -170,6 +178,7 @@ export function werkhofAnzeige(state,controls,pad,emit,karte){
   if(shop.open&&!h.shop)schliessen()
   instrumente.anzeigen(s);kassenton(h)
   $('game').classList.toggle('hofBaut83',!!(h.ego83||h.mg83))
+  $('game').classList.toggle('hofDachHand',amDach(h.mg83))
   if(h.maxHp!==ausbau){
    emit({type:'sound',name:'hofAusbau'})
    ausbau=h.maxHp
@@ -187,6 +196,7 @@ export function werkhofAnzeige(state,controls,pad,emit,karte){
   const taste=mobil?'':pad?a?'A · ':'LT + ↑ · ':a?'F · ':'H · '
   text('sofort',a?taste+'Verlassen':richtung+'  /  '+taste+'Welle starten')
   if(!shop.open)return
+  $('hofDachShop').hidden=h.shop!=='schrank'||kampf
   shop.classList.toggle('kampf80',kampf)
   const zeile=(kampf?'Angriff läuft · ':'')+'Welle '+h.welle+' · '+rest(s)+' Gegner · HQ '+h.hp+'/'+h.maxHp+' · '+credits(h.geld)
   text('hofZeit',[zeile,kampf?angriffsseiten(h.plan,eng):richtung+' · Countdown pausiert',h.shop==='pult'&&warnung===h.luftalarm85?'':warnung].filter(Boolean).join(' · '))
@@ -235,7 +245,7 @@ export function hofZeichen(s,c,w,h,project,text,marker,mobile,opt={}){
  }
  if(!a){
   const bau=bauHinweis83(s)
-  if(bau&&!u.shop)text(bau,x,h*.69,mobile?13:17,u.ego83?.sperre?'#ffac86':gelb,0,w*.78)
+  if(bau&&!u.shop&&!amDach(u.mg83))text(bau,x,h*.69,mobile?13:17,u.ego83?.sperre?'#ffac86':gelb,0,w*.78)
   if(u.fernblick86?.optik){
    const f=u.fernblick86,farb=f.nah?'#ff916e':hell,r=Math.min(w,h)*.13
    c.save()
@@ -255,6 +265,29 @@ export function hofZeichen(s,c,w,h,project,text,marker,mobile,opt={}){
    text(['TAG','IR +','IR −'][f.waerme]+'  /  '+(f.zoom?'2.7×':'1×')+'  /  '+(f.nah?'Unter 8 m · Gesperrt':(f.meter??'–')+' m'),x,y-r,mobile?13:16,farb)
    text(taste+' · Wärmebild    /    Zielen · Zoom',x,h*.74,mobile?12:14,hell)
    return
+  }
+  if(amDach(u.mg83)){
+   const b=u.mg83,size=mobile?15:19,zeile=h*.83
+   c.save()
+   c.font=size+'px Block'
+   const breite=Math.min(c.measureText(bau).width+28,w*(mobile?.47:.78))
+   c.fillStyle='#0e2025eb'
+   c.fillRect(x-breite/2,zeile-size-5,breite,size+14)
+   c.fillStyle=hell;c.fillRect(x-breite/2,zeile-size-5,3,size+14)
+   c.restore()
+   text(bau,x,zeile,size,gelb,0,breite-16)
+   if(s.t-s.p.hurt<.75){
+    const d=angle(s.p.from-b.yaw)
+    text((Math.abs(d)>2.44?'↓':d<-.52?'◀':d>.52?'▶':'↑')+' DU WIRST GETROFFEN',x,h*.34,16,'#ff846a')
+   }
+   c.save();c.translate(x,y);c.strokeStyle=hell;c.lineWidth=1.5
+   for(let j=0;j<4;j++){
+    c.rotate(Math.PI/2);c.beginPath();c.moveTo(15,0);c.lineTo(31,0);c.stroke()
+   }
+   if(b.art==='durchschlag'){
+    c.beginPath();c.arc(0,0,Math.min(w,h)*.38,0,Math.PI*2);c.stroke()
+   }
+   c.restore()
   }
   if(u.mg83||u.ego83){
    c.save();c.strokeStyle=hell;c.lineWidth=2

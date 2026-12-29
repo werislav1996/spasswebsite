@@ -18,7 +18,7 @@ import {gehfaehig,haende} from './impact-pose.js'
 import {stand,clear,eyes,dist,angle,face,move,path,clamp,sound} from './space.js'
 import {resetTrigger} from './weapons.js'
 import {hqHoehe,aggregat,plaetze,tore,punkt,routen,dachrouten,dachflanken,aussenposten,ausserhalbHof} from './werkhof-plan.js'
-import {bauEingabe83} from './werkhof-ego83.js'
+import {bauEingabe83,dachEnde} from './werkhof-ego83.js'
 import {aufnehmen,aussenSchritt} from './werkhof-aussen83.js'
 import {kranStellen,kranBewegen,kranSchritt} from './werkhof-kran83.js'
 import {tauchplatz85,tauchen85,taktik85} from './werkhof-verbaende85.js'
@@ -463,7 +463,7 @@ function angriff(s,e,dt,emit){
  const eng=e.haus||stiege||e.dach&&e.y>0
  const basis=anmarsch(s,e,eng)
  const gang=!eng&&e.befehl85>s.t?Math.max(basis,Math.min(4.4,basis*1.18)):basis
- let tempo=(eng?Math.min(2.45,gang):gang)*Math.max(0,Math.cos(d))*(e.draht82??1)
+ let tempo=(eng?Math.min(2.45,gang):gang)*Math.max(0,Math.cos(d))*(e.draht82??1)*(e.kleisterBis>h.zeit?.5:1)
  tempo=truppTempo(s,e,ziel,a,tempo)
  // Beim Abbiegen kann der freie Fuss noch in der Luft sein. Während
  // dieser wenigen Takte den verbliebenen Standfuss nicht überstrecken.
@@ -526,9 +526,10 @@ export function hofSchritt(s,dt,emit){
  hqRettung84(s,emit)
  if(h.hp<=0||s.p.hp<=0){
   h.ursache=h.hp<=0?'Funkaggregat zerstört':'Im Einsatz gefallen'
-  h.phase='niederlage';endeLuft(s);h.systeme={};h.ladungen=[];h.shop=null;s.mode='report';return
+  h.phase='niederlage';dachEnde(s,emit);endeLuft(s);h.systeme={};h.ladungen=[];h.shop=null;s.mode='report';return
  }
  versorgungSchritt(s,dt,emit)
+ dachEnde(s,emit)
  // Auch der letzte, in der Luft getroffene Springer fällt zu Boden,
  // wenn sein Abschuss bereits die Wellenpause ausgelöst hat.
  for(const e of s.enemies)if(e.hang83)sinken83(s,e,dt)
@@ -563,6 +564,7 @@ export function hofSchritt(s,dt,emit){
  h.phase='pause';h.lauf=0;h.plan=plan(h.seed,++h.welle);h.bis=h.zeit+wellenpause86(h);wellenziel(h)
  if(h.welle===11)h.fundMoeglich=true
  if(!h.modus.ohneHeilung)s.p.hp=Math.min(100,s.p.hp+25)
+ dachEnde(s,emit);delete h.kleisterDach
  emit({type:'hofPause'})
  sound(emit,'latch')
 }

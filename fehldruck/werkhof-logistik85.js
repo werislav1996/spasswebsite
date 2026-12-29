@@ -104,7 +104,7 @@ export function entwurf85(s,id,daten,anwenden=false,emit=()=>{}){
  function vormerken(plan){preis+=plan.preis;probe.hof.geld-=plan.preis}
  for(const p of daten){
   if(!p||!Object.hasOwn(module82,p.art)||![0,Math.PI/2,-Math.PI/2,Math.PI].includes(p.yaw)||
-   ![1,2,3].includes(p.stufe86??1)||p.prio86!==undefined&&(!nachfuehren86.has(p.art)||!ziele86.includes(p.prio86))||
+   ![1,2,3].includes(p.stufe86??1)||p.prio86!==undefined&&(!nachfuehren86.has(p.art)||!ziele86.includes(p.prio86)||module82[p.art].dach&&p.prio86==='luft')||
    !Number.isInteger(p.x)||!Number.isInteger(p.z)||!Number.isFinite(p.y))return sperre('Ungültiger Bauplan')
   let b=liste.find(b=>b.revier85===id&&b.art===p.art&&b.x===p.x&&b.y===p.y&&b.z===p.z&&(b.grundwinkel||0)===p.yaw)
   let neu=!b

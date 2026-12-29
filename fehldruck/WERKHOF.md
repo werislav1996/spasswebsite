@@ -8,11 +8,19 @@
 
 In der Bauansicht legst du mit **☆** bis zu sechs Schnellzugriffe an. Weitere Favoriten findest du im Filter. Aktiviere **Mit jedem Kartenklick bauen**, um mehrere gleiche Posten hintereinander zu setzen. Die Pfeiltasten bewegen nur die Vorschau. Beim Schliessen der Karte endet der Serienbau.
 
+### Dachgeschütze
+
+Am Waffenschrank mit **F → Dachgeschütze** oder direkt mit **L → Dachgeschütze** kaufen. Für die erste Welle sind **Tacker → N → Aufstellen** eine gute Wahl. Der Tacker kostet 750 Cr, der Aktenwolf 950 Cr. Mit höherem HQ kommen Durchschlag, Kleisterwerfer, Rotationspresse, Kurzschluss und Feierabend dazu. Vier der sechs Sockel können gleichzeitig feuern.
+
+Die Automatik verfolgt sichtbare Ziele unten im Hof. Während einer Welle übernimmst du ein Geschütz direkt am Sockel mit **F** oder über **L → Leitstelle → Posten → Übernehmen**. Mit der Maus zielen, links schiessen, mit **F** zurückgeben. Am Controller nutzt du **A**, rechten Stick und **RT**, auf Touch die Aktionstaste, Wischen und Feuer. Die Figur bleibt am Ausgangsort verwundbar. Die übrigen Geschütze feuern selbstständig weiter.
+
+[Preise, Schussfelder, Handbetrieb und getestete Aufstellungen](WERKHOF-DACHGESCHUETZE.md)
+
 ### Schnellkauf und Leitstelle
 
 **F → Munition** am Waffenschrank füllt alle fehlenden Reserven mit einem Kauf auf. Auf der Taste steht der Gesamtpreis. Die Sorten einer Waffe greifen auf dieselbe Reserve zu. Du behältst die gewählte Sorte und alle geladenen Patronen. Die gemeinsame Unterlaufmunition wird je Kaliber einmal berechnet. Handgranaten kaufst du unter **Sprengmittel**. Unter **Versorgung → Verteidigung** kannst du alle aktiven Posten und Türgeschütze auf einmal versorgen.
 
-**L → Leitstelle → Posten** gruppiert die Abwehr nach Geschützen, Flugabwehr, Deckung, Versorgung, Aufklärung, Fahrzeugen und Fallen. Kombiniere Gebiet, Gruppe, Typ und Zustand. Mit **Auffüllen** oder **Aufrüsten** bearbeitest du die gefilterten Posten gemeinsam. Der Knopf zeigt Stückzahl und Gesamtpreis. Aufrüsten erhöht die Stufe um eins und behält den bisherigen Fehlbestand bei. Sind zu wenig Credits verfügbar, bleibt die ganze Auswahl unverändert. Mit **Ziel für die Auswahl** setzt du den Zielvorrang gemeinsam.
+**L → Leitstelle → Posten** gruppiert die Abwehr nach Dachgeschützen, Geschützen, Flugabwehr, Deckung, Versorgung, Aufklärung, Fahrzeugen und Fallen. Kombiniere Gebiet, Gruppe, Typ und Zustand. Mit **Auffüllen** oder **Aufrüsten** bearbeitest du die gefilterten Posten gemeinsam. Der Knopf zeigt Stückzahl und Gesamtpreis. Aufrüsten erhöht die Stufe um eins und behält den bisherigen Fehlbestand bei. Sind zu wenig Credits verfügbar, bleibt die ganze Auswahl unverändert. Mit **Ziel für die Auswahl** setzt du den Zielvorrang gemeinsam.
 
 Unter **Sichtfeld** siehst du die horizontale Sichtlinie des ausgewählten Geschützes bis zu Hindernissen. Für Versorgungsgeräte zeigt die Karte den Einsatzradius. Die tatsächliche Flugbahn kann bei erhöhten Zielen und indirektem Feuer abweichen. Unter **Versorgung** stehen der bisherige Saldo pro Gebiet und die Kosten, die die Automatik beim aktuellen Bestand abrechnen würde.
 
@@ -225,7 +233,7 @@ Zehn weitere Posten stehen in der Bauauswahl. Die Preise in der Tabelle gelten v
 
 Die zwölf neuen Geschütze, Artillerie- und Fahrzeugtypen für Bodenziele lassen sich im Angriff mit **F** oder über die Leitstelle übernehmen. In der Optik wechselt **R** zwischen Tagbild und den beiden Wärmebildern. Mit der rechten Maustaste zoomst du, mit **F** steigst du aus.
 
-**L → Leitstelle → Posten** filtert alle 96 Typen nach Gebiet und Bauart. Der Bestand zeigt Position, Vorrat, Treffer und Abschüsse. Stufe 2 kostet 50 %, Stufe 3 kostet 80 % des Grundpreises. Pro Aufrüstung wächst die Kapazität um 25 % des Ausgangswerts, der Halt von Deckungen um 32 %. Bei geeigneten Posten wählst du als Zielvorrang automatisch, nah, stark, Spezialisten oder Luftziele. Die Fernsteuerung lässt deinen Körper am Standort zurück.
+**L → Leitstelle → Posten** filtert alle 103 Typen nach Gebiet und Bauart. Der Bestand zeigt Position, Vorrat, Treffer und Abschüsse. Stufe 2 kostet 50 %, Stufe 3 kostet 80 % des Grundpreises. Pro Aufrüstung wächst die Kapazität um 25 % des Ausgangswerts, der Halt von Deckungen um 32 %. Bei geeigneten Posten wählst du als Zielvorrang automatisch, nah, stark, Spezialisten oder Luftziele. Die Fernsteuerung lässt deinen Körper am Standort zurück.
 
 Drehe, versetze oder versorge gebaute Posten auf der Karte. Beim Verkauf erhältst du bis zur Hälfte des Kaufpreises, abhängig vom Restvorrat. Leere Posten lassen sich abbauen. Die Kamera braucht Sichtkontakt. Der Bewegungsmelder erkennt Eindringlinge durch Wände auf seiner Etage.
 

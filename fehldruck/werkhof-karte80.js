@@ -7,7 +7,8 @@ import {current} from './weapons.js'
 import {status86,haeuser86,ausbau86,zentrum85,nutzen86} from './werkhof-felder85.js'
 import {install85} from './werkhof-leitstand85.js'
 import {aktiv85} from './werkhof-posten85.js'
-import {symbole87} from './werkhof-karte87.js'
+import {sockel,amDach,dachplatz} from './werkhof-dach.js'
+import {symbole87,bodenfeld} from './werkhof-karte87.js'
 import {aufzug87,bruecken87,tunnel87,schaechte87} from './werkhof-stadt87.js'
 import {kanal86,bahnhof86} from './werkhof-stadt86.js'
 import {trassen85,schaechte85} from './werkhof-trassen85.js'
@@ -251,12 +252,12 @@ function posten82(c,h,nah,{y,punkt,radius,frei}){
    const a=b.grundwinkel||0,d=Math.max(1.15,7/f)
    linie(c,b.x,b.z,b.x+Math.sin(a)*d,b.z-Math.cos(a)*d,col,1.55/f)
   }
-  marke(c,b.x,b.z,3.9/f,col)
+  marke(c,b.x,b.z,(amDach(b)?6.8:3.9)/f,col)
   c.fillStyle=farbe.grund;c.font='bold '+(6/f)+'px monospace'
   c.textAlign='center';c.textBaseline='middle'
   c.fillText(module82[b.art].zeichen,b.x,b.z)
  }
- if(!punkt)return
+ if(!punkt||amDach(punkt)&&dachplatz(punkt))return
  const {x,z}=punkt,col=frei?farbe.mint:farbe.rot
  c.save()
  c.beginPath();c.arc(x,z,radius||.75,0,2*Math.PI)
@@ -366,6 +367,14 @@ function symbole(canvas,grund,s,gegner,gross,nah=false,eng=false,seiten=null,bau
   }
   if(!nah)wort(c,'KRAN',85,70,5,farbe.mint)
   if(!y)for(const b of s.hof.blech83||[])wort(c,'▰',b.x,b.z,nah?2.6:5,'#d3c6aa')
+  if(bau.sockel){
+   if(amDach(bau.punkt)&&dachplatz(bau.punkt))bodenfeld(c,s,bau.punkt,true)
+   for(const q of sockel){
+    const an=dachplatz(bau.punkt)===q
+    marke(c,q.x,q.z,an?1.05:.79,an?farbe.gelb:'#316765')
+    wort(c,q.id,q.x,q.z-1.5,1.08,an?farbe.gelb:farbe.weiss)
+   }
+  }
   posten82(c,s.hof,nah,bau)
  }
  if(gross&&!nah)wege87(c,s,bau)

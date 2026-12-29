@@ -1,12 +1,38 @@
 import {orte88,trassen88,stege88,verteiler88,schacht88} from './werkhof-stadt88.js'
 import {flugsymbole88} from './werkhof-flugkarte88.js'
-import {vec,wall} from './space.js'
+import {amDach,dachtypen,muendung,senkung} from './werkhof-dach.js'
+import {vec,wall,stand,clear,smokeFree,len,dist} from './space.js'
 import {module82} from './werkhof-basis82.js'
 import {ort87,hoehe87} from './werkhof-abwehr87.js'
 import {hoehe86} from './werkhof-abwehr86.js'
 import {geschuetz86} from './werkhof-posten86.js'
 import {ausserBetrieb} from './werkhof-module83.js'
 import {aktiv85} from './werkhof-posten85.js'
+
+// Die pausierte Karte prüft einzelne Bodenpunkte statt eines horizontalen
+// Kegels. Ein Steg kann die Türmitte verdecken, den Weg davor aber freilassen.
+const felder=new WeakMap()
+export function bodenfeld(c,s,b,nah){
+ const h=s.hof,m=dachtypen[b.art],p=muendung(b)
+ const key=[h.zeit,h.bauNr,h.maxHp,b.x,b.z,b.art,nah].join('/')
+ let cache=felder.get(h)
+ if(cache?.key!==key){
+  const schritt=nah?1:2,reihe=[]
+  const l=nah?-19:b.x-m.radius,r=nah?19:b.x+m.radius
+  const unten=nah?-9:b.z-m.radius,oben=nah?23:b.z+m.radius
+  for(let z=unten;z<=oben;z+=schritt)for(let x=l;x<=r;x+=schritt){
+   const q={x,z,y:1.06}
+   if(len(p,q)>m.radius||Math.atan2(q.y-p.y,dist(p,q))<senkung||!stand(s,x,0,z))continue
+   if(clear(s,p,q)&&smokeFree(s,p,q))reihe.push([x,z])
+  }
+  cache={key,reihe,schritt}
+  felder.set(h,cache)
+ }
+ const k=cache.schritt
+ c.save();c.fillStyle='#56e5c652'
+ for(const [x,z] of cache.reihe)c.fillRect(x-k/2,z-k/2,k,k)
+ c.restore()
+}
 
 // Horizontale Sichtlinie auf Höhe der Mündung, auf der pausierten
 // Einsatzkarte nur für den gewählten Posten berechnen.
@@ -32,7 +58,8 @@ export function symbole87(c,s,{gross,nah,y,wort,marke}){
   const ton=an?'#84ffe6':'#ff9976'
   c.strokeStyle=ton;c.fillStyle=ton+'30';c.lineWidth=nah?.13:.58
   c.beginPath()
-  if(geschuetz86.has(b.art)||['nest','kamera','licht','beobachter','bunker','claymore'].includes(b.art)){
+  if(amDach(b))bodenfeld(c,s,b,nah)
+  else if(geschuetz86.has(b.art)||['nest','kamera','licht','beobachter','bunker','claymore'].includes(b.art)){
    c.moveTo(p.x,p.z)
    for(const q of sektor87(s,b))c.lineTo(q.x,q.z)
   }else c.arc(p.x,p.z,m.radius,0,2*Math.PI)

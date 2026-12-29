@@ -1,3 +1,4 @@
+import {amDach,dachplatz,dachtypen,sockel,dachlimit} from './werkhof-dach.js'
 import {bezirke84,zentrum85,rabatt86,anzahl85,kapazitaet85,imBesitz} from './werkhof-felder85.js'
 import {sparten87} from './werkhof-sparten87.js'
 import {sound} from './space.js'
@@ -24,6 +25,7 @@ export const bauMenü=`
    ${bezirke84.map(r=>'<option value="'+r.id+'">'+r.name+'</option>').join('')}
   </select>
   <button id="hofBauen" aria-pressed="false">Bauen</button>
+  <button id="hofDachBauen">Dachgeschütze</button>
   <div id="hofFilter87" hidden>
    <select id="hofBausparte87" aria-label="Postenkategorie">
     <option value="">Alle Kategorien</option><option value="stern">★ Favoriten</option>
@@ -42,6 +44,10 @@ export const bauMenü=`
     <option value="versetzen">Posten versetzen</option>
     <option value="verkauf">Posten verkaufen</option>
    </select>
+   <div id="hofSockel" hidden>
+    <small></small>
+    <div role="group" aria-label="Dachplatz wählen">${sockel.map(p=>'<button title="'+p.name+'">'+p.name+'</button>').join('')}</div>
+   </div>
    <p></p><output aria-live="polite"></output>
    <button id="hofAufstellen">Aufstellen</button>
    <label><input type="checkbox" id="hofSerie88"> Mit jedem Kartenklick bauen</label>
@@ -59,6 +65,8 @@ export function baukarte(dialog,state,breite,hoehe,wechsel,schliessen,emit=()=>{
  const karte=el('canvas'),ebenen=el('#hofEtagen'),aufbau=el('#hofAufbau88')
  const stocktasten=[...ebenen.querySelectorAll('button')]
  const drehen=el('#hofDrehen83'),ego=el('#hofEgo83'),service=el('#hofService83')
+ const dach=el('#hofDachBauen'),plätze=el('#hofSockel')
+ const tasten=[...plätze.querySelectorAll('button')]
  const gebiet=el('#hofGebiet85')
  const filter=el('#hofFilter87'),sparte=el('#hofBausparte87'),frei=el('#hofFrei87'),stern=el('#hofStern87')
  const optionen=[...wahl.options],speicher='werkhof-favoriten87'
@@ -75,7 +83,26 @@ export function baukarte(dialog,state,breite,hoehe,wechsel,schliessen,emit=()=>{
   try{localStorage.setItem(speicher,JSON.stringify([...favoriten]))}catch{}
   liste=null;wechsel(true)
  }
- sparte.onchange=frei.onchange=()=>{meldung='';ursprung=null;wechsel(true)}
+ function dachwahl(){
+  aktiv=true;zentrum=zentrum85;gebiet.value='';ebene=3
+  punkt={...sockel[1]};yaw=0;meldung='';ursprung=null
+ }
+ dach.onclick=()=>{
+  if(!bauPause(state()))return
+  sparte.value='Dachgeschütze'
+  dachwahl()
+  katalog(state().hof)
+  wahl.value='tacker'
+  wechsel(true);wahl.focus()
+  if(innerHeight<560)wahl.scrollIntoView({block:'start'})
+ }
+ tasten.forEach((b,i)=>b.onclick=()=>{
+  punkt={...sockel[i]};yaw=punkt.yaw;meldung='';wechsel(true)
+ })
+ sparte.onchange=frei.onchange=()=>{
+  if(sparte.value==='Dachgeschütze')dachwahl()
+  meldung='';ursprung=null;wechsel(true)
+ }
  function katalog(h){
   const stufe=hqStufe(h),auswahl=sparte.value,key=auswahl+':'+frei.checked+':'+stufe
   if(liste!==key){
@@ -119,6 +146,7 @@ export function baukarte(dialog,state,breite,hoehe,wechsel,schliessen,emit=()=>{
  gebiet.onchange=()=>auswählen(gebiet.value)
  let aktiv=false,punkt=null,ebene=0,meldung='',ursprung=null,yaw=0
  function zurück(){
+  if(sparte.value==='Dachgeschütze'){sparte.value='';liste=null}
   zentrum=zentrum85;gebiet.value='';aktiv=false;el('#hofSerie88').checked=false;punkt=null;ebene=0;meldung='';ursprung=null;yaw=0
  }
  for(const [i,b] of stocktasten.entries()){
@@ -128,7 +156,10 @@ export function baukarte(dialog,state,breite,hoehe,wechsel,schliessen,emit=()=>{
  modus.onclick=()=>{
   aktiv=!aktiv;punkt=null;meldung='';ursprung=null;wechsel(true)
  }
- wahl.onchange=()=>{meldung='';ursprung=null;wechsel(true)}
+ wahl.onchange=()=>{
+  if(Object.hasOwn(dachtypen,wahl.value)&&!dachplatz(punkt))dachwahl()
+  meldung='';ursprung=null;wechsel(true)
+ }
  drehen.onclick=()=>{
   yaw=richtung(yaw+Math.PI/2)
   if(punkt)punkt.yaw=yaw
@@ -157,11 +188,14 @@ export function baukarte(dialog,state,breite,hoehe,wechsel,schliessen,emit=()=>{
    if(art==='upgrade')sound(emit,'hofStufe86')
    meldung=({upgrade:'Aufgerüstet',verkauf:'Verkauft',service:'Versorgt',versetzen:'Versetzt',drehen:'Gedreht'})[art]||'Aufgestellt'
    ursprung=null
+   if(Object.hasOwn(dachtypen,art))meldung=dachtypen[art].name+' · '+dachplatz(punkt).name+' · AUTO ab Wellenstart. Übernehmen vor Ort oder unter Leitstelle → Posten.'
   }
   punkt=null;wechsel(true)
  }
- function markiere(x,z){
-  punkt={x:Math.round(x),z:Math.round(z),y:bauEtagen88[ebene],yaw}
+ function markiere(x,z,rasten=true){
+  const platz=rasten&&!plätze.hidden&&sockel.find(q=>Math.hypot(q.x-x,q.z-z)<2.2)
+  if(platz)yaw=platz.yaw
+  punkt=platz?{...platz}:{x:Math.round(x),z:Math.round(z),y:bauEtagen88[ebene],yaw}
   meldung='';wechsel(true)
  }
  karte.onclick=e=>{
@@ -181,7 +215,7 @@ export function baukarte(dialog,state,breite,hoehe,wechsel,schliessen,emit=()=>{
   if(!schritt)return
   e.preventDefault();e.stopPropagation()
   const x=(punkt?.x??zentrum.x)+schritt[0],z=(punkt?.z??zentrum.z)+schritt[1]
-  if(Math.abs(x-zentrum.x)<=breite/(2*zoom(bauEtagen88[ebene]))&&Math.abs(z-zentrum.z)<=hoehe/(2*zoom(bauEtagen88[ebene])))markiere(x,z)
+  if(Math.abs(x-zentrum.x)<=breite/(2*zoom(bauEtagen88[ebene]))&&Math.abs(z-zentrum.z)<=hoehe/(2*zoom(bauEtagen88[ebene])))markiere(x,z,false)
  }
  function zeichnen(s,nah){
   if(!nah)zurück()
@@ -198,6 +232,9 @@ export function baukarte(dialog,state,breite,hoehe,wechsel,schliessen,emit=()=>{
   for(const [j,f] of aufbau88.entries())aufbau.options[j+1].disabled=f.hp>h.maxHp
   aufbau.value=String(ebene>=4?ebene:0)
   for(const [i,b] of stocktasten.entries())b.setAttribute('aria-pressed',ebene===i)
+  dach.hidden=!erlaubt
+  const belegt=(v.bauten||[]).filter(amDach).length
+  dach.textContent='Dachgeschütze · '+belegt+'/'+dachlimit
   modus.disabled=!erlaubt
   modus.textContent=erlaubt?(aktiv?'Bau beenden':'Bauen')+' · '+anzahl+'/'+limit:h.luft?'Zum Bauen Luftbild verlassen':'Bauen in der Wellenpause'
   modus.setAttribute('aria-pressed',aktiv)
@@ -219,6 +256,18 @@ export function baukarte(dialog,state,breite,hoehe,wechsel,schliessen,emit=()=>{
    drehen:'Dreht einen vorhandenen Posten um 90°.',versetzen:ursprung?'Ziel auf der gewünschten Etage wählen.':'Erst Posten markieren, dann neuen Ort wählen.'
   }
   const gesetzt=module82[art]
+  const dachbau=gesetzt?.dach||amDach(ursprung)
+  plätze.hidden=ebene!==3||id!==undefined||!(dachbau||!gesetzt)
+  if(!plätze.hidden){
+   plätze.querySelector('small').textContent=(dachplatz(punkt)?.name||'Platz wählen')+(dachbau?' · Schussfeld in Türkis':'')
+   tasten.forEach((taste,i)=>{
+    const p=sockel[i],alt=(v.bauten||[]).find(q=>q!==ursprung&&q.y===p.y&&Math.hypot(q.x-p.x,q.z-p.z)<2.3)
+    taste.textContent=p.id+(alt?' •':'')
+    taste.title=p.name+(alt?' · '+module82[alt.art].name:'')
+    taste.setAttribute('aria-label',taste.title)
+    taste.setAttribute('aria-pressed',dachplatz(punkt)===p)
+   })
+  }
   const blockiert=gesetzt?.ab>hqStufe(h)?'Verfügbar ab HQ-Stufe '+gesetzt.ab+'. ':
    art==='generator'&&h.maxHp>=3000&&!h.netzDefekt84&&!h.plan?.totalausfall85?'Notstrom aktiv. Ersatz nur bei Defekt. ':''
   el('#hofWerkzeug p').textContent=gesetzt?(gesetzt.kurz?gesetzt.name+' · '+credits(neupreis(h,gesetzt))+' · ':'')+blockiert+(h.rabatt84?'Depot −'+rabatt86(h)+' % · ':'')+gesetzt.info:info[art]
@@ -234,7 +283,7 @@ export function baukarte(dialog,state,breite,hoehe,wechsel,schliessen,emit=()=>{
   const n=preisAlle(h.versorgung,h)
   service.disabled=!n||h.geld<n
   service.textContent=n?'Alle versorgen · '+credits(n):'Alle versorgt'
-  return {zentrum,y:bauEtagen88[ebene],punkt:b||punkt,radius:q?.radius||0,frei:!plan.sperre}
+  return {zentrum,y:bauEtagen88[ebene],punkt:b||punkt,radius:q?.radius||0,frei:!plan.sperre,sockel:!plätze.hidden}
  }
  return {zeichnen,zurück,auswählen(id){aktiv=true;auswählen(id)}}
 }

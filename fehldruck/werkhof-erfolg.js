@@ -1,4 +1,5 @@
 import {posten88} from './werkhof-posten88.js'
+import {dachtypen} from './werkhof-dach.js'
 import {GUNS} from './weapons.js'
 import {posten87} from './werkhof-posten87.js'
 import {flotte87} from './werkhof-flotte87.js'
@@ -11,7 +12,7 @@ const extras={drohne88:'Luftwache',soldat87:'Eigener Trupp',panzerzug87:'Panzerz
 for(const art of ['turm','flamme','rakete','claymore'])extras['posten_'+art]=posten84[art].name
 for(const art of ['schrot','praezision','minigun','moerser','abfang','bunker'])extras['posten_'+art]=posten85[art].name
 for(const art of ['nest','zwilling','kanone','salve','panzerabwehr','ciws','fern'])extras['posten_'+art]=posten86[art].name
-for(const [art,m] of Object.entries({...posten87,...posten88}))if(m.schaden)extras['posten_'+art]=m.name
+for(const [art,m] of Object.entries({...posten87,...posten88,...dachtypen}))if(m.schaden)extras['posten_'+art]=m.name
 for(const [art,m] of Object.entries(flotte87))extras[art]=m.name
 export const waffenname=id=>Object.hasOwn(extras,id)?extras[id]:Object.hasOwn(GUNS,id)?GUNS[id].name:extras.sonstige
 export const stufen={easy:'Leicht',normal:'Normal',hard:'Schwer'}
