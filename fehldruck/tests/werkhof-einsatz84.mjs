@@ -94,7 +94,8 @@ function laden(s){
  hin(s,r.x+1,0,r.z)
  revierSchritt84(s,3,emit);assert.equal(h.reviere84,15)
  hin(s,0,0,-16)
- revierSchritt84(s,4,emit);assert.equal(h.reviere84,14)
+ revierSchritt84(s,4,emit);assert.equal(h.reviere84,15)
+ revierSchritt84(s,9,emit);assert.equal(h.reviere84,14)
  assert(rufe.includes('hofVerlust84'))
  s.p.yaw=0
  const sichtbar={x:0,y:0,z:-18},hinten={x:0,y:0,z:-12},signal={...hinten,markiert83:h.zeit+1}
@@ -102,8 +103,8 @@ function laden(s){
 }
 {
  const s=neu(),h=s.hof
- s.p.ground=true;h.shop='schrank';buche(h,60000,'Test','welle')
- for(const [hp,welle] of [[1300,0],[1700,0],[2200,0],[3000,0],[4000,10],[5500,15],[7500,20]]){
+ s.p.ground=true;h.shop='schrank';buche(h,90000,'Test','welle')
+ for(const [hp,welle] of [[1300,0],[1700,0],[2200,0],[3000,0],[4000,10],[5500,15],[7500,20],[10000,30],[15000,40]]){
   h.zeit+=1
   if(welle){
    h.fertig=welle-1
@@ -172,4 +173,4 @@ for(let seed=0;seed<35;seed++){
   assert.equal(orte.size,7)
  }
 }
-console.log('8.4 · vier Bezirke, Kasse, Kartensicht, acht HQ-Stufen, Stege, UG, Verkehr, Kettenbrand und Speicherstände geprüft')
+console.log('8.4 · vier Bezirke, Kasse, Kartensicht, zehn HQ-Stufen, Stege, UG, Verkehr, Kettenbrand und Speicherstände geprüft')

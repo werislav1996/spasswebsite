@@ -42,6 +42,7 @@ import {flugwarnung} from './swiss-flugabwehr.js'
 import {installUmwelt} from './audio/umwelt.js'
 import {installNight,phrase,leaderPulse} from './audio/nachtsatz.js'
 import {werk} from './audio/werk.js'
+import {hofruf85} from './audio/hofruf85.js'
 import {hofruf84} from './audio/hofruf84.js'
 import {werkhofKlang} from './audio/werkhof83.js'
 import {stimmen} from './audio/stimmen.js'
@@ -169,6 +170,7 @@ export function createAudio() {
     loadBank('rufe56',rufe56,16000,clips).catch(err=>console.warn('FEHLDRUCK · Einsatzrufe nur als Text',err.message)),
     loadBank('rufe55',rufe55,16000,clips).catch(err=>console.warn('FEHLDRUCK · Bergungsrufe nur als Text',err.message)),
     loadBank('hofruf84',hofruf84,16000,clips).catch(err=>console.warn('FEHLDRUCK · Kein Werkhoffunk',err.message)),
+    loadBank('hofruf85',hofruf85,16000,clips).catch(err=>console.warn('FEHLDRUCK · Kein Werkhoffunk',err.message)),
     loadBank('rufe54',rufe54,16000,clips).catch(err=>console.warn('FEHLDRUCK · Verletzungsrufe nur als Text',err.message)),
     loadBank('rufe53',rufe53,16000,clips).catch(err=>console.warn('FEHLDRUCK · Ersatzbesetzung fehlt',err.message)),
     loadBank('rufe52',rufe52,16000,clips).catch(err=>console.warn('FEHLDRUCK · Hilferufe nur als Text',err.message)),
@@ -652,10 +654,11 @@ export function createAudio() {
   const funkBis84=new WeakMap()
   function play(name,pos=null,detail=null){
     if(!queue(()=>play(name,pos,detail)))return false
-    if(state?.hof&&Object.hasOwn(hofruf84,'funk84/'+name)){
-      const key='funk84/'+name,t=ctx.currentTime
+    const neu=state?.hof&&Object.hasOwn(hofruf85,'funk85/'+name)
+    if(neu||state?.hof&&Object.hasOwn(hofruf84,'funk84/'+name)){
+      const key=(neu?'funk85/':'funk84/')+name,t=ctx.currentTime
       if(t>=(funkBis84.get(state.hof)||0)){
-        funkBis84.set(state.hof,t+hofruf84[key][1]/16000+.55)
+        funkBis84.set(state.hof,t+(neu?hofruf85:hofruf84)[key][1]/16000+.55)
         sound(key,'dialog',.74,8,t+.12,1,0,3900)
       }
       if(!Object.hasOwn(werkhofKlang,name))return true

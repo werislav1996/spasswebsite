@@ -1,0 +1,5 @@
+#hofMonitor83.nacht85{border-color:#bbef97;color:#c9ffac;background:#10291f}
+#hofMonitor83.signalverlust85{border-color:#efb86f;color:#ffdda5}
+#hofMonitor83.signalverlust85 canvas{opacity:.25;background:#081314}
+#hofAlarm85{padding:.42em .76em;border-left:.24em solid var(--warn);color:var(--warn);background:#3a2924;font-weight:700;line-height:1.3}
+#hofMonitor83 span{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}

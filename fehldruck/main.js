@@ -505,6 +505,11 @@ async function boot(){
   if(s.probe53)labor.event(s,e)
   if(s.hof){
    if(e.type==='hofPause'){einsatz.abschluss(s);return}
+   if(e.type==='hofLeitstelle'){
+    $('hofKarteTaste').click()
+    if($('hofKarte80').open)$('hofKommando85').click()
+    return
+   }
    if(e.type==='hofShop'){hofUI.öffnen();return}
    if(e.air){audio.waffenton(e,s.t);return}
    if(['say','save','extraSave','swissSave','storySave','collect','cutting','discovery','motif','werkhofEintritt'].includes(e.type))return

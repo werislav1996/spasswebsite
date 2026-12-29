@@ -65,7 +65,9 @@ for(const id of ['bus','tank','truck'])for(const tor of ['Nord','Süd']){
  for(let j=0;j<40/dt&&!v.halt;j++){
   fahrdienst(probe,v,dt,still,still,still)
   const q=v.box
-  const block=werkhof.solids.find(b=>b.y-b.h/2<q.high&&Math.abs(b.x-q.x)<(b.w+q.w)/2&&Math.abs(b.z-q.z)<(b.d+q.d)/2)
+  // Unterirdische Leitungen und Decken mittig unter der Strasse
+  // berühren die Kolonne nur, wenn sie über die Fahrbahn hinausragen.
+  const block=werkhof.solids.find(b=>b.y+b.h/2>q.low&&b.y-b.h/2<q.high&&Math.abs(b.x-q.x)<(b.w+q.w)/2&&Math.abs(b.z-q.z)<(b.d+q.d)/2)
   assert(!block,JSON.stringify([id,tor,v.x,v.z,block?.art,block?.x,block?.z]))
  }
  assert(v.halt)

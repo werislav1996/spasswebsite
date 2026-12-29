@@ -21,6 +21,7 @@ export function atmosphaere(scene,west){
  modelle.instanceColor.setUsage(T.DynamicDrawUsage)
  west.root.add(modelle)
  function setzen(x,y,z,w,h,d,c,ry=0,rz=0){
+  if(modelle.count>=modelle.instanceMatrix.count)return
   obj.position.set(x,y,z);obj.scale.set(w,h,d);obj.rotation.set(0,ry,rz,'YXZ');obj.updateMatrix()
   modelle.setMatrixAt(modelle.count,obj.matrix)
   modelle.setColorAt(modelle.count++,farbe.setHex(c))
@@ -50,13 +51,23 @@ export function atmosphaere(scene,west){
    setzen(x+j*.43,y+.4+l*.53,z,.46*f,l,.54*f,j===0?0xffc949:0xe64516,j,j*.24)
   }
  }
- function druck(b,t,low){
-  if(t<0||t>=.64)return
-  const v=t/.64,r=b.radius*(1-(1-v)**3),n=low?16:32
+ // Die Druckfront läuft zuerst schnell, der nachfolgende Staub verliert
+ // früher an Höhe. Maximal 36 Segmente je Treffer, auch im Dauerfeuer.
+ function druck(b,t,opt,ir){
+  const schwer=b.kaliber==='schwer',dauer=schwer?.94:b.kaliber==='predator'?.82:.67
+  if(t<=0||t>=dauer)return
+  const v=t/dauer,r=b.radius*(1-(1-v)**2.5),n=opt.low?16:28
+  const dicke=(schwer?1.38:1)*(1-v)
+  const c=ir?0x9e9e9e:!opt.flash&&v<.22?0xffd699:0xd8c7ab
   for(let j=0;j<n;j++){
    const a=j*2*Math.PI/n
-   setzen(b.x+r*Math.sin(a),b.y+.12+.34*v,b.z+r*Math.cos(a),r*5.1/n,.08*(1-v),.42*(1-v),
-    v<.22?0xffd699:0xd8c7ab,a)
+   setzen(b.x+r*Math.sin(a),b.y+.12+.47*v,b.z+r*Math.cos(a),r*5.86/n,.19*dicke,.81*dicke,c,a)
+  }
+  if(opt.low||v<.13)return
+  for(let j=0;j<8;j++){
+   const a=j*Math.PI/4+b.ab,d=r*(j%2?.79:.85)
+   setzen(b.x+d*Math.sin(a),b.y+.16+.31*v,b.z+d*Math.cos(a),d*.47,.25*dicke,.52*dicke,
+    ir?0x737373:0x938777,a)
   }
  }
  const teilchen=Array.from({length:400},(_,i)=>({
@@ -75,7 +86,7 @@ export function atmosphaere(scene,west){
   u.hofHimmel.value.set(farbe.r,farbe.g,farbe.b,1)
   modelle.count=0
   for(const b of h.wracks||[])rauch(b,t-b.ab,opt.low,h.luft?.waerme)
-  if(!opt.motion)for(const b of h.wellenbild||[])druck(b,t-b.ab,opt.low)
+  if(!opt.motion)for(const b of h.wellenbild||[])druck(b,t-b.ab,opt,h.luft?.waerme)
   if(!h.luft&&(l.regen||l.schnee)&&!wall(s,auge,{x:0,y:1,z:0},26).body){
    const menge=(opt.low?90:opt.motion?135:400)*(l.schnee?.75:l.regen)
    for(let j=0;j<menge;j++){

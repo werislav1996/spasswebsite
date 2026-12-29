@@ -1,3 +1,5 @@
+import {schacht85} from './werkhof-schacht85.js'
+import {nachschub85} from './werkhof-logistik85.js'
 import {einnehmen84,verkehrStart84,verkehr84,revierSchritt84,bezirkspraemie84} from './werkhof-bezirke84.js'
 import {hqBedienen84,hqSchritt84,hqRettung84,hqSperre84} from './werkhof-zitadelle84.js'
 import {versorgungStart,versorgungSchritt,barriere,sabotageSchaden} from './werkhof-versorgung.js'
@@ -13,7 +15,8 @@ import {hqHoehe,aggregat,plaetze,tore,punkt,routen,dachrouten,dachflanken,aussen
 import {bauEingabe83} from './werkhof-ego83.js'
 import {aufnehmen,aussenSchritt} from './werkhof-aussen83.js'
 import {kranStellen,kranBewegen,kranSchritt} from './werkhof-kran83.js'
-import {nachbrand} from './werkhof-brand82.js'
+import {tauchplatz85,tauchen85,taktik85} from './werkhof-verbaende85.js'
+import {grossbrand85,nachbrand} from './werkhof-brand82.js'
 import {trupp84,fensterweg84,einstieg84} from './werkhof-vorstoss84.js'
 import {hausroute,durchbruch,umgehen} from './werkhof-wege81.js'
 import {rolle83,sichtweite83,abwurf83,leine83,sinken83,spezial83,unterbrechen83,nachglut83} from './werkhof-spezial83.js'
@@ -95,13 +98,13 @@ function folge(e){
 }
 function figur(s,auftrag,q,front,etappe=0){
  const h=s.hof,id=auftrag.id,profil=verzeichnis[id][3]
- const kind=id==='sturmtrupp'?'shield':id==='fernwache'?'sniper':['boss','melee','radio','sniper','shield'].includes(id)?id:'guard'
+ const kind=id==='sturmtrupp'||id==='bastionsschild'?'shield':id==='fernwache'?'sniper':['boss','melee','radio','sniper','shield'].includes(id)?id:'guard'
  const e=enemies([[[q.x,q.y,q.z,kind]]])[0]
  const alt=s.enemies.find(o=>o.abgerechnet&&s.t-o.aus>3)
  const index=alt?.id??s.enemies.length
  // Die Sicherung kann erhöhte Ziele über die Stege verfolgen. Im
  // Gewitter nutzt auch ein Teil der Saboteure den seitlichen Einstieg.
- const dach=auftrag.steg||!auftrag.sabotage&&(fern(id)||s.p.y>=4&&index%3===0)
+ const dach=auftrag.steg||!auftrag.sabotage&&(fern(id)||id==='beobachter'||id!=='mechaniker'&&s.p.y>=4&&index%3===0)
  const aussen=!!(dach&&!auftrag.steg&&aussenposten[front]&&dist(s.p,punkt(aussenposten[front].at(-1)))<33)
  const flankendach=!!(dach&&!auftrag.steg&&!aussen&&dachflanken[front]&&
   (dist(s.p,punkt(dachflanken[front].at(-1)))<30||fern(id)&&auftrag.weg>=2))
@@ -122,6 +125,7 @@ function figur(s,auftrag,q,front,etappe=0){
 function eintritt(s,emit){
  const h=s.hof,p=h.plan
  if(h.zeit<h.naechste)return
+ grossbrand85(s,emit)
  h.naechste=h.zeit+.24
  const aktiv=s.enemies.filter(e=>active(s,e))
  if(aktiv.length+h.wagen.filter(v=>v.hp>0).length>=p.limit)return
@@ -161,7 +165,14 @@ function eintritt(s,emit){
   // Ein belegter oder bereits verlassener Haltepunkt fällt auf den
   // normalen, verdeckten Einstieg zurück. Es entsteht kein zweiter Trupp.
   const wagen=a.transport&&h.wagen.find(v=>v.id===a.transport&&v.hp>0&&v.haltezeit>0)
-  if(id==='fallschirm'){
+  if(id==='schwimmer'){
+   const q=tauchplatz85(s,aktiv)
+   if(q){
+    const e=figur(s,a,q,'Süd',1)
+    tauchen85(s,e,emit);da=true
+   }
+  }
+  if(id==='fallschirm'||id==='luftjaeger'){
    const sprung=abwurf83(s,a,aktiv)
    if(sprung){
     const e=figur(s,{...a,weg:sprung.weg},sprung.q,a.front,sprung.etappe)
@@ -258,6 +269,7 @@ function angriff(s,e,dt,emit){
   else {e.walk=0;h.warnBis=h.zeit+.3;h.meldung='Funkruf · '+e.front;return true}
  }
  if(e.assisting!=null||e.rescuedBy!=null)return false
+ if(e.suche85!=null&&taktik85(s,e,dt,emit,hurt))return true
  if(hqSperre84(s,e,dt,emit)||barriere(s,e,dt,emit))return true
  // Der Funkkern ist nur direkt auf der Plattform angreifbar. Sobald
  // der Blick auf das Gehäuse abreisst, beginnt der Versuch von vorn.
@@ -281,7 +293,7 @@ function angriff(s,e,dt,emit){
  e.erfasst=0
  if(!e.auftrag&&(s.t>=e.sichtung||e.sichtung==null)){
   e.sichtung=s.t+.12
-  e.sicht=dist(e,p)<sichtweite83(h,e,feldposten[e.profil]?.range||29)&&clear(s,eyes(e),eyes(p),.03,true)&&smokeFree(s,eyes(e),eyes(p))
+  e.sicht=dist(e,p)<sichtweite83(h,e,feldposten[e.profil]?.range||29,s.t)&&clear(s,eyes(e),eyes(p),.03,true)&&smokeFree(s,eyes(e),eyes(p))
  }
  if(!e.auftrag&&e.sicht&&!ausserhalbHof(e.x,e.z)){
   observe(s,e);e.visible=true;e.goal={x:p.x,y:p.y,z:p.z};e.lastSeen=s.t;e.state='combat';e.check=s.t+.22
@@ -393,7 +405,8 @@ function angriff(s,e,dt,emit){
  // Auf den schmalen Podesten und Stegen den Richtungswechsel auslaufen,
  // damit der Stützfuss beim Drehen mit dem Körper Schritt hält.
  const eng=e.haus||stiege||e.dach&&e.y>0
- const gang=anmarsch(s,e,eng)
+ const basis=anmarsch(s,e,eng)
+ const gang=!eng&&e.befehl85>s.t?Math.max(basis,Math.min(4.72,basis*1.18)):basis
  let tempo=(eng?Math.min(2.45,gang):gang)*Math.max(0,Math.cos(d))*(e.draht82??1)
  // Beim Abbiegen kann der freie Fuss noch in der Luft sein. Während
  // dieser wenigen Takte den verbliebenen Standfuss nicht überstrecken.
@@ -430,7 +443,7 @@ export function hofEingabe(s,i,dt,emit){
  }
  const bau=bauEingabe83(s,i,dt,emit)
  if(bau)return bau
- if(hqBedienen84(s,i,emit))return {inputLocked:true,focusEnabled:false}
+ if(hqBedienen84(s,i,emit)||schacht85(s,i,emit))return {inputLocked:true,focusEnabled:false}
  if(kranBewegen(s,i,emit)||aufnehmen(s,i,emit)||einnehmen84(s,i,emit))return {...i,use:false,hold:false}
  if(i.use&&!i.inputLocked&&!s.pose&&!s.w.reload&&!s.w.install){
   const q=station(s)
@@ -484,7 +497,10 @@ export function hofSchritt(s,dt,emit){
  h.wagen=h.wagen.filter(v=>!v.abgerechnet||s.t-v.aus<2.5)
  eintritt(s,emit)
  if(rest(s))return
- h.fertig=h.welle;merken(h.fertig);bezirkspraemie84(s,emit);ergebnis(h);delete h.gluht83
+ h.fertig=h.welle;merken(h.fertig);bezirkspraemie84(s,emit)
+ nachschub85(h,emit);ergebnis(h)
+ h.abschluss.hafen85=h.reviere84&8?350:0
+ delete h.bauzeit85;delete h.gluht83
  h.phase='pause';h.bis=h.zeit+(h.modus.tempo?10:20);h.lauf=0;h.plan=plan(h.seed,++h.welle);wellenziel(h)
  if(h.welle===11)h.fundMoeglich=true
  if(!h.modus.ohneHeilung)s.p.hp=Math.min(100,s.p.hp+25)

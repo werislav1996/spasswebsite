@@ -97,8 +97,8 @@ function sortiment(s,art,seite){
    q.geschütz&&'Installiert',()=>()=>{q.geschütz=true;q.schuss=60},true)
   artikel('gurt','Geschützgurt',4*fehlt,'+'+fehlt+' Schuss','Füllt den Steinwächter am gewählten Eingang auf.',
    !q.geschütz?'Kein Geschütz':!fehlt?'Gurt voll':'',()=>()=>{q.schuss=60},true)
-  const service=preisAlle(v)
-  artikel('alle','Alle Posten versorgen',service,'Alle Etagen','Füllt alle mobilen Posten und Türgeschütze auf. Repariert auch zerstörte mobile Deckungen.',
+  const service=preisAlle(v,h)
+  artikel('alle','Alle Posten versorgen',service,'Alle Etagen','Versorgt alle aktiven Posten und Türgeschütze. Repariert auch zerstörte mobile Deckungen.',
    !service&&'Alle versorgt',()=>()=>alleAuffüllen(h),true)
  }
  if(art==='ausbau'){
@@ -107,8 +107,8 @@ function sortiment(s,art,seite){
   const nächste=stufen83[stufe]
   if(nächste){
    const plus=nächste.hp-h.maxHp,preis=nächste.preis-(h.maxHp===1150?500:0)
-   const ab=[0,0,0,0,0,10,15,20][stufe]
-   artikel('stufe','Stufe '+(stufe+1)+' · '+nächste.name,preis,'+'+plus+' HQ · '+(platzLimit(h)+2)+' Posten',
+   const ab=[0,0,0,0,0,10,15,20,30,40][stufe]
+   artikel('stufe','Stufe '+(stufe+1)+' · '+nächste.name,preis,'+'+plus+' HQ · '+platzLimit({maxHp:nächste.hp})+' Posten',
     nächste.info+' Das Maximum steigt auf '+nächste.hp+' HQ.',h.fertig<ab&&'Nach Welle '+ab+' verfügbar',()=>()=>{h.maxHp=nächste.hp;h.hp+=plus},true)
   }
   artikel('wartung','Reparaturautomat',720,'+60 HQ pro Welle','Stellt zu Beginn jeder neuen Baupause bis zu 60 Punkte am HQ-Kern wieder her.',

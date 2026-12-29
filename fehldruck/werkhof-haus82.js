@@ -110,7 +110,7 @@ export function unterbau({teil,ramps,rails}){
  teil('keller',64.91,-31.5,.18,21,3.2,-3.2)
  teil('keller',64.91,-14,.18,6,3.2,-3.2)
  teil('keller',64.91,1.5,.18,17,3.2,-3.2)
- teil('keller',69.09,-16,.18,52,3.2,-3.2)
+ for(const [a,b] of [[-42,-21],[-17,10]])teil('keller',69.09,(a+b)/2,.18,b-a,3.2,-3.2)
  teil('keller',67,-16,4,36,.25,-.25).floor=true
  teil('keller',67,-16,4,36,.24,-3.44).floor=true
  for(const a of [-1,1]){

@@ -1,5 +1,11 @@
 # FEHLDRUCK · Klang der beiden Kampagnen und der fünf Sondereinsätze
 
+## Werkhof West 8.5
+
+Die [zwölf zusätzlichen Funksprüche](audio/hofruf85.wav) melden unter anderem Angriffe auf die Aussenposten, Gegner am Luftleitstand, Störungen und den Start der Aufklärungsdrohne. Die alten und neuen Funkmeldungen teilen sich eine Sprechpause. Die 35 zusätzlichen Geräuschfolgen für Posten, Gegner, Leitstelle und Schächte verwenden die vorhandenen Einzelgeräusche. Insgesamt prüft der Tontest 75 verschiedene Mischungen und 22 Funksprüche.
+
+Mit den unten genannten Modellen erzeugt `python audio/stimmen.py de_DE-thorsten-high.onnx de_DE-kerstin-low.onnx --hofruf85` die neue Sprachbank und [ihre PCM-Bereiche](audio/hofruf85.js).
+
 ## Werkhof West 8.4
 
 Die [zehn deutschen Funksprüche](audio/hofruf84.wav) melden die Gefahrenstufe im Haus, Ausfälle von Strom und Funk, die Aktivierung des Reservekerns, Bezirkswechsel und bestätigte Lufttreffer. Die Leitstelle und der Pilot verwenden die beiden vorhandenen Piper-Rollen. Während einer Meldung bleibt der Funkkanal belegt. Mechanische Geräusche und Warnsignale spielen weiter.

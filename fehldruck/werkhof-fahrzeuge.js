@@ -1,3 +1,4 @@
+import {deckungTon85} from './werkhof-posten85.js'
 import {deckungNeu} from './werkhof-basis82.js'
 import {glasbruch} from './swiss-glas.js'
 import {dist,len,face,angle,clamp,eyes,clear,wall,sound} from './space.js'
@@ -75,7 +76,7 @@ export function wagenTreffer(s,id,schaden,waffe,at,emit,load,bord=false,quelle=w
  const turm=at.y>v.y+1.92
  if(gepanzert(v)){
   const q=panzerwirkung(v,schaden,waffe,turm,{at,load,bord})
-  if(q.antrieb)v.antriebsausfall=true
+  if(q.antrieb&&!v.antriebsausfall){v.antriebsausfall=true;v.motorAus85=s.t}
   if(turm&&(v.trefferTurm=(v.trefferTurm||0)+q.turm)>=104)v.waffenausfall=true
   schaden=q.wert
  }
@@ -99,7 +100,7 @@ function räumen(h,v,kasten,dt,emit){
  const b=wand.b,alt=b.rest
  b.rest=Math.max(0,alt-dt*(gepanzert(v)?72:40))
  if(Math.ceil(alt/24)!==Math.ceil(b.rest/24)){
-  sound(emit,b.art==='stahl'?'metal':'wood',b)
+  sound(emit,deckungTon85(b.art),b)
   emit({type:'impact',pos:{x:b.x,y:b.y+.54,z:b.z},mat:wand.mat,force:7})
  }
  if(!b.rest)deckungNeu(h)

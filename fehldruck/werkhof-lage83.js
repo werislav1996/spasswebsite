@@ -1,27 +1,49 @@
 // Für Einsatzkarte, Mini-HUD und Alarm dieselben Etagen zählen.
-// Fahrbahn, Keller, Überflüge und die Dächer der Nachbarn zählen nicht.
+// Fahrbahn, Überflüge und die Dächer der Nachbarn zählen nicht.
 import {hqStufe,stufen83,platzLimit,module82} from './werkhof-basis82.js'
 import {etagen,stock} from './werkhof-baukarte82.js'
 import {aussenOrt} from './werkhof-aussen83.js'
+import {hoch85,schutzdeck84} from './werkhof-hqbau84.js'
+import {bezirke84,anzahl85,imBesitz} from './werkhof-felder85.js'
 import {credits} from './werkhof-kasse.js'
 
 export function etagenlage(aktiv){
  const n=[0,0,0,0]
- let treppen=0
+ let treppen=0,keller=0,drohnen=0,wehr=0,turm=0
  for(const e of aktiv){
-  if(e.box||e.hang83||e.y<-.3||e.y>16.6)continue
+  if(e.box||e.hang83)continue
+  if(e.y<-.3){
+   if(Math.abs(e.y+3.2)<.6&&Math.abs(e.x)<8.2&&e.z>=0&&e.z<=16)keller++
+   continue
+  }
+  if(e.y>14){
+   if(Math.abs(e.y-schutzdeck84)<.5&&Math.abs(e.x)<=4&&Math.abs(e.z-12)<=1.25)drohnen++
+   else for(const deck of hoch85){
+    if(Math.abs(e.y-deck.y)>.5||Math.abs(e.x-deck.x)>deck.w/2||Math.abs(e.z-deck.z)>deck.d/2)continue
+    if(deck.x)turm++
+    else wehr++
+    break
+   }
+   continue
+  }
   const i=stock(e.y)
   if(i<0||Math.abs(e.x)>(i===3?13:8.2)||Math.abs(e.z-7)>(i===3?11:6.2))continue
   n[i]++
   if(i>=2&&e.haus?.aufgang)treppen|=e.haus.aufgang==='Westtreppe'?1:2
  }
- return {n,treppen,alarm:n[3]?3:n[2]?2:n[1]||n[0]?1:0}
+ return {n,treppen,keller,drohnen,wehr,turm,alarm:n[3]||drohnen||turm||wehr?3:n[2]?2:n[1]||n[0]||keller?1:0}
+}
+function ebenen(h,l){
+ const oben=[]
+ if(h.maxHp>=15000||l.wehr||l.turm)oben.push(['Ecktürme',l.turm],['Nordplattform',l.wehr])
+ if(h.maxHp>=5500||l.drohnen)oben.push(['Drohnendeck',l.drohnen])
+ return [...oben,...l.n.map((n,i)=>[etagen[i],n]).reverse(),['Keller',l.keller]]
 }
 const richtungen=['','Westtreppe','Osttreppe','Beide Treppen']
 export function kurzbericht(h,l){
- const {n,treppen,alarm}=l
+ const {treppen,alarm}=l
  if(!alarm)return ''
- const stock=n.map((zahl,i)=>zahl?etagen[i]+' × '+zahl:'').filter(Boolean).reverse()
+ const stock=ebenen(h,l).filter(([,n])=>n).map(([name,n])=>name+' × '+n)
  if(treppen)stock.push(richtungen[treppen])
  return stock.join(' · ')
 }
@@ -31,14 +53,14 @@ export function details83(dialog,s,aktiv,w,nah){
  el('hofProfil83').textContent='Effekte · '+['Auto','Wenig','Voll'][h.profil83||0]
  el('hofMessung83').setAttribute('aria-pressed',!!h.messung83)
  const q=aussenOrt(h),fertig=h.gesichert83===h.welle
- const {n}=etagenlage(aktiv),stufe=hqStufe(h)
+ const lage=etagenlage(aktiv),stufe=hqStufe(h)
  el('hofStufe83').textContent='HQ '+stufe+' · '+stufen83[stufe-1].name
  const info=el('hofStock83')
  info.replaceChildren()
- for(let i=3;i>=0;i--){
+ for(const [name,n] of ebenen(h,lage)){
   const zeile=document.createElement('div'),zahl=document.createElement('b')
-  zahl.textContent=n[i]?n[i]+' im Haus':'Frei'
-  zeile.classList.toggle('alarm',n[i]>0);zeile.append(etagen[i],zahl)
+  zahl.textContent=n?n+' im Haus':'Frei'
+  zeile.classList.toggle('alarm',n>0);zeile.append(name,zahl)
   info.append(zeile)
  }
  const bilanz=el('hofBilanz83'),a=h.abschluss
@@ -47,12 +69,13 @@ export function details83(dialog,s,aktiv,w,nah){
   const summe=a.verdient-a.ausgaben
   bilanz.querySelector('summary').textContent='Welle '+a.welle+' · '+(summe>0?'+':'')+credits(summe)
   bilanz.querySelector('p').textContent='Abschüsse '+credits(a.abschuss)+' · Prämie '+credits(a.bonus)+
-   ' · Aufträge '+credits(a.extras)+' · Verkauf '+credits(a.verkauf)+' · Ausgaben '+credits(a.ausgaben)+
+   ' · Aufträge '+credits(a.extras-(a.hafen85||0))+(a.hafen85?' · Hafen '+credits(a.hafen85):'')+' · Verkauf '+credits(a.verkauf)+' · Ausgaben '+credits(a.ausgaben)+
    ' · HQ-Schaden '+a.schaden
  }
  const b=h.versorgung.bauten||[],schuss=b.filter(a=>a.art==='wache'||a.art==='mg')
  const alarm=b.filter(a=>a.ausBis83>h.zeit).length
- el('hofWache83').textContent=b.length+'/'+platzLimit(h)+' Posten · Strom '+(w.ausfall?'aus':'an')+
+ const innen=anzahl85(h.versorgung)
+ el('hofWache83').textContent='HQ '+innen+'/'+platzLimit(h)+' Posten'+(innen<b.length?' · Aussen '+(b.length-innen):'')+' · Strom '+(w.ausfall?'aus':'an')+
   (alarm?' · '+alarm+' gestört':'')+(schuss.length?' · MG '+schuss.reduce((sum,p)=>sum+p.rest,0)+' Schuss':'')
  let liste=el('hofPosten83')
  if(!liste){
@@ -64,7 +87,9 @@ export function details83(dialog,s,aktiv,w,nah){
  liste.replaceChildren(titel)
  for(const p of b){
   const q=module82[p.art],item=document.createElement('div')
-  item.textContent=etagen[stock(p.y)]+' · '+q.name+' · '+Math.ceil(p.rest)+'/'+q.vorrat+' '+q.einheit
+  const feld=bezirke84[p.revier85]
+  const ort=feld?feld.name+(imBesitz(h,feld)?'':' (inaktiv)'):etagen[stock(p.y)]
+  item.textContent=ort+' · '+q.name+' · '+Math.ceil(p.rest)+'/'+q.vorrat+' '+q.einheit
   item.className=p.rest===0||p.ausBis83>h.zeit?'alarm':''
   liste.append(item)
  }

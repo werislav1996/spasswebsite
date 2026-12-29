@@ -1,5 +1,9 @@
 // Norden liegt bei −Z. Routen, Hindernisse und Stationspunkte kommen aus
 // demselben Grundriss wie die Physik. Nur die bewegten Symbole neu zeichnen.
+import {install85} from './werkhof-leitstand85.js'
+import {zentrum85} from './werkhof-felder85.js'
+import {aktiv85} from './werkhof-posten85.js'
+import {trassen85,schaechte85} from './werkhof-trassen85.js'
 import {gang84} from './werkhof-fabrik84.js'
 import {bezirke84,imBesitz} from './werkhof-bezirke84.js'
 import {blick84,wechsel84} from './werkhof-monitor83.js'
@@ -48,6 +52,7 @@ export function lage(s){
  const saboteur=aktiv.filter(e=>e.auftrag&&abstand(aggregat,e)<15)
   .sort((a,b)=>b.y-a.y||abstand(aggregat,a)-abstand(aggregat,b))[0]
  const warn=[]
+ for(const r of bezirke84)if(h.druck84?.[r.id]>0)warn.push(r.name+' · Übernahme '+Math.floor(h.druck84[r.id]*100/30)+' %')
  if(saboteur&&!(h.gefahr>h.zeit||h.schaden>h.zeit))warn.push('HQ bedroht · '+(stock(saboteur.y)>0?etagen[stock(saboteur.y)]+' · ':'')+ort(aggregat,saboteur))
  if(gefahr)warn.push(gefahren[gefahr.typ]+' · '+ort(p,gefahr))
  const übrig=rest(s)
@@ -64,20 +69,20 @@ function marke(c,x,y,r,ton){
  c.fillStyle=ton;c.fill();c.strokeStyle=farbe.grund;c.lineWidth=Math.min(.8,r*.4);c.stroke()
 }
 function wort(c,t,x,z,px,col){
- c.font='bold '+px+'px monospace'
+ c.lineJoin='round';c.font='bold '+px+'px monospace'
  c.fillStyle=col;c.textAlign='center';c.textBaseline='middle'
  c.lineWidth=1.35;c.strokeStyle=farbe.grund;c.strokeText(t,x,z);c.fillText(t,x,z)
 }
 // Der HQ-Ausschnitt zeigt den Boden samt Durchgängen unter den Dachstegen.
-function ausschnitt(c,f,nah,y){
+function ausschnitt(c,f,nah,y,zentrum=zentrum85){
  c.scale(f,f);c.translate(breite/2,hoehe/2)
- if(nah){c.scale(zoom(y),zoom(y));c.translate(0,-7)}
+ if(nah){c.scale(zoom(y),zoom(y));c.translate(-zentrum.x,-zentrum.z)}
 }
-function hintergrund(gross,maxHp,nah=false,y=0){
+function hintergrund(gross,maxHp,nah=false,y=0,zentrum){
  const bild=document.createElement('canvas'),f=gross?5:1
  bild.width=breite*f;bild.height=hoehe*f
  const c=bild.getContext('2d')
- ausschnitt(c,f,nah,y)
+ ausschnitt(c,f,nah,y,zentrum)
  c.fillStyle=farbe.grund;c.fillRect(-breite/2,-hoehe/2,breite,hoehe)
  c.fillStyle=y?'#142427':'#22363b';c.fillRect(-randX,-randZ,2*randX,2*randZ)
  c.fillStyle='#235575';c.fillRect(-40,kanalZ-8,randX+40,15)
@@ -227,7 +232,7 @@ function posten82(c,h,nah,{y,punkt,radius,frei}){
  }
  for(const b of h.versorgung.bauten||[]){
   if(nah&&b.y!==y)continue
-  const col=b.ausBis83>h.zeit?farbe.rot:b.rest?farbe.mint:'#829394'
+  const col=!aktiv85(h,b)?"#7b7572":b.ausBis83>h.zeit?farbe.rot:b.rest?farbe.mint:'#829394'
   if(nah){
    const a=b.grundwinkel||0,d=Math.max(1.15,7/f)
    linie(c,b.x,b.z,b.x+Math.sin(a)*d,b.z-Math.cos(a)*d,col,1.55/f)
@@ -244,9 +249,9 @@ function posten82(c,h,nah,{y,punkt,radius,frei}){
  c.fillStyle=col+'1e';c.fill()
  c.setLineDash([4/f,3/f]);c.lineWidth=1/f;c.strokeStyle=col;c.stroke()
  c.restore()
- if(punkt.grundwinkel!=null&&punkt.art==='claymore'){
-  const a=punkt.grundwinkel-Math.PI/2
-  c.beginPath();c.moveTo(x,z);c.arc(x,z,radius,a-Math.PI/4,a+Math.PI/4);c.closePath()
+ if(punkt.grundwinkel!=null&&['claymore','bunker','beobachter'].includes(punkt.art)){
+  const a=punkt.grundwinkel-Math.PI/2,winkel=punkt.art==='claymore'?Math.PI/4:Math.PI/3
+  c.beginPath();c.moveTo(x,z);c.arc(x,z,radius,a-winkel,a+winkel);c.closePath()
   c.fillStyle=col+'55';c.strokeStyle=col;c.lineWidth=1/f;c.fill();c.stroke()
  }
  marke(c,x,z,3/f,col)
@@ -267,7 +272,8 @@ export function kontakte84(s,gegner,prefs){
 function reviere(c,h,gross,ug){
  if(ug){
   c.fillStyle='#94ccff88'
-  for(const [x,u,z,v] of gang84)c.fillRect(x,z,u-x,v-z)
+  for(const [x,u,z,v] of [...gang84,...trassen85,[33,65,-21,-17],[65,69,-34,2]])c.fillRect(x,z,u-x,v-z)
+  for(const a of schaechte85)marke(c,a.x,a.z,gross?2:3,'#94ccff')
   if(gross)wort(c,'UG',26,13,4.2,farbe.weiss)
  }
  for(const m of h.mobil84||[]){
@@ -283,7 +289,7 @@ function symbole(canvas,grund,s,gegner,gross,nah=false,eng=false,seiten=null,bau
  const c=canvas.getContext('2d'),p=s.p,f=canvas.width/breite
  c.drawImage(grund,0,0,canvas.width,canvas.height)
  const y=bau.y,stockwerk=stock(y)
- c.save();ausschnitt(c,f,nah,y)
+ c.save();ausschnitt(c,f,nah,y,bau.zentrum)
  if(!y)anmarsch(c,s,gross,nah,eng,seiten)
  if(!nah){
   reviere(c,s.hof,gross,ug||p.y< -1)
@@ -296,7 +302,15 @@ function symbole(canvas,grund,s,gegner,gross,nah=false,eng=false,seiten=null,bau
   if(m)wort(c,'◎',m.x,m.z,gross?12:19,farbe.mint)
  }
  if(gross){
-  legende(c,s,nah,eng,bau)
+  const r=bau.zentrum
+  if(nah&&r?.id!=null){
+   const col=imBesitz(s.hof,r)?farbe.mint:farbe.gelb
+   c.save();c.strokeStyle=col;c.lineWidth=.24;c.setLineDash([1,.6]);c.strokeRect(r.x-15,r.z-12,30,24);c.restore()
+   wort(c,r.k+' · '+r.name,r.x,r.z-14.5,1.9,col)
+   marke(c,r.x,r.z,1.2,col)
+   const a=schaechte85[r.id]
+   wort(c,'UG',a.x,a.z,1.55,'#94ccff')
+  }else legende(c,s,nah,eng,bau)
   if(!y&&s.hof.versorgung)stellungen(c,s.hof.versorgung,nah)
   if(nah&&stockwerk===1&&s.hof.maxHp>=2200)for(const {x,z,dx,dz,b,ort} of uebergaenge83){
    linie(c,x-b*dz,z+b*dx,x+b*dz,z-b*dx,pollerHalt(s.hof,ort)?farbe.mint:farbe.rot,.32)
@@ -340,11 +354,11 @@ function lesen(){
  try{const alt=JSON.parse(localStorage.getItem(key));return {ortung:alt?.ortung!==false,ug:!!alt?.ug,mini:alt?.mini!==false,gegner:alt?.gegner!==false}}
  catch{return {ortung:true,mini:true,gegner:true}}
 }
-export function karte80(state,controls,wechsel,taste){
+export function karte80(state,controls,wechsel,taste,emit=()=>{}){
  const dialog=document.createElement('dialog')
  dialog.id='hofKarte80';dialog.setAttribute('aria-labelledby','hofKartenkopf')
  dialog.innerHTML=`
-  <header><h2 id="hofKartenkopf">Werkhof West <small>Pause</small></h2><button id="hofZoom81" aria-pressed="false">HQ-Detail</button><button id="hofKarteZu">Zurück</button></header>
+  <header><h2 id="hofKartenkopf">Werkhof West <small>Pause</small></h2><button id="hofKommando85" aria-pressed="false">Leitstelle</button><button id="hofZoom81" aria-pressed="false">HQ-Detail</button><button id="hofKarteZu">Zurück</button></header>
   <div class="hofPlan">
    <canvas aria-label="Werkhof nach Norden ausgerichtet, 240 × 190 Meter"></canvas>
    <section>
@@ -416,7 +430,7 @@ export function karte80(state,controls,wechsel,taste){
   el('#hofBlickTaste84').textContent='HQ-Livebild · '+blick84[h.dachblick84||0]
   for(const r of bezirke84){
    const b=relais.querySelector('div').children[r.id],druck=h.druck84?.[r.id]||0
-   const status=druck?'Umkämpft '+Math.floor(druck*10)+' %':imBesitz(h,r)?'Gesichert':'Frei'
+   const status=druck?'Umkämpft '+Math.floor(druck*100/30)+' %':imBesitz(h,r)?'Gesichert':'Frei'
    b.textContent=r.k+' · '+r.name+' · '+status+' — '+r.nutzen
    b.classList.toggle('alarm',druck>0)
    b.setAttribute('aria-pressed',h.marke83?.x===r.x&&h.marke83.z===r.z)
@@ -428,6 +442,7 @@ export function karte80(state,controls,wechsel,taste){
   grundNah={};grundKlein=grundGross=null
  }
  const bau=baukarte(dialog,state,breite,hoehe,v=>{nah=v;aktualisieren()},schliessen)
+ const pult=install85(dialog,state,emit,aktualisieren,bau)
  function zeichnen(s,ziele){
   const h=s.hof
   const zeigen=prefs.mini&&!h.luft
@@ -457,7 +472,10 @@ export function karte80(state,controls,wechsel,taste){
   el('#hofStandort').textContent='Eigene Höhe '+s.p.y.toFixed(1).replace('.',',')+' m'+(s.p.y< -1?' · UG':Math.abs(s.p.x)<=13&&Math.abs(s.p.z-7)<=11?' · '+etagen[stock(s.p.y)]:'')
   gross.setAttribute('aria-label', (nah?'HQ-Detail · '+etagen[stock(y)]:'Werkhof West, 240 × 190 Meter')+' · Norden oben · Angriff aus '+angriffsseiten(h.plan))
   ausbau(h)
-  const grund=nah?(grundNah[y]??=hintergrund(true,stufe,true,y)):(grundGross??=hintergrund(true,stufe))
+  pult.refresh(s)
+  const ort=auftrag.zentrum
+  if(nah&&ort.id!=null)gross.setAttribute('aria-label',ort.name+' · Baufeld · Norden oben')
+  const grund=nah?(grundNah[y+'-'+ort.k]??=hintergrund(true,stufe,true,y,ort)):(grundGross??=hintergrund(true,stufe))
   symbole(gross,grund,s,kontakte84(s,l.aktiv,prefs),true,nah,eng,seiten,auftrag,prefs.ug)
   zeit=-1;zeichnen(s,l.aktiv)
   el('#hofEinsatz80').textContent=[stufen[h.stufe],h.modus.tempo?'Schnell':'',h.modus.ohneHeilung?'Ohne Autoheilung':''].filter(Boolean).join(' · ')
@@ -483,7 +501,7 @@ export function karte80(state,controls,wechsel,taste){
   const s=state()
   if(!s.hof||s.mode!=='play'||s.hof.shop||document.querySelector('dialog[open]'))return
   wechsel.pause()
-  nah=false;bau.zurück();seiten.clear()
+  nah=false;bau.zurück();pult.reset();seiten.clear()
   const tasten=el('#hofSeiten81')
   tasten.replaceChildren()
   for(const seite of s.hof.plan.fronten){

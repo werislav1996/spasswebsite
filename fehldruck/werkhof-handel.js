@@ -8,6 +8,7 @@ import {klassen,platznamen} from './trageplan.js'
 import {fitsSlot,targetSlot,validConfig,config} from './ausruestung.js'
 import {GUNS,makeGun,planGun,select,maxReserve,pickup,resetTrigger} from './weapons.js'
 import {reserveOf,addReserve} from './munition.js'
+import {schrank85} from './werkhof-hqbau84.js'
 import {stationen,hqHoehe} from './werkhof-plan.js'
 import {dist,clear,eyes} from './space.js'
 
@@ -20,7 +21,10 @@ const preise={...feld63('preis'),pistol:250,compact:300,revolver:400,eagle:500,g
 export function grundpreis(id){return Object.hasOwn(preise,id)?preise[id]:null}
 export const katalog=klassen.map(([name,ids])=>[name,ids.filter(id=>id!=='dual'&&GUNS[id])])
 export function station(s){
- if(!s.hof||s.hof.luft||!s.p.ground||s.p.motion||Math.abs(s.p.y-hqHoehe)>.35)return null
+ if(!s.hof||s.hof.luft||!s.p.ground||s.p.motion)return null
+ if(s.hof.maxHp>=10000&&Math.abs(s.p.y)<.35&&dist(s.p,schrank85)<2.25&&clear(s,eyes(s.p),schrank85,.45))
+  return {key:'schrank',text:schrank85.text,pos:schrank85,count:1,index:1}
+ if(Math.abs(s.p.y-hqHoehe)>.35)return null
  for(const [key,q] of Object.entries(stationen)){
   if(dist(s.p,q)>2.65)continue
   const treffer=clear(s,eyes(s.p),q,key==='reparatur'?1.28:.78)

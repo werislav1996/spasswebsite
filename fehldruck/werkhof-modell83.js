@@ -3,6 +3,8 @@
 import {black,charcoal,slate,steel,petrol,white,paper,red,light} from './world-ink.js'
 import {clamp,wall,vec} from './space.js'
 import {ausserBetrieb} from './werkhof-module83.js'
+import {posten85,aktiv85} from './werkhof-posten85.js'
+import {postenbild85,geschossBild85} from './werkhof-postenbild85.js'
 import {posten84} from './werkhof-posten84.js'
 import {postenbild84,raketenBild84} from './werkhof-postenbild84.js'
 import {module82} from './werkhof-basis82.js'
@@ -183,6 +185,7 @@ function modell(k,art,farbe){
   const g=k.begin();fn();k.end();teile.push(g)
   return g
  }
+ if(posten85[art])return {zeigen:postenbild85(k,t,art,farbe,gruppe),aus(){for(const g of teile)g.visible=false}}
  if(posten84[art])return {zeigen:postenbild84(k,t,art,farbe,gruppe),aus(){for(const g of teile)g.visible=false}}
  const körper=gruppe(()=>{
   if(art==='draht'||module82[art].höhe)schutz(t,art)
@@ -265,19 +268,42 @@ function modell(k,art,farbe){
  }
  return {zeigen,aus(){for(const g of teile)g.visible=false}}
 }
+// Ab 58 m genügen die Umrisse. Alle Teile der Silhouette liegen auf
+// einer gemeinsamen Würfelcharge. Die volle Simulation läuft weiter.
+function fernbild(k,art){
+ const m=module82[art],wand=m.höhe,g=k.begin()
+ if(wand)k.box(0,wand/2,0,2,wand,.54,art==='beton'?light:art==='hesco'?kaki:slate,6)
+ else{
+  const klein=['claymore','draht','sensor','sani','munition','generator','melder','foerderer'].includes(art)
+  const h=klein?.49:art==='radar'||art==='flutlicht'?2.3:1.25
+  k.box(0,.18,0,.86,.36,.76,charcoal,6)
+  k.box(0,h/2,0,.24,h,.24,steel,6)
+  k.box(0,h,0,.69,.37,.62,oliv,6)
+  if(!klein)k.box(0,h,-.69,.13,.13,.84,charcoal,6)
+  k.box(0,h+.19,0,.44,.039,.43,petrol,12)
+ }
+ k.end()
+ return {zeigen(s,b){
+  g.visible=true;g.position.set(b.x,b.y,b.z)
+  g.rotation.y=-(wand?b.grundwinkel||0:b.yaw)
+  g.scale.y=!aktiv85(s.hof,b)||wand&&(!b.rest||b.offen84)?.12:1
+ },aus(){g.visible=false}}
+}
 export function modellPool83(k){
- const pool=new Map(),flug=[],raketen=[]
+ const pool=new Map(),flug=[],raketen=[],geschosse=[]
  return s=>{
   const h=s.hof,liste=h.versorgung?.bauten,probe=h.ego83?.teil
   for(const reihe of pool.values())reihe.n=0
   let neu=false
   const nacht=wetterlage(h).nacht
   function platz(b,c=0){
-   const id=b.art+c
+   const auge=h.luft?.flug?.pos||h.luft||s.p
+   const fern=!c&&(!aktiv85(h,b)||auge&&(auge.x-b.x)**2+(auge.z-b.z)**2>58**2)
+   const id=b.art+(fern?'fern':c)
    if(!pool.has(id))pool.set(id,{n:0,teile:[]})
    const reihe=pool.get(id)
    if(reihe.n===reihe.teile.length){
-    reihe.teile.push(modell(k,b.art,c));neu=true
+    reihe.teile.push(fern?fernbild(k,b.art):modell(k,b.art,c));neu=true
    }
    reihe.teile[reihe.n++].zeigen(s,b,nacht)
   }
@@ -294,6 +320,7 @@ export function modellPool83(k){
    flug[i].position.copy(h.granaten83[i].pos)
   }
   for(let i=h.granaten83?.length||0;i<flug.length;i++)flug[i].visible=false
+  if(geschossBild85(k,geschosse,h.flug85))neu=true
   if(raketenBild84(k,raketen,h.raketen84)||neu)k.finish()
  }
 }

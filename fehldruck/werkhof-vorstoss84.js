@@ -4,6 +4,7 @@ import {angle,clamp,dist,face,move,clear,eyes,stand,sound} from './space.js'
 import {floorAt} from './layout.js'
 import {startAid} from './dienst-hilfe.js'
 import {hqEtagen,aggregat} from './werkhof-plan.js'
+import {aktiv85} from './werkhof-posten85.js'
 import {hausroute} from './werkhof-wege81.js'
 
 const z=12.17
@@ -142,14 +143,14 @@ function bewegen(s,e,q,dt,tempo,rueckwaerts=false){
  return true
 }
 export const elektronik84=new Set(['generator','flak','sensor','kamera','melder','licht','wache','granat',
- 'turm','flamme','rakete','zaun','reparatur','foerderer','koeder','flutlicht'])
+ 'turm','flamme','rakete','zaun','reparatur','foerderer','koeder','flutlicht','schrot','praezision','minigun','moerser','abfang','radar','werkstatt','bunker'])
 function angriffAufPosten(s,e,dt){
  const h=s.hof
  if(!e.ziel84&&s.t>=(e.suche84||0)){
   e.suche84=s.t+.45
   let d=9
   for(const b of h.versorgung.bauten){
-   if(!elektronik84.has(b.art)||b.rest<=0||b.ausBis83>h.zeit||Math.abs(b.y-e.y)>.25)continue
+   if(!elektronik84.has(b.art)||!aktiv85(h,b)||b.rest<=0||b.ausBis83>h.zeit||Math.abs(b.y-e.y)>.25)continue
    const r=dist(b,e)
    if(r>=d||!clear(s,eyes(e),{x:b.x,y:b.y+.8,z:b.z},.36))continue
    e.ziel84=b;d=r
@@ -158,7 +159,7 @@ function angriffAufPosten(s,e,dt){
  }
  const b=e.ziel84
  if(!b)return false
- if(!b.rest||!h.versorgung.bauten.includes(b)||b.ausBis83>h.zeit||s.t>e.zugriff84||Math.abs(b.y-e.y)>.4){
+ if(!b.rest||!aktiv85(h,b)||!h.versorgung.bauten.includes(b)||b.ausBis83>h.zeit||s.t>e.zugriff84||Math.abs(b.y-e.y)>.4){
   e.suche84=s.t+4;delete e.ziel84
   return false
  }

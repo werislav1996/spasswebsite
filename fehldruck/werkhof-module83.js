@@ -1,5 +1,7 @@
 // Alle stationären Aktionen werden in der Spielsimulation ausgeführt,
 // unabhängig von Sichtweite, Luftkamera und rendernden Bildern.
+import {aktiv85,deckungTon85,posten85} from './werkhof-posten85.js'
+import {abwehr85,flug85} from './werkhof-abwehr85.js'
 import {abwehr84,raketenSchritt84} from './werkhof-abwehr84.js'
 import {deckungNeu,module82} from './werkhof-basis82.js'
 import {aussenOrt} from './werkhof-aussen83.js'
@@ -34,7 +36,7 @@ export function deckungAngriff(s,e,dt,emit){
   b.rest=Math.max(0,b.rest-(e.typ==='pionier'?75:e.kind==='boss'?48:24)*dt)
   if(!b.rest||Math.ceil(halt/24)!==Math.ceil(b.rest/24)){
    const pos=ort(b,.82)
-   sound(emit,b.art==='sack'?'wood':'metal',pos)
+   sound(emit,deckungTon85(b.art),pos)
    emit({type:'impact',pos,mat:q.mat,force:6})
    melden(s.hof,module82[b.art].name+(b.rest?' unter Beschuss':' durchbrochen'))
   }
@@ -111,7 +113,7 @@ function flak(s,b,emit){
   ziel=e;end=p;abstand=d
  }
  for(const v of s.hof.wagen)if(v.hp>0&&v.front==='Luft')prüfe(v,ort(v,1.1))
- if(!ziel)for(const e of s.enemies)if(e.hang83&&!e.hang83.einstieg84&&active(s,e))prüfe(e,mitte(e))
+ if(!ziel)for(const e of s.enemies)if(e.hang83&&!e.hang83.einstieg84&&!e.hang83.schwimmen85&&active(s,e))prüfe(e,mitte(e))
  if(!ziel)return
  ausrichten(b,pos,end)
  b.rest--;b.zeit=.24
@@ -125,7 +127,7 @@ function granate(s,b,emit){
  const pos=ort(b,1.18)
  let ziel,abstand=module82.granat.radius
  for(const e of s.enemies){
-  if(!active(s,e)||e.hang83&&!e.hang83.einstieg84)continue
+  if(!active(s,e)||e.hang83&&!e.hang83.einstieg84&&!e.hang83.schwimmen85)continue
   const end=mitte(e),d=len(pos,end)
   if(d<7||d>abstand||!clear(s,pos,end)||!smokeFree(s,pos,end))continue
   ziel=e;abstand=d
@@ -174,6 +176,7 @@ function fliegen(s,dt,emit){
 // Ein leeres Zielgebiet kostet weder Stromladungen noch Munition.
 export function modulAktion(s,b,emit){
  b.zeit=.23
+ if(Object.hasOwn(posten85,b.art))return abwehr85(s,b,emit)
  switch(b.art){
   case 'munition':case 'sani':nachschub(s,b,emit);break
   case 'kamera':case 'melder':case 'licht':aufklären(s,b,emit);break
@@ -183,9 +186,10 @@ export function modulAktion(s,b,emit){
  }
 }
 
-const strombedarf=new Set(['kamera','licht','melder','granat','flak','wache','turm','flamme','rakete','reparatur','foerderer','flutlicht','koeder','zaun'])
+const strombedarf=new Set(['kamera','licht','melder','granat','flak','wache','turm','flamme','rakete','reparatur','foerderer','flutlicht','koeder','zaun',
+ 'schrot','praezision','minigun','moerser','abfang','werkstatt','radar','bunker'])
 export function ausserBetrieb(h,b){
- return b.ausBis83>h.zeit||h.dunkel83&&strombedarf.has(b.art)
+ return !aktiv85(h,b)||b.ausBis83>h.zeit||h.dunkel83&&strombedarf.has(b.art)
 }
 export function netzSchritt(s,dt,emit){
  const h=s.hof,v=h.versorgung
@@ -197,12 +201,13 @@ export function netzSchritt(s,dt,emit){
   if(h.granaten83)h.granaten83.length=0
  }else fliegen(s,dt,emit)
  raketenSchritt84(s,dt,emit)
- const ausfall=h.netzDefekt84||[h.plan.spezial,h.plan.zweite].some(name=>name==='Stromausfall'||name==='Blackout')
- const zentral=h.maxHp>=3000&&!h.netzDefekt84
+ flug85(s,dt,emit)
+ const ausfall=h.plan.totalausfall85||h.netzDefekt84||[h.plan.spezial,h.plan.zweite].some(name=>name==='Stromausfall'||name==='Blackout')
+ const zentral=(!h.plan.totalausfall85||h.notbetrieb85)&&h.maxHp>=3000&&!h.netzDefekt84
  const netz=ausfall&&h.gesichert83===h.welle&&aussenOrt(h).typ==='strom'
  if(h.pufferWelle84!==h.welle){h.pufferWelle84=h.welle;h.puffer84=30}
  const reserve=ausfall&&!zentral&&!netz&&h.umspann84&&h.puffer84>0
- const generator=ausfall&&!zentral&&!netz&&!reserve&&v.bauten?.find(b=>b.art==='generator'&&b.rest>0&&!(b.ausBis83>h.zeit))
+ const generator=ausfall&&!zentral&&!netz&&!reserve&&v.bauten?.find(b=>b.art==='generator'&&aktiv85(h,b)&&b.rest>0&&!(b.ausBis83>h.zeit))
  const vorher=h.generator83
  h.generator83=h.phase==='welle'&&generator||null
  h.strom83=!!(zentral||netz||reserve||generator)

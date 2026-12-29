@@ -1,7 +1,8 @@
 // Bewegliche Baugruppen benutzen die gleichen Achsen und Schaltkreise
 // wie die Sperren. Alle Einzelteile bleiben instanziert.
+import {kommandobild85} from './werkhof-kommandobild85.js'
 import {werkhof,hqHoehe} from './werkhof-plan.js'
-import {lift84,leiter84,sperren84,schutzdeck84} from './werkhof-hqbau84.js'
+import {lift84,leiter84,sperren84,schutzdeck84,flugort85} from './werkhof-hqbau84.js'
 import {black,charcoal,slate,steel,light,paper,white,red,petrol} from './world-ink.js'
 
 const P=Math.PI,R=P/2,gelb=0xffb53e,gruen=0x8efcab,blau=0x315b69,oliv=0x47645b
@@ -60,6 +61,8 @@ function sicherungen(k){
   const g=k.begin(x,y,z)
   k.box(x,y,z,w,h,d,blau,6)
   for(let j=-2;j<=2;j++)k.box(u,y+j*h*.116,z,.032,h*.062,d*.77,j===2?gruen:charcoal,j===2?12:6)
+  const titel={funk:'RADAR',netz:'NETZ',strom:'NOTSTROM',ersatz:'ERSATZ'}
+  k.sign(titel[b.anlage84],u+a*.046,y+h*.35,z,d*.82,.157,a*R,black,gelb)
   k.end()
   const kabel=k.begin(x,y,z)
   k.box(x,y,z,w*.56,h*.94,d*.95,black)
@@ -72,8 +75,6 @@ function sicherungen(k){
    k.wire(u+.13*a,y+r*.45,z+t*.45,u+.37*a,y+r,z+t,.014,j%3?gelb:paper,'beam',12)
   }
   k.end()
-  const titel={funk:'RADAR',netz:'NETZ',strom:'NOTSTROM'}
-  k.sign(titel[b.anlage84],u+a*.046,y+h*.35,z,d*.82,.157,a*R,black,gelb)
   return {b,g,kabel,funken}
  })
 }
@@ -220,20 +221,20 @@ function aufklaerer(k){
   g.visible=stufe>=7
   scan.visible=!!d&&t>2.91&&t<4.2&&g.visible&&!opt.flash
   if(!g.visible)return
-  if(!d){g.position.set(0,schutzdeck84+.365,12);g.rotation.set(0,0,0);return}
-  const v=clip(Math.min(t,7-t)/3),u=v*v*(3-2*v),p=d.ziel
-  g.position.set(p.x*u,schutzdeck84+.365+(p.y-schutzdeck84-.365)*u+Math.sin(u*P)*7,12+(p.z-12)*u)
+  g.position.copy(flugort85(h))
+  if(!d){g.rotation.set(0,0,0);return}
+  const p=d.ziel
   g.rotation.set(opt.motion?0:Math.sin(2*t)*.16,Math.atan2(p.x,p.z-12),0)
   if(scan.visible){
    const a=clip((t-2.91)/1.29)
-   scan.position.set(p.x,p.y-a*17,p.z);scan.scale.set(1+a*23,1,1+a*23)
+   scan.position.set(p.x,p.y-a*17,p.z);scan.scale.set(1+a*(d.auftrag?35:23),1,1+a*(d.auftrag?35:23))
   }
  }
 }
 export function hqBild84(k){
  untergeschoss(k)
  const defekte=sicherungen(k),fahrt=schacht(k),tore=torbild(k)
- const stufen=[6,7,8].map(n=>ausbau(k,n)),flug=aufklaerer(k)
+ const stufen=[6,7,8].map(n=>ausbau(k,n)),flug=aufklaerer(k),zentrale=kommandobild85(k)
  const kern=k.begin()
  for(let i=-2;i<=2;i++)k.box(1.64,8.9,7+i*.51,.046,.612,.161,gruen,12)
  k.end()
@@ -243,6 +244,7 @@ export function hqBild84(k){
  return (s,opt,stufe,v)=>{
   const h=s.hof,t=h.zeit
   fahrt(s)
+  zentrale(s,opt,stufe,v)
   for(let i=0;i<3;i++){
    const g=stufen[i]
    g.visible=stufe>=i+6
@@ -250,8 +252,9 @@ export function hqBild84(k){
   }
   for(const {b,g,kabel,funken} of defekte){
    const q=s.damage[b.damageId]
-   kabel.visible=!!q?.level
-   g.visible=!kabel.visible
+   const verbaut=!b.abAusbau||h.maxHp>=b.abAusbau
+   kabel.visible=verbaut&&!!q?.level
+   g.visible=verbaut&&!kabel.visible
    funken.visible=kabel.visible&&!opt.flash&&!opt.motion&&!q.geborgen&&s.t-q.at<.36
    if(funken.visible){
     const u=clip((s.t-q.at)/.36)
@@ -270,7 +273,7 @@ export function hqBild84(k){
   kern.visible=stufe>=8&&!h.quartier84?.reserve
   notwehr.visible=h.notsignal84>t&&!opt.flash
   if(notwehr.visible){
-   const r=1+27*(1-(h.notsignal84-t)/3)
+   const r=1+(stufe>=10?39:27)*(1-(h.notsignal84-t)/3)
    notwehr.scale.set(r,1,r)
   }
  }

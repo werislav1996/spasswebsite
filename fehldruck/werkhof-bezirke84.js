@@ -8,13 +8,9 @@ import {maxReserve,current,variantFor} from './weapons.js'
 import {capacity} from './ausruestung.js'
 import {reserveOf,addReserve} from './munition.js'
 
-export const bezirke84=[
- {id:0,k:'N',name:'Rangierbahnhof',x:-10,z:-70,y:1.27,nutzen:'Ein Reservemagazin je Wellenpause'},
- {id:1,k:'W',name:'Busdepot',x:-86,z:-19,y:1.27,nutzen:'15 % Rabatt auf neue Posten'},
- {id:2,k:'O',name:'Umspannwerk',x:82,z:-19,y:1.27,nutzen:'30 s Notstrom und stärkeres Radar'},
- {id:3,k:'S',name:'Hafen',x:-40,z:68,y:1.27,nutzen:'350 Cr je Wellenabschluss'}
-]
-export const imBesitz=(h,r)=>!!((h.reviere84||0)&1<<r.id)
+import {bezirke84,imBesitz} from './werkhof-felder85.js'
+import {deckungNeu} from './werkhof-basis82.js'
+export {bezirke84,imBesitz}
 export function vorteile84(h){
  if(h.reviere84!==undefined&&(!Number.isInteger(h.reviere84)||h.reviere84<0||h.reviere84>15))return false
  h.rabatt84=imBesitz(h,bezirke84[1]);h.umspann84=imBesitz(h,bezirke84[2])
@@ -50,16 +46,20 @@ export function einnehmen84(s,i,emit){
  sound(emit,'hofRelais84',r)
  return true
 }
+function feind(s,e,r,radius){
+ return Math.abs(e.y)<1&&!e.hang83&&!(e.stun>s.t)&&Math.abs(r.x-e.x)<radius&&Math.abs(r.z-e.z)<radius&&
+  dist(e,r)<radius&&active(s,e)&&clear(s,eyes(e),r,.2)
+}
 export function revierSchritt84(s,dt,emit){
  const h=s.hof,a=h.erobern84
  if(a){
   if(!isNah(s,a.r)||s.p.hp<=0||s.pose||h.luft)delete h.erobern84
   else{
-   const umkaempft=s.enemies.some(e=>active(s,e)&&!e.hang83&&Math.abs(e.y)<1&&dist(e,a.r)<6)
+   const umkaempft=s.enemies.some(e=>feind(s,e,a.r,6))
    if(!umkaempft)a.zeit+=dt
    a.blockiert=umkaempft
    if(a.zeit>=3-1e-8){
-    h.reviere84=(h.reviere84||0)|1<<a.r.id;vorteile84(h)
+    h.reviere84=(h.reviere84||0)|1<<a.r.id;vorteile84(h);deckungNeu(h)
     delete h.erobern84
     if(h.marke83?.x===a.r.x&&h.marke83.z===a.r.z)delete h.marke83
     melden(h,a.r.name+' gesichert · '+a.r.nutzen)
@@ -73,15 +73,20 @@ export function revierSchritt84(s,dt,emit){
  for(const r of bezirke84){
   const j=r.id
   if(!imBesitz(h,r))continue
-  let drang=0
+  let drang=0,nahe=false
   if(Math.abs(s.p.y)>2||dist(s.p,r)>9)for(const e of s.enemies){
-   if(Math.abs(e.y)>1||Math.abs(r.x-e.x)>10||Math.abs(r.z-e.z)>10||!active(s,e)||e.hang83||e.stun>s.t)continue
-   if(dist(e,r)<10&&clear(s,eyes(e),r,.2))drang+=e.typ==='techniker'?2:1
+   if(!feind(s,e,r,19))continue
+   nahe=true
+   if(dist(e,r)<10)drang+=['techniker','rueckeroberer'].includes(e.typ)?2:1
+  }
+  if(nahe&&!drang&&!druck[j]&&!(h.vorwarn85?.[j]>h.zeit)){
+   ;(h.vorwarn85??=[])[j]=h.zeit+22
+   melden(h,r.name+' · Trupp im Anmarsch');sound(emit,'hofVorwarn85')
   }
   if(!druck[j]&&drang){melden(h,r.name+' · Relais angegriffen');sound(emit,'hofRelais84')}
   druck[j]=Math.max(0,druck[j]+dt*(drang?Math.min(drang,2):-.5))
-  if(druck[j]<10)continue
-  h.reviere84&=~(1<<j);druck[j]=0;vorteile84(h)
+  if(druck[j]<30)continue
+  h.reviere84&=~(1<<j);druck[j]=0;vorteile84(h);deckungNeu(h)
   melden(h,r.name+' verloren · Relais zurückerobern');sound(emit,'hofVerlust84')
  }
 }

@@ -5,6 +5,8 @@ import {eyes,dist,len,angle,clamp,face,clear,stand,sound,smokeFree} from './spac
 import {klettern84,elektronik84 as elektronik} from './werkhof-vorstoss84.js'
 import {netz83} from './werkhof-aussen83.js'
 import {lage83} from './werkhof-wellen.js'
+import {rolle85,schwimmen85} from './werkhof-verbaende85.js'
+import {aktiv85} from './werkhof-posten85.js'
 import {ausserhalbHof} from './werkhof-plan.js'
 
 const melden=(h,t,m)=>{h.meldung=m;h.warnBis=h.zeit+t}
@@ -27,12 +29,14 @@ export function rolle83(h,e){
   if(chef==='Panzerwart'){e.vest=90;e.visor=2}
   h.boss={name:'Boss · '+chef,hp:e.hp,max:e.hp,verstärkt:false}
  }
+ rolle85(e)
  e.max83=e.hp
 }
-export function sichtweite83(h,e,basis){
- if(e.typ==='nachtsicht')return basis
+export function sichtweite83(h,e,basis,t=Infinity){
+ if(e.marke85>t)return basis+10
+ if(e.typ==='nachtsicht'||e.typ==='luftjaeger')return basis
  if(lage83(h.plan,'Nebelwand'))return Math.min(18,basis)
- if(!netz83(h)&&['Blackout','Stromausfall'].includes(h.plan.spezial))return basis*.68
+ if(h.plan.nacht85||!netz83(h)&&(h.plan.totalausfall85||['Blackout','Stromausfall'].includes(h.plan.spezial)))return basis*.68
  return basis
 }
 
@@ -55,14 +59,15 @@ export function leine83(s,e,v,emit){
  const seil=!!v
  const oben=seil?v.y:30
  e.y=oben-(seil?2:0)
- e.hang83={start:s.t,oben,x:e.x,z:e.z,seil,heli:v?.id,dauer:seil?2.15:5.3}
+ e.hang83={start:s.t,oben,x:e.x,z:e.z,seil,heli:v?.id,dauer:seil?2.15:e.typ==='luftjaeger'?3.9:5.3}
  e.probe=s.t+e.hang83.dauer+3
- sound(emit,'hofSeil',e)
+ sound(emit,e.typ==='luftjaeger'?'hofLandung85':'hofSeil',e)
  melden(s.hof,2,seil?'Abseilen · '+e.front:'Fallschirm · '+e.front)
 }
 export function sinken83(s,e,dt){
  const a=e.hang83
  if(!a)return
+ if(a.schwimmen85)return schwimmen85(s,e)
  if(a.einstieg84)return klettern84(s,e,dt)
  const u=clamp((s.t-a.start)/a.dauer)
  if(!e.hp||a.seil&&!s.hof.wagen.some(v=>v.id===a.heli&&v.hp))a.fall=true
@@ -93,7 +98,7 @@ function helfer(s,e,dt,emit){
  const technik=e.typ==='techniker'
  const anlage=technik?s.hof.versorgung.bauten:s.enemies
  const gültig=b=>{
-  if(technik)return elektronik.has(b.art)&&b.rest&&!(b.ausBis83>s.hof.zeit)&&Math.abs(b.y-e.y)<1.3&&dist(e,b)<4.5&&
+  if(technik)return elektronik.has(b.art)&&aktiv85(s.hof,b)&&b.rest&&!(b.ausBis83>s.hof.zeit)&&Math.abs(b.y-e.y)<1.3&&dist(e,b)<4.5&&
    clear(s,eyes(e),{x:b.x,y:b.y+.86,z:b.z},.42)
   return b!==e&&b.hp>0&&b.hp<b.max83&&!b.escaped&&!b.resigned&&!b.burn&&!b.ko&&
    len(e,b)<4.5&&clear(s,eyes(e),eyes(b))
@@ -175,7 +180,7 @@ export function spezial83(s,e,dt,emit,hurt){
  return false
 }
 export function unterbrechen83(e){
- delete e.salven83;delete e.hilfe83;delete e.flamm83
+ delete e.salven83;delete e.hilfe83;delete e.flamm83;delete e.aktion85
 }
 export function nachglut83(s,hurt,emit){
  const q=s.hof.gluht83

@@ -1,5 +1,6 @@
 // Gefecht und Logistik der mobilen Posten. Nur der Posten selbst ist Teil
 // des Spielstands. Projektile, Ablenkungen und Fahrten enden mit der Welle.
+import {aktiv85} from './werkhof-posten85.js'
 import {active,injure} from './combat.js'
 import {igniteTarget} from './wirkung.js'
 import {blastDamage} from './environment.js'
@@ -11,7 +12,7 @@ import {wetterlage} from './werkhof-wetter82.js'
 
 const oben=(p,y)=>({x:p.x,z:p.z,y:p.y+y})
 const brust=e=>oben(e,1.06-(e.duck||0))
-const luft=e=>e.hang83&&!e.hang83.einstieg84
+const luft=e=>e.hang83&&!e.hang83.einstieg84&&!e.hang83.schwimmen85
 const sichtbar=(s,a,b,id=null)=>clear(s,a,b,.03,false,id)&&smokeFree(s,a,b)
 const anlage=(b,pos,end)=>{
  b.yaw=face(pos,end)
@@ -169,12 +170,12 @@ function flutlicht(s,b,emit){
  if(an)einsetzen(h,b,emit,'hofFlutlicht',p)
 }
 
-const paket={wache:9,mg:24,flak:8,granat:2,turm:16,rakete:1,flamme:6}
+const paket={wache:9,mg:24,flak:8,granat:2,turm:16,rakete:1,flamme:6,schrot:5,praezision:4,minigun:60,moerser:1,abfang:2}
 function versenden(s,b,emit){
  const h=s.hof,reparatur=b.art==='reparatur',p=oben(b,reparatur?1.76:.72)
  let ziel,wert=1,gestört=false
  for(const a of h.versorgung.bauten){
-  if(a===b||a.y!==b.y||dist(a,b)>posten84[b.art].radius)continue
+  if(a===b||!aktiv85(h,a)||a.y!==b.y||dist(a,b)>posten84[b.art].radius)continue
   const m=module82[a.art],defekt=reparatur&&a.ausBis83>h.zeit
   if(!defekt&&(reparatur?!m.höhe||!a.rest:!paket[a.art]))continue
   const anteil=defekt?-1:a.rest/m.vorrat
@@ -210,10 +211,11 @@ export function abwehr84(s,b,emit){
 export function torFokus84(s,b){
  const p=s.p,f=vec(b.grundwinkel||0),seite=(p.x-b.x)*f.x+(p.z-b.z)*f.z<0?-1:1
  const target={x:b.x+seite*f.x*.33,y:b.y+1.32,z:b.z+seite*f.z*.33}
- return b.rest&&Math.abs(b.y-p.y)<=.5&&dist(p,b)<=2.2&&clear(s,eyes(p),target)
+ return aktiv85(s.hof,b)&&b.rest&&Math.abs(b.y-p.y)<=.5&&dist(p,b)<=2.2&&clear(s,eyes(p),target)
 }
 export function schalten84(s,b,emit){
  const h=s.hof
+ if(!aktiv85(h,b))return
  if(b.offen84&&(sperrbereich(b,s.p)||s.enemies.some(e=>active(s,e)&&sperrbereich(b,e,.49)))){
   h.meldung='Schiebetor · Durchgang belegt';h.warnBis=h.zeit+1.4
   return

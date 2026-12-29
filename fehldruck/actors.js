@@ -1111,7 +1111,23 @@ function pose(r,e,t,drop,patient,ende,turn=0,s=null,optionen={}){
  hilfepose(r,e,s,t,optionen,reach)
  bindenFarbe52(r,e,t,optionen)
  if(gang)gehpose(r,e,gang)
- if(e.hang83?.einstieg84&&e.hp>0&&!e.hang83.fall){
+ if(e.hang83?.schwimmen85&&e.hp>0){
+  const a=e.hang83,u=clamp((t-a.start)/a.dauer)
+  const kraft=1-smooth((u-.88)/.12)
+  const zug=optionen.motion?0:Math.sin(u*30)*smooth((.66-u)/.05)
+  const kante=smooth((u-.59)/.09)*(1-smooth((u-.85)/.12))
+  weapon.visible=shield.visible=stamp.visible=false
+  if(r.shadow)r.shadow.visible=false
+  body.rotation.set((.46-.2*kante)*kraft,0,.12*zug)
+  head.rotation.x-=.39*kraft
+  for(const j of limbs){
+   const {side,leg,knee,fuss}=j
+   leg.rotation.set((-.34+.27*side*zug-.69*kante)*kraft,0,.12*side)
+   knee.rotation.set((.58-.34*side*zug+.87*kante)*kraft,0,0)
+   fuss.rotation.set(-.27*kraft,0,0)
+   reach(r,j,side*.27,.27+.19*zug*side+.38*kante,.41+.16*zug*side,kraft,false)
+  }
+ }else if(e.hang83?.einstieg84&&e.hp>0&&!e.hang83.fall){
   // Auf der Leiter folgt die Hand dem gegenüberliegenden Tritt.
   // Vor dem Übergang in das Fenster zieht die Figur beide Knie an.
   const b=e.hang83,u=clamp((t-b.start)/b.dauer)
@@ -1148,6 +1164,21 @@ function pose(r,e,t,drop,patient,ende,turn=0,s=null,optionen={}){
    fuss.rotation.set(-.09-.12*u,0,0)
    if(seil)reach(r,j,e.x+.14,e.y+(side<0?1.03:1.76),e.z,1)
    else reach(r,j,side*.34,.91+.07*pendel*side,.16,1,false)
+  }
+ }else if(e.aktion85&&e.hp>0&&!e.burn&&e.stun<=t){
+  const a=e.aktion85,u=clamp((t-a.von)/(a.bis-a.von))
+  const hub=smooth(u*5)*(1-smooth((u-.84)/.16))
+  if(e.typ==='bastionsschild'){
+   body.rotation.x+=.32*hub
+   shield.rotation.x-=.17*hub
+  }else{
+   const werk=e.typ==='sprenger'||e.typ==='mechaniker'
+   const hoch=e.typ==='beobachter'||e.typ==='kommandeur'
+   const takt=werk&&!optionen.motion?.065*Math.sin(t*15):0
+   weapon.visible=false
+   body.rotation.x+=(werk?.38:hoch?-.07:.18)*hub
+   head.rotation.x+=(hoch?-.06:.21)*hub
+   for(const j of limbs)reach(r,j,.16*j.side,(hoch?.62:.21)+j.side*takt,hoch?.31:.47,hub,false)
   }
  }else if(e.hilfe83&&e.hp>0&&!e.burn){
   const u=Math.sin(Math.PI*clamp((e.hilfe83.bis-t)/1.1))

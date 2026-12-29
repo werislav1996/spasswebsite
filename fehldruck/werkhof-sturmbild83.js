@@ -4,6 +4,8 @@ const schiefer=0x35424c,grau=0x89969b,hell=0xf8eed3,schwarz=0x131c25
 const rot=0xe43c24,orange=0xff9e30,gruen=0x6cffe5,gelb=0xffcd58
 const farben={
  sanitaeter:hell,techniker:gelb,pionier:orange,flammen:rot,stoersender:gruen,sturmtrupp:0x629db5,
+ operator:0x61adff,bastionsschild:0xff7251,sprenger:rot,luftjaeger:0xbae383,schwimmer:0x35babb,
+ elektroniker:0xca77ff,kommandeur:gelb,mechaniker:orange,beobachter:0xf3423b,rueckeroberer:0xc71955,
  mgtrupp:0x919e6f,drohne:0x48a8ed,nachtsicht:0x8eff50,fallschirm:0xb7c167,abseiler:0x7392aa
 }
 export function sturmbild(root){
@@ -20,6 +22,7 @@ export function sturmbild(root){
  const rund=gruppe(new T.SphereGeometry(.5,10,6),18*15,'Schirme und Einsatzmittel')
  let ir=false,dunkel=false
  function speichern(m,c){
+  if(m.count>=m.instanceMatrix.count)return
   obj.updateMatrix()
   m.setMatrixAt(m.count,obj.matrix)
   m.setColorAt(m.count++,farbe.setHex(ir?dunkel?0x363636:0xcacaca:c))
@@ -36,6 +39,13 @@ export function sturmbild(root){
  }
  function absprung(e,t,ruhig){
   const a=e.hang83
+  if(a.schwimmen85){
+   if(e.y<-.2&&e.y> -1.7)for(const i of [-1,1]){
+    const u=ruhig?.5:.5+.5*Math.sin(t*12*i)
+    teil(rund,e.x+i*.32,-.165,e.z+.32+u*.46,.21,.046,.44+.39*u,0x98c9d4,.42*i)
+   }
+   return
+  }
   if(a.einstieg84){
    // Die Leiter fährt vor dem ersten Schritt aus. Die Sprossen sind im
    // gleichen Abstand angeordnet wie der Höhenzyklus der Figur.
@@ -68,14 +78,96 @@ export function sturmbild(root){
   const cy=y+1.78+3.2*f,cx=x+winkel*3.1
   for(let j=-4;j<=4;j++){
    const u=cx+j*.54*f,v=cy+(.42-j*j*.068+winkel*j*.5)*f
-   teil(rund,u,v,z,.85*f,.71*f,2.65*f,j%3===0?orange:j%2?0x414c38:0x7a8251,0,winkel-j*.16)
+   teil(rund,u,v,z,.85*f,.71*f,2.65*f,e.typ==='luftjaeger'?j%3?schiefer:0xbae383:j%3===0?orange:j%2?0x414c38:0x7a8251,0,winkel-j*.16)
    if(!(j%2))continue
    for(const k of [-1,1])stange(x+Math.sign(j)*.18,y+1.36,z+k*.12,u,v-.14*f,z+k*.78*f,.023,hell)
+  }
+ }
+ // Die Abzeichen folgen dem Rumpf. Werkzeuge und Zielstrahlen sind nur
+ // während der jeweiligen, unterbrechbaren Aktion sichtbar.
+ function verband(e,t,ruhig,c){
+  const typ=e.typ,q=e.aktion85,{x,z,yaw}=e,y=e.y-(e.duck||0)
+  const dx=Math.sin(yaw),dz=-Math.cos(yaw)
+  const puls=ruhig?.5:.5+.5*Math.sin(13*t)
+  const u=q?Math.max(0,Math.min(1,(t-q.von)/(q.bis-q.von))):0
+  const v=ruhig?.5:u
+  const signal=q&&puls>.5?hell:c
+  function lokal(m,r,h,f,w,b,d,farbe,winkel=0){
+   teil(m,x+dx*f+dz*r,y+h,z+dz*f-dx*r,w,b,d,farbe,-yaw+winkel)
+  }
+  if(typ==='schwimmer'){
+   for(const a of [-1,1]){
+    lokal(rund,.116*a,1.21,-.24,.194,.69,.19,schwarz)
+    lokal(kasten,.116*a,1.37,-.246,.195,.058,.18,c)
+    lokal(rund,.067*a,1.61,.167,.139,.103,.081,gruen)
+   }
+   lokal(rund,0,1.48,.16,.143,.15,.12,schwarz)
+   return
+  }
+  lokal(kasten,0,1.15,-.22,.44,.54,.22,schiefer)
+  lokal(kasten,0,1.27,-.34,.39,.077,.037,signal)
+  if(typ==='luftjaeger'||typ==='kommandeur'||typ==='bastionsschild'){
+   for(const a of [-1,1]){
+    lokal(kasten,a*.29,1.38,0,.19,.27,.38,schwarz)
+    lokal(kasten,a*.29,1.45,0,.205,.053,.401,signal)
+    if(typ==='luftjaeger')lokal(kasten,a*.138,1.2,.175,.068,.52,.093,grau)
+    if(typ==='bastionsschild'&&e.shield?.[a===1?1:0]){
+     lokal(kasten,a*.295,.91,.446+.14*Math.sin(Math.PI*u),.074,1.43,.079,schiefer)
+     lokal(kasten,a*.295,1.37,.45+.14*Math.sin(Math.PI*u),.089,.13,.09,signal)
+    }
+   }
+   if(typ==='kommandeur'){
+    for(let i=-1;i<=1;i++)lokal(kasten,i*.095,1.13,-.341,.059,.081,.028,c)
+    if(q)lokal(kasten,-.28,1.7,.05,.09,.28,.13,signal)
+   }
+  }else if(typ==='beobachter'){
+   for(const a of [-1,1]){
+    lokal(kasten,a*.101,1.58,.185,.18,.14,.22,schwarz)
+    lokal(rund,a*.101,1.58,.303,.107,.107,.058,signal)
+   }
+   if(q)stange(x+dx*.3,y+1.6,z+dz*.3,q.ziel.x,q.ziel.y+1.37,q.ziel.z,.012+.01*v,c)
+  }else if(typ==='sprenger'){
+   for(let i=-1;i<=1;i++)lokal(kasten,.121*i,1.03,-.34,.089,.241,.114,i?c:schwarz)
+   if(q){
+    const b=q.ziel
+    teil(kasten,b.x-dx*.33,b.y+.69,b.z-dz*.33,.4,.24,.13,schwarz,-yaw)
+    teil(kasten,b.x-dx*.41,b.y+.69,b.z-dz*.41,.29*v,.072,.056,signal,-yaw)
+   }
+  }else if(typ==='mechaniker'){
+   lokal(kasten,0,1,-.34,.42,.19,.14,c)
+   lokal(kasten,0,1.123,-.35,.19,.063,.06,grau)
+   if(q){
+    lokal(kasten,.163,1.11,.57,.094,.1,.37,signal)
+    for(const a of [-1,1])lokal(rund,.166+a*.07*puls,1.08+.08*a*puls,.769,.049,.11,.046,gelb)
+   }
+  }else if(typ==='rueckeroberer'){
+   lokal(kasten,.17,1.6,-.29,.036,.97,.036,grau)
+   lokal(kasten,.02,1.962,-.29,.32,.199,.048,signal,puls*.3)
+   if(q)stange(x,y+1.24,z,q.ziel.x,q.ziel.y,q.ziel.z,.021,c)
+  }else{
+   for(const a of [-1,1]){
+    lokal(kasten,.181*a,1.53,-.29,.036,.77,.036,schwarz)
+    lokal(rund,.181*a,1.92,-.29,.092,.092,.092,signal)
+   }
+   if(typ==='elektroniker'){
+    lokal(kasten,0,1.74,-.29,.52,.14,.08,c,ruhig?0:t*(q?7:2))
+   }else if(q?.drohnen)for(const a of q.drohnen){
+    if(!a.hp)continue
+    const f=ruhig?1:Math.min(1,u*1.7)
+    const i=x+(a.x-x)*f,j=y+1.65+(a.y-y-1.65)*f,k=a.z
+    teil(kasten,i,j,k,.39,.133,.31,schwarz)
+    teil(rund,i,j-.098,k,.135,.137,.136,signal)
+    for(const r of [-1,1])for(const m of [-1,1]){
+     stange(i,j,k,i+r*.269,j+.063,k+m*.202,.047,grau)
+     teil(kasten,i+r*.269,j+.08,k+m*.202,.39,.018,.064,c,ruhig?0:t*41*r*m)
+    }
+   }
   }
  }
  function ausruestung(e,t,ruhig){
   const typ=e.typ,q=e.salven83,farbe=farben[typ]||(e.boss83?rot:0)
   if(!farbe)return
+  if(e.suche85!=null)return verband(e,t,ruhig,farbe)
   const {x,z,yaw}=e,y=e.y-(e.duck||0)
   const dx=Math.sin(yaw),dz=-Math.cos(yaw),w=x-dx*.226,l=z-dz*.226
   if(e.boss83){

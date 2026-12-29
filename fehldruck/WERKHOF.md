@@ -2,12 +2,18 @@
 
 [Spiel starten](index.html) · [Titelseite](previews/werkhof/Hauptmenue.png) · [Sondermissionen](previews/werkhof/Sondermissionen.png) · [Hof](previews/werkhof/Hof.png) · [Disposition](previews/werkhof/HQ.png) · [Galerie](previews/werkhof/Galerie.png)
 
-## Werkhof 8.4 · Zitadelle
+## Werkhof 8.5 · Festungskomplex
+
+Unter **L → Leitstelle** siehst du den aktuellen Kontostand, die Bilanz der laufenden Welle und die Lage an allen vier Relais. Wähle nach der Einnahme eines Bezirks **Bauen**, um direkt zu seinem Baufeld zu springen. Die gelben Wege zeigen die möglichen Anmarschrouten. Das blaue **UG** markiert den Ausstieg aus dem Versorgungsgang.
+
+### Hauptquartier
 
 Du startest auf dem Dach des höchsten begehbaren Hauses. Die **26 × 22 m grosse Wehrplattform** hat einen umlaufenden Gittergang. Durch die Gitter siehst du den Bereich vor den Eingängen. Im Westen kaufst du am Waffenschrank ein, in der Mitte verteidigst du den Funkkern und im Osten steuerst du AC-130 und Predator. Die kurzen Wege zwischen den Stationen bleiben frei.
 
 | Ebene | Verteidigung |
 | --- | --- |
+| Nordplattform · 16,50 m | Ab Stufe 10 mit **F** über den nördlichen Dachaufgang erreichbar. |
+| Vier Ecktürme · 16,04 m | Ab Stufe 10 über eigene Leitern erreichbar. Die Austritte bleiben beim Bauen frei. |
 | Drohnenplattform · 15,46 m | Ab Stufe 7 über den südlichen Dachaufgang erreichbar. Die Aufklärungsdrohne markiert eine Gruppe im Hof. |
 | Dach · 12,26 m | Beide Treppenaustritte sichern. Vom Rand aus die Eingänge beobachten. |
 | 2. OG · 8,26 m | Die letzte Deckung zwischen Servern und Schaltwänden nutzen. |
@@ -31,10 +37,18 @@ Du startest auf dem Dach des höchsten begehbaren Hauses. Die **26 × 22 m gross
 | 6 · Festungszentrale | 5’500 Cr | 4’000 | 22 | 5 | Nach Welle 10. Drei Tore mit Panzerläden, sechs Treppensperren und Dachdeckung |
 | 7 · Militärstützpunkt | 8’500 Cr | 5’500 | 24 | 6 | Nach Welle 15. Drohnenplattform, automatischer Geschützturm und Reparaturdrohne |
 | 8 · Zitadelle | 13’000 Cr | 7’500 | 26 | 6 | Nach Welle 20. Gepanzerter Kommandoraum und Reservekern |
+| 9 · Hochsicherheitsbasis | 18’000 Cr | 10’000 | 30 | 7 | Nach Welle 30. Ersatzgenerator, Leitstelle, Sprinkler und Sanitätsdienst |
+| 10 · Festungskomplex | 25’000 Cr | 15’000 | 36 | 7 | Nach Welle 40. Vier Ecktürme, Nordplattform, verstärkte Reserve und automatische Reparatur |
+
+Ab **HQ 9** betätigst du Tore und Treppensperren auch per Fernsteuerung. Für den Drohnenflug markierst du zuerst einen Punkt auf der Einsatzkarte und wählst im Angriff **Scan am Ziel**. Der Scan erfasst einen Umkreis von 18 m. In der Baupause kannst du Kern, Tore und beschädigte Hausteile gemeinsam reparieren. Prüfe vor dem Kauf den Gesamtpreis. Im Keller und im ersten Stock teilen sich die Sanitätsplätze eine Behandlung je Welle mit bis zu 50 Gesundheit und 15 Schutz.
+
+Im Automatikmodus übernimmt der zweite Generator bei Ausfall des Hauptgenerators. Schalte ihn vor Welle 45 in den **Dauerbetrieb**, um den Netzausfall zu überbrücken. Am Luftleitstand warnt der Funk vor Gegnern an der Konsole. Die IR-Nachtsicht der Überwachungskameras und das Wärmebild der Flugzeuge lassen sich getrennt schalten.
 
 **Tore und Strom** bedienst du vor Ort mit **F**. Die Eingänge im Norden, Westen und Osten schliessen zusammen mit ihren Läden. Halte den Durchgang beim Schliessen frei. Beschädigte Sperren behalten beim Öffnen ihren Zustand. Eine durchbrochene Sperre kostet 120 Cr, die Reparatur eines Verteilers 90 Cr. Im Keller berechnet die Werkstatt 45 Cr je beschädigtem Hausteil. Ein defektes Funkrelais unterbricht die Livebilder.
 
-**Der Reservekern** fängt einen Ausfall des HQ im Gefecht ab, stellt 900 HQ-Punkte wieder her und betäubt nahe Angreifer für 3,5 Sekunden. In der Pause lädst du ihn an der Konsole im zweiten Obergeschoss für 1’400 Cr nach.
+**Der Reservekern** der Stufen 8 und 9 fängt einen Ausfall des HQ im Gefecht ab, stellt 900 HQ-Punkte wieder her und betäubt nahe Angreifer für 3,5 Sekunden. In der Pause lädst du ihn an der Konsole im zweiten Obergeschoss für 1’400 Cr nach.
+
+Auf Stufe 10 stellt der Reservekern 1’800 Punkte wieder her. Für fünf Sekunden sind Angreifer im Umkreis von 20 m betäubt. Ohne laufende Sabotage repariert die Anlage alle acht Sekunden 20 Punkte.
 
 Die Poller fahren zu jeder Welle wieder aus. Pioniere räumen sie dreimal so schnell wie andere Fusstrupps. Der Reparaturautomat kostet 720 Cr und stellt nach jeder überstandenen Welle bis zu 60 HQ-Punkte wieder her.
 
@@ -64,6 +78,21 @@ Zehn weitere Posten stehen in der Bauauswahl. Die Preise in der Tabelle gelten v
 | Täuschkörper | 590 | Lenkt bis zu zehn sichtbare Gegner kurz ab. |
 | Flutlichtmast | 1’150 | Beleuchtet nachts den Sektor vor dem Mast und markiert Gegner und Fahrzeuge. |
 
+| Neue Verteidigung | Cr | Wirkung |
+| --- | ---: | --- |
+| Betonbarrikade | 450 | 310 Halt und niedrige Deckung |
+| HESCO-Schutzwall | 650 | 500 Halt und hohe Deckung |
+| Gepanzerter Beobachtungsposten | 1’200 | Markiert Ziele im vorderen 120°-Sektor bis 62 m |
+| Automatischer Schrotflintenturm | 1’600 | Erfasst nahe Gruppen bis 13 m |
+| Automatischer Scharfschützenturm | 2’800 | Greift zwischen 12 und 100 m bevorzugt markierte Ziele an |
+| Schwerer Minigun-Turm | 4’500 | Ab HQ 9. 360 Schuss mit Anlauf und Kühlpausen |
+| Automatische Mörserstellung | 3’800 | Ab HQ 9. Indirektes Feuer bei freier Flugbahn zwischen 16 und 78 m |
+| Erweiterte Flugabwehr | 4’200 | Ab HQ 9. Lenkraketen gegen Helikopter, Drohnen und Fallschirmjäger |
+| Reparaturstation | 2’200 | Repariert und entstört bis zu drei nahe Posten |
+| Mobiler Radarturm | 1’800 | Ortet bewegte Gegner, Fahrzeuge und Drohnen in 75 m Umkreis |
+| Brandlöschanlage | 1’100 | Bekämpft Feuer in 12 m Umkreis auch bei Stromausfall |
+| Gepanzerter Wachbunker | 3’500 | Ab HQ 9. 680 Halt, das eingebaute MG verbraucht einen Punkt je Schuss |
+
 Drehe, versetze oder versorge gebaute Posten auf der Karte. Beim Verkauf erhältst du bis zur Hälfte des Kaufpreises, abhängig vom Restvorrat. Leere Posten lassen sich abbauen. Die Kamera braucht Sichtkontakt. Der Bewegungsmelder erkennt Eindringlinge durch Wände auf seiner Etage.
 
 ### Einsatzkarte und Aussenaufträge
@@ -76,7 +105,13 @@ Mit den optionalen Aussenaufträgen erhältst du ein zusätzliches Ziel je Welle
 
 ### Vier Aussenbezirke
 
-Drücke am Relais einmal **F** und bleibe drei Sekunden in der Markierung. Gegner im Umkreis von sechs Metern unterbrechen den Fortschritt. Gelb bedeutet frei, Grün gesichert und Rot angegriffen. Bei einem Gegenangriff schützt du das Relais aus höchstens neun Metern Entfernung. Ein einzelner ungestörter Angreifer benötigt zehn Sekunden, ein Techniker oder zwei Angreifer fünf.
+Drücke am Relais einmal **F** und bleibe drei Sekunden in der Markierung. Gegner im Umkreis von sechs Metern unterbrechen den Fortschritt. Gelb bedeutet frei, Grün gesichert und Rot angegriffen. Bei einem Gegenangriff schützt du das Relais aus höchstens neun Metern Entfernung. Ein einzelner ungestörter Angreifer benötigt 30 Sekunden. Ein Techniker, ein Rückeroberungstrupp oder zwei Gegner schaffen es in 15 Sekunden. Nur bei freier Sicht zum Relais zählt der Angriff.
+
+Jedes gesicherte Relais erhält vier eigene Bauplätze. **+4** erweitert den Standort für 1’950 Cr auf acht. Bei Verlust bleiben die gekauften Posten und die Erweiterung erhalten. Die Verteidigung ruht bis zur Rückeroberung. In dieser Zeit fallen dort keine Nachschubkosten an.
+
+Unter **L → Leitstelle** kannst du pro Gebiet einen Bauplan im Browser speichern. **Ergänzen** prüft den gesamten Plan und zeigt vor dem Kauf die Kosten für die fehlenden Posten. Bereits vorhandene Teile behalten ihre Vorräte. Ein optionales Limit von 250 bis 5’000 Cr je Welle bezahlt den automatischen Nachschub aus dem Guthaben. Standardmässig ist er aus. Für 250 Cr lässt sich jede Baupause einmal um 30 Sekunden verlängern.
+
+Vier markierte Schächte verbinden den Bahnhof, das Busdepot, das Umspannwerk und den Hafen mit den Versorgungsgängen. Mit **F** steigst du auf oder ab. Im Westen des HQ-Kellers beginnt die Verbindung zu Bahnhof, Depot und Hafen. Im Osten erreichst du das Umspannwerk über den Kabelkanal. Stellwerk, Tankstelle, Kühlwerk und Hafenwache haben begehbare Dächer, seitliche Treppen und zerstörbare Rolltore.
 
 | Bezirk | Solange du ihn hältst |
 | --- | --- |
@@ -118,8 +153,19 @@ Ab Welle 9 stimmen sich Angreifer per Funk ab, bergen Verletzte und ziehen sich 
 | 23 | Sabotage | Techniker stören Posten, Pioniere räumen Sperren. |
 | 24 | Nebelwand | Flammentrupps nutzen die kurze Sicht. |
 | 25 | Letzte Bastion | In der dritten Angriffsetappe erscheint der Bastionschef. |
+| 26 | Drohnenschwarm | Operatoren starten mehrere Drohnen. |
+| 27 | Angriff durch das Kanalnetz | Kampfschwimmer und Tunneltrupps kommen gleichzeitig. |
+| 28 | Grossbrand im Industriegebiet | Mehrere Feuerstellen behindern die Wege. |
+| 29 | Gleichzeitige Sabotage | Rückeroberungstrupps rücken zu den Relais vor. |
+| 30 | Schwere Panzerbelagerung | Mechaniker setzen die Kolonnen instand. |
+| 35 | Nächtliche Luftlandung | Gepanzerte Fallschirmjäger landen in der Dunkelheit. |
+| 40 | Grossangriff vom Hafen | Die Wasserwege werden zur zweiten Front. |
+| 45 | Vollständiger Stromausfall | Der Ersatzgenerator kann das Netz übernehmen. |
+| 50 | Operation Festungsbruch | Schwere Schilde decken die Sprengtrupps. |
+| 75 | Angriff aller Spezialverbände | Drei Etappen fordern alle Sicherungen gleichzeitig. |
+| 100 | Operation Letzter Widerstand | Drei Angriffe auf die Relais und den Funkkern. |
 
-Ab Welle 26 variiert die Reihenfolge je Partie. Alle 25 Wellen kommt die Letzte Bastion zurück. Ab Welle 50 können zwei Lagen zusammenfallen. Auf der Einsatzkarte stehen Uhrzeit und Wetter. Ein Tag dauert 16 Minuten Spielzeit. Regen, Schnee, Dunst und Gewitter wechseln mit der Welle.
+Zwischen diesen festen Wellen variiert die Reihenfolge je Partie. Ab Welle 50 können zwei Lagen zusammenfallen. Auf der Einsatzkarte stehen Uhrzeit und Wetter. Ein Tag dauert 16 Minuten Spielzeit. Regen, Schnee, Dunst und Gewitter wechseln mit der Welle.
 
 ## Angriffsrichtungen seit 8.1
 
@@ -236,7 +282,7 @@ Das HQ steht zwischen der Fahrzeughalle 01 im Westen und dem Materiallager 02 im
 
 ## Gegner und Rotation
 
-Der Werkhof kennt **48 Rollen**. Auf den Fusswegen sind 15 Dienstprofile und 20 weitere Rollen einschliesslich Boss, Spezialisten und Seilkommando unterwegs. Hinzu kommen 13 Fahrzeugaufgaben auf zwölf Fahrzeugarten. Der Angriffs- und der Transportheli verwenden dasselbe Modell. Der Korrektor führt den ersten Grossangriff. Der Panzerwart trägt zusätzliche Panzerung, der Funkmeister stört den Datenlink und der Bastionschef vereint Schutz und Funkstörung.
+Der Werkhof kennt **58 Rollen**. Auf den Fusswegen sind 15 Dienstprofile und 30 weitere Rollen einschliesslich Boss, Spezialisten und Seilkommando unterwegs. Hinzu kommen 13 Fahrzeugaufgaben auf zwölf Fahrzeugarten. Der Angriffs- und der Transportheli verwenden dasselbe Modell. Der Korrektor führt den ersten Grossangriff. Der Panzerwart trägt zusätzliche Panzerung, der Funkmeister stört den Datenlink und der Bastionschef vereint Schutz und Funkstörung.
 
 Pro Welle gibt es 6 + 2 × (Welle − 1) Plätze und bis zu zwei zusätzliche Verstärkungen. Bei der Luftbrücke können es vier sein. Die Zahl gleichzeitig aktiver Gegner steigt von sechs auf 18. Darunter sind höchstens ein Boss und zwei Fernangreifer. Bis Welle 10 fährt maximal ein Fahrzeug zur gleichen Zeit, ab Welle 11 sind es zwei und ab Welle 20 bis zu vier. Die Kolonnen nutzen getrennte Haltepunkte. Die Helikopter wechseln sich in zwei Flugkorridoren ab. Im Kanal fährt ein Boot.
 
@@ -294,6 +340,16 @@ Die Tabelle folgt `werkhof-wellen.js`. Die Tests in `tests/werkhof.mjs` vergleic
 | `techniker` | 15 | 7 | 150 | Hof | Schaltet elektronische Posten für acht Sekunden aus | Eingriff unterbrechen |
 | `fallschirm` | 16 | 8 | 150 | Luft oder Hof | Springt über dem Innenhof ab | Flugabwehr |
 | `abseiler` | 20 | bei Absetzen | 150 | Luft | Seilt sich vom Transportheli ab | Anflug unterbrechen |
+| `operator` | 26 | 8 | 150 | Hof | Schwarmoperator startet drei Angriffsdrohnen | Operator unterbrechen oder Abfangposten |
+| `bastionsschild` | 27 | 7 | 150 | Hof | Schwerer Schildträger mit Rammschlag | Flankieren und auf Abstand bleiben |
+| `sprenger` | 28 | 8 | 150 | Hof | Sprengstoffspezialist legt Ladungen an Deckungen | Vor dem Zünden unterbrechen |
+| `luftjaeger` | 28 | 9 | 150 | Hof | Gepanzerter Fallschirmjäger im schnellen Sinkflug | Landefläche sichern |
+| `schwimmer` | 27 | 13 | 150 | Hof | Kampfschwimmer am Verladekai | Südufer sichern |
+| `elektroniker` | 29 | 9 | 150 | Hof | Störtrupp legt mehrere benachbarte Posten lahm | Posten verteilen |
+| `kommandeur` | 30 | 10 | 150 | Hof | Elitekommandeur beschleunigt seine Eskorte | Trupp trennen |
+| `mechaniker` | 30 | 10 | 150 | Hof | Fahrzeugmechaniker setzt beschädigte Fahrzeuge instand | Reparatur unterbrechen |
+| `beobachter` | 26 | 8 | 150 | Hof | Markiert Ziele für das Scharfschützenteam | Sichtlinie brechen |
+| `rueckeroberer` | 29 | 7 | 150 | Hof | Rückeroberungstrupp besetzt ein Relais | Bezirk vor Ort verteidigen |
 
 ## FAMAS F1
 
@@ -381,6 +437,32 @@ Bei langsamer Softwaregrafik lassen sich die Eingabeprüfungen mit `--eingaben` 
 Die Prüfung `werkhof-bau81.mjs` misst den freien Streifen um das HQ im 25-cm-Raster. `werkhof-wege81.mjs` durchläuft alle 16 Bodenwege mit Sabotage am Ziel und prüft die zusätzlichen Flanken, Tordurchbrüche und gesperrten Zugänge. `werkhof-bruch81.mjs` prüft einzelne Treffer, Explosionen, alte Pausenstände und die Wiederherstellung der Deckung.
 
 Die Prüfung `werkhof-dach.mjs` kontrolliert alle Treppen und Stege mit Spielerbewegung und KI in beiden Richtungen. Sie prüft ausserdem den Aufstieg und Abstieg von sechs Fernschützen, die Deckung unter den Dächern und die Fahrzeugspuren im Norden und Süden.
+
+### Prüfungen für 8.5
+
+| Teil | Schwerpunkte |
+| --- | --- |
+| 8.5a | Freie Tür- und Leiterzugänge, alte Raster, Frontenfolge und Sichtkontakt |
+| 8.5b | Ausbau 9 und 10, Notstrom, Fernsteuerung, Aufstiege und Notfallreserve |
+| 8.5c | Zwölf Verteidigungen, Stromverbrauch, Bewegung, Geräusche und 68 belegte Plätze |
+| 8.5d | Ausbau, Verlust, Reaktivierung, Nachschub und Baupläne der vier Aussenposten |
+| 8.5e | Untergrund, vier Schächte, neue Dachwege und Rolltore |
+| 8.5f | Zehn neue Gegnerrollen und elf feste Sonderwellen bis Welle 100 |
+| 8.5g | Kamera, IR-Sicht, Luftalarm, Krater, Fahrzeugwärme, Funk und Effekte |
+| 8.5h | Kasse, Bauzeit, Spielstände, Browserbedienung und Langzeittests |
+
+~~~sh
+node tests/werkhof-zentrale85.mjs
+node tests/werkhof-abwehr85.mjs
+node tests/werkhof-einsatz85.mjs
+node tests/werkhof-verbaende85.mjs
+node tests/werkhof-luftbild85.mjs
+node tests/werkhof-ton83.mjs
+node tests/werkhof-gefecht.mjs --lang
+python -B tests/werkhof-browser.py /tmp/werkhof85 --bilder --leitstand
+python -B tests/werkhof-browser.py /tmp/werkhof85 --bilder --zentrale
+python -B tests/werkhof-browser.py /tmp/werkhof85 --eingaben --runde
+~~~
 
 ### Abnahme von 8.4
 

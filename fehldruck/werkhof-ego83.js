@@ -1,5 +1,6 @@
 // Die Karte und die Egoansicht lösen denselben Bauauftrag aus. Die Vorschau
 // ist eine reine Projektion und besitzt weder einen Kontoeintrag noch Deckung.
+import {aktiv85} from './werkhof-posten85.js'
 import {torFokus84,schalten84} from './werkhof-abwehr84.js'
 import {hqEtagen} from './werkhof-plan.js'
 import {bauPause,richtung,bauen,bauplan,module82} from './werkhof-basis82.js'
@@ -33,10 +34,10 @@ function vorschau(s,e){
  const ort=add(a,vec(p.yaw),d)
  const x=Math.round(ort.x),z=Math.round(ort.z)
  const q={x,z,y:y??p.y,yaw:e.yaw}
- const neu=!e.punkt||['x','y','z','yaw'].some(k=>q[k]!==e.punkt[k])||e.geld!==h.geld||e.nr!==h.bauNr||e.rabatt!==h.rabatt84||e.defekt!==h.netzDefekt84
+ const neu=!e.punkt||['x','y','z','yaw'].some(k=>q[k]!==e.punkt[k])||e.geld!==h.geld||e.nr!==h.bauNr||e.rabatt!==h.rabatt84||e.defekt!==h.netzDefekt84||e.reviere!==h.reviere84||e.ausbau!==h.versorgung.erweitert85
  if(neu){
   const plan=bauplan(s,e.art,q)
-  Object.assign(e,{punkt:q,teil:plan.teil,preis:plan.preis,grund:plan.sperre,geld:h.geld,nr:h.bauNr,rabatt:h.rabatt84,defekt:h.netzDefekt84})
+  Object.assign(e,{punkt:q,teil:plan.teil,preis:plan.preis,grund:plan.sperre,geld:h.geld,nr:h.bauNr,rabatt:h.rabatt84,defekt:h.netzDefekt84,reviere:h.reviere84,ausbau:h.versorgung.erweitert85})
  }
  e.sperre=y===undefined?'Auf die Etage gehen':e.grund
  if(!e.sperre&&!clear(s,a,{...q,y:y+.46}))e.sperre='Keine Sicht auf die Position'
@@ -46,7 +47,7 @@ function erreichbar(s){
  if(!h.versorgung?.bauten?.length||!p.ground||s.pose||s.w.reload||s.w.install||h.shop||h.luft||h.fahrt84||station(s))return
  let ziel,abstand=Infinity
  for(const b of h.versorgung.bauten){
-  if(b.art!=='mg'&&b.art!=='schiebetor')continue
+  if(b.art!=='mg'&&b.art!=='schiebetor'||!aktiv85(h,b))continue
   const d=dist(p,b),tor=b.art==='schiebetor'
   if(d>=abstand)continue
   if(tor?!torFokus84(s,b):Math.abs(b.y-p.y)>=.3||d>=1.75||!clear(s,eyes(p),{...b,y:b.y+1.56}))continue
@@ -103,7 +104,7 @@ export function bauEingabe83(s,i,dt,emit){
   return {...sperre,x:i.x,z:i.z,dx:i.dx,dy:i.dy}
  }
  if(b){
-  if(i.use||i.cancel||b.ausBis83>h.zeit||!h.versorgung.bauten.includes(b)||dist(p,b)>2)return verlassen(s)
+  if(i.use||i.cancel||!aktiv85(h,b)||b.ausBis83>h.zeit||!h.versorgung.bauten.includes(b)||dist(p,b)>2)return verlassen(s)
   const dx=i.dx||0,dy=clamp(p.pitch+(i.dy||0),-1.1,1.17)-p.pitch
   b.yaw=angle(p.yaw+dx);b.pitch=p.pitch+dy
   if(h.phase==='welle'&&b.rest&&!b.zeit&&(i.fire||i.pressed))schuss(s,b,emit)

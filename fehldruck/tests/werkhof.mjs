@@ -290,7 +290,7 @@ for(const seed of [1,1979,753911]){
   assert.equal(h.verdient,200+n*25+abschuss+h.statistik.aufgaben*(75+25*Math.min(n,10)))
   assert.deepEqual([...ist].sort(),[...soll].sort())
   for(const id of ist)erschienen.add(id)
-  if(n===16)assert.deepEqual(erschienen,new Set(typen.filter(typ=>typ!=='abseiler')))
+  if(n===16||n===30)assert.deepEqual(erschienen,new Set(typen.filter(typ=>typ!=='abseiler'&&verzeichnis[typ][0]<=n)))
   assert.equal(uebrig,0)
   console.log(JSON.stringify({seed,n,soll,ist,max,rest:uebrig,slots:s.enemies.length}))
  }
@@ -298,7 +298,7 @@ for(const seed of [1,1979,753911]){
 assert.equal(bestwelle(),30)
 assert.deepEqual([...speicher.keys()],['nassfutter.fehldruck.v2','nassfutter.fehldruck.werkhof.v1'])
 assert.equal(speicher.get('nassfutter.fehldruck.v2'),'unberührt')
-console.log('OK · 3 × 30 Wellen, Rotation bis Welle 16 und separate Seilkommandos ·',typen.length,'Typen')
+console.log('OK · 3 × 30 Wellen, Rotation bis Welle 30 und separate Seilkommandos ·',typen.length,'Typen')
 // Kurzer 25-mm-Stoss nahe am Einschlag und am Rand der Druckwelle,
 // danach ein schwerer Direkttreffer auf eine volle Panzerung.
 for(const [schwer,x] of [[false,1.1],[false,2.8],[true,26]]){

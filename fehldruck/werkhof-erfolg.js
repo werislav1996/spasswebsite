@@ -1,9 +1,11 @@
 import {GUNS} from './weapons.js'
+import {posten85} from './werkhof-posten85.js'
 import {posten84} from './werkhof-posten84.js'
 import {buche} from './werkhof-kasse.js'
 
 const extras={predator:'Predator',ac_minigun:'AC-130 · 25 mm',ac_spreng:'AC-130 · 40 mm',ac_schwer:'AC-130 · 105 mm',grenade:'Sprengmittel',sonstige:'Sonstige',aufgabe:'Ergeben',ko:'K. o.',trupp:'Gegner ausgeschaltet'}
 for(const art of ['turm','flamme','rakete','claymore'])extras['posten_'+art]=posten84[art].name
+for(const art of ['schrot','praezision','minigun','moerser','abfang','bunker'])extras['posten_'+art]=posten85[art].name
 export const waffenname=id=>Object.hasOwn(extras,id)?extras[id]:Object.hasOwn(GUNS,id)?GUNS[id].name:extras.sonstige
 export const stufen={easy:'Leicht',normal:'Normal',hard:'Schwer'}
 export const statistik=()=>({waffen:{},fahrzeuge:0,aufgaben:0,bosse:0})

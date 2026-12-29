@@ -3,6 +3,7 @@
 // auch für Signale, die im ersten Gefecht noch nicht auftreten.
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
+import {hofruf85} from '../audio/hofruf85.js'
 import {hofruf84} from '../audio/hofruf84.js'
 import {werkhofKlang} from '../audio/werkhof83.js'
 import {werk} from '../audio/werk.js'
@@ -48,16 +49,18 @@ for(const [name,teile] of Object.entries(werkhofKlang)){
  for(const [alt,spur] of ausgabe)assert(!spur.every((v,i)=>v===mix[i]),alt+' = '+name)
  ausgabe.set(name,mix)
 }
-assert.equal(ausgabe.size,40)
-const funk=readFileSync(new URL('../audio/hofruf84.wav',import.meta.url))
+assert.equal(ausgabe.size,75)
+for(const [nr,clips,anzahl] of [[84,hofruf84,10],[85,hofruf85,12]]){
+const funk=readFileSync(new URL('../audio/hofruf'+nr+'.wav',import.meta.url))
 assert.equal(funk.readUInt32LE(24),16000)
-assert.equal(Object.keys(hofruf84).length,10)
+assert.equal(Object.keys(clips).length,anzahl)
 let cursor=0
-for(const [key,[offset,n]] of Object.entries(hofruf84)){
+for(const [key,[offset,n]] of Object.entries(clips)){
  assert.equal(offset,cursor)
  assert(n>=8000&&n<60000,key)
  assert(funk.subarray(44+2*offset,44+2*(offset+n)).some(a=>a!==0),key)
  cursor+=n
 }
 assert.equal(cursor*2+44,funk.length)
-console.log('Werkhof 8.4 · 10 Funkmeldungen und',ausgabe.size,'verschiedene Signale mit allen Tonquellen geprüft')
+}
+console.log('Werkhof 8.5 · 22 Funkmeldungen und',ausgabe.size,'verschiedene Signale mit allen Tonquellen geprüft')

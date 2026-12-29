@@ -60,7 +60,7 @@ const mehr=reserveOf(w)
 assert(mehr>menge)
 assert(hqBedienen84(s,{use:true},emit))
 assert.equal(reserveOf(w),mehr)
-const relais=werkhof.bruch.filter(b=>b.anlage84)
+const relais=werkhof.bruch.filter(b=>b.anlage84&&!b.abAusbau)
 assert.equal(relais.length,3)
 function trenne(q,b){
  const dir=Math.sign(b.x)

@@ -62,7 +62,7 @@ for(let n=1;n<=100;n++){
  if(p.boss)bosse.add(p.boss)
  if(p.zweite)kombis.add(p.zweite)
  if(n%25===0){
-  assert.equal(p.etappen,3);assert.equal(p.spezial,'Letzte Bastion')
+  assert.equal(p.etappen,3);assert.equal(p.spezial,({50:'Operation Festungsbruch',75:'Angriff aller Spezialverbände',100:'Operation Letzter Widerstand'})[n]||'Letzte Bastion')
   assert.equal(trupp[Math.floor(p.menge*2/3)].id,'boss')
  }
  if(p.spezial==='Untergrund')for(const f of ['Ost','Süd']){

@@ -50,6 +50,16 @@ export const verzeichnis={
  flammen:[14,8,150,'pump','Kurzer Feuerstoss mit Nachbrand','Distanz'],
  techniker:[15,7,150,'patrol','Legt Verteidigungen zeitweise still','Störversuch unterbrechen'],
  fallschirm:[16,8,150,'riegel','Landet über dem Innenhof','Luftraum beobachten'],
+ operator:[26,8,150,'watch','Schwarmoperator startet drei Angriffsdrohnen','Operator unterbrechen oder Abfangposten'],
+ bastionsschild:[27,7,150,'shield','Schwerer Schildträger mit Rammschlag','Flankieren und auf Abstand bleiben'],
+ sprenger:[28,8,150,'breach','Sprengstoffspezialist legt Ladungen an Deckungen','Vor dem Zünden unterbrechen'],
+ luftjaeger:[28,9,150,'riegel','Gepanzerter Fallschirmjäger im schnellen Sinkflug','Landefläche sichern'],
+ schwimmer:[27,13,150,'nahschutz','Kampfschwimmer am Verladekai','Südufer sichern'],
+ elektroniker:[29,9,150,'radio','Störtrupp legt mehrere benachbarte Posten lahm','Posten verteilen'],
+ kommandeur:[30,10,150,'heavy','Elitekommandeur beschleunigt seine Eskorte','Trupp trennen'],
+ mechaniker:[30,10,150,'patrol','Fahrzeugmechaniker setzt beschädigte Fahrzeuge instand','Reparatur unterbrechen'],
+ beobachter:[26,8,150,'ausguck','Markiert Ziele für das Scharfschützenteam','Sichtlinie brechen'],
+ rueckeroberer:[29,7,150,'escort','Rückeroberungstrupp besetzt ein Relais','Bezirk vor Ort verteidigen'],
  // Nur vom schwebenden Transportheli abgesetzt, nie an einem Bodentor.
  abseiler:[20,0,150,'nahschutz','Transportheli · Seil oder Dachlandung','Anflug unterbrechen']
 }
@@ -91,13 +101,25 @@ const sonderlagen={
  22:['Dachsturm','Angriff über die vier Stege und aus der Luft.',['fallschirm','nahschutz','fallschirm','sturmtrupp']],
  23:['Sabotage','Techniker schalten Posten aus, Pioniere räumen die Sperren.',['techniker','pionier','techniker']],
  24:['Nebelwand','Kurze Sicht und bewegliche Flammentrupps.',['flammen','nachtsicht','sanitaeter']],
- 25:['Letzte Bastion','Drei Angriffsetappen. Die letzte bringt den Kommandeur.',['apc','mgtrupp','sturmtrupp']]
+ 25:['Letzte Bastion','Drei Angriffsetappen. Die letzte bringt den Kommandeur.',['apc','mgtrupp','sturmtrupp']],
+ 26:['Drohnenschwarm','Drei Schwärme im Anflug. Operatoren zuerst ausschalten.',['operator','operator','operator','drohne','sniper','beobachter']],
+ 27:['Angriff durch das Kanalnetz','Taucher am Kai und Sturmtrupps im Wartungstunnel.',['schwimmer','schwimmer','bastionsschild','pionier']],
+ 28:['Grossbrand im Industriegebiet','Brandherde meiden. Sprenger greifen Deckungen an.',['flammen','sprenger','flammen','luftjaeger']],
+ 29:['Gleichzeitige Sabotage mehrerer Bezirke','Vier Relais im Visier. Unterbrich die Rückeroberung.',['rueckeroberer','rueckeroberer','rueckeroberer','rueckeroberer','elektroniker','techniker','elektroniker','techniker']],
+ 30:['Schwere Panzerbelagerung','Zwei Panzerkolonnen. Reparaturteams zuerst ausschalten.',['tank','mechaniker','tank','mechaniker','apc','kommandeur']],
+ 35:['Nächtliche Luftlandung','Schwere Fallschirmjäger im Nachtanflug. Hof ausleuchten.',['luftjaeger','nachtsicht','luftjaeger','nachtsicht','transportheli','luftjaeger']],
+ 40:['Grossangriff vom Hafen','Fähre und Patrouille decken die Kampfschwimmer.',['schwimmer','schwimmer','ferry','schwimmer','boat','schwimmer']],
+ 45:['Vollständiger Stromausfall','HQ-Netz ausgefallen. Ersatzstrom oder manuellen Notbetrieb sichern.',['elektroniker','nachtsicht','stoersender','nachtsicht','elektroniker']],
+ 50:['Operation Festungsbruch','Sprengtrupps hinter schweren Schilden. Drei Angriffsetappen.',['bastionsschild','sprenger','bastionsschild','sprenger','tank','mechaniker','kommandeur']],
+ 75:['Angriff aller Spezialverbände','Luft, Hafen, Relais und HQ unter Beschuss. Drei Etappen.',['operator','luftjaeger','schwimmer','sprenger','bastionsschild','elektroniker','tank','mechaniker','beobachter','sniper','rueckeroberer','kommandeur']],
+ 100:['Operation Letzter Widerstand','Drei Frontangriffe. Halte die Relais und schütze den Kern.',['rueckeroberer','rueckeroberer','rueckeroberer','rueckeroberer','luftjaeger','operator','tank','mechaniker','tank','kommandeur','bastionsschild','sprenger','elektroniker','schwimmer']]
 }
 // Erst alle neuen Lagen einzeln einführen. Danach wechselt jede Partie
 // die Reihenfolge. Jede zehnte Welle bleibt eine mehrteilige Belagerung.
 const rotation=[5,7,8,12,14,16,17,18,19,20,21,22,23,24,0,0]
 function sonderlage(seed,n){
  if(n<=25)return sonderlagen[n===15?5:n]
+ if(sonderlagen[n])return sonderlagen[n]
  if(n%25===0)return sonderlagen[25]
  if(n%10===0)return sonderlagen[10]
  const block=Math.floor((n-26)/16)
@@ -128,37 +150,48 @@ export function plan(seed,n){
   const deckung=pflicht.findIndex((id,i)=>i>1&&!fern(id)&&!verzeichnis[id][6])
   if(deckung>=0)pflicht.splice(1,0,...pflicht.splice(deckung,1))
  }
- const bastion=spezial==='Letzte Bastion'
+ const bastion=n%25===0
  const boss=pflicht.includes('boss')?(bastion?'Bastionschef':n%20===0?'Funkmeister':n%10===0?'Korrektor':'Panzerwart'):''
  if(bastion)pflicht.splice(pflicht.indexOf('boss'),1)
  const etappen=bastion?3:n>=15&&n%5===0?2:1
- const menge=6+2*(n-1),fronten=angriff(seed,n),haupt=richtungen.indexOf(fronten[0])
- if([spezial,zweite].some(q=>['Untergrund','Dachsturm'].includes(q))){
+ const menge=6+2*(n-1),fronten=angriff(seed,n)
+ if(n===27||n===29||pflicht.includes('schwimmer')||[spezial,zweite].some(q=>['Untergrund','Dachsturm'].includes(q))){
   for(const f of richtungen)if(!fronten.includes(f))fronten.push(f)
  }
+ // Ein landender Schwimmer und die beiden Panzerkolonnen haben feste
+ // Einfahrten. Auch die Vorwarnung muss diese Reihenfolge ankündigen.
+ const taucher=Math.floor(pflicht.indexOf('schwimmer')/2)
+ if(taucher>=0&&taucher<fronten.length){
+  fronten.splice(fronten.indexOf('Süd'),1)
+  fronten.splice(taucher,0,'Süd')
+ }
+ if(n===30)fronten.splice(0,4,'Nord','Süd',...fronten.filter(f=>f==='Ost'||f==='West'))
+ const haupt=richtungen.indexOf(fronten[0])
  const normal=typen.filter(id=>verzeichnis[id][0]<=n&&verzeichnis[id][2]<=75&&!fern(id)&&id!=='radio')
- const schwer=typen.filter(id=>verzeichnis[id][0]<=n&&verzeichnis[id][2]===150&&verzeichnis[id][1]&&!fern(id))
+ const schwer=typen.filter(id=>verzeichnis[id][0]<=n&&verzeichnis[id][2]===150&&verzeichnis[id][1]&&!fern(id)&&(id!=='schwimmer'||fronten.includes('Süd')))
  const budget=Math.max(0,Math.floor(menge/5)-pflicht.filter(id=>verzeichnis[id][2]>=150).length-(bastion?1:0))
- return {seed,n,spezial,zweite,hinweis,boss,etappen,menge,pflicht,normal,schwer,budget,haupt,fronten,limit:Math.min(18,5+n),richtung:fronten[0],
+ return {seed,n,bastion,kanal85:n===27,nacht85:n===35,totalausfall85:n===45,spezial,zweite,hinweis,boss,etappen,menge,pflicht,normal,schwer,budget,haupt,fronten,limit:Math.min(18,5+n),richtung:fronten[0],
   titel:boss?'Boss · '+boss:pflicht.includes('tank')?'Panzer':pflicht.includes('apc')?'Schützenpanzer':''}
 }
 // Direkter Zugriff auf einen einzelnen Platz. Der Plan bleibt auch bei Welle 100 000 klein.
 export function platz(p,k){
  const {seed,n,fronten,pflicht}=p,r=zahl(seed,n,k+1),j=k-pflicht.length
  const pool=p.schwer.length&&j>=0&&j%5===0&&j/5<p.budget?p.schwer:p.normal
- const id=p.spezial==='Letzte Bastion'&&k===Math.floor(2*p.menge/3)?'boss':pflicht[k]||pool[r%pool.length]
- const paar=Math.floor(k/2),seite=paar%fronten.length,front=fronten[seite]
+ const id=p.bastion&&k===Math.floor(2*p.menge/3)?'boss':pflicht[k]||pool[r%pool.length]
+ const paar=Math.floor(k/2),seite=paar%fronten.length,relais=id==='rueckeroberer'
+ const front=id==='schwimmer'?'Süd':relais&&k<4?fronten[k%fronten.length]:fronten[seite]
  // Jedes Paar teilt sich auf. Die nächste Gruppe derselben Seite nimmt
  // die beiden weiteren Gassen. Kein Zustand wächst mit der Wellengrösse.
  const gruppe=Math.floor(paar/fronten.length)
- const weg=n<=4?k%2:(zahl(seed,n,seite+5)+2*gruppe+k%2)%routen[front].length
- const sturm=id==='pionier'||id==='sturmtrupp'||p.spezial==='Türsturm'&&['shield','breach'].includes(id)
- const tunnel=lage83(p,'Untergrund')&&(front==='Ost'||front==='Süd')&&weg===2
- const steg=id!=='fallschirm'&&!fern(id)&&!tunnel&&(p.spezial==='Gewitterfront'&&k%3===0||lage83(p,'Dachsturm')&&k%3!==2)
- const sabotage=!fern(id)&&!['radio','boss','mgtrupp','drohne','flammen','nachtsicht'].includes(id)&&(sturm||tunnel||id==='fallschirm'||k%3===0||k===1)
+ const kanal=p.kanal85&&gruppe%3===0&&(front==='Ost'||front==='Süd')
+ const weg=relais?0:kanal?2:n<=4?k%2:(zahl(seed,n,seite+5)+2*gruppe+k%2)%routen[front].length
+ const sturm=relais||['pionier','sturmtrupp','sprenger','bastionsschild','luftjaeger','schwimmer'].includes(id)||p.spezial==='Türsturm'&&['shield','breach'].includes(id)
+ const tunnel=kanal||lage83(p,'Untergrund')&&(front==='Ost'||front==='Süd')&&weg===2
+ const steg=!relais&&!['fallschirm','schwimmer','luftjaeger','mechaniker'].includes(id)&&!fern(id)&&!tunnel&&(p.spezial==='Gewitterfront'&&k%3===0||lage83(p,'Dachsturm')&&k%3!==2)
+ const sabotage=!fern(id)&&!['radio','boss','mgtrupp','drohne','flammen','nachtsicht','mechaniker','beobachter','operator','kommandeur','elektroniker'].includes(id)&&(sturm||tunnel||id==='fallschirm'||k%3===0||k===1)
  // Paarnummern erlauben eine gemeinsame Funkfreigabe trotz zeitlich
  // versetzter Eintritte. Die Sicherung hat keine eigene Sturmleiter.
  const trupp84=n>=9?paar:null
- const leiter84=n>=15&&sabotage&&!steg&&!tunnel&&(id==='pionier'||id==='breach'||id==='sturmtrupp'||k%7===0&&id!=='shield')
+ const leiter84=!relais&&n>=15&&sabotage&&!steg&&!tunnel&&(id==='pionier'||id==='breach'||id==='sturmtrupp'||k%7===0&&id!=='shield')
  return {id,front,weg,sabotage,sturm,steg,platz:(r>>>12)%5,trupp84,leiter84}
 }

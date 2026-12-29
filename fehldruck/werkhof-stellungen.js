@@ -9,7 +9,7 @@ import {active,injure} from './combat.js'
 import {wagenTreffer} from './werkhof-fahrzeuge.js'
 import {clear,smokeFree,dist,face,sound} from './space.js'
 
-const passiv=new Set(['sack','stahl','generator','mg','draht','schiebetor'])
+const passiv=new Set(['sack','stahl','generator','mg','draht','schiebetor','beton','hesco'])
 const türen=Object.entries(posten),zufahrten=Object.entries(ladungen)
 const vor=(p,d,y)=>({x:p.x+d*p.dx,y,z:p.z+d*p.dz})
 const mitte=e=>({x:e.x,y:e.y+1.1-(e.duck||0),z:e.z})
@@ -29,7 +29,7 @@ export function barriere(s,e,dt,emit){
  if(s.hof.deckung83?.length&&deckungAngriff(s,e,dt,emit))return true
  if(v.bauten?.length)for(const b of v.bauten){
   if(b.art==='zaun'&&b.rest&&!ausserBetrieb(s.hof,b)&&sperrbereich(b,e,.31))e.draht82=.46
-  if(b.art!=='draht'||!b.rest||b.ausBis83>s.hof.zeit||Math.abs(b.y-e.y)>.5||dist(b,e)>module82.draht.radius||
+  if(b.art!=='draht'||!b.rest||ausserBetrieb(s.hof,b)||Math.abs(b.y-e.y)>.5||dist(b,e)>module82.draht.radius||
     !clear(s,{x:b.x,y:b.y+.4,z:b.z},mitte(e)))continue
   e.draht82=.4;b.rest=Math.max(0,b.rest-dt)
   if(!b.rest){sound(emit,'metal',b);meldung(s.hof,'Stacheldraht durchbrochen')}

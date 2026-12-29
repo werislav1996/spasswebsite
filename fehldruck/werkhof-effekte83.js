@@ -7,10 +7,18 @@ export function spur83(h,q,treffer){
  const {body,at}=treffer
  if(q.waffe==='minigun'&&q.nr%4)return
  const liste=h.einschlaege83??=[]
- if(liste.length>=36)liste.shift()
  const boden=!!body?.floor&&(Math.abs(at.y)<.04||Math.abs(at.y-body.high)<.05)
  const r=q.predator?2.25:q.waffe==='schwer'?3.25:q.waffe==='spreng'?1.42:.38
- liste.push({...at,boden,r,ab:h.zeit})
+ const dauer=!boden?6:q.predator?75:q.waffe==='schwer'?96:q.waffe==='spreng'?60:25
+ // Ein kurzer Feuerstoss darf die grossen Krater nicht sofort ersetzen.
+ // Verbrauchte Spuren zuerst, danach den ältesten kleinen Treffer freigeben.
+ if(liste.length>=36){
+  let i=liste.findIndex(b=>b.ab+b.dauer<=h.zeit)
+  if(i<0)i=liste.findIndex(b=>!b.boden||b.r<1)
+  if(i<0&&(!boden||r<1))return
+  liste.splice(Math.max(0,i),1)
+ }
+ liste.push({...at,boden,r,dauer,ab:h.zeit})
 }
 export function flugspur83(h,q){
  if(!q.predator||h.zeit<(q.rauchAb||0))return
@@ -90,11 +98,13 @@ export function effektbild83(root){
    if(u<0||u>=1||opt.low&&u>.55)continue
    bau(staub,p.x+u*u,p.y+.5*u,p.z,w,w,w,ir?0xc1c1c1:0xe0d8c6,u,.72)
   }
-  for(const b of h.einschlaege83||[]){
-   const {x,y,z,r}=b,u=t-b.ab
-   if(u<0||u>25)continue
+  // Frische Einschläge haben Vorrang im gemeinsamen Staubpuffer.
+  const spuren=h.einschlaege83||[]
+  for(let i=spuren.length-1;i>=0;i--){
+   const b=spuren[i],{x,y,z,r,dauer}=b,u=t-b.ab
+   if(u<0||u>=dauer)continue
    if(b.boden){
-    const a=Math.min(1,(25-u)/3)*r,glut=Math.max(0,1-u/9)
+    const a=Math.min(1,(dauer-u)/4)*r,glut=Math.max(0,1-u/(r>2?15:9))
     bau(scheiben,x,y+.015,z,2.38*a,.023,1.95*a,ir?0x545454:0x58483d,b.ab)
     bau(scheiben,x,y+.032,z,1.84*a,.025,1.65*a,ir?0x202020+0x010101*Math.floor(211*glut):0x282324,b.ab)
     if(r>1){
@@ -108,13 +118,28 @@ export function effektbild83(root){
     }
     if(glut)bau(scheiben,x,y+.049,z,1.28*a*glut,.019,1.01*a*glut,ir?0xfafafa:0xb54725,b.ab)
    }
-   if(r<1||u>3.6)continue
-   const f=1-u/3.6
+   const leben=r>2?5.6:r>1?4.25:.64
+   if(u>=leben)continue
+   const f=1-u/leben
+   if(r<1){
+    // Jede vierte 25-mm-Salve trägt eine kleine, kurzlebige Staubfahne.
+    if(!opt.low)bau(staub,x+.23*u,y+.09+.88*u,z,f*.59,f*.94,f*.6,ir?0xb7b7b7:0x957963,b.ab)
+    continue
+   }
+   if(b.boden&&!opt.motion&&u<1.36){
+    // Flacher Auswurf am Boden hinter der schnelleren Druckfront.
+    const n=opt.low?5:12,k=u/1.36
+    for(let j=0;j<n;j++){
+     const a=j*2*Math.PI/n+b.ab,d=r*(.62+2.48*Math.sqrt(k)),w=r*(.49+k*1.13)*(1-k*k)
+     bau(staub,x+Math.sin(a)*d,y+.11+w*.18,z+Math.cos(a)*d,w*1.75,w*.57,w,
+      ir?0x939393:j%3?0xa9977e:0x716252,a,k*.3)
+    }
+   }
    for(let j=0;j<(opt.low?4:11);j++){
     const a=j*2.4+b.ab,dx=Math.sin(a),dz=Math.cos(a)
-    const dist=r*(.36+Math.sqrt(u)*.88),v=(1+u*.75)*f*r
+    const dist=r*(.36+Math.sqrt(u)*.94),v=(1+u*.63)*f*r
     bau(staub,x+dx*dist+u*.6,y+.48+u*(.6+j%3*.47),z+dz*dist,
-     v,v*1.18,v,ir?0x797979:u<.19?0xffce6f:j%2?0x927965:0x454445,a,u)
+     v,v*1.18,v,ir?0x797979:!opt.flash&&u<.19?0xffce6f:j%2?0x927965:0x454445,a,opt.motion?0:u)
     const dy=u*(3+j%5-5*u)
     if(dy>0&&!opt.motion)bau(ding,x+r*dx*u*1.95,y+.1+dy,z+r*dz*u*1.95,.17,.31,.15,0x443932,a+u*7,u*9)
    }

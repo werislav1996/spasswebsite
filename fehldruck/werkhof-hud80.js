@@ -63,7 +63,7 @@ export function hofAnzeige80(state,controls,emit,wechsel){
    <div id="hofAuftrag"></div><div id="hofSparziel"></div>
   </div>`
  const element=Object.fromEntries([...host.querySelectorAll('[id]')].map(e=>[e.id,e]))
- const karte=karte80(state,controls,wechsel,element.hofKarteTaste)
+ const karte=karte80(state,controls,wechsel,element.hofKarteTaste,emit)
  function zeile(id,v){
   if(element[id].textContent!==v)element[id].textContent=v
  }

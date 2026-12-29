@@ -1,3 +1,4 @@
+import {imGang85,trassenbau85} from './werkhof-trassen85.js'
 import {fabrikbau84,untergrund84} from './werkhof-fabrik84.js'
 import {hqHoehe,hqEtagen,hausbau,unterbau,ringbau,tunnelboden,imKeller} from './werkhof-haus82.js'
 export {hqHoehe,hqEtagen,hqAufstieg} from './werkhof-haus82.js'
@@ -287,6 +288,7 @@ ringbau({teil,dach,ramps,rails})
 ausstattung({teil,dach,ramps,rails})
 hqBau84({teil,solids})
 fabrikbau84({teil,dach,ramps})
+trassenbau85({teil,ramps})
 const dachplatten=solids.filter(q=>q.floor&&!q.stufe84&&q.y>0).sort((a,b)=>(b.y+b.h/2)-(a.y+a.h/2))
 ramps.push([-102,-99,-64,-51,'z',0,depot,32],[-85,-72,-39,-36,'x',depot,0,32],
  [83,86,22,32,'z',0,steg,26],[108,111,40,50,'z',steg,0,26],
@@ -371,7 +373,7 @@ export function hofBoden(x,z,y,damage,hof){
   }
   if(!boden&&x>=galerietreppe&&x<=36&&z>=-10&&z<=-5)boden=4
  }else if(y<-.57){
-  if(untergrund84(x,z))return tunnelboden
+  if(imGang85(x,z)||untergrund84(x,z))return tunnelboden
   if(imKeller(x,z))boden=tunnelboden
   else if(x>=-106&&x<=-103&&z>=-38.5&&z<=-35.5)boden=-1.25
  }

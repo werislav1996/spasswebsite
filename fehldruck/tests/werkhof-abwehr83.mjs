@@ -1,5 +1,6 @@
 // Werkhof 8.3c/d · Modulwirkung, Kartenbau, Ego-Steuerung und Migration.
 import assert from 'node:assert/strict'
+import {posten85} from '../werkhof-posten85.js'
 import {posten84} from '../werkhof-posten84.js'
 import {newGame,step} from '../mission.js'
 import {werkhofStart,starten,hofSchritt,hofAuftrag} from '../werkhof.js'
@@ -79,7 +80,7 @@ function ton(events,name){assert(events.some(e=>e.type==='sound'&&e.name===name)
  assert(starten(s))
  h.lauf=h.plan.menge;hofSchritt(s,dt,still)
  s.mode='paused'
- const namen=Object.keys(module82).filter(art=>!Object.hasOwn(posten84,art))
+ const namen=Object.keys(module82).filter(art=>!Object.hasOwn(posten84,art)&&!Object.hasOwn(posten85,art))
  assert.equal(namen.length,14)
  const v=h.versorgung
  for(const [k,art] of [...namen,'wache','wache','wache','wache','flak','granat'].entries()){
@@ -281,7 +282,7 @@ for(const art of ['munition','sani']){
  assert.equal(e.hp,0)
 }
 {
- const {s,b,h}=abwehr('flak',false,{x:-9,y:12.26,z:-1})
+ const {s,b,h}=abwehr('flak',false,{x:-10,y:12.26,z:-1})
  const v=fahrzeug('heli',10)
  Object.assign(v,{x:-20,y:19,z:-16})
  h.wagen.push(v)

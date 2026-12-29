@@ -1,3 +1,4 @@
+import {versorgungsbild85} from './werkhof-bild85.js'
 import {werkhof} from './werkhof-plan.js'
 import {hallen84,gang84} from './werkhof-fabrik84.js'
 import {bezirke84,imBesitz} from './werkhof-bezirke84.js'
@@ -34,6 +35,7 @@ export function quartierbild84(k){
  for(const [x,z,text,a] of [[15,7,'←  HQ     /     OST  →',0],[26,1,'↑    KANAL',0],[37,-9,'←  HQ     /     OST  →',0],[48,-12,'↑    WERKHOF',0],[57,-9,'←  HQ     /     OST  →',0]]){
   sign(text,x,-3.16,z,3.48,.68,a,white,petrol,0,-P/2)
  }
+ const schaechte=versorgungsbild85(k)
  const zeichen=[]
  for(const r of bezirke84){
   for(const i of [-1,1]){
@@ -101,6 +103,7 @@ export function quartierbild84(k){
  let vorlage,vorher
  return (s,opt)=>{
   const h=s.hof,m=g.children[0]
+  schaechte(h)
   if(m){
    const daten=m.instanceMatrix.array
    vorlage??=daten.slice()

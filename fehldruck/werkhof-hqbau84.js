@@ -26,7 +26,7 @@ export function hqBau84({teil,solids}){
   teil84((l+r)/2,(a+b)/2,r-l,b-a,.24,-.24).floor=true
  }
  for(const z of [-.09,16.09])teil84(0,z,16.3,.18,3.2,-3.2)
- teil84(-8.09,8,.18,16,3.2,-3.2)
+ for(const [a,b] of [[0,.52],[3.48,16]])teil84(-8.09,(a+b)/2,.18,b-a,3.2,-3.2)
  for(const [a,b] of [[0,5],[9,16]])teil84(8.09,(a+b)/2,.18,b-a,3.2,-3.2)
  for(const x of [-4.8,4.8])for(const z of [4,10])teil84(x,z,.52,.52,3.2,-3.2)
  teil84(-6.91,7,1.72,5.3,1.85,-3.2,'diesel84')
@@ -69,4 +69,61 @@ export function hqBau84({teil,solids}){
   for(const z of [4.1,9.9])Object.assign(teil84(x,z,.255,1.21,3.71,8.26,'stahl84'),{abAusbau:7500})
  }
  Object.assign(teil84(1.82,7,.25,2.8,1.24,8.26,'reserve84'),{abAusbau:7500})
+ zentrale85(teil84,anschluss)
+}
+
+// Die fünf Podeste haben jeweils eine offene Scharte am Aufstieg. Der umlaufende Wehrgang bleibt frei.
+export const hoch85=[
+ {name:'Nordplattform',x:0,z:-1.75,w:8,d:3.36,y:16.5,seite:-1}
+]
+for(const a of [-1,1])for(const j of [-1,1])hoch85.push({
+ name:'Turm '+(j<0?'Nord':'Süd')+(a<0?'west':'ost'),x:a*10.65,z:7+j*7.68,w:3.1,d:3.1,y:16.04,seite:-a
+})
+for(const b of hoch85){
+ const {x,y,z,w,seite:a}=b
+ b.mitte=x+a*(w/2+.46)
+ b.unten={x:x+a*(w/2+(x?.5:.72)),z,y:hqHoehe}
+ b.oben={x:x+a*(w/2-.8),z,y}
+}
+export const schrank85={x:-7.48,z:10.45,y:1.18,text:'Waffenwerkbank · EG'}
+export const hilfe85=[{x:-7.45,y:4.26,z:3.47},{x:-7.15,y:-3.2,z:13.3}]
+export const pult85=[{x:7.45,y:0,z:3.65},{x:-1.68,y:8.26,z:7},{x:-2.95,y:schutzdeck84,z:12}]
+
+function zentrale85(teil,anschluss){
+ const neu=(x,z,w,d,h,y,art,abAusbau=10000)=>Object.assign(teil(x,z,w,d,h,y,art),{abAusbau})
+ neu(6.91,3,1.72,3.4,1.85,-3.2,'diesel85')
+ anschluss('ersatz',5.93,3,.25,1.49,1.25,-2.79,158,10000)
+ // Sanitätsraum im Südwesten. Die Verbindung von der Aufzugstür zum
+ // Kabelkanal bleibt auch bei abgeschlossenem Ausbau frei.
+ neu(-7.48,13.3,1.04,3.72,.94,-3.2,'sani85')
+ neu(-7.37,10.7,1.26,.15,2.96,-3.2,'wand85')
+ neu(-4.58,10.7,.88,.15,2.96,-3.2,'wand85')
+ neu(-4.24,11.62,.18,1.74,2.96,-3.2,'wand85')
+ neu(-4.24,15.37,.18,1.26,2.96,-3.2,'wand85')
+ // Beobachtungsfenster des gepanzerten Leitstands, rechts und links
+ // des Querwegs. Oben schützt eine zweite Linie das Zentrum.
+ for(const z of [5.25,8.75]){
+  neu(-1.86,z,.24,1.06,1.26,8.26,'wand85',15000)
+  neu(1.86,z,.24,1.06,1.26,8.26,'wand85',15000)
+ }
+ for(const {x,y,z,w,d,seite:a} of hoch85){
+  neu(x,z,w,d,.24,y-.24,'hoch85',15000).floor=true
+  neu(x-a*(w/2-.09),z,.17,d-.08,.88,y,'hoch85',15000)
+  for(const j of [-1,1]){
+   neu(x,z+j*(d/2-.09),w,.17,.88,y,'hoch85',15000)
+   neu(x+a*(w/2-.09),z+j*(d/4+.32),.17,d/2-.64,.88,y,'hoch85',15000)
+  }
+ }
+}
+
+// Beim Umlenken eines noch nicht abgeschlossenen automatischen Anflugs
+// startet die manuelle Route an der aktuellen Position des Modells.
+const parkposition={x:0,y:schutzdeck84+.365,z:12}
+export function flugort85(h){
+ const d=h.drohne84
+ if(!d)return parkposition
+ const t=h.zeit-d.ab
+ const von=t<=3?d.umleitung||parkposition:parkposition
+ const v=Math.min(1,Math.max(0,Math.min(t,7-t)/3)),u=v*v*(3-2*v)
+ return {x:von.x+(d.ziel.x-von.x)*u,y:von.y+(d.ziel.y-von.y)*u+Math.sin(u*Math.PI)*7,z:von.z+(d.ziel.z-von.z)*u}
 }

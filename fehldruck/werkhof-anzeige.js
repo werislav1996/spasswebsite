@@ -89,6 +89,7 @@ export function werkhofAnzeige(state,controls,pad,emit,karte){
    $('hofRadius').checked=!h.radiusAus
    text('hofBlick84','Kamera · '+blick84[h.dachblick84||0])
    $('hofKamera83').checked=!!h.monitor83
+   $('hofNachtsicht85').checked=!!h.nacht85
    $('hofWieder83').checked=!!h.wieder83
   }
   $('hofReparatur').hidden=key!=='reparatur'
@@ -112,6 +113,7 @@ export function werkhofAnzeige(state,controls,pad,emit,karte){
   $('hofKamera83').checked=true;text('hofBlick84','Kamera · '+blick84[h.dachblick84])
  }
  $('hofKamera83').onchange=e=>{state().hof.monitor83=e.target.checked}
+ $('hofNachtsicht85').onchange=e=>{state().hof.nacht85=e.target.checked}
  $('hofWieder83').onchange=e=>{state().hof.wieder83=e.target.checked}
  $('hofSchwarz').onchange=e=>{state().hof.schwarz=e.target.checked}
  $('hofRadius').onchange=e=>{state().hof.radiusAus=!e.target.checked}
@@ -139,7 +141,7 @@ export function werkhofAnzeige(state,controls,pad,emit,karte){
   $('game').classList.toggle('hofPredator',sensor)
   const pad=eingabeart==='pad',mobil=controls.mobile(),eng=mobil||innerWidth<820||innerHeight<510
   const richtung=kampf?'':(h.plan.titel&&!eng?h.plan.titel+' · ':'')+angriffsseiten(h.plan,eng)+' · '+sek(h.bis-h.zeit)
-  const warnung=meldung(h)
+  const warnung=meldung(h)||(kampf&&h.luftalarm85)||''
   text('hqAlarm',warnung);$('hqAlarm').hidden=!warnung
   $('sofort').hidden=kampf&&!a
   $('hofWelle').hidden=!a||kampf
@@ -149,7 +151,11 @@ export function werkhofAnzeige(state,controls,pad,emit,karte){
   if(!shop.open)return
   shop.classList.toggle('kampf80',kampf)
   const zeile=(kampf?'Angriff läuft · ':'')+'Welle '+h.welle+' · '+rest(s)+' Gegner · HQ '+h.hp+'/'+h.maxHp+' · '+credits(h.geld)
-  text('hofZeit',[zeile,kampf?angriffsseiten(h.plan,eng):richtung+' · Countdown pausiert',warnung].filter(Boolean).join(' · '))
+  text('hofZeit',[zeile,kampf?angriffsseiten(h.plan,eng):richtung+' · Countdown pausiert',h.shop==='pult'&&warnung===h.luftalarm85?'':warnung].filter(Boolean).join(' · '))
+  if(h.shop==='pult'){
+   $('hofAlarm85').hidden=!(kampf&&h.luftalarm85)
+   text('hofAlarm85',kampf?h.luftalarm85||'':'')
+  }
   if(h.shop==='pult')for(const art of Object.keys(name)){
    const b=$(art+'Taste')
    b.disabled=false
@@ -270,7 +276,8 @@ function gegnerzeichen(s,c,h,project,klein){
    c.lineTo(.7*r,-r);c.lineTo(0,-2.4*r);c.lineTo(-.7*r,-r);c.closePath()
   }else{c.moveTo(-r,-r*.7);c.lineTo(0,r*.55);c.lineTo(r,-r*.7)}
   c.strokeStyle='#091416eb';c.lineWidth=4;c.stroke()
-  c.strokeStyle=e.typ==='boss'||e.markiert83>u.zeit?'#ffd070':'#ff8068';c.lineWidth=2;c.stroke()
+  const gefahr=e.typ==='kommandeur'||e.aktion85
+  c.strokeStyle=gefahr?'#ff932d':e.typ==='boss'||e.markiert83>u.zeit?'#ffd070':'#ff8068';c.lineWidth=gefahr?2.5:2;c.stroke()
   if(!klein&&(e.typ==='boss'||wagen)){
    c.font='bold 13px monospace';c.fillStyle=c.strokeStyle;c.strokeStyle='#091416';c.lineWidth=3
    const t=e.typ==='boss'?'BOSS':e.typ.toUpperCase()

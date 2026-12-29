@@ -78,11 +78,11 @@ export function hofMenue(begin,start){
   // Auch kostenlose Änderungen am Pult, der Abbau eines Postens und
   // die automatische Reparatur nach Wellenende gehören zum Pausenstand.
   const anzahl=h.versorgung.bauten?.length||0
-  if(zuletzt?.h===h&&zuletzt.quartier===h.quartier84&&zuletzt.reviere===h.reviere84&&
+  if(zuletzt?.h===h&&zuletzt.budget===h.budget85&&zuletzt.nacht===h.nacht85&&zuletzt.quartier===h.quartier84&&zuletzt.reviere===h.reviere84&&
    zuletzt.blick===h.dachblick84&&zuletzt.punkt===h.marke83&&zuletzt.profil===h.profil83&&zuletzt.nr===h.konto.nr&&zuletzt.ziel===h.sparziel&&
    zuletzt.schrott===h.schrott83&&zuletzt.ost===h.kranOst83&&zuletzt.bauNr===h.bauNr&&zuletzt.monitor===h.monitor83&&zuletzt.wieder===h.wieder83&&
    zuletzt.aussen===h.aussen83&&zuletzt.anzahl===anzahl&&zuletzt.hp===h.hp&&zuletzt.schwarz===h.schwarz&&zuletzt.radiusAus===h.radiusAus)return
-  zuletzt={h,quartier:h.quartier84,reviere:h.reviere84,blick:h.dachblick84,punkt:h.marke83,profil:h.profil83,
+  zuletzt={h,budget:h.budget85,nacht:h.nacht85,quartier:h.quartier84,reviere:h.reviere84,blick:h.dachblick84,punkt:h.marke83,profil:h.profil83,
    schrott:h.schrott83,ost:h.kranOst83,bauNr:h.bauNr,monitor:h.monitor83,wieder:h.wieder83,aussen:h.aussen83,nr:h.konto.nr,ziel:h.sparziel,anzahl,hp:h.hp,schwarz:h.schwarz,radiusAus:h.radiusAus}
   const v=sichern(s)
   h.standHinweis=!v?'Speichern fehlgeschlagen':v==='nur Sitzung'?'Spielstand nur in dieser Sitzung':''

@@ -68,6 +68,32 @@ function ausbreiten(s,b,emit){
  impact(s,{body:ziel,at:{x,y,z}},{id:'flamer',damage:ziel.feste},emit)
  if(s.damage[damageId]?.brand83)s.damage[damageId].folge84=true
 }
+function lagerbrand(s,b,folge){
+ brand(s.hof,b,0,'lager')
+ Object.assign(s.hof.wracks.at(-1),{impuls:null,geprueft84:folge})
+ rauch(s,b)
+}
+// Welle 28 entzündet intakte Kisten und Leitungen. Falls nach 27 Wellen
+// weniger als vier vorhanden sind, können auch ältere Trümmer aufflammen.
+// Die Bauteile bleiben dabei zerstört, auch nach einem geladenen Spielstand.
+export function grossbrand85(s,emit){
+ const h=s.hof
+ if(h.welle!==28||h.brand85)return
+ h.brand85=true
+ const alt=[]
+ let n=0
+ for(const body of lager){
+  const {x,y,z,damageId}=body
+  if(Math.hypot(x-s.p.x,z-s.p.z)<9)continue
+  if(s.damage[damageId]?.level){alt.push(body);continue}
+  impact(s,{body,at:{x,y,z}},{id:'flamer',damage:body.feste},emit)
+  if(++n===4)return
+ }
+ for(const b of alt){
+  if(!h.wracks?.some(q=>q.x===b.x&&q.z===b.z))lagerbrand(s,b,true)
+  if(++n===4)return
+ }
+}
 export function nachbrand(s,emit){
  const h=s.hof
  for(const v of h.wagen)if(!v.hp&&v.hofWaffe&&!erfasst.has(v)){
@@ -87,9 +113,7 @@ export function nachbrand(s,emit){
   const zustand=s.damage[b.damageId]
   if(!zustand?.brand83||zustand.geborgen||erfasst.has(zustand))continue
   erfasst.add(zustand)
-  brand(h,b,0,'lager')
-  Object.assign(h.wracks.at(-1),{impuls:null,geprueft84:!!zustand.folge84})
-  rauch(s,b)
+  lagerbrand(s,b,!!zustand.folge84)
  }
  const w=h.wracks
  if(!w)return

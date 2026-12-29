@@ -266,7 +266,7 @@ export function festungsbild(k){
  k.end()
  const stufenbild=stufen83.map((stufe,i)=>{
   const g=k.begin()
-  for(const a of [-1,1])sign('0'+(i+1)+'   /   '+stufe.name.toUpperCase(),0,y+1.7,8+a*.741,1.814,.141,a>0?0:P,white,schwarz,0,0,36)
+  for(const a of [-1,1])sign(String(i+1).padStart(2,'0')+'   /   '+stufe.name.toUpperCase(),0,y+1.7,8+a*.741,1.814,.141,a>0?0:P,white,schwarz,0,0,36)
   k.end()
   return g
  })

@@ -103,7 +103,9 @@ for(const id of ['bus','truck','van','tow','ferry','boat']){
     assert(v.box.back>randZ&&v.box.front<randZ+16)
    }
    const q=v.box
-   const block=werkhof.solids.find(b=>b.y-b.h/2<q.high&&Math.abs(b.x-v.x)<(b.w+q.w)/2&&Math.abs(b.z-v.z)<(b.d+q.d)/2)
+   // Unterirdische Leitungen und Decken mittig unter der Strasse
+   // berühren die Kolonne nur, wenn sie über die Fahrbahn hinausragen.
+   const block=werkhof.solids.find(b=>b.y+b.h/2>q.low&&b.y-b.h/2<q.high&&Math.abs(b.x-v.x)<(b.w+q.w)/2&&Math.abs(b.z-v.z)<(b.d+q.d)/2)
    assert(!block,JSON.stringify([id,front,v.x,v.z,block?.art,block?.x,block?.z]))
   }
   if(front==='Kanal'){

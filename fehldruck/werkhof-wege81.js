@@ -47,7 +47,7 @@ const links=durchfahrt(-59.5),rechts=durchfahrt(-56.5)
 // an der Trafogasse in den tiefliegenden Kabelkanal aus.
 const kabelgang=[[71,-16],[71,-43.5],...unterquerung,[53,15],[32,20],[12,18],...ost]
 export function durchbruch(s,e){
- if(e.front==='Ost'&&e.weg===2&&e.etappe===2&&(s.hof.plan.spezial==='Stromausfall'||s.hof.plan.spezial==='Untergrund'||s.hof.plan.zweite==='Untergrund'))return kabelgang
+ if(e.front==='Ost'&&e.weg===2&&e.etappe===2&&(s.hof.plan.kanal85||s.hof.plan.spezial==='Stromausfall'||s.hof.plan.spezial==='Untergrund'||s.hof.plan.zweite==='Untergrund'))return kabelgang
  if(e.front==='Ost'&&e.weg===1&&e.etappe===3&&s.damage['hof-lager']?.level===1)return lager
  if(e.front==='Süd'&&e.weg===0&&e.etappe===1){
   if(s.damage['hof-spedition-links']?.level===1)return links

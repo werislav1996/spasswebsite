@@ -1,8 +1,9 @@
+import {gueltigeLogistik85} from './werkhof-logistik85.js'
 import {vorteile84} from './werkhof-bezirke84.js'
 import {gueltigHQ84,synchronisiereHQ84} from './werkhof-zitadelle84.js'
 import {blechNeu} from './werkhof-brand82.js'
 import {kranStellen} from './werkhof-kran83.js'
-import {deckungNeu,verschiebeAlt} from './werkhof-basis82.js'
+import {deckungNeu,verschiebeAlt,torplaetze85} from './werkhof-basis82.js'
 import {werkhof} from './werkhof-plan.js'
 // Nur gesicherte Pausen werden geladen. Die neue Szene beginnt im HQ,
 // ohne alte Projektile, Kameras, Tastendrücke oder bereits bezahlte Gegner.
@@ -66,7 +67,7 @@ function kasse(h){
  return ein===h.verdient&&aus===k.ausgaben
 }
 const felder=['seed','zeit','fertig','stufe','modus','hp','maxHp','geld','verdient','statistik','versorgung',
- 'quartier84','reviere84','dachblick84','profil83','marke83','abschluss','beginn','kranOst83','schrott83','monitor83','wieder83','aussen83','auftraege83','signal83','gesichert83','schwarz','radiusAus','quittungen80','letzterKauf','sparziel','fund','fundMoeglich']
+ 'budget85','bauzeit85','nacht85','quartier84','reviere84','dachblick84','profil83','marke83','abschluss','beginn','kranOst83','schrott83','monitor83','wieder83','aussen83','auftraege83','signal83','gesichert83','schwarz','radiusAus','quittungen80','letzterKauf','sparziel','fund','fundMoeglich']
 // Nur bekannte, ortsfeste Bauteile. Ein alter 8.0-Stand beginnt unbeschädigt.
 function bauschaden(s){
  const stand={}
@@ -80,7 +81,7 @@ function bauteile(s,stand={}){
  if(!stand||typeof stand!=='object'||Array.isArray(stand))return false
  for(const [id,n] of Object.entries(stand)){
   const b=werkhof.bruch.find(q=>q.damageId===id)
-  if(!b||!int(n,b.feste?b.feste-1:0))return false
+  if(!b||b.abAusbau>s.hof.maxHp||!int(n,b.feste?b.feste-1:0))return false
   s.damage[id]=n?{at:s.t,level:0,from:1,verschleiss:n}:{at:s.t,level:1,from:1,...(b.hofBruch?{geborgen:true}:{})}
  }
  return true
@@ -96,13 +97,14 @@ function packen(s){
  })
  return JSON.stringify({version:1,t:s.t,stats:auswahl(s.stats,zahlen),p:auswahl(s.p,['hp','armor']),
   w:{...auswahl(w,['slot','grenades','serial','underStock']),slots},
-  hof:{...auswahl(h,felder),baujahr83:true,bauschaden:bauschaden(s),systeme:luftstand(h.systeme),konto:auswahl(h.konto,['nr','ausgaben','summen'])}})
+  hof:{...auswahl(h,felder),baujahr83:true,baujahr85:true,bauschaden:bauschaden(s),systeme:luftstand(h.systeme),konto:auswahl(h.konto,['nr','ausgaben','summen'])}})
 }
 export function auspacken(text){
  try{
   if(!text||text.length>1e6)return null
   const {version,t,stats,p,w,hof:q}=JSON.parse(text)
   if(!q?.baujahr83&&q?.versorgung)verschiebeAlt(q.versorgung)
+  if(!q?.baujahr85)torplaetze85(q?.versorgung)
   if(q?.abschluss!==undefined){
    const a=q.abschluss
    if(a?.welle!==q.fertig||!zahl(a.t,q.zeit)||
@@ -137,17 +139,17 @@ export function auspacken(text){
   const l=q.letzterKauf,z=q.sparziel
   if(l&&(!grundpreis(l.id)||!fitsSlot(l.id,l.platz)||!validConfig(makeGun(l.id),null,l.teile)))return null
   if(z&&(!grundpreis(z.id)||!int(z.preis)||typeof z.name!=='string'||z.name.length>160))return null
-  if([q.fund,q.fundMoeglich,q.schwarz,q.radiusAus,q.kranOst83,q.monitor83,q.wieder83,q.aussen83].some(v=>v!==undefined&&typeof v!=='boolean'))return null
+  if([q.fund,q.fundMoeglich,q.nacht85,q.schwarz,q.radiusAus,q.kranOst83,q.monitor83,q.wieder83,q.aussen83].some(v=>v!==undefined&&typeof v!=='boolean'))return null
   for(const [id,n] of Object.entries(q.quittungen80||{}))if(!grundpreis(id)||grundpreis(id)!==n)return null
   Object.assign(h,auswahl(q,felder))
   const m=h.marke83
   if(m!==undefined&&(!Number.isFinite(m?.x)||Math.abs(m.x)>120||!Number.isFinite(m.z)||Math.abs(m.z)>95||m.y!==0))return null
-  if(h.dachblick84!==undefined&&!int(h.dachblick84,4)||h.profil83!==undefined&&!int(h.profil83,2))return null
-  if(!vorteile84(h)||!blechNeu(h)||!gueltigHQ84(h))return null
+  if(h.dachblick84!==undefined&&!int(h.dachblick84,8)||h.profil83!==undefined&&!int(h.profil83,2))return null
+  if(!gueltigeLogistik85(q)||!vorteile84(h)||!blechNeu(h)||!gueltigHQ84(h))return null
   deckungNeu(h);kranStellen(h)
   h.konto={...auswahl(q.konto,['nr','ausgaben','summen']),posten:[]}
   h.welle=h.fertig+1;h.plan=plan(h.seed,h.welle);h.phase='pause'
-  h.bis=h.zeit+(h.modus.tempo?10:20);wellenziel(h)
+  h.bis=h.zeit+(h.modus.tempo?10:20)+(h.bauzeit85===h.welle?30:0);wellenziel(h)
   // Ausgaben in der Vorbereitung gehören auch nach einem Neustart zur
   // nächsten Welle. Alte Stände haben keinen Vergleichswert.
   if(q.beginn!==undefined){

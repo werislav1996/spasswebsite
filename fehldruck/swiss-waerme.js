@@ -56,6 +56,16 @@ export function waermePerson(root,aktiv,e,t){
   }
  })
 }
+// Wärmeinseln der Werkhof-Flotte. Mittelpunkt längs des Fahrzeugs,
+// Ausdehnung als Bruchteil der Länge, Höhe und Halbwert in Metern.
+// Der Hubschrauber trägt seine Turbinen über der Kabine, Boote aussen
+// am Heck, Kettenfahrzeuge unter den Kühlergittern auf der Wanne.
+const motor85={
+ tank:[-.34,.22,1.58,.95],apc:[-.32,.23,1.65,1.04],heli:[-.16,.29,2.79,.76],
+ boat:[-.46,.18,.55,.66],ferry:[-.38,.21,.52,.83],bus:[-.39,.2,.94,.86],
+ car:[.39,.2,.83,.57],snow:[.32,.22,1.29,.82],tractor:[.35,.23,1.12,.88],
+ tow:[.39,.19,1.06,.81],truck:[.39,.18,1.08,.81],van:[.39,.18,.97,.74]
+}
 // Pro Wagen ein Uniformsatz für Motorblock, Fahrtrichtung und Restwärme.
 // Die Achse bezieht sich auf die Wanne, auch wenn sich einzelne Räder drehen.
 export function waermeWagen(root,m){
@@ -72,7 +82,9 @@ export function waermeWagen(root,m){
    if(!an){if(ir&&root.userData.ir){umstellen(false);root.userData.ir=false}return}
    if(!ir)ir=new THREE.ShaderMaterial({
     side:THREE.DoubleSide,
-    uniforms:{ursprung:{value:new THREE.Vector3()},vor:{value:new THREE.Vector3()},motor:{value:0},rest:{value:1}},
+    defines:s.hof?{WERKHOF85:1}:{},
+    uniforms:{ursprung:{value:new THREE.Vector3()},vor:{value:new THREE.Vector3()},motor:{value:0},rest:{value:1},
+     block85:{value:new THREE.Vector4()},turm85:{value:new THREE.Vector4()},seiten85:{value:m.d/m.w}},
     vertexShader:`
      attribute vec4 pigment;
      varying vec4 lack;
@@ -90,6 +102,10 @@ export function waermeWagen(root,m){
      varying vec3 positionW,richtung;
      uniform vec3 ursprung,vor;
      uniform float motor,rest;
+     #ifdef WERKHOF85
+     uniform vec4 block85,turm85;
+     uniform float seiten85;
+     #endif
      void main(){
       vec3 ort=positionW-ursprung;
       float front=dot(ort,vor);
@@ -99,8 +115,19 @@ export function waermeWagen(root,m){
       if(lack.w==8.)t=.18+.09*ansicht;
       if(ort.y<.46)t*=.58;
       if(lack.w==12.)t=.91;
+      #ifdef WERKHOF85
+      float quer=dot(ort.xz,vec2(-vor.z,vor.x))*seiten85;
+      vec3 abstand=vec3((front-block85.x)/block85.y,quer*2.05,(ort.y-block85.z)/block85.w);
+      float haube=1.-smoothstep(.27,1.,dot(abstand,abstand));
+      float achse=dot(ort.xz,turm85.xy);
+      float seite=dot(ort.xz,vec2(-turm85.y,turm85.x));
+      float lauf=smoothstep(.36,1.42,achse)*(1.-smoothstep(.14,.39,abs(seite)))
+        *(1.-smoothstep(.18,.61,abs(ort.y-turm85.z)));
+      t=mix(.125+t*.33,t,rest)+motor*haube*.56+lauf*turm85.w*.48;
+      #else
       float haube=smoothstep(.28,.41,front)*smoothstep(.32,.67,ort.y)*(1.-smoothstep(1.24,1.55,ort.y));
       t=mix(.125+t*.33,t,rest)+motor*haube*.47;
+      #endif
       gl_FragColor=vec4(vec3(t),1.);
      }`
    })
@@ -108,6 +135,20 @@ export function waermeWagen(root,m){
    const u=ir.uniforms,alter=Math.max(0,s.t-(q.hit??s.t))
    u.ursprung.value.set(q.x,q.y,q.z)
    u.vor.value.set(Math.sin(q.yaw)/m.d,0,-Math.cos(q.yaw)/m.d)
+   if(s.hof){
+    // Die Wärme hängt an den Simulationszeiten. Beim Optikwechsel
+    // oder der Wiederverwendung des Modells beginnt kein neuer Verlauf.
+    const steht=q.hp<=0||q.antriebsausfall
+    const lauf=q.turret??q.yaw
+    const warm=q.hp>0&&(q.kind==='tank'||q.kind==='apc')&&q.ausgeloest!=null?
+     Math.exp(-Math.max(0,s.t-q.ausgeloest)/2.4):0
+    u.block85.value.fromArray(motor85[q.kind]||motor85.van)
+    u.turm85.value.set(Math.sin(lauf),-Math.cos(lauf),m.h-.28,warm)
+    u.rest.value=q.hp<=0?Math.max(0,1-alter/2.5):1
+    u.motor.value=steht?Math.exp(-Math.max(0,s.t-(q.motorAus85??q.hit??s.t))/13):
+     .46+.54*Math.min(1,Math.abs(q.speed||0)/4)
+    return
+   }
    const aus=q.hp<=0||q.defekt,still=q.stand==null?0:Math.max(0,s.t-q.stand)
    u.rest.value=q.hp<=0?Math.max(0,1-alter/.31):aus?Math.exp(-alter/6):1
    u.motor.value=aus?Math.exp(-alter/14):Math.abs(q.speed)>.1||q.zustand==='anfahren'?1:

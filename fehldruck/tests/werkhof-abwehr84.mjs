@@ -10,6 +10,7 @@ import {sichern,fortsetzen,auspacken} from '../werkhof-stand.js'
 import {hqStufe,platzLimit,module82,bauen,bauplan,gueltigeBasis,stufen83} from '../werkhof-basis82.js'
 import {startEgo83,bauHinweis83} from '../werkhof-ego83.js'
 import {bewegung84} from '../werkhof-abwehr84.js'
+import {posten85} from '../werkhof-posten85.js'
 import {posten84} from '../werkhof-posten84.js'
 import {versorgungSchritt,barriere} from '../werkhof-stellungen.js'
 import {fahrzeug} from '../werkhof-fahrzeuge.js'
@@ -77,25 +78,25 @@ function aufbauen(art,zweit){
  return {s,h,b,a,e,tick,ev,emit,ton}
 }
 assert.equal(Object.keys(posten84).length,10)
-assert.equal(Object.keys(module82).length,24)
-assert.equal(new Set(Object.values(module82).map(m=>m.zeichen)).size,24)
+assert.equal(Object.keys(module82).length,36)
+assert.equal(new Set(Object.values(module82).map(m=>m.zeichen)).size,36)
 
 {
  const s=neu(),h=s.hof
  h.shop='schrank'
- const stufen=[1000,1300,1700,2200,3000,4000,5500,7500]
+ const stufen=[1000,1300,1700,2200,3000,4000,5500,7500,10000,15000]
  assert.deepEqual(stufen83.map(q=>q.hp),stufen)
  for(let i=1;i<stufen.length;i++){
   h.zeit++
   const vor=h.geld
   if(i>=5){
-   h.fertig=(i-3)*5-1
+   h.fertig=[10,15,20,30,40][i-5]-1
    assert(!bedarfKaufen(s,'ausbau','stufe'))
    h.fertig++
   }
   assert(bedarfKaufen(s,'ausbau','stufe'))
   assert.equal(h.hp,stufen[i]);assert.equal(hqStufe(h),i+1)
-  assert.equal(platzLimit(h),12+2*i)
+  assert.equal(platzLimit(h),i===9?36:i===8?30:12+2*i)
   assert.equal(vor-h.geld,stufen83[i].preis)
  }
  h.zeit++
@@ -134,7 +135,7 @@ assert.equal(new Set(Object.values(module82).map(m=>m.zeichen)).size,24)
  starten(s);h.lauf=h.plan.menge;hofSchritt(s,dt,still)
  s.mode='paused'
  h.netzDefekt84=true;h.rabatt84=true
- for(const art of [...Object.keys(module82),'sani','sack']){
+ for(const art of [...Object.keys(module82).filter(a=>!Object.hasOwn(posten85,a)),'sani','sack']){
   let platz
   for(let z=-17;!platz&&z<=22;z+=3)for(let x=-23;x<25;x+=3){
    const q={x,y:0,z}
@@ -332,4 +333,4 @@ assert.equal(new Set(Object.values(module82).map(m=>m.zeichen)).size,24)
  assert(Math.abs(b.rest-140)<.1)
 }
 assert.equal(sounds.size,10)
-console.log('Werkhof 8.4c · 8 HQ-Stufen, 26 Posten, 10 neue Funktionen und Töne, Sperren, Netz, Rabatt und Stand geprüft')
+console.log('Werkhof 8.4c · 10 HQ-Stufen, 26 Posten, 10 neue Funktionen und Töne, Sperren, Netz, Rabatt und Stand geprüft')

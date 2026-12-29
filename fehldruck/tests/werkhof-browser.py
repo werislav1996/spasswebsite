@@ -188,6 +188,74 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
             press('l');wait('document.getElementById("hofKarte80").open')
             shot('Einsatzkarte')
             click('hofKarteZu')
+            if '--leitstand' in argv:
+                p.evaluate("""async()=>{
+                  const s=zustand(),h=s.hof
+                  const {buche}=await import('./werkhof-kasse.js')
+                  const {vorteile84}=await import('./werkhof-bezirke84.js')
+                  const {plan}=await import('./werkhof-wellen.js')
+                  Object.assign(h,{maxHp:15000,hp:14420,reviere84:15,fertig:40,welle:41,plan:plan(h.seed,41)})
+                  buche(h,24200,'Probekonto','welle')
+                  vorteile84(h)
+                  probe.step(s,{},1/120,probe.emit)
+                  probe.render(0)
+                }""")
+                press('l')
+                click('hofKommando85')
+                click('hofNetz85')
+                click('hofZeit85')
+                p.select_option('#hofLimit85','500')
+                p.locator('[data-ausbau="0"]').click()
+                assert p.evaluate('zustand().hof.versorgung.erweitert85===1 && zustand().hof.geld===23000 && zustand().hof.bauzeit85===41')
+                assert p.is_disabled('#hofZeit85')
+                assert p.evaluate('zustand().hof.quartier84.generator85')
+                shot('Leitstelle')
+                for w,h in [(390,844),(568,320),(1136,660)]:
+                    p.set_viewport_size({'width':w,'height':h})
+                    assert p.evaluate("""()=>{
+                      const q=document.querySelector('#hofPult85'),b=document.querySelector('#hofKarteZu').getBoundingClientRect()
+                      return b.right<=innerWidth && b.top>=0 && q.scrollWidth<=q.clientWidth+1 && q.clientHeight>90
+                    }"""),[w,h]
+                    if w==390:
+                        shot('Leitstelle-Mobil')
+                p.locator('[data-ort="0"]').click()
+                p.select_option('#hofWerkzeug select','beobachter')
+                assert p.input_value('#hofGebiet85')=='0'
+                karte=p.locator('#hofKarte80 canvas')
+                for _ in range(5):
+                    karte.press('ArrowRight')
+                assert p.is_disabled('#hofAufstellen')  # Zufahrt zum Nordtor
+                karte.press('ArrowLeft')
+                assert p.is_enabled('#hofAufstellen')
+                click('hofAufstellen')
+                assert p.evaluate('zustand().hof.versorgung.bauten[0].revier85===0')
+                shot('Aussenposten')
+                click('hofKommando85')
+                p.select_option('#hofVorlage85','0')
+                click('hofSichern85')
+                assert p.is_disabled('#hofAnwenden85')
+                p.locator('[data-kamera="0"]').click()
+                click('hofNacht85')
+                click('hofKarteZu')
+                p.evaluate('()=>{probe.step(zustand(),{},1/120,probe.emit);probe.render(0)}')
+                shot('Feldkamera')
+                move(-10,-65)
+                p.evaluate("""()=>{
+                  const s=zustand(),h=s.hof
+                  h.monitor83=false
+                  probe.step(s,{use:true},1/120,probe.emit)
+                  for(let i=0;i<200;i++)probe.step(s,{},1/120,probe.emit)
+                  probe.render(0)
+                }""")
+                assert abs(p.evaluate('zustand().p.y')+3.2)<.01
+                move(-10,-65,-1.571,-3.2)
+                p.evaluate('probe.render(0)')
+                shot('Versorgungsgang')
+                move(-57,-50,-.62)
+                p.evaluate('probe.render(0)')
+                shot('Stellwerk')
+                assert not errors
+                raise SystemExit(0)
             if '--quartier' in argv:
                 p.evaluate("""async()=>{
                   const s=zustand()
@@ -228,6 +296,53 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
                 }""")
                 assert p.evaluate('zustand().hof.reviere84===1')
                 shot('Gesichert')
+                raise SystemExit(0)
+            if '--zentrale' in argv:
+                p.evaluate("""async()=>{
+                   const s=zustand(),h=s.hof
+                   const {plan}=await import('./werkhof-wellen.js')
+                   h.fertig=40;h.welle=41;h.plan=plan(h.seed,41)
+                   h.hp=h.maxHp=15000
+                   h.quartier84={tore:{nord:168,ost:168,w0:95,o1:95},generator85:true}
+                   const {synchronisiereHQ84}=await import('./werkhof-zitadelle84.js')
+                   synchronisiereHQ84(s)
+                   h.bis=h.zeit+280
+                   window.hin85=([x,y,z,yaw,pitch])=>{
+                    Object.assign(s.p,{x,y,z,yaw,pitch,ground:true})
+                    h.zeit+=3
+                    probe.step(s,{},1/120,probe.emit)
+                    probe.render(0)
+                   }
+                }""")
+                for name,*pos in [
+                        ('Dach',7.1,12.26,16.5,-.72,.08),
+                        ('Dach-Ost',10.57,16.04,14.7,-.78,-.221),
+                        ('Nord',0,16.5,-1.7,.11,-.274),
+                        ('Fassade',-8,0,-27,2.87,.218),
+                        ('Generator',1.8,-3.2,4.1,1.34,-.14),
+                        ('Sanitaet',-5.16,-3.2,12.9,-1.72,-.17),
+                        ('Waffen',-5.95,0,10.45,-1.57,-.06),
+                        ('Leitstand',-.27,8.26,7,-1.57,-.08)]:
+                    p.evaluate('hin85',pos)
+                    shot(name)
+                p.evaluate("""()=>{const h=zustand().hof;h.reviere84=15;h.monitor83=true;h.nacht85=true;h.plan.nacht85=true}""")
+                for i in range(4):
+                    p.evaluate("i=>{const h=zustand().hof;h.dachblick84=5+i;h.zeit+=.9;probe.render(0)}",i)
+                    shot('Monitor'+str(i))
+                    assert p.evaluate("document.getElementById('hofMonitor83').classList.contains('nacht85')")
+                p.evaluate("""()=>{const h=zustand().hof;h.reviere84=3;h.zeit+=.9;probe.render(0)}""")
+                assert p.evaluate("document.getElementById('hofMonitor83').classList.contains('signalverlust85')")
+                p.evaluate("""()=>{const h=zustand().hof;h.reviere84=15;h.nacht85=false;h.plan.nacht85=false;h.zeit+=.9;probe.render(0)}""")
+                shot('MonitorTag')
+                p.evaluate("""()=>{
+                   hin85([5.35,12.26,4,1.57,0])
+                   probe.step(zustand(),{use:true},1/120,probe.emit)
+                   probe.render(0)
+                }""")
+                wait("zustand().hof.shop==='pult'")
+                click('hofNachtsicht85')
+                assert p.evaluate('zustand().hof.nacht85')
+                shot('Luftbild')
                 raise SystemExit(0)
             if '--zitadelle' in argv:
                 p.evaluate("""async()=>{
@@ -284,7 +399,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
                 raise SystemExit(0)
             if '--festung' in argv:
                 # Aufbau über echte UI und Kasse. Nur die Einnahmen und die
-                # Blickpunkte für den Vergleich aller acht Stufen sind vorgegeben.
+                # Blickpunkte für den Vergleich aller zehn Stufen sind vorgegeben.
                 press('l')
                 click('hofAuftrag83')
                 click('hofZielpunkt83')
@@ -315,8 +430,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
                   const s=zustand(),h=s.hof
                   const {bedarfKaufen}=await import('./werkhof-bedarf.js')
                   const {buche}=await import('./werkhof-kasse.js')
-                  buche(h,53000,'Probekonto','welle')
-                  h.fertig=20;h.bis=h.zeit+120
+                  buche(h,120000,'Probekonto','welle')
+                  h.fertig=40;h.bis=h.zeit+120
                   window.aussicht=(x,z,y,yaw,pitch)=>{
                    Object.assign(s.p,{x,z,y,yaw,pitch,ground:true})
                    probe.render(0)
@@ -333,7 +448,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
                    probe.render(0)
                   }
                 }""")
-                for level,hp in enumerate([1000,1300,1700,2200,3000,4000,5500,7500],1):
+                for level,hp in enumerate([1000,1300,1700,2200,3000,4000,5500,7500,10000,15000],1):
                     p.evaluate('i=>ausbau(i)',level)
                     assert p.evaluate('zustand().hof.maxHp')==hp
                     assert p.locator('#hofMonitor83').is_visible()
