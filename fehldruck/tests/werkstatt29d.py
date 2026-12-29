@@ -116,6 +116,50 @@ def pruefen(browser, url, mobil, pfad):
     finally:
         ctx.close()
 
+def unterlauf_layout(browser,url):
+    """Einen Gruppenwechsel vor dem nächsten 3D-Bild auf verdeckte Tasten prüfen."""
+    p=browser.new_page(is_mobile=True,has_touch=True)
+    p.route("**/main.js",lambda r:r.fulfill(content_type="text/javascript",body=""))
+    p.goto(url)
+    p.evaluate("""async()=>{
+      const {materialausgabe}=await import('./montage.js')
+      const {createWeapons,makeGun}=await import('./weapons.js')
+      const {traeger29d,ids29d}=await import('./werkstatt-29d.js')
+      const s={w:createWeapons(),t:5,mode:'play',p:{hp:100,ground:true}}
+      const m=materialausgabe(()=>s,{flush(){},unlock(){},lock(){}},()=>{},()=>{})
+      document.getElementById('loading').hidden=true
+      const root=document.querySelector('#montage')
+      const klick=sel=>root.querySelector(sel).click()
+      const pruefe=()=>[...root.querySelectorAll('button')].filter(b=>{
+        const r=b.getBoundingClientRect(),a=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)
+        return r.left<-.5||r.top<-.5||r.right>innerWidth+.5||r.bottom>innerHeight+.5||!b.contains(a)
+      }).map(b=>b.dataset.part||b.dataset.value||b.dataset.action)
+      window.probeKits=()=>{
+        const fehler=[]
+        for(const id of ids29d.filter(traeger29d)){
+          s.w.slots[1]=makeGun(id);s.w.slot=1
+          if(!m.open('gehaeuse'))throw new Error(id)
+          m.view(false,true);m.lines({})
+          klick('[data-value=kittaktik]');m.lines({})
+          klick('[data-part=support]')
+          for(const option of [null,'werfer','automatik','repetier','flamme']){
+            if(option)klick('[data-value='+option+']')
+            const verdeckt=pruefe()
+            if(verdeckt.length)fehler.push([id,option,verdeckt])
+          }
+          m.command('back')
+        }
+        return fehler
+      }
+    }""")
+    p.evaluate('document.fonts.ready')
+    for w,h in [(390,844),(360,740),(360,640),(320,568),(640,360),(844,390),(932,430),(1366,768),(1024,768),(768,1024)]:
+        p.set_viewport_size(dict(width=w,height=h))
+        fehler=p.evaluate('probeKits()')
+        assert not fehler,(w,h,fehler)
+    print("Unterlauf bei sechs Kit-Gewehren in zehn Fenstergrössen geprüft",flush=True)
+    p.close()
+
 if __name__=='__main__':
     parser=ArgumentParser()
     parser.add_argument('--bilder',type=Path)
@@ -125,6 +169,7 @@ if __name__=='__main__':
         browser=pw.chromium.launch(executable_path=which('chromium') or which('google-chrome'),
             args=['--use-angle=swiftshader','--enable-unsafe-swiftshader'])
         try:
+            unterlauf_layout(browser,f'http://127.0.0.1:{host.server_port}/fehldruck/')
             for mobil in (False,True):
                 pruefen(browser,f'http://127.0.0.1:{host.server_port}/fehldruck/',mobil,args.bilder)
         finally:
