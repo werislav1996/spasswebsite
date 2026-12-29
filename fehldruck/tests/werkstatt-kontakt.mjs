@@ -65,3 +65,23 @@ export function getrennt(bild){
   return Math.max(v.x,v.y,v.z)>=18&&v.x*v.y*v.z>=530
  })
 }
+
+const inv=new THREE.Matrix4(),lokal=new Vector3(),rand=new Vector3()
+export function griffabstand(body,h){
+ const punkte=h.map(t=>t.getWorldPosition(new THREE.Vector3()))
+ let d=Infinity
+ body.traverseVisible(m=>{
+  if(d<=18||!m.geometry?.attributes.paint||m.material.defines?.INK)return
+  inv.copy(m.matrixWorld).invert()
+  const boxen=teilboxen(m)
+  for(const p of punkte){
+   lokal.copy(p).applyMatrix4(inv)
+   for(const b of boxen){
+    b.clampPoint(lokal,rand).applyMatrix4(m.matrixWorld)
+    d=Math.min(d,rand.distanceTo(p))
+    if(d<=18)return
+   }
+  }
+ })
+ return d
+}

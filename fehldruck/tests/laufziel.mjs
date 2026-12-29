@@ -30,7 +30,7 @@ for(const id of ['sg550','m82','gl','sechser','gm94','xm25','mortar','sticky','b
  assert(Math.hypot(p.x-punkt.x,p.y-punkt.y)<.001,id)
  zahlen.length=0
  fadenkreuz(c,s,camera,540,0)
- if(!['sg550','m82'].includes(id))assert(zahlen.some(q=>Number(q)>0),id)
+ if(!['sg550','m82','mortar'].includes(id))assert(zahlen.some(q=>Number(q)>0),id)
  w.aim=1;delete camera.userData.laufziel
  assert(!zielhand(s).laufblick)
  fadenkreuz(c,s,camera,540,1)
@@ -53,7 +53,8 @@ for(const id of ['gl','sechser','gm94','xm25','billard','werfer','mortar','stick
    if(Number(m)>0)werte.push([Number(m),y])
   }},{get:(o,k)=>o[k]??(()=>{})})
   fadenkreuz(ctx,s,camera,h,w.aim)
-  if(id==='sticky'||id==='mortar'){
+  if(id==='mortar'){assert.equal(werte.length,0);continue}
+  if(id==='sticky'){
    assert(werte.some(([,y])=>y>h*.12),id)
    continue
   }

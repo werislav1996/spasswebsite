@@ -1,3 +1,4 @@
+import {flugzeit as wurfdauer} from './wurfbogen.js'
 import {helmschutz} from './werkhof-schutz.js'
 import {impuls53} from './impuls53.js'
 import {installation142,anlagentreffer142,wasserlauf142,lichtverlust142} from './installation142.js'
@@ -958,6 +959,7 @@ function flyBolt(s,q,dt,emit,previous){
  q.age=(q.age??Math.max(0,s.t-q.born-dt))+dt
  // Im Material bleibt ein Teil des Weges gebunden. Bei 120 Hz kann
  // ein Bolzen mehrere Schritte brauchen, bis er auf der Rückseite austritt.
+ const zeitgrenze=q.item==='mortar'?wurfdauer:4
  const gravity=profilImFlug(q).gravity,vy=q.vy-gravity*dt*.5
  const schub=q.item==='gyrojet'
  const vx=q.item==='intervention'?q.vx-q.wind136*dt*.5:q.vx
@@ -991,7 +993,7 @@ function flyBolt(s,q,dt,emit,previous){
   if(!hit.victim)nachstoss(s,q,v,hit.d,a,emit,q.born)
   Object.assign(q,hit.at);q.range-=hit.d;remaining-=hit.d
   if(!hit.victim&&!b){
-   const amEnde=(q.item==='tvrocket'||q.item==='mortar')&&(q.range<=.000001||q.age>=4)&&inMap(s,hit.at)
+   const amEnde=(q.item==='tvrocket'||q.item==='mortar')&&(q.range<=.000001||q.age>=zeitgrenze)&&inMap(s,q)
    if(q.item==='javelin'&&(len(q,q.ende136)<.09||q.range<.001)||q.item==='billard'&&q.range<.001&&q.load!=='normal'||amEnde||q.zuendweg!=null&&arsenal63.xm25.gun.range-q.range>=q.zuendweg-1e-7){
     contactHit(s,hit,a,emit,true,v,null,q)
     return false
@@ -1021,7 +1023,7 @@ function flyBolt(s,q,dt,emit,previous){
  }
  // Ein Bolzen jenseits der äusseren Kartenhülle kann nichts mehr
  // erreichen und darf einen gleichzeitig ausgelösten Spielstand nicht sperren.
- return q.range>.000001&&q.age<4&&inMap(s,q)
+ return q.range>.000001&&q.age<zeitgrenze&&inMap(s,q)
 }
 // Eine schmale Wandkante oder eine Scheibe kann nur einen der beiden
 // Läufe treffen. Die Dämpfung durch Glas bleibt bei dessen eigener Garbe.

@@ -40,3 +40,6 @@ function vergleich(key,werte,art){
 vergleich('grip',['factory','contour','rubber','steep','struktur','skeleton','target'],'shot')
 vergleich('schaft',['precision','none','stumpf','strebe101'],'shot')
 vergleich('gehaeuse',['none','kurzrahmen','bullpup'],'inspect')
+vergleich('barrel',['short','standard','precision','bund101'],'shot')
+vergleich('magazine',['standard','twin'],'inspect')
+vergleich('vorderschaft',['standard','steg'],'inspect')

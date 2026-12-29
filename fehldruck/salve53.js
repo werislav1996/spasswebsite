@@ -1,3 +1,4 @@
+import {boegen,tempo,flugzeit} from './wurfbogen.js'
 import {reserveOf} from './munition.js'
 import {dist,len,eyes,wall,vec,face} from './space.js'
 export function serie53(s){
@@ -7,11 +8,11 @@ export function serie53(s){
 // Zwei Lösungen der tatsächlichen Spielparabel. Die zweite Granate geht
 // wie die erste durch Magazin, Nachladevorgang und Kollision im Flug.
 function winkel(von,ziel){
- const d=dist(von,ziel),h=ziel.y-von.y,v2=27**2,g=14,rest=v2**2-g*(g*d*d+2*h*v2)
- if(d<5||rest<0)return
- const hoch=Math.atan2(v2+Math.sqrt(rest),g*d),flach=Math.atan2(v2-Math.sqrt(rest),g*d)
- const dauer=a=>d/(27*Math.cos(a)),ab=dauer(hoch)-dauer(flach)
- if(ab<2.77||dauer(hoch)>3.99)return
+ const d=dist(von,ziel),bogen=boegen(d,ziel.y-von.y)
+ if(d<5||!bogen)return
+ const {hoch,flach}=bogen
+ const dauer=a=>d/(tempo*Math.cos(a)),ab=dauer(hoch)-dauer(flach)
+ if(ab<2.77||dauer(hoch)>flugzeit-.01)return
  return {hoch,flach,ab,yaw:face(von,ziel)}
 }
 function zielpunkt(s,peilung){

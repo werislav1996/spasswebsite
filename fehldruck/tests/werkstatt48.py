@@ -93,10 +93,17 @@ def neue_proben(p, klick, fehler, aktuell=False):
 
     if aktuell:
         for wort, n in [('9.3', 4), ('9.4', 27), ('9.5', 43), ('9.6', 6), ('9.7', 142), ('9.8', 79), ('9.9', 13), ('10.0', 5), ('10.1', 9), ('10.2', 142),
+                        ('10.3', 3), ('10.4', 102), ('10.5', 8), ('10.6', 46), ('10.7', 142),
                         ('Sonderprobe Schienenwiege', 1), ('Sonderprobe Die lange Sichtkassette von oben einschieben', 1),
                         ('', 142)]:
             p.fill('#benchSearch', wort)
             assert p.locator('#benchGun option').count() == n, (wort, fehler)
+        zeige('fg42', {'gehaeuse': 'fachwerk105', 'barrel': 'fenster106'}, '105=fachwerk105', 'detail')
+        zeige('gotthard', {'schaft': 'raute106'}, '106=raute106', 'detail')
+        zeige('gl', {'vorderschaft': 'kehle106'}, '106=kehle106', 'detail')
+        zeige('billard', {'vorderschaft': 'mulden106'}, '106=mulden106', 'detail')
+        zeige('tkb059', {'barrel': 'absatz106'}, '106=absatz106', 'detail')
+        zeige('calico', {'gehaeuse': 'spule105', 'akimbo': 'true'}, '95=spule105', 'paar')
         zeige('mac10', {'gehaeuse': 'block80'}, '99=block80', 'detail')
         zeige('striker', {'gehaeuse': 'kranz100'}, '100=kranz100', 'detail')
         zeige('fern', {'gehaeuse': 'leiter100', 'barrel': 'steg101', 'magazine': 'rad101'}, '101=rad101', 'detail')
@@ -180,7 +187,7 @@ def pruefen(browser, url, mobil):
         if '--aktuell' in argv:
             neue_proben(p, klick, fehler, aktuell=True)
             assert not fehler, fehler
-            print(geraet, 'Werkstatt 9.3 bis 10.2 OK', flush=True)
+            print(geraet, 'Werkstatt 9.3 bis 10.7 OK', flush=True)
             return
         for wort, anzahl in [('4.4', 19), ('4.5', 21), ('4.6', 10), ('Sonderprobe 4.7', 118),
                              ('4.8', 142), ('4.9', 4), ('5.0', 6), ('5.1', 4), ('5.2', 42),

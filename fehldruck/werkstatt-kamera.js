@@ -406,10 +406,10 @@ export function werkstattkamera(arms,options){
      zwischen(u,.11,.47)*(1-zwischen(u,.71,.99))
     ziel.fromArray(probe.ort).lerp(punkt.fromArray(spur.ziel),folgen)
     if(schacht&&a.magHome)ziel.add(punkt.fromArray(a.magHome))
-    const traeger=probe.key101==='barrel'?a.laeufe?.[probe.teil101]:
-     probe.key101==='schaft'?a.schulter?.[probe.teil101]:probe.key101==='vorderschaft'?a.vorn:null
+    const teil=probe.teil106??probe.teil101,key=probe.key106??probe.key101
+    const traeger=key==='barrel'?a.laeufe?.[teil]:key==='schaft'?a.schulter?.[teil]:key==='vorderschaft'?a.vorn:null
     if(traeger?.visible){
-     const lager=probe.teil101==='draht101'?traeger.getObjectByName('Scharnier'):null
+     const lager=key==='schaft'?traeger.getObjectByName('Scharnier'):null
      const anker=lager??traeger
      anker.localToWorld(ziel)
     }

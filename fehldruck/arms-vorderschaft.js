@@ -1,3 +1,5 @@
+import {vorderteile106} from './werkstatt-106.js'
+import {vorn106} from './arms-teile106.js'
 import {vorderteile101} from './werkstatt-101.js'
 import {vorn101} from './arms-teile101.js'
 // Beide Seiten und die untere Auflage bilden ein gemeinsames 3D-Teil.
@@ -45,7 +47,8 @@ function bauen(g,k,m,id){
   bevel(p,coal,0,0,z,2*w+4,2*h+2,14,7)
   for(const s of seiten)screw(p,s*(w+2),0,z,4)
  }
- if(vorderteile101[k])vorn101(p,k,w,h,l)
+ if(vorderteile106[k])vorn106(p,k,w,h,l)
+ else if(vorderteile101[k])vorn101(p,k,w,h,l)
  else if(vorderteile85[k])griff85(p,k,w,h,l,id)
  else if(vorderteile79[k])griff79(p,k,w,h,l,id)
  else if(vorderteile74[k])griff74(p,k,w,h,l,id)
@@ -103,6 +106,7 @@ export function vorderbau(a,g,wechsel,ramp,anim){
  const [von,bis,w,unten,oben]=m,schlitten=a.pump||a.neu?.pumpe
  // Das Holz der Baikal wird zusammen mit der Kipplaufgruppe verkürzt.
  const baikal=a.id==='double',express=a.id==='nitro'
+ const kipp=a.id==='gl'?a.hinge:a.id==='billard'?a.neu.kippblock:null
  const z1=baikal?-von:kontakt(a,-von),z2=baikal?-bis-.48*a.frontDelta:kontakt(a,-bis)
  let k=g.vorderschaft??'standard',weg=0
  if(wechsel?.griffPhase!=null){
@@ -125,11 +129,12 @@ export function vorderbau(a,g,wechsel,ramp,anim){
  a.vorn=null
  if(!serie){
   a.profile??={}
-  const basis=a.id==='cop357'?a.neu.block:baikal?a.break:express?a.neu.rohre:schlitten||a.body
+  const basis=a.id==='cop357'?a.neu.block:baikal?a.break:express?a.neu.rohre:kipp||schlitten||a.body
   const p=a.vorn=a.profile[k]??=bauen(basis,k,m,a.id)
   p.visible=weg<.994
   p.position.set(-76*weg,y-124*weg,z+18*weg)
   if(baikal)p.position.sub(a.break.position)
+  if(kipp===a.hinge&&kipp)p.position.sub(kipp.position)
   p.rotation.z=-weg*.47
   p.scale.z=(z1-z2)/(bis-von)
  }
@@ -138,6 +143,12 @@ export function vorderbau(a,g,wechsel,ramp,anim){
  if(a.id==='cop357'||baikal||express){
   const achse=baikal?a.break:express?a.neu.gelenk:a.neu.scharnier
   ziel.position.sub(achse.position).applyQuaternion(achse.quaternion).add(achse.position)
+ }
+ if(kipp){
+  // Beide Kippachsen des GL06 einschliesslich des linearen Vorschubs.
+  if(kipp===a.hinge)ziel.position.sub(kipp.position)
+  kipp.localToWorld(ziel.position)
+  a.body.worldToLocal(ziel.position)
  }
  if(schlitten){
   if(a.neu?.neu112&&a.supports[g.support]?.parent===schlitten){

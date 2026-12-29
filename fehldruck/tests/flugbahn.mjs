@@ -75,7 +75,9 @@ for(const id of ids){
   assert.equal(q.range,55)
  }
  const input=JSON.stringify(q)
- assert(select(s.w,'pump',s.t))
+ // Der Folgeimpuls braucht den Taser in der Hand. Den Waffenwechsel
+ // nach dem Kontakt für den getrennten Zweig unten prüfen.
+ if(id!=='taser')assert(select(s.w,'pump',s.t))
  assert.equal(input,JSON.stringify(q))
  for(let k=0;k<3;k++){s.t+=dt;fly(s,dt,emit)}
  assert.equal(s.stats.hits,0)
@@ -108,8 +110,16 @@ for(const id of ids){
   }
   const outcome=[ticks,target.hp,target.ko,p.stats,p.energy,out.map(a=>a.type),out.filter(a=>a.type==='blood').map(a=>a.at)]
   if(reference)assert.deepEqual(outcome,reference,id+' '+fps+' Bilder/s')
-  else reference=outcome
+  else reference=structuredClone(outcome)
   if(id==='taser'){
+   assert(!target.ko&&p.draht53?.[0]?.id===target.id)
+   const wechsel=structuredClone(p)
+   assert(select(wechsel.w,'pump',wechsel.t))
+   wechsel.t+=dt;fly(wechsel,dt,()=>{})
+   assert(!wechsel.draht53?.length&&!wechsel.enemies[0].ko)
+   const emit=a=>out.push(a)
+   while(p.t<p.w.ready){p.t+=dt;updateWeapons(p,{},dt,emit)}
+   p.t+=dt;updateWeapons(p,{alt:true},dt,emit);fly(p,dt,emit)
    assert(target.ko&&p.stats.ko===1&&p.stats.kills===0&&!p.stats.heads&&!p.energy)
    ai(p,dt,()=>{})
    assert(restore(JSON.stringify(p),p.op),'K.o. in der Anspannung laden')
@@ -179,9 +189,16 @@ for(const [label,op,[x,y,z,yaw,pitch],[ex,ey,ez],mat] of checks)for(const id of 
 for(const id of ids){
  const {s,events,emit}=scene()
  Object.assign(s.p,{x:17,y:0,z:63,pitch:1.48,yaw:0})
+ if(id==='mortar')for(const e of s.enemies)e.drillAbsent=true
  direct(s,id,emit)
  assert(finish(s,emit)>1)
- assert(!events.some(a=>['boom','flash','blood','contacts','splash','puff'].includes(a.type)),id+' ohne Kontakt')
+ if(id==='mortar'){
+  // Anders als die geradlinigen Geschosse kehrt der steile Wurf
+  // nach seinem Scheitel ins Spielfeld zurück.
+  const treffer=events.filter(a=>a.type==='boom')
+  assert.equal(treffer.length,1)
+  assert(Math.abs(treffer[0].pos.y)<.001&&treffer[0].pos.z<60)
+ }else assert(!events.some(a=>['boom','flash','blood','contacts','splash','puff'].includes(a.type)),id+' ohne Kontakt')
  assert.equal(s.stats.hits,0)
 }
 // Flache, steile und exakt senkrechte Abschnitte müssen auch dann treffen,
@@ -224,7 +241,8 @@ for(const id of ['rocket','quad','rivet','taser','gl','sechser']){
  direct(s,id,emit)
  s.flags.entry=true;s.entryAt=s.t-.57
  finish(s,emit)
- assert(e.hp<85,id+' geöffnetes Tor')
+ if(id==='taser')assert(s.draht53?.[0]?.id===e.id&&e.stun>s.t,'Kontakt durch offenes Tor')
+ else assert(e.hp<85,id+' geöffnetes Tor')
  assert.equal(events.filter(a=>a.type==='boom').length,+explosive(id))
 }
 console.log('Decke, Stahlpfeiler, Tor, Glas, leeres Flugfeld und Öffnung im Flug geprüft.')
@@ -245,14 +263,20 @@ for(const condition of ['frei','Schild','Weste','Korrektor','Duell','zu weit']){
  if(condition==='Weste')e.vest=23
  if(condition==='Duell'){e.vest=0;s.stage=e.group;s.flags.swap=e.group===5}
  const hp=e.hp
+ arm(s,'taser')
  direct(s,'taser',emit)
  finish(s,emit)
  assert.equal(s.stats.kills,0)
  assert.equal(s.stats.heads,0)
  assert.equal(s.energy,0)
  assert.equal(second.hp,85)
- assert.equal(e.hp,condition==='frei'?0:hp,condition)
+ assert.equal(e.hp,hp,condition)
  assert.equal(events.filter(a=>a.type==='contacts').length,condition==='zu weit'?0:1,condition)
+ assert.equal(s.draht53?.length??0,+(condition==='frei'),condition)
+ if(condition==='frei'){
+  s.t+=dt;updateWeapons(s,{alt:true},dt,emit);fly(s,dt,emit)
+  assert(e.ko&&e.hp===0)
+ }
  assert.equal(s.stats.ko,+(condition==='frei'))
 }
 for(const id of ['gl','sechser','rocket'])for(const peace of [true,false]){

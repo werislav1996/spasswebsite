@@ -1,3 +1,4 @@
+import {boegen,tempo,flugzeit} from './wurfbogen.js'
 import {zoomFunk} from './fernoptik.js'
 // Der Zustand gehört zum laufenden Einsatz. Die Werkstatt speichert nur Teile.
 import {merken53} from './funk53.js'
@@ -61,11 +62,10 @@ export function peilziel142(s){
 export function moerser142(s,von){
  const z=peilziel142(s)
  if(z?.system!=='mortar')return null
- const r=dist(von,z.p),dy=z.p.y-von.y,v2=27*27,g=14
- const rest=v2*v2-g*(g*r*r+2*dy*v2)
- if(r<1||rest<0)return null
- const pitch=Math.atan2(v2+(s.w.hoch120?1:-1)*Math.sqrt(rest),g*r)
- if(r/(27*Math.cos(pitch))>4)return null
+ const r=dist(von,z.p),bogen=boegen(r,z.p.y-von.y)
+ if(r<1||!bogen)return null
+ const pitch=s.w.hoch120?bogen.hoch:bogen.flach
+ if(r/(tempo*Math.cos(pitch))>flugzeit)return null
  return {yaw:face(von,z.p),pitch}
 }
 export function erfassen136(s,dt,emit){

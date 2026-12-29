@@ -1,3 +1,4 @@
+import {spannen104} from './arms-spirale104.js'
 import {fuehrung99,griff99} from './arms-bewegung99.js'
 import {magazin94} from './arms-magazin94.js'
 import {griff95} from './arms-paar95.js'
@@ -390,7 +391,9 @@ function magParts(mag,spare=false){
   const antrieb=mag.getObjectByName('Vorschubantrieb')
   const mitnehmer=mag.getObjectByName('Mitnehmer')
   const nabe=mag.getObjectByName('Mitnehmer 101')
-  return {mag,rounds,reserve,schacht,antrieb,mitnehmer,nabe,round:mag.getObjectByName('Zubringerpatrone'),holes:mag.children.filter(g=>g.name.startsWith('Kontrollloch-'))};
+  const links104=mag.getObjectByName('Spannrad 104 · 0')
+  const rechts104=links104&&mag.getObjectByName('Spannrad 104 · 1')
+  return {mag,rounds,reserve,schacht,antrieb,mitnehmer,nabe,links104,rechts104,round:mag.getObjectByName('Zubringerpatrone'),holes:mag.children.filter(g=>g.name.startsWith('Kontrollloch-'))};
 }
 function witnessCount(node,count){
   node.children[0].geometry.setDrawRange(0,count*node.userData.indices);
@@ -404,6 +407,7 @@ function loadedRounds(types,n,g){
   const felder=parts.rounds.userData.felder;
   const zahl=felder&&n?Math.max(1,Math.floor(felder*n/cap)):n;
   witnessCount(parts.rounds,zahl);
+  if(parts.links104)spannen104(parts,n,cap)
   if(parts.nabe)parts.nabe.rotation.z=2*PI*(1-n/cap)
   if(parts.mitnehmer)vorschub71(parts.mitnehmer,n)
   if(parts.schacht)zubringer62(parts.schacht,n)

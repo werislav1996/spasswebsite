@@ -227,10 +227,10 @@ export function zubehoerBild(a,g,w,v){
   }else if(k==='stuetze')p.position.set(0,y-39,-front*.65)
   else if(k==='etui'||k==='tasche'){
    // An der C96 und am SAA sitzt das Licht vor der linken Griffschale.
-   const rechts=id==='c96'||id==='saa'
+   const rechts=id==='c96'?a.side>0:id==='saa'
    p.rotation.y=rechts?PI:0
    p.position.set((rechts?1:-1)*(radius+5),y-21,k==='etui'&&hinten>121?hinten-84:-Math.min(150,front*.42))
-   if(id==='c96'&&hinten>121)p.position.set(29,-79,hinten-84)
+   if(id==='c96'&&hinten>121)p.position.set(29*a.side,-79,hinten-84)
   }else if(k==='schlaufe')p.position.set(0,y-32,-front*.54)
   else if(k==='oese')p.position.set(0,-102,36)
   if(a.neu?.spezial){

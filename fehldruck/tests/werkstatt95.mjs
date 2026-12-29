@@ -121,6 +121,6 @@ for(const id of auswahl){
 }
 console.log({modelle:auswahl.length,aufbauten,rahmen,kombinationen,magazine,arten,bilder})
 if(process.argv.length===2){
- assert.deepEqual([auswahl.length,aufbauten,rahmen,kombinationen,magazine],[43,351,259,1155,136])
- assert.equal(titel.size,395)
+ assert.deepEqual([auswahl.length,aufbauten,rahmen,kombinationen,magazine],[43,352,260,1159,136])
+ assert.equal(titel.size,396)
 }

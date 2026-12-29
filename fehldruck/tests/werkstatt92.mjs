@@ -1,3 +1,5 @@
+import {ids105} from '../werkstatt-105.js'
+import {filmIds106,titel106} from '../werkstatt-proben106.js'
 // Alle Akimbo-Gehäuse aus der tatsächlichen Teileauswahl ableiten.
 // Den Handwechsel an den Ereignissen der Simulation und am Modell prüfen.
 import assert from 'node:assert/strict'
@@ -92,6 +94,29 @@ function film(id,c,o){
  assert.deepEqual({g,profil},original,name)
 }
 // Dieselbe Kameraprüfung auch für die Teile der neueren Werkbank.
+if(process.argv.includes('--106')){
+ let teile=0,rahmen=0
+ for(const id of new Set([...ids105,...filmIds106])){
+  const b={id,...config({id})},titel=new Set(titel106(id))
+  for(const {key,options} of groups(b))for(const {value,disabled} of options){
+   if(disabled||!/(105|106|70|74|79|84|85)$/.test(value))continue
+   const c=waehleTeil(b,key,value)
+   if(c[key]!==value||!validConfig({id},null,c))continue
+   const g=current(schiessstand(id,{[id]:{config:c}}).w)
+   for(const o of vorfuehrproben(g)){
+    if(o.teil105===value)rahmen++
+    else if(o.teil106===value){teile++;titel.delete(o.name)}
+    else continue
+    film(id,c,o)
+   }
+  }
+  assert.deepEqual([...titel],[],id)
+ }
+ console.log({teile,rahmen,bilder})
+ assert.equal(rahmen,8)
+ assert.equal(teile,107)
+ process.exit(0)
+}
 if(process.argv.includes('--101')){
  const anzahl=[0,0,0]
  for(const id of new Set([...ids99,...ids100,...ids101])){
@@ -134,4 +159,4 @@ for(const [id,[wert]] of Object.entries({...rahmen90,...rahmen96})){
 }
 console.log({paare,einzel,schuss,laden,pruefen,bilder,achsen:test.achsen,fehler:fehler.size})
 assert.deepEqual([...fehler].slice(0,24),[])
-assert.deepEqual([paare,einzel,schuss,laden,pruefen],[351,14,43,33,16])
+assert.deepEqual([paare,einzel,schuss,laden,pruefen],[352,14,43,33,16])

@@ -69,6 +69,8 @@ export function player(el,{arms,audio,options},repaint){
   proben.replaceChildren(...liste.map(probe=>{
    const b=document.createElement('button')
    if(probe.fahrt76)b.dataset.probe76=g.id
+   if(probe.teil106)b.dataset.probe106=probe.teil106
+   if(probe.teil105)b.dataset.probe105=probe.teil105
    if(probe.teil101)b.dataset.probe101=probe.teil101
    if(probe.teil100)b.dataset.probe100=probe.teil100
    if(probe.teil99)b.dataset.probe99=probe.teil99

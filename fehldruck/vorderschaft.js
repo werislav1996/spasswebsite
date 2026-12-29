@@ -1,3 +1,4 @@
+import {vorne106,vorderteile106} from './werkstatt-106.js'
 import {vorne101,vorderteile101} from './werkstatt-101.js'
 // Feste Aufnahmen in Modellkoordinaten ab dem Hauptgriff. Die beiden
 // Längsmasse folgen beim Umbau derselben Kontur wie die Stützhand.
@@ -9,6 +10,7 @@ import {vorne70,profile70} from './werkstatt-70.js'
 const sport=['steg','rippen','sport'],holz=['holz','steg','sport']
 const kurz=['rippen','steg'],schwer=['loch','rippen','steg'],pumpe=['rippen','holz','sport']
 export const aufnahmen={
+ gl:[203,356,43,-48,-11,[]],sechser:[315,441,37,-54,-17,[]],billard:[181,284,37,-40,-5,[]],
  // Kurze Wangen vor dem Griff bzw. am schwenkenden Vierlaufblock.
  cop357:[54,106,24,-6,30,kurz],lemat:[126,213,20,-14,33,['holz','loch','steg']],
  gyrojet:[104,178,22,-9,29,['rippen','loch']],calico:[82,193,28,-20,20,sport],
@@ -60,12 +62,12 @@ for(const [id,m] of Object.entries(vorne74)){
  aufnahmen[id]=[...m.slice(0,5),[...vorher,...m[5]]]
 }
 aufnahmen.nitro=[154,404,35,-30,5,[]]
-for(const [id,teile] of [...Object.entries(vorne79),...Object.entries(vorne85),...Object.entries(vorne101)]){
+for(const [id,teile] of [...Object.entries(vorne79),...Object.entries(vorne85),...Object.entries(vorne101),...Object.entries(vorne106)]){
  const profil=aufnahmen[id]
  profil[5]=[...profil[5],...teile]
 }
 export const vorderteile={
- ...vorderteile101,
+ ...vorderteile106,...vorderteile101,
  ...vorderteile85,
  ...vorderteile79,
  ...vorderteile74,

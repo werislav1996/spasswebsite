@@ -25,6 +25,7 @@ const modelle={
 // Ansicht und Verlauf beziehen sich auf die Gehäuseform. Die obere Bahn
 // bleibt für Obermagazine frei, Hebel und Abzüge sieht man von unten.
 const rahmen={
+ spule105:['beide Wendelspeicher anheben','reload',.36,.21],
  kurzrahmen:['beide Seiten eindrehen','inspect',.43,-.16],
  langrahmen:['vom Heck zur Front','inspect',-.54,.05],
  karabinerrahmen:['beide Anschläge abfangen','shot',.35,.17],

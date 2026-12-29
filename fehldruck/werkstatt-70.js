@@ -1,3 +1,4 @@
+import {laufText106} from './werkstatt-106.js'
 import {laufText101} from './werkstatt-101.js'
 // Die zusätzliche Länge bezieht sich immer auf die originale Front.
 // Die zweite Zahl beschreibt den Übergriff der Hülse auf das Serienrohr.
@@ -13,7 +14,7 @@ export const lauf70={
  chauchat:{rippe70:[48,179],band70:[79,211]},
  striker: {rippe70:[26,82],band70:[57,121]}
 }
-export const wechsel70=k=>Object.hasOwn(laufText101,k)||k==='rippe70'||k==='band70'||wechsel74(k)||wechsel79(k)
+export const wechsel70=k=>Object.hasOwn(laufText106,k)||Object.hasOwn(laufText101,k)||k==='rippe70'||k==='band70'||wechsel74(k)||wechsel79(k)
 // Hand und Hülse nutzen dieselbe Wechselphase. Wenn gleichzeitig der
 // Vorderschaft oder das Magazin gewechselt wird, führt die Hand dieses Teil.
 export function huelsenwechsel70({before,after,griffPhase}){

@@ -11,7 +11,7 @@ import {schiessstand} from '../progress.js'
 import {current} from '../weapons.js'
 import {vorfuehrung,wechselwahl} from '../werkstatt-probe.js'
 import {laufspitze} from '../muendungsbild.js'
-import {getrennt,teilboxen} from './werkstatt-kontakt.mjs'
+import {getrennt,griffabstand} from './werkstatt-kontakt.mjs'
 globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:()=>()=>{}})})}
 const {createArms}=await import('../arms.js')
 const rig=createArms({vorladen:false}),gl={domElement:{width:390,height:844},compile(){}}
@@ -25,27 +25,12 @@ const arten={}
 // eines sichtbaren Modellteils bleiben. Die Stützhand darf sich zum
 // Nachladen, Inspizieren und Umklappen vom Vorderschaft lösen.
 const messpunkte=hand.map(h=>[h,...['Daumenkuppe','Abzugsfinger','Kleiner Finger'].map(n=>h.getObjectByName(n))])
-const inv=new THREE.Matrix4(),lokal=new THREE.Vector3(),rand=new THREE.Vector3()
 let griffe=0
 function griffkontakt(a,name,art){
  if(!['shot','aim','inspect','leer','schaft'].includes(art))return
  for(const [seite,h] of messpunkte.entries()){
   if(!seite&&art!=='shot'&&art!=='aim'||!h[0].visible)continue
-  const punkte=h.map(t=>t.getWorldPosition(new THREE.Vector3()))
-  let d=Infinity
-  a.body.traverseVisible(m=>{
-   if(d<=18||!m.geometry?.attributes.paint||m.material.defines?.INK)return
-   inv.copy(m.matrixWorld).invert()
-   const boxen=teilboxen(m)
-   for(const p of punkte){
-    lokal.copy(p).applyMatrix4(inv)
-    for(const b of boxen){
-     b.clampPoint(lokal,rand).applyMatrix4(m.matrixWorld)
-     d=Math.min(d,rand.distanceTo(p))
-     if(d<=18)return
-    }
-   }
-  })
+  const d=griffabstand(a.body,h)
   if(!(d<=18))fehler.add(name+' '+h[0].name+' Abstand '+d.toFixed(1))
   griffe++
  }

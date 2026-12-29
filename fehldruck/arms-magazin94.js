@@ -1,3 +1,4 @@
+import {spannen104} from './arms-spirale104.js'
 import {wechselMarken} from './arms-zeit.js'
 import {zubringer62} from './arms-serie.js'
 
@@ -48,13 +49,18 @@ export function magazin94(a,g,v){
   }else nachruecken(a,g,v)
  }
  const {reload:r,view,rp:p}=v
+ const f=a.feeder?.[g.magazine]
+ if(f?.links104&&!r&&!view.menu&&!view.install&&v.mostRecent&&v.age>=0&&v.age<.092&&f.mag.userData.rest<v.cap){
+  spannen104(f,f.mag.userData.rest,v.cap,1-weich(v.age,.003,.092))
+ }
  if(!r||r.fromCase||g.akimbo||view.install||view.menu||view.strike)return
  const {id,magazine:k}=g
  const teller=id==='dp27'&&k==='long'||id==='lewis'&&k==='drum'
  const tank=id==='flamer'&&(k==='long'||k==='light')
  const rad=k==='rad101'
- const rund=rad||k==='drum'&&['akm','stgw57','thompson'].includes(id)
- const lang=k==='long'&&['eagle','corner','gotthard'].includes(id)
+ const breit=!!a.feeder?.[k]?.rechts104
+ const rund=rad||!!a.feeder?.[k]?.links104||k==='drum'&&['akm','stgw57','thompson'].includes(id)
+ const lang=k==='stick'||k==='long'&&!teller&&!tank
  const kurz=k==='light'&&id==='stgw57'
  const klar=(k==='clear'||k==='glas101')&&(id==='tkb059'||a.feeder?.[k]?.schacht)
  const koppeln=r.kind==='koppeln'
@@ -86,7 +92,11 @@ export function magazin94(a,g,v){
   if(teller)gehalten.rotation.y+=(id==='dp27'?-.28:.19)*schwenk
   else if(tank)gehalten.rotation.y+=(k==='long'?.19:-.09)*schwenk
   else if(rund){
-   if(rad){
+   if(breit){
+    gehalten.rotation.y+=.24*schwenk
+    gehalten.position.x-=a.side*13*schwenk
+    gehalten.position.y-=achse*16*schwenk
+   }else if(rad){
     // Die Nabe bleibt auf der Laufachse. Die Hand dreht die breite
     // Trommel erst nach dem Freikommen der Lippen zum Schacht.
     gehalten.rotation.z+=(id==='fern'?.13:id==='sg550'?-.22:-.17)*schwenk
@@ -100,11 +110,11 @@ export function magazin94(a,g,v){
    gehalten.position.y-=(kurz?4:12)*schwenk
   }else if(koppeln)gehalten.rotation.y+=.09*schwenk*(r.initialZweitAktiv?-1:1)
  }
- v.griff94={rueck,ein,rast,schwenk,oben,rund,lang,kurz,koppeln,tank,teller}
+ v.griff94={rueck,ein,rast,schwenk,oben,rund,lang,kurz,koppeln,tank,teller,breit}
 }
 
 export function finger94(v,main,off){
- const {rueck,ein,rast,schwenk,oben,rund,lang,kurz,koppeln,tank,teller}=v.griff94
+ const {rueck,ein,rast,schwenk,oben,rund,lang,kurz,koppeln,tank,teller,breit}=v.griff94
  const [mittel,ring,klein]=off.glieder
  const seite=oben?-1:1
  const breite=rund||teller||tank
@@ -122,5 +132,9 @@ export function finger94(v,main,off){
  }else if(teller||tank){
   off.g.rotateY(seite*.17*schwenk)
   off.daumen.rotation.x-=.25*ein
+ }else if(breit){
+  off.g.rotateY(-.17*schwenk)
+  off.daumen.rotation.x-=.23*ein
+  klein.ende.rotation.y+=.18*schwenk
  }else if(rund||lang)off.g.rotateZ((rund?.13:-.11)*schwenk)
 }

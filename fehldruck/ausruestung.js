@@ -1,3 +1,4 @@
+import {laufText106} from './werkstatt-106.js'
 import {laufText101,magazine101} from './werkstatt-101.js'
 import {magazine90} from './werkstatt-90.js'
 import {magazine85} from './werkstatt-85.js'
@@ -504,7 +505,7 @@ export function modeLabel(id,mode){
 import {laufText79} from './werkstatt-79.js'
 import {laufText74} from './werkstatt-74.js'
 import {laufText70} from './werkstatt-70.js'
-const laufText={...laufText101,...sdText,...laufText70,...laufText74,...laufText79,
+const laufText={...laufText106,...laufText101,...sdText,...laufText70,...laufText74,...laufText79,
  compact61:['Kompaktlauf','Sehr schnell im Anschlag. Weniger Reichweite und mehr Rückstoss als mit dem Kurzlauf.'],
  short:['Kurz','Kompakter und schneller im Anschlag. Etwas weniger Reichweite.'],
  standard:['Standard','Serienlänge und unveränderte Abstimmung.'],

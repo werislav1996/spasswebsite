@@ -106,6 +106,44 @@ function montagefinger81(a,v,main,off){
   off.glieder[i].ende.rotation.y+=kraft*(.12+.16*last)*puls(p,.19+j*.049,.36+j*.041,.633,.812)
  }
 }
+// Die Finger greifen zuerst an den Rand einer Klemmung, dann fasst
+// die ganze Hand zu. Kleine Optiken werden zwischen den Kuppen geführt.
+function montage107(v,main,off){
+ const m=v.view.install,{before:b,after:a}=m
+ const teil=['vorderschaft','magazine','optic','laser','muzzle','grip','support','schaft','barrel','gehaeuse']
+  .find(k=>a[k]!==b[k])
+ if(!teil)return
+ const p=teil==='vorderschaft'?m.griffPhase??m.phase:teil==='magazine'?m.magPhase??m.phase:m.phase
+ const fein=teil==='optic'||teil==='laser',rund=teil==='muzzle'||teil==='barrel'
+ const breit=teil==='magazine'&&(istTrommel(a.magazine)||istTrommel(b.magazine))
+ const kraft=v.view.amount
+ const nehmen=kraft*puls(p,.08,.18,.27,.43)
+ const drehen=kraft*puls(p,.25,.4,.51,.68)
+ const setzen=kraft*puls(p,.47,.63,.71,.81)
+ const pruefen=kraft*puls(p,.71,.78,.815,.91)
+ const zug=nehmen+setzen
+ if(fein){
+  off.daumen.rotation.y-=.31*zug
+  off.druck.rotation.y+=.21*zug
+  off.glieder[0].ende.rotation.y+=.22*pruefen
+ }else if(rund){
+  off.daumen.rotation.y+=(a[teil]==='standard'?1:-1)*.27*drehen
+  off.druck.rotation.y+=.17*setzen
+ }else if(teil==='schaft'||teil==='gehaeuse'){
+  main.daumen.rotation.y-=.26*nehmen+.18*pruefen
+  off.daumen.rotation.x-=.28*setzen
+ }else{
+  off.daumen.rotation.x-=(breit?.38:.22)*zug
+  main.druck.rotation.y+=.12*pruefen
+ }
+ for(let i=0;i<3;i++){
+  const finger=off.glieder[i],last=fein?.09-i*.095:breit?.24+i*.04:rund?.16:.19
+  const start=.34+i*.049
+  finger.mitte.rotation.z+=(i-1)*(breit?.21:fein?.11:.056)*zug
+  finger.ende.rotation.y+=last*kraft*puls(p,start,start+.14,.68+i*.03,.79+i*.034)
+  finger.mitte.rotation.y-=(rund?.19:.075)*drehen+.09*pruefen
+ }
+}
 function finger76(a,v,main,off){
  const {view,u,age}=v
  if(view.menu||v.reload||!view.amount)return
@@ -122,6 +160,7 @@ function finger76(a,v,main,off){
  if(view.install){
   const phase=view.install.phase
   montagefinger81(a,v,main,off)
+  montage107(v,main,off)
   // Beim Umsetzen des Anbauteils zuerst den Ringfinger lösen, beim
   // Einrasten den Daumen auf den Rand und erst dann die Hand zurück.
   const nehmen=kraft*puls(phase,.06,.18,.3,.42)

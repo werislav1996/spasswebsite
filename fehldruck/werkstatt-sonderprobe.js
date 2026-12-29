@@ -1,3 +1,5 @@
+import {proben106} from './werkstatt-proben106.js'
+import {probe105} from './werkstatt-105.js'
 import {proben101} from './werkstatt-proben101.js'
 import {probe100} from './werkstatt-100.js'
 import {probe99} from './werkstatt-99.js'
@@ -248,6 +250,6 @@ export function vorfuehrproben(g){
   return [...bisher,...zusatzproben95(g)]
  }
  const einzel=probe99(g)
- const film=zusatzprobe76(g),neu=probe100(g)??vorfuehrung96(g)??vorfuehrung90(g)
- return [...(einzel?[einzel]:[]),...liste,...(film?[film]:[]),...zusatzproben81(g),...zusatzproben86(g),...zusatzproben91(g),...zusatzproben94(g),...proben101(g),...(neu?[neu]:[])]
+ const film=zusatzprobe76(g),neu=probe105(g)??probe100(g)??vorfuehrung96(g)??vorfuehrung90(g)
+ return [...(einzel?[einzel]:[]),...liste,...(film?[film]:[]),...zusatzproben81(g),...zusatzproben86(g),...zusatzproben91(g),...zusatzproben94(g),...proben101(g),...proben106(g),...(neu?[neu]:[])]
 }

@@ -57,7 +57,7 @@ function gesperrteHaende(c,g,kandidaten,r){
 const teilungen=[10,15,20,25,30,35,40,50,60,70,75,100,125,150]
 export function leiter(c,profil,f,h,id){
  const {gravity,speed,lift,maxRange}=profil
- const kurz=id==='werfer'||granatwerfer.includes(id)
+ const kurz=id==='mortar'||id==='werfer'||granatwerfer.includes(id)
  const ende=h*(kurz ? .12 : .4),abstand=kurz?14:12
  c.save()
  c.strokeStyle=c.fillStyle='#f5fff9'
@@ -66,6 +66,8 @@ export function leiter(c,profil,f,h,id){
  c.lineWidth=1.5;c.beginPath()
  for(const d of [-1,1]){c.moveTo(d*5,0);c.lineTo(d*(kurz?13:20),0)}
  c.moveTo(0,kurz?-10:-14);c.lineTo(0,-5);c.fillRect(-1,-1,2,2)
+ // Den Mörser führt der berechnete Einschlagring.
+ if(id==='mortar'){c.stroke();c.restore();return}
  // Nur nahe Teilstriche zeigen. Die Position bleibt auch bei Zoom
  // die echte Projektion, damit die Meterangaben weiter stimmen.
  let last=0,anzahl=0

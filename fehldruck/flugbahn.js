@@ -1,3 +1,4 @@
+import {tempo,fall,weg} from './wurfbogen.js'
 import {flugwind142} from './wetter142.js'
 import {zubehoerFlug,elektromagnet} from './technik138.js'
 import {gueltigeSpuren} from './faehrte51.js'
@@ -25,7 +26,7 @@ export const flightProfiles=Object.freeze({
  luchs:profile(58,6,.29,arsenal63.luchs.gun.range,Math.ceil(arsenal63.luchs.gun.damage*1.25)),
  compound:profile(53,6,.32,88,148),throwing:profile(22,8,.62,34,98),
  blade:profile(37,5,.19,42,128),tvrocket:profile(36,0,0,110,204),
- sticky:profile(29,8,.75,67,116),mortar:profile(27,14,0,91,162),
+ sticky:profile(29,8,.75,67,116),mortar:profile(tempo,fall,0,weg,162),
  gm94:profile(30,9,1.39,arsenal63.gm94.gun.range,arsenal63.gm94.gun.damage),
  piat:profile(24,10.7,1.87,arsenal63.piat.gun.range,arsenal63.piat.gun.damage),
  gyrojet:profile(gyroTempo(0),0,0,arsenal63.gyrojet.gun.range,arsenal63.gyrojet.gun.damage),
@@ -85,7 +86,10 @@ export function inMap(s,q){
   }
   envelopes.set(id,b)
  }
- return q.x>=b.left&&q.x<=b.right&&q.y>=-2&&q.y<=b.top&&q.z>=b.back&&q.z<=b.front+(id==='zug'?(s.wagenWeg||0):0)
+ // Im Hof liegt der Scheitel des Hochwurfs über der bisherigen
+ // Kartenhöhe. Nur die fliegende Granate darf diese Reserve nutzen.
+ const oben=q.item==='mortar'&&q.flight===1?b.top+tempo*tempo/(2*fall):b.top
+ return q.x>=b.left&&q.x<=b.right&&q.y>=-2&&q.y<=oben&&q.z>=b.back&&q.z<=b.front+(id==='zug'?(s.wagenWeg||0):0)
 }
 
 const finite=Number.isFinite

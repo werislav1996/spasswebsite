@@ -1,5 +1,7 @@
 # FEHLDRUCK · Waffen und Werkstatt
 
+[Waffenwerkstatt 10.3 bis 10.7 · 31 neue Teile, 115 Nahaufnahmen und der Handmörser](WAFFEN-UPDATE-10.3-10.7.md)
+
 [Waffenwerkstatt 9.8 bis 10.2 · Laser, Handhaltung, 35 Teile und 50 Vorführungen](WAFFEN-UPDATE-9.8-10.2.md)
 
 [Waffenwerkstatt 9.3 bis 9.7 · Freie Lichtachsen, 13 Spezialteile und 431 Vorführungen](WAFFEN-UPDATE-9.3-9.7.md)

@@ -1,3 +1,4 @@
+import {lauf106,vorderteile106} from './werkstatt-106.js'
 import {lauf101,vorderteile101} from './werkstatt-101.js'
 import {freistellen98} from './werkstatt-98.js'
 import {rahmen90} from './werkstatt-90.js'
@@ -123,6 +124,7 @@ export function laufDelta(g,variant=g.variant){
  if(g.id==='luchs')return 0;
  if(sdLauf(g.barrel)&&!festerLauf(g.id,variant)&&!festeMündung(g.id,variant))
   return Math.round(suppressorLength(g.id)*sdProfile[g.barrel].anteil);
+ if(lauf106[g.id]?.[g.barrel])return lauf106[g.id][g.barrel][0]
  if(lauf101[g.id]?.[g.barrel])return lauf101[g.id][g.barrel][0]
  if(wechsel79(g.barrel))return lauf79[g.id]?.[g.barrel]?.[0]??0;
  const m=laufMass[g.id];
@@ -211,14 +213,16 @@ function grundsitz(g,hand,variant,zweit){
  const kit=kitStufe(g);
  const zusatz=kit?(g.id==='benelli'?17:['m14ebr','p90'].includes(g.id)?14:8):0;
  // Der 93R-Klappgriff belegt unter der Front den gesamten Schwenkweg.
- // Bei Kit II mit Griffauflage sitzt das Modul auf der Seitenlasche.
+ // In der Paarhaltung liegt der Klappgriff an. Die Seitenlasche
+ // lässt den Weg für Griff und Diode auch beim Handwechsel frei.
  if(g.id==='b93'&&g.gehaeuse==='none'&&g.support==='none'&&g.vorderschaft==='standard')
   return {right:0,up:-.068,back:(z+end)/1000};
- if(g.id==='b93'&&g.detail==='plus'&&g.support==='fold')
+ if(g.id==='b93'&&(g.akimbo||g.detail==='plus')&&g.support==='fold')
   return {right:hand==='L'?.043:-.043,up:-.021,back:(z+end)/1000};
  // Die neuen Schalen haben bis zu 15 mm hohe Bänder bzw. Griffwangen.
- const rand=schale?schale[2]+(Object.hasOwn(vorderteile101,g.vorderschaft)||Object.hasOwn(vorderteile79,g.vorderschaft)?17:11):0;
- const seite=Math.sign(x)*Math.max(Math.abs(x)+zusatz,rand,schienenabstand(g),brueckenSitz93(g));
+ const rand=schale?schale[2]+(Object.hasOwn(vorderteile106,g.vorderschaft)||Object.hasOwn(vorderteile101,g.vorderschaft)||Object.hasOwn(vorderteile79,g.vorderschaft)?17:11):0;
+ const tulpe=g.id==='w1887'&&g.vorderschaft==='tulpe85'?52:0;
+ const seite=Math.sign(x)*Math.max(Math.abs(x)+zusatz,rand,tulpe,schienenabstand(g),brueckenSitz93(g));
  const unten=g.id==='pistol'&&g.gehaeuse==='langrahmen'&&g.barrel==='long'?11:kit&&['m1911','p210'].includes(g.id)?13:kit&&g.id==='p08'?8:0;
  const abstand=g.id==='g28'?g28Sitz(g):z;
  return {right:seite*(hand==='L'?-1:1)/1000,up:(y-unten)/1000,back:(abstand+end)/1000};

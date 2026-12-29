@@ -1,3 +1,4 @@
+import {spirale104} from './arms-spirale104.js'
 import {wickelring89} from './arms-mechanik89.js'
 import {wickelrad} from './arms-zufuhr66.js'
 // Der Magazinursprung bleibt am Schacht. Auch zwei gekoppelte Rollen
@@ -89,21 +90,10 @@ export function querrolle(g,a,n){
  }
  for(const s of beidseits){
   const z=s*(b+10);
-  legend(f,String(n),0,0,z,r*.57,r*.31,s<0?PI:0,0,'#ffdfaa');
+  legend(f,String(n),0,0,z+2*s,r*.42,r*.24,s<0?PI:0,0,'#ffdfaa');
   for(const i of beidseits)box(f,akzent,i*r*.44,-r*.52,z-s*3,6,12,3,0,0,i*.49);
  }
- const panel=group(f),felder=Math.min(10,n);panel.name='Sichtpatronen';panel.userData.felder=felder;
- // Ein gemeinsamer Zeichenbereich bedient die Schauöffnungen auf beiden
- // Seiten. Der erste Eintrag bleibt bis zur letzten Patrone sichtbar.
- for(let j=0;j<felder;j++){
-  const t=(j/(felder-1)-.5)*PI*1.08,xx=r*.629*Math.sin(t),yy=r*.629*Math.cos(t),fach=r*.071;
-  for(const s of beidseits){
-   barrel(f,K,yy,(b+7.2)*s,fach*1.4,4,xx);
-   barrel(panel,brass,yy,(b+9.4)*s,fach,2.2,xx);
-   barrel(panel,nickel,yy,(b+11)*s,fach*.46,1.4,xx);
-  }
-  if(!j)panel.userData.indices=panel.userData.build.i.length;
- }
+ spirale104(f,n,r,b,0,0,true)
  if(gurt){
   const oben=y+r;
   if(id==='m2')bevel(g,iron,23,-10,0,72,55,100,7);
@@ -216,7 +206,6 @@ export function trommel(g,a,n){
  const kaliber=id==='xm25'?11:5.4;
  barrel(mund,brass,0,2,kaliber,tiefe-6);barrel(mund,nickel,0,tiefe/2-1,kaliber+.6,2);
  oval(mund,akzent,0,0,-tiefe/2+3,kaliber-.4,kaliber-.4,9);
- const panel=group(g);panel.name='Sichtpatronen';panel.userData.felder=10;
  const links=paar?-(r+2):0;
  g.userData.unten=[0,y-r-7,0];
  if(paar)wickelring89(g,id,r,d/2,n,y)
@@ -266,22 +255,21 @@ export function trommel(g,a,n){
    box(f,iron,seite*(r-5),r*.54,0,20,15,d*.35);
    box(f,coal,abstand,r*.54,0,3,14,d*.80);
    legend(f,(paar?'D':'T')+' • '+n,abstand+seite*1.8,r*.54,0,d*.77,11,seite*PI*.5,0,'#ffdb8b');
-   legend(f,String(n),r*.27,-1,deckel+10,r*.86,r*.36,0,0,'#ffe9b6');
+   legend(f,String(n),0,0,deckel+12,r*.42,r*.24,0,0,'#ffe9b6');
   }
-  // Bei der Doppeltrommel gibt es eine Anzeige am gemeinsamen Zubringer.
-  if(x!==links)continue;
-  const rad=r*.66;
-  for(let j=0;j<panel.userData.felder;j++){
-   const t=(j/9-.5)*PI*1.18,xx=x+Math.sin(t)*rad,yy=y+Math.cos(t)*rad;
-   const breite=r*.070;
-   barrel(g,K,yy,deckel+7,breite*1.48,4,xx);
-   barrel(panel,brass,yy,deckel+9.2,breite,2.5,xx);
-   barrel(panel,nickel,yy,deckel+11,breite*.46,1,xx);
-   const xRand=x-side*(r+4.3),span=id==='mp'||id==='sg550'?r*.85:r*.63;
-   box(panel,akzent,xRand,y+(.45-j*.1)*span,0,2.4,span*.063,d*.34);
-   if(j===0)panel.userData.indices=panel.userData.build.i.length;
+  if(paar){
+   const gross=d>=80,anzahl=gross?6:r<40?3:4
+   // Auf der Vorderseite der schmalen Varianten sitzen geneigte
+   // Speichen, bei den tiefen Rollen doppelte Halteklauen.
+   for(let j=0;j<anzahl;j++){
+    const t=2*PI*j/anzahl,t2=t+Math.sign(x)*(gross?.12:.48)
+    rod(f,akzent,[Math.sin(t)*r*.28,Math.cos(t)*r*.28,-deckel-7],
+     [Math.sin(t2)*r*.83,Math.cos(t2)*r*.83,-deckel-5],gross?3:2)
+    if(gross)box(f,steel,r*.86*Math.sin(t2),r*.86*Math.cos(t2),-deckel-5,12,7,7,0,0,-t2)
+   }
   }
  }
+ spirale104(g,n,r,d*.5,y,-links)
  if(!paar)box(g,iron,-side*(r-6),y-.5*r,0,20,17,19);
  g.userData.plakette=[paar?0:-side*(r+4),paar?y-12:y-.5*r,paar?d/2+2:0,paar?0:-side*PI/2];
  return [(links-r-7)*side,y-7,9];

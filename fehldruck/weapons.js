@@ -1591,7 +1591,7 @@ function shoot(s,g,time,emit,hand='R',marke){
   }
   if(id==='gaemse')haken136(s,g,emit);
   if(id==='mortar'){
-    Object.assign(shot,moerser142(s,origin)??{pitch:wurf(shot.pitch,w.hoch120)})
+    Object.assign(shot,moerser142(s,origin)??{pitch:wurf(shot.pitch,w.hoch120,origin.y-s.p.y)})
     if(g.paar53)salve53(s,g,shot,peilziel142(s),emit)
   }
   shot.direction=vec(shot.yaw,shot.pitch);

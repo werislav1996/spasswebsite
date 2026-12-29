@@ -1,3 +1,6 @@
+import {inMap} from './flugbahn.js'
+import {naechste} from './streuung.js'
+import {wurf,tempo,fall,weg,flugzeit} from './wurfbogen.js'
 // Eingaben und Kamera benutzen dieselben Punkte wie die Simulation.
 import {zuenden53} from './kampf53.js'
 import {kamera142,lenken142} from './feld142.js'
@@ -96,13 +99,14 @@ export function zusatz(s,g,emit){
  return true
 }
 // Die Vorschau und das Geschoss erhalten denselben Abflugwinkel.
-export const wurf=(pitch,hoch)=>clamp(pitch+(hoch?.82:.24),-.86,1.41)
+export {wurf}
 export function bogenlinie(s,von,paar=vorschau53(s,von,peilziel142(s))){
- const ziel=paar??moerser142(s,von),v=ziel?vec(ziel.yaw,ziel.pitch):vec(s.p.yaw,wurf(s.p.pitch,s.w.hoch120)),punkte=[von]
- let rest=91
- for(let j=1;j<=80&&rest>0;j++){
-  const t=j*.05,ziel=add(von,v,27*t),p=punkte.at(-1)
-  ziel.y-=7*t*t
+ const ziel=paar??moerser142(s,von),blick=ziel??naechste(s)[0]
+ const v=vec(blick.yaw,ziel?ziel.pitch:wurf(blick.pitch,s.w.hoch120,von.y-s.p.y)),punkte=[von]
+ let rest=weg
+ for(let j=1;j<=flugzeit*20&&rest>0;j++){
+  const t=j*.05,ziel=add(von,v,tempo*t),p=punkte.at(-1)
+  ziel.y-=fall*.5*t*t
   const d=Math.hypot(ziel.x-p.x,ziel.y-p.y,ziel.z-p.z)
   const hit=wall(s,p,{x:(ziel.x-p.x)/d,y:(ziel.y-p.y)/d,z:(ziel.z-p.z)/d},Math.min(rest,d))
   punkte.push(hit.at)
@@ -141,8 +145,30 @@ export function anzeige120(s,g,c,w,h,project,text,muzzle){
    c.fillRect(m-29+j*10,y-34,8,4)
   }
  }else if(id==='mortar'&&s.w.aim>.4&&!s.w.reload){
-  const paar=vorschau53(s,muzzle(s),peilziel142(s))
-  text(paar?(s.w.salvenziel53?'2/2 FLACH':'1/2 HOCH'):s.w.hoch120?'HOCH':'FLACH',m,y-42,14,farbe)
+  const von=muzzle(s),peilung=peilziel142(s),paar=vorschau53(s,von,peilung)
+  if(peilung?.system==='mortar'&&!paar&&!moerser142(s,von)){
+   text('Ausser Reichweite',m,y-42,14,'#ffad48')
+  }else{
+   const punkte=bogenlinie(s,von,paar),ende=punkte.at(-1),punkt=project(ende)
+   const modus=paar?(s.w.salvenziel53?'2/2 FLACH':'1/2 HOCH'):s.w.hoch120?'HOCH':'FLACH'
+   const imFeld=inMap(s,ende),distanz=Math.hypot(ende.x-von.x,ende.z-von.z)
+   text(modus+'  ·  '+(imFeld?Math.round(distanz)+' m':'Ausserhalb'),m,y-42,14,farbe)
+   c.strokeStyle=farbe;c.lineWidth=1.6
+   c.setLineDash([4,6]);c.beginPath()
+   let verbunden=false
+   for(const p of punkte){
+    const q=project(p)
+    if(q.visible){
+     if(verbunden)c.lineTo(q.x,q.y)
+     else c.moveTo(q.x,q.y)
+    }
+    verbunden=q.visible
+   }
+   c.stroke();c.setLineDash([])
+   if(imFeld&&punkt.visible){
+    c.beginPath();c.arc(punkt.x,punkt.y,8,0,Math.PI*2);c.stroke()
+   }
+  }
  }
  c.restore()
 }

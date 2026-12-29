@@ -1,3 +1,4 @@
+import {laufDelta,aufsatzLaenge} from './arms-punkte.js'
 import {imHeck} from './arms-rahmen.js'
 import {wirksamerSchaft} from './werkstatt-teile.js'
 
@@ -14,6 +15,17 @@ export function fuehrung99(a,g,v){
  const p=a.body
  if(v.mostRecent&&age>=0&&age<.33&&!v.reload){
   const f=stuetze[wirksamerSchaft(g)]
+  // Langer Vorderbau dreht träger zurück, ein kurzer Lauf schlägt
+  // früher aus. Der Schaft begrenzt zusätzlich den Weg zur Schulter.
+  const laenge=Math.max(-1,Math.min(1,(laufDelta(g)+aufsatzLaenge(g)*.62)/136))
+  if(laenge){
+   const u=age/(.055+.018*laenge)
+   const last=laenge*(f?.[0]??.17)
+   const anschlag=laenge*u*Math.exp(1-u)*(1-age/.33)**2*view.amount*(1-.88*aim)
+   p.rotation.x-=.024*anschlag
+   p.position.z-=(4.3+last)*anschlag
+   p.rotation.y+=.009*a.side*anschlag
+  }
   if(f){
    const u=age/f[1],last=f[0]*view.amount*(1-.86*aim)
    const druck=u*Math.exp(1-u),nachlauf=Math.max(0,u-1)
@@ -24,8 +36,21 @@ export function fuehrung99(a,g,v){
   }
  }
  if(!pruefen||g.akimbo)return
+ const wenden=Math.sin(Math.PI*v.u)*pruefen*view.amount
+ const seite=Math.sin(Math.PI*(v.u-.35))*a.side*wenden
+ const glas=g.optic&&g.optic!=='iron',licht=g.laser&&g.laser!=='none'&&g.laser!=='off'
+ const rad=v.trommel||g.magazine==='rad101',vorn=g.vorderschaft&&g.vorderschaft!=='standard'
+ // Zuerst die Oberseite ins Licht drehen, dann unter die Auflage
+ // oder zur Magazinseite schwenken. Alle Beiträge enden bei Null.
+ if(glas){
+  p.rotation.z-=a.side*wenden*(g.optic==='dot'?.089:.14)
+  p.rotation.x+=.067*wenden
+ }
+ if(licht){p.rotation.y+=.13*seite;p.position.x-=17*seite}
+ if(rad){p.rotation.z+=.23*seite;p.position.y+=19*wenden}
+ if(vorn){p.rotation.x-=.092*wenden;p.position.z+=26*wenden}
  const hinten=imHeck(a.id,g.gehaeuse)||['aug','famas','xm25','six12','f2000','wa2000','ash12','tkb059'].includes(a.id)
- const kurz=['ultrakurz','kurzrahmen','block80','kern80','kern96','kurz96','kurzheck','block46'].includes(g.gehaeuse)
+ const kurz=['ultrakurz','kurzrahmen','block80','kern80','kern96','kurz96','spule105','schlitten105','kurzheck','block46'].includes(g.gehaeuse)
  if(!kurz&&!hinten)return
  const t=pruefen*view.amount,schwung=Math.sin(Math.PI*(v.u-.42))
  // Beim hinteren Schacht kommt zuerst das Heck nach vorn. Die
