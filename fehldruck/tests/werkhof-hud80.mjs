@@ -4,11 +4,23 @@ import {newGame} from '../mission.js'
 import {werkhofStart} from '../werkhof.js'
 import {plan} from '../werkhof-wellen.js'
 import {buche} from '../werkhof-kasse.js'
-import {lage,peilung,vorblick,aufgabe80} from '../werkhof-karte80.js'
+import {lage,peilung,vorblick,aufgabe80,angriffsseiten} from '../werkhof-karte80.js'
 import {meldungen80} from '../werkhof-hud80.js'
 
 const s=werkhofStart(newGame(),31),h=s.hof
 assert.equal(vorblick(h),'1 · 6 Gegner · Nord')
+// Die Karte nennt jede geplante Front. Beim Wellenstart wechselt nur die
+// Vorschau auf den nächsten Plan, die Anmarschwege bleiben bei der laufenden Welle.
+for(let n=1;n<=30;n++){
+ const p=plan(31,n)
+ const text=vorblick({phase:'pause',plan:p})
+ assert.equal(text,vorblick({phase:'welle',seed:31,welle:n-1}))
+ for(const f of p.fronten)assert(text.includes(f))
+ assert.equal(angriffsseiten(p),p.fronten.join(' + '))
+ if(n<=4)assert.equal(angriffsseiten(p,true),['Nord','West','Ost','Süd'][n-1])
+ else if(p.fronten.length<4)assert.equal(angriffsseiten(p,true),p.fronten.map(f=>f[0]).join(' + '))
+ else assert.equal(angriffsseiten(p,true),'Alle Seiten')
+}
 assert.match(aufgabe80(h.aufgabe),/0\/3 · \+100 Cr/)
 assert.equal(lage(s).letzte,'')
 const acht=[[0,-5],[5,-5],[5,0],[5,5],[0,5],[-5,5],[-5,0],[-5,-5]]

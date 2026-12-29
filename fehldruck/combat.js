@@ -1551,7 +1551,7 @@ function sense(s,e,dt,emit){
  const looking=Math.abs(angle(face(e,p)-e.yaw))<(alerted?1.75:arbeitet?.68:1.14)
  const a=eyes(e),b=eyes(p)
  const sight=sightFactor(s,e)*wetterSicht142(s,e)*(lit?1:1-.48*lichtverlust142(s,b))
- e.visible=!!f.shot&&sight>.08&&(d<(villa&&p.crouch?.64:1.7)||looking&&d<limit*sight)&&gasClear(s,a,b)&&smokeFree(s,a,b)&&clear(s,a,b,.03,!!s.sw)
+ e.visible=!!f.shot&&sight>.08&&(d<(villa&&p.crouch?.64:1.7)||looking&&d<limit*sight)&&gasClear(s,a,b)&&smokeFree(s,a,b)&&clear(s,a,b,.03,!!(s.sw||s.hof))
  if(!boss&&!e.visible&&e.state==='patrol'&&t>e.checkBody)rounds(s,e,a,emit)
  if(e.visible){
   if(e.examining!=null){delete e.examining;delete e.examKneel}
@@ -1662,7 +1662,7 @@ export function fireBack(s,e,src,aim,boss,emit,job){
   const laenge=Math.hypot(first.x,first.y,first.z)||1
   first.x/=laenge;first.y/=laenge;first.z/=laenge
  }
- const visible=smokeFree(s,src,p)&&clear(s,src,p,.03,!!s.sw)
+ const visible=smokeFree(s,src,p)&&clear(s,src,p,.03,!!(s.sw||s.hof))
  const limit=job?Math.min(passweite(s,e)||job.range,Math.max(d+6,12)):Math.max(d+6,12)
  const ends=[],raysInFlight=focusTick(s),damage=job?.damage??(boss?22:e.kind==='sniper'?13:7)
  let strikes=0,whiz
@@ -1699,7 +1699,7 @@ export function fireBack(s,e,src,aim,boss,emit,job){
      whiz={at,detail:{id,miss,side}}
     }
    }
-   if(hit.body){schaden142(s,hit,{id,damage},emit);impact(s,hit,{id},emit,i<2)}
+   if(hit.body){schaden142(s,hit,{id,damage},emit);impact(s,hit,{id,damage},emit,i<2)}
   }
  }
  if(raysInFlight){
@@ -1970,7 +1970,7 @@ function entscheidungen(s,dt,emit,auftrag){
     if(t>=e.wind){
      const aim=e.aim,src=eyes(e)
      e.wind=0;e.shot=t+(boss?1.02:melee?1.2:job?job.delay:e.kind==='sniper'?1.95:1.13)
-     const line=clear(s,src,eyes(p),.03,!!s.sw&&!melee)&&smokeFree(s,src,eyes(p))&&Math.abs(angle(face(e,p)-e.yaw))<(melee?.94:.43)
+     const line=clear(s,src,eyes(p),.03,!!(s.sw||s.hof)&&!melee)&&smokeFree(s,src,eyes(p))&&Math.abs(angle(face(e,p)-e.yaw))<(melee?.94:.43)
      if(melee){
       e.slam=t
       if(unarmed){

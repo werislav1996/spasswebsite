@@ -1,3 +1,4 @@
+import {bruchbild} from './werkhof-bruchbild81.js'
 import {stellungsbild} from './werkhof-stellungsbild.js'
 import {smokeFree} from './space.js'
 import {gasClear} from './wirkung.js'
@@ -117,7 +118,7 @@ export function baueWerkhof(scene){
  scene.background=new T.Color(0xe7d5ba)
  const k=pressKit(root),{box,cyl,flat,shade,wire,sign,ell}=k
  k.uniforms.weather.value.set(4,1,0)
- const farbe={zufahrt:slate,halle:blau,hq:red,lager:gelb,steg:steel,wasch:petrol,spedition:rost,kanal:petrol,turm:red,depot:blau,schaltsteg:petrol,kaibruecke:rost}
+ const farbe={zufahrt:slate,halle:blau,hq:red,lager:gelb,steg:steel,wasch:petrol,spedition:rost,kanal:petrol,wartung:petrol,buero:rost,podest:steel,turm:red,depot:blau,schaltsteg:petrol,kaibruecke:rost}
  const schild=(wort,x,y,z,w,h,a=0,bg=black,fg=paper)=>sign(wort,x,y,z,w,h,a,fg,bg,0,0,54)
  box(0,-.21,-12,295,.4,216,0x525960,4)
  box(-92,-.21,104,108,.4,16,0x525960,4)
@@ -136,13 +137,31 @@ export function baueWerkhof(scene){
   flat(x,.014,z,6,.11,gelb,12)
  for(const x of [-57,-55.5])box(x,0,-10,.13,.06,96,steel)
  for(let j=0;j<29;j++)box(-56.25,-.01,-55+3*j,3.8,.054,.37,0x785446)
- for(const [x,z] of [[-58,34],[-22,40]])flat(x,.012,z,x===-58?18:28,x===-58?18:4,light,5)
+ for(const [x,z,w,d] of [[-58,34,18,18],[-22,40,28,4],[-32,30.85,4.4,13.7]])flat(x,.012,z,w,d,light,5)
  for(const z of [38.25,41.75]){
   flat(-22,.02,z,28,.12,gelb)
-  cyl(-22,2.75,z,.115,28,.115,rost,6,0,0,R)
+  cyl(-22,3.75,z,.115,28,.115,rost,6,0,0,R)
  }
- for(let j=0;j<6;j++)box(-34+4.8*j,2.92,40,1.7,.08,.22,white,12)
- for(const a of [-1,1])schild('VERSORGUNG',-22+a*14.22,3.13,40,4.6,.45,a*R,petrol)
+ for(let j=0;j<6;j++)box(-34+4.8*j,3.92,40,1.7,.08,.22,white,12)
+ for(const a of [-1,1])schild('VERSORGUNG',-22+a*14.22,4.13,40,4.6,.45,a*R,petrol)
+ // Der Verbindungsgang teilt die gelben Leitlinien und Leitungen mit
+ // dem Verlad. Auf dem Dach führt die Gegenrichtung zurück zur Halle.
+ for(const a of [-1,1]){
+  flat(-32+a*1.77,.02,30.95,.12,13.9,gelb)
+  cyl(-32+a*1.77,3.75,30.95,.115,13.9,.115,rost,6,R)
+ }
+ for(const z of [25.7,30.6,35.5])box(-32,3.92,z,.22,.08,1.7,white,12)
+ schild('WARTUNG   /   HQ',-32,3.58,24.16,4.33,.54,P,petrol)
+ sign('HQ   ↑',-32,.03,39.37,2.5,.84,P,white,petrol,0,-R)
+ sign('HALLE   ↑',-32,4.333,38,2.72,.84,P,white,blau,0,-R)
+ sign('04   ↑',-32,4.333,40,2.5,.84,-R,white,rost,0,-R)
+ sign('04   ↑',-32,6.356,9.48,2.5,.84,0,white,rost,0,-R)
+ sign('01   ↑',-50.63,5.334,40,2.5,.84,R,white,blau,0,-R)
+ schild('04   DISPO',-57.06,8.54,30,5.57,.45,R,rost)
+ for(const z of [27.25,32.75]){
+  box(-62,8.36,z,5.7,.12,.28,white,12)
+  box(-62,8.16,z,9.2,.25,.14,steel,6)
+ }
  schild('06   KANALWACHE',42,6.13,35.96,6,.61,P,red)
  sign('TURM   ↑',21.88,.032,39.5,2.85,.81,-R,black,gelb,0,-R)
  for(const i of [-1,1])for(const a of [-1,1]){
@@ -182,7 +201,7 @@ export function baueWerkhof(scene){
  }
  for(const b of werkhof.solids){
   const {art,x,y,z,w,h,d}=b,c=farbe[art],lang=w>d
-  if(art==='wange')continue
+  if(art==='wange'||b.hofHolz)continue
   if(art==='unterbau'){box(x,y-.1,z,w,h,d,slate,6);continue}
   if(b.low<.25||y===h/2)shade(x+.28,.015,z+.21,w+.71,d+.59)
   if(ringteil(k,b))continue
@@ -228,9 +247,19 @@ export function baueWerkhof(scene){
      box(lang?x-w/2+j:x,h/2,lang?z:z-d/2+j,lang?.09:w+.08,h,lang?d+.08:.09,steel,6)
    }
   }else if(art==='glas'){
-   box(x,y,z,w,h,d,0x94cbd8,8)
-   for(let j=-3;j<=3;j+=1.5)box(x+j,y,z,.1,h,.17,charcoal)
-   box(x,y,z,w,.065,.2,slate)
+   // Die Scheiben selbst zeichnet bruchbild. Glasbruch lässt nur
+   // die dünnen Rahmen und die massive Brüstung zurück.
+   for(const a of [-1,1]){
+    box(x+(lang?a*w/2:0),y,z+(lang?0:a*d/2),lang?.076:.18,h,lang?.18:.076,charcoal,6)
+    box(x,y+a*h/2,z,lang?w:.24,.072,lang?.24:d,slate,6)
+   }
+  }else if(art==='blende'){
+   box(x,y,z,w,h,d,slate,6)
+   if(h>1)for(const v of [.35,.71])box(x,v,z,w+.02,.135,d+.02,gelb,12)
+  }else if(art==='bruestung'){
+   box(x,y,z,w,h,d,slate,6)
+   box(x,y+h/2,z,w+.03,.06,d+.03,gelb,12)
+   for(const a of [-1,1])box(x+(lang?a*w*.31:0),y,z+(lang?0:a*d*.31),lang?.08:w+.06,h,lang?d+.06:.08,steel,6)
   }else if(art==='bus'||art==='lieferwagen')mobil(x,z,art==='lieferwagen',x<0?0xd39645:z>0?0xdad5c8:blau)
   else if(art==='palette'){
    for(let j=0;j<3;j++)box(x-1.25+j*1.25,.11,z,.29,.22,d,0x98734c)
@@ -275,7 +304,7 @@ export function baueWerkhof(scene){
     box(x-.36,1.068,z+a*.61,.31,.05,.84,black,7)
     for(let j=0;j<6;j++)box(x-.18,1.23,z+a*.61+j*.13-.33,.18,.045,.064,j===1?red:gelb)
    }
-   schild('02  /  LEITSTAND',7.79,2.34,4,2.8,.39,-R,blau)
+   schild('02  /  LEITSTAND',7.79,2.34,z,2.5,.39,-R,blau)
   }else if(art==='funk'){
    kabeltrommeln(k,x,y+h/2,z)
    box(x,y,z,w,h,d,blau,6)
@@ -296,7 +325,7 @@ export function baueWerkhof(scene){
   }else{
    box(x,y,z,w,h,d,art==='insel'?blau:art==='tor'?slate:gelb,6)
    if(art==='insel')box(x,1.71,z,w+.05,1.17,d+.05,0x354b51,8)
-   if(art==='tor'||art==='portal'||art==='sperre')box(x,1,z,w+.03,.22,d+.03,red)
+   if(art==='tor'||art==='portal'||art==='sperre')box(x,y-h/2+1,z,w+.03,.22,d+.03,red)
   }
  }
  torbild(k,werkhof)
@@ -305,12 +334,19 @@ export function baueWerkhof(scene){
  for(const [l,r,z,b,y] of werkhof.decks)box((l+r)/2,y-.12,(b+z)/2,r-l,.23,b-z,steel,7)
  stairwork(k,werkhof.ramps,werkhof.rails,true)
  // Wegweisung am Treppenfuss, an der HQ-Innenwand und an jedem Steg.
- for(const [x,z,yaw] of [[5.5,-10.4,P],[-5.5,24.4,0],[-56,5.5,-R],[58.4,-3.5,R],
+ for(const [x,z,yaw] of [[6.7,-22.1,P],[-6.5,35.1,0],[-53,57.4,0],[-12.5,53.74,0],[-56,5.5,-R],[58.4,-3.5,R],
   [-100.5,-65,P],[-71,-37.5,R],[84.5,21,P],[109.5,51,0],[41.5,85,0]]){
   sign('DACH   ↑',x,.032,z,2.85,.81,yaw,black,gelb,0,-R)
  }
- schild('DACH AUSSEN   →',-5.5,2.06,12.78,3,.6,P,gelb,black)
- schild('DACH AUSSEN   ↗',5.2,3.2,1.21,3,.6,0,gelb,black)
+ schild('DACH SÜD',-5.5,3.33,12.78,3,.6,P,gelb,black)
+ schild('HQ   /   SÜD',0,3.35,13.21,4.6,.69,0,red)
+ schild('DACH NORD',5.48,3.45,1.21,3,.6,0,gelb,black)
+ // Bodenpfeile verbinden die zurückgesetzten Treppen mit den Eingängen.
+ for(const a of [-1,1]){
+  const x=a<0?-6.5:6.7,z=a<0?22:-9
+  sign('DACH   ↑',x,.028,z,a<0?2.5:2.22,.78,a<0?0:P,black,gelb,0,-R)
+  sign('HQ   ↑',x,4.333,z,2.23,.78,a<0?P:0,white,red,0,-R)
+ }
  for(const a of [-1,1]){
   sign(a<0?'01   ↑':'02   ↑',a*6.32,4.33,7,2.85,.91,-a*R,black,gelb,0,-R)
   sign('HQ   ↑',a<0?-22:25.5,a<0?6.35:8.15,7,2.85,.91,a*R,white,red,0,-R)
@@ -318,14 +354,14 @@ export function baueWerkhof(scene){
  for(const a of [-1,1]){
   for(const x of [8.6,15.8])for(const z of [-13,-9,-5])flat(x*a,.008,z,3.7,.11,paper,12)
   for(let j=0;j<5;j++)flat((17.6+j*3.55)*a,.01,20.8,.1,5,paper,12)
-  schild('HQ  /  DISPOSITION',0,3.34,1+a*.21,6.7,.82,a>0?0:P,red)
-  schild('HQ',8.205*a,3.36,7,2.9,.84,R*a,red)
+  schild('HQ  /  DISPOSITION',0,3.54,1+a*.21,6.7,.69,a>0?0:P,red)
+  schild('HQ',8.205*a,3.54,7,2.9,.69,R*a,red)
   // Von beiden gedeckten Wegen aus ist bereits vor der Tür klar,
   // auf welcher Seite Schrank und Leitstand stehen.
-  schild(a<0?'01   WAFFEN':'02   LEITSTAND',a*8.21,2.08,3.22,3.64,.65,R*a,a<0?gelb:blau,a<0?black:paper)
+  schild(a<0?'01   WAFFEN':'02   LEITSTAND',a*8.21,2.08,2.95,3.54,.65,R*a,a<0?gelb:blau,a<0?black:paper)
   for(let j=0;j<3;j++)for(const d of [-1,1])
    flat(a*(9.36+1.17*j),.032,7+d*.33,.86,.13,a<0?gelb:blau,12,-d*a*.92)
-  schild(a<0?'01   HALLE':'02   LAGER',a*7.77,3.28,7,2.8,.6,-a*R,a<0?blau:gelb,a<0?paper:black)
+  schild(a<0?'01   HALLE':'02   LAGER',a*7.77,3.54,7,2.8,.64,-a*R,a<0?blau:gelb,a<0?paper:black)
   for(const z of [2.8,10])box(a*4,3.65,z,4.8,.12,.25,white,12)
   for(const z of [26,32])cyl(a*3.72,2.12,z,.28,3.84,.28,blau,7)
  }
@@ -392,7 +428,7 @@ export function baueWerkhof(scene){
   }
  }
  box(59,20,-119,12,40,10,blau,6)
- const kulisse=umgebung(k),einbauten=stellungsbild(k)
+ const kulisse=umgebung(k),einbauten=stellungsbild(k),bruch=bruchbild(k)
  k.finish()
  const modelle=new Map(),spuren=[],achse=new T.Vector3(0,0,1),richtung=new T.Vector3()
  let abwehr
@@ -426,7 +462,7 @@ export function baueWerkhof(scene){
   pruefeTore(s)
   kulisse.visible=!!s.hof.luft
   luftbild(s)
-  einbauten(s)
+  einbauten(s);bruch(s)
   k.uniforms.luftsicht.value=s.hof.luft?.art==='ac' ? .24 : s.hof.luft ? .64 : 1
   k.uniforms.lampe.value=waffenlicht(s);k.uniforms.infrarot.value=+waermeVisier(s);k.uniforms.tick.value=s.t;k.uniforms.details.value=opt.low?0:1
   for(const q of modelle.values())q.root.visible=false

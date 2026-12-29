@@ -1,8 +1,9 @@
+import {türbreite} from './werkhof-plan.js'
 // Positionen in Weltkoordinaten, (dx,dz) zeigt aus dem HQ.
 export const posten={
- Nord:{x:0,z:1,b:2,dx:0,dz:-1},
- West:{x:-8,z:7,b:1.7,dx:-1,dz:0},
- Ost:{x:8,z:7,b:1.7,dx:1,dz:0}
+ Nord:{x:0,z:1,b:türbreite.Nord/2,dx:0,dz:-1},
+ West:{x:-8,z:7,b:türbreite.West/2,dx:-1,dz:0},
+ Ost:{x:8,z:7,b:türbreite.Ost/2,dx:1,dz:0}
 }
 export const ladungen={Nord:{x:-4,z:-28},Süd:{x:-45,z:33}}
 export function versorgungStart(s){

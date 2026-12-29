@@ -132,7 +132,7 @@
 .hofPlan section>div{padding:7px 0;border-bottom:1px solid var(--linie)}
 .hofPlan section small{display:block;margin-bottom:3px}
 .hofLegende b{display:inline-block;width:2.4em;text-align:center;color:var(--gold)}
-.hofLegende p:first-of-type b,.hofLegende .hofSchutz b,#hofStand80{color:var(--mint)}
+.hofLegende p:nth-of-type(2) b,.hofLegende .hofSchutz b,#hofStand80{color:var(--mint)}
 .hofLegende p:nth-last-child(-n+2) b,#hofMeldung80.alarm{color:var(--warn)}
 @media(max-width:585px) and (orientation:portrait){
  .hofPlan{grid-template-columns:1fr;grid-template-rows:minmax(0,min(77vw,43dvh)) minmax(0,1fr)}
@@ -144,4 +144,18 @@
  #hofKarte80{padding:7px}
  .hofPlan{gap:6px}
  .hofPlan section>div{padding:4px}
+}
+
+#hofKarte80 h2{margin-right:auto}
+#hofWege81{margin-top:4px}
+#hofSeiten81{display:flex;gap:4px;margin-bottom:5px}
+#hofKarte80 #hofSeiten81 button{min-height:32px;padding:3px 7px;font-size:16px;touch-action:manipulation}
+#hofKarte80 #hofSeiten81 button[aria-pressed=true]{background:var(--gold)}
+@media(max-width:820px),(max-height:530px){
+ #hofKarte80 #hofSeiten81 button{padding:3px 5px;font-size:15px}
+}
+@media(max-width:402px){
+ #hofKarte80 h2{font-size:21px}
+ #hofKarte80 header{gap:4px}
+ #hofKarte80 h2 small{display:none}
 }

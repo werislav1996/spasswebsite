@@ -3,6 +3,7 @@ import {bordRahmen,bordRadius,bordVisier,bordInfo} from './swiss-fernstand.js'
 import {treffersignal} from './swiss-trefferbild.js'
 import {resetTrigger} from './weapons.js'
 import {waffenschrank} from './werkstatt-schrank.js'
+import {angriffsseiten} from './werkhof-karte80.js'
 import {hofAnzeige80} from './werkhof-hud80.js'
 import {versorgung} from './werkhof-versorgung.js'
 import {credits} from './werkhof-kasse.js'
@@ -111,8 +112,8 @@ export function werkhofAnzeige(state,controls,pad,emit,karte){
   $('game').classList.toggle('hofLuft',!!a)
   const sensor=a?.art==='predator'
   $('game').classList.toggle('hofPredator',sensor)
-  const richtung=kampf?'':(h.plan.titel?h.plan.titel+' · ':'')+h.plan.richtung+' · '+sek(h.bis-h.zeit)
-  const pad=eingabeart==='pad',mobil=controls.mobile()
+  const pad=eingabeart==='pad',mobil=controls.mobile(),eng=mobil||innerWidth<820||innerHeight<510
+  const richtung=kampf?'':(h.plan.titel&&!eng?h.plan.titel+' · ':'')+angriffsseiten(h.plan,eng)+' · '+sek(h.bis-h.zeit)
   const warnung=meldung(h)
   text('hqAlarm',warnung);$('hqAlarm').hidden=!warnung
   $('sofort').hidden=kampf&&!a
@@ -123,7 +124,7 @@ export function werkhofAnzeige(state,controls,pad,emit,karte){
   if(!shop.open)return
   shop.classList.toggle('kampf80',kampf)
   const zeile=(kampf?'Angriff läuft · ':'')+'Welle '+h.welle+' · '+rest(s)+' Gegner · HQ '+h.hp+'/'+h.maxHp+' · '+credits(h.geld)
-  text('hofZeit',[zeile,richtung||h.plan.richtung,warnung].filter(Boolean).join(' · '))
+  text('hofZeit',[zeile,richtung||angriffsseiten(h.plan,eng),warnung].filter(Boolean).join(' · '))
   if(h.shop==='pult')for(const art of Object.keys(name)){
    const b=$(art+'Taste')
    b.disabled=false

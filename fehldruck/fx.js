@@ -1,3 +1,4 @@
+import {werkhof} from './werkhof-plan.js'
 import {aufwirbeln55} from './druckteile55.js'
 import {brandstoff55,brandzone55,brandlauf56,daempfung55} from './brandstoff55.js'
 import {stofflauf56,rinnen56} from './fluss56.js'
@@ -347,10 +348,10 @@ export function createFX(scene,flugmodelle){
   // Die Einsatzorte erben den Bestand. Kampagnenkarten entstehen erst beim
   // Aufruf. Deshalb nur die tatsächlich gespielte Karte indizieren.
   function fixture(s,id){
-    const key=s.op||'story'
+    const key=s.hof?'werkhof':s.op||'story'
     let objects=fixtures.get(key)
     if(!objects){
-      const parts=s.op?editions[s.op]?.breakables:breakables
+      const parts=s.hof?werkhof.bruch:s.op?editions[s.op]?.breakables:breakables
       objects=new Map((parts||[]).map(b=>[b.damageId,b]))
       fixtures.set(key,objects)
     }
@@ -456,7 +457,7 @@ export function createFX(scene,flugmodelle){
     const p=e.pos,n=e.normal||{x:0,y:1,z:0},b=fixture(s,e.id);
     const monitor=e.kind==='monitor'||e.kind==='screen',bottle=e.kind==='flask'
     const glass=e.kind==='pane'||e.kind==='screen'||monitor||bottle,lamp=e.kind==='lamp',large=e.level===2
-    if(e.kind==='can'||e.kind==='chair'||e.kind==='regal'||e.kind==='sdoor'||e.kind==='fuellung'){
+    if(e.kind==='can'||e.kind==='chair'||e.kind==='regal'||e.kind==='hofHolz'||e.kind==='sdoor'||e.kind==='fuellung'){
       const steel=e.kind==='can'
       for(let j=0;j<(options.low?3:steel?5:10);j++){
         const speed=.71+random()*2.41

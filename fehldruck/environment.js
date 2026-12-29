@@ -1,3 +1,5 @@
+import {werkhof} from './werkhof-plan.js'
+import {haeltHolz} from './werkhof-bruch81.js'
 import {kleinteil,kleinkoerper,anbruch,kippt,scharnier,bedienbar,klappKoerper,klappZeit,auswurf} from './einrichtung.js'
 import {notice} from './combat.js'
 // Ort und Zeitpunkt des Treffers gelten für Physik, Geräusche und sichtbare Schäden.
@@ -83,6 +85,14 @@ export function impact(s,hit,a,emit,cosmetic=true){
  }
  if(glasbruch(s,hit,emit))return
  const {body:b,at:pos}=hit,{mat,damageId:id}=b,kind=b.bruchgut?'shelf':b.kind,normal=normalAt(b,pos)
+ if(b.hofHolz){
+  if(s.damage[id]?.level)return
+  if(haeltHolz(s,b,a)){
+   sound(emit,'wood',pos)
+   emit({type:'impact',id:a.id,kind,pos,mat,force:3,normal,damageId:id})
+   return
+  }
+ }
  if(pos.x>111.25&&pos.x<112.8&&pos.z<47.66&&pos.z>46&&pos.y<2.16)ignite(s,pos,emit)
  if(kind==='steamPipe')vent(s,emit)
  const roll=kind==='roll',last=s.damage?.[id],level=(last?.level||0)+1
@@ -154,7 +164,8 @@ export function impact(s,hit,a,emit,cosmetic=true){
   }
   if(furniture||['fuellung','sdoor','shelf','schirm','screen','flask','pane','lamp'].includes(kind)||b.dive)notice(s,{x:pos.x,y:b.low,z:pos.z},s.flags['quiet_'+id]?2:b.dive?19:11,true)
   emit({type:'damage',id,kind:kind==='schirm'?'monitor':kind==='shelf'?'regal':kind,level:h.level,pos,normal})
-  sound(emit,s.flags['quiet_'+id]?'latch':b.art==='luefter'?'metal':sounds[kind],pos,kind==='waterLine'?'water':kind==='steamLine'?'steam':level)
+  const bruch=b.hofHolz?(b.art==='holztuer'?'doorKick':'furnitureBreak'):sounds[kind]
+  sound(emit,s.flags['quiet_'+id]?'latch':b.art==='luefter'?'metal':bruch,pos,kind==='waterLine'?'water':kind==='steamLine'?'steam':level)
  }else if(cosmetic)sound(emit,mat,pos)
  if(tear||cosmetic)emit({type:'impact',id:a.id,alt:!!a.alt,kind,pos,mat,force:heavy?6:3,normal,damageId:id})
  if(woodBolt&&!tear)steckbolzen(s,b,pos,normal)
@@ -167,16 +178,17 @@ export function impact(s,hit,a,emit,cosmetic=true){
  s.marks.push(mark)
 }
 export function blastDamage(s,src,emit,reach=5.3,staerke=3,teile){
- if(s.hof)return
  // Die vorderste Scheibe hält die Druckwelle dieses Wurfs noch zurück.
  const hits=[]
- for(const base of s.op?editions[s.op].breakables:breakables){
+ for(const base of s.hof?werkhof.bruch:s.op?editions[s.op].breakables:breakables){
   if(teile?.includes(base.damageId))continue
   const b=obstacle(s,base)
   if(!b)continue
   // Am Glas sitzt der erste freie Punkt etwas innerhalb des vorspringenden Rahmens.
   const nearest=(v,lo,hi)=>clamp(v,lo,hi)*.8+(lo+hi)*.1
-  const target={x:nearest(src.x,b.left,b.right),y:nearest(src.y,b.low,b.high),z:nearest(src.z,b.back,b.front)}
+  const target=b.left==null?
+   {x:nearest(src.x,b.x-b.w/2,b.x+b.w/2),y:nearest(src.y,b.y-b.h/2,b.y+b.h/2),z:nearest(src.z,b.z-b.d/2,b.z+b.d/2)}:
+   {x:nearest(src.x,b.left,b.right),y:nearest(src.y,b.low,b.high),z:nearest(src.z,b.back,b.front)}
   if(b.kind==='roll'){target.x=b.x;target.z=b.z}
   const d=len(src,target)
   if(d>reach+b.w/2||d<1e-6)continue

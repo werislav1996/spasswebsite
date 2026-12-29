@@ -1,3 +1,4 @@
+import {werkhof} from './werkhof-plan.js'
 // Nur gesicherte Pausen werden geladen. Die neue Szene beginnt im HQ,
 // ohne alte Projektile, Kameras, Tastendrücke oder bereits bezahlte Gegner.
 import {newGame} from './mission.js'
@@ -61,6 +62,24 @@ function kasse(h){
 }
 const felder=['seed','zeit','fertig','stufe','modus','hp','maxHp','geld','verdient','statistik','versorgung',
  'quittungen80','letzterKauf','sparziel','fund','fundMoeglich']
+// Nur bekannte, ortsfeste Bauteile. Ein alter 8.0-Stand beginnt unbeschädigt.
+function bauschaden(s){
+ const stand={}
+ for(const {damageId:id} of werkhof.bruch){
+  const q=s.damage[id]
+  if(q)stand[id]=q.level?0:q.verschleiss
+ }
+ return stand
+}
+function bauteile(s,stand={}){
+ if(!stand||typeof stand!=='object'||Array.isArray(stand))return false
+ for(const [id,n] of Object.entries(stand)){
+  const b=werkhof.bruch.find(q=>q.damageId===id)
+  if(!b||!int(n,b.hofHolz?b.feste-1:0))return false
+  s.damage[id]=n?{at:s.t,level:0,from:1,verschleiss:n}:{at:s.t,level:1,from:1}
+ }
+ return true
+}
 function packen(s){
  const {hof:h,w}=s
  const slots=w.slots.map(g=>{
@@ -72,7 +91,7 @@ function packen(s){
  })
  return JSON.stringify({version:1,t:s.t,stats:auswahl(s.stats,zahlen),p:auswahl(s.p,['hp','armor']),
   w:{...auswahl(w,['slot','grenades','serial','underStock']),slots},
-  hof:{...auswahl(h,felder),systeme:luftstand(h.systeme),konto:auswahl(h.konto,['nr','ausgaben','summen'])}})
+  hof:{...auswahl(h,felder),bauschaden:bauschaden(s),systeme:luftstand(h.systeme),konto:auswahl(h.konto,['nr','ausgaben','summen'])}})
 }
 export function auspacken(text){
  try{
@@ -110,7 +129,7 @@ export function auspacken(text){
   h.konto={...auswahl(q.konto,['nr','ausgaben','summen']),posten:[]}
   h.welle=h.fertig+1;h.plan=plan(h.seed,h.welle);h.phase='pause'
   h.bis=h.zeit+(h.modus.tempo?10:20);wellenziel(h)
-  if(!laden(h,q.systeme))return null
+  if(!laden(h,q.systeme)||!bauteile(s,q.bauschaden))return null
   s.w.optic=w.slots[w.slot].zoom;resetTrigger(s.w)
   return s
  }catch{return null}

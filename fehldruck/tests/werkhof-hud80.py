@@ -81,7 +81,13 @@ def prüfen(p, mobil, grössen):
         p.keyboard.press('l')
     warte("hofKarte80.open&&zustand().mode==='paused'")
     t=p.evaluate('zustand().hof.zeit')
-    formate('karte',['hofKarteZu'])
+    assert p.locator('#hofSeiten81 button').all_text_contents()==['Nord']
+    formate('karte',['hofKarteZu','hofZoom81'])
+    klick('#hofZoom81')
+    assert p.locator('#hofZoom81').get_attribute('aria-pressed')=='true'
+    assert 'HQ-Detail' in p.locator('.hofPlan canvas').get_attribute('aria-label')
+    bild('hq')
+    klick('#hofZoom81')
     for sel in ['[data-karte=gegner]','[data-karte=mini]']:
         klick(sel)
         assert p.locator(sel).get_attribute('aria-pressed')=='false'
@@ -108,11 +114,28 @@ def prüfen(p, mobil, grössen):
     assert '025' in p.locator('#hofGuthaben').inner_text()
     assert p.locator('#hofHpBalken').evaluate("e=>e.style.width")=='50%'
     bild('buchungen')
+    # Spätere Welle mit allen vier Angriffsrichtungen. Auch die Luftansicht
+    # muss die Ankündigung bei ausgeblendeter Minikarte zeigen.
+    fronten=p.evaluate('''async()=>{
+      const {plan}=await import('./werkhof-wellen.js')
+      const h=zustand().hof
+      h.welle=10;h.plan=plan(h.seed,h.welle)
+      return h.plan.fronten
+    }''')
     if mobil:
         klick('#hofKarteTaste')
     else:
         p.keyboard.press('l')
     warte("hofKarte80.open")
+    assert p.locator('#hofSeiten81 button').all_text_contents()==fronten
+    formate('vier-seiten',['hofKarteZu','hofZoom81'])
+    for _ in range(3):
+        klick('#hofSeiten81 button[aria-pressed=true]')
+    assert p.locator('#hofSeiten81 button[aria-pressed=true]').all_text_contents()==fronten[-1:]
+    bild('route')
+    klick('#hofZoom81')
+    assert p.locator('#hofSeiten81 button[aria-pressed=true]').count()==1
+    bild('route-hq')
     for sel in ['[data-karte=gegner]','[data-karte=mini]']:
         klick(sel)
     p.keyboard.press('Escape')
@@ -125,6 +148,7 @@ def prüfen(p, mobil, grössen):
           return startLuft(s,art)
         }''',art)
         warte("game.classList.contains('hofLuft')&&!hofWelle.hidden")
+        assert 'Alle Seiten' in p.locator('#hofSystem').text_content()
         assert not p.locator('#hofKarteTaste canvas').is_visible()
         assert p.locator('#hofGuthaben').is_visible()
         formate(art,sichtbar+['hofWelle']+(['abwehr'] if art=='ac' else []))

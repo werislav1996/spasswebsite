@@ -1,4 +1,5 @@
-import {dist,len,face,angle,clamp,eyes,clear,sound} from './space.js'
+import {glasbruch} from './swiss-glas.js'
+import {dist,len,face,angle,clamp,eyes,clear,wall,sound} from './space.js'
 import {fahrzeugMasse} from './swiss-fuhrpark.js'
 import {gepanzert,panzerwirkung} from './swiss-panzerwirkung.js'
 import {kanalZ,ausserhalbHof,randX,ladehalt} from './werkhof-plan.js'
@@ -74,7 +75,7 @@ export function fahrdienst(s,v,dt,emit,hurt,nachruf){
  }
  if(v.waffenausfall||Math.abs(v.x)>randX||land&&ausserhalbHof(v.x,v.z)||s.t<v.shot)return
  const a={x:v.x,y:v.box.high-.28,z:v.z},b=eyes(s.p)
- if(!clear(s,a,b,.03,false,v.id)){v.zielt=false;return}
+ if(!clear(s,a,b,.03,true,v.id)){v.zielt=false;return}
  v.turret=face(a,b);v.pitch=Math.atan2(b.y-a.y,dist(a,b))
  if(!v.zielt){
   v.zielt=true;v.aim=b;v.bis=s.t+(v.kind==='tank'?1.75:1)
@@ -84,5 +85,19 @@ export function fahrdienst(s,v,dt,emit,hurt,nachruf){
  const schwer=v.kind==='tank'
  v.zielt=false;v.ausgeloest=s.t;v.shot=s.t+(schwer?3.4:v.kind==='apc'?1.05:1.8)
  emit({type:'hostile',id:schwer?'rocket':gepanzert(v)?'lmg':'carbine',pos:a,end:v.aim,time:s.t})
- if(len(b,v.aim)<(schwer?1.75:.68)&&clear(s,a,b,.03,false,v.id))hurt(s,schwer?32:gepanzert(v)?11:7,a,emit)
+ // Die Warnung sieht durch Glas. Erst das Geschoss bricht das Feld am
+ // ursprünglichen Zielpunkt, auch wenn der Spieler schon ausgewichen ist.
+ const treffpunkt=v.aim,weite=len(a,treffpunkt)
+ let faktor=1
+ if(weite>.03){
+  const dir={x:(treffpunkt.x-a.x)/weite,y:(treffpunkt.y-a.y)/weite,z:(treffpunkt.z-a.z)/weite}
+  let hit=wall(s,a,dir,weite,undefined,false,null,null,v.id)
+  while(glasbruch(s,hit,emit)){
+   faktor*=.88
+   hit=wall(s,a,dir,weite,undefined,false,null,null,v.id)
+  }
+  if(hit.body)return
+ }
+ if(len(b,treffpunkt)<(schwer?1.75:.68)&&clear(s,a,b,.03,false,v.id))
+  hurt(s,Math.round(faktor*(schwer?32:gepanzert(v)?11:7)),a,emit)
 }

@@ -1,3 +1,5 @@
+import {routen} from './werkhof-wege81.js'
+
 // Pro Zeile: erste Welle, Wiederholung, Prämie, Dienstprofil, Verhalten,
 // Gegenmittel, feste Spur (sonst rotierender Trupp). Auch die Abnahme liest das Verzeichnis.
 export const verzeichnis={
@@ -47,6 +49,17 @@ function zahl(seed,n,k){
  x=Math.imul(x^x>>>16,0x7feb352d);x=Math.imul(x^x>>>15,0x846ca68b)
  return (x^x>>>16)>>>0
 }
+// Die erste Runde je Himmelsrichtung kommt komplett aus derselben
+// Zufahrt. Danach ziehen wir die Fronten ohne Zurücklegen aus der Saat.
+function angriff(seed,n){
+ if(n<=4)return [richtungen[n-1]]
+ const auswahl=richtungen.slice(),anzahl=n>=10?4:n===5?2:2+(zahl(seed,n,4)&1)
+ for(let i=0;i<anzahl;i++){
+  const j=i+zahl(seed,n,i)%(auswahl.length-i)
+  const a=auswahl[j];auswahl[j]=auswahl[i];auswahl[i]=a
+ }
+ return auswahl.slice(0,anzahl)
+}
 export function plan(seed,n){
  const pflicht=typen.filter(id=>{
   const [ab,alle]=verzeichnis[id]
@@ -54,19 +67,22 @@ export function plan(seed,n){
  })
  if(n%5===0)pflicht.push('shield',n>=10?'heavy':'breach')
  if(n%10===0)pflicht.push(n>=20?'tank':'escort','riegel')
- const menge=6+2*(n-1),haupt=n<3?0:zahl(seed,n,0)%richtungen.length
+ const menge=6+2*(n-1),fronten=angriff(seed,n),haupt=richtungen.indexOf(fronten[0])
  const normal=typen.filter(id=>verzeichnis[id][0]<=n&&verzeichnis[id][2]<=75&&!fern(id)&&id!=='radio')
  const schwer=typen.filter(id=>verzeichnis[id][0]<=n&&verzeichnis[id][2]===150&&!fern(id))
  const budget=Math.max(0,Math.floor(menge/5)-pflicht.filter(id=>verzeichnis[id][2]>=150).length)
- return {seed,n,menge,pflicht,normal,schwer,budget,haupt,limit:Math.min(18,5+n),richtung:richtungen[haupt],
+ return {seed,n,menge,pflicht,normal,schwer,budget,haupt,fronten,limit:Math.min(18,5+n),richtung:fronten[0],
   titel:n%10===0?'Boss · Korrektor':n%5===0?'Schwerer Vorstoss':pflicht.includes('tank')?'Panzer':pflicht.includes('apc')?'Schützenpanzer':''}
 }
 // Direkter Zugriff auf einen einzelnen Platz. Der Plan bleibt auch bei Welle 100 000 klein.
 export function platz(p,k){
- const {seed,n,haupt,pflicht}=p,r=zahl(seed,n,k+1),j=k-pflicht.length
+ const {seed,n,fronten,pflicht}=p,r=zahl(seed,n,k+1),j=k-pflicht.length
  const pool=p.schwer.length&&j>=0&&j%5===0&&j/5<p.budget?p.schwer:p.normal
  const id=pflicht[k]||pool[r%pool.length]
- const front=richtungen[(haupt+Math.floor(k/2)%Math.min(n,richtungen.length))%richtungen.length]
- const weg=n<3?0:n===3&&front==='West'?1:(r>>>10)&1
+ const paar=Math.floor(k/2),seite=paar%fronten.length,front=fronten[seite]
+ // Jedes Paar teilt sich auf. Die nächste Gruppe derselben Seite nimmt
+ // die beiden weiteren Gassen. Kein Zustand wächst mit der Wellengrösse.
+ const gruppe=Math.floor(paar/fronten.length)
+ const weg=n<=4?k%2:(zahl(seed,n,seite+5)+2*gruppe+k%2)%routen[front].length
  return {id,front,weg,sabotage:!fern(id)&&id!=='radio'&&id!=='boss'&&(k%3===0||k===1),platz:(r>>>12)%5}
 }

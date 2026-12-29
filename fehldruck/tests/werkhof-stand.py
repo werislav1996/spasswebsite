@@ -53,6 +53,9 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
         # und das Wiederherstellen laufen über die normalen Spielpfade.
         assert p.evaluate("""async()=>{
           const {starten}=await import('./werkhof.js'),s=zustand()
+          const {blastDamage}=await import('./environment.js')
+          blastDamage(s,{x:39,y:1,z:5.5},()=>{},2.1,3)
+          blastDamage(s,{x:2,y:1,z:14},()=>{},2.1,3)
           s.p.hp=73;s.hof.lauf=s.hof.plan.menge
           return starten(s)
         }""")
@@ -75,6 +78,12 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
         klick('hofFortsetzen')
         warte("zustand().hof?.welle===2&&zustand().hof.phase==='pause'")
         assert p.evaluate("zustand().p.hp===73&&zustand().hof.geld===1075&&zustand().hof.versorgung.helm===25")
+        assert p.evaluate("""async()=>{
+          const {stand,clear}=await import('./space.js'),s=zustand()
+          return s.hof.plan.fronten.join(',')==='West'&&stand(s,38,0,5.5)&&
+            clear(s,{x:2,y:1.5,z:12},{x:2,y:1.5,z:14})&&
+            !clear(s,{x:-2,y:1.5,z:12},{x:-2,y:1.5,z:14})
+        }""")
         assert p.evaluate("zustand().hof.bis-zustand().hof.zeit<=10&&zustand().difficulty==='hard'")
         p.evaluate("zustand().p.hp=0")
         warte('!document.querySelector("#hofEnde").hidden')

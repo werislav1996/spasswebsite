@@ -1,3 +1,4 @@
+import {blastDamage} from './environment.js'
 import {flugtempo,kamerarauch} from './swiss-adlerauge-drohnen.js'
 import {bordmeldung,bordwirkung} from './swiss-trefferbild.js'
 import {anlegen,bordDaten,bordUhren,bordAbzug} from './swiss-bord.js'
@@ -122,6 +123,8 @@ function einschlag(s,hit,q,emit){
   wagenTreffer(s,v.id,direkt?q.kraft:q.kraft*(1-d/q.radius),q.id,at,emit,null,true,hofWaffe)
   bilanz(bordwirkung(v,vorher))
  }
+ // Die aktuelle Explosion trifft noch die intakte Deckung.
+ if(q.radius)blastDamage(s,src,emit,q.radius,q.id==='gatling'?1:3)
  if(!meldung)return 'Einschlag'
  if(!q.predator&&h.luft?.art==='ac'){
   const alt=h.quittung,art=meldung.art

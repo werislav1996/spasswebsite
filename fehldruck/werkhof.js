@@ -7,7 +7,8 @@ import {observe} from './dienst-trupp.js'
 import {gehfaehig,haende} from './impact-pose.js'
 import {stand,clear,eyes,dist,angle,face,move,path,clamp,sound,smokeFree} from './space.js'
 import {resetTrigger} from './weapons.js'
-import {aggregat,plaetze,tore,punkt,routen,dachrouten,aussenposten,ausserhalbHof} from './werkhof-plan.js'
+import {aggregat,plaetze,tore,punkt,routen,dachrouten,dachflanken,aussenposten,ausserhalbHof} from './werkhof-plan.js'
+import {durchbruch,umgehen} from './werkhof-wege81.js'
 import {plan,platz,fern,verzeichnis} from './werkhof-wellen.js'
 import {fahrdienst,fahrzeug,ausstiege} from './werkhof-fahrzeuge.js'
 import {luftSchritt,endeLuft,blick} from './werkhof-luft.js'
@@ -75,9 +76,13 @@ function verdeckt(s,q){
  const r=q.box?q.box.w/2:.44
  for(const x of [q.x-r,q.x+r])for(const y of [q.y+.22,q.box?.high??q.y+1.92]){
   const p={x,y,z:q.z}
-  if(clear(s,eyes(s.p),p)||imBild(s,b,p)&&clear(s,b,p))return false
+  if(clear(s,eyes(s.p),p,.03,true)||imBild(s,b,p)&&clear(s,b,p,.03,true))return false
  }
  return true
+}
+function folge(e){
+ if(e.dach)return (e.aussen?aussenposten:e.flankendach?dachflanken:dachrouten)[e.front]
+ return e.umweg||routen[e.front][e.weg]
 }
 function figur(s,auftrag,q,front,etappe=0){
  const h=s.hof,id=auftrag.id,profil=verzeichnis[id][3]
@@ -89,12 +94,14 @@ function figur(s,auftrag,q,front,etappe=0){
  // Begleitsicherung verfolgt Spieler oberhalb des Innenhofs über die Stege.
  const dach=!auftrag.sabotage&&(fern(id)||s.p.y>=4&&index%2===0)
  const aussen=!!(dach&&aussenposten[front]&&dist(s.p,punkt(aussenposten[front].at(-1)))<33)
- const folge=dach?(aussen?aussenposten:dachrouten)[front]:routen[front][auftrag.weg]
+ const flankendach=!!(dach&&!aussen&&dachflanken[front]&&
+  (dist(s.p,punkt(dachflanken[front].at(-1)))<30||fern(id)&&auftrag.weg>=2))
+ const ziel=punkt(folge({dach,aussen,flankendach,front,weg:auftrag.weg})[etappe])
  const rang={advance:{name:'Vorhut',advance:true},elite:{name:'Werkselite'},villa:{name:'Hausschutz'},leader:{name:'Wachleitung',leader:true},kommandant:{name:'Kommandant',leader:true}}[id]
  const job=feldposten[profil]
  Object.assign(e,{id:index,slot:index,generation:++h.version,posten:'Hof/'+id,typ:id,profil,rang,front,
-  antritt:s.t,dach,aussen,weg:auftrag.weg,etappe,platz:auftrag.platz,auftrag:auftrag.sabotage,
-  yaw:face(q,punkt(folge[etappe])),state:'combat',goal:punkt(folge[etappe]),letzterOrt:q,probe:s.t+3,
+  antritt:s.t,dach,aussen,flankendach,weg:auftrag.weg,etappe,platz:auftrag.platz,auftrag:auftrag.sabotage,
+  yaw:face(q,ziel),state:'combat',goal:ziel,letzterOrt:q,probe:s.t+3,
   ammo:job?.ammo||0,visor:id==='leader'?2:0,vest:rang?.leader?46:rang?23:0})
  if(id==='watch')e.hp=65
  if(id==='boss'&&h.welle%10===0){
@@ -119,7 +126,7 @@ function eintritt(s,emit){
    if(!reserve){h.nach.push({...a,ab:h.zeit+.5});h.lauf++}
    return
   }
-  const tore=verzeichnis[id][6]==='Nord'?(a.front==='Süd'||a.weg?['Süd','Nord']:['Nord','Süd']):['Nord']
+  const tore=verzeichnis[id][6]==='Nord'?(a.front==='Süd'||a.front!=='Nord'&&a.weg%2?['Süd','Nord']:['Nord','Süd']):['Nord']
   const v=tore.map(tor=>fahrzeug(id,h.version+1,tor)).find(q=>!aktiv.some(e=>dist(e,q)<6)&&verdeckt(s,q))
   if(!v)return
   h.version++;h.wagen.push(v)
@@ -139,13 +146,14 @@ function eintritt(s,emit){
     figur(s,{...a,weg:0},q,a.front,naechste);da=true
    }
   }
-  if(!da)for(const front of [a.front,...Object.keys(tore).filter(f=>f!==a.front)]){
-   const q=tore[front].map(punkt).find(q=>stand(s,q.x,0,q.z,.48,2.14)&&verdeckt(s,q)&&
+  // Eine blockierte Zufahrt wartet auf einen freien, verdeckten Platz
+  // derselben Seite. Auf der Karte angekündigte Seiten gelten verbindlich.
+  if(!da){
+   const q=tore[a.front].map(punkt).find(q=>stand(s,q.x,0,q.z,.48,2.14)&&verdeckt(s,q)&&
     !aktiv.some(e=>dist(e,q)<2.15))
-   if(!q)continue
-   figur(s,a,q,front);da=true;break
+   if(!q)return
+   figur(s,a,q,a.front)
   }
-  if(!da)return
  }
  if(reserve)h.nach.splice(index,1)
  else h.lauf++
@@ -183,7 +191,7 @@ function angriff(s,e,dt,emit){
  e.erfasst=0
  if(!e.auftrag&&(s.t>=e.sichtung||e.sichtung==null)){
   e.sichtung=s.t+.12
-  e.sicht=dist(e,p)<(feldposten[e.profil]?.range||29)&&clear(s,eyes(e),eyes(p))&&smokeFree(s,eyes(e),eyes(p))
+  e.sicht=dist(e,p)<(feldposten[e.profil]?.range||29)&&clear(s,eyes(e),eyes(p),.03,true)&&smokeFree(s,eyes(e),eyes(p))
  }
  if(!e.auftrag&&e.sicht&&!ausserhalbHof(e.x,e.z)){
   observe(s,e);e.visible=true;e.goal={x:p.x,y:p.y,z:p.z};e.lastSeen=s.t;e.state='combat';e.check=s.t+.22
@@ -196,14 +204,25 @@ function angriff(s,e,dt,emit){
  if(e.typ==='grenadier'&&e.lastEdge&&s.t-e.lastSeen<2.3){e.visible=false;return false}
  if(e.assisting!=null||e.rescuedBy!=null||e.impact?.posture==='ground')return false
  e.visible=false;e.state='combat';e.wind=0;e.burstLeft=0
- const wege=e.dach?(e.aussen?aussenposten:dachrouten)[e.front]:routen[e.front][e.weg]
+ let wege=folge(e)
  let ziel=wege[e.etappe]&&punkt(wege[e.etappe])
  if(ziel&&dist(e,ziel)<1.1&&Math.abs(e.y-ziel.y)<.5){
-  e.etappe++;ziel=wege[e.etappe]&&punkt(wege[e.etappe]);e.route=[];e.neu=0
+  // Nur am Abzweig entscheiden. Keine neue Wegsuche pro Bild und kein
+  // Pendeln zwischen zwei Türsperren, die sich im Kampf laufend ändern.
+  let neu
+  if(!e.dach){
+   if(e.etappe===wege.length-2&&!e.flanke){
+    neu=umgehen(s,e,wege)
+    if(neu)e.flanke=true
+   }else if(!e.umweg)neu=durchbruch(s,e)
+  }
+  if(neu){wege=e.umweg=neu;e.etappe=0}
+  else e.etappe++
+  ziel=wege[e.etappe]&&punkt(wege[e.etappe]);e.route=[];e.neu=0
  }
  // Nach dem Aufstieg kurz die Stellung sichern. Ohne Sichtkontakt auf
  // einen Spieler am Boden denselben Aufstieg in Gegenrichtung nehmen.
- if(!ziel&&e.dach&&(p.y<3.5||e.aussen&&dist(e,p)>35)){
+ if(!ziel&&e.dach&&(p.y<3.5||(e.aussen||e.flankendach)&&dist(e,p)>35)){
   e.abstieg??=s.t+(fern(e.typ)?6:1)
   if(s.t<e.abstieg){e.walk=0;return true}
   const rueck=wege.findLast(a=>a.length===2)
@@ -213,16 +232,29 @@ function angriff(s,e,dt,emit){
    // Nach dem Abstieg vom Aussenposten erst in die freie Quergasse
    // zurückkehren. Von dort setzt die Sicherung den normalen Weg fort.
    if(e.aussen){e.weg=e.front==='West'?0:1;e.etappe=2;e.aussen=false}
+   if(e.flankendach){
+    e.weg=e.front==='West'?2:3;e.etappe=e.front==='West'?2:3;e.flankendach=false
+   }
+   ziel=routen[e.front][e.weg][e.etappe]
+   if(ziel)ziel=punkt(ziel)
   }
  }
  if(!ziel)ziel=e.auftrag?plaetze[e.platz]:p
  const abstand=dist(e,ziel)
- if(abstand<.36&&Math.abs(e.y-ziel.y)<.5){e.walk=0;return true}
+ // Der Rand eines Sammelplatzes kann noch knapp ausserhalb der
+ // Sabotagereichweite liegen. Dort erst am Aggregat selbst anhalten.
+ if(!e.auftrag&&abstand<.36&&Math.abs(e.y-ziel.y)<.5){e.walk=0;return true}
  if(s.t>=e.probe){
   if(dist(e,e.letzterOrt)<.72){
    e.fest=(e.fest||0)+1;e.route=[];e.neu=0
    if(e.fest>=2){
-    e.dach=false;e.weg=1-e.weg;e.etappe=routen[e.front][e.weg].length-2;e.platz=(e.platz+1)%plaetze.length;e.auftrag=true
+    e.dach=e.aussen=e.flankendach=e.flanke=false;delete e.umweg
+    e.weg=(e.weg+1)%routen[e.front].length
+    const neu=routen[e.front][e.weg]
+    e.etappe=neu.findIndex(k=>dist(punkt(k),aggregat)<dist(e,aggregat)-1)
+    if(e.etappe<0)e.etappe=neu.length
+    e.platz=(e.platz+1)%plaetze.length;e.auftrag=true
+    ziel=neu[e.etappe]?punkt(neu[e.etappe]):plaetze[e.platz]
    }
    if(e.fest>=4&&ausserhalbHof(e.x,e.z)&&verdeckt(s,e)){
     e.escaped=true;e.ersetzt=true
@@ -242,7 +274,10 @@ function angriff(s,e,dt,emit){
  e.yaw+=clamp(d,-dt*5,dt*5)
  // Auf den langen, äusseren Zufahrten rückt der Trupp im Laufschritt
  // an. In Schussweite bleiben die unterschiedlichen Rollentempi erhalten.
- const zumHof=dist(e,aggregat),anmarsch=zumHof>46&&dist(e,p)>35
+ // Die äusseren Treppen beginnen bereits in der Sprintzone. Vor der
+ // ersten Stufe abbremsen, bis auch der zweite Fuss das Podest erreicht.
+ const stiege=Math.abs(ziel.y-e.y)>.05||e.gang?.stiege>0
+ const zumHof=dist(e,aggregat),anmarsch=!stiege&&zumHof>46&&dist(e,p)>35
  const eilgang=zumHof>64?7.65:5.1
  const u=Math.max(0,Math.cos(d)),tempo=(anmarsch?eilgang:e.kind==='melee'?4.3:e.shield?1.95:e.typ==='nahschutz'?3.65:2.55+Math.min(.54,h.welle*.035))*u
  const x=e.x,z=e.z

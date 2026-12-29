@@ -1,3 +1,4 @@
+import {blastDamage} from './environment.js'
 import {posten,ladungen} from './werkhof-schutz.js'
 import {active,injure} from './combat.js'
 import {wagenTreffer} from './werkhof-fahrzeuge.js'
@@ -65,6 +66,7 @@ function mine(s,p,q,seite,emit){
   if(druck)injure(s,e,druck,at,'grenade',emit,{owner:'player',source:pos,explosive:true,
    environment:true,druck,impuls:druck/220,hofWaffe:'grenade'})
  }
+ blastDamage(s,pos,emit,4)
  meldung(s.hof,'Mine '+seite+' ausgelöst')
 }
 
@@ -77,6 +79,7 @@ function fahrbahn(s,seite,p,emit){
  if(v.hp>0){
   sound(emit,'explode',pos);emit({type:'boom',pos,klasse:3,id:'grenade',ball:3})
  }
+ blastDamage(s,pos,emit,5)
  meldung(h,'Sprengladung '+seite+' ausgelöst')
 }
 

@@ -1,7 +1,7 @@
 import {eingabeart} from './eingabeart.js'
 import {credits} from './werkhof-kasse.js'
 import {waffenname} from './werkhof-erfolg.js'
-import {karte80,lage,aufgabe80} from './werkhof-karte80.js'
+import {karte80,lage,aufgabe80,angriffsseiten} from './werkhof-karte80.js'
 
 // Die letzte zusammenhängende Serie erscheint als eine Meldung. Die
 // Einzelbuchungen für Statistik, Shop und Abrechnung bleiben erhalten.
@@ -93,7 +93,8 @@ export function hofAnzeige80(state,controls,emit,wechsel){
    element.hofHpBalken.style.width=100*Math.max(0,Math.min(1,h.hp/maxHp))+'%'
    element.hofHpBalken.closest('.hofBasis').classList.toggle('kritisch',h.hp<.35*maxHp)
   }
-  zeile('hofSystem',a?optik(a,controls.mobile()):licht(h,'predator')+'   /   '+licht(h,'ac'))
+  const seiten=a&&h.phase!=='welle'?'  /  '+angriffsseiten(h.plan,true):''
+  zeile('hofSystem',a?optik(a,controls.mobile())+seiten:licht(h,'predator')+'   /   '+licht(h,'ac'))
   zeile('hofBoss',b?b.name+' · '+Math.ceil(b.hp)+' / '+b.max:'')
   zeile('hofGefahr',l.warnung)
   zeile('hofLetzte',l.letzte?'Ziel'+(l.aktiv.length>1?'e':'')+' · '+l.letzte:'')

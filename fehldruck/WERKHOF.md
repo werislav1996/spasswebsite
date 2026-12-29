@@ -2,6 +2,33 @@
 
 [Spiel starten](index.html) · [Titelseite](previews/werkhof/Hauptmenue.png) · [Sondermissionen](previews/werkhof/Sondermissionen.png) · [Hof](previews/werkhof/Hof.png) · [Disposition](previews/werkhof/HQ.png) · [Galerie](previews/werkhof/Galerie.png)
 
+## Werkhof 8.1
+
+**In den ersten vier Wellen kommen alle Gegner einer Welle von derselben Seite.** Die Trupps teilen sich unterwegs auf. Auch ein Angriff aus Norden kann also an der Osttür ankommen.
+
+| Welle | Angriffsseiten | Wichtige Wege |
+| --- | --- | --- |
+| 1 | Nord | Vorplatz und östliche Zufahrt |
+| 2 | West | Nordseite der Fahrzeughalle und Durchgang durch die Halle |
+| 3 | Ost | Nördlich und südlich des Materiallagers |
+| 4 | Süd | Spedition und gedeckter Versorgungsgang zur Waschstrasse |
+| 5 | Zwei | Beide Richtungen vor Wellenbeginn auf der Karte prüfen |
+| 6 bis 9 | Zwei oder drei | Die Auswahl wechselt mit dem Einsatz und der Welle |
+| Ab 10 | Alle vier | Auf Dachschützen, Fahrzeuge und Saboteure achten |
+
+| Teil | Was sich im Spiel ändert |
+| --- | --- |
+| 8.1a · Anmarsch | Die Vorschau nennt alle Angriffsseiten der Bodentrupps. Ist ein Einstieg sichtbar oder belegt, warten Gegner auf einen verdeckten Platz ihrer Seite. |
+| 8.1b · HQ | Zehn Fenster öffnen den Blick in alle vier Richtungen. Vor der Nordtür bleiben 5 m Durchgang, an den Seiten je 4,2 m. Die niedrigen Brüstungen bleiben auch nach einem Glasbruch stehen. Rund ums HQ bleibt am Boden ein 10 m breiter Streifen frei. Die Treppen sind durch ein 11,7 m langes Podest im Norden und ein 10,7 m langes im Süden mit dem Dach verbunden. |
+| 8.1c · Wege | Je vier Bodenwege für Nord, West, Ost und Süd. Vom Versorgungsgang führt ein neuer Tunnelarm nach Norden. Über die Waschstrasse erreichst du hinter dem HQ die Ostseite. |
+| 8.1d · Obergeschoss | Geh bei der Spedition die Aussentreppe hoch. Vom Büro und dem Balkon aus siehst du auf die südliche Zufahrt. Den zweiten Balkon erreichst du über die Galerie im Materiallager. |
+| 8.1e · Dächer | Stege verbinden die Spedition über den Wartungstunnel mit der Fahrzeughalle. Auf den neuen erhöhten Stellungen können auch Fernschützen auftauchen. |
+| 8.1f · Durchbrüche | Schüsse brechen einzelne Scheiben. Zwei gelbe Schrägstriche markieren durchbrechbares Holz. Die beiden Torflügel der Spedition, die Lagertür im Osten, drei Zaunfelder und sechs Holzkisten geben bei Treffern nach. Die Wirkung einer Explosion wird vor dem Entfernen der Deckung berechnet. |
+| 8.1g · Flanken | Gegner können an einer blockierten Tür zur nächsten freien Tür abbiegen oder durch aufgeschossene Tore abkürzen. Sind alle drei Zugänge gesperrt, greifen sie die Sperren an. |
+| 8.1h · Karte | Öffne mit **L** die Karte. Wähle die Seiten einzeln aus, um ihre Wege zu vergleichen. **HQ-Detail** vergrössert den Plan vierfach. Fenster, Durchbrüche und Stellungen zeigen den Zustand im aktuellen Spiel. |
+
+Der Pausenstand merkt sich zerbrochene Scheiben und beschädigte Holzbauteile. Beim Laden eines Spielstands aus 8.0 beginnen diese Bauteile intakt. Ein neuer Einsatz setzt alle Schäden zurück.
+
 ## Werkhof 8.0
 
 | Teil | Bedienung und Regeln |
@@ -11,7 +38,7 @@
 | 8.0c · Werkbank | Suche in allen 142 Modellen, wähle eine der 14 Klassen oder sortiere nach Preis, Name, Kaliber oder Schaden. Ein Stern merkt das Modell auch für das Arsenal. |
 | 8.0d · Einkauf | Vergleiche zwei Modelle, drehe und vergrössere die 3D-Ansicht, stelle die Teile zusammen und prüfe das Restguthaben. Du kannst ein Sparziel setzen und den letzten Kauf erneut aufrufen. |
 | 8.0e · Versorgung | Wechsle am Schrank mit **Versorgung** zu Munitionspaketen, Sanitätsmaterial, Helm, Platten, Weste und Sprengmitteln. Munition richtet sich nach der aktiven Waffe. |
-| 8.0f · Taktik | **L**, die Ansichtstaste am Controller oder die Minikarte öffnen die grosse Karte und pausieren den Einsatz. Minikarte und Gegnerpunkte lassen sich einzeln umschalten. Die Vorschau nennt die nächste Angriffsrichtung. |
+| 8.0f · Taktik | **L**, die Ansichtstaste am Controller oder die Minikarte öffnen die grosse Karte und pausieren den Einsatz. Minikarte und Gegnerpunkte lassen sich einzeln umschalten. Die Vorschau nennt die nächsten Angriffsrichtungen. |
 | 8.0g · Verteidigung | In der Pause wählst du am Schrank den HQ-Eingang für Barrikade, Mine oder Steinwächter. Zwei Zusatzrahmen erhöhen das Maximum auf 1’300. Das verstärkte Gehäuse senkt Sabotageschaden auf 55. Kühlung und Datenlink helfen gegen die Flugabwehr. |
 | 8.0h · Einsatzplan | Wähle Leicht, Normal oder Schwer. Optional verkürzt du die Pausen auf zehn Sekunden und erhöhst das Angriffstempo oder streichst die automatische Heilung. **Weiter** lädt die letzte gesicherte Pause am HQ. |
 
@@ -65,20 +92,20 @@ Auf ebenem Grund wechselt der Lauf oberhalb von 4,45 m/s zum Sprint. Der freie F
 
 **T01 bis T11** markieren offene Durchgänge. Die grünen Leuchten am Rahmen und die Nummern auf dem Boden sind von beiden Seiten sichtbar. Eine zusätzliche Lichtleiste reagiert auf Personen an der Schwelle. An den sechs Zufahrten mit rotem Sperrzeichen zeigen die weissen Pfeile, wo Angreifer hereinkommen. Die Lichtschranken markieren die Grenze des Verteidigungsbereichs. Durch sie hindurch kannst du schiessen.
 
-Der Werkhof misst 240 × 190 m. Der Rangierbahnhof im Norden, das Busdepot im Westen, das Umspannwerk im Osten und der Verladekai im Süden ergänzen den bisherigen Hof. Vom HQ aus sind im 25-cm-Raster rund 39’963 m² ebener Boden erreichbar. Die vorherige Karte bot im gleichen Raster 17’181 m². Bei 12,5 cm sind es 39’847 gegenüber 17’119 m². Beide Messungen ergeben das 2,33-Fache. Dächer, Treppen, Kanal und verdeckte Gegnerzugänge zählen separat.
+Der Werkhof misst 240 × 190 m. Der Rangierbahnhof im Norden, das Busdepot im Westen, das Umspannwerk im Osten und der Verladekai im Süden ergänzen den bisherigen Hof. Vom HQ aus sind im 25-cm-Raster rund 39’826 m² ebener Boden erreichbar. Bei 12,5 cm sind es rund 39’708 m². Dächer, Treppen, Kanal und verdeckte Gegnerzugänge zählen separat.
 
-Das HQ steht zwischen der Fahrzeughalle 01 im Westen und dem Materiallager 02 im Osten. Auf der Nordseite des HQ führt die Treppe rechts der Eingangstür aufs Dach, wenn du aus dem HQ trittst. Die zweite Treppe liegt hinter der Westhälfte des HQ. Folge den gelben Bodenmarkierungen **DACH**.
+Das HQ steht zwischen der Fahrzeughalle 01 im Westen und dem Materiallager 02 im Osten. Vor dem Nordausgang führt rechts ein Steg zur abgerückten Dachtreppe. Die zweite Treppe steht zwischen der westlichen Hälfte des HQ und dem Waschplatz. Folge den gelben Bodenmarkierungen **DACH**.
 
 - Vom HQ-Dach führen zwei Stahlstege zu den Nachbardächern. Die Lüftungsgeräte bieten Deckung. Von der Westseite der Fahrzeughalle und der Ostseite des Lagers kommst du über Aussentreppen zurück in den Hof. Die bestehende Galerie im Lager bleibt unabhängig erreichbar.
 - In der Nordhälfte bieten die Containergassen Deckung. Im Südwesten liegt die Spedition 04. Der überdeckte Versorgungsgang unter dem Verlad führt vom Zufahrtsweg der Spedition zum Waschplatz. An der südöstlichen Kanalwache 06 gelangst du über die Aussentreppe auf die Plattform.
-- Achte ab der vierten Welle auf alle vier Seiten. Zwei Wege je Front führen zum Aggregat. Die Südgruppe rückt über die Spedition oder durch den Versorgungsgang vor. Fahrzeuge können im Norden oder Süden einbiegen. Die Schiffe patrouillieren im Kanal hinter der Südwand.
-- Fernschützen können alle drei Dächer besetzen. Auch Begleitschutz folgt dir nach oben. Die Saboteure am Boden greifen weiterhin das Aggregat an. Die Treppen sind der schnellste Weg zurück in die Disposition.
+- Ab der fünften Welle können die Angreifer vier Bodenwege je Front wählen. Ab Welle zehn kommen Bodentrupps aus allen vier Richtungen. Fahrzeuge können im Norden oder Süden einbiegen. Die Schiffe patrouillieren im Kanal hinter der Südwand.
+- Fernschützen können die drei zentralen Dächer und die erhöhten Aussenposten besetzen. Auch Begleitschutz folgt dir nach oben. Die Saboteure am Boden greifen weiterhin das Aggregat an. Die Treppen sind der schnellste Weg zurück in die Disposition.
 
 ## Navigation und Zustand
 
 - `index.html` bei `#actions`, `main.js` bei `dialog`, `launch`, `keepProgress` und `menu`. SWISSMAN liest die Reihenfolge aus `swiss-reihenfolge.js`, einschliesslich 7 → 13 → 8. `sondermenue.js` zeigt Erstausgabe, Zweite Schicht und Einzeleinsätze. Die entsprechenden Quellen sind `names`, `folge` in `schicht-orte.js` und `editions` in `extras.js`. Die Einzelmissionen bleiben Hochhaus, Tramdepot, Güterhafen, Posttunnel und Banktresor.
 - `werkhof.js` bei `werkhofStart`, `hofEingabe`, `hofAuftrag`, `hofSchritt` und `rest`. Der Zustand liegt in `s.hof` innerhalb der vorhandenen Schleife in `main.js` und `mission.js`. Aktive Sekunden kommen aus der Bildzeit, die Bewegungsphysik aus den Simulationsschritten. Der Lauf hat weder Kampagnen-ID noch Missionskontrollpunkt. Die beste **vollständig überstandene** Welle bleibt unter `nassfutter.fehldruck.werkhof.v1`. `werkhof-stand.js` verwendet daneben die Schlüssel `nassfutter.fehldruck.werkhof.stand.v1` und `nassfutter.fehldruck.werkhof.best.v1`. Bei blockiertem Speicher gelten Stand und Rekorde nur in der Sitzung. Defekte Daten werden verworfen.
-- `werkhof-plan.js` definiert die 240 × 190 m grosse Spielfläche, vier Angriffsrichtungen mit je zwei Bodenwegen, vier Dachrouten, die Kanalwache und sechs Lichtschranken. `world-werkhof.js` baut die Szene, `space.js` und `layout.js` verwenden die gleichen Flächen für Navigation, Körper und Sichtstrahlen. Die Galerie liegt vier Meter über dem Hof. Die Treppen und Stege haben durchgehende Kollisionsrampen.
+- `werkhof-plan.js` definiert die 240 × 190 m grosse Spielfläche, sechs Dachrouten und zwei separate Aussenposten, die Kanalwache und sechs Lichtschranken. `werkhof-wege81.js` definiert die 16 Bodenwege, Umgehungen und Abkürzungen. `werkhof-bruch81.js` und `werkhof-bruchbild81.js` verknüpfen die zerstörbaren Bauteile mit ihren sichtbaren Schäden. `world-werkhof.js` baut die Szene, `space.js` und `layout.js` verwenden die gleichen Flächen für Navigation, Körper und Sichtstrahlen. Die Galerie liegt vier Meter über dem Hof. Die Treppen und Stege haben durchgehende Kollisionsrampen. Für die beiden Aussenposten nutzt die KI separate Anmarschwege.
 - `werkhof-handel.js` bei `angebot` und `buchen`, `werkhof-luft.js` bei `startLuft`, `blick`, `luftSchritt` und `endeLuft`. Die Bordsteuerung verwendet `swiss-bord.js`. `werkhof-anzeige.js` und `werkhof.css` stellen Einkauf, Warnungen, Zeit und Ergebnis dar.
 
 ## Gegner und Rotation
@@ -150,7 +177,7 @@ Für die Proportionen dienten das [Foto von David Monniaux](https://commons.wiki
 
 ## Nachprüfung
 
-Die Speicherprobe verwendet eine verkürzte erste Welle und verlängert das Einkaufsfenster im Test. Sie prüft nach einem echten Neuladen den Helm, die verbleibenden Credits, die gewählten Regeln und die nächste Welle. Die separate Browserprobe mit `--runde` spielt die erste Welle per Eingabe durch. Die Bildprobe mit `--bilder` rendert die 3D-Szene sowie Geldanzeige, Einsatzkarte, beide Flugsysteme und Sensoren. Die Eingabeproben mit `--eingaben` überspringen die Ausgabe der 3D-Szene auf dem Software-Renderer.
+Die Speicherprobe verwendet eine verkürzte erste Welle und verlängert das Einkaufsfenster im Test. Sie prüft nach einem echten Neuladen den Helm, die verbleibenden Credits, die gewählten Regeln, die nächste Angriffsrichtung und die Durchbrüche an Lagertür und HQ-Fenster. Die separate Browserprobe mit `--runde` spielt die erste Welle per Eingabe durch. Die Bildprobe mit `--bilder` rendert die 3D-Szene sowie Geldanzeige, Einsatzkarte, beide Flugsysteme und Sensoren. Die Eingabeproben mit `--eingaben` überspringen die Ausgabe der 3D-Szene auf dem Software-Renderer.
 
 Im Verzeichnis `fehldruck/` ausführen. Das Spiel wird statisch ausgeliefert. Für die Browserprüfungen sind Python mit Playwright, Chromium und für `--gpu` ein lokales Chrome erforderlich.
 
@@ -161,9 +188,13 @@ node tests/werkhof-stand.mjs
 node tests/werkhof-hud80.mjs
 node tests/werkhof-versorgung.mjs
 node tests/werkstatt-bank80.mjs
+node tests/werkstatt87-werkhof.mjs
 python -B -X utf8 tests/werkhof-stand.py "$env:TEMP/werkhof-stand"
 python -B -X utf8 tests/werkhof-hud80.py "$env:TEMP/werkhof-hud"
 python -B -X utf8 tests/werkhof-versorgung.py "$env:TEMP/werkhof-versorgung"
+node tests/werkhof-bau81.mjs
+node tests/werkhof-bruch81.mjs
+node tests/werkhof-wege81.mjs
 node tests/werkhof-dach.mjs
 node tests/werkhof-tore.mjs
 node tests/werkhof-ring.mjs
@@ -174,6 +205,7 @@ node tests/arsenal142-bild.mjs
 node tests/werkstatt-bank.mjs
 python -B -X utf8 tests/werkstatt-bank.py "$env:TEMP/waffenbank"
 python -B -X utf8 tests/werkhof-browser.py "$env:TEMP/werkhof" --bilder
+python -B -X utf8 tests/werkhof-browser.py "$env:TEMP/werkhof" --bilder --bau
 python -B -X utf8 tests/werkhof-browser.py "$env:TEMP/werkhof" --sensor
 node tests/werkhof-gefecht.mjs
 node tests/werkhof-gefecht.mjs --vergleich
@@ -187,11 +219,13 @@ python -B -X utf8 tests/famas-profil.py "$env:TEMP/famas"
 python -B -X utf8 tests/browser.py --gpu --mode both --shots "$env:TEMP/fehldruck"
 ```
 
-`--vergleich` simuliert alle 30 Wellen bei 30 Hz mit demselben Verteidiger und Seed 31. Für den Vergleich der beiden Karten stieg die mittlere Wellenzeit von 60,26 auf 62,94 Sekunden. Der erste gewertete Infanterietreffer fiel im Mittel nach 17,28 statt 16,89 Sekunden. Die längste Pause zwischen zwei solchen Treffern sank von 33,6 auf 23,4 Sekunden. Es waren höchstens 18 Angreifer gleichzeitig aktiv. Alle Zeiten beziehen sich auf die Simulation.
+Mit `--vergleich` simuliert der Test alle 30 Wellen bei 30 Hz mit demselben Verteidiger und Seed 31. In der Abnahme von 8.1 traten 1’073 Gegner einschliesslich Verstärkungen auf. Höchstens 18 waren gleichzeitig aktiv. Die Wellen dauerten im Mittel 64,39 Sekunden. Der erste gewertete Infanterietreffer fiel im Mittel nach 17,80 Sekunden. Die längste Pause zwischen zwei solchen Treffern lag bei 21,4 Sekunden. Das sind Zeiten innerhalb der Simulation. Die separate Prüfung ohne diesen Schalter berechnet elf ausgewählte Wellen bei 120 Hz.
 
 Bei langsamer Softwaregrafik lassen sich die Eingabeprüfungen mit `--eingaben` ohne WebGL-Ausgabe starten. `--bilder` prüft getrennt davon den Kontrast der gerenderten 3D-Szene und speichert sieben Ansichten. Die Werkbank unterstützt `--nur-ui` für das Menü und `--handel` für isolierte Käufe. Nach Modelländerungen erzeugt `node tests/werkstatt-bank-bilder.mjs` die transparenten Seitenansichten neu. Einzelne Modell-IDs als Argumente begrenzen den Lauf.
 
-Die Prüfung `werkhof-dach.mjs` kontrolliert alle Treppen und Stege mit Spielerbewegung und KI in beiden Richtungen. Sie prüft ausserdem den Aufstieg und Abstieg von vier Fernschützen, die Deckung unter den Dächern und die Fahrzeugspuren im Norden und Süden.
+Die Prüfung `werkhof-bau81.mjs` misst den freien Streifen um das HQ im 25-cm-Raster. `werkhof-wege81.mjs` durchläuft alle 16 Bodenwege mit Sabotage am Ziel und prüft die zusätzlichen Flanken, Tordurchbrüche und gesperrten Zugänge. `werkhof-bruch81.mjs` prüft einzelne Treffer, Explosionen, alte Pausenstände und die Wiederherstellung der Deckung.
+
+Die Prüfung `werkhof-dach.mjs` kontrolliert alle Treppen und Stege mit Spielerbewegung und KI in beiden Richtungen. Sie prüft ausserdem den Aufstieg und Abstieg von sechs Fernschützen, die Deckung unter den Dächern und die Fahrzeugspuren im Norden und Süden.
 
 ### Abnahme der Erweiterung
 

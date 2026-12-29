@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import {newGame} from '../mission.js'
 import {werkhofStart,starten,hofAuftrag,hofSchritt} from '../werkhof.js'
-import {aussenposten,dachrouten,kanalZ,ladehalt,punkt,randX,randZ,routen,tore,werkhof} from '../werkhof-plan.js'
+import {aussenposten,dachrouten,dachflanken,kanalZ,ladehalt,punkt,randX,randZ,routen,tore,werkhof} from '../werkhof-plan.js'
 import {fahrzeug,fahrdienst} from '../werkhof-fahrzeuge.js'
 import {floorAt} from '../layout.js'
 import {stand,clear,dist,path,move,eyes} from '../space.js'
@@ -51,7 +51,7 @@ for(const [front,eingaenge] of Object.entries(tore)){
   for(const sicht of [eyes(s.p),punkt([0,5,5.94]),punkt([-98,-37,6.94]),punkt([96,35,5.94]),punkt([41,56,7.94])]){
    for(const y of [.22,1.92])assert(!clear(s,sicht,{...pos,y}),JSON.stringify({front,sicht,pos}))
   }
-  for(const folge of [...routen[front],dachrouten[front],aussenposten[front]].filter(Boolean)){
+  for(const folge of [...routen[front],dachrouten[front],dachflanken[front],aussenposten[front]].filter(Boolean)){
    let von=pos
    for(const knoten of folge){
     const bis=punkt(knoten)

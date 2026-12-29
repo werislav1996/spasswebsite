@@ -184,6 +184,44 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
             press('l');wait('document.getElementById("hofKarte80").open')
             shot('Einsatzkarte')
             click('hofKarteZu')
+            if '--bau' in argv:
+                # Sicht aus dem HQ und von der Ostseite. Zusätzlich prüfen,
+                # dass die GPU-Chargen nur das getroffene Bauteil ausblenden.
+                p.evaluate('''async()=>{
+                  const s=zustand(),{blastDamage}=await import('./environment.js')
+                  const west=probe.scene.getObjectByName('Werkhof West · Zürich')
+                  const matrix=name=>west.getObjectByName(name).children[0].instanceMatrix.array
+                  const glas=matrix('Fensterfelder'),holz=matrix('Werkhof · Tore, Zäune und Transportkisten')
+                  window.bauten=()=>[glas,holz].map(a=>{
+                    let n=0
+                    for(let i=0;i<a.length;i+=16)if(a[i])n++
+                    return n
+                  })
+                  window.ansicht=(x,z,y,yaw,pitch=-.03)=>{
+                    Object.assign(s.p,{x,z,y,yaw,pitch,ground:true,vy:0})
+                    probe.render(0)
+                  }
+                  window.druck=(x,z)=>{blastDamage(s,{x,y:1.4,z},probe.emit,2.1,3);probe.render(0)}
+                  ansicht(1.75,9.8,0,Math.PI)
+                }''')
+                intakt=p.evaluate('bauten()')
+                assert intakt[0]==10
+                shot('HQ-Sued')
+                p.evaluate('druck(2,14.5)')
+                assert p.evaluate('bauten()')==[9,intakt[1]]
+                shot('HQ-Sued-Bruch')
+                p.evaluate('ansicht(43,5.5,0,-Math.PI/2)')
+                shot('Lager-Ost')
+                p.evaluate('druck(39,5.5)')
+                glas,holz=p.evaluate('bauten()')
+                assert glas==9 and 0<holz<intakt[1]
+                shot('Lager-Durchbruch')
+                p.evaluate('ansicht(-54,23,5.26,1.08,-.15)')
+                shot('Spedition-Balkon')
+                p.evaluate('ansicht(-1,4,4.26,0,-.18)')
+                shot('HQ-Dach')
+                print('OK · Werkhof 8.1 · Sicht, Balkon, zerstörbare Fenster und Lagertor',flush=True)
+                raise SystemExit(0)
             if '--boden' in argv:
                 raise SystemExit(0)
             p.evaluate('''async()=>{
@@ -270,6 +308,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
         assert p.evaluate('document.activeElement.textContent')=='Neue Kampagne'
         press('Escape')
         vor=saved()
+        if '--runde' in argv:
+            p.evaluate("document.getElementById('dragPref').click()")
         click('survival')
         wait("zustand().hof?.zeit>0")
         if '--runde' in argv:
@@ -282,14 +322,29 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
             press('h');press('f')
             wait("zustand().hof.shop==='pult'")
             click('acTaste');wait("zustand().hof.luft?.art==='ac'")
-            press('b');press('b')
-            assert p.evaluate('zustand().hof.luft.waffe')=='schwer'
+            press('b');wait("zustand().hof.luft.waffe==='spreng'")
+            press('b');wait("zustand().hof.luft.waffe==='schwer'")
+            # Vor der Verzweigung bei den Güterzügen zielen. Die neue Ostflanke
+            # ist von der alten Zielmarke vor dem HQ durch die Treppe getrennt.
+            p.mouse.move(568,330)
+            dx,dy=p.evaluate('''()=>{
+                const a=zustand().hof.luft,b=a.optik
+                const winkel=(x,z)=>[Math.atan2(x-b.x,b.z-z),Math.atan2(-b.y,Math.hypot(x-b.x,z-b.z))]
+                const [y,p]=winkel(a.x,a.z),[y1,p1]=winkel(-4,-67)
+                return [Math.round((y1-y)/.0021),Math.round((p-p1)/.0021)]
+            }''')
+            p.mouse.down(button='middle')
+            p.mouse.move(568+dx,330+dy,steps=3)
+            p.mouse.up(button='middle')
+            wait("Math.abs(zustand().hof.luft.z+67)<4")
             for j in range(5):
                 wait("""zustand().hof.phase!=='welle'||!zustand().hof.luft||
-                    (zustand().hof.luft.bord.schwer.mag&&zustand().enemies.some(e=>e.hp>0&&e.z> -12&&e.z< -5))""")
+                    (zustand().hof.luft.bord.schwer.mag&&zustand().enemies.some(e=>e.hp>0&&e.z> -73&&e.z< -59))""")
                 if p.evaluate("zustand().hof.phase!=='welle'||!zustand().hof.luft"):
                     break
-                p.mouse.down();p.wait_for_timeout(115);p.mouse.up();p.wait_for_timeout(540)
+                schuesse=p.evaluate('zustand().stats.shots')
+                p.mouse.down();p.wait_for_timeout(115);p.mouse.up()
+                wait(f"zustand().stats.shots>{schuesse}&&!zustand().hof.ladungen.length")
                 print('Eingaben · Schuss',j+1,p.evaluate("()=>[zustand().t.toFixed(1),zustand().stats.kills,zustand().hof.geld,zustand().enemies.filter(e=>e.hp>0).map(e=>[e.typ,Math.round(e.x),Math.round(e.z)])]"),flush=True)
             shot('Erste-Welle')
             assert p.evaluate("zustand().hof.fertig===1&&zustand().stats.kills===6&&zustand().hof.hp===1000")
@@ -314,6 +369,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
             press('p');click('home')
             assert '1' in p.inner_text('#bestwelle')
             assert saved()==vor
+            p.evaluate("document.getElementById('dragPref').click()")
             click('survival');wait("zustand().hof?.zeit>0")
         shot('Schrank')
         press('f');wait("document.querySelector('#hofShop').open")

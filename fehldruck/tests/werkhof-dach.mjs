@@ -2,14 +2,14 @@
 import assert from 'node:assert/strict'
 import {newGame,locomotion} from '../mission.js'
 import {werkhofStart,hofAuftrag,starten,hofSchritt} from '../werkhof.js'
-import {werkhof,punkt,tore,dachrouten,randX,randZ} from '../werkhof-plan.js'
+import {werkhof,punkt,tore,dachrouten,dachflanken,randX,randZ} from '../werkhof-plan.js'
 import {fahrzeug,fahrdienst} from '../werkhof-fahrzeuge.js'
 import {plan,platz} from '../werkhof-wellen.js'
 import {move,path,dist,face,clear,stand} from '../space.js'
 
 const neu=()=>werkhofStart(newGame(),31),dt=1/60,still=()=>{}
 assert.deepEqual([2*randX,2*randZ],[240,190])
-const welle=plan(31,5)
+const welle=plan(31,10)
 assert.deepEqual(new Set(Array.from({length:welle.menge},(_,i)=>platz(welle,i).front)),new Set(Object.keys(tore)))
 const probe=neu()
 for(const [l,r,a,b,achse,von,bis] of werkhof.ramps){
@@ -44,12 +44,14 @@ assert(clear(probe,{x:-40,y:1.5,z:40},{x:-7,y:1.5,z:40}))
 assert(!clear(probe,{x:-21,y:11,z:40},{x:-21,y:1.5,z:40}))
 // Ein Fernschütze muss über die Treppe aufsteigen und die Stellung ohne
 // Sichtkontakt wieder räumen. Die Spielfigur bleibt im geschützten HQ.
-for(const [front,weg] of Object.entries(dachrouten)){
+for(const wege of [dachrouten,dachflanken])for(const [front,weg] of Object.entries(wege)){
  const s=neu()
  starten(s);hofSchritt(s,dt,still)
  const e=s.enemies[0]
- Object.assign(e,punkt(tore[front][0]),{front,dach:true,auftrag:false,typ:'sniper'})
- Object.assign(s.p,{x:0,z:11})
+ Object.assign(e,punkt(tore[front][0]),{front,dach:true,flankendach:wege===dachflanken,auftrag:false,typ:'sniper'})
+ // Die verglaste Rückseite bietet Sicht. Hinter dem Funkgerät bleibt
+ // der Spieler für die jeweilige Front bis zum Abstieg verdeckt.
+ Object.assign(s.p,punkt(({Nord:[0,9.25],Süd:[0,6.6],West:[2,8],Ost:[-2,8]})[front]))
  let oben=false
  for(let j=0;j<60/dt&&e.dach;j++){
   s.t+=dt;hofAuftrag(s,e,dt,still)
@@ -69,4 +71,4 @@ for(const id of ['bus','tank','truck'])for(const tor of ['Nord','Süd']){
  }
  assert(v.halt)
 }
-console.log('Werkhof · 240 × 190 m, Treppen und Stege beidseitig, vier Dachrouten, Deckung und beide Kolonnen geprüft')
+console.log('Werkhof · 240 × 190 m, Treppen und Stege beidseitig, sechs Dachrouten, Deckung und beide Kolonnen geprüft')
