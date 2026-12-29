@@ -34,7 +34,7 @@ function szene(){
   assert.equal(JSON.stringify(e),vor)
   r.root.updateMatrixWorld(true)
   r.root.traverseVisible(m=>assert(m.matrixWorld.elements.every(Number.isFinite),m.name))
-  for(const q of r.aufdruck||[])assert(q.daten.anzahlSpuren.value<=8)
+  for(const q of r.aufdruck||[])assert(q.daten.anzahlSpuren.value<=16)
  }
  const farbe=g=>r.aufdruck?.find(q=>q.mesh.parent===g)?.daten
  return {s,e,r,hit,emit,log,bild,farbe}

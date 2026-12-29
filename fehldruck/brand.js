@@ -31,3 +31,25 @@ export function russVerlust52(e,k){
  if(anchor){r.anchor=anchor;r.stufe=stufe}
  else delete e.russ
 }
+
+// Zwischen Abtauchen und Aufstehen dreht sich das ganze Skelett um
+// seine Längsachse. Die Kapseln laufen dabei mit den Gelenken mit.
+export function brandrolle53(e,p,t){
+ const rest=e.impact.rollUntil-t
+ if(!Number.isFinite(rest)||!Number.isFinite(e.impact.rollYaw))return
+ const u=Math.max(0,Math.min(1,(.64-rest)/.43))
+ const a=u*u*(3-2*u)*2*Math.PI*(Math.sin(e.impact.rollYaw-e.yaw)<0?-1:1)
+ const c=Math.cos(a),s=Math.sin(a),x=Math.cos(e.yaw),z=Math.sin(e.yaw)
+ const achse=e.y+.23
+ let unten=e.y+.065
+ for(const k in p){
+  const v=p[k]
+  if(!v||typeof v!=='object')continue
+  const quer=(v.x-e.x)*x+(v.z-e.z)*z,h=v.y-achse
+  const weg=quer*(c-1)+s*h
+  v.x+=x*weg;v.z+=z*weg;v.y=achse+h*c-quer*s
+  if(k!=='muzzle'&&k!=='holster')unten=Math.min(unten,v.y-(k==='head'?.072:0))
+ }
+ const heben=e.y+.065-unten
+ if(heben>0)for(const k in p)if(p[k]&&typeof p[k]==='object')p[k].y+=heben
+}

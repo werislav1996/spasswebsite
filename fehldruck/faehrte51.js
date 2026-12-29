@@ -1,5 +1,7 @@
 // Spuren entstehen in Weltzeit. Gehbewegung, Wetter und Sicht sind auch
 // bei ausgeschalteter Druckfarbe dieselben. Der Renderer hat keinen Schreibzugriff.
+import {ablauf53,auswaschen53} from './spritzer-bestand53.js'
+import {loeschquelle52} from './brandorte52.js'
 import {dist,ground,clear} from './space.js'
 import {floorAt} from './layout.js'
 import {karte} from './swiss-karte.js'
@@ -9,8 +11,40 @@ import {wetterlage,dachfelder,ueberdacht} from './swiss-wetter.js'
 // ändern die Farbe, niemals die Chance, eine Spur aufzuspüren.
 const einstellungen=new WeakMap(),regenprobe=new WeakMap()
 export const dauer51=o=>Math.round(5+50*(o.spurdauer??.5))
-export function spurProfil52(s,o){einstellungen.set(s,dauer51(o))}
+// Ein abgelaufener Hinweis darf beim Verlängern der Spurdauer nicht
+// wieder auftauchen. Die Lache bleibt als abgeschlossene Auflage markiert,
+// damit eine spätere Druckwelle sie nicht von Neuem entstehen lässt.
+function abgelaufen(s,q,max=Infinity){
+ if(!q)return false
+ if(!q.abgelaufen53&&spurRest52(s,q,null,max)<=0)q.abgelaufen53=true
+ return q.abgelaufen53
+}
+export function spurProfil52(s,o){
+ const neu=dauer51(o),alt=einstellungen.get(s)
+ if(alt===neu)return
+ if(alt==null){einstellungen.set(s,neu);return}
+ einstellungen.set(s,Math.min(alt,neu))
+ const d=einstellungen.get(s)
+ if(s.faehrte51)s.faehrte51=s.faehrte51.filter(q=>spurRest52(s,q)>0)
+ const schuh=q=>{
+  if(q?.sohle51?.at!=null&&spurRest52(s,q.sohle51)<=0)delete q.sohle51
+ }
+ schuh(s.p)
+ ablauf53(s.p,s.t,d)
+ for(const g of s.w?.slots||[])ablauf53(g,s.t,d)
+ for(const q of s.abgelegt142||[])ablauf53(q.gun,s.t,d)
+ for(const e of s.enemies){
+  abgelaufen(s,e.impact?.lache)
+  abgelaufen(s,e.stain,16)
+  schuh(e)
+  ablauf53(e,s.t,d)
+  ablauf53(e.drop?.gun,s.t,d)
+  ablauf53(e.sideDrop?.gun,s.t,d)
+ }
+ einstellungen.set(s,neu)
+}
 export function spurRest52(s,q,o=null,max=Infinity){
+ if(q.abgelaufen53)return -1
  const dauer=o?dauer51(o):einstellungen.get(s)??30
  return Math.min(max,dauer)*(q.nass??1)-(s.t-q.at)
 }
@@ -76,14 +110,29 @@ function tropfen(s,e,b){
  }
  setzen(b,e);b.ab=t+(zieht?.1:b.stark?.21:.35)
 }
+// Verbinde nur frische Ränder auf demselben freien Boden. Die Brücke
+// bekommt die kürzere Restzeit, auch wenn die jüngere Lache noch wächst.
+export function verbindung53(s,a,b,o=null){
+ if(Math.abs(a.y-b.y)>.035||Math.abs(a.x-b.x)>1.34||Math.abs(a.z-b.z)>1.34)return
+ const d=dist(a,b)
+ if(d<.06||d>(a.d+b.d)*.47)return
+ const alter=Math.min(s.t-a.at,s.t-b.at)
+ if(alter<.26||d>(a.d+b.d)*.47*Math.min(1,.18+.55*alter))return
+ const x=(a.x+b.x)*.5,z=(a.z+b.z)*.5,y=a.y
+ const rest=Math.min(spurRest52(s,a,o),spurRest52(s,b,o))
+ if(rest<=0||Math.abs(floorAt(x,z,y+.06,s)-y)>.035||!clear(s,{...a,y:y+.075},{...b,y:y+.075}))return
+ const w=Math.atan2(a.x-b.x,b.z-a.z)
+ return {x,y,z,d:Math.min(a.d,b.d)*.65,w,lang:d+.13,rest,alter}
+}
 function sohle(s,e,lachen){
  if(e.vy||e.board||e.escaped||e.drillAbsent||e.resigned||e!==s.p&&(!e.hp||e.rescuedBy!=null||e.impact&&e.impact.posture!=='stand')||
     e===s.p&&(s.sw?.seat||s.transit||e.ground===false))return
  let b=e.sohle51
- if(b&&(s.t>=b.bis||dist(b,e)>2.4||Math.abs(b.y-e.y)>.66)){delete e.sohle51;b=null}
+ if(b&&(s.t>=b.bis||b.at!=null&&spurRest52(s,b)<=0||dist(b,e)>2.4||Math.abs(b.y-e.y)>.66)){delete e.sohle51;b=null}
  for(const l of lachen){
   if(Math.abs(e.y-l.y)>.2||Math.abs(e.x-l.x)>1||dist(e,l)>l.d*.39)continue
   if(!b)b=e.sohle51={...ort(e),links:false}
+  b.at=l.at;b.nass=l.nass
   b.bis=s.t+Math.min(4,spurRest52(s,l,null,24));b.rest=6
   return
  }
@@ -93,23 +142,71 @@ function sohle(s,e,lachen){
  setzen(b,e);b.links=!b.links
  if(--b.rest<=0)delete e.sohle51
 }
+const naesse53=new WeakMap()
+function nassreinigen(s,key,p,dauer){
+ if(!key||!ablauf53(key,s.t,dauer))return
+ if(loeschquelle52(s,p))auswaschen53(key,.27)
+ else if(s.sw)auswaschen53(key,.085*(1-feucht51(s,p)))
+}
+// Bewegt eine Druckwelle einen Körper erneut, zeichnet nur der über den
+// Boden schleifende Brustkontakt eine Spur. Kein Strich während des Flugs.
+function schleifen53(s,e,l){
+ const q=(e.bodyFall?.nodes||e.bodyFall?.simple)?.[2]
+ if(!q||e.ko||!spurLesbar52(s,l,24))return
+ // Der gespeicherte Geschwindigkeitsvektor genügt zur Rekonstruktion
+ // des letzten Spurentakts, auch direkt nach dem Laden.
+ const d=Math.hypot(q.vx,q.vz)*.075
+ if(!(d>.046)||Math.abs(q.vy)>.74)return
+ const y=floorAt(q.x,q.z,q.y+.03,s)
+ if(q.y-y>.27||q.y-y<.02||Math.abs(y-e.y)>.17)return
+ const f=.075*Math.min(1,.72/d)
+ const p={x:q.x-q.vx*f,y:y+.1,z:q.z-q.vz*f}
+ if(Math.abs(floorAt(p.x,p.z,p.y,s)-y)>.08||!clear(s,p,q))return
+ const x=(q.x+p.x)/2,z=(q.z+p.z)/2,w=Math.atan2(q.vx,-q.vz)
+ druck(s,e,'zug',x,z,Math.min(d,.72)+.13,w)
+}
 export function spurTakt(s){
  if(s.spurUhr51>s.t)return
  s.spurUhr51=s.t+.075
  let braucht=!!s.faehrte51?.length||!!s.p.sohle51
  const lachen=[]
+ const waschen=!(naesse53.get(s)>s.t),dauer=einstellungen.get(s)??30
+ if(waschen){
+  naesse53.set(s,s.t+.26)
+  if(!s.sw?.seat){
+   nassreinigen(s,s.p,s.p,dauer)
+   nassreinigen(s,s.w?.slots[s.w.slot],s.p,dauer)
+  }
+  for(const q of s.abgelegt142||[])nassreinigen(s,q.gun,q,dauer)
+ }
  const regen=s.sw&&!(regenprobe.get(s)>s.t)
  if(regen)regenprobe.set(s,s.t+.66)
  for(const e of s.enemies){
   if(e.blut51){tropfen(s,e,e.blut51);braucht=true}
   if(e.sohle51)braucht=true
+  if(waschen){
+   nassreinigen(s,e,e,dauer)
+   nassreinigen(s,e.drop?.gun,e.drop,dauer)
+   nassreinigen(s,e.sideDrop?.gun,e.sideDrop,dauer)
+  }
+  abgelaufen(s,e.stain,16)
   const l=e.impact?.lache
-  if(!l||e.verschüttet||e.drillAbsent||s.t-l.at>=24)continue
+  if(!l||abgelaufen(s,l)||e.verschüttet||e.drillAbsent||e.escaped||s.t-l.at>=24)continue
   if(l.nass==null)l.nass=rund(feucht51(s,l))
   else if(l.nass>.37&&(regen||!s.sw&&ground(l,s)==='wet'))l.nass=Math.min(l.nass,rund(feucht51(s,l)))
+  if(abgelaufen(s,l))continue
+  if(e.bodyFall)schleifen53(s,e,l)
   if(s.t-l.at>.4&&spurLesbar52(s,l,24))lachen.push(l)
  }
  if(lachen.length||braucht){
+  const anz=lachen.length
+  for(let i=1;i<anz;i++)for(let j=0;j<i&&lachen.length<anz+32;j++){
+   const a=lachen[i],b=lachen[j],mitte=verbindung53(s,a,b)
+   if(mitte){
+    const kurz=spurRest52(s,a,null,24)<spurRest52(s,b,null,24)?a:b
+    lachen.push({...mitte,at:kurz.at,nass:kurz.nass})
+   }
+  }
   sohle(s,s.p,lachen)
   for(const e of s.enemies)if(e.sohle51||lachen.length)sohle(s,e,lachen)
   const a=s.faehrte51
@@ -139,7 +236,7 @@ const zeit=(x,max)=>Number.isFinite(x)&&x>=0&&x<=max+.001
 const punkt=q=>q&&[q.x,q.y,q.z].every(v=>Number.isFinite(v)&&Math.abs(v)<8010)
 const feuchte=n=>Number.isFinite(n)&&n>=.25&&n<=1
 function schuh(s,b){
- return b==null||punkt(b)&&zeit(b.bis,s.t+4)&&Number.isInteger(b.rest)&&b.rest>0&&b.rest<=6&&typeof b.links==='boolean'
+ return b==null||punkt(b)&&(b.at===undefined&&b.nass===undefined||zeit(b.at,s.t)&&feuchte(b.nass))&&zeit(b.bis,s.t+4)&&Number.isInteger(b.rest)&&b.rest>0&&b.rest<=6&&typeof b.links==='boolean'
 }
 export function gueltigeSpuren(s){
  const a=s.faehrte51
@@ -149,6 +246,7 @@ export function gueltigeSpuren(s){
   ['links','rechts','zug','tropfen'].includes(q.art)&&(q.found==null||typeof q.found==='boolean'))))return false
  return s.enemies.every(e=>{
   const b=e?.blut51,l=e?.impact?.lache
+  if(l?.abgelaufen53!==undefined&&l.abgelaufen53!==true||e?.stain?.abgelaufen53!==undefined&&e.stain.abgelaufen53!==true)return false
   return !!e&&schuh(s,e.sohle51)&&(l?.nass==null||feuchte(l.nass))&&(l?.found==null||typeof l.found==='boolean')&&
    (b==null||punkt(b)&&zeit(b.seit,s.t)&&zeit(b.takt,s.t+1)&&zeit(b.ab,s.t+.38)&&zeit(b.bis,s.t+9)&&b.bis>=b.seit&&
     typeof b.stark==='boolean'&&typeof b.links==='boolean')

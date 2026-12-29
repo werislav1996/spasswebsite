@@ -301,9 +301,15 @@ export function expression(r,e,t,awake,hit,swing){
  const {pupils,lids,jaw}=r.mimic
  const blink=(t+e.id*.873)%(3.29+.14*r.profile)
  const squeeze=Math.max(0,1-Math.abs(blink-.091)/.079)
- const opening=awake*(e.flashUntil>t?.062:1-Math.max(squeeze,hit*.79))
+ const kontakt=e.impact?.last,kopf=kontakt?.zone==='head'&&kontakt.kopf52
+ const dauer=kopf==='visier'?.26:kopf==='schlaefe'?.5:.36
+ const anteil=kopf?(t-kontakt.at)/dauer:0
+ const schutz=anteil>0&&anteil<1?awake*Math.sin(Math.PI*Math.sqrt(anteil)):0
+ const opening=awake*(e.flashUntil>t?.062:1-Math.max(squeeze,hit*.79,schutz*.97))
  lids.scale.y=pupils.scale.y=Math.max(.018,opening)
  pupils.position.x=awake*Math.sin(t*1.72+e.id)*(e.state==='combat'?.0007:.0031)
  pupils.visible=awake>.01
- jaw.position.y=-.004*awake*Math.max(hit,swing)
+ jaw.position.y=-.004*awake*Math.max(hit,swing)-(kopf==='kinn'?.013:.003)*schutz
+ jaw.rotation.x=kopf==='kinn'?.072*schutz:0
+ jaw.rotation.z=(kopf==='wange'||kopf==='schlaefe')?(e.direction||1)*.074*schutz:0
 }

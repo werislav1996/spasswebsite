@@ -49,6 +49,8 @@ def pruefen(chrome, url, touch, folder):
     assert 'Spurdauer 55 s' in page.inner_text('#prefs')
     page.fill('#spurdauer', '2')
     assert 'Spurdauer 105 s' in page.inner_text('#prefs')
+    page.fill('#spurdauer', '3')
+    assert 'Spurdauer 155 s' in page.inner_text('#prefs')
     if folder:
         folder.mkdir(parents=True,exist_ok=True)
         page.locator('#blutverlust').scroll_into_view_if_needed()

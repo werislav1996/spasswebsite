@@ -1,8 +1,9 @@
 // Die Simulation besitzt die Gelenke. Hier werden nur vorhandene Knochen,
 // Stoff und Ausrüstung auf deren Weltpositionen ausgerichtet.
 import {clamp,dist} from './space.js'
+import {reflex53} from './reaktion53.js'
 import {koerper,hatReserve,abfangen,entlasten52} from './impact-pose.js'
-import {endstueck52} from './impact-zonen.js'
+import {endstueck52,stuecke53} from './impact-zonen.js'
 import {brandPanik} from './brand.js'
 import {stoffFrei,trefferStoff,grundstoff} from './impact-stoff.js'
 import {ruhePose} from './impact-gelenke.js'
@@ -54,14 +55,34 @@ function clothModel(name,shape,bake){
    hardware(shape,g,m,'pistol')
   }else if(ladeteil(name,g,shape)){
    // Bereits auf dem Gelenk aufgebaut.
-  }else if(name==='Kopfbruch'||name==='Kopfbruch trocken'){
-   // Abgestufte, abgeschlossene Bruchfläche in der kantigen Druckgrafik.
-   const farbe=name==='Kopfbruch trocken'?cloth:carmine
+  }else if(name.startsWith('Kopfbruch')){
+   // Eigene Silhouetten für Garbe, Druck und einzelne Geschosse.
+   // Trockene Varianten verwenden dieselben geschlossenen Geometrien.
+   const farbe=name.endsWith('trocken')?cloth:carmine
+   const druck=name.includes('druck'),garbe=name.includes('garbe'),gross=name.includes('gross')
+   const zahl=druck?12:garbe?10:gross?6:8
    shape(g,ink,0,.026,0,.239,.08,.204,5)
    shape(g,farbe,0,.068,0,.195,.029,.173,5)
-   for(let i=0;i<8;i++){
-    const a=i*Math.PI*.25,k=.032+.026*(i%3)
-    shape(g,i===2||i===5?stitch:dark,.093*Math.sin(a),.069,.081*Math.cos(a),.04,k,.029,0,.19,a,.13)
+   for(let i=0;i<zahl;i++){
+    const a=i*Math.PI*2/zahl,k=.032+.026*(i%3)
+    const radius=druck?.108:garbe?.093+.011*(i%2):.093
+    const hoehe=garbe?k*(.94+.42*Math.cos(a)):gross?k*.7:k
+    shape(g,i===2||i===5?stitch:dark,radius*Math.sin(a),.069,.88*radius*Math.cos(a),
+     druck?.028:.04,hoehe,.029,druck?4:0,druck?.81:.19,a,.13)
+   }
+   if(garbe)for(let i=-1;i<=1;i++)shape(g,ink,i*.043,.081,.027*Math.abs(i),.026,.014,.022,5)
+   if(gross)shape(g,ink,0,.081,0,.13,.01,.076,5,0,-.59)
+  }else if(name==='Visierrest'){
+   // Der linke Bügel und einige matte Splitter bleiben am Scharnier.
+   shape(g,ink,0,0,0,.369,.016,.018,0,-.18)
+   for(const seite of [-1,1]){
+    shape(g,0x4a4c41,.181*seite,-.013,-.105,.022,.03,.218,0,-.236)
+    shape(g,0x717773,.181*seite,-.036,-.199,.062,.033,.062,2,0,0,Math.PI/2)
+   }
+   for(let i=0;i<5;i++){
+    const x=i*.075-.15,h=[.039,.019,.024,.052,.071][i]
+    shape(g,0x4c615e,x,h*.5,.004,.066,h,.015,4,-.25,0,.41*Math.sin(i*9))
+    shape(g,0xa9b8a9,x-.014,h*.46,.012,.005,h*.83,.004,0,-.25,0,-.45)
    }
   }else if(name==='Riss'){
    // Helle Fäden an einer dunklen, ausgefransten Naht. In allen
@@ -179,17 +200,19 @@ function rest52(r,j,zone,teil){
 function loseTeile(r,e,full,s,options){
  r.teilstempel=0
  if(!e.parts)return
- for(const [zone,part] of Object.entries(e.parts)){
+ for(const [name,part] of Object.entries(e.parts)){
   if(!part)continue
-  const helm=zone==='helmet'
+  const helm=name==='helmet',zone=helm?name:name.slice(0,4)
   if(helm)r.helm.visible=false
   if(!helm&&!full)continue
   if(s&&dist(s.p,part)>(options.mobile||options.low?19:36))continue
   const arm=zone.startsWith('arm')
   const j=r.limbs.find(j=>key(j)===zone.at(-1))
   if(!j&&!helm)continue
-  r.teilstempel|=helm?16:(arm?1:4)*(zone.endsWith('L')?1:2)
-  const ident='Lose Teile · '+zone
+  const abschnitt=helm?null:stuecke53(e,name)
+  const schub=name===zone?0:endstueck52(abschnitt.teil)?5:9
+  r.teilstempel|=helm?16:(arm?1:4)*(zone.endsWith('L')?1:2)<<schub
+  const ident='Lose Teile · '+name
   let g=r.extras.get(ident)
   if(!g){
    g=new T.Group();g.name=ident;r.root.add(g);r.extras.set(ident,g)
@@ -219,16 +242,25 @@ function loseTeile(r,e,full,s,options){
    }
   }else{
    const fold=(arm?-1:1)*(part.bend||0)*.5
-   const teil=e.impact?.schnitt52?.[zone],ende=endstueck52(teil)
+   const {teil,oben,unten,spitze}=abschnitt,ende=endstueck52(teil)
    const laenge=arm?.315:.35
-   for(const m of g.base.children)if(m.isMesh)m.visible=!teil
-   for(const m of g.bend.children)if(m.isMesh)m.visible=!ende
-   g.base.position.y=teil?0:(arm?.319:.379)*Math.cos(fold)
+   for(const m of g.base.children)if(m.isMesh)m.visible=oben
+   for(const m of g.bend.children)if(m.isMesh)m.visible=unten
+   g.ende.visible=spitze
+   g.base.position.y=teil?0:(unten?arm?.319:.379:arm?.161:.195)*Math.cos(fold)
    g.bend.position.y=teil?(ende?laenge:laenge*.5):arm?-.322:-.39
    g.base.rotation.x=-fold;g.bend.rotation.x=2*fold
-   const cap=r.extra('Stoffrand · '+zone,g.base,'Saum')
+   const cap=r.extra('Stoffrand · '+name,g.base,'Saum')
    cap.position.y=teil?(ende?.042:laenge*.5-.012):arm?.068:.033
    cap.scale.setScalar((arm?.85:1)*(ende?.64:1))
+   if(!spitze){
+    const ziel=unten?g.bend:g.base
+    const saum=r.extra('Gegennaht · '+name,ziel,'Saum')
+    if(saum.parent!==ziel)ziel.add(saum)
+    saum.position.y=-(unten?laenge:arm?.322:.39)+.035
+    saum.rotation.x=Math.PI
+    saum.scale.setScalar((arm?.83:.97)*(unten?.81:1))
+   }
   }
  }
 }
@@ -244,6 +276,24 @@ function kappe(r,part,arm){
   g.rotation.x=Math.PI
  }
 }
+function visierschaden53(r,e,t,ruhig){
+ if(!r.visor||e.visor>1)return
+ const spur=e.impact?.spuren?.findLast(q=>q.kopf52==='visier'&&q.zeit<=t)
+ if(!spur)return
+ const alter=t-spur.zeit
+ if(e.visor===1){
+  const schwingung=ruhig?0:Math.sin(alter*38)*Math.exp(-13*alter)
+  r.visor.rotation.x=-.24+.21*schwingung
+  r.visor.rotation.z=Math.sign(spur.x||1)*(.1+.05*schwingung)
+  return
+ }
+ const traeger=e.helmetOff?r.extras.get('Lose Teile · helmet')?.shell.parent:r.helm
+ if(!traeger)return
+ const g=r.extra('Gebrochenes Visier',traeger,'Visierrest')
+ if(g.parent!==traeger)traeger.add(g)
+ g.position.set(0,.116,.235)
+ g.rotation.z=Math.sign(spur.x||1)*.073
+}
 function schaden(r,e,full){
  const h=e.impact,cut=e.sever
  r.head.visible=!(full&&h?.missing?.head)
@@ -257,8 +307,9 @@ function schaden(r,e,full){
   const g=r.extra('Halsabschluss',r.body,'Saum')
   g.position.set(0,.554,0);g.scale.set(1.21,1,1.1)
   if(h.kopf52){
-   const k=h.kopf52,stufe=h.last?.kopfStufe||2
-   const bruch=r.extra('Kopfbruch',r.body,r.trocken?'Kopfbruch trocken':'Kopfbruch')
+   const k=h.kopf52,stufe=h.last?.kopfStufe||(h.bruch53==='gross'?3:2)
+   const typ='Kopfbruch '+(h.bruch53||'punkt')+(r.trocken?' trocken':'')
+   const bruch=r.extra('Kopfbruch',r.body,typ)
    const seitlich=k==='schlaefe'||k==='wange'
    bruch.position.set(seitlich?.029*(e.direction||1):0,.601,k==='hinten'?.043:k==='kinn'?-.041:0)
    bruch.rotation.set(k==='kinn'?-.34:k==='hinten'?.39:.08,0,seitlich?.29*(e.direction||1):0)
@@ -288,9 +339,11 @@ function starkVerletzt(e,t){
  const w=e.impact
  // Ein leichter Sonderkontakt behält die kurze Helm-, Druck- oder
  // Brandreaktion aus dienst-helm, ohne die ganze Haltung zu wechseln.
- const stoss=w&&(w.flinchUntil>t||abfangen(w,t)>0)&&
+ const ausklang=w?.last&&(w.last.aktion==='cover'||w.last.detail==='abdomen')&&
+  t>=w.last.at&&t<w.last.at+.72&&w.last.load!=='soft'&&w.last.material!=='shield'
+ const stoss=w&&(w.flinchUntil>t||abfangen(w,t)>0||ausklang)&&
   !(w.last?.zone==='head'&&w.last.damage<9&&e.kopfBis>=w.last.at)
- return abwehr(e,t)||entlasten52(e,t)>0||w&&(brandPanik(e,t)||w.posture!=='stand'||w.pistol||w.drawUntil>t||stoss||
+ return abwehr(e,t)||reflex53(e,t)>0||entlasten52(e,t)>0||w&&(brandPanik(e,t)||w.posture!=='stand'||w.pistol||w.drawUntil>t||stoss||
   w.damage?.armL||w.damage?.armR||w.damage?.legL||w.damage?.legR)
 }
 function ausrichten(r,e,p,t,fall){
@@ -380,6 +433,7 @@ function ausruestung(r,e,s,t,p,fall){
   }
  }
  const {weapon}=r
+ if(r.mag&&w?.last?.lader53&&t-w.last.at<.455&&e.reload>t)r.mag.visible=false
  if(!p)return
  if(fall||e.resigned||e.assisting!=null||e.rescuedBy!=null||abwehr(e,t)){
   weapon.visible=false
@@ -431,5 +485,6 @@ export function trefferPose(r,e,s,t,options,fall){
  ausruestung(r,e,s,t,p,fall)
  schaden(r,e,full)
  loseTeile(r,e,full,s,options)
+ visierschaden53(r,e,t,options.motion)
  trefferStoff(r,e,t,options)
 }

@@ -37,7 +37,7 @@ for(const yaw of [0,Math.PI,.56,-2.38]){
 {
  const {s,e}=szene(),p=koerper(e,s.t).chest
  for(let i=0;i<12;i++)treffen(s,e,'chest','mp',{...p,x:p.x-.12+i%4*.077,y:p.y+Math.floor(i/4)*.068},{serial:i})
- assert.equal(e.impact.spuren.length,8)
+ assert.equal(e.impact.spuren.length,12)
  assert(gueltigeWunden(s,e))
  const neu=structuredClone(e)
  for(const patch of [{garbe:null},{zone:'nase'},{art:'stahl'},{zeit:s.t+1},{nx:20},{r:0},{x:Infinity},{y:-2},{unten:true}]){
@@ -98,7 +98,7 @@ for(const yaw of [0,Math.PI,.56,-2.38]){
  delete e.impact.spuren
  assert(lesen())
 }
-console.log('7 Zonen, Ausrichtung, 8er-Grenze, Schrot, Schutz, Eintritt/Austritt und Spielstand bestanden.')
+console.log('7 Zonen, Ausrichtung, zwölf separate Kontakte, Schrot, Schutz, Eintritt/Austritt und Spielstand bestanden.')
 
 globalThis.window=globalThis
 globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:()=>()=>{}})})}
@@ -118,7 +118,7 @@ function zeigen(gore='full',d=3){
  for(const {mesh,daten} of r.aufdruck||[]){
   assert(mesh.isMesh&&mesh.material.name==='Treffer · Uniform')
   assert(mesh.matrixWorld.elements.every(Number.isFinite))
-  assert(daten.anzahlSpuren.value<=8)
+  assert(daten.anzahlSpuren.value<=16)
  }
 }
 zeigen()

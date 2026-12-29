@@ -168,7 +168,7 @@ for(const [kills,detections,alarms,total] of [[limits.kills,limits.seen,0,3],[li
 // Beschädigte oder vertauschte Schlüssel dürfen keinen fremden Stand
 // freigeben. Andere Stufen und der klassische Kampagnenstand bleiben intakt.
 const rawKey=prefix+'mission.tower.easy',valid=memory.get(rawKey)
-for(const raw of ['{','null','[]','x'.repeat(260001),memory.get(v2),memory.get(prefix+'mission.port.easy'),
+for(const raw of ['{','null','[]','x'.repeat(520001),memory.get(v2),memory.get(prefix+'mission.port.easy'),
  memory.get(prefix+'mission.tower.hard')]){
  memory.set(rawKey,raw);assert.equal(resumeMission('tower','easy'),null)
 }

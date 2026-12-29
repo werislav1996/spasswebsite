@@ -1,3 +1,4 @@
+import {gueltigeReaktion53} from './reaktion53.js'
 import {gueltigesDetail} from './impact-zonen.js'
 import {zonen} from './impact-pose.js'
 
@@ -13,8 +14,9 @@ export function schonung(e,t){
 // müssen beide Enden eines Griffs aufeinander zeigen.
 export function wundstand(s){
  const zeit=t=>Number.isFinite(t)&&t>=0&&t<=s.t+.01
+ if(s.duckRuf53!=null&&!zeit(s.duckRuf53))return false
  return s.enemies.every(e=>{
-  if(!e||e.verbandAt!=null&&!zeit(e.verbandAt)||
+  if(!e||!gueltigeReaktion53(s,e)||e.verbandAt!=null&&!zeit(e.verbandAt)||
     e.deckCheck!=null&&(!Number.isFinite(e.deckCheck)||e.deckCheck<0||e.deckCheck>s.t+.6))return false
   if(e.rufZeit52!=null&&!zeit(e.rufZeit52)||
     e.wundSeit52!=null&&(!zeit(e.wundSeit52)||e.hp<=0||e.kind!=='guard')||

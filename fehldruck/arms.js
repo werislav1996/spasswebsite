@@ -1180,7 +1180,7 @@ export function aufsetzen142(ding,g){
 export function createArms({vorladen=true}={}){
   let deckung53
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,16/9,4,6000),root=group(scene);
-  const spritzer=spritzBild52(scene,324,1000);
+  const spritzer=spritzBild52(scene,1296,1000);
   const rig={articles:props(root),guns:{},flash:0};
   const before=[-1,1].map(()=>({at:V(),turn:new T.Quaternion()}));
   // Beim Spielstart nur die tatsächlich gezogenen Modelle bauen. Die

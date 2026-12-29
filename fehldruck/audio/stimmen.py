@@ -13,8 +13,9 @@ args.add_argument('thorsten', type=Path, help='de_DE-thorsten-high.onnx')
 args.add_argument('kerstin', type=Path, help='de_DE-kerstin-low.onnx')
 args.add_argument('--ergaenzen', action='store_true', help='Abgenommene Sätze unverändert behalten')
 args.add_argument('--rufe52', action='store_true', help='Nur die räumlichen Rufe in rufe52.wav erzeugen')
+args.add_argument('--rufe53', action='store_true', help='Zweite Besetzung und neue Rufe für Werksschutz und Streife')
 args = args.parse_args()
-if args.rufe52 and args.ergaenzen:
+if sum((args.rufe52, args.rufe53, args.ergaenzen)) > 1:
     raise ValueError('Bitte die Rufbank vollständig erzeugen')
 
 lines = json.loads(subprocess.check_output(
@@ -30,11 +31,26 @@ roles = {
     'Korrektor': (args.thorsten, .954, .868)
 }
 rate = 16000
-if args.rufe52:
+if args.rufe52 or args.rufe53:
     texte = ['Ich hole ihn hier raus!', 'Halt still, ich verbinde dich!', 'Weg hier!',
              'Nicht schiessen, ich gebe auf!', 'Stellung halten!', 'In Deckung!', 'Mann getroffen!',
              'Ich verbinde mich!', 'Bleib stehen, ich lösch das!', 'Ich brauch Hilfe!',
              'Mein Bein!', 'Mein Arm!', 'Bin getroffen!', 'Ich muss hier weg!', 'Feuer!']
+if args.rufe53:
+    extra = ['Köpfe runter!', 'Knapp vorbei!', 'Ich kann nicht mehr laufen!', 'Ich brauche Deckung!',
+             'Meine Hand!', 'Schulter getroffen!', 'Magazin verloren!', 'Bleib bei mir!',
+             'Wir müssen hier weg!', 'Er ist in Sicherheit!']
+    # Der zweite Sprecher übernimmt auch die alten 15 Texte. Die erste
+    # Besetzung verwendet dafür weiter die bereits ausgelieferte Rufbank.
+    rollen = ['Wache', 'Streife', 'Wachleiter']
+    zweite = {'Wache': (args.kerstin, 1.015, .938), 'Streife': (args.thorsten, .952, .978),
+              'Wachleiter': (args.kerstin, .882, .879)}
+    lines = {'Erste': [('ruf53/' + role, text) for role in rollen for text in extra],
+             'Zweite': [('ruf53b/' + role, text) for role in rollen for text in texte + extra]}
+    roles = {prefix + role: (model, pace * .92, tone)
+             for prefix, bank in [('ruf53/', roles), ('ruf53b/', zweite)]
+             for role, (model, pace, tone) in bank.items()}
+elif args.rufe52:
     lines = {'Hilfe': [('ruf52/' + role, text) for role in ('Wache', 'Streife', 'Wachleiter') for text in texte]}
     roles = {'ruf52/' + role: (model, pace * .92, tone) for role, (model, pace, tone) in roles.items()}
 
@@ -42,7 +58,7 @@ if args.rufe52:
 def spoken(text, role, speaker):
     path, pace, tone = roles[role]
     cfg = SynthesisConfig(length_scale=pace * (1.8 if text == "Raus." else 1), noise_scale=.48, noise_w_scale=.43)
-    role = role.removeprefix('ruf52/')
+    role = role.split('/')[-1]
     # Eindeutige Aussprache englischer Namen.
     spoken_text = text.replace(' Ted', ' Tedd').replace(' R siebzehn', ' Er siebzehn')
     chunks = list(speaker.synthesize(spoken_text, cfg))
@@ -104,8 +120,8 @@ def render(model):
 for model in [args.thorsten, args.kerstin]:
     render(model)
 index = {}
-bank = 'rufe52' if args.rufe52 else 'satz'
-name = 'rufe52' if args.rufe52 else 'stimmen'
+bank = 'rufe53' if args.rufe53 else 'rufe52' if args.rufe52 else 'satz'
+name = 'rufe53' if args.rufe53 else 'rufe52' if args.rufe52 else 'stimmen'
 with wave.open(str(HERE / (bank + '.wav')), 'wb') as wav:
     wav.setparams((1,2,rate,0,'NONE','not compressed'))
     for key, pcm in clips.items():

@@ -20,7 +20,7 @@ export function trefferKlang(emit,e,options,info,raw,through,material,broken=fal
  if(key&&!targets)salven.set(key,targets=new Map())
  let hit=targets?.get(e)
  if(!hit){
-  hit={detail:{target:e.id,serial:options.serial,zone:info.zone,distance:info.distance,
+  hit={detail:{target:e.id,id:info.id,ladung:info.load,serial:options.serial,zone:info.zone,distance:info.distance,
    material,weight:info.weight,pellets:0,broken:false,token:key?{}:undefined},
    pos:info.at,raw:0,through:0,neutral:info.neutral}
   targets?.set(e,hit)

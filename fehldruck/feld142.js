@@ -1,3 +1,4 @@
+import {waschen53} from './spritzer52.js'
 // Bewaffnete Geräte verbleiben in Weltkoordinaten. Es gibt genau einen
 // Gurt, denselben für die Schulter, die Automatik und die Funksteuerung.
 import {add,angle,clamp,clear,dist,eyes,face,len,move,smokeFree,sound,stand,vec,wall} from './space.js'
@@ -246,6 +247,7 @@ export function feldschritt142(s,dt,emit,api){
 // Schicht auf. Keine feste Barriere darf eine Figur einschliessen.
 export function loeschen142(s,p,r,emit){
  if(s.film53?.length)s.film53=s.film53.filter(q=>len(q,p)>r||!clear(s,hoch(p,.04),hoch(q,.04),.08))
+ waschen53(s,p,r,.68)
  if(s.fireZones?.length)s.fireZones=s.fireZones.filter(z=>z.kind!=='fire'||len(z,p)>r||!clear(s,hoch(p,.04),hoch(z,.04),.14))
  // Jeder noch glühende Gegenstand hat eine eigene Position. Die
  // Löschwolke kann den Besitzer oder nur die abgeworfene Tasche treffen.
@@ -257,7 +259,7 @@ export function loeschen142(s,p,r,emit){
   }
   if(e.zeug51)for(const q of e.zeug51){
    if(q.glutBis52>s.t&&len(q,p)<r&&clear(s,p,hoch(q,.04),.08)){
-    delete q.glutBis52
+    q.rauchBis53=s.t+.53;delete q.glutBis52
     if(emit&&!nass)sound(emit,'hilfe51',ort(q),{action:'doused',target:e.id})
    }
   }

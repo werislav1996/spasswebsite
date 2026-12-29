@@ -50,7 +50,7 @@ export function duty(e,s){
  if(s?.armory!==5||e.kind==='boss')return null
  if(s.hof)return feldposten[e.profil]||null
  if(s.sw&&e.sw)return feldposten[e.sw.rolle]||null
- if(trainingsplatz(s))return [posts.watch,posts.patrol,posts.escort][e.id]||null
+ if(trainingsplatz(s))return [posts.watch,posts.patrol,posts.escort][s.probe53?e.id%3:e.id]||null
  const key=e.kind==='guard'?(alternate(s,e)||shifts[s.op||'story']?.[e.slot??e.id]||'patrol'):e.kind
  return posts[key]||null
 }
@@ -97,6 +97,7 @@ const command={
  vault:squad(1,10,20,'Tresorwart')
 }
 export function rank(e,s){
+ if(s.probe53?.schutz)return leitung
  if(e.kind!=='guard'||s.armory!==5||s.practice)return null
  if(s.hof)return e.rang||null
  if(s.sw)return e.sw?.rang==='Kommandant'?leitung:null
@@ -109,7 +110,7 @@ export const armor=(r,s)=>(r.leader?46:23)+(veteran(s)?18:0)
 // Trainingsziele und die definierte Duellbesetzung folgen ihrem eigenen Ablauf.
 export function deployed(s,e){
  if(e.board&&inDeckung(s,e))return false
- if(trainingsplatz(s))return !s.papier&&e.id<3&&e.group===1&&e.kind==='guard'
+ if(trainingsplatz(s))return !s.papier&&(s.probe53||e.id<3)&&e.group===1&&e.kind==='guard'
  if(s.practice||s.duel)return e.group<=s.stage&&(e.group!==5||s.flags.swap)
  return true
 }

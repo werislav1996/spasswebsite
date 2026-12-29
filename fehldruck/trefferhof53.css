@@ -1,0 +1,42 @@
+#labor53{width:min(650px,94vw);gap:14px}
+#labor53 header{border-bottom:3px solid}
+#labor53 h2{margin:0 0 4px;font-size:clamp(30px,6vh,48px)}
+.laborRaster{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.laborRaster label{display:grid;gap:4px;font:16px Block,sans-serif;text-transform:uppercase;letter-spacing:.04em;min-width:0}
+.laborRaster select,#film53 select{font:15px Text,sans-serif;border:1.5px solid;color:var(--ink);background:var(--paper);padding:8px 6px;border-radius:0;width:100%;min-width:0}
+#labor53 p{font-size:14px;margin:0}
+#labor53 .pair button{font-size:clamp(16px,3.2vh,22px)}
+#laborStart53{background:var(--red)}
+#filmStart53{color:var(--mint)}
+#befund53,.filmKopf,.filmLeiste{position:fixed;color:var(--paper);background:#101215e8;padding:10px 14px;box-shadow:inset 3px 0 var(--mint);line-height:1.3}
+#befund53{top:16%;left:50%;transform:translateX(-50%);pointer-events:none;white-space:nowrap;z-index:4;font:clamp(15px,2.55vh,22px) Block,sans-serif}
+#film53,#blick53{position:fixed;inset:0;touch-action:none}
+#film53{z-index:7;user-select:none}
+#blick53{cursor:grab}
+#blick53:active{cursor:grabbing}
+.filmKopf,.filmLeiste{width:min(690px,94vw);left:50%;transform:translateX(-50%)}
+.filmKopf,.filmTasten{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.filmKopf{top:max(10px,env(safe-area-inset-top))}
+.filmKopf small{color:var(--mint);display:block;letter-spacing:.08em}
+.filmKopf strong{font:clamp(17px,2.8vh,24px) Block,sans-serif}
+.filmLeiste{bottom:max(10px,env(safe-area-inset-bottom));display:grid;gap:6px}
+#film53 button{font:18px Block,sans-serif;background:var(--paper);color:var(--ink);padding:6px 12px;white-space:nowrap;min-width:36px;min-height:36px}
+#film53 :is(#filmPlay53,#filmEnde53){background:var(--red);color:var(--paper)}
+#film53 button:hover{background:var(--mint)}
+#zeit53{flex:1;min-width:35px;accent-color:var(--mint);cursor:pointer}
+#film53 select{width:auto;flex:1;min-height:36px}
+@media(max-height:500px),(max-width:520px){
+ #labor53{gap:7px;padding:12px}.laborRaster{gap:6px}.laborRaster label{font-size:14px}
+ .laborRaster select,#film53 select{font-size:13px;padding:5px 3px}
+ #labor53 p{font-size:12px}.filmLeiste,.filmKopf{padding:5px 8px}
+ #film53 button{font-size:15px;padding:4px 6px}.filmTasten{gap:4px}
+ #befund53{top:19%;padding:5px 9px;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
+}
+@media(max-width:390px){.filmTasten:last-child{flex-wrap:wrap}#film53 select{flex:1 1 66px}}
+@media(max-height:475px) and (min-width:670px){
+ #labor53{width:min(820px,96vw);padding:12px 18px;gap:10px}
+ #labor53 header{display:flex;flex-direction:row-reverse;align-items:baseline;justify-content:space-between}
+ .laborRaster{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+ #labor53 select{padding:8px 3px}
+ #labor53 .pair button{padding:10px}
+}

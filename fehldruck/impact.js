@@ -1,8 +1,9 @@
 import {koerper,seite,glieder,regulaer,hatReserve,gehfaehig,haende,intakt} from './impact-pose.js'
 import {duty} from './dienst.js'
-import {aktion,trefferdetail,gueltigesDetail,kopfkontakt52,schnitt52} from './impact-zonen.js'
+import {aktion,trefferdetail,gueltigesDetail,kopfkontakt52,trennen53} from './impact-zonen.js'
 import {clear,vec,clamp,len,wall} from './space.js'
 import * as sturz from './dienst-sturz.js'
+import {folge53} from './reaktion53.js'
 import {profile} from './impact-profile.js'
 import {russVerlust52} from './brand.js'
 export {profile}
@@ -125,15 +126,17 @@ export function treffer(s,e,zone,at,id,o,raw,amount,material,distance,pose){
  const detail=o.contact?.detail&&o.contact.zone===zone&&gueltigesDetail(o.contact)&&!material?
   o.contact.detail:trefferdetail(e,pose||koerper(e,t),zone,at,dir,material,t)
  const zustandBeimTreffer=folgekorn?w.last.aktion:aktion(e,t)
+ if(!folgekorn&&direct)folge53(e,t,pose,w.last)
  const last=w.last={at:t,detail,point:{x:at.x,y:at.y,z:at.z},zone,dir:{x:dir.x,y:dir.y,z:dir.z},
   target:e.id,generation:e.generation||0,owner,id,load,serie,posture:o.contact?.posture||w.posture,
   material:material||(shielded?'shield':'body'),damage:amount,stress,impulse:push,lethal:!e.hp}
  if(zone==='head')last.kopf52=w.kopf52=kopfkontakt52(pose||koerper(e,t),at,dir,material)
+ if(o.explosive)last.spreng53=true
  if(zustandBeimTreffer)last.aktion=zustandBeimTreffer
  const direkt=direct&&!material&&!o.still&&!o.explosive&&grade>=.48&&amount>=9&&stress>=17
  if(e.hp&&direkt&&!folgekorn)aussetzen(e,w,last,t)
  for(const k of glieder){
-  if(w.missing[k])continue
+  if(w.missing[k]&&!w.schnitt52?.[k])continue
   const local=shielded?0:o.exposure?.[k]||0,value=(zone===k?stress:0)+local
   if(!value)continue
   w.damage[k]=Math.min(180,w.damage[k]+value)
@@ -144,8 +147,7 @@ export function treffer(s,e,zone,at,id,o,raw,amount,material,distance,pose){
   const cut=local>=118||zone===k&&direct&&faktor>=.78&&
    (stress>=100&&(profil.praezision||load==='slug')||
     korn&&distance<=6&&w.shot.zones[k]>=100)
-  if(!cut)continue
-  schnitt52(w,k,zone===k&&direct&&local<118?detail:undefined)
+  if(!cut||!trennen53(e,k,zone===k&&direct&&local<118?detail:undefined))continue
   // Ein abgelöster Ärmel trägt keine Flamme mehr. Ein noch wirksamer
   // Brand auf dem übrigen Stoff läuft mit demselben Takt weiter.
   if(e.burn?.tail?.anchor===k)delete e.burn.tail
@@ -171,6 +173,7 @@ export function treffer(s,e,zone,at,id,o,raw,amount,material,distance,pose){
   if(zone!=='head'&&pose)w.kopf52=kopfkontakt52(pose,pose.head,dir)
   last.kopfStufe=voll&&profil?.grosskaliber&&faktor>=.72||druck?3:
     profil?.praezision||massiv||o.druck>=35?2:1
+  w.bruch53=druck||o.explosive?'druck':korn?'garbe':profil?.grosskaliber?'gross':'punkt'
   if(!e.helmetOff)e.helmAb=t
   e.helmetOff=true
  }

@@ -17,7 +17,9 @@ export function gewicht52(s,e){
  const verlust=e.impact?.missing
  let abzug=0
  if(verlust)for(const key of ['armL','armR','legL','legR']){
-  if(verlust[key])abzug+=e.impact.schnitt52?.[key] ? .02 : key.startsWith('arm') ? .045 : .098
+  if(!verlust[key])continue
+  const art=e.impact.schnitt52?.[key]
+  abzug+=art==='hand'?.007:art==='foot'?.015:art==='forearm'?.024:art==='shin'?.05:key.startsWith('arm')?.045:.098
  }
  return clamp(1+ausruestung-abzug,.78,1.17)
 }

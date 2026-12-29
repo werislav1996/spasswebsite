@@ -131,7 +131,7 @@ const freierDienst={
  zug:{easy:[2,11,13,15],normal:[11,13,15],hard:[13,15]},
  sturm:{easy:[2,6,11],normal:[2,6],hard:[2]}
 }
-export function auftrag(s,e){return s.hof?null:trainingsplatz(s)?streifen[e.id]:dienst[s.op||'story']?.[e.slot??e.id]}
+export function auftrag(s,e){return s.hof?null:trainingsplatz(s)?streifen[s.probe53?e.id%3:e.id]:dienst[s.op||'story']?.[e.slot??e.id]}
 export function schutzplan(s,version=2){
  s.schutzplan=version
  const liste=version===3?freierDienst[s.op]?.[s.difficulty??'normal']:version===2?frei[s.op]:null

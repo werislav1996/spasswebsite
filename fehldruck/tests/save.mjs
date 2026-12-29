@@ -18,7 +18,7 @@ assert.deepEqual(load(),start)
 assert.equal(save(newGame(true)),false)
 assert.deepEqual(load(),start)
 let corrupt=0
-for(const value of ['{','[]','null','{}','[false]',JSON.stringify('x'.repeat(260001)),
+for(const value of ['{','[]','null','{}','[false]',JSON.stringify('x'.repeat(520001)),
   '{"constructor":{"prototype":{"admin":true}}}']){
   storage.set(key,value);assert.equal(load(),null);corrupt++
 }

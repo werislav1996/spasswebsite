@@ -1271,7 +1271,7 @@ export function cast(scene,images,s,stage=scene){
  // Abgelegte Hauptwaffen sind echte Werkstattmodelle inklusive Visier,
  // Magazin und Unterlauf. Nur in einem sichtbaren Umkreis Modelle aufbauen.
  const bodenPool=[]
- function eigeneWaffen(s){
+ function eigeneWaffen(s,o){
   let n=0
   for(const q of s.abgelegt142||[]){
    if(dist(s.p,q)>23)continue
@@ -1283,6 +1283,7 @@ export function cast(scene,images,s,stage=scene){
     r.name='Ablage · '+q.gun.id
    }
    r.position.set(q.x,q.y-.055,q.z);r.rotation.y=q.yaw;r.visible=true
+   if(o)spritzer.ablage(r.children[0],q,s,o)
   }
   for(;n<bodenPool.length;n++)bodenPool[n].visible=false
  }
@@ -1376,12 +1377,13 @@ export function cast(scene,images,s,stage=scene){
   }
  }
  select(s)
- const spritzer=spritzBild52(stage,384)
+ const spritzer=spritzBild52(stage,1024)
  function update(s,dt,options={}){
-  eigeneWaffen(s)
   spritzer.start()
   const {t,flags:f,p}=s
   const infrarot=waermeSicht(s,options.camera)||kombi53(s)
+  const farbe=!infrarot&&options.gore==='extreme'
+  eigeneWaffen(s,farbe&&options)
   const auge=infrarot&&s.sw?.seat!=='ac'?eyes(p):null
   const kamera=options.spielansicht&&(s.sw||s.hof)&&options.camera
   if(kamera)bildfeld.setFromProjectionMatrix(projektion.multiplyMatrices(kamera.projectionMatrix,kamera.matrixWorldInverse))
@@ -1398,10 +1400,12 @@ export function cast(scene,images,s,stage=scene){
     continue
    }
    floorWeapon(r,e,p,t,s.w)
+   if(farbe&&r.loot.visible)spritzer.ablage(r.loot.children[0],e.drop,s,options)
    if(e.sideDrop){
     r.second??={loot:joint(stage)}
     r.second.loot.name='Abgelegte Seitenwaffe'
     floorWeapon(r.second,e,p,t,s.w,e.sideDrop)
+    if(farbe&&r.second.loot.visible)spritzer.ablage(r.second.loot.children[0],e.sideDrop,s,options)
    }else if(r.second)r.second.loot.visible=false
    r.root.visible=!options.versteckt51?.has(e)&&!e.drillAbsent&&!e.escaped&&deployed(s,e)&&(!e.verschüttet||s.mode==='crane'&&s.kranZeit-e.quetschZeit<.114)
    // Im einzelnen Kampagnenbild ausserhalb des Sichtkegels keine

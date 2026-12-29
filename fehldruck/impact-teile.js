@@ -1,3 +1,5 @@
+import {stuecke53,teilstueck52,endstueck52} from './impact-zonen.js'
+import {abgeben53} from './spritzer-bestand53.js'
 import {koerper,glieder,regulaer,kapsel} from './impact-pose.js'
 import {ort,mitte} from './impact-gelenke.js'
 import {auflage,kontakt} from './impact-kontakt.js'
@@ -13,7 +15,19 @@ const abschnitte={
  forearm:{masse:.56,r:.081,lang:.19},hand:{masse:.36,r:.058,lang:.084},
  shin:{masse:.74,r:.095,lang:.24},foot:{masse:.49,r:.074,lang:.144}
 }
-const abmessung=(e,k)=>abschnitte[e.impact?.schnitt52?.[k]]
+// Ohne vorher verlorenes Endstück wiegt der nächste Abschnitt weniger.
+// Ein Archivteil behält seine eigene Abmessung auch beim nächsten Schnitt.
+const kurz53={
+ arm:{masse:.45,r:.096,lang:.166},leg:{masse:.63,r:.115,lang:.198},
+ forearm:{masse:.39,r:.078,lang:.151},shin:{masse:.51,r:.09,lang:.182}
+}
+function abmessung(e,k){
+ if(k==='helmet')return
+ const {zone,teil,oben,unten,spitze}=stuecke53(e,k)
+ if(oben&&!unten)return kurz53[zone.slice(0,3)]
+ if(teil&&!spitze)return kurz53[teil]
+ return abschnitte[teil]
+}
 const masse=q=>q.gun?(['pistol','compact','revolver'].includes(q.gun.id)?.65:q.gun.id==='lmg'?1.24:.92):1
 const drift=e=>{
  const v=vec(e.travelYaw??e.yaw),walk=clamp(e.walk||0,0,4)
@@ -39,6 +53,7 @@ export function dropGun(s,e,owner,gun,slot='drop',pose=koerper(e,s.t),hand=e.imp
  start.x+=v.x*.68;start.z+=v.z*.68
  const kick=clamp((e.hp?.27:.54)*(e.impactWeight||.5)+(e.impact?.last?.impulse||0)*.33,0,5.8)
  const q=owner[slot]={...ort(pos),gun,yaw:e.yaw,dropId:dropId(owner,slot)}
+ abgeben53(e,gun)
  q.motion=schwung(s,a,kick,masse(q),start,hand)
  owner.disarmedAt=s.t
  return q
@@ -62,8 +77,8 @@ export function abtrennen(s,e,key,dir,power,pose=koerper(e,s.t)){
  const side=key.at(-1),helm=key==='helmet',arm=key.startsWith('arm')
  const abschnitt=abmessung(e,key),schnitt=e.impact?.schnitt52?.[key]
  const ende=schnitt==='hand'||schnitt==='foot'
- const a=helm?pose.head:abschnitt?pose[key]:pose[(arm?'shoulder':'thigh')+side]
- const b=helm?add(a,{x:0,y:1,z:0},.21):pose[(arm?'hand':'foot')+side]
+ const a=helm?pose.head:schnitt?pose[key]:pose[(arm?'shoulder':'thigh')+side]
+ const b=helm?add(a,{x:0,y:1,z:0},.21):abschnitt&&!schnitt?pose[key]:pose[(arm?'hand':'foot')+side]
  const q=frei(s,abschnitt?a:pose.chest,ende?b:mitte(a,b),abschnitt?.r??.11)
  const impulse=typeof dir==='number'?vec(dir):dir||vec(e.yaw)
  // Ein späterer Kontakt übernimmt nur die Bewegung des getroffenen
@@ -81,7 +96,8 @@ export function abtrennen(s,e,key,dir,power,pose=koerper(e,s.t)){
 // liegen. Ein Treffer überträgt nur Bewegung auf dieses eine Teil.
 export function losesTeil52(s,e,start,v,limit){
  let nah
- for(const k of glieder){
+ for(const k in e.parts){
+  if(k==='helmet')continue
   const q=e.parts[k]
   if(!q||q.nachAt52>s.t-.075)continue
   // Die Kugel um das längste Einzelteil verwirft ferne Strahlen,
@@ -94,14 +110,14 @@ export function losesTeil52(s,e,start,v,limit){
   const treffer=kapsel(add(q,achse,-d),add(q,achse,d),r,start,v,limit)
   if(!treffer)continue
   limit=treffer.d
-  nah={key:k,q,d:limit}
+  nah={key:k,zone:k.slice(0,4),q,d:limit}
  }
  return nah
 }
 export function anstossen52(s,e,teil,v,gewichtung){
  const {key,q}=teil
  const mass=abmessung(e,key)?.masse??gewicht[key]
- q.motion=schwung(s,v,gewichtung,mass,q.motion,key.endsWith('L')?-1:1)
+ q.motion=schwung(s,v,gewichtung,mass,q.motion,key[3]==='L'?-1:1)
  q.nachAt52=s.t
 }
 
@@ -116,6 +132,7 @@ const zubehoer={
 export function entzuendeTeil52(s,q,stark=false){
  const glut=zubehoer[q?.art]?.glut
  if(!glut||q.gun||q.glutBis52>s.t)return false
+ delete q.rauchBis53
  q.glutBis52=s.t+glut[stark?1:0]
  q.verkohlt52=true
  return true
@@ -133,7 +150,7 @@ export function verlust51(s,e,pose,info,pressure=0){
  const heiss=(info.thermal||info.brand)&&(!e.hp||
   e.burn&&e.burn.stark!==false&&s.t-e.burn.since>=.25)
  const druck=info.explosive||pressure>=32
- if(!heiss&&!druck&&!info.visorBroken)return
+ if(!heiss&&!druck&&!info.visorBroken&&!info.lader53)return
  const teile=e.zeug51||[]
  if(teile.length>=5)return
  let freiPlaetze=restPlaetze(s)
@@ -156,7 +173,8 @@ export function verlust51(s,e,pose,info,pressure=0){
   freiPlaetze--
  }
  if(heiss||druck)loesen('tasche',pose.hip,-1)
- if(druck||heiss&&info.lethal)loesen('magazin',pose.hip,1)
+ if(info.lader53)loesen('magazin',pose[info.lader53],info.lader53==='handL'?-1:1)
+ else if(druck||heiss&&info.lethal)loesen('magazin',pose.hip,1)
  if(druck&&(e.vest||e.impact?.last?.material==='plate'||info.abgefangen))loesen('platte',pose.chest,-1)
  if(druck||info.visorBroken){
   const anker=info.visorBroken?pose.head:pose.chest
@@ -170,7 +188,8 @@ function gegenstand(s,q,key,dt,emit,e){
  const helm=key==='helmet',arm=key?.startsWith('arm')
  const teil=!key&&e&&zubehoer[q.art],abschnitt=key&&abmessung(e,key)
  const r=teil?teil.r:abschnitt?abschnitt.r:key?(helm?.153:arm?.103:.127):(q.gun.id==='lmg'?.082:.061)
- if(teil&&q.glutBis52<=s.t)delete q.glutBis52
+ if(teil&&q.glutBis52<=s.t){q.rauchBis53=q.glutBis52+.86;delete q.glutBis52}
+ if(teil&&q.rauchBis53<=s.t)delete q.rauchBis53
  // Auf der untersten Ebene kann keine zerstörbare Auflage fehlen.
  // Höhenkontakte prüfen weiterhin pro Schritt ihre eigene Unterlage.
  if(teil&&!q.motion&&Math.abs(q.y-r)<.001)return
@@ -195,7 +214,7 @@ function gegenstand(s,q,key,dt,emit,e){
   m.bounced=true;m.vy*=-.21;m.vx*=.48;m.vz*=.48;m.spin=(m.spin??6.3)*.37
   if(teil)sound(emit,'teilFall',ort(q),{art:q.art,surface:ground(q,s),teilSpeed,target:e.id})
   else if(helm||!key)sound(emit,'metal',ort(q))
-  else if(emit)sound(emit,'stuetze52',ort(q),{art:'teil',segment:e.impact?.schnitt52?.[key]||(arm?'arm':'leg'),
+  else if(emit)sound(emit,'stuetze52',ort(q),{art:'teil',segment:stuecke53(e,key).teil||(arm?'arm':'leg'),
    surface:ground(q,s),speed:teilSpeed,target:e.id})
   return
  }
@@ -259,6 +278,8 @@ export function pruefeTeile(s,e){
      !['x','y','z'].every(a=>wert(q[a],s.sw?8010:256))||
      !['yaw','roll','pitch'].every(a=>wert(q[a],1e5))||!gueltig(s,q.motion,true))return false
    const glut=zubehoer[q.art].glut
+   if(q.rauchBis53!=null&&(!q.verkohlt52||q.glutBis52!=null||!Number.isFinite(q.rauchBis53)||
+       q.rauchBis53<0||q.rauchBis53>s.t+.861))return false
    if(q.verkohlt52!=null&&(!glut||q.verkohlt52!==true)||
       q.glutBis52!=null&&(!glut||!q.verkohlt52||!Number.isFinite(q.glutBis52)||
        q.glutBis52<0||q.glutBis52>s.t+glut[1]+.002))return false
@@ -269,7 +290,18 @@ export function pruefeTeile(s,e){
  if(e.parts==null)return true
  if(e.kind==='boss'||Array.isArray(e.parts)||typeof e.parts!=='object')return false
  for(const [k,q] of Object.entries(e.parts)){
-  if(!q||q.glutBis52!=null||q.verkohlt52!=null||!(k==='helmet'?e.helmetOff:glieder.includes(k)&&e.impact?.missing?.[k]))return false
+  if(!q||q.glutBis52!=null||q.verkohlt52!=null)return false
+  if(k==='helmet'){
+   if(!e.helmetOff)return false
+  }else{
+   const zone=k.slice(0,4)
+   if(!glieder.includes(zone)||!e.impact?.missing?.[zone])return false
+   if(k!==zone){
+    const alt=k.slice(5),jetzt=e.impact.schnitt52?.[zone]
+    if(!e.parts[zone]||k[4]!==':'||!teilstueck52(zone,alt)||
+       jetzt&&(!endstueck52(alt)||endstueck52(jetzt)))return false
+   }
+  }
   if(q.nachAt52!=null&&(!Number.isFinite(q.nachAt52)||q.nachAt52<e.dead||q.nachAt52>s.t+.002))return false
   if(!['x','y','z'].every(a=>wert(q[a],s.sw?8010:256))||!['yaw','roll','pitch'].every(a=>wert(q[a],1e5))||
     !wert(q.bend,2.43)||q.bend<0||!gueltig(s,q.motion,true))return false

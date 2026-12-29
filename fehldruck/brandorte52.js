@@ -83,7 +83,7 @@ export function brandkontakt52(s,e,emit){
  if(e.zeug51)for(const q of e.zeug51){
   if(!(q.glutBis52>s.t))continue
   if(loeschquelle52(s,q)){
-   delete q.glutBis52
+   q.rauchBis53=s.t+.53;delete q.glutBis52
    sound(emit,'hilfe51',{x:q.x,y:q.y,z:q.z},{action:'doused',target:e.id})
   }else if(ziele.length)uebertragen(s,e,q,.52,ziele,emit)
  }
@@ -99,4 +99,12 @@ export function brandkontakt52(s,e,emit){
  if(!ziele.length)return
  const pose=tot?ruhePose(e):koerper(e,s.t)
  if(pose)uebertragen(s,e,pose[b.anchor]||pose.chest,.72,ziele,emit)
+}
+
+// Anhaltender Bodenkontakt kann eine Papierkante oder Tanköffnung
+// erreichen, selbst wenn der ursprüngliche Strahl davor endete.
+export function brandfeld53(s,z,emit){
+ if(s.practice)return
+ const {ziele}=orte(s)
+ if(ziele.length)uebertragen(s,{id:-1},{x:z.x,y:z.y+.06,z:z.z},.68,ziele,emit)
 }

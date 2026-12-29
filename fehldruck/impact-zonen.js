@@ -87,3 +87,41 @@ export function kopfkontakt52(p,q,v,material){
  if(hoch<-.066)return 'kinn'
  return vor>.085?'wange':'schlaefe'
 }
+
+// Ausser dem letzten Schnitt können höchstens zwei weiter aussen liegende
+// Stücke getrennt unterwegs sein. Ihr alter Weltort und Impuls bleiben
+// erhalten, während am Körper die neue Schnittstelle übernimmt.
+export function trennen53(e,zone,detail){
+ const w=e.impact,alt=w.schnitt52?.[zone]
+ if(w.missing[zone]){
+  if(!alt||!e.parts?.[zone]||endstueck52(detail)||alt===detail)return false
+  e.parts[zone+':'+alt]=e.parts[zone]
+  delete e.parts[zone]
+  delete w.schnitt52[zone]
+  if(!Object.keys(w.schnitt52).length)delete w.schnitt52
+ }
+ schnitt52(w,zone,detail)
+ return true
+}
+export function stuecke53(e,key){
+ const zone=key.slice(0,4),arm=zone.startsWith('arm')
+ const teil=key.length>4?key.slice(5):e.impact?.schnitt52?.[zone]
+ const mitte=arm?'forearm':'shin',ende=arm?'hand':'foot'
+ const oben=!teil,unten=!endstueck52(teil)&&(!oben||!e.parts?.[zone+':'+mitte])
+ const spitze=endstueck52(teil)||unten&&!e.parts?.[zone+':'+ende]
+ return {zone,teil,oben,unten,spitze}
+}
+// Liefert für Farbe und Projektile den tatsächlichen Träger. Leer bedeutet
+// am Körper. So bleibt ein Oberarmtreffer nach Verlust der Hand verankert.
+export function traeger53(e,zone,unten,ende){
+ if(!e.impact?.missing?.[zone])return
+ const schnitt=e.impact.schnitt52?.[zone]
+ if(schnitt&&(!unten||endstueck52(schnitt)&&!ende))return
+ if(unten){
+  const arm=zone.startsWith('arm'),spitze=zone+(arm?':hand':':foot')
+  if(ende&&e.parts?.[spitze])return spitze
+  const mitte=zone+(arm?':forearm':':shin')
+  if(e.parts?.[mitte])return mitte
+ }
+ return zone
+}

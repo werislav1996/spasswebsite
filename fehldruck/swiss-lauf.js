@@ -1,3 +1,4 @@
+import {stand53,laden53} from './spritzer-bestand53.js'
 // Eigener Speicherbereich. Alte Kontrollpunkte, Archiv und Bestenlisten sind
 // weder Freischaltbedingung noch Schreibziel. Sortierte, geprüfte Generationen
 // erlauben Wiederherstellung auch nach einem unterbrochenen Speichervorgang.
@@ -53,7 +54,7 @@ export function lesen(raw){
  try{
   if(typeof raw!=='string'||raw.length>1350000)return null
   const s=JSON.parse(raw),q=s.sw
-  if(!swissID(s.op)||!q||s.mode!=='play'||s.practice!==false||s.version!==2||s.armory!==5||![5,6,7,8,9].includes(s.waffenstand)||
+  if(!swissID(s.op)||!q||s.probe53!==undefined||s.mode!=='play'||s.practice!==false||s.version!==2||s.armory!==5||![5,6,7,8,9].includes(s.waffenstand)||
     q.bau!==undefined&&q.bau!==2||q.v!==1||q.probe!==undefined&&typeof q.probe!=='boolean'||q.done!==false||!rangVon(q.n)||atlas[q.n-1].id!==s.op||!index(q.phase,6)||!index(q.reached,6)||
     s.stage!==q.phase||!index(s.checkpoint,5)||s.checkpoint>s.stage||!level.includes(s.difficulty)||
     !number(s.t,0,1e7)||!number(s.energy,0,200)||!Number.isInteger(s.energy)||!number(s.p.hp,.0001,100)||
@@ -116,7 +117,7 @@ export function lesen(raw){
   delete q.griff;q.breach=0
   resetTrigger(s.w)
   if(q.ride?.paveVersion===3)ladePave(s)
-  return s
+  return laden53(s)?s:null
  }catch{return null}
 }
 export function lauf(storage){
@@ -165,7 +166,7 @@ export function lauf(storage){
   try{
    if(!sicher(s)||!fahrpause(s))return false
    vorrat(s)
-   raw=JSON.stringify(s)
+   raw=stand53(s)
   }catch{hinweis='Kontrollpunkt unvollständig. Der vorherige bleibt erhalten.';return false}
   if(!lesen(raw)){hinweis='Kontrollpunkt unvollständig. Der vorherige bleibt erhalten.';return false}
   const alt=get('aktuell')

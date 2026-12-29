@@ -3,7 +3,7 @@
 import {zonen,austritt} from './impact-pose.js'
 import {profile} from './impact-profile.js'
 import {russVerlust52} from './brand.js'
-import {gliedkontakt,gueltigesDetail,trefferdetail,kopfkontakt52,schnitt52} from './impact-zonen.js'
+import {gliedkontakt,gueltigesDetail,trefferdetail,kopfkontakt52,trennen53} from './impact-zonen.js'
 
 const diff=(a,b)=>({x:a.x-b.x,y:a.y-b.y,z:a.z-b.z})
 const punkt=(a,b)=>a.x*b.x+a.y*b.y+a.z*b.z
@@ -14,7 +14,8 @@ const norm=v=>{
 }
 const grenze=(v,min,max)=>Math.max(min,Math.min(max,v))
 // Ein Zehntelmillimeter reicht selbst für den Kontaktabzug. Die kompakte
-// Darstellung hält auch acht Spuren an jeder Wache im Speicherrahmen.
+// Darstellung begrenzt auch umfangreichere Kontaktgeschichten.
+export const wundenLimit53=16
 const kurz=v=>Math.round(v*1e4)/1e4||0
 const laenge=(z,unten)=>z.startsWith('arm')?unten?.315:.322:unten?.37:.39
 const glied=z=>z.startsWith('arm')||z.startsWith('leg')
@@ -51,13 +52,27 @@ function lokal(p,zone,at,n,rest){
 }
 
 // Bis zu vier reale Einschläge pro Garbe und Zone, einschliesslich
-// Wechsel über das Gelenk. Keine weiteren Einträge in der 8er-Historie.
+// Wechsel über das Gelenk. Keine weiteren Einträge in der Historie.
 // Frühere Kontaktabzüge teilen sich die alten Werte, nie neue Mutationen.
 function koerner(alt,a){
  const k=alt.koerner||[]
  if(k.length===21||alt.unten===a.unten&&Math.hypot(a.x-alt.x,a.y-alt.y,a.z-alt.z)<.045)return alt.koerner
  for(let i=0;i<k.length;i+=7)if(k[i]===+a.unten&&Math.hypot(a.x-k[i+1],a.y-k[i+2],a.z-k[i+3])<.045)return alt.koerner
  return [...k,+a.unten,a.x,a.y,a.z,a.nx,a.ny,a.nz]
+}
+// Grosse, mehrfach getroffene Stellen und sichtbare Ausrüstung behalten.
+// Nur unter gleichwertigen Spuren entscheidet das Alter. Die zuletzt
+// eingetroffene Spur bleibt immer sichtbar und aktualisiert den Shader.
+function platz(liste){
+ let index=0,min=Infinity
+ for(let i=0;i<liste.length;i++){
+  const a=liste[i]
+  const wert=a.r+.026*((a.stufe52||1)-1)+
+   (a.art==='metall'?.09:a.art==='gross'||a.art==='spreng'?.06:a.art==='aus'?.042:0)+
+   (a.zone==='head'?.05:0)+(a.koerner?.length||0)*.0015
+  if(wert<min){index=i;min=wert}
+ }
+ liste.splice(index,1)
 }
 function merken(liste,a){
  // Eine Garbe teilt sich je Zone ein Muster. Überlappende Stellen
@@ -78,7 +93,7 @@ function merken(liste,a){
   else delete a.koerner
  }
  a.r=kurz(a.r)
- if(liste.length===8)liste.shift()
+ if(liste.length>=wundenLimit53)platz(liste)
  liste.push(a)
 }
 
@@ -90,7 +105,7 @@ export function wunde(s,e,h,o,p){
  // unter Umständen hinter Deckung. Nur eine erreichte Zone zeichnen.
  if(!o.direct&&o.explosive&&o.exposure){
   let staerke=0
-  for(const k of zonen)if(!e.impact.missing[k]&&o.exposure[k]>staerke){
+  for(const k of zonen)if((!e.impact.missing[k]||e.impact.schnitt52?.[k])&&o.exposure[k]>staerke){
    staerke=o.exposure[k];zone=k;point=p[k]
   }
   if(!staerke)return
@@ -98,7 +113,7 @@ export function wunde(s,e,h,o,p){
  if(e.impact.missing[zone]&&!e.parts?.[zone]&&!(h.detail==='helmet'&&e.parts?.helmet))return
  const {id,load}=h
  const w=e.impact,profil=profile[load==='slug'?'slug':id]
- const schrot=h.garbe52||w.shot?.id===h.serie
+ const schrot=h.garbe52||h.serie&&w.shot?.id===h.serie
  const detail=zone===h.zone?h.detail:undefined
  const metall=h.material==='plate'&&e.vest>0||h.material==='belt'||h.material==='visor'||detail==='helmet'
  const gross=profil?.grosskaliber&&h.stress>=80||load==='slug'&&h.stress>=92
@@ -136,21 +151,29 @@ export function nachwunde52(s,e,p,zone,at,v,a,grade=1){
  const antwort={detail,abtrennen:false,headBreak:false}
  if(zone==='head')antwort.kopf52=h.kopf52=w.kopf52=kopfkontakt52(p,at,v,material)
  wunde(s,e,h,{direct:true,velocity:v,hard:a.hard,contact:{zone,grade}},p)
- if(grade<.48||a.through||w.missing[zone])return antwort
+ if(grade<.48||a.through)return antwort
  const kraeftig=profil?.praezision||load==='slug'
  if(zone==='head'&&!e.visor&&(kraeftig||profil?.grosskaliber)){
   if(!e.helmetOff){
    e.helmetOff=true;e.helmAb=s.t;antwort.helmAb=true
   }
-  w.missing.head=true;antwort.headBreak=true
+  w.missing.head=true;w.bruch53=profil?.grosskaliber?'gross':'punkt';antwort.headBreak=true
   antwort.kopfStufe=profil?.grosskaliber?3:2
   russVerlust52(e,zone)
- }else if(glied(zone)&&kraeftig&&stress>=100){
-  schnitt52(w,zone,detail)
+ }else if(glied(zone)&&kraeftig&&stress>=100&&trennen53(e,zone,detail)){
   russVerlust52(e,zone)
   antwort.abtrennen=true
  }
  return antwort
+}
+
+// Genau eine am Ort der Druckwelle sichtbare Stelle. Die Kontakthistorie
+// des letzten lebenden Treffers und die Wertung bleiben dabei unverändert.
+export function druckwunde53(s,e,p,zone,at,v,staerke){
+ if(!p||!e.impact||e.hp||e.ko||e.kind==='boss'||s.duel||s.rules?.includes('friedlich')||staerke<=2)return
+ const detail=trefferdetail(e,p,zone,at,v,null,s.t)
+ const h={id:'druck',zone,detail,point:at,dir:v,stress:staerke*10,material:'body'}
+ wunde(s,e,h,{explosive:true,velocity:v},p)
 }
 
 function gueltigeKoerner(a){
@@ -168,7 +191,7 @@ export function gueltigeWunden(s,e){
  const spuren=e.impact?.spuren
  if(spuren===undefined)return true
  const ok=(k,v)=>Number.isFinite(k)&&Math.abs(k)<=v
- return Array.isArray(spuren)&&spuren.length<=8&&spuren.every(a=>a&&zonen.includes(a.zone)&&
+ return Array.isArray(spuren)&&spuren.length<=wundenLimit53&&spuren.every(a=>a&&zonen.includes(a.zone)&&
   typeof a.unten==='boolean'&&(!a.unten||glied(a.zone))&&
   ok(a.x,.224)&&ok(a.y,.52)&&ok(a.z,.224)&&ok(a.nx,1)&&ok(a.ny,1)&&ok(a.nz,1)&&Math.abs(Math.hypot(a.nx,a.ny,a.nz)-1)<.001&&
   (a.stufe52===undefined||Number.isInteger(a.stufe52)&&a.stufe52>=1&&a.stufe52<=5)&&

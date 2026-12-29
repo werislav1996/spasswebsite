@@ -2,7 +2,8 @@ import {floorAt,rails} from './layout.js'
 import {spielorte} from './extras.js'
 import {trainingsplatz} from './trainingsart.js'
 import {karte} from './swiss-karte.js'
-import {wall} from './space.js'
+import {wall,clear} from './space.js'
+import {radien,ruhepunkt} from './impact-gelenke.js'
 import {impact} from './environment.js'
 
 const unten={x:0,y:-1,z:0}
@@ -117,8 +118,50 @@ export function tischkontakt52(s,h,p,r,land,prall){
 
 export function hang(s,p,h,dt){
  for(const k of ['x','z']){
-  const q={x:p.x,z:p.z};q[k]+=.21
-  const diff=floorAt(q.x,q.z,h,s)-h
-  if(Math.abs(diff)>.036&&Math.abs(diff)<.22)p['v'+k]-=diff*71*dt
+  // Beide Seiten der Stufenkante prüfen. Die Richtung im Grundriss
+  // entscheidet so nicht mehr, ob eine abwärts führende Stufe wirkt.
+  const q={x:p.x,z:p.z}
+  let gefaelle=0
+  for(const seite of [-1,1]){
+   q[k]=p[k]+.21*seite
+   const diff=floorAt(q.x,q.z,h,s)-h
+   if(Math.abs(diff)>.036&&Math.abs(diff)<.22&&Math.abs(diff)>Math.abs(gefaelle))gefaelle=diff*seite
+  }
+  p['v'+k]-=gefaelle*71*dt
+ }
+}
+
+// Weiche Kontakte zwischen zwei Gefallenen. Unabhängig vom Grafikbudget
+// tragen immer Fussende, Hüfte und Brust das Gewicht. Ruhende Körper sind
+// feste Hindernisse, aktive lösen ihren Gegenimpuls im eigenen Schritt.
+export function koerperKontakt53(s,e,n,dt,masse){
+ let frei=4
+ for(const ziel of s.enemies){
+  const b=ziel.bodyFall
+  if(ziel===e||ziel.hp||!b||ziel.board||ziel.verschüttet||ziel.drillAbsent||
+     Math.abs(ziel.x-e.x)>3||Math.abs(ziel.y-e.y)>3||Math.abs(ziel.z-e.z)>3)continue
+  const beweglich=b.nodes||b.simple
+  if(!beweglich&&!b.rest)continue
+  let beruehrt=false
+  for(let j=1;j<=2;j++){
+   const q=beweglich?beweglich[j]:ruhepunkt(ziel,b.rest,j)
+   for(let i=0;i<=2;i++){
+    const p=n[i],dx=p.x-q.x,dz=p.z-q.z,dy=p.y-q.y,r=(radien[i]+radien[j])*.96
+    const abstand=dx*dx+dy*dy+dz*dz
+    if(abstand>=r*r)continue
+    const d=Math.sqrt(abstand)
+    if(d>.05&&!clear(s,p,q,.001))continue
+    const x=d>.001?dx/d:e.id<ziel.id?-1:1,z=d>.001?dz/d:0
+    // Ein fallender Körper kann seitlich abgleiten. Ein Kontakt unter
+    // der Hüfte darf den liegenden Körper nicht in den Boden drücken.
+    const y=d>.001?Math.max(0,dy/d):0
+    const schliessen=Math.min(0,x*(p.vx-(q.vx||0))+y*(p.vy-(q.vy||0))+z*(p.vz-(q.vz||0)))
+    const druck=Math.min(75,(r-d)*154-15*schliessen)
+    const k=dt*druck*(beweglich?.54:1)/masse
+    p.vx+=k*x;p.vy+=k*y;p.vz+=k*z
+    beruehrt=true
+   }
+  }
+  if(beruehrt&&!--frei)break
  }
 }

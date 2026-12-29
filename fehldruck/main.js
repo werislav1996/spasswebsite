@@ -1,3 +1,5 @@
+import {labor53} from './trefferfilm53.js'
+import {kopie53} from './spritzer-bestand53.js'
 import {wetterSicht142} from './wetter142.js'
 import {flugmodelle136} from './arms-flug136.js'
 import {spurProfil52} from './faehrte51.js'
@@ -99,7 +101,7 @@ function preferences(audio,qualityChanged){
    el.value=data[key]??v;if(!el.value)el.value=v
   }else if(typeof v==='number'){
    const look=key==='sensitivity'||key==='aimSensitivity'
-   el.type='range';el.min=key==='fov'?54:look?.3:0;el.max=key==='fov'?88:look?2.4:key==='spurdauer'?2:1;el.step=key==='fov'?1:.01
+   el.type='range';el.min=key==='fov'?54:look?.3:0;el.max=key==='fov'?88:look?2.4:key==='spurdauer'?3:1;el.step=key==='fov'?1:.01
    if(key==='aimSensitivity'&&data[key]==null&&Number.isFinite(data.sensitivity))data[key]=data.sensitivity
    el.value=Number.isFinite(data[key])?data[key]:v
   }else{el.type='checkbox';el.checked=typeof data[key]==='boolean'?data[key]:v}
@@ -129,7 +131,9 @@ async function boot(){
  scene.background=story.background
  for(const light of story.children.filter(o=>o.isLight))scene.add(light)
  let west=null,besetzung=-1,edition=null,checkpoint=null,hof=null,bahn142=null,flotte=null
- const finds=createFinds(scene),pickups=createPickups(story,scene),fx=createFX(scene,flugmodelle136),arms=createArms({vorladen:false}),strip=contactStrip(renderer,scene,actors,camera,audio)
+ const effektWelt=new T.Group(),effektFilm=new T.Group()
+ scene.add(effektWelt,effektFilm);effektFilm.visible=false
+ const finds=createFinds(scene),pickups=createPickups(story,scene),fx=createFX(effektWelt,flugmodelle136),arms=createArms({vorladen:false}),strip=contactStrip(renderer,scene,actors,camera,audio)
  const hud=createHUD(camera,audio,images,pages,photo,files(story,photo)),controls=input(()=>s,()=>options,pause)
  const dt=1/120
  const playtest=new URLSearchParams(location.search).get('spieltest')==='1'?observe(names):null
@@ -145,10 +149,11 @@ async function boot(){
  }
  function dialog(id){
   $('modal').hidden=!id;$('menu').inert=!!id
-  for(const k of ['gruppen','erstausgabe','hofEnde','alpenrot','settings','confirm','escape','editions','report','archive','career','rangeResult'])$(k).hidden=k!==id
+  for(const k of ['labor53','gruppen','erstausgabe','hofEnde','alpenrot','settings','confirm','escape','editions','report','archive','career','rangeResult'])$(k).hidden=k!==id
  }
  function unlock(){controls.unlock()}
  function clear(){
+  labor.ende()
   if(s.hof)hofUI.schliessen(false)
   flushBook();controls.flush();audio.reset();strip.reset();hud.reset();fx.reset();previous=null;lag=0;last=performance.now()
   $('credits').hidden=$('skip').hidden=true;$('game').classList.remove('ending','fernstation','predator');dialog(null)
@@ -178,11 +183,12 @@ async function boot(){
   begin(neuAntreten(fresh(null,combat==='schwer'?'schwer':combat?'combat':true),s))
  }
  function retry(){
+  if(s.probe53){labor.neu();return}
   if(s.hof){überleben();return}
   if(s.duel){logbook.rematch(s);return}
   if(s.drill){begin(prepareTrial(fresh(null,true),s.drill.id));return}
   if(s.practice){trainingStart(s.schwer142?'schwer':trainingsplatz(s));return}
-  const next=structuredClone(checkpoint||load()||fresh())
+  const next=kopie53(checkpoint||load()||fresh())
   if(s.sw){
    next.sw.breach=0;delete next.sw.griff
    next.sw.nochmals=s.sw.nochmals+Math.max(0,s.sw.bildzeit-next.sw.bildzeit)
@@ -240,8 +246,9 @@ async function boot(){
  function begin(next,write=false){
   // Derselbe historische Kontrollpunkt erhält beim Laden dieselbe Nummer.
   if(!next.hof&&!next.practice&&!next.runId)next.runId=['alt',next.op||'story',next.difficulty||'normal',next.plus?1:0,next.checkpoint,Math.round(next.t*120),next.stats.shots].join('-')
-  clear();s=next;bugAbbruch();resetFocus(s);checkpoint=s.hof?null:structuredClone(s);selectMap();if(!s.hof)playtest?.begin(s,write&&!s.retries);resetTrigger(s.w);audio.unlock();audio.pause(false);controls.lock()
+  clear();s=next;bugAbbruch();resetFocus(s);checkpoint=s.hof?null:kopie53(s);selectMap();if(!s.hof)playtest?.begin(s,write&&!s.retries);resetTrigger(s.w);audio.unlock();audio.pause(false);controls.lock()
   $('menu').hidden=true;$('game').hidden=false;$('radio7').hidden=!!(s.duel||s.practice||s.sw||s.hof)
+  labor.start(s)
   if(write&&!s.hof&&!(s.sw?swiss.speichern(s):persist(s,{chapterStart:!s.retries})))hud.event(s,{type:'hint',text:'Speicher gesperrt · Kontrollpunkte gelten in dieser Sitzung.'})
   if(s.hof){hofUI.start(s);last=performance.now()}
   else if(s.sw){
@@ -249,6 +256,7 @@ async function boot(){
    last=performance.now()
   }
   else if(s.schwer142)hud.event(s,{type:'hint',text:'160 m · Bewegliche Ziele und zerstörbare Wände · '+(controls.mobile()?'⇄ halten':'Waffenrad öffnen'),duration:4})
+  else if(s.probe53)return
   else if(trainingsplatz(s))hud.event(s,{type:'hint',text:controls.mobile()?'⇄ halten · Waffe wählen oder umbauen':(options.bulletTime?'Z Fokus   /   ':'')+'N Feldbefehle   /   U Umbauen   /   Mausrad · Waffen',duration:3.2})
   else if(s.practice&&!s.drill)hud.event(s,{type:'hint',text:controls.mobile()?'⇄ halten · Waffe wählen oder umbauen':'U Umbauen · Mausrad für die Waffenauswahl'})
  }
@@ -273,10 +281,11 @@ async function boot(){
   $('rangeMode').hidden=!s.schwer142&&!training&&!s.drill
   $('backToBench').hidden=training||!!s.drill
   $('backToBench').textContent=s.papier?.vorher||s.papier?.serie.length?'Mit Blatt A zur Werkstatt':'Zur 3D-Werkstatt'
-  $('combatMode').hidden=training
+  labor.pause()
+  $('combatMode').hidden=training&&!s.probe53
   $('trainingDamage').hidden=!training
   trainingLabel()
-  $('checkpoint').textContent=s.hof?'Einsatz neu starten':training?'Wachen neu starten':s.duel?'Duell neu starten':s.practice?'Übung neu starten':'Letzter Kontrollpunkt'
+  $('checkpoint').textContent=s.probe53?'Probe neu starten':s.hof?'Einsatz neu starten':training?'Wachen neu starten':s.duel?'Duell neu starten':s.practice?'Übung neu starten':'Letzter Kontrollpunkt'
   $('chapter').textContent=s.hof?'Überleben · Werkhof West':s.op?(s.sw?kapitel(editions[s.op]):editions[s.op].name)+' / '+editions[s.op].sections[s.stage-1]:s.practice?'Üben':'Kontrollpunkt 0'+s.checkpoint+'  /  '+names[s.checkpoint]
   $('discretion').hidden=!!(s.hof||s.practice||s.replay)
   if(!$('discretion').hidden)$('discretion').textContent=discretion(s).status
@@ -339,6 +348,51 @@ async function boot(){
  const shift=secondShift({begin,menu,dialog})
  const hofUI=werkhofAnzeige(()=>s,controls,pad,emit)
  touchLayout(controls,dialog)
+ // Die Wiedergabe hat eine eigene Effektgruppe. Die Originalwelt
+ // bleibt pausiert und behält auch ihre flüchtigen Partikel und Spuren.
+ let filmFx
+ const labor=labor53({dialog,begin,status:()=>s,optionen:options,stufen:wahl51.gore,ton:audio,
+  neuerFilm(){
+   $('game').hidden=true
+   effektWelt.visible=false;effektFilm.visible=true
+   filmFx??=createFX(effektFilm,flugmodelle136)
+   filmFx.reset()
+   audio.reset();audio.pause(false)
+  },
+  zeichnen(b,dt,k,o,ereignisse,ton){
+   camera.position.set(k.x,k.y,k.z)
+   camera.rotation.set(-k.neigung,-k.winkel,0,'YXZ')
+   camera.fov=innerWidth<innerHeight?77:54
+   camera.updateProjectionMatrix();camera.updateMatrixWorld()
+   hof.update(b,o)
+   o.film53=true
+   o.versteckt51=sicht51(b,o)
+   if(ton)audio.update(b,dt)
+   for(const e of ereignisse){
+    if(ton){
+     if(e.type==='sound')audio.play(e.name,e.pos,e.detail)
+     if(e.type==='nachstoss')audio.play('nachstoss',e.at,e)
+     if(e.type==='shot'||e.type==='mechanic')audio.waffenton(e,b.t)
+     if(e.type==='hostile')audio.shot(e.id,false,e.pos,b.t,null,e.alt,e.attacker)
+     if(e.type==='raupenschuss')audio.shot(e.id,false,e.pos,b.t)
+     if(e.type==='say'&&e.actor!=null&&e.text&&!audio.speaking()){
+      const figur=b.enemies[e.actor]
+      if(figur?.hp)audio.voice(e.speaker||'Wache',e.pos,e.text,figur)
+     }
+    }
+    filmFx.event(b,e,o)
+   }
+   actors.update(b,dt,{...o,camera,spielansicht:true,viewHeight:renderer.domElement.height})
+   filmFx.update(b,dt,o)
+   renderer.render(scene,camera)
+  },
+  schliessen(){
+   $('game').hidden=false
+   effektWelt.visible=true;effektFilm.visible=false
+   audio.reset();audio.pause(true);actors.select(s)
+   render(0);last=performance.now()
+  }
+ })
  const on=(id,fn)=>$(id).addEventListener('click',fn)
  on('survival',überleben);on('hofNeu',überleben);on('hofHeim',menu)
  on('archiveClose',sonder.aktuell)
@@ -430,6 +484,7 @@ async function boot(){
   restored?.();restored=resuming=null
  })
  function emit(e){
+  if(s.probe53)labor.event(s,e)
   if(s.hof){
    if(e.type==='hofShop'){hofUI.öffnen();return}
    if(e.air){audio.shot(e.id,false,null,s.t);return}
@@ -446,7 +501,7 @@ async function boot(){
    return
   }
   if(e.type==='swissSave'){
-   checkpoint=structuredClone(s);checkpoint.sw.breach=0;delete checkpoint.sw.griff
+   checkpoint=kopie53(s);checkpoint.sw.breach=0;delete checkpoint.sw.griff
    if(!swiss.speichern(s))hud.event(s,{type:'hint',text:'Kontrollpunkt nur in dieser Sitzung'})
    return
   }
@@ -480,11 +535,11 @@ async function boot(){
    hud.event(s,{type:'unlock',text:VARIANTS[e.id].name+' · '+meldung})
   }
   if(!s.practice&&!s.duel&&(e.type==='extraSave'||e.type==='save')){
-   checkpoint=structuredClone(s)
+   checkpoint=kopie53(s)
    if(!persist(s))hud.event(s,{type:'hint',text:'Sicherung nur für diese Sitzung'})
   }
   else if(e.type==='storySave'&&!s.replay&&!s.practice){
-   checkpoint=structuredClone(s)
+   checkpoint=kopie53(s)
    if(!persist(s,{chapterStart:false}))hud.event(s,{type:'hint',text:'Entscheidung nur in dieser Sitzung gesichert'})
   }
   else if(!s.practice&&e.type==='collect'){
@@ -635,6 +690,10 @@ async function boot(){
   requestAnimationFrame(animate)
   const elapsedMs=now-last;last=now
   if(s.mode==='feld53')return
+  if(labor.aktiv){
+   if(!document.hidden&&!gl.isContextLost())labor.frame(clamp(elapsedMs*.001,0,.1))
+   return
+  }
   if(!exiting&&!resuming&&!document.hidden)pad.poll(now)
   if(exiting||resuming||document.hidden||s.mode==='paused'||s.mode==='credits'||s.mode==='report'||s.mode==='trial')return
   if(s.mode==='dead'&&$('game').hidden)return
@@ -655,7 +714,7 @@ async function boot(){
   fallProfil(s,options)
   const worldBefore=s.t
   const ungedeckelt=lag+Math.max(0,elapsedMs*.001)
-  lag=Math.min(lag+delta,.1)
+  lag=Math.min(lag+delta*(s.probe53?.tempo??1),.1)
   const hofDt=dt+(ungedeckelt-lag)/Math.max(1,Math.floor((lag+1e-8)/dt))
   while(lag>=dt-1e-8){
    const before=eyes(s.p),time=s.t,mode=s.mode
@@ -668,6 +727,7 @@ async function boot(){
    if(options.blutverlust)s.blutverlust51=true
    else if(s.blutverlust51)delete s.blutverlust51
    step(s,input,dt,emit);controls.applied(s,input);lag-=dt
+   if(s.probe53)labor.bild(s)
    if(luft&&!s.hof.luft){controls.flush();pad.freeze();resetTrigger(s.w);previous=null}
    if(mode==='play'||s.t!==time)previous=before
    if(s.hof&&s.mode==='report')break

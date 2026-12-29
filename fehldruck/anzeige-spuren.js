@@ -1,11 +1,11 @@
 // Die Anzeige darf weder Hilfsziele noch Beute aus der Simulation entfernen.
-import {dist,clamp} from './space.js'
+import {dist,clamp,ground} from './space.js'
 import {floorAt} from './layout.js'
 import {achse,lokal,vorOrt} from './swiss-fahrzeugrahmen.js'
 import {karte} from './swiss-karte.js'
 import {zivil} from './swiss-fuhrpark.js'
-import {spurRest52} from './faehrte51.js'
-export {dauer51} from './faehrte51.js'
+import {spurRest52,dauer51,verbindung53} from './faehrte51.js'
+export {dauer51}
 export const farbe51=o=>o.gore==='off'?0:o.blutmenge??1
 export function sicht51(s,o){
  const n=o.koerper==='alle'?Infinity:({6:6,12:12})[o.koerper]??(o.low||o.mobile?8:20)
@@ -59,6 +59,56 @@ export function druckbogen51(cell){
   }
  })
 }
+// Breite, Länge, Zeit bis zum Antrocknen und die Länge einer Tropfbahn.
+// Filz zieht die Kontur auseinander, auf Glas bleibt ein schmaler Lauf.
+const formen53={
+ beton:[1,1,1,.67],wood:[.89,1.13,.81,.47],metal:[.87,.94,1.22,.91],
+ glass:[.73,1.05,1.38,1.2],filz:[1.09,1.04,.56,.11],wet:[1.15,.96,.68,.98]
+}
+export function grundform53(belag){
+ if(belag==='teppich'||belag==='paper'||belag==='earth')return formen53.filz
+ if(belag==='tile')return formen53.glass
+ return Object.hasOwn(formen53,belag)?formen53[belag]:formen53.beton
+}
+export function bruecken53(s,o,put,spots,lachen){
+ let restlich=o.low||o.mobile?8:32
+ for(let i=1;i<lachen.length;i++)for(let j=0;j<i;j++){
+  const k=verbindung53(s,lachen[i],lachen[j],o)
+  if(!k)continue
+  const farbe=farbe51(o)
+  const f=clamp(k.rest/2.1)*clamp(k.alter-.21)*(farbe?Math.sqrt(farbe):.76)
+  const ton=!farbe||o.gore==='reduced'?0x343337:k.alter<4?0x941023:k.alter>15?0x421820:0x630c19
+  put(spots,k.x,k.y+.012,k.z,k.d*f,k.lang*1.32,1,ton,-Math.PI/2,0,-k.w,24)
+  if(!--restlich)return
+ }
+}
+// Das Profil ist eine eigene Instanzgeometrie. Getrennte Finger und
+// die ausgesparte Handfalte bleiben auch auf einer schrägen Ablage lesbar.
+export function handform53(T){
+ const f=new T.Shape()
+ f.moveTo(-.21,-.4)
+ f.bezierCurveTo(-.3,-.33,-.29,-.12,-.32,.12)
+ f.bezierCurveTo(-.33,.24,-.22,.26,-.21,.13)
+ f.lineTo(-.16,-.025)
+ f.lineTo(-.19,.31)
+ f.bezierCurveTo(-.2,.43,-.08,.44,-.08,.31)
+ f.lineTo(-.055,.045)
+ f.lineTo(-.035,.42)
+ f.bezierCurveTo(-.03,.53,.084,.53,.08,.39)
+ f.lineTo(.077,.045)
+ f.lineTo(.15,.35)
+ f.bezierCurveTo(.17,.46,.27,.43,.25,.3)
+ f.lineTo(.21,-.065)
+ f.bezierCurveTo(.36,.16,.52,.08,.39,-.085)
+ f.lineTo(.22,-.37)
+ f.bezierCurveTo(.14,-.48,-.09,-.51,-.21,-.4)
+ const falte=new T.Path()
+ falte.moveTo(-.195,-.117)
+ falte.quadraticCurveTo(.09,-.11,.14,-.34)
+ falte.quadraticCurveTo(.083,-.16,-.195,-.117)
+ f.holes.push(falte)
+ return new T.ShapeGeometry(f,5)
+}
 export function bodenspuren(s,o,put,spots){
  const a=s.faehrte51
  if(!a?.length)return
@@ -69,10 +119,12 @@ export function bodenspuren(s,o,put,spots){
   const q=a[i],alter=s.t-q.at,rest=spurRest52(s,q,o)
   if(rest<=0||alter<0||dist(s.p,q)>radius||Math.abs(floorAt(q.x,q.z,q.y+.055,s)-q.y)>.055)continue
   const zieht=q.art==='zug',tritt=q.art==='links'||q.art==='rechts'
-  const farbton=!farbe?0x28262a:alter<3*q.nass?0x981422:alter<10*q.nass?0x701322:0x481d22
+  const [breite,laenge,bindung]=grundform53(ground(q,s))
+  const zeit=q.nass*bindung
+  const farbton=!farbe?0x28262a:alter<3*zeit?0x981422:alter<10*zeit?0x701322:0x481d22
   const f=(farbe?.25+.75*Math.sqrt(farbe):.6)*(stark?1.12:reduziert?.64:.98)*clamp(rest/1.3)*(.65+.35*q.nass)
   const w=tritt?q.d*.58:zieht?.265:q.d,h=zieht?q.d:q.d*f
-  put(spots,q.x,q.y+.016+.0002*(i%6),q.z,w*f,h,1,farbton,-Math.PI/2,0,-q.w,zieht?28:tritt?q.art==='links'?26:27:29)
+  put(spots,q.x,q.y+.016+.0002*(i%6),q.z,w*f*breite,h*(zieht?1:laenge),1,farbton,-Math.PI/2,0,-q.w,zieht?28:tritt?q.art==='links'?26:27:29)
  }
 }
 // Die Schweizer Türen fahren zur festen Kante zusammen. Dieselbe lokale

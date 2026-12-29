@@ -6,7 +6,8 @@ import {releasePair,abbruchBrandhilfe,notruf52} from './dienst-hilfe.js'
 // Die Weltuhr begrenzt Tank, Strahl und Nachbrand gemeinsam. Die Grafik
 // liest nur die aktuelle Front. Kein Funke löst selbst einen Treffer aus.
 import {impact} from './environment.js'
-import {brandkontakt52,loeschquelle52} from './brandorte52.js'
+import {ruhePose} from './impact-gelenke.js'
+import {brandkontakt52,loeschquelle52,brandfeld53} from './brandorte52.js'
 import {modul,gueltigerDruck} from './munition.js'
 import {brandstärke,brenndauer,starkerBrand,brandPanik} from './brand.js'
 export {brandPanik}
@@ -118,12 +119,27 @@ function schwaerzen(s,e,anchor,stufe){
  }else e.russ={anchor,stufe,seit:s.t,zonen52:spuren}
 }
 const nachbar={head:'chest',chest:'abdomen',abdomen:'chest',armR:'chest',armL:'chest',legR:'abdomen',legL:'abdomen'}
+// Restwärme und Russ verwenden die bestehende Körperuhr. Hier wird
+// weder Schaden verteilt noch ein zweites Kill-Ereignis ausgelöst.
+function brennbar53(s,e){
+ return e.hp===0&&e.bodyFall&&!e.ko&&!e.resigned&&!e.escaped&&regulaer(s,e)
+}
+export function nachbrand53(s,e,zone,a,at,emit){
+ if(!brennbar53(s,e)||loeschquelle52(s,e))return
+ const anchor=brandOrt(e,zone),stark=starkerBrand(a)||!!(e.glow?.stark&&e.glow.bisFlamme>s.t)
+ const alt=e.glow
+ if(!(alt?.bisFlamme>s.t)&&emit)sound(emit,'igniteBody',copy(at),{target:e.id,stark,lethal:true})
+ const bisFlamme=s.t+(stark?3:.54)
+ e.glow={anchor,stark,bisFlamme,until:bisFlamme+(stark?4:1.14)}
+ schwaerzen(s,e,anchor,stark?3:Math.min(3,1+(e.russ?.zonen52?.[anchor]||0)))
+}
 function stoffbrand(s,e,b){
  const z=brandOrt(e,b.anchor),alter=s.t-b.since
- if(alter>=.59)schwaerzen(s,e,z,2)
+ const strahl=b.id==='flamer'||b.id==='flamme'
+ if(alter>=(strahl?.55:.85))schwaerzen(s,e,z,2)
  // Nur noch vorhandener, angrenzender Stoff schwärzt sich mit. Die
  // Wärme läuft weiterhin über genau eine Uhr je Person.
- if(alter>=.89)schwaerzen(s,e,nachbar[z],alter>=1.49?2:1)
+ if(alter>=(strahl?.89:1.19))schwaerzen(s,e,nachbar[z],alter>=1.49?2:1)
  if(alter>=1.79){
   const seite=e.direction<0?'L':'R'
   const glied=(nachbar[z]==='chest'?'arm':'leg')+seite
@@ -139,7 +155,9 @@ export function igniteTarget(s,e,a,src,emit,at,zone){
   load:a.load||'normal',variant:a.variant??null,hand:a.hand||'R',serial:a.serial??0,
   owner:'player',direkt:normal&&a.kind!=='fire'&&!a.altbrand,next:old?.next??s.t+.3,source:copy(src)}
  neu.stark=starkerBrand(neu)
- neu.until=s.t+brenndauer(neu)
+ // Offener Niederschlag mindert den Nachbrand. Der laufende
+ // Schadenstakt bleibt bei jedem Auffrischen erhalten.
+ neu.until=s.t+brenndauer(neu)*branddauer142(s,e)
  const b=e.burn=erneuern(old,neu)
  if(a.kind!=='fire'&&(a.id==='flamer'||a.id==='flamme'))b.strahlBis=s.t+.12
  else if(old?.strahlBis>s.t)b.strahlBis=old.strahlBis
@@ -318,7 +336,25 @@ function moveFront(s,q,dt,emit,active,injure,beam=q){
   if(j===(beam.stops.length-1)/2||j%4===0)emit({type:'flameContact',pos:src,dir:v})
  }
  if(from<end)for(const e of s.enemies){
-  if(!active(s,e)||q.hit.includes(e.id))continue
+  if(q.hit.includes(e.id))continue
+  if(!active(s,e)){
+   if(!brennbar53(s,e)||dist(beam.origin,e)>end+2.5)continue
+   const p=ruhePose(e)
+   if(!p)continue
+   let nah=Infinity,zone
+   for(const k of zonen){
+    const a=p[k]
+    if(!a||e.impact?.missing[k])continue
+    const r=len(beam.origin,a),d=dist(beam.origin,a)
+    if(r>=nah||r<from-.23||r>end+.23||Math.abs(a.y-beam.origin.y-r*Math.sin(beam.pitch))>.21+.028*r)continue
+    const delta=angle(face(beam.origin,a)-beam.yaw),arc=flameAngle(q.alt)
+    if(Math.abs(delta)>arc+Math.atan2(.17,d))continue
+    const j=Math.round(clamp((delta/arc+1)*.5)*(beam.stops.length-1))
+    if(r<=beam.stops[j]+.22&&clear(s,beam.origin,a,.001)){nah=r;zone=k}
+   }
+   if(zone){q.hit.push(e.id);nachbrand53(s,e,zone,quelle,p[zone],emit)}
+   continue
+  }
   const d=dist(beam.origin,e),at=unten(e)?body(e):{x:e.x,y:clamp(beam.origin.y+d*Math.tan(beam.pitch),e.y+.15,e.y+1.76-(e.duck||0)),z:e.z}
   const r=len(beam.origin,at)
   if(r>q.range+.32||r<from-.33||r>end+.33||Math.abs(at.y-beam.origin.y-r*Math.sin(beam.pitch))>.22+.028*r)continue
@@ -349,7 +385,21 @@ export function advanceEffects(s,dt,emit,active,injure,hurt){
   if(z.next>s.t)return true
   z.next=s.t+.1
   const gas=z.kind==='gas'
+  if(!gas)brandfeld53(s,z,emit)
   for(const e of [s.p,...s.enemies]){
+   if(!gas&&e.hp===0&&brennbar53(s,e)&&dist(z,e)<zonenRadius(z)+2){
+    const p=ruhePose(e)
+    if(p){
+     let zone,d=zonenRadius(z)
+     for(const k of zonen){
+      if(!p[k]||e.impact?.missing[k])continue
+      const r=len(z,p[k])
+      if(r<d&&clear(s,z,p[k],.001)){d=r;zone=k}
+     }
+     if(zone&&!(e.glow?.bisFlamme>s.t+.35))nachbrand53(s,e,zone,z,p[zone],emit)
+    }
+    continue
+   }
    if(e!==s.p&&!active(s,e)||!exposed(s,z,e,zonenRadius(z)))continue
    if(gas){
     e.gasUntil=s.t+.49
@@ -367,7 +417,14 @@ export function advanceEffects(s,dt,emit,active,injure,hurt){
  for(const e of s.enemies){
   const b=e.burn
   if(kontakt&&(b||e.glow?.bisFlamme>s.t||e.zeug51))brandkontakt52(s,e,emit)
-  if(!b)continue
+  if(!b){
+   const g=e.glow
+   if(kontakt&&g?.stark&&g.bisFlamme>s.t&&g.bisFlamme-s.t<2.25){
+    const k=nachbar[g.anchor]
+    schwaerzen(s,e,k,g.bisFlamme-s.t<1?3:2)
+   }
+   continue
+  }
   if(kontakt&&loeschquelle52(s,e)&&abloeschen(s,e)){
    sound(emit,'hilfe51',copy(e),{action:'doused',target:e.id})
    continue
@@ -379,6 +436,7 @@ export function advanceEffects(s,dt,emit,active,injure,hurt){
   }
   if(e.hp>0&&b.until<=s.t+1e-7&&b.tail?.until>s.t)e.burn={...b.tail,next:b.next}
   else if(e.hp<=0||b.until<=s.t+1e-7){
+   if(e.hp>0)e.glow={anchor:brandOrt(e,b.anchor),until:s.t+.76}
    delete e.burn;abbruchBrandhilfe(s,e)
   }
  }

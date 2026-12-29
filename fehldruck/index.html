@@ -4,6 +4,7 @@
 <meta name="theme-color" content="#101112"><meta name="color-scheme" content="dark">
 <title>FEHLDRUCK – Martin stirbt um fünf · Nassfutter Studios</title>
 <link rel="icon" href="data:,"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./einsatz53.css"><link rel="stylesheet" href="./nachtdienst.css"><link rel="stylesheet" href="./montage.css"><link rel="stylesheet" href="./bedienung.css"><link rel="stylesheet" href="./werkhof.css"><link rel="stylesheet" href="./einsatzplan.css">
+<link rel="stylesheet" href="./trefferhof53.css">
 </head><body>
 <canvas id="view" aria-label="Das Druckhaus Morgenrot in Zürich-West"></canvas>
 <div id="loading" class="veil"><strong>MORGENROT</strong><span>Die Walzen laufen an …</span><button id="reloadGraphics" hidden>Spiel neu laden</button></div>
@@ -153,6 +154,19 @@
  </div>
  <div id="death" class="veil" hidden><strong>FEHLDRUCK</strong><span>Der letzte Kontrollpunkt wird geladen.</span></div>
 </div>
+<output id="befund53" hidden></output>
+<section id="film53" hidden aria-label="Treffer wiederholen">
+ <div id="blick53" aria-label="Ziehen zum Drehen, Rad zum Zoomen"></div>
+ <div class="filmKopf"><div><small>Wiederholung &nbsp; / &nbsp; <span id="uhr53"></span></small><strong id="treffer53"></strong></div><button id="filmEnde53">Zur Pause</button></div>
+ <div class="filmLeiste">
+  <div class="filmTasten"><button id="filmPlay53">Pause</button><input id="zeit53" aria-label="Zeitpunkt" type="range" min="0" step="1"><button id="filmNeu53">Von vorn</button></div>
+  <div class="filmTasten">
+   <select id="filmTempo53" aria-label="Tempo"></select><select id="filmGore53" aria-label="Comicgewalt in der Wiederholung"></select>
+   <button id="kamera53" title="Ziehen zum Drehen · W A S D und Q E zum Fliegen">Freie Kamera</button>
+   <button id="nah53" aria-label="Näher">+</button><button id="weit53" aria-label="Weiter">−</button>
+  </div>
+ </div>
+</section>
 <div class="veil" id="modal" hidden>
  <section class="dialog" id="alpenrot" hidden aria-label="SWISSMAN · Operation Alpenrot"></section>
  <div class="dialog" id="career" hidden>
@@ -179,6 +193,7 @@
   <p id="variantInfo"></p>
   <button id="atlasOpen" aria-haspopup="dialog">SWISSMAN · Einsatzplan öffnen</button>
   <p><strong>FEHLDRUCK 5.3 · Feldbefehle</strong> · Mit <b>N</b> oder über <b>⇄ halten → Feldbefehle</b> am Handy steuerst du Geräte und rüstest die gezogene Waffe aus. In der Materialausgabe passt auf Platz <b>4</b> eine Hornisse, ein Murmeltier oder ein Alpenblick. Alle sechs Luftaufträge kannst du unter Üben → Pause → Schwere Waffen ausprobieren.</p>
+  <p><strong>FEHLDRUCK 5.3 · Trefferlabor</strong> · Unter Üben in der Pause das Trefferlabor öffnen. Wähle Waffe, Ladung und Ziel. Mit Pause → Treffer wiederholen die letzte Serie betrachten. Ziehen dreht den Blick, + und − ändern den Abstand. In der freien Kamera mit W A S D fliegen und Q E die Höhe ändern. Die Gewaltstufe im Film gilt nur für die Wiederholung.</p>
   <p><strong>FEHLDRUCK 5.2 · Treffer, Feuer und Stürze</strong> · Achte auf Hilferufe und frische Spuren. Verwundete stützen sich an Möbeln ab und kriechen in Deckung. Ihre Kameraden helfen beim Verbinden und Löschen. Brennende Ausrüstung kann Papier entzünden.</p>
   <p>Unter <b>Optionen</b> kannst du <b>Comicgewalt</b> von Aus bis Extrem einstellen. Bei <b>Extrem</b> erreichen Spritzer auch Kamera, Hände und Waffen. Die Stärke, Wandspuren, Spurdauer, Körperphysik, sichtbare Gefallene, Schmerzlaute und Hilferufe lassen sich einzeln regeln. <b>Blutverlust bei Gegnern</b> ist anfangs aus. Aktiviert kostet er bei schweren Wunden bis zum Verband einen Lebenspunkt pro Sekunde. Mindestens ein Lebenspunkt bleibt.</p>
   <p><strong>FEHLDRUCK 4.9 · Dynamische Spielwelt</strong> · Auf allen 13 Karten wechselt das Wetter. Achte auf die Windfahnen, nutze austretenden Dampf als Sichtschutz und wechsle die Deckung, bevor das Regal zerbricht.</p>
@@ -260,12 +275,29 @@
   <button id="more" class="red">Weitere Einsätze →</button>
   <div class="pair"><button id="repeat">Noch einmal</button><button id="backHome">Hauptmenü</button></div>
  </div>
+ <div class="dialog" id="labor53" hidden>
+  <header><small>Übungshof &nbsp; / &nbsp; FEHLDRUCK 5.3</small><h2>Trefferlabor</h2></header>
+  <div class="laborRaster">
+   <label>Waffenklasse<select id="klasse53"></select></label>
+   <label>Waffe oder Unterlauf<select id="waffe53"></select></label>
+   <label>Ladung<select id="ladung53"></select></label>
+   <label>Entfernung<select id="distanz53"><option value="3">3 m</option><option selected value="6">6 m</option><option value="12">12 m</option><option value="20">20 m</option></select></label>
+   <label>Haltung<select id="haltung53"><option value="stand">Stehend</option><option value="lauf">Im Lauf</option><option value="knie">Kniend</option><option value="verletzt">Am Arm verletzt</option></select></label>
+   <label>Schutz<select id="schutz53"><option value="0">Ohne Schutz</option><option value="1">Helm, Visier und Weste</option></select></label>
+   <label>Besetzung<select id="anzahl53"><option value="1">Einzelziel</option><option value="3">Drei Wachen</option><option value="9">Neun Wachen</option></select></label>
+   <label>Spieltempo<select id="tempo53"></select></label>
+  </div>
+  <p id="laborInfo53">Nach dem ersten Treffer reagieren die Wachen selbständig. Öffne die Pause für Zeitlupe, freie Kamera und den Vergleich der Gewaltstufen.</p>
+  <div class="pair"><button id="laborAbbruch53">Zurück</button><button id="laborLos53" class="red">Probe starten →</button></div>
+ </div>
  <div class="dialog" id="escape" hidden>
   <small id="chapter"></small><h2>Redaktionspause</h2><p id="pausedGoal"></p><p id="sideQuest" hidden></p>
   <small id="discretion" hidden></small>
   <small id="runGoals" hidden></small>
   <button id="resume" class="red">Weiterspielen</button><button id="planPause" hidden aria-haspopup="dialog">Einsatzplan</button><button id="checkpoint">Letzter Kontrollpunkt</button>
   <div id="trainingChoice" hidden>
+   <button id="laborStart53">Trefferlabor</button>
+   <button id="filmStart53" hidden>Treffer wiederholen</button>
    <button id="combatMode">Freies Gefecht</button>
    <button id="heavyMode">Schwere Waffen</button>
    <button id="rangeMode">Schiessstand</button>

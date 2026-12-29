@@ -30,7 +30,7 @@ export function eintritt(s,q,toter){
  return true
 }
 export function nachbesetzen(s,spawn){
- if(!gefecht(s))return
+ if(!gefecht(s)||s.probe53)return
  const tot=s.enemies.filter(e=>e.hp<=0)
  if(!tot.length)return
  for(const e of tot)e.todesort??={x:e.x,z:e.z}
@@ -100,7 +100,7 @@ export function papierRuhe(s){
  s.alert=0;s.reporting=null;s.pose=null;delete s.nextAttack
  s.p.hurt=-10;s.hit=-10;delete s.spurUhr51;delete s.faehrte51
  for(const q of [s.p,...s.enemies]){
-  for(const k of ['flashUntil','flashAt','gasUntil','burn','russ','glow','sohle51','blut51','zeug51','schreckBis','schreckZiel','hilferuf','versorgungSeit','loeschenSeit','hilftBrand','hazardGoal','hazardUntil','hazardAt','scorchedUntil','wellen','druckBis','kopfBis','kopfArt','entwaffnetBis'])delete q[k]
+  for(const k of ['nachlauf53','panik53','vorbei53','flashUntil','flashAt','gasUntil','burn','russ','glow','sohle51','blut51','zeug51','schreckBis','schreckZiel','hilferuf','versorgungSeit','loeschenSeit','hilftBrand','hazardGoal','hazardUntil','hazardAt','scorchedUntil','wellen','druckBis','kopfBis','kopfArt','entwaffnetBis'])delete q[k]
  }
  if(!trainingsplatz(s))return
  for(const e of s.enemies){

@@ -138,8 +138,8 @@ console.log('A08 · Pausierter Brand, Laden in der Löschrolle, bleibendes Hinke
  }
  zeit(s,5)
  const size=JSON.stringify(s).length
- assert(size<260000&&load(s));assert.equal(restore(' '.repeat(260001),'depot'),null)
- console.log('A10 · Depot mit '+s.enemies.length+' Wachen und laufender Physik, '+size+' von 260000 Zeichen.')
+ assert(size<520000&&load(s));assert.equal(restore(' '.repeat(520001),'depot'),null)
+ console.log('A10 · Depot mit '+s.enemies.length+' Wachen und laufender Physik, '+size+' von 520000 Zeichen.')
 }
 {
  const s=newGame(false,'swiss04'),e=s.enemies.find(q=>q.sw.herkunft==='Bibliothek'),events=[]

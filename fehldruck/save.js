@@ -1,4 +1,5 @@
 import {feldGueltig53} from './einsatz53.js'
+import {stand53,laden53} from './spritzer-bestand53.js'
 import {einzeln100} from './arsenal100-mechanik.js'
 import {gangGueltig} from './gang-gelenke.js'
 import {alteVerletzung,validImpact} from './impact-bestand.js'
@@ -410,10 +411,10 @@ export function restore(raw,op=null){
   }
 }
 function restoreCopy(raw,op){
-  if(typeof raw!=='string'||raw.length>260000)return null
+  if(typeof raw!=='string'||raw.length>520000)return null
   let s
   try{s=JSON.parse(raw)}catch{return null}
-  if(!record(s)||s.sw!==undefined||s.conversation!=null||s.reply!=null||(s.op??null)!==op||op!==null&&!Object.hasOwn(editions,op))return null
+  if(!record(s)||s.probe53!==undefined||s.sw!==undefined||s.conversation!=null||s.reply!=null||(s.op??null)!==op||op!==null&&!Object.hasOwn(editions,op))return null
   // Abgebrochene manuelle Bedienung vor dem Umbau. Der Ort des alten
   // Pults bleibt als begehbarer Teil der Kranbrücke erhalten. Die neue
   // Zwischensequenz selbst erzeugt grundsätzlich keinen Zwischenstand.
@@ -545,12 +546,12 @@ function restoreCopy(raw,op){
     s.w.held=gehalten===true
   }
   if(s.w.slots[s.w.slot].id==='bow'&&s.w.slots[s.w.slot].mag===0&&!s.w.reload)s.w.queuedReload=true
-  return s
+  return laden53(s)?s:null
 }
 export function save(s){
   if(s.hof)return false
   let raw
-  try{raw=JSON.stringify(s);if(!restore(raw))return false}catch{return false}
+  try{raw=stand53(s);if(!restore(raw))return false}catch{return false}
   memory=raw
   try{
     globalThis.localStorage.setItem(KEY,raw)

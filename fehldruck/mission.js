@@ -6,6 +6,7 @@ import {lenke} from './spezial120.js'
 import {ablageText142,ablegen142,aufnehmen142,nah142,uebungswahl142} from './ablage142.js'
 import {zielId} from './eingabeart.js'
 import {koerper} from './impact-pose.js'
+import {ziel53} from './trefferhof53.js'
 import {wachwechsel,nachbesetzen} from './training.js'
 import {gefecht,wachbetrieb,trainingsplatz} from './trainingsart.js'
 import {sprungEingabe,sonderbewegung,vaultFree,vaultPoint,landung} from './lauf.js'
@@ -110,6 +111,7 @@ export function objective(s){
  if(s.sw)return aufgabe(s)
  if(s.op)return assignment(s)
  if(s.schwer142)return [s.papier?'Papierprobe':bahnText(s),null]
+ if(s.probe53)return ['Trefferlabor · Pause für Wiederholung',null]
  if(trainingsplatz(s))return [s.papier?'Papierprobe':'Freies Gefecht · Übungshof',null]
  if(s.practice)return [s.drill?trialText(s):'Schiessstand · '+grundmodelle.length+' Grundmodelle',null]
  if(!f.call)return ['Rufknopf · Diana einweisen','call']
@@ -731,7 +733,7 @@ function tick(s,i,dt,emit){
  const optik=optikFaktor(s)
  s.p.yaw=angle(s.p.yaw+(i.dx||0)*optik);s.p.pitch=clamp(s.p.pitch+(i.dy||0)*optik,s.sw?.seat==='ac'?-1.49:-1.47,1.47)
  if(!s.practice)s.stats.seconds[s.stage-1]+=dt
- if(s.practice&&!s.drill&&!i.inputLocked&&(i.guide||i.newSheet)){
+ if(s.practice&&!s.probe53&&!s.drill&&!i.inputLocked&&(i.guide||i.newSheet)){
   const offen=!!s.papier
   blattwechsel(s,i.newSheet)
   if(offen!==!!s.papier){emit({type:'paperSwitch'});return}
@@ -888,5 +890,5 @@ function tick(s,i,dt,emit){
  if(s.papier)return
  fly(s,takt.world,emit,takt.flight)
  if(s.sw)dienstSchritt(s,karte(s.op),dt,emit)
- if(s.mode==='play'&&s.transit?.kind!=='lift')ai(s,dt,emit,true,s.hof?hofAuftrag:null)
+ if(s.mode==='play'&&s.transit?.kind!=='lift')ai(s,dt,emit,true,s.hof?hofAuftrag:s.probe53?ziel53:null)
 }

@@ -120,6 +120,7 @@ export function rescue(s,a,dt,emit,order){
   // Erst den Patienten aufstehen lassen, bevor der Helfer nachrückt.
   a.stun=Math.max(a.stun,t+.74)
   event(emit,a,'bandaged',b)
+  notruf52(s,a,'Er ist in Sicherheit!',emit)
  }else if(d>.88&&(b.wasDragged==null||d>1.09)){
   order(s,a,b,3.28,dt,emit);return true
  }
@@ -128,7 +129,7 @@ export function rescue(s,a,dt,emit,order){
   const blick=gefahrBlick(s,b)
   if(a.behandlung==null&&blick&&geschuetzt(s,blick,a,true)&&geschuetzt(s,blick,b,true)){
    a.behandlung=t;a.aidUntil=t+1.4;a.route=[];b.route=[];b.walk=0
-   callGuard(a,'Halt still, ich verbinde dich!',emit);event(emit,a,'treat',b)
+   callGuard(a,b.hp<14?'Bleib bei mir!':'Halt still, ich verbinde dich!',emit);event(emit,a,'treat',b)
    return true
   }
   releasePair(s,a);a.cover=copy(a);b.cover=copy(b)
@@ -289,6 +290,8 @@ function erschrecken(s,q,emit,zeit,zeuge){
 // Schützen und seine Bewegungen werden dabei nicht weitergegeben.
 export function schreck(s,e,info,options,emit,active){
  delete e.versorgungSeit
+ delete e.panik53;delete e.vorbei53
+ if(!e.hp)delete e.nachlauf53
  if(!e.hp||info.thermal||info.brand||info.ko){
   delete e.haltenBis52;delete e.haltenZone52
   if(!e.hp)delete e.wundSeit52
@@ -301,6 +304,12 @@ export function schreck(s,e,info,options,emit,active){
  }
  endeBrandhilfe(e)
  const letzter=e.impact?.last?.at===s.t?e.impact.last:null
+ if(e.hp&&letzter&&!options.group?.has(e.id)&&!info.abgefangen&&!info.thermal&&!info.brand&&
+   letzter.at+.35===e.impact.flinchUntil&&letzter.damage>=9&&letzter.stress>=17){
+  const art=letzter.aktion==='run'&&letzter.zone.startsWith('leg')?'taumeln':
+   letzter.aktion==='cover'||letzter.detail==='knee'?'abfangen':null
+  if(art)sound(emit,'hilfe51',copy(e),{action:art,target:e.id})
+ }
  const verlust=info.sever||letzter?.sever
  if(e.burn&&!e.hp||verlust||options.exposure)abbruchBrandhilfe(s,e)
  if(!regulaer(s,e)||info.ko||info.load==='soft'||info.thermal&&!info.lethal)return
@@ -311,7 +320,8 @@ export function schreck(s,e,info,options,emit,active){
    const neu=!(e.haltenBis52>s.t),z=letzter.zone
    e.haltenZone52=z;e.haltenBis52=s.t+(e.hp<=28?2.48:1.79)
    if(neu){
-    notruf52(s,e,z.startsWith('leg')?'Mein Bein!':z.startsWith('arm')?'Mein Arm!':'Bin getroffen!',emit)
+    const stelle=letzter.detail
+    notruf52(s,e,stelle==='hand'?'Meine Hand!':stelle==='shoulder'?'Schulter getroffen!':z.startsWith('leg')?'Mein Bein!':z.startsWith('arm')?'Mein Arm!':'Bin getroffen!',emit)
     event(emit,e,'hold')
    }
   }
@@ -340,7 +350,8 @@ export function schreck(s,e,info,options,emit,active){
    const ziel=refuge(s,q,e)
    if(ziel){q.schreckZiel=ziel;q.route=[];q.think=0}
   }
-  callGuard(q,ruhig?'Stellung halten!':schlimm?'In Deckung!':'Mann getroffen!',emit)
+  if(ruhig)callGuard(q,'Stellung halten!',emit)
+  else q.panik53={at:s.t,schwer:!!schlimm}
  }
 }
 
@@ -437,6 +448,17 @@ function brennt(s,e,dt,emit,order){
 }
 
 export function versorgung(s,e,dt,emit,order){
+ // Die unerfahrene Wache reagiert erst mit einem Schutzreflex. Die
+ // Rückzugsentscheidung kann ein neuer Treffer oder ein Brand abbrechen.
+ if(e.panik53){
+  const q=e.panik53
+  if(e.burn||e.schreckBis<=s.t||e.resigned)delete e.panik53
+  else if(s.t<q.at+.146+.044*(e.id%4))return true
+  else{
+   notruf52(s,e,q.schwer?(e.schreckZiel?'Wir müssen hier weg!':'In Deckung!'):'Mann getroffen!',emit)
+   delete e.panik53
+  }
+ }
  if(e.haltenBis52!=null&&(e.haltenBis52<=s.t||e.burn||e.rescuedBy!=null)){
   delete e.haltenBis52;delete e.haltenZone52
  }
@@ -452,7 +474,7 @@ export function versorgung(s,e,dt,emit,order){
  if(e.hp>28||e.hit<0||e.verbandAt>=e.hit||e.kind!=='guard'||e.rescuedBy!=null||!regulaer(s,e))return false
  if(e.hilferuf==null||e.hilferuf<e.hit&&e.hilferuf<s.t-4){
   e.hilferuf=s.t
-  notruf52(s,e,'Ich brauch Hilfe!',emit);event(emit,e,'help')
+  notruf52(s,e,unten(e)?'Ich kann nicht mehr laufen!':e.cover?'Ich brauche Deckung!':'Ich brauch Hilfe!',emit);event(emit,e,'help')
  }
  if(e.impact?.posture==='ground'&&!e.visible&&e.aidAt==null){
   // Kameraden können noch mit einer anderen Aufgabe beschäftigt sein.

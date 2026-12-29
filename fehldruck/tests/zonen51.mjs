@@ -190,7 +190,7 @@ function bild(gore='extreme',blutmenge=1){
  assert.equal(JSON.stringify(e),vorher)
  for(const q of r.aufdruck||[]){
   assert(q.mesh.matrixWorld.elements.every(Number.isFinite))
-  assert(q.daten.anzahlSpuren.value<=8)
+  assert(q.daten.anzahlSpuren.value<=16)
  }
 }
 bild()

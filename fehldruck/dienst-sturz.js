@@ -4,10 +4,11 @@ import {wachbetrieb} from './trainingsart.js'
 import {koerper,kapsel,volumen} from './impact-pose.js'
 import {gewicht52,vorbereiten52,bewegen52,stuetzen52,gleiten52,pruefeHalt52} from './sturz52.js'
 import {sturzart,bewegung51,fallarten51} from './sturz51.js'
-import {nachwunde52} from './impact-wunden.js'
+import {nachwunde52,druckwunde53} from './impact-wunden.js'
+import {nachbrand53} from './wirkung.js'
 import {profile} from './impact-profile.js'
 import {ruhePose,gelenke,radien,mitte,ort,ruhepunkt,ruheWerte,ergaenzen} from './impact-gelenke.js'
-import {auflage,kontakt,hang,tischkontakt52} from './impact-kontakt.js'
+import {auflage,kontakt,hang,tischkontakt52,koerperKontakt53} from './impact-kontakt.js'
 import {verlust51,abtrennen,teileStoss,pruefeTeile,losesTeil52,anstossen52} from './impact-teile.js'
 export {verlust51,abtrennen,dropGun,weaponStep} from './impact-teile.js'
 export {ruhePose} from './impact-gelenke.js'
@@ -216,7 +217,7 @@ export function nachstoss(s,start,v,limit,a,emit,born=s.t){
      e.resigned||e.escaped||e.drillAbsent||e.kind==='boss')continue
   if(e.parts){
    const q=losesTeil52(s,e,start,v,d)
-   if(q){d=q.d;ziel=e;zone=q.key;teil=q}
+   if(q){d=q.d;ziel=e;zone=q.zone;teil=q}
   }
   const x=e.x-start.x,y=e.y-start.y,z=e.z-start.z,t=clamp(x*v.x+y*v.y+z*v.z,0,d)
   if((x-t*v.x)**2+(y-t*v.y)**2+(z-t*v.z)**2>2.5**2)continue
@@ -234,7 +235,7 @@ export function nachstoss(s,start,v,limit,a,emit,born=s.t){
   weight,bodyZone:zone,load:a.load,dir:Math.atan2(v.x,-v.z)}
  if(teil){
   anstossen52(s,ziel,teil,v,weight)
-  emit({...ereignis,losesTeil52:true,detail:ziel.impact?.schnitt52?.[zone]})
+  emit({...ereignis,losesTeil52:true,detail:teil.key.slice(5)||ziel.impact?.schnitt52?.[zone]})
   return ziel
  }
  const b=ziel.bodyFall
@@ -243,6 +244,7 @@ export function nachstoss(s,start,v,limit,a,emit,born=s.t){
  b.nachAt=s.t
  const i=kontaktKnoten[zone],kern=i>=12?0:i===1?1:2
  const wunde=nachwunde52(s,ziel,pose,zone,at,v,a,grade)
+ if(a.load==='fire'||a.load==='dragon')nachbrand53(s,ziel,zone,a,at,emit)
  if(wunde?.abtrennen)abtrennen(s,ziel,zone,v,weight+1.6,pose)
  if(wunde?.helmAb)abtrennen(s,ziel,'helmet',v,weight+1.2,pose)
  b.strength=weight
@@ -280,12 +282,16 @@ export function druckstoss(s,src,reach,power){
   // Auch eine spätere, ausreichend nahe Druckwelle kann eine noch
   // befestigte Tasche lösen. Bereits fliegende Teile erhielten ihren
   // eigenen, auf Sicht geprüften Impuls oben in teileStoss.
-  const mitte=ziele.find(z=>z.i===1||z.i===2)
+  const mitte=ziele.filter(z=>z.i===1||z.i===2).sort((a,b)=>a.d-b.d)[0]
   if(mitte){
    const {q,d}=mitte,staerke=power*(1-d/reach)
    if(staerke>2){
     const velocity={x:(q.x-src.x)/(d||1),y:(q.y-src.y)/(d||1),z:(q.z-src.z)/(d||1)}
-    verlust51(s,e,ruhePose(e),{explosive:true,velocity},staerke*10)
+    const pose=ruhePose(e)
+    verlust51(s,e,pose,{explosive:true,velocity},staerke*10)
+    // Explosivschrot kann die laufende Garbe bereits vor der Welle
+    // gewertet haben. Nur ein späterer, eigener Impuls zählt als Nachtreffer.
+    if(s.t>e.dead+.04)druckwunde53(s,e,pose,mitte.i===1?'abdomen':'chest',q,velocity,staerke)
    }
   }
   const n=wecken(s,e,b)
@@ -335,6 +341,7 @@ export function bodyStep(s,e,dt,emit,allow=true){
  bewegung51(e,b,n,s.t-e.dead-pause,dt)
  const knick=bewegen52(s,e,b,n,age,dt)
  const [feet,hip,top]=n,was=n.map(ort)
+ if(age<1.8)koerperKontakt53(s,e,n,dt,gewicht52(s,e))
  for(const p of n){
   p.vy=Math.max(-17,p.vy-17.6*dt)
   p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt

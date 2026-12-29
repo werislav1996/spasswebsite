@@ -247,15 +247,15 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   const clock=f.started?'05:00':f.bossDead?'04:59':['','04:47','04:49','04:51','04:54','04:57'][s.stage]
   const map=editions[s.op]
   $('game').classList.toggle('einsatz',!!s.sw)
-  if(!s.sw)label($('goal').firstElementChild,map?fahrAnzeige(s)??map.sections[s.stage-1]:trainingsplatz(s)?s.papier?'PAPIERPROBE':'FREIES GEFECHT':s.practice?'ÜBEN':(s.plus?'NG+  ':'')+'0'+s.stage+'   /   '+clock)
-  const papier=s.practice&&!s.drill
+  if(!s.sw)label($('goal').firstElementChild,map?fahrAnzeige(s)??map.sections[s.stage-1]:s.probe53?'TREFFERLABOR · '+s.probe53.tempo*100+' %':trainingsplatz(s)?s.papier?'PAPIERPROBE':'FREIES GEFECHT':s.practice?'ÜBEN':(s.plus?'NG+  ':'')+'0'+s.stage+'   /   '+clock)
+  const papier=s.practice&&!s.drill&&!s.probe53
   $('game').classList.toggle('papierProbe',!!s.papier)
   $('game').classList.toggle('zeitpruefung',!!s.drill)
   const compare=!s.papier?'Auf Papier vergleichen':!s.papier.vorher&&s.papier.serie.length?'A behalten · B starten':'Papier weglegen'
   const tip=!s.papier?'Papier antippen':!s.papier.vorher&&s.papier.serie.length?'Blatt B starten':'Papier weglegen'
   $('game').classList.toggle('swissTouch',!!s.sw&&mobile)
   if(!s.sw){
-   label($('goal').lastElementChild,!papier?goal:mobile?tip:'O · '+compare)
+   label($('goal').lastElementChild,s.probe53?'Pause → Wiederholung':!papier?goal:mobile?tip:'O · '+compare)
    $('goal').title=papier?compare:'Weghinweis abrufen'
    $('goal').removeAttribute('aria-label')
   }

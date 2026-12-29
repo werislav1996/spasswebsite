@@ -1,3 +1,4 @@
+import {stand53} from './spritzer-bestand53.js'
 // Getrennte Schlüssel halten Kampagne, Kapitelwiederholungen und Einsätze unabhängig.
 import {applyWorkshop} from './werkstatt-profil.js'
 import {gear,book,initialReserve} from './bilanz.js'
@@ -150,7 +151,7 @@ export function swapWatch(original){
  if(original.practice||original.replay||original.plus)return null
  const old=original.armory===4
  const next=old?remapWatch(original):priorWatch(original)
- if(!next||old&&!write(previous(original),JSON.stringify(original)))return null
+ if(!next||old&&!write(previous(original),stand53(original)))return null
  if(!checkpoint(next,{chapterStart:false})){
   checkpoint(original,{chapterStart:false})
   return null
@@ -159,7 +160,7 @@ export function swapWatch(original){
 }
 export function checkpoint(s,{chapterStart=true}={}){
  if(s.hof||s.practice||s.replay)return true
- const raw=JSON.stringify(s)
+ const raw=stand53(s)
  if(s.plus)return !!restore(raw)&&write('plus.'+tier(s),raw)
  if(s.op){
   if(!restore(raw,s.op))return false

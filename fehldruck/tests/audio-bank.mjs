@@ -13,6 +13,7 @@ import {readFileSync,writeFileSync} from 'node:fs'
 import {newGame} from '../mission.js'
 import {werk} from '../audio/werk.js'
 import {stimmen} from '../audio/stimmen.js'
+import {rufe53} from '../audio/rufe53.js'
 import {rufe52} from '../audio/rufe52.js'
 import {modelle} from '../werkstatt-suche.js'
 import {lines} from '../dialogue.js'
@@ -50,7 +51,15 @@ const rufe=read('rufe52',16000,rufe52)
 const ruftexte=Object.keys(rufe).filter(k=>k.startsWith('ruf52/Wache/')).map(k=>k.split('/')[2])
 assert.equal(ruftexte.length,15)
 assert.deepEqual(new Set(Object.keys(rufe)),new Set(['Wache','Streife','Wachleiter'].flatMap(rolle=>ruftexte.map(text=>'ruf52/'+rolle+'/'+text))))
-for(const [key,pcm] of Object.entries({...spoken,...rufe})){
+const neu53=read('rufe53',16000,rufe53)
+const zusatz=Object.keys(neu53).filter(k=>k.startsWith('ruf53/Wache/')).map(k=>k.split('/')[2])
+assert.equal(zusatz.length,10)
+for(const rolle of ['Wache','Streife','Wachleiter']){
+  for(const text of zusatz)assert(neu53['ruf53/'+rolle+'/'+text])
+  for(const text of [...ruftexte,...zusatz])assert(neu53['ruf53b/'+rolle+'/'+text])
+}
+assert.equal(Object.keys(neu53).length,105)
+for(const [key,pcm] of Object.entries({...spoken,...rufe,...neu53})){
   const rate=16000
   assert(pcm.length>.18*rate&&pcm.length<14*rate,key+' · Dauer')
   assert.equal(pcm[0],0,key+' · Einschwingung')

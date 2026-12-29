@@ -41,7 +41,8 @@ import {LIFT} from './assignments.js'
 import {ausblick} from './swiss-deckung.js'
 import {reserved,shelter,split,coordinate,detach,deployReserve,passage,prepareVilla} from './dienst-wege.js'
 import {observe,announceRoute,clearLane,suppress,manoeuvre,cancelTactic,retreatSmoke,startDuty} from './dienst-trupp.js'
-import {schreck,versorgung,releasePair,startAid,rescue,morale,escape,screen,divert,examine,checkRoom} from './dienst-hilfe.js'
+import {ausweichen53,vorbeiflug53,ladestopp53} from './dienst-reflex53.js'
+import {notruf52,schreck,versorgung,releasePair,startAid,rescue,morale,escape,screen,divert,examine,checkRoom} from './dienst-hilfe.js'
 import {callGuard,runCommand,hitPanel} from './dienst-einsatz.js'
 import {spezialKontakt,harpunenFund,wirkungOhneSchaden} from './arsenal-wirkung.js'
 import {brandFlucht,brandtod,flameWave,fireZone,flashRound,igniteTarget,advanceEffects,avoidHazard,sightFactor,gasClear} from './wirkung.js'
@@ -263,9 +264,9 @@ export function injure(s,e,amount,at,id,emit,options={}){
  e.hit=s.t;markiereImpuls(e,{...options,kopf:speziell});e.zone=kopf?'head':grob(zone,at,e,pose)
  e.direction=seite(zone)||Math.sign(Math.abs(side)>.11?side:Math.sin(face(e,options.source||p)-e.yaw))||1
  if(e.assisting!=null||e.rescuedBy!=null)releasePair(s,e)
- if(s.armory===5&&!s.practice&&!boss){
+ if(s.armory===5&&(!s.practice||s.probe53)&&!boss){
   delete e.fetch;delete e.support
-  if(head&&(s.duel||s.hof)&&e.visor>0&&!options.environment){
+  if(head&&(s.duel||s.hof||s.probe53)&&e.visor>0&&!options.environment){
    e.visor--
    amount*=options.hard?.32:.165
    material='visor';emit({type:'impact',mat:'metal',pos:copy(at),force:e.visor?4:9})
@@ -296,6 +297,7 @@ export function injure(s,e,amount,at,id,emit,options={}){
   callGuard(e,'Gurtkasten getroffen!',emit);material='belt'
  }
  const result=treffer(s,e,zone,at,id,options,raw,amount,material,distance,pose)
+ if(result?.aktion==='reload')ladestopp53(s,e,result,pose,emit,notruf52)
  wunde(s,e,result,options,pose)
  if(!graze||e.state!=='report')e.state='combat'
  const sensed=!options.environment&&!options.thermal&&sightFactor(s,e)>.5&&gasClear(s,eyes(e),eyes(p))&&
@@ -930,6 +932,7 @@ function flyBolt(s,q,dt,emit,previous){
   if(q.item==='compound'&&a.load==='normal')a.damage=Math.max(1,Math.round(a.damage*(.37+.63*q.zug)))
   if(schub)a.damage=Math.max(1,Math.round(a.damage*gyroFaktor(len(q.origin,hit.at))))
   if(panelHit(s,q,v,hit.d,a,emit,q))return false
+  vorbeiflug53(s,q,v,hit,a,active)
   if(!hit.victim)nachstoss(s,q,v,hit.d,a,emit,q.born)
   Object.assign(q,hit.at);q.range-=hit.d;remaining-=hit.d
   if(!hit.victim&&!b){
@@ -1079,6 +1082,7 @@ export function shot(s,a,emit){
   deckungsfeuer136(s,start,dir,hit,position,a.id,a.serial)
   const ladung=korn.glasFaktor<1?{...a,initial:a.initial??a.damage,glasFaktor:korn.glasFaktor,damage:nachGlas(a.damage,korn)}:a
   if(panelHit(s,start,dir,hit.d,ladung,emit))continue
+  vorbeiflug53(s,start,dir,hit,ladung,active)
   if(!hit.victim)nachstoss(s,start,dir,hit.d,ladung,emit)
   if(a.id==='gotthard'||a.load==='dragon'||a.load==='tracer')emit({type:'trace',id:a.id,hand:a.hand,carrier:a.carrier,start:origin,end:target,load:a.load,lauf,fromChamber:a.fromChamber,alt:a.alt})
   if(hit.victim||hit.body){
@@ -1149,6 +1153,7 @@ function outgoing(s,q,r,span,previous,group,emit){
   const a={id:q.item,energie138:q.energie138,carrier:q.carrier,index:r.index,through:r.through,altkorn:q.altkorn,legacy4:q.legacy4,glasFaktor:r.glasFaktor,damage:nachGlas(r.damage,r),hand:q.hand,alt:q.alt,load:q.load,silent:q.silent,serial:q.serial,variant:q.variant,
    ruhig:q.ruhig,akimbo:q.setup.akimbo,range:q.range-q.age*bulletSpeed+left}
   if(panelHit(s,r,v,hit.d,a,emit,q,group))return false
+  vorbeiflug53(s,r,v,hit,a,active)
   if(!hit.victim)nachstoss(s,r,v,hit.d,a,emit,q.born)
   if(!hit.victim&&!hit.body){Object.assign(r,add(r,v,left));break}
   contactHit(s,hit,a,emit,r.index<4,v,group,q)
@@ -1717,6 +1722,13 @@ function entscheidungen(s,dt,emit,auftrag){
   if(!s.hof&&e.kind==='boss'&&!s.flags.swap&&!s.duel)continue
   if(s.flags.bossDead){if(t-s.victoryAt<5)order(s,e,e.home,3,dt,emit);else e.walk=0;continue}
   if(reagiere142(s,e,dt,emit))continue
+  // Auch die fest aufgestellten Wachen im Trefferlabor ducken sich.
+  if(e.nachlauf53&&t>=e.nachlauf53.at+.169)delete e.nachlauf53
+  if(e.vorbei53){
+   if(t-e.vorbei53.at>2.28)delete e.vorbei53
+   else ausweichen53(s,e,emit,notruf52)
+   if(e.vorbei53?.aktiv&&e.impact)e.impact.clock=t
+  }
   if(auftrag&&auftrag(s,e,dt,emit))continue
   if(e.stun>t&&e.impact?.last?.load==='soft'){e.walk=0;continue}
   if(versorgung(s,e,dt,emit,order))continue

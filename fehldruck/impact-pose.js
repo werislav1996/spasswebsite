@@ -2,7 +2,8 @@
 import {gangPose,gangTreffer} from './gang-gelenke.js'
 import {duty} from './dienst.js'
 import {wachbetrieb} from './trainingsart.js'
-import {brandPanik} from './brand.js'
+import {ausgleich53,reflex53,uebergang53} from './reaktion53.js'
+import {brandPanik,brandrolle53} from './brand.js'
 import {trefferdetail,gliedkontakt,endstueck52} from './impact-zonen.js'
 
 export const glieder=['armL','armR','legL','legR']
@@ -54,10 +55,13 @@ export function koerper(e,t=e.impact?.clock??0){
  // Beim Verbinden und Ziehen sinkt die gleiche Körpermitte wie im Modell.
  const gezogen=e.rescuedBy!=null&&w?.posture==='ground',zug=gezogen?sat(1-(t-e.wasDragged)/.17)||0:0
  const tief=e.bodengriff||0
- const duck=(e.duck||0)+Math.max(.479*tief,e.rescuedBy!=null&&!gezogen?.335*.88:e.behandlung!=null?.335*.58:0)
+ const antwort=ausgleich53(e,t),reflex=reflex53(e,t)
+ const {welle=0,knie:kippen=0,schulter=0,hand:los=0,deckung=0,bauch:falten=0,seite:seite53=1}=antwort||{}
+ const duck=.236*reflex+.105*deckung+.052*Math.abs(welle)+(e.duck||0)+Math.max(.479*tief,e.rescuedBy!=null&&!gezogen?.335*.88:e.behandlung!=null?.335*.58:0)
  const rollen=w?.posture==='roll'&&gehfaehig(e),end=w?.rollUntil-t
  const fall=rollen?sat(Math.min(.85-end,end)/.245):w?.posture==='fall'?sat((t-w.fallAt)/.51):unten(e)?1:0
- const low=fall*fall*(3-2*fall),sink=Math.sin(fall*Math.PI)*.14,roll=w?.posture==='roll'?Math.sin(Math.PI*sat((w.rollUntil-t)/.85)):0
+ const lage=w?.posture==='fall'&&w.last?.aktion==='run'&&w.last.zone.startsWith('leg')?fall**2:fall
+ const low=lage*lage*(3-2*lage),sink=Math.sin(fall*Math.PI)*.14,roll=w?.posture==='roll'?Math.sin(Math.PI*sat((w.rollUntil-t)/.85)):0
  // Armabwehr und Blick arbeiten in der gleichen Simulation wie die
  // Kapseln. Nach dem Aufflammen bleibt der Lauf bei leichten Bränden frei.
  const panik=brandPanik(e,t)&&w?.posture!=='crawl'&&w?.posture!=='roll'
@@ -78,16 +82,17 @@ export function koerper(e,t=e.impact?.clock??0){
  const bauch=z==='abdomen'?druck:0,brust=z==='chest'||z==='vest'?druck:0,ruecken=z==='back'?druck:0
  const bein=h?.zone?.startsWith('leg'),fuss=z==='foot'?druck:0,knie=z==='knee'?druck:0
  const winkel=(e.impactYaw||0)-e.yaw
- const recoil=flinch*(z==='helmet'||z==='head'||z==='face'?.161:.125)
- const dx=recoil*Math.sin(winkel)-betroffen*(.093*fuss+.043*knie)
- const dz=recoil*Math.cos(winkel)+.14*bauch+.136*ruecken-.073*brust+.082*anlauf-.064*ducken
+ const recoil=(antwort?.hub||0)+flinch*(z==='helmet'||z==='head'||z==='face'?.161:.125)
+ const dx=-.116*reflex*(e.vorbei53?.seite||1)+.087*welle+.123*seite53*kippen+recoil*Math.sin(winkel)-betroffen*(.093*fuss+.043*knie)
+ const dz=.073*reflex-.086*deckung+.056*falten+recoil*Math.cos(winkel)+.14*bauch+.136*ruecken-.073*brust+.082*anlauf-.064*ducken
  const knick=Math.max(bein?flinch*.32:0,.21*knie+.094*ruecken+.078*fuss)+.13*ducken
- const down=.176*tief+.172*bauch+.064*ruecken+.033*brust+.038*anlauf,reach=w?.space??1
+ const down=.067*falten+.176*tief+.172*bauch+.064*ruecken+.033*brust+.038*anlauf,reach=w?.space??1
  function at(x,y,z,b,h,f){
   const u=mix(x,b,low),v=mix(z,f*reach,low)
   return {x:e.x+u*side+v*front,y:e.y+mix(y-Math.min(1,y)*knick,h,low)-sink,z:e.z+u*front-v*side}
  }
- const hip=at(0,.91-duck,0,0,.18,-.05)
+ const huefte=.071*kippen*seite53+.039*welle
+ const hip=at(huefte,.91-duck,0,0,.18,-.05)
  const chest=at(dx,1.265-duck-down,.018+dz+.291*tief,.09*roll,.316,.29)
  const head=at(dx+.041*abwehr*Math.sin(11*alterBrand),1.7-duck-down-.049*abwehr-.152*tief,.021+dz+.634*tief+.059*schlag+.086*bauch,.13*roll,.419+.072*zug,.60+crawl)
  const eye=at(dx,1.56-duck-down-.12*tief,.035+dz+.592*tief+.086*bauch,.13*roll,.421+.072*zug,.72+crawl)
@@ -106,7 +111,7 @@ export function koerper(e,t=e.impact?.clock??0){
   const reaktion=getroffen?Math.max(flinch,druck*(z==='shoulder'?1.45:.66)):0
   const last=(w?.damage?.['arm'+k]||0)>=40
   const fassen=last&&!disabled?Math.max(reaktion,.09+.063*Math.sin(11*t)):0
-  const shoulder=at(.222*i+dx,1.373-duck-down-.1*reaktion,.022+dz-.09*reaktion+.364*tief,.229*i,.325+i*.125*roll,.345)
+  const shoulder=at(.222*i+dx,1.373-duck-down-.1*reaktion-.048*schulter*i*seite53,.022+dz-.09*reaktion-.105*schulter*i*seite53+.364*tief,.229*i,.325+i*.125*roll,.345)
   let elbow=disabled?at(.246*i,1.047-duck,.038,.253*i,.139,.134):
    at((.322+.12*reaktion)*i+dx,1.094-duck-down-.14*fassen,.146+dz-.17*fassen,.365*i,.142,.45+i*crawl)
   let palm=support?at(.052*i,1.15+.136*raise-duck-down,.51,.133*i,.283,.747):grip
@@ -137,6 +142,9 @@ export function koerper(e,t=e.impact?.clock??0){
       arm?.13:.22,.19*seiteZiel,.36,tief?.12:.45)
      gewicht=sat((t-e.versorgungSeit)/.125)
     }
+   }else if(reflex&&support){
+    ziel=at(i*.147+dx,1.63-duck,.129,.166*i,.45,.51)
+    gewicht=reflex
    }else if(e.schreckBis>t){
     ziel=at(.184*i,1.639-duck,.047,.166*i,.45,.51)
     gewicht=sat((e.schreckBis-t)/.15)
@@ -147,10 +155,15 @@ export function koerper(e,t=e.impact?.clock??0){
     ziel=at(zielseite*(arm?.239:.126)+i*.037,hoch-duck+atem,arm?.134:.198+atem,0,0,0)
     gewicht=halten
    }else if(druck&&!draw&&!low){
-    if(getroffen)ziel=z==='forearm'?at(.046*i,1.14-duck,.2,0,0,0):
+    if(getroffen&&z==='hand'){
+     ziel=at(i*.37,1.075-duck+.328*los,.255,0,0,0)
+     gewicht=Math.max(druck,los)
+    }else if(getroffen)ziel=z==='forearm'?at(.046*i,1.14-duck,.2,0,0,0):
      at(.246*i,(z==='shoulder'?.858:.967)-duck,.164,0,0,0)
     else if(support&&(bauch||brust))ziel=at(.029*i,(bauch?1:1.27)-duck-down,.183+dz,0,0,0)
     else if(aktion==='reload'&&support)ziel=at(.31*i,1.076-duck,.28,0,0,0)
+    else if(deckung&&support)ziel=at(.359*i,1.01-duck,.512,0,0,0)
+    else if(kippen&&support)ziel=at(.431*seite53,.779-duck,.28,0,0,0)
     else if(bein||ruecken)ziel=at(.495*i,1.155-duck-knick,.261+.165*anlauf,0,0,0)
     else if(senken)ziel=at(.167*i,1.12-duck-down,.332,0,0,0)
    }
@@ -180,20 +193,22 @@ export function koerper(e,t=e.impact?.clock??0){
    elbow=zwischen(elbow,bogen,abwehr)
   }
   p['shoulder'+k]=shoulder;p['hand'+k]=palm;p['arm'+k]=elbow
-  p['thigh'+k]=at(.131*i,.868-duck,0,.137*i,.174,-.08)
+  p['thigh'+k]=at(.131*i+huefte,.868-duck,0,.137*i,.174,-.08)
   const treffer=bein&&i===betroffen?druck:0
   // Das getroffene Bein entlasten. Bei einem Rückentreffer fängt nur
   // ein Fuss den Oberkörper ab, der andere bleibt am Boden verankert.
   const heben=z==='thigh'?.101*treffer:0,stolpern=z==='shin'?.138*treffer:0
   const schritt=-.129*treffer-stolpern+(i===(e.direction||1)?.15*ruecken:0)+i*.09*anlauf
-  p['leg'+k]=at(.142*i,.49-.43*duck+heben,.042+.134*i*stride+duck+.094*treffer+.14*knick,.203*i,limp?.12:.19,-.445+i*crawl)
-  p['foot'+k]=at(.148*i,.106+Math.max(0,.082*i*stride)+treffer*(fuss?.193:.044)+heben,.259*i*stride+schritt,.235*i,.1,-.827+i*crawl)
+  p['leg'+k]=at(.142*i+.136*kippen*seite53,.49-.43*duck+heben-.102*kippen*(i===seite53?1:0),.042+.147*i*welle+.134*i*stride+duck+.094*treffer+.14*knick,.203*i,limp?.12:.19,-.445+i*crawl)
+  p['foot'+k]=at(.148*i+.065*welle,.106+Math.max(0,.123*welle*i)+Math.max(0,.082*i*stride)+treffer*(fuss?.193:.044)+heben,.259*i*stride+schritt+.231*welle*i,.235*i,.1,-.827+i*crawl)
  }
  const gang=gangPose(e)
  if(gang)gangTreffer(p,e,gang)
  const palm=p[hand===1?'handR':'handL'],offset=w?.pistol?.238:.46
- const pitch=(w?.pitch||0)-senken*1.7-halten*(frei===hand?1.1:.25)
+ const pitch=(w?.pitch||0)+.56*los*(hand===seite53?1:0)-.51*schulter-.41*reflex-senken*1.7-halten*(frei===hand?1.1:.25)
  p.muzzle={x:palm.x+offset*front*Math.cos(pitch),y:palm.y+.042+offset*Math.sin(pitch),z:palm.z-offset*side*Math.cos(pitch)}
+ if(e.nachlauf53)uebergang53(e,p,t)
+ if(w?.posture==='roll')brandrolle53(e,p,t)
  return p
 }
 export function sicht(e){
