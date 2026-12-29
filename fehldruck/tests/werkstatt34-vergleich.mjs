@@ -5,9 +5,9 @@ import {config} from '../ausruestung.js'
 import {alle112} from './arsenal112-liste.mjs'
 import {neu120} from '../arsenal120.js'
 
-let anzahl=0
+let anzahl=0,paare=0
 for(const id of [...alle112,...neu120]){
- const serie=vergleichsdaten(id,{mods:{}})
+ const serie=vergleichsdaten(id,{mods:{}}),vorlagen=[]
  for(const [name,art] of Object.entries({serie:'serie',klassisch:false,modern:true,frei:'frei',kitmodern:'kitmodern',kittaktik:'kittaktik'})){
   const w={mods:{[id]:entwurf(id,null,art)}},vorher=structuredClone(w)
   const a=vergleichsvorlage(id,name),b=vergleichsdaten(id,w)
@@ -17,6 +17,13 @@ for(const id of [...alle112,...neu120]){
   assert.doesNotMatch(JSON.stringify(a),/undefined|NaN|Infinity/)
   if(art==='serie')assert.deepEqual(a,serie,id)
   if(name.startsWith('kit'))assert(teileUnterschiede(serie,a).some(([k])=>k===a.teile.gehaeuse[0]),id)
+  for(const vorherige of vorlagen){
+   const unterschiede=teileUnterschiede(vorherige,a)
+   if(!unterschiede.length)assert.deepEqual(vorherige.werte,a.werte,id+' · '+name)
+   assert.equal(unterschiede.length,teileUnterschiede(a,vorherige).length)
+   paare++
+  }
+  vorlagen.push(a)
   anzahl++
  }
 }
@@ -34,5 +41,12 @@ assert.notEqual(a.werte['Knall · Kampagne'],b.werte['Knall · Kampagne'])
 const fest=vergleichsdaten('mp',{mods:{},variant:'kurier'})
 assert.equal(fest.teile.muzzle[1],'Schalldämpfer integriert')
 assert(teileUnterschiede(vergleichsvorlage('mp','serie'),fest).some(([k])=>k==='Mündung'))
-assert.equal(anzahl,720)
-console.log('120 Modelle mit 720 Vorlagen, getrennte eigene Umbauten, Sondervariante und reine Sichtteile geprüft.')
+// Bei identischem Anbau bleibt auch ein reiner Wechsel der Unterlaufmunition sichtbar.
+for(const [id,underLoad,von,nach] of [['f2000','fire','Spreng','Brand'],['ash12','explosive','Schrot','Explosivschrot']]){
+ const kit=entwurf(id,null,'kittaktik')
+ const a=vergleichsdaten(id,{mods:{[id]:kit}})
+ const b=vergleichsdaten(id,{mods:{[id]:{...kit,underLoad}}})
+ assert.deepEqual(teileUnterschiede(a,b),[['Unterlaufmunition',von,nach]])
+}
+assert.deepEqual([anzahl,paare],[720,1800])
+console.log('120 Modelle, 720 Vorlagen, 1800 Paare, eigene Umbauten, Unterlaufmunition und Sondervarianten geprüft.')
