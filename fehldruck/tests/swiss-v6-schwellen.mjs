@@ -63,12 +63,12 @@ if(process.argv[2])writeFileSync(process.argv[2],JSON.stringify(vorfall,null,1))
 const keineTueren=[
  '1/Wohnzimmer/N','13/Pförtnerloge/N','13/Westfenster/N','13/Westfenster/W',
  '13/Kartenraum West/N','13/Leitstand/N','13/Gerätebucht Ost/N','13/Werkstattfenster/E',
- '13/Prüfgalerie/S','13/Hallenpodest/E',
+ '13/Prüfgalerie/S',
  '9/Gasthaus/S','9/Bergstation/W','9/Bergstation/W','9/Bergstation/E',
  '12/Glasbrücke/N','12/Setzerei/S','12/Zeitungsbüro/S','12/Dachatelier/S','12/Dachatelier/S'
 ]
 assert.deepEqual(vorfall.filter(q=>!q.frei).map(q=>[q.n,q.raum,q.seite].join('/')).sort(),keineTueren.sort())
-// Die neuen Flure und der Altstadtblock ersetzen vier alte Wandausschnitte.
+// Die Öffnung am Hallenpodest führt jetzt über den Prüfsteg zur Halle.
 // Pro Kapitel prüfen, damit sich ein fehlender und ein zusätzlicher nicht aufheben.
-assert.deepEqual(folge.map(n=>vorfall.filter(q=>q.n===n).length),[74,62,39,107,49,38,39,77,78,54,38,40,62])
+assert.deepEqual(folge.map(n=>vorfall.filter(q=>q.n===n).length),[74,62,39,107,52,43,42,77,78,56,38,42,63])
 console.log(vorfall.length-keineTueren.length,'beidseitig begehbare Wandausschnitte,',keineTueren.length,'Fenster und Brüstungen.')

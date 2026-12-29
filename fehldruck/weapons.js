@@ -777,7 +777,9 @@ export function pickup(w,item,t=0,preferred=w.slot,exemplar=false){
   if(old?.id==='gatling'){old.motor=false;old.spin=0;}
   if(g.dienst)delete g.dienst;
   w.slots[i]=g;w.slot=i;draw(w,t,previous);
-  return old===g?null:old;
+  // Ein bis dahin unbenutzter Geräteplatz hat noch keinen Array-Eintrag.
+  // Das leere Fach muss auch nach JSON.stringify im Spielstand stehen.
+  return old===g?null:old??null;
 }
 export function maxReserve(id){
   return reserve128[id]??({alpenblick:6,gotthard:30,murmeltier:3,gaemse:1,javelin:6,hornisse:6,billard:18,corner:102,compound:18,blade:12,mortar:12,tvrocket:7,sticky:24,ash12:70,cop357:32,martini:24,gm94:12,piat:6,s18:10,xm25:8,harpoon:12,bow:15,double:24,bar:0,dual:0,fern:20,flamer:240,m82:18,gl:4,rocket:3,quad:8,gatling:360,sechser:12,taser:8})[id]??GUNS[id].cap*5;

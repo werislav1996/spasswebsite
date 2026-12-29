@@ -8,9 +8,22 @@ const orte=new Map([
  [5,['Mehllager','Seehangar','Alte Markthalle']],
  [8,['Filmarchiv','Wäscheausgabe','Schichtausgabe']],
  [9,['Skikeller','Pistenwerk','Skiverleih']],
- [11,['Lager','Magazin','Prüfhalle','Werkzeuglager']],
- [12,['Requisite','Material','Archiv','Lager']]
+ [3,['Reifendienst','Ersatzteillager','Servicehalle']],
+ [6,['Tauwerk','Segelmacherei','Werkzeugraum']],
+ [7,['Werkbude','Materiallager','Felsgang','Passwerkstatt']],
+ [13,['Werkzeuglager','Kabelkammer','Wartungsraum']],
+ [10,['Werkbucht','Druckvorstufe','Nordhalle']],
+ [11,['Requisite','Malersaal','Fundus','Prüfstand']],
+ [12,['Kulissen','Setzerei','Dachatelier','Presselounge']]
 ])
+// Auch zwischen zwei weit auseinanderliegenden Wegpunkten freihalten.
+function imWeg(m,x,y,z){
+ return m.ways.some(({a,b,kind})=>{
+  if(['air','water','cable'].includes(kind))return false
+  const u=b.x-a.x,v=b.z-a.z,t=Math.max(0,Math.min(1,((x-a.x)*u+(z-a.z)*v)/(u*u+v*v||1)))
+  return Math.abs(y-a.y-(b.y-a.y)*t)<1.8&&Math.hypot(x-a.x-u*t,z-a.z-v*t)<1.59
+ })
+}
 const plaene=new WeakMap()
 export function trennwaende142(m){
  if(plaene.has(m))return plaene.get(m)
@@ -22,6 +35,7 @@ export function trennwaende142(m){
   // eine Waffenablage überbauen. Ein ganzes freies Ende bleibt begehbar.
   for(const [sx,sz] of [[1,-1],[-1,1],[1,1],[-1,-1]]){
    const x=r.x+sx*(r.w/2-1.19),z=r.z+sz*(r.d/2-1.94),y=r.y+1.03
+   if(imWeg(m,x,r.y,z)&&m.n!==4)continue
    if(m.solids.some(b=>Math.abs(b.y-y)<b.h/2+.98&&Math.abs(b.x-x)<b.w/2+.955&&Math.abs(b.z-z)<b.d/2+.54))continue
    if(!m.solids.some(b=>b.kind==='swall'&&Math.abs(b.x-(x+sx*1.16))<b.w/2+.15&&Math.abs(b.z-z)<b.d/2&&Math.abs(b.y-y)<b.h/2))continue
    if([...Object.values(m.nodes),...m.posts,...m.points,...m.auslagen,m.start].some(p=>p&&Math.abs((p.y||0)-r.y)<2&&Math.abs(x-p.x)<1.5&&Math.abs(z-p.z)<1))continue
@@ -36,6 +50,7 @@ export function trennwaende142(m){
   const r=m.rooms.find(r=>r.name===planke.raum142),y=r.y+.525
   for(const sx of [-1,1]){
    const x=r.x+sx*(r.w/2-1.32),z=r.z+Math.sign(r.z-planke.z)*(r.d/2-.56)
+   if(imWeg(m,x,r.y,z)&&m.n!==4)continue
    if([...m.solids,...teile].some(b=>Math.abs(b.y-y)<b.h/2+.48&&Math.abs(b.x-x)<b.w/2+1.12&&Math.abs(b.z-z)<b.d/2+.44))continue
    if([...Object.values(m.nodes),...m.posts,...m.points,...m.auslagen,m.start].some(p=>p&&Math.abs((p.y||0)-r.y)<2&&Math.abs(x-p.x)<1.85&&Math.abs(z-p.z)<1.38))continue
    teile.push({x,y,z,w:1.72,h:1.05,d:.56,kind:'planke142',schrank53:true,mat:'wood',raum142:r.name,

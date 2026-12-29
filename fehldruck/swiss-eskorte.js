@@ -177,6 +177,23 @@ export function eskortieren(s,v,dt,emit,frei,besetzt,halt,log){
  }else if(vorhut){
   if(sicht&&rel.z>6&&rel.z<68)tempo=clamp(auto.speed+(30-rel.z)*.39,15,v.tempo)
   if(sicht&&rel.z<13)spur=-3.35
+  // Die Milchroute bietet freie Sicht bis zum Dorfeingang. Der Wagen
+  // hält seine Arbeitsseite für Bordfeuer, solange die zweite Spur frei
+  // ist. Hinter den Obstbäumen sucht er den ersten offenen Quergang.
+  // Eine abgerissene Sichtverbindung verrät Martins Wahl nicht.
+  if(sicht&&rel.z>16&&rel.z<68&&rest>74){
+   const obst=g.ast==='obst'||g.ast==='hof'
+   const dorf=g.ast==='vorhut'||g.ast==='dorf'
+   const links=map.nodes.Bäckerei.x
+   if(obst&&v.x>map.nodes.Apfelhang.x&&v.x<map.nodes.Durchlass.x){
+    const ausfahrt=v.x>map.nodes.Hofeinfahrt.x
+    spur=ausfahrt?-2.36:1.85
+    tempo=clamp(auto.speed+((ausfahrt?18:36)-rel.z)*.44,16,v.tempo)
+   }else if(dorf&&v.x>map.nodes.Dorfeingang.x-84&&v.x<map.nodes.Dorfende.x){
+    spur=v.x<links?2.45:-1.82
+    tempo=clamp(auto.speed+(35-rel.z)*.3,17,v.tempo)
+   }
+  }
   if(rest<36&&v.anlass!=='landjagd'){
    if(!g.sperre){g.sperre=true;log(s,v.id,'Sperre am Forstweg',v)}
    spur=Math.max(0,4.8-rest*.48)

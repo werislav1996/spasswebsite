@@ -470,7 +470,7 @@ export function sonnrain(m,{P,L,W,Z,N,A,solid}){
  teile('Einfahrtsturz',82.5,18.71,54,9,6.22,.28,0x4b5d54)
  for(const [z,d] of [[47.5,3],[53.5,1]])teile('Wange Einfahrt',78,15.88,z,.24,11.76,d)
  loch('Hallenpodest','E',51,3.6)
- teile('Balkonbrüstung',78,18.4,51,.21,.8,3.6)
+ for(const z of [49.5,52.5])teile('Balkonbrüstung',78,18.4,z,.21,.8,.6)
  teile('Hallenfundament',78,14,51,.24,8,4.1)
  for(const [x,z,w,d] of [[82.5,64,9,.25],[78,59,.25,10]])teile('Sockelwand',x,12.8,z,w,5.6,d)
  teile('Buchtdecke',82.5,15.73,59,9,.26,10)

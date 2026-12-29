@@ -12,7 +12,7 @@ import {filmgeraet,nachtschicht,stromgriff,umlegen} from './swiss-reduit-einsatz
 import {reduitDienstwaffen} from './swiss-reduit-funddienst.js'
 import {startDienst,gefahr,zuweisen,pumpenruf} from './swiss-dienst.js'
 import {senderSchritt} from './swiss-sender.js'
-import {einspeisen,nachbau,sendekontrolle,projektorpult} from './swiss-bildbeweis.js'
+import {einspeisen,nachbau,sendekontrolle} from './swiss-bildbeweis.js'
 import {buchse,ankuppeln,nachziehen} from './swiss-abschleppdienst.js'
 import * as fahrt from './swiss-fahrt.js'
 import {ausfahrtOffen} from './swiss-flugplatz.js'
@@ -72,11 +72,10 @@ export function handgriff(s){
  const ziel=Object.keys(m.routes).length&&fahrt.fahrtZiel(s,m)
  if(ziel)return {...ziel,key:'fahrt',text:ziel.text||ziel.label}
  if(sw.seat)return null
- const projektor=m.n===12&&sw.sendeschritt===1
- const pos=projektor?projektorpult(m):m.n===5?buchse(sw,m.nodes.Bildwagen):schaltpunkt(m)
- if(pos&&(!sw.connected||projektor||sw.bergung?.offen&&!sw.bergung.zieht)&&(m.n===2?übernahmeFrei(sw)&&len(s.p,pos)<=3.25:len(s.p,pos)<3.6)&&
+ const pos=m.n===5?buchse(sw,m.nodes.Bildwagen):schaltpunkt(m)
+ if(pos&&(!sw.connected||sw.bergung?.offen&&!sw.bergung.zieht)&&(m.n===2?übernahmeFrei(sw)&&len(s.p,pos)<=3.25:len(s.p,pos)<3.6)&&
     clear(s,eyes(s.p),{...pos,y:pos.y+1.15},.35))
-  return {key:'sendung',pos,text:m.n===2?'Geländewagen übernehmen':projektor?'Réduit und Thun zuschalten':m.n===12?'Original einspeisen':'Kamera anschliessen'}
+  return {key:'sendung',pos,text:m.n===2?'Geländewagen übernehmen':m.n===12?'Original einspeisen':'Kamera anschliessen'}
  return türziel(s)
 }
 export function bediene(s,k,emit){
@@ -246,7 +245,7 @@ export function verlauf(s,vor,i,dt,emit){
  if(m.n===1&&r17Lesen(s))return
  if(m.n===12&&sw.connected&&sw.signal<1){
   abschnitt(s,5,emit,'Original eingespeist')
-  sendekontrolle(s,m,emit,zuweisen)
+  sendekontrolle(s,m,emit,zuweisen,dt)
  }
  if(sw.connected&&sw.signal<1&&m.n===5){
   if(sw.bergung?.offen)return nachziehen(s,dt,emit)

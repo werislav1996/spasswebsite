@@ -12,7 +12,6 @@ for(let n=1;n<=13;n++){
  const op='swiss'+String(n).padStart(2,'0'),s=newGame(false,op)
  s.difficulty='normal'
  const teile=installation142(karte(op))
- if(n===3||n===6){assert.equal(teile.length,0);continue}
  assert.equal(teile.length,4)
  for(const b of teile){
   const vor=d=>({x:b.x+d*b.nx,y:b.y,z:b.z+d*b.nz})

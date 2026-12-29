@@ -139,7 +139,7 @@ function treppen(m){
    if(a.code==='a'){
     const tür=b.door!=null
     e.w=tür?2.48:2.74
-    e.a={...a,x:a.x+(tür?0:1.24),z:a.z+(tür?1.37:0)}
+    e.a={...a,x:a.x+(tür?0:1.24),z:a.z+(tür?.55:0)}
     if(tür){
      const l=.72
      e.b={...b,z:b.z-l}
@@ -153,7 +153,10 @@ function treppen(m){
    // offenen Standardholms. Die Steigung bleibt beim normalen Bodentest.
    e.nurWeg=true
   }
-  const q=laengs(e),an=a.name==='Uferpfad'?q.w+1.68:0,ab=b.name==='Gischt'?10.63:0
+  // Beide Quertüren münden direkt am Treppenfuss. Die Pfosten stehen
+  // hinter der Durchgangslinie, Drahtfeld und Griff beginnen gemeinsam.
+  const quer=a.name==='Mittelpodest'||a.name==='Unterer Lauf'
+  const q=laengs(e),an=a.name==='Uferpfad'?q.w+1.68:quer?.85:a.code==='a'&&b.door!=null?.56:0,ab=b.name==='Gischt'?10.63:0
   if(q.L<=an+ab)continue
   e.holmanfang=an
   e.holmende=q.L-ab

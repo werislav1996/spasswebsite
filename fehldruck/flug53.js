@@ -23,6 +23,9 @@ const gegner=(s,e)=>aktiv(s,e)&&!e.board&&!e.ko&&!e.resigned&&!e.verschüttet
 export const wahl53=s=>s.luftwahl53||(s.op==='swiss04'?'spion':'punkt')
 export function sperre53(s,id){
  if(s.sw?.seat||s.hof?.luft||s.sw?.adlerauge?.drohnen?.aktiv)return 'Luftraum belegt'
+ if(s.op==='swiss10'&&!s.sw?.passed?.ac&&id==='ac')return 'AC-130 für die Fernstation reserviert'
+ if(s.op==='swiss06'&&!s.sw?.passed?.heli&&id==='heli')return 'Pave Low am Startfeld bereit'
+ if(s.op==='swiss13'&&s.sw?.adlerauge&&!s.sw.adlerauge.zug.gesichert&&!['kiste','spion'].includes(id))return 'Bahn im Einsatz · Predator am Leitstand'
  if(s.op==='swiss04'&&!['spion','kiste'].includes(id))return 'Stille Nacht · nur Aufklärung und Abwurf'
  if(s.op==='swiss08'&&['heli','ac'].includes(id))return 'Réduit · tiefe Wolkendecke'
  if(s.op==='swiss09'&&['heli','kiste'].includes(id))return 'Gebirge · zu starker Seitenwind'

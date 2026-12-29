@@ -1423,6 +1423,22 @@ function rounds(s,e,a,emit){
   body.found=true;shout(s,'down',e,emit);notice(s,body,13);examine(s,e,body,investigate,emit)
   return
  }
+ // Eine Drohne verrät ihren eigenen Standort, nie den des Spielers.
+ // Die Wache untersucht den Boden darunter, sofern er erreichbar ist.
+ if(s.sw&&!e.einsatz&&!e.sw.reserve&&s.sw.n!==13){
+  const geraet=s.drohne136||s.boden138
+  if(geraet){
+   const flug=!!s.drohne136,ohr=flug?geraet:{...geraet,y:geraet.y+.24}
+   if(len(ohr,a)<(flug?9:5.4)&&clear(s,a,ohr,.05)&&smokeFree(s,a,ohr)){
+    const y=floorAt(ohr.x,ohr.z,ohr.y,s)
+    if(Math.abs(y-e.y)<1.15&&stand(s,ohr.x,y,ohr.z,.32)){
+     investigate(s,e,{x:ohr.x,y,z:ohr.z})
+     sound(emit,'radio',e)
+     return
+    }
+   }
+  }
+ }
  // Der Rundgang merkt sich einen Kollegen am zuletzt bestätigten Posten.
  // Fehlt die Rückmeldung, wird genau dort nachgesehen, selbst wenn der
  // Bewusstlose inzwischen hinter ein Regal gezogen wurde.
@@ -1936,7 +1952,7 @@ function entscheidungen(s,dt,emit,auftrag){
        }
       }
       e.attacks++
-      if((e.kind==='sniper'||job===feldposten.ausguck)&&d<10){
+      if((e.kind==='sniper'||job===feldposten.ausguck)&&(d<10||s.sw&&e.attacks%3===0&&!e.einsatz&&s.sw.n!==13)){
        // Beim Nachsetzen weicht der Schütze rückwärts zur Seite aus,
        // solange er dabei nicht die Feuerlinie verliert.
        e.flank=position(s,e,false,true);e.peekAt=t+1.2;e.think=0

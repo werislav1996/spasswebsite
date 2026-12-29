@@ -2,6 +2,9 @@ import {wagenGruppe,buchse} from './swiss-abschleppdienst.js'
 import {pruefspur} from './swiss-sonnrain-halle.js'
 // Die begehbaren Räume stehen in swiss-karte. Die Ortsdetails verwenden die
 // fertigen Kanten dieser Räume, einschliesslich versetzter Flügel und Portale.
+import * as stadt54 from './swiss-stadt54.js'
+import * as see54 from './swiss-see54.js'
+import * as berge54 from './swiss-berge54.js'
 import {black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
 import {reussbild} from './swiss-reussbild.js'
 import {terminalBild} from './swiss-kloten-terminal.js'
@@ -508,6 +511,9 @@ function anschluss(k,r,bewegt){
 }
 export function ortsbau(k,m,bewegt){
  ortskanten(k,m,front)
+ stadt54.bildStadt54(k,m,bewegt)
+ see54.bildSee54(k,m,bewegt)
+ berge54.bildBerge54(k,m,bewegt)
  if(m.n===1||m.n===13)return
  const bauen=[null,null,kloten,rast,villa,reuss,flugbucht,schoe,reduit,oberalp,schattenried,montage,bern]
  bauen[m.n](k,m,bewegt)

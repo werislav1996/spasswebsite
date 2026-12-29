@@ -1,5 +1,6 @@
 // Handlungsorte in der Spielwelt. Aufbauten sitzen über Kopfhöhe, auf
 // bestehenden Trägern oder ausserhalb der Fahr- und Gehflächen.
+import {installation142} from './installation142.js'
 import {wagenGruppe} from './swiss-abschleppdienst.js'
 import {seezeichen,schluchtwind,schneedeck} from './swiss-naturbild.js'
 import {leitstand,archiv,flugfeld,werkring,druckausgabe} from './swiss-signalbild.js'
@@ -177,6 +178,22 @@ function luzern(k,m,bewegt){
 const orte=[null,quartier,kloten,mittelland,meggen,luzern,seezeichen,schluchtwind,archiv,schneedeck,flugfeld,werkring,druckausgabe,leitstand]
 export function wegzeichen(k,m,bewegt){
  orte[m.n](k,m,bewegt)
+ // Kleine, fest montierte Schilder. Bei einem Treffer verbleibt die
+ // Wandhalterung am Einbauort. Keine zweite Kollisionsfläche erzeugen.
+ for(const b of installation142(m)){
+  if(b.art==='licht')continue
+  const {nx,nz,wandabstand}=b,a=Math.atan2(nx,nz)
+  const P=(h,t)=>[b.x+nx*(t-wandabstand),b.y+h,b.z+nz*(t-wandabstand)]
+  const strom=b.art==='strom',rohr=b.art==='wasser'
+  const h=strom?.563:rohr?.851:.724,w=strom?.437:rohr?.257:.312
+  const tone=strom?gelb:rohr?0x225886:rot
+  k.box(...P(h,.017),w+.031,.226,.029,stahl,6,0,a)
+  // Die Kennung gibt den lokalen Lichtkreis an. Beim Steigrohr
+  // umfasst die Schelle das Rohr, auch bei ausgetretenem Wasser.
+  if(rohr)k.box(...P(h,.149),.28,.18,.101,stahl,6,0,a)
+  k.sign(strom?'LICHT '+m.n:rohr?'H₂O':'LÖSCHER',...P(h,rohr?.21:strom?.144:.038),w,.172,a,strom?dunkel:papier,tone,0,0,32)
+  if(strom)k.box(...P(h,.077),w,.152,.113,dunkel,6,0,a)
+ }
  for(const f of m.auslagen){
   const {x,z,boden,winkel,nr}=f,sin=Math.sin(winkel),cos=Math.cos(winkel)
   const reserve=f.traeger==='reserve'

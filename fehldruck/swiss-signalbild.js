@@ -193,7 +193,7 @@ export function druckausgabe(k,m,bewegt){
  S('DER BEWEIS',x,y+.244,z+.551,.458,.078,0,schwarz,weiss,0,-R,26)
  for(let i=0;i<9;i++)B(x,y+.244,z+.63+i*.044,.46,.005,.017,schwarz)
  k.end()
- const titel=['SENDEPAUSE','ORIGINAL','ZUGESCHALTET','DER BEWEIS']
+ const titel=['SENDEPAUSE','ORIGINAL','AUF SENDUNG','DER BEWEIS']
  for(const [x,y,z,a] of [[87.5,16.6,4.13,0],[164,28.46,1.27,0]]){
   B(x,y,z,13.6,2.31,.26,schwarz,6)
   for(const d of [-1,1]){

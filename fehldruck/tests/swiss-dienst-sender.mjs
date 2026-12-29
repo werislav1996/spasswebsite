@@ -35,7 +35,7 @@ for(const n of [5,12]){
  const e=s.enemies.find(e=>e.amKabel),stopp=s.t,stand=s.sw.signal
  assert(e&&e.sw.reserve==='R3'&&len(p,e)<1.25&&e.ausstieg<stopp)
  assert(gesehen<stopp&&stand>.1)
- assert(Math.abs(stand-(n===5?(stopp-dt)/65:1/3))<.00001)
+ assert(Math.abs(stand-(n===5?(stopp-dt)/65:2/3))<.00001)
  const vorher=s.enemies.map(e=>e.posten)
  s=lesen(JSON.stringify(s));assert(s)
  assert.deepEqual(s.enemies.map(e=>e.posten),vorher)
@@ -53,7 +53,7 @@ for(const n of [5,12]){
  runde(s,m)
  if(n===12)bestaetigen(s,leer)
  assert.equal(s.sw.signal,1)
- assert.equal(s.sw.rows.reduce((n,q)=>n+q.acts,0),n===5?1:2)
+ assert.equal(s.sw.rows.reduce((n,q)=>n+q.acts,0),1)
  assert(lesen(JSON.stringify(s)))
  console.log(s.op,'R3 allein',JSON.stringify({anschluss:0,sicht:z(gesehen),eingriff:z(e.amKabel),unterbruch:z(stopp),wieder:z(wieder),ende:z(s.t),posten:e.posten}))
  // Eine nicht fahrende Bestellung weit hinter den Wänden zählt nicht.
@@ -63,7 +63,7 @@ for(const n of [5,12]){
  anschliessen(weg,leer)
  assert(!gefahr(weg,p))
  runde(weg,m)
- assert.equal(weg.sw.signal,n===5?1:1/3)
+ assert.equal(weg.sw.signal,n===5?1:2/3)
  // Ein dauerhaft festgesetzter Wachposten bremst keinen Bildteil.
  const block=start(n),wache=block.enemies[0]
  for(const e of block.enemies)if(e!==wache)e.stun=200
@@ -79,7 +79,7 @@ for(const n of [5,12]){
   const foyer=start(n)
   for(const e of foyer.enemies)if(e.sw.herkunft!=='Publikumsfoyer')e.stun=200
   anschliessen(foyer,leer)
-  bestaetigen(foyer,leer,0)
+  bestaetigen(foyer,leer)
   for(let i=0;i<30*60;i++)runde(foyer,m)
   assert(foyer.sw.signal===1)
   const abruf=foyer.enemies.find(e=>e.bildruf&&e.sw.wache===2)

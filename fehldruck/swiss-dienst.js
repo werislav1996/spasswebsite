@@ -1,3 +1,4 @@
+import {zurueckhalten54} from './swiss-folgen54.js'
 import {wundstand} from './dienst-wunden.js'
 import {werkposten,werkGueltig,werkSchritt,einruecken} from './swiss-thun-dienst.js'
 import {passauftrag,passliste,passplan,passkurs,passstand,torwarnung} from './swiss-werktross.js'
@@ -179,6 +180,11 @@ export function pumpenruf(s,emit){
 }
 function auftrag(s,r,quelle,emit){
  if(r.status!=='bereit')return
+ if(zurueckhalten54(s,r)){
+  r.status='ausgefallen';r.ruf=s.t;r.quelle='Fahrbefehl entfällt'
+  protokoll(s,r.id,r.quelle,s.enemies[r.ids[0]])
+  return
+ }
  const leute=r.ids.map(id=>s.enemies[id]).filter(aktiv)
  r.ruf=s.t;r.quelle=quelle;r.status=leute.length?'bestellt':'ausgefallen'
  if(!leute.length)return
@@ -208,6 +214,10 @@ function auftrag(s,r,quelle,emit){
   if(e.state==='inspect'&&e.evidence==='sound')e.state='patrol'
   // Im Réduit prüft der erste Mann die Schnittplätze. Die beiden
   // Nachfolgenden erreichen den oberen Lift nur über Archiv und Bergportal.
+  if(quelle==='Vorwarnung aus dem Mittelland'){
+   zuweisen(s,e,i%2?['Gästeplatz','Rosengarten']:['Gästeplatz','Garagenrampe'])
+   continue
+  }
   zuweisen(s,e,s.sw.n===8&&r.nr===3&&i>0?
    [...r.ziel.slice(0,-1),'Bergportal','Lift oben']:r.ziel)
  }
@@ -282,6 +292,7 @@ function ausgeloest(s,r,map){
     dist(s.p,funk)<(s.difficulty==='hard'?134:s.difficulty==='easy'?76:103)&&
     clear(s,eyes(funk),eyes(s.p)))return 'Sichtmeldung · '+funk.posten
  }
+ if(map.n===4&&sw.vorlauf54==='vorwarnung'&&r.nr===1&&sw.active>1.6)return 'Vorwarnung aus dem Mittelland'
  if(r.geräusch)return r.durchsage?'Durchsage aus der Servicehalle':'Lärm am Dienstort'
  if(sw.n===7&&r.nr===2&&sw.brueckenalarm)return 'Hinterhalt an der Steinbrücke'
  if(a==='signal'&&sw.connected)return 'Kamera angeschlossen'
@@ -429,7 +440,7 @@ function dienstMeldungen(s,map,emit){
 }
 function brueckendienst(s,emit){
  const sw=s.sw
- if(sw.brueckenalarm||s.p.y<34||s.p.x<54||s.p.x>134)return
+ if(sw.brueckenalarm||s.p.y<34||s.p.x<54||s.p.x>134&&sw.phase<5)return
  sw.brueckenalarm=true
  // Die Kehre schickt ihre Sicherung über die Passstrasse. Bereits
  // gefallene oder entwaffnete Posten werden nicht ersetzt.

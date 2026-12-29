@@ -36,6 +36,7 @@
   <section aria-label="Karte">
    <div class="planLeiste">
     <select id="planHoehe" aria-label="Höhe"></select>
+    <button id="planNeben" aria-pressed="false" aria-controls="planBild planTipp">Nebenwege</button>
     <button id="planAlles">Übersicht</button>
     <button id="planIch">Standort</button>
     <button id="planZiel">Ziel</button>
@@ -44,6 +45,7 @@
     <canvas id="planBild" tabindex="0" aria-label="Karte mit Waffenablagen. Mit Pfeiltasten verschieben, mit Plus und Minus zoomen. Alle Ablagen stehen auch in der Liste."></canvas>
     <div><button id="planPlus" aria-label="Vergrössern">+</button><button id="planMinus" aria-label="Verkleinern">−</button></div>
    </div>
+   <p id="planTipp" hidden></p>
    <div class="planFuss"><span id="planLegende"></span><span id="planWeg"></span><button id="planRoute" hidden>Fussweg zum Raum anzeigen</button></div>
   </section>
   <aside>
@@ -194,6 +196,7 @@
   <label>Waffenvariante <select id="variant"></select></label>
   <p id="variantInfo"></p>
   <button id="atlasOpen" aria-haspopup="dialog">SWISSMAN · Einsatzplan öffnen</button>
+  <p><strong>SWISSMAN 5.4 · Nebenwege</strong> · Im Einsatzplan zeigt <b>Nebenwege</b> die zusätzlichen Verbindungen als grüne Linien und nennt passende Ausrüstung. Kein Weg setzt ein bestimmtes Gerät voraus.</p>
   <p><strong>FEHLDRUCK 5.4 · Treffer und Folgen</strong> · Im Trefferlabor unter Üben → Pause vergleichst du zwei Waffen mit gleichem Ziel. Mit −1 und +1 gehst du in der Wiederholung Bild für Bild durch den Schadensverlauf.</p>
   <p><strong>FEHLDRUCK 5.3 · Feldbefehle</strong> · Mit <b>N</b> oder über <b>⇄ halten → Feldbefehle</b> am Handy steuerst du Geräte und rüstest die gezogene Waffe aus. In der Materialausgabe passt auf Platz <b>4</b> eine Hornisse, ein Murmeltier oder ein Alpenblick. Alle sechs Luftaufträge kannst du unter Üben → Pause → Schwere Waffen ausprobieren.</p>
   <p><strong>FEHLDRUCK 5.3 · Trefferlabor</strong> · Unter Üben in der Pause das Trefferlabor öffnen. Wähle Waffe, Ladung und Ziel. Mit Pause → Treffer wiederholen die letzte Serie betrachten. Ziehen dreht den Blick, + und − ändern den Abstand. In der freien Kamera mit W A S D fliegen und Q E die Höhe ändern. Die Gewaltstufe im Film gilt nur für die Wiederholung.</p>

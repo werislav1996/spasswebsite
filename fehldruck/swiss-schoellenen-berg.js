@@ -85,6 +85,9 @@ export function bergBau(m){
  // Die an den Schwellen bereits gekürzten Fusswege bestimmen die Handläufe.
  for(const e of m.ways){
   if(e.kind!=='walk'||!['Steinbrücke','Kanzel','Obere Galerie','Grat'].includes(e.a.name))continue
+  // Ein gerader Ansatz lässt die ansteigende Brückenzufahrt auch
+  // bergab begehbar. Eine runde Kappe erzeugt dort 49 cm Absatz.
+  if(e.a===N.Kanzel)e.geraderAnfang=true
   const q=achse(e)
   for(const i of [-1,1]){
    const v=i*(q.w/2-.065)

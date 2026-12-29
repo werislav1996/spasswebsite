@@ -46,9 +46,9 @@ for(const n of folge){
  falsch.damage['glas-999999']={at:0,from:1,level:1}
  assert(!lesen(JSON.stringify(falsch)))
 }
-assert.equal(segment,1051)
+assert.equal(segment,1113)
 assert.equal(verst,179)
-assert.equal(felder,2723)
+assert.equal(felder,2875)
 assert(erreicht>=felder-33)
 console.log({segment,verst,felder,erreicht})
 function lage(um=false){

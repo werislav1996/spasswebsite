@@ -1,9 +1,11 @@
 // Nord ist -Z. Dieselbe Transformation gilt für Linien, Pins und Eingaben.
+import {installation142} from './installation142.js'
+import {trennwaende142} from './trennwand142.js'
 const weiss='#f6f2df',blau='#71e6fe',rot='#ff8272',gold='#ffca5c',gruen='#82efae',tinte='#0c2029'
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
 export function plangrafik(canvas,waehle){
  const c=canvas.getContext('2d'),finger=new Map()
- let m,s,f,ziel,hoehe,weg=[],pins=[],rahmen,anfang,versetzt
+ let m,s,f,ziel,hoehe,neben=[],weg=[],pins=[],rahmen,anfang,versetzt
  let x=0,z=0,w=0,h=0,k=1,anfrage=0,ansicht
  const X=p=>w/2+(p.x-x)*k,Y=p=>h/2+(p.z-z)*k
  const passt=y=>hoehe===null||Math.abs(y-hoehe)<.15
@@ -96,7 +98,13 @@ export function plangrafik(canvas,waehle){
    c.fillStyle=s?.sw.doors[d.id]?.locked?rot:'#d7d4bf'
    c.fillRect(X(d)-Math.max(3,d.w*k)/2,Y(d)-Math.max(3,d.d*k)/2,Math.max(3,d.w*k),Math.max(3,d.d*k))
   }
-  for(let i=1;i<weg.length;i++){
+  for(const ast of neben)for(let i=1;i<ast.length;i++){
+   const a=ast[i-1],b=ast[i]
+   c.globalAlpha=passt(a.y)||passt(b.y)?1:.2
+   linie(a,b,5,tinte)
+   linie(a,b,2.8,gruen)
+  }
+  for(let i=1;!neben.length&&i<weg.length;i++){
    c.globalAlpha=passt(weg[i].y)||passt(weg[i-1].y)?1:.31
    linie(weg[i-1],weg[i],2.5,blau,[6,4])
   }
@@ -154,6 +162,25 @@ export function plangrafik(canvas,waehle){
   }
   const akt=pins.find(p=>p.a===f)
   if(akt)label(f.raum,akt.u,akt.v-29,blau)||label(f.raum,akt.u,akt.v+29,blau)
+  // Nur vergrössert in der Nebenwegansicht. Defekte Stromkreise,
+  // entleerte Löscher und durchbrochene Wände nicht erneut anbieten.
+  if(neben.length&&k>=2){
+   const text={strom:'Verteiler',wasser:'Wasserleitung',loescher:'Löscher'}
+   for(const b of installation142(m)){
+    if(!text[b.art]||s?.installation142?.[b.art]!=null||b.art==='strom'&&s?.installation142?.licht!=null)continue
+    if(!passt(b.y-({strom:1.46,wasser:1.33,loescher:1.04})[b.art]))continue
+    const farbe=b.art==='wasser'?blau:b.art==='strom'?gold:rot
+    const u=X(b),v=Y(b)
+    if(!platz(u,v,10,10))continue
+    c.fillStyle=farbe;c.fillRect(u-4,v-4,8,8)
+    label(text[b.art],u,v-16,farbe)||label(text[b.art],u,v+16,farbe)
+   }
+   for(const b of trennwaende142(m)){
+    if(!passt(b.y-b.h/2)||!sichtbar(b)||s?.holz142?.[b.planke142]>=120)continue
+    c.fillStyle='#c99660';c.fillRect(X(b)-b.w*k/2,Y(b)-1.5,b.w*k,3)
+    if(k>=5)label(b.schrank53?'Holzmöbel':'Holzwand',X(b),Y(b)-16,'#ffc889')
+   }
+  }
   for(const r of raeume){
    if(!passt(r.y)||r===raum||Math.max(r.w,r.d)*k<35||!r.name)continue
    label(r.name,X(r),Y(r),'#cddfdd')
@@ -213,7 +240,12 @@ export function plangrafik(canvas,waehle){
    canvas.width=0
   },
   setzen(fach,ebene,pfad){f=fach;hoehe=ebene;weg=pfad;neu()},
-  schliessen(){m=s=f=ziel=ansicht=null;weg=[];pins=[];finger.clear()},
+  neben(linien){
+   neben=linien
+   if(linien.length){ansicht=true;einpassen(grenzen(linien.flat()))}
+   neu()
+  },
+  schliessen(){m=s=f=ziel=ansicht=null;neben=[];weg=[];pins=[];finger.clear()},
   route(){ansicht=true;einpassen(grenzen([...weg,f]));neu()},
   fokus,zoom
  }

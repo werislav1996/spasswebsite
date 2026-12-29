@@ -1,3 +1,4 @@
+import {nebenwege54} from './swiss-nebenwege54.js'
 import {karte} from './swiss-karte.js'
 import {atlas} from './swiss-atlas.js'
 import {folge,kennung,kapitel,rangVon} from './swiss-reihenfolge.js'
@@ -38,6 +39,7 @@ export function einsatzplan(spiel){
   el('Weg').textContent=s?auftrag:gesucht?'★ Kapitel mit Fundort':'Blau · Reserve / Orange · Arsenal'
  }
  function auswahl(fach,zentrieren=true){
+  neben(false)
   f=fach
   const route=s&&!s.sw.seat&&bestand(f,s)?weg(s,s.p,m.nodes[f.raum],true):[]
   pfad=route.length?[s.p,...route]:[]
@@ -99,9 +101,24 @@ export function einsatzplan(spiel){
  }
  wahl.onchange=()=>{if(!s)laden(+wahl.value)}
  ebene.onchange=()=>ebenen(ebene.value===''?null:+ebene.value)
- function routeZeigen(){ebenen();grafik.route()}
+ function neben(aktiv){
+  el('Neben').setAttribute('aria-pressed',String(aktiv))
+  const tipp=el('Tipp')
+  tipp.hidden=!aktiv
+  if(!aktiv){grafik.neben([]);return}
+  const {name,fund,linien,hinweis}=nebenwege54(m)
+  const ausgabe=bestand(fund,s)===fund.waffe?' · '+GUNS[fund.waffe].name+' · '+fund.raum+' (Nr. '+fund.nr+')':''
+  tipp.textContent=name+ausgabe+' · '+hinweis
+  ebenen()
+  grafik.neben(linien)
+ }
+ el('Neben').onclick=()=>{
+  if(el('Tipp').hidden)neben(true)
+  else{neben(false);ebenen();grafik.fokus()}
+ }
+ function routeZeigen(){neben(false);ebenen();grafik.route()}
  el('Route').onclick=routeZeigen
- el('Alles').onclick=()=>{ebenen();grafik.fokus()}
+ el('Alles').onclick=()=>{neben(false);ebenen();grafik.fokus()}
  el('Ich').onclick=()=>{ebenen();grafik.fokus(s.p,85)}
  el('Ziel').onclick=()=>{ebenen();grafik.fokus(ziel,85)}
  el('Plus').onclick=()=>grafik.zoom(1.6)

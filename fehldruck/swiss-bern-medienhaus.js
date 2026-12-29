@@ -132,6 +132,8 @@ function foyer(k,m,bewegt){
   B(96.13,16.44,z,.102,3.59,.11,schiefer,6)
  }
  signaltafel(k,bewegt,96,16.44,13.3,-R,6.4)
+ // Der öffentliche Kontrollmonitor zeigt dasselbe Signal wie das Foyer.
+ signaltafel(k,bewegt,104,14.19,44.12,P,4.5)
  for(const x of [80,87.5,95,102.5,110]){
   B(x,18.81,14,.21,.24,26.84,schiefer,6)
   for(const z of [2.15,25.85])W(x,18.66,z,x,17.21,z<5?.69:27.31,.113,steel,'beam')

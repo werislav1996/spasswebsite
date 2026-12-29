@@ -1,3 +1,4 @@
+import {bericht54} from './swiss-folgen54.js'
 import {startauswahl} from './startauswahl.js'
 import {book,startwaffenFreigeben} from './bilanz.js'
 import {lauf} from './swiss-lauf.js'
@@ -121,6 +122,7 @@ export function swissMenue({begin,menu,dialog,state}){
    }else add('p',q.n===10?flugbericht(s,q.carry)+' '+m.result:m.result)
    add('small',Math.round(sw.meters)+' m   /   '+clock(sw.bildzeit||sw.active)+' aktiv   /   '+clock(sw.nochmals||sw.repeat)+' erneut gespielt   /   '+s.stats.kills+' Abschüsse')
    if(nachfolger(q.n)&&!q.probe){
+    if(q.folge)add('strong',bericht54[q.folge])
     const next=atlas[nachfolger(q.n)-1]
     button('Weiter   /   '+kapitel(next),()=>neuStart(l.naechste(q)),'red')
     add('small',next.time+'   ·   '+next.zone)

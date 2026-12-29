@@ -14,7 +14,7 @@ import {steuern} from './swiss-fahrer.mjs'
 const probe={
  1:['Marktplatz','Marktgasse','Arkaden'],
  2:['Schalter','Vorfahrt','Personalkontrolle'],
- 3:['Servicehalle','Waschplatz','Ersatzteillager'],
+ 3:['Prüfzufahrt','Wascheinfahrt','Prüfspur'],
  4:['Waldtor','Heckenweg','Rosengarten'],
  5:['Kornmarkt','Laubengang','Marktbogen'],
  6:['Startfeld','Flughalle','Startvorplatz'],

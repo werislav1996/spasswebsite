@@ -1,5 +1,8 @@
 // Sämtliche Koordinaten in Metern, Y nach oben. Sicht, Dienst und Spieler teilen
 // denselben Plan. Der Atlas beschreibt die Innenkerne, der Ortsplan die Anschlüsse.
+import * as stadt54 from './swiss-stadt54.js'
+import * as see54 from './swiss-see54.js'
+import * as berge54 from './swiss-berge54.js'
 import {treppenPlan,imLauf} from './swiss-treppen.js'
 import {raumbelag,wegbelag} from './swiss-belaege.js'
 import {marktstaende} from './swiss-marktstand.js'
@@ -320,6 +323,10 @@ function bauen(info){
  if(m.n===13)m.guns=['sg550','m82']
  nebenwege(m,{P:platz,L:kette})
  ortswege(m,{P:platz,W:way,L:kette,N})
+ const werkzeug54={P:platz,W:way,L:kette,N,solid}
+ stadt54.wegeStadt54(m,werkzeug54)
+ see54.wegeSee54(m,werkzeug54)
+ berge54.wegeBerge54(m,werkzeug54)
  anschluesse(m)
  schliessen()
  empore(m)
@@ -358,6 +365,9 @@ function bauen(info){
  }
  auslagen(m)
  ortsraum(m)
+ stadt54.bauStadt54(m)
+ see54.bauSee54(m)
+ berge54.bauBerge54(m)
  ausbau(m)
  verglasen(m)
  marktstaende(m)

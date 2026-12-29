@@ -5,8 +5,9 @@ import {pathToFileURL} from 'node:url'
 import {resolve} from 'node:path'
 import {newGame,focus,step,available} from '../mission.js'
 import {karte} from '../swiss-karte.js'
+import {sicher} from '../swiss-adlerauge.js'
 import {lesen} from '../swiss-lauf.js'
-import {stand,angle,eyes,dist,face,clear} from '../space.js'
+import {path,stand,angle,eyes,dist,face,clear} from '../space.js'
 import {gang,weg,gesperrt} from '../swiss-wege.js'
 import {greifbar,patronen,take} from '../beute.js'
 import {makeGun} from '../weapons.js'
@@ -45,7 +46,24 @@ function auflage(s,f){
  const x=box.max.x-box.min.x,z=box.max.z-box.min.z
  assert((Math.abs(Math.sin(f.winkel))>.5?x<=.92&&z<=1.83:x<=1.83&&z<=.92),f.id+' '+x+' / '+z)
 }
+// Auch in möblierten Räumen den Weg vom Anschluss bis zur tatsächlichen
+// Griffseite und zurück mit step() gehen. Der Panzer belegt die Raummitte.
+function antritt(s,r){
+ if(stand(s,r.x,r.y,r.z,.34))return r
+ assert(s.sw.n===11&&r.name==='Vorführpanzer')
+ const p={x:r.x-5,y:r.y,z:r.z}
+ assert(stand(s,p.x,p.y,p.z,.34))
+ return p
+}
 function laufen(s,ziel){
+ if(!gang(s,s.p,ziel)){
+  const strecke=path(s,s.p,ziel,1600,.39)
+  assert(strecke.length&&dist(strecke.at(-1),ziel)<1,s.op+' Umgehung '+[ziel.x,ziel.z])
+  for(const punkt of strecke)gerade(s,punkt)
+ }
+ gerade(s,ziel)
+}
+function gerade(s,ziel){
  const p=s.p
  for(let i=0;dist(p,ziel)>.09&&i<800;i++)tick(s,{dx:angle(face(p,ziel)-p.yaw),dy:-p.pitch,z:1})
  assert(dist(p,ziel)<.1,s.op+' Gehprobe '+JSON.stringify([p.x,p.y,p.z,ziel.x,ziel.y,ziel.z]))
@@ -98,7 +116,7 @@ for(let n=1;n<=13;n++){
   assert(available(s,k)&&stand(s,vor.x,vor.y,vor.z,.34),k)
   const teile=m.solids.filter(o=>o.auslage===k)
   assert(teile.length>=6&&teile.some(o=>o.y+o.h/2===f.y),k+' Tischplatte')
-  assert(gang(s,r,vor)&&gang(s,vor,r),k+' Anschluss')
+  const ein=antritt(s,r)
   if(f.traeger==='reserve')reserven++
   if(f.selten||f.traeger==='reserve'){
    if(f.selten)selten.add(f.waffe)
@@ -116,25 +134,35 @@ for(let n=1;n<=13;n++){
   assert(!greifbar(s,ziel),k+' Reichweite')
   stelle(p,f);p.y+=3
   assert(!greifbar(s,ziel),k+' Etage')
-  Object.assign(p,{x:r.x,y:r.y,z:r.z})
+  Object.assign(p,{x:ein.x,y:ein.y,z:ein.z})
   laufen(s,vor)
   p.yaw=face(p,f);p.pitch=Math.atan2(ziel.y-eyes(p).y,dist(p,f))
   assert(greifbar(s,ziel),k+' Griff')
   auflage(s,f)
   const angebot=focus(s)
   assert.equal(angebot?.key,k,k+' · '+angebot?.text)
-  const alt=s.items[k],platz=targetSlot(s.w,alt.id),ablegen=s.w.slots[platz],vorher=inventar(s)
+  const alt=s.items[k],platz=targetSlot(s.w,alt.id),ablegen=s.w.slots[platz]??null,vorher=inventar(s)
   tick(s,{use:true,...(f.selten||f.traeger==='reserve'?{touchZiel:zielId(s,angebot)}:{})})
   assert.equal(s.w.slots[platz],alt,k+' Tausch')
   assert.equal(s.items[k],ablegen,k+' Rücklage')
   assert.deepEqual(inventar(s),vorher)
+  // Die erste gegnerische Salve am Westfenster sperrt das Speichern.
+  // Am Fach in Deckung gehen und den echten Kontrollpunkt abwarten.
+  if(n===13)for(let i=0;i<120*8&&!sicher(s);i++)tick(s,{crouch:true})
+  assert(sicher(s),k+' Speicherfenster')
   s=gueltig(s)
-  auflage(s,f)
-  take(s,k,null,f,()=>{})
-  assert.equal(s.items[k].id,f.waffe,k+' Rücktausch')
+  if(ablegen){
+   auflage(s,f)
+   take(s,k,null,f,()=>{})
+   assert.equal(s.items[k].id,f.waffe,k+' Rücktausch')
+  }else{
+   assert.equal(platz,3)
+   assert.equal(s.items[k],null,k+' · leerer Geräteplatz')
+   assert.equal(s.w.slots[3].id,f.waffe)
+  }
   assert.deepEqual(inventar(s),vorher)
   gueltig(s)
-  laufen(s,r)
+  laufen(s,ein)
   const defekt=structuredClone(start)
   delete defekt.items[k];assert(!lesen(JSON.stringify(defekt)),k+' fehlender Platz')
   sum++
@@ -143,7 +171,7 @@ for(let n=1;n<=13;n++){
 }
 assert.equal(selten.size,13)
 assert.equal(sum-reserven-arsenal,36)
-assert.equal(arsenal,72)
+assert.equal(arsenal,113)
 assert.equal(reserven,16)
 // Alte Positionen neben der Garagenkiste bleiben frei. Nur bei einer
 // Überlappung mit der versetzten Kiste ist eine Korrektur nötig.
@@ -159,4 +187,4 @@ for(const z of [8.6,9.72,14.7]){
  else assert.equal(q.p.z,z)
  assert.equal(gueltig(q).p.z,q.p.z)
 }
-console.log(sum,'Gehproben mit Tausch und Rücktausch, davon',selten.size,'seltene Spinde und',reserven,'Reservefächer',alt?'mit 13 älteren Spielständen':'')
+console.log(sum,'Gehproben mit Entnahme und bei belegtem Platz Rücktausch, davon',selten.size,'seltene Spinde und',reserven,'Reservefächer',alt?'mit 13 älteren Spielständen':'')

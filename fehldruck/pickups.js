@@ -136,6 +136,13 @@ export function createPickups(scene,world=scene){
     row.root.add(make(g.id,g.akimbo));
     if(g.id!=='dual'){
       const gun=abgelegt(w,g);
+      // Das S18 und lange Umbauten dürfen in der Ablage nicht durch
+      // die Seitenwände ragen. Das geführte Modell bleibt unverändert.
+      if(row.root.name==='Einsatzreserve'){
+        const span=new T.Box3().setFromObject(gun).getSize(new T.Vector3());
+        const f=Math.min(1,1.69/span.x,.87/span.z);
+        if(f<1){gun.scale.multiplyScalar(f);gun.position.multiplyScalar(f);}
+      }
       gun.position.y+=.046;
       row.root.add(gun);
     }

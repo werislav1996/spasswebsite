@@ -80,10 +80,10 @@ for(const x of [30.98,31.18,31.92]){
  position(s,20.5,12,21.2)
  step(s,{use:true},dt)
  position(s,36.28,12,26.3)
- assert.equal(focus(s).text,'Réduit und Thun zuschalten')
+ assert.notEqual(focus(s)?.key,'sendung')
  const saves=[]
  step(s,{use:true},dt,e=>{if(e.type==='swissSave'&&e.beleg)saves.push(e)})
- assert.equal(saves.length,1)
+ assert.equal(saves.length,0)
  const neu=laden(s)
  assert.equal(neu.sw.sendeschritt,2)
  assert.equal(teilbild(neu),2)
@@ -107,13 +107,13 @@ for(const [x,z,von] of [[20.5,21.2,'Bühne'],[17.65,24.125,'Hofeingang'],[23.4,2
  }
  step(s,{use:true},dt,ausgabe)
  assert(s.sw.connected&&s.sw.phase===5&&!s.sw.unterbruch)
- assert.equal(s.sw.signal,1/3)
- assert.equal(teilbild(s),0)
- assert.equal(teilbild(s,0,true),1)
+ assert.equal(s.sw.signal,2/3)
+ assert.equal(teilbild(s),2)
+ assert.equal(teilbild(s,0,true),2)
  const neu=laden(s)
  assert.notEqual(handgriff(neu)?.key,'sendung')
  step(neu,{use:true},dt,ausgabe)
- assert.equal(hinweise.filter(t=>t.includes('Original lokal')).length,1)
+ assert.equal(hinweise.filter(t=>t.includes('Original auf Sendung')).length,1)
  assert.equal(neu.sw.protokoll.filter(e=>e.id==='R3'&&e.aktion.startsWith('Beorderung')).length,1)
 }
 {
@@ -138,7 +138,7 @@ for(const [x,z,von] of [[20.5,21.2,'Bühne'],[17.65,24.125,'Hofeingang'],[23.4,2
  assert.equal(bediene(s,'sendung',leer),false)
  anschliessen(s,leer)
  takt(s)
- assert.equal(s.sw.signal,1/3)
+ assert.equal(s.sw.signal,2/3)
  bestaetigen(s,leer)
 }
 
@@ -213,8 +213,8 @@ for(const [x,z,von] of [[20.5,21.2,'Bühne'],[17.65,24.125,'Hofeingang'],[23.4,2
   assert(s.sw.signal<1&&gefahr(s,p))
   if(!s.sw.unterbruch){
    assert.equal(s.sw.signal,vor)
-   assert.equal(teilbild(s),0)
-   assert(aufgabe(s)[4].includes('2/3'))
+   assert.equal(teilbild(s),2)
+   assert(aufgabe(s)[4].includes('Live'))
   }
  }
  const stopp=s.t,signal=s.sw.signal,kontakte=s.enemies.filter(e=>e.amKabel)
@@ -237,15 +237,15 @@ for(const [x,z,von] of [[20.5,21.2,'Bühne'],[17.65,24.125,'Hofeingang'],[23.4,2
  assert.equal(meldungen.filter(t=>t==='Bildleitung wieder frei').length,1)
  for(const q of s.enemies)q.stun=200
  takt(s,emit)
- assert.equal(s.sw.signal,1/3)
+ assert.equal(s.sw.signal,2/3)
  bestaetigen(s,emit)
  assert.equal(s.sw.signal,1)
  const erfolg=s.t
  assert.equal(s.sw.sendestart,erfolg)
  assert.equal(s.sw.abzug,undefined)
- assert.equal(meldungen.filter(t=>t.includes('Zur Dachterrasse!')).length,1)
+ assert.equal(meldungen.filter(t=>t.includes('Zur Dachterrasse!')||t.includes('Gegenangriff am Terrassenaufgang!')).length,1)
  assert.equal(s.sw.protokoll.filter(q=>q.id==='R3'&&q.aktion.startsWith('Beorderung')).length,1)
- assert.equal(s.sw.rows.reduce((n,r)=>n+r.acts,0),2)
+ assert.equal(s.sw.rows.reduce((n,r)=>n+r.acts,0),1)
  for(const [zeit,bild] of [[0,2],[4.69,2],[4.71,2],[9.41,2]]){
   s.t=erfolg+zeit
   assert.equal(teilbild(s),bild)
@@ -262,7 +262,7 @@ for(const [x,z,von] of [[20.5,21.2,'Bühne'],[17.65,24.125,'Hofeingang'],[23.4,2
  let s=start()
  for(const e of s.enemies)if(e.sw.herkunft!=='Publikumsfoyer')e.stun=200
  anschliessen(s,leer)
- bestaetigen(s,leer,0)
+ bestaetigen(s,leer)
  for(let i=0;i<30*60;i++){
   takt(s)
   if(i===120)s=laden(s)
@@ -318,8 +318,8 @@ for(const technisch of [false,true]){
  for(const e of s.enemies)e.stun=200
  position(s,20.5,12,21.2)
  step(s,{use:true},dt)
- assert.equal(s.sw.signal,1/3)
- bestaetigen(s,leer,Number(technisch))
+ assert.equal(s.sw.signal,2/3)
+ bestaetigen(s,leer)
  assert(s.sw.signal===1&&s.sw.sendestart===s.t&&s.sw.abzug==null)
  const ort=technisch?N.Seitenausgang:N.Terrassentreppe
  let ab,hoehe=ort.y

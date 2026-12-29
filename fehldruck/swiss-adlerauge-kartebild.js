@@ -476,7 +476,8 @@ function personal(k,m){
   B(108.71,13.91,50+j*1.66,.057,1.11,2.58,0x374747,8)
   B(93.3,10.021,50+j*.89,30.66,.021,.243,0x504d43,4)
  }
- W(78,19.03,49.2,78,19.03,52.8,.107,gelb)
+ // Zwei kurze Holmstücke schliessen an den neuen Prüfsteg an.
+ for(const z of [49.2,52.2])W(78,19.03,z,78,19.03,z+.6,.107,gelb)
  S('B  /  EINFAHRT',108.72,16.42,50,6.12,.77,-R,paper,gruen)
 }
 export function sonnrainBild(k,m,c,bewegt){

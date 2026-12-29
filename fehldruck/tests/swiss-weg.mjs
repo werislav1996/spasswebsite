@@ -12,7 +12,7 @@ import {active} from '../combat.js'
 import {current} from '../weapons.js'
 import {steuern,bordEingabe} from './swiss-fahrer.mjs'
 import {fahrtZiel} from '../swiss-fahrt.js'
-import {buehnen,vorlage,schirme} from '../swiss-bildbeweis.js'
+import {buehnen,vorlage} from '../swiss-bildbeweis.js'
 import {buchse} from '../swiss-abschleppdienst.js'
 const dt=1/120
 const ort=p=>[p.x,p.y,p.z].map(q=>+q.toFixed(2))
@@ -227,16 +227,12 @@ export function spielen(s,modus=0,observe=()=>{},fahrt={}){
    // Den Anschluss wirklich verteidigen. Kontrollgänge erreichen auch die
    // Zufahrt und den zweiten Zugang, bis der letzte Bildteil übertragen ist.
    if(sw.n===12){
-    for(let j=0;sw.sendeschritt===1&&j<10;j++){
-     if(sw.unterbruch)gehe(N.Bildtechnik)
-     gehe(N.Projektorgang)
-     tick({use:true})
-    }
     assert.equal(sw.sendeschritt,2)
-    for(let j=0;sw.signal<1&&j<10;j++){
-     if(sw.unterbruch)gehe(N.Bildtechnik)
-     gehe(N.Bühne)
-     tick(nach(schirme[1]))
+    // Die Sendung läuft vom Anschluss aus. Weder den Projektor noch
+    // einen Bildschirm benutzen, nur echte Eingriffe vor Ort stoppen.
+    for(let j=0;sw.signal<1&&j<12;j++){
+     gehe(sw.unterbruch||j%2?N.Bildtechnik:N.Projektorgang)
+     for(let i=0;i<540&&!sw.unterbruch&&sw.signal<1;i++)tick({})
     }
     assert.equal(sw.signal,1)
    }else if(sw.n===5){

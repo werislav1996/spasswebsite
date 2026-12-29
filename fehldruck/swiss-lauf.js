@@ -1,3 +1,4 @@
+import {folge54,vorlauf54,folgeGueltig54} from './swiss-folgen54.js'
 import {stand53,laden53} from './spritzer-bestand53.js'
 // Eigener Speicherbereich. Alte Kontrollpunkte, Archiv und Bestenlisten sind
 // weder Freischaltbedingung noch Schreibziel. Sortierte, geprüfte Generationen
@@ -62,7 +63,7 @@ export function lesen(raw){
     q.landung!==undefined&&!Object.hasOwn(q.passed,q.landung)||!number(q.repeat,0,1e7)||!number(q.breach,0,1.5)||q.breach>0&&q.n!==4||
     typeof q.evidence!=='boolean'||typeof q.connected!=='boolean'||!q.connected&&q.signal!==0||
     ![2,5,12].includes(q.n)&&q.connected||!Array.isArray(q.carry)||![7,11].includes(q.n)&&q.carry.length||!validGeleit(q.carry,q.n))return null
-  if(!verkehrGueltig(q)||!spurGueltig(s)||!belegstand(q)||!bergungGueltig(s)||q.belegort!==undefined&&(q.n!==4||!q.evidence||!['Schnitt','Regie','Aufnahmeraum'].includes(q.belegort)))return null
+  if(!folgeGueltig54(q)||!verkehrGueltig(q)||!spurGueltig(s)||!belegstand(q)||!bergungGueltig(s)||q.belegort!==undefined&&(q.n!==4||!q.evidence||!['Schnitt','Regie','Aufnahmeraum'].includes(q.belegort)))return null
   if(q.bau===2&&(!number(q.rollweg,0,1)||q.rollweg>0&&(![2,8].includes(q.n)||!number(q.freigabe,0,s.t)||
      q.rollweg>(s.t-q.freigabe+.02)/(q.n===2?5.7:4.6))))return null
   if((q.abfahrt!==undefined||q.fluchtweg!==undefined)&&(q.n!==2||q.bau!==2||
@@ -202,6 +203,7 @@ export function lauf(storage){
   if(!s.sw.done||s.mode!=='report'||!rangVon(s.sw.n)||s.op!==atlas[s.sw.n-1].id)return null
   const n=s.sw.n,probe=s.sw.probe
   if(n===13&&!angekommen(s,karte(s.op)))return null
+  const folge=folge54(s)
   const carry=n===6||n===10?uebergabe(s):[]
   const gerettet=n===13?bilanz(s.sw.adlerauge.zug).gerettet:undefined
   if(!probe){
@@ -212,12 +214,12 @@ export function lauf(storage){
    set('bericht.'+n,JSON.stringify({gerettet,meters:s.sw.meters,active:s.sw.active,repeat:s.sw.repeat,bildzeit:s.sw.bildzeit,nochmals:s.sw.nochmals,rows:s.sw.rows}))
    if(tabEnde)set('ende','1')
    else{
-    const neu=uebergang(start(next,false,s.difficulty,carry),s)
+    const neu=vorlauf54(uebergang(start(next,false,s.difficulty,carry),s),folge)
     if(n===13)neu.sw.gerettet=gerettet
     schreibe(neu)
    }
   }
-  return {n,probe,carry,d:s.difficulty,...(n===13?{gerettet}:{})}
+  return {n,probe,carry,folge,d:s.difficulty,...(n===13?{gerettet}:{})}
  }
  function bericht(n){
   try{
@@ -230,7 +232,7 @@ export function lauf(storage){
    if(!q||q.probe||!nachfolger(q.n))return null
    const anfang=weiter()
    if(anfang?.sw.auswahlOffen&&anfang.sw.n===nachfolger(q.n))return anfang
-   const neu=start(nachfolger(q.n),false,q.d,q.carry)
+   const neu=vorlauf54(start(nachfolger(q.n),false,q.d,q.carry),q.folge)
    if(q.n===13&&index(q.gerettet,8))neu.sw.gerettet=q.gerettet
    return neu
   }}

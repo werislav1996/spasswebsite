@@ -1,5 +1,7 @@
 # FEHLDRUCK · Martin stirbt um fünf
 
+**[SWISSMAN 5.4 · Alle 13 Kapitel und ihre Nebenwege](SWISSMAN-5.4.md)** · Im Einsatzplan zeigt **Nebenwege** den neuen Zugang und eine passende Ausrüstung.
+
 **[Feldausrüstung und Drohnen](WAFFEN.md#feldausrüstung-und-schwere-waffen)** · Steinwächter, Gletscher, Metal Storm und Alpenblick findest du in der 3D-Werkstatt unter **Feldausrüstung**. Unter **Üben → Pause → Schwere Waffen** stehen dir zwei Übungshäuser, fahrende Panzer und Helikopter zur Verfügung.
 
 Im Hauptmenü steht **Kampagne · SWISSMAN** an erster Stelle. Unter **Sondermissionen** findest du die **Erstausgabe**, die **Zweite Schicht** und die fünf **Einzeleinsätze**. Jede Gruppe zeigt ihren eigenen Fortschritt. Die Stufe stellst du oben in der Auswahl ein.

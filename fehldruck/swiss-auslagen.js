@@ -116,7 +116,39 @@ const feld142=[
  [13,'Werkstattfenster','alpenblick',62.58,29.92,3],
  [11,'Kulissenbau','metalstorm',1268.08,11.58,2]
 ]
-export const bestueckung=n=>[...plan[n],...reserveschraenke(n),...kisten(n,arsenal,3),...kisten(n,nachtrag,4),...kisten(n,bestOf,5),...kisten(n,spezial,6),...kisten(n,doppelspiel,7),...kisten(n,einsatz8,8),...kisten(n,prototypen,9),...kisten(n,feld142,10)]
+// Die Raumschlüssel und Fachnummern aus älteren Spielständen bleiben
+// erhalten. Freie Griffseite an der Wand, ausserhalb der Durchgangsachse.
+const rand54={
+ 1:{Einkaufshalle:[2.64,123.79,1],Versand:[188.1,188.64,0],Papierlager:[182.28,252.86,2]},
+ 2:{Hangarwerkstatt:[290.07,111.14,0],Frachthangar:[283.3,174.64,0]},
+ 4:{Keller:[7.12,4.36,2],Haustechnik:[13.12,4.36,2],Wintergarten:[17.71,16.61,2],Elternzimmer:[17.49,4.36,2],Galerie:[1.81,7.52,2]},
+ 5:{Mehllager:[-58.86,-75.73,1],Materialraum:[-15.36,-64.85,1],Kiosk:[108.12,74.86,2]},
+ 6:{Werkzeugraum:[2973.64,21.88,1],Schichtbüro:[2877.12,109.14,0]},
+ 13:{Garderobe:[-11.13,10.64,0],'Verteiler West':[-51.07,56.73,0],'Gerätebucht Ost':[5.35,1.38,1]},
+ 9:{Garderobe:[475.86,4.87,3],Gasthaus:[-104.55,76.14,0]},
+ 10:{Prüfplatz:[-7.64,-4.65,3],Druckvorstufe:[150.64,-43.85,1]},
+ 11:{Prüfspur:[65.7,15.64,0],Werkzeug:[7.8,33.64,0],Fundus:[1281.14,38.14,1]}
+}
+const tausch54={
+ 2:{Wartung:'gletscher',Motorenprüfung:'pump',Personalkontrolle:'shield',Geräteausgabe:'mp9'},
+ 4:{Pförtnerloge:'luchs',Bootshaus:'b93'},
+ 13:{Garderobe:'alpenblick',Werkstattfenster:'ppsh'}
+}
+const feld54=[
+ [1,'Backstube','saw',142.19,228.86,2],
+ [2,'Ankunftshalle','hornisse',-171.38,42.64,0],
+ [3,'Café','murmeltier',2749.06,3.11,2],
+ [5,'Kornmarkt','steinwaechter',-121.38,-109.36,0],
+ [5,'Brückenkopf','sticky',.88,10.64,0],
+ [6,'Landefeld','hornisse',2783.62,-13.86,0],
+ [8,'Kantine','luchs',-160.38,-128.86,0],
+ [9,'Empfang','gaemse',479.12,3.11,2],
+ [12,'Zeitungsbüro','hornisse',-179.38,70.14,0],
+ [12,'Publikumsfoyer','steinwaechter',87.63,1.14,0],
+ [12,'Café','gletscher',-101.38,23.64,0]
+]
+export const bestueckung=n=>[...plan[n],...reserveschraenke(n),...kisten(n,arsenal,3),...kisten(n,nachtrag,4),...kisten(n,bestOf,5),...kisten(n,spezial,6),...kisten(n,doppelspiel,7),...kisten(n,einsatz8,8),...kisten(n,prototypen,9),...kisten(n,feld142,10),...kisten(n,feld54,11)]
+ .map(([raum,id,x,z,r,...info])=>[raum,tausch54[n]?.[raum]??id,...(rand54[n]?.[raum]??[x,z,r]),...info])
 export function auslagen(m){
  m.waffenorte??={}
  m.auslagen=[]
@@ -160,7 +192,7 @@ export function auslagen(m){
    for(const u of [-.71,-.62,-.53])teil(u,1.632,-.452,.05,.132,.023,reserve?0x60e7ff:messing)
    if(reserve)teil(0,1.925,.483,1.71,.062,.019,0x60e7ff,12)
   }
-  const f={id,ausgabe,art:id,nr:String(m.auslagen.length+1).padStart(2,'0'),raum,waffe,x,y:deck.y+deck.h/2,z,winkel,boden,phase,traeger,selten,typ:'waffe'}
+  const f={id,versetzt54:!!rand54[m.n]?.[raum],ausgabe,art:id,nr:String(m.auslagen.length+1).padStart(2,'0'),raum,waffe,x,y:deck.y+deck.h/2,z,winkel,boden,phase,traeger,selten,typ:'waffe'}
   m.spots[id]=[x,f.y+.106,z]
   m.waffenorte[id]=f
   m.auslagen.push(f)

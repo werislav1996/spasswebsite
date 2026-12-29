@@ -18,7 +18,7 @@ const plan=s=>fundplan(karte(s.op),s.difficulty)
 // für einen älteren Stand bestückt. Eine leere Ablage ist ein gültiger
 // Tauschzustand, eine fehlende bei aktuellem Kennzeichen ein Lesefehler.
 export function auslagenFuellen(s,m,faecher=m.auslagen){
- s.sw.auslagen=10
+ s.sw.auslagen=11
  for(const f of faecher){
   const g=makeGun(f.waffe)
   g.reserve=f.selten?({bow:3,flare:1,rocket:1,gl:1,taser:2}[g.id]??0):0
@@ -29,16 +29,23 @@ export function auslagenFuellen(s,m,faecher=m.auslagen){
 export function ladeAuslagen(s,m){
  if(!objekt(s.items))return false
  const version=s.sw.auslagen
- if(version===10)return true
- if(version!==undefined&&![1,2,3,4,5,6,7,8,9].includes(version))return false
+ if(version===11)return true
+ if(version!==undefined&&![1,2,3,4,5,6,7,8,9,10].includes(version))return false
  // Pro Generation nur die neu dazugekommenen Ablagen ergänzen.
  // Bereits geleerte Fächer bleiben leer, auch bei einem Sprung von 1 auf 7.
  const neu=m.auslagen.filter(f=>f.ausgabe>(version??0))
+ // 5.3 schrieb beim ersten Wechsel auf den leeren Geräteplatz undefined.
+ // Nur die eindeutig belegte Lücke rekonstruieren. Die Inventarprüfung
+ // kontrolliert weiterhin alle Modellnummern und die Gesamtzahl.
+ if(version===10&&!s.startGeraet53&&s.w?.slots?.[3]){
+  const fehlt=m.auslagen.filter(f=>f.ausgabe<=10&&!Object.hasOwn(s.items,f.id))
+  if(fehlt.length===1&&fehlt[0].waffe===s.w.slots[3].id)s.items[fehlt[0].id]=null
+ }
  if(neu.some(f=>Object.hasOwn(s.items,f.id)))return false
  // Im alten Raum konnte ein Kontrollpunkt exakt auf einer heutigen
  // Stellfläche liegen. Nur überlappende Figuren verschieben, auf
  // derselben Etage zur vorab geprüften offenen Seite.
- for(const f of neu){
+ for(const f of m.auslagen.filter(f=>f.versetzt54||neu.includes(f))){
   const c=Math.round(Math.cos(f.winkel)),d=Math.round(Math.sin(f.winkel))
   for(const p of [s.p,...s.enemies]){
    if(p.board||p.escaped||p.hp<=0||p===s.p&&s.sw.seat||Math.abs(p.y-f.boden)>.22||

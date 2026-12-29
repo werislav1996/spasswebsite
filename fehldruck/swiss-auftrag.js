@@ -2,16 +2,23 @@
 // Eingaben der Anzeige. Ein verpasster Orientierungspunkt sperrt keinen Ausgang.
 import {karte,untergrund} from './swiss-karte.js'
 import {koffer,unbewaffnet,zieltext} from './swiss-auftakt.js'
-import {reduitZiel} from './swiss-reduit-einsatz.js'
+import {tafel} from './swiss-oberalp-berg.js'
 import {flugziel} from './swiss-oberalp-lage.js'
 import {flugauftrag} from './swiss-flugplatz.js'
-import {buehnen,vorlage,schirme,projektorpult} from './swiss-bildbeweis.js'
+import {buehnen,vorlage,sendefrist54} from './swiss-bildbeweis.js'
 import {buchse} from './swiss-abschleppdienst.js'
 
 const schwelle={1:5,2:4,4:3,5:5,7:3,8:5,12:4}
 export function etappe(s,m=karte(s.op)){
  const {sw,p}=s,n=m.n
  if(!schwelle[n]||sw.seat||unbewaffnet(s))return
+ // Die erste gewählte Abzweigung bleibt Orientierungshilfe, auch
+ // wenn der Spieler beim Ausweichen den anderen Korridor kreuzt.
+ if(n===8&&!sw.evidence&&sw.phase>=4){
+  if(sw.umleitung&&p.x<40)sw.brueckenweg54??=true
+  if(p.x>=40)sw.brueckenweg54=false
+  if(sw.phase>=5&&p.x>=60)sw.filmziel54??=p.z>=10?'Regie':p.x>132?'Filmarchiv':'Schnittplatz'
+ }
  const alt=sw.orientierung??0
  if(alt===(n===7?2:1))return
  const o=untergrund(m,p.x,p.z,p.y,true)
@@ -28,6 +35,8 @@ export function etappe(s,m=karte(s.op)){
 }
 export function ladeEtappe(s,m){
  const q=s.sw
+ if(q.filmziel54!==undefined&&(m.n!==8||!['Regie','Filmarchiv','Schnittplatz'].includes(q.filmziel54)))return false
+ if(q.brueckenweg54!==undefined&&(m.n!==8||typeof q.brueckenweg54!=='boolean'))return false
  if(q.orientierung!==undefined)return Number.isInteger(q.orientierung)&&q.orientierung>=0&&q.orientierung<=(m.n===7?2:schwelle[m.n]?1:0)
  // Aus Altständen nur nachweisbaren Fortschritt übernehmen.
  q.orientierung=m.n===7&&q.phase>=5?2:Number(q.phase>=schwelle[m.n])
@@ -49,8 +58,7 @@ export function aufgabe(s){
    if(q.evidence)return aus('Lieferhof verlassen')
    if(!o){
     if(q.phase<3)return ziel('treppe','Über eine der beiden Treppen in den Hof',N.Gemeinschaftshof)
-    if(q.phase===3)return ziel('garage','Durch die Tiefgarage oder die Einkaufshalle',N.Garagenrampe)
-    return ziel('markt','Den Marktplatz erreichen',N.Marktplatz)
+    return ziel('markt','Zum Marktplatz · über Tiefgarage oder Einkaufshalle',N.Marktplatz)
    }
    const b=m.props.find(q=>q.type==='ausgabe')
    return ziel('r17','R17 am Lieferwagen identifizieren',b,1.73-b.h/2)
@@ -62,23 +70,21 @@ export function aufgabe(s){
    if(!q.passed.car1)return q.seat==='car1'?ziel('rast','Raststätte erreichen',m.routes.car1.at(-1)):ein('car1','Geländewagen übernehmen')
    if(!q.passed.car2&&q.seat!=='car2')return ein('car2','Werkstattwagen übernehmen')
    if(q.erweiterung&&q.seat==='car2'){
-    const {x,z}=s.p
+    const {x}=s.p
     if(x<3280)return ziel('wahl','Abzweig · Milchhof oder Mosterei',N['Ausfahrt Süd'])
-    if(x<4120)return z>0?ziel('mosterei','Durch den Obstgarten zur Feldkurve',N.Feldkurve):
-     ziel('dorf','Über den Dorfplatz zur Feldkurve',N.Feldkurve)
+    if(x<4120)return ziel('feldkurve','Feldkurve über Dorfplatz oder Obstgarten erreichen',N.Feldkurve)
     if(x<4554&&q.konvoi.some(v=>v.id==='swiss03/forst'&&v.hp>0))return ziel('sperre','Waldsperre links umfahren oder ausschalten',{x:4550,y:4,z:78})
    }
    return aus('Waldrand bei Meggen erreichen')
   case 4:
    if(q.evidence)return aus('Badesteg erreichen')
-   return o?ziel('original','Originalaufnahme sichern',N.Dachflur):ziel('villa','In die Villa gelangen',N.Entrée)
+   return o?ziel('original','Originalaufnahme sichern',N.Dachflur):ziel('villa','Villa infiltrieren · Ziel im Dachgeschoss',N.Dachflur)
   case 12:{
    if(q.signal===1)return q.abzug==null?ziel('treppe','Terrassenaufgang sichern',N.Terrassentreppe):
     aus('Die Sendung ist durch · Dachterrasse erreichen')
    if(q.unterbruch)return ziel('leitung','Bildleitung in der Regie sichern',N.Bildtechnik,1.14,'Kontakt am Sender lösen')
-   if(q.sendeschritt===2)return ziel('kontrolle','Übertragung im Saal oder Foyer ansehen',schirme[s.p.x>61?0:1],0,'3/3 · Bestätigung')
-   if(q.connected)return ziel('projektor','Réduit und Thun am Projektor zuschalten',projektorpult(m),1.14,'2/3 · Gegenüberstellung')
-   return o?ziel('kamera','Original in der Bildtechnik einspeisen',N.Bildtechnik,1.14,'1/3 · Meggen'):ziel('sender','Sendegebäude erreichen',N.Bühne)
+   if(q.connected)return ziel('sendung','Sendung schützen · Stellung frei wählen',N.Bildtechnik,1.14,'Live · '+Math.min(99,Math.floor((q.sendezeit54||0)/sendefrist54*100))+' %')
+   return o?ziel('kamera','Original in der Bildtechnik einspeisen',N.Bildtechnik,1.14,'Original aus Meggen'):ziel('sender','Sendegebäude erreichen',N.Bühne)
   }
   case 5:{
    const b=buchse(q,N.Bildwagen)
@@ -104,7 +110,7 @@ export function aufgabe(s){
   }
   case 7:
    if(o>=2)return aus('Festungstor erreichen')
-   return o?ziel('bruecke','Steinbrücke passieren',N.Steinbrücke):ziel('galerie','Galerie stürmen oder über Bauhof und Stollen umgehen',N.Gischt,1.14,
+   return o?ziel('bruecke','Steinbrücke passieren',N.Steinbrücke):ziel('galerie','Zur Steinbrücke · Galerie oder Stollen',N.Steinbrücke,1.14,
     q.carry.length===1?'Ein Fahrzeug von der Werft auf der Passstrasse':q.carry.length?'Beide Fahrzeuge von der Werft auf der Passstrasse':'')
   case 13:
    if(q.phase<3)return ziel('plattform','Beobachtungsplattform erreichen',N.Beobachtung)
@@ -116,20 +122,20 @@ export function aufgabe(s){
     return aus('Bergportal erreichen')
    }
    if(o){
-    const b=reduitZiel(m,s)
+    const b=N[q.filmziel54??'Regie']
     return ziel('beleg-'+b.name,'Aufnahme in Regie, Schnitt oder Archiv sichern',b)
    }
-   if(q.umleitung&&s.p.x<40)return ziel('steg','Über die Wartungsbrücke zur Schaltwarte',N.Wartungsbrücke)
-   if(q.phase>=4&&s.p.x>=9)return ziel('warte','Zum Leitstand hinter der Schaltwarte',N.Leitstand)
-   if(q.phase>=3)return ziel('maschinen','Maschinenhalle oder Wartungsbrücke erreichen',N.Kabelgang)
-   return ziel('trakt','Zur Kantine oder durch den Materialgang',N.Kantine)
+   if(q.umleitung&&q.brueckenweg54!==false)return ziel('steg','Über die Wartungsbrücke zur Schaltwarte',N.Wartungsbrücke)
+   if(q.phase>=4)return ziel('warte','Zum Leitstand hinter der Schaltwarte',N.Leitstand)
+   if(q.phase>=3)return ziel('maschinen','Schaltwarte über Maschinenhalle oder Wartungsbrücke erreichen',N.Schaltwarte)
+   return ziel('trakt','Zum Maschinentrakt · Kantine oder Materialgang',N.Maschinenhalle)
   }
   case 9:
    if(q.passed.heli)return aus('Flugplatzrand erreichen')
    if(!q.passed.gondel)return q.seat==='gondel'?ziel('berg','Schwarzen Wagen und Spur zum Hotel suchen',N.Bergstation):ein('gondel','Gondel besteigen')
    if(q.seat==='heli')return flugziel(s,N,ziel)
    return q.oberalp?.empfang||q.oberalp?.ladung!=null?ziel('deck','Kameraheli auf Platz 02 besteigen',N.Kameraplatz):
-    ziel('abflugtafel','Abflugtafel am Empfang oder Beladung am Helideck prüfen',N.Helideck)
+    ziel('abflugtafel','Schwarzen Wagen am Hotel oder Helideck identifizieren',tafel,0)
   case 10:{
    if(q.passed.ac)return aus('Fahrzeugausgang erreichen')
    if(q.seat!=='ac')return ziel('station','Fernstation erreichen',N.Fernstation)

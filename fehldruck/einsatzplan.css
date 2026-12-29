@@ -84,3 +84,9 @@
 #einsatzplan #planRoute{border:0;padding:1px 0;color:#005268;min-height:18px;font:700 12px/1.2 Text;text-transform:none;text-decoration:underline;text-underline-offset:3px;text-align:right}
 #planRoute::before{content:"";display:inline-block;width:18px;border-bottom:2px dashed;vertical-align:middle;margin-right:6px}
 @media(max-width:460px){#einsatzplan #planRoute{font-size:11px}}
+
+#planTipp{margin:0;padding:6px 9px;border-left:4px solid #359e74;background:#102832;color:#e5f6ed;font:13px/1.35 Text}
+#einsatzplan #planNeben[aria-pressed=true]{color:#82efae;background:#102832}
+#einsatzplan .planLeiste{flex-wrap:wrap}
+#einsatzplan .planLeiste #planHoehe{flex:1 1 7em;min-width:6em}
+@media(max-height:530px){#planTipp{max-height:3.9em;overflow:auto;font-size:12px;padding:2px 6px}.planInhalt section{overflow-y:auto}}

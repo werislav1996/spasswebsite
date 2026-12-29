@@ -1,7 +1,7 @@
 // Die Vorlagen hängen direkt auf den zwei Bühnenrückwänden. Die beiden
 // markanten Details und der Bildabzug müssen zusammen im Blickfeld liegen.
 import {angle,clear,dist,eyes,face,len,sound,wall} from './space.js'
-import {senderSchritt,stoert} from './swiss-sender.js'
+import {senderSchritt,gefahr} from './swiss-sender.js'
 
 const imBild=(p,a,b)=>Math.abs(angle(face(a,b)-p.yaw))<.56&&
  Math.abs(Math.atan2(b.y-a.y,dist(a,b))-p.pitch)<.46
@@ -46,27 +46,35 @@ export function fernbild(s){
   return d<25&&(a.x-b.x)*b.nx+(a.z-b.z)*b.nz>d*.26&&imBild(s.p,a,b)&&clear(s,a,b,.04,true)
  })
 }
+export const sendefrist54=78
 export function einspeisen(s,m,emit){
  const q=s.sw
- if(q.sendeschritt>=2)return false
- if(q.sendeschritt===1&&(q.unterbruch||stoert(s,m.nodes.Bildtechnik))){
-  emit({type:'hint',text:'Leitung unterbrochen · Buchse in der Bildtechnik sichern'})
-  return true
- }
+ if(q.connected)return false
  q.connected=true
- q.sendeschritt++
- q.signal=q.sendeschritt/3
+ q.sendeschritt=2
+ q.signal=2/3
+ q.sendezeit54=0
  q.rows[s.stage-1].acts++
  sound(emit,'camera')
- emit({type:'hint',text:q.sendeschritt===1?'Meggen · Original lokal. Am Projektor Réduit und Thun zuschalten.':'Vergleich auf Sendung · Übertragung im Saal oder Foyer prüfen',duration:4})
- // Schritt 1 erzeugt den regulären Kontrollpunkt für Abschnitt 5.
- if(q.sendeschritt===2)emit({type:'swissSave',beleg:true})
+ emit({type:'hint',text:'Original auf Sendung · Regie sichern. Freie Stellung im Saal, auf dem Rang oder im Foyer.',duration:4})
  return true
 }
-export function sendekontrolle(s,m,emit,zuweisen){
+export function sendekontrolle(s,m,emit,zuweisen,dt){
  const q=s.sw
+ // Alte Stände vor dem Projektorpult nehmen ebenfalls automatisch auf.
+ if(q.sendeschritt===1){q.sendeschritt=2;q.signal=2/3}
  senderSchritt(s,m.nodes.Bildtechnik,emit)
- if(q.sendeschritt!==2||q.unterbruch||!fernbild(s))return
+ if(q.sendeschritt!==2||q.unterbruch)return
+ const zeit=q.sendezeit54=(q.sendezeit54??0)+dt
+ // Erst nach dem Funkruf die Zufahrten prüfen. Eine leere Regie
+ // ohne anrückende Kräfte erzwingt keine zusätzliche Wartezeit.
+ if(zeit<sendefrist54){
+  if(zeit<3||zeit<(q.pruefung54??0))return
+  q.pruefung54=zeit+.4
+  if(gefahr(s,m.nodes.Bildtechnik))return
+ }
+ delete q.pruefung54
+ delete q.sendezeit54
  q.sendeschritt=3;q.signal=1;q.sendestart=s.t
  sound(emit,'camera')
  // Der öffentliche Vergleich ist bestätigt. Der letzte Trupp verlässt
@@ -94,6 +102,8 @@ export function belegstand(q){
   q.sendeschritt=q.signal===1?3:q.connected?1:0
   q.signal=q.sendeschritt/3
  }
+ if(q.sendezeit54!==undefined&&(!Number.isFinite(q.sendezeit54)||q.sendezeit54<0||q.sendezeit54>sendefrist54||q.sendeschritt!==2))return false
+ delete q.pruefung54
  return [0,1,2,3].includes(q.sendeschritt)&&q.connected===(q.sendeschritt>0)&&q.signal===q.sendeschritt/3&&
   (!q.unterbruch||q.connected&&q.sendeschritt<3)
 }

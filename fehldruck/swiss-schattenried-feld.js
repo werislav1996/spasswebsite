@@ -38,14 +38,27 @@ const schieber=buchten.map(({id,x,z,w,d,h,aus})=>({
 }))
 // S17 und S18 sind die vorhandenen Unterstände des Geleits.
 schieber.push({id:'escort',x:34,z:60,h:4.18,w:.15,d:11.5},{id:'R3',x:99,z:185,h:4.18,w:.15,d:11.5})
+// Sekundärausgang zur Piste. Die Haupttore behalten ihre bisherigen Indizes.
+schieber.push({id:'Frachtost',x:148,z:81,h:3.86,w:.16,d:5.6})
 export const tore=schieber
 export function torhub(s,b){
+ if(b.id==='Frachtost')return frachtHub54(s)
  const v=s.sw.konvoi?.find(q=>q.id==='swiss10/'+b.id)
  if(!v||s.sw.dienstVersion!==3)return 1
  if(v.start==null)return 0
  const t=Math.min(1,Math.max(0,(s.t-v.start)/(v.weiter?1.22:1.88)))
  return t*t*(3-2*t)
 }
+// Die Bodencrew öffnet die nördliche Durchreiche erst bei stillgelegtem
+// P2. Der gedeckte Längsgang und die ganze Hofgasse bleiben frei.
+function frachtHub54(s){
+ const v=s.sw.konvoi?.find(v=>v.id==='swiss10/panzer2')
+ if(!v||s.sw.dienstVersion!==3||v.escaped)return 1
+ if(v.hp&&!v.defekt)return 0
+ const u=v.hit==null?1:Math.min(1,Math.max(0,(s.t-v.hit)/1.65))
+ return u*u*(3-2*u)
+}
+export const frachtFrei54=s=>frachtHub54(s)>.55
 export function rolltore(s){
  const boxes=[]
  if(s.sw.dienstVersion!==3)return boxes
