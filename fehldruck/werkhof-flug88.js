@@ -5,7 +5,8 @@ import {gasClear} from './wirkung.js'
 import {flotte87} from './werkhof-flotte87.js'
 import {buche} from './werkhof-kasse.js'
 import {randX,randZ,kanalZ} from './werkhof-plan.js'
-import {helipad88} from './werkhof-hqbau84.js'
+import {helipad88,dach87} from './werkhof-hqbau84.js'
+import {dachX,dachZ} from './werkhof-haus82.js'
 
 export const flugliste88=['predator','ac','apache','a10','reaper','littlebird','blackhawk']
 export const ruf88=id=>flotte87[id]?.ruf||(id==='ac'?'AC-130':'Predator')
@@ -175,6 +176,14 @@ const senkrecht={x:0,y:-1,z:0}
 export function oberkante88(s,x,z){
  return Math.max(0,wall(s,{x,y:57,z},senkrecht,58).at.y)
 }
+// Ein kurzer Blick nach vorn reicht bei voller Fahrt nicht für die
+// oberen HQ-Etagen. Der Anstieg beginnt auch bei einer seitlichen Kurve
+// rechtzeitig, berechnet aus Steigrate und maximaler Geschwindigkeit.
+function anflughoehe(h,b,jet){
+ const frei=Math.hypot(Math.max(0,Math.abs(b.x)-dachX),Math.max(0,Math.abs(b.z-7)-dachZ))
+ const vmax=jet?flotte87.a10.tempo+19:flotte87.littlebird.tempo
+ return dach87(h)+(jet?13:9)-frei*(jet?21:17)/vmax
+}
 function tiefflug(s,a,dt,dx,dz){
  const b=a.optik,h=s.hof,jet=a.art==='a10',radius=jet?8:4
  if(!(a.sondiert88>h.zeit)||!a.tiefe88){
@@ -187,9 +196,12 @@ function tiefflug(s,a,dt,dx,dz){
   a.tiefe88=hoch+(jet?22:9)+Math.min(4,k*.09)
   a.sondiert88=h.zeit+.15
  }
- b.y=absinken(b.y,Math.max(a.tiefe88,a.y+3),dt*(jet?21:17))
- if(b.y<48)b.y=Math.max(b.y,oberkante88(s,b.x,b.z)+(jet?6:3))
- b.y=Math.min(b.y,Math.max(58,flotte87[a.art].hoehe+9))
+ const sicher=b.y<48?oberkante88(s,b.x,b.z)+(jet?6:3):0
+ const ziel=Math.max(a.tiefe88,a.y+3,anflughoehe(h,b,jet),sicher+3)
+ const sanft=b.y+(ziel-b.y)*(1-Math.exp(-5*dt))
+ b.y=absinken(b.y,sanft,dt*(jet?21:17))
+ // Bei einer unerwarteten Kante zuerst steigen, dann weiterfliegen.
+ return b.y>=sicher
 }
 export function steuern88(s,a,i,dt,f){
  const b=a.optik,x=clamp(i.x||0,-1,1),z=clamp(i.z||0,-1,1),jet=a.art==='a10'
@@ -225,11 +237,12 @@ export function steuern88(s,a,i,dt,f){
  a.bank+=(bank-a.bank)*groesse
  const x0=b.x,z0=b.z
  b.x=clamp(b.x+dx*dt,-randX,randX);b.z=clamp(b.z+dz*dt,-randZ,randZ)
+ if(jet||a.art==='littlebird'){
+  if(!tiefflug(s,a,dt,dx,dz)){b.x=x0;b.z=z0}
+ }else b.y=absinken(b.y,f.hoehe+(a.auto88?Math.sin(s.hof.zeit*.76)*3:0),dt*9)
  if(!jet&&!auto&&!a.kontakte88?.length){
   a.x=clamp(a.x+b.x-x0,-randX,randX);a.z=clamp(a.z+b.z-z0,-randZ,kanalZ+3)
  }
- if(jet||a.art==='littlebird')tiefflug(s,a,dt,dx,dz)
- else b.y=absinken(b.y,f.hoehe+(a.auto88?Math.sin(s.hof.zeit*.76)*3:0),dt*9)
 }
 
 // Ausgeloggte Fluggeräte bleiben in der Szene. Nur der zuletzt abgemeldete
@@ -264,7 +277,7 @@ export function hintergrund88(s,dt,emit){
      b.x+=(punkt.x-b.x)*f;b.z+=(punkt.z-b.z)*f
      if(d<.1)delete a.raeumen88
     }
-   }else b.y=absinken(b.y,flotte87[a.art].hoehe,dt*8)
+   }else b.y=absinken(b.y,Math.max(flotte87[a.art].hoehe,anflughoehe(h,b,false)),dt*8)
    a.tempo*=Math.exp(-dt*4)
    a.bank*=Math.exp(-dt*4)
    delete a.landung88

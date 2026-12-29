@@ -1,3 +1,4 @@
+import {windradius87} from './werkhof-flotte87.js'
 import {marschweg88} from './werkhof-marsch88.js'
 import {garnison88,befehle88,funktion88,sonderziel88,rang88} from './werkhof-gruppen88.js'
 import {enemies,active} from './combat.js'
@@ -82,13 +83,13 @@ export function befehl87(h,e,befehl,id,emit){
  aendern(h);sound(emit,befehl==='weg'?'hofZiel88':befehl==='rueckzug'?'hofRueckzug88':'hofBefehl87',e)
  return true
 }
-export function transport87(s,art,pos,emit){
+export function transport87(s,art,pos,emit,radiusFaktor=1){
  const h=s.hof
  if(!h||!pos)return false
- if(art==='fracht')return versorgen87(h,pos,20,8)>0
+ if(art==='fracht')return versorgen87(h,pos,windradius87.fracht*radiusFaktor,8)>0
  if(art==='bergung'){
   let n=0
-  for(const e of h.soldaten87)if(!e.hp&&len(e,pos)<22){
+  for(const e of h.soldaten87)if(!e.hp&&len(e,pos)<windradius87.bergung*radiusFaktor){
    const p=frei(s,tor(e.id))
    if(p){Object.assign(e,p,{hp:e.maxHp,befehl:'hq',basis:p,dead:-1,weg:[],mag:e.magMax,reserve88:4});delete e.zielBezirk;delete e.marke;delete e.route88;delete e.sitz88;delete e.lift88;n++}
   }

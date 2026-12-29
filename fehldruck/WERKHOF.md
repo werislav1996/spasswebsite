@@ -14,7 +14,7 @@ Am Waffenschrank mit **F → Dachgeschütze** oder direkt mit **L → Dachgesch�
 
 Die Automatik verfolgt sichtbare Ziele unten im Hof. Während einer Welle übernimmst du ein Geschütz direkt am Sockel mit **F** oder über **L → Leitstelle → Posten → Übernehmen**. Mit der Maus zielen, links schiessen, mit **F** zurückgeben. Am Controller nutzt du **A**, rechten Stick und **RT**, auf Touch die Aktionstaste, Wischen und Feuer. Die Figur bleibt am Ausgangsort verwundbar. Die übrigen Geschütze feuern selbstständig weiter.
 
-**L → Leitstelle → Upgrades** öffnet die Auswahl für AC-130, Predator und die sieben Dachgeschütze. Vor und zwischen den Wellen kannst du Feuerrate, Schaden und Reichweite oder Wirkungsradius getrennt ausbauen. Jede der drei Stufen bringt 20 % mehr Feuerrate, 25 % mehr Schaden oder 15 % mehr Reichweite und Radius. Beim Predator verkürzt die Feuerrate die Ladezeit und beschleunigt den Flug. Die Verbesserungen gelten für den laufenden Einsatz, auch für später gekaufte Exemplare und nach dem Laden eines Pausenstands.
+**L → Leitstelle → Upgrades** öffnet die Auswahl für alle sieben Fluggeräte und alle sieben Dachgeschütze. Vor und zwischen den Wellen kannst du Feuerrate, Schaden und Reichweite oder Wirkungsradius getrennt ausbauen. Jede der drei Stufen bringt 20 % mehr Feuerrate, 25 % mehr Schaden oder 15 % mehr Reichweite und Radius. Beim Predator verkürzt die Feuerrate die Ladezeit und beschleunigt den Flug. Die Verbesserungen gelten für den laufenden Einsatz, auch für später gekaufte Exemplare und nach dem Laden eines Pausenstands.
 
 [Preise, Schussfelder, Handbetrieb und getestete Aufstellungen](WERKHOF-DACHGESCHUETZE.md)
 
@@ -71,17 +71,19 @@ Wähle **Stellung halten**, **HQ verteidigen**, **Bezirk sichern**, **Begleiten*
 
 Am Flugpult steuerst du die Maschinen über mehrere Wellen. Mit **1–7** wechselst du das System. **L** öffnet die Zielkarte mit Schaltflächen für die Flugfunktionen. **K** aktiviert die automatische Beobachtung, **I** wechselt den Sichtkontakt. Schüsse und Windenaufträge löst du selbst aus. **R** schaltet das Wärmebild und **V** kehrt hell und dunkel um. Mit **B** wechselst du den Modus. Die rechte Maustaste zoomt. **Leertaste** öffnet die Aussenansicht mit gesicherter Waffe. **F** bringt dich zum Pult zurück.
 
-| Taste | System | Einsatz |
-| --- | --- | --- |
-| 1 | Predator | Lenkrakete mit zwei Sekunden Nachladezeit |
-| 2 | AC-130 | 25 mm, 40 mm und 105 mm |
-| 3 | AH-64 Apache | M230, Hydra 70 und Hellfire |
-| 4 | A-10 Thunderbolt II | GAU-8, Maverick und Mk 82 |
-| 5 | MQ-9 Reaper | Hellfire, GBU-12 und bis zu vier Zielkontakte |
-| 6 | AH-6 Little Bird | M134, Hydra 70 und Schnellabsetzen |
-| 7 | UH-60 Black Hawk | M134-Türgeschütz und Winde für Trupp, Bergung oder Fracht |
+| Taste | System | Einsatz | Erste Stufe je Upgrade |
+| --- | --- | --- | ---: |
+| 1 | Predator | Lenkrakete mit zwei Sekunden Grundladezeit | 850 Cr |
+| 2 | AC-130 | 25 mm, 40 mm und 105 mm | 1’200 Cr |
+| 3 | AH-64 Apache | M230, Hydra 70 und Hellfire | 1’000 Cr |
+| 4 | A-10 Thunderbolt II | GAU-8, Maverick und Mk 82 | 1’250 Cr |
+| 5 | MQ-9 Reaper | Hellfire, GBU-12 und bis zu vier Zielkontakte | 950 Cr |
+| 6 | AH-6 Little Bird | M134, Hydra 70 und Schnellabsetzen | 700 Cr |
+| 7 | UH-60 Black Hawk | M134-Türgeschütz und Winde für Trupp, Bergung oder Fracht | 800 Cr |
 
-Beide Transporthelikopter teilen sich sechs zusätzliche Soldaten. Beim Absetzen in der Pause bleiben sie bis zum Ende der nächsten Welle. Die Black-Hawk-Winde braucht sechs Sekunden, das Schnellabsetzen 3,8 Sekunden. Schäden verlangsamen die Maschinen. Die Wartung kostet 4 Cr pro Prozentpunkt. Ab HQ 17 landen die drei Hubschrauber mit **U** zur kostenlosen Reparatur auf dem Heliport. Mit **U** startest du wieder.
+Zum Aufrüsten verlässt du das Pult mit **F** und öffnest **L → Leitstelle → Upgrades**. Die zweite Stufe kostet den doppelten, die dritte den dreifachen Grundpreis. Die Werte stehen in der Reihenfolge der angezeigten Bordwaffen. Die Feuerrate verkürzt auch das Nachladen und die Wartezeit zwischen zwei Windenaufträgen. Schaden und Wirkungsradius gelten für Kanonen, Raketen und Bomben des gewählten Modells. Beim Black Hawk wächst zusätzlich der Radius für Bergung von 22 auf 31,9 m und für Fracht von 20 auf 29 m.
+
+Beide Transporthelikopter teilen sich sechs zusätzliche Soldaten. Beim Absetzen in der Pause bleiben sie bis zum Ende der nächsten Welle. Mit voller Feuerrate ist die Black-Hawk-Winde nach 3,75 statt 6 Sekunden wieder bereit, das Schnellabsetzen nach rund 2,38 statt 3,8 Sekunden. Schäden verlangsamen die Maschinen. Die Wartung kostet 4 Cr pro Prozentpunkt. Ab HQ 17 landen die drei Hubschrauber mit **U** zur kostenlosen Reparatur auf dem Heliport. Mit **U** startest du wieder.
 
 ### Wellenpause
 
@@ -416,7 +418,7 @@ AC-130 und Predator stehen schon vor der ersten Welle zur Verfügung. Du kannst 
 
 **Predator** startet im Tagbild. **B** oder **RB** wechseln zwischen West und Ost. Mit der rechten Maustaste, **LT** oder der Zoomtaste vergrösserst du das Bild dreifach. Nach dem Abschuss lenkst du mit Maus, rechtem Stick oder Wischen. Lass Feuer los und drücke erneut, um einmal zu beschleunigen.
 
-**Zwei Sekunden ab Abschuss** ist die nächste Rakete bereit. Das gilt auch beim Wechsel der Welle, Kamera oder Plattform. Drücke im Flug **B**, **RB** oder **Übersicht**, um ein weiteres Ziel anzuwählen. Die bisherige Rakete fliegt auf ihrem letzten Kurs weiter. Nach dem Einschlag erscheint die Kontaktmeldung. Die Mission «Adlerauge» behält ihre zehn Sekunden und die Rückkehr zum Gewehr.
+**Zwei Sekunden ab Abschuss** ist die nächste Rakete bereit, bei voller Feuerrate nach 1,25 Sekunden. Das gilt auch beim Wechsel der Welle, Kamera oder Plattform. Drücke im Flug **B**, **RB** oder **Übersicht**, um ein weiteres Ziel anzuwählen. Die bisherige Rakete fliegt auf ihrem letzten Kurs weiter. Nach dem Einschlag erscheint die Kontaktmeldung. Die Mission «Adlerauge» behält ihre zehn Sekunden und die Rückkehr zum Gewehr.
 
 **AC-130** startet im Wärmebild und kreist um den Werkhof. Die Zielmarke hält den anvisierten Punkt im Raum. Mit **B** oder **RB** wechselst du zwischen 25, 40 und 105 mm. **M**, das Mausrad oder **Y** wechseln die Sichtwinkel 53°, 15° und 5°. Im Touchlayout gibt es eigene Tasten dafür. Bei einer Raketenwarnung löst du mit **G**, **Steuerkreuz ↓** oder **Flares** die Täuschkörper aus. Pro Partie gibt es acht Ladungen mit je 5,5 Sekunden Abkühlzeit. Das Geschütz bleibt bei gestörtem Datenlink bedienbar.
 
@@ -637,7 +639,7 @@ Die Prüfung `werkhof-dach.mjs` kontrolliert alle Treppen und Stege mit Spielerb
 | 8.8d | Bezirke, zehn Ausbaustufen, Lager und LKW-Bergung | `werkhof-einsatz88.mjs` |
 | 8.8e | 24 Posten, Geschützoptik und 384 belegte Plätze | `werkhof-abwehr88.mjs`, `werkhof-abwehr83.py` |
 | 8.8f | 16 Rollen, Befehle, Gruppen und Bergung | `werkhof-einsatz88.mjs`, `werkhof-browser.py` mit `--bilder --trupp87` |
-| 8.8g | Sieben Fluggeräte, Zielkarte, Reparatur und Landeanflug | `werkhof-flug88.mjs`, `werkhof-flug87.py` |
+| 8.8g | Sieben Fluggeräte, Zielkarte, Reparatur und Landeanflug | `werkhof-flug88.mjs`, `werkhof-flugruhe.mjs`, `werkhof-upgrades.mjs`, `werkhof-flug87.py` |
 | 8.8h | Bedienung, Kasse, Spielstände, Ton und Wellen 160–250 | `werkhof-browser.py` mit `--bilder --leitstand`, `werkhof-ton83.mjs`, `werkhof-gefecht.mjs --bastion` |
 
 Für eine einzelne Spezialwelle läuft beispielsweise `node tests/werkhof-gefecht.mjs --bastion --welle=250`. Der Test steuert die Verteidigertreffer und prüft die Gegner bis zum Beginn der Baupause. Die separate Lastprobe in `werkhof-abwehr88.mjs` prüft 720 Simulationsschritte mit voller Bebauung, 48 Verbündeten und den ersten Gegnern von Welle 250.

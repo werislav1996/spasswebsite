@@ -1,3 +1,4 @@
+import {dach87} from './werkhof-hqbau84.js'
 import {feuerrate,reichweite,wirkung} from './werkhof-upgrades.js'
 import {flugliste88,hintergrund88,rueckflug88,zielhilfe88} from './werkhof-flug88.js'
 import {system87,flugSchritt87} from './werkhof-flug87.js'
@@ -53,7 +54,8 @@ export function wechselLuft88(s,art,emit=()=>{}){
  return uebernehmen(s,art,emit)
 }
 function uebernehmen(s,art,emit){
- const h=s.hof,a=h.luft=h.systeme[art]??=system(art,h.zeit)
+ const h=s.hof,neu=!h.systeme[art],a=h.luft=h.systeme[art]??=system(art,h.zeit)
+ if(neu&&art==='littlebird')a.optik.y=Math.max(a.optik.y,dach87(h)+9)
  if(h.landeanflug88===art)delete h.landeanflug88
  delete a.landung88;delete a.raeumen88
  a.zelle88??=100
@@ -74,7 +76,7 @@ export function endeLuft(s,emit=()=>{}){
   a.abzug=a.sperre=false;a.stoss=0
  }else{
   delete a.flug;a.gehalten=false
-  if(a.fach){a.abzug=false;a.tonBis=a.pull=0;a.zoom=false}
+  if(a.fach){a.abzug=false;a.tonBis=a.pull=0;a.zoom=false;delete a.bildkurs}
  }
  abmelden(s)
  rueckflug88(h,a)
@@ -215,10 +217,8 @@ function abschuss(s,a,i,emit){
   a.flug=q;a.schuss=h.zeit+ladezeit/faktor;a.frei=0
   abmelden(s);sound(emit,'latch')
  }
- if(ac||q.predator){
-  q.kraft*=wirkung(h,a.art)
-  q.radius*=reichweite(h,a.art)
- }
+ q.kraft*=wirkung(h,a.art)
+ q.radius*=reichweite(h,a.art)
  a.abfeuern88=h.zeit
  vormerken(s,q)
  h.ladungen.push(q)
@@ -337,7 +337,7 @@ export function luftSchritt(s,i,dt,emit){
  }
  if(h.luft?.art==='predator')predator(s,a,i,emit)
  if(h.luft?.fach)flugSchritt87(s,a,i,dt,emit,abschuss)
- if(h.luft?.aussen88)kameraabstand88(s)
+ if(h.luft?.aussen88)kameraabstand88(s,dt)
  for(let j=h.ladungen.length-1;j>=0;j--){
   const q=h.ladungen[j]
   // Im Abschusstakt steht die Flugkamera noch auf der Sensorposition.

@@ -22,7 +22,7 @@ Die Stärke ist Absicht. Gut platzierte Geschütze dürfen frühe Wellen allein 
 
 ## Upgrades für Luftunterstützung und Dachgeschütze
 
-Öffne vor oder zwischen den Wellen **L → Leitstelle → Upgrades**. Wähle AC-130, Predator oder ein Geschütz. Vor dem Kauf siehst du den aktuellen Wert, den nächsten Wert und den Preis. Ein Upgrade gilt bis zum Einsatzende für alle Exemplare des Modells, auch für Nachkäufe. Ein Pausenstand enthält alle gekauften Stufen. Die Aufrüstung einzelner Posten bleibt zusätzlich möglich.
+Öffne vor oder zwischen den Wellen **L → Leitstelle → Upgrades**. Wähle eines der [sieben Fluggeräte](WERKHOF.md#sieben-fluggeräte) oder ein Dachgeschütz. Vor dem Kauf siehst du den aktuellen Wert, den nächsten Wert und den Preis. Ein Upgrade gilt bis zum Einsatzende für alle Exemplare des Modells, auch für Nachkäufe. Ein Pausenstand enthält alle gekauften Stufen. Die Aufrüstung einzelner Posten bleibt zusätzlich möglich.
 
 | Eigenschaft | Pro Stufe | Bei 3/3 |
 | --- | ---: | --- |
@@ -99,5 +99,5 @@ Im Ordner `fehldruck` ausführen.
 
 - `node tests/werkhof-dachgeschuetze.mjs` prüft die sieben Modelle, alle sechs Bedienplätze, Einkauf, Vorrat, Sicht, Handbetrieb, Nachschub, Strom, Rückgabe und Pausenstände. Die Rotationspresse läuft bei 30, 60 und 120 Hz.
 - `node tests/werkhof-dachplanung.mjs --welle --vergleich` prüft 108 Kombinationen aus 18 HQ-Stufen und sechs Standorten sowie 612 freie Zielstrahlen. Die Wellenläufe protokollieren zusätzlich die Zeit ohne erfasstes Ziel und den ersten Schuss.
-- `node tests/werkhof-upgrades.mjs` prüft alle 81 Stufen, Flugladungen, Geschütztreffer, Preise, Kaufgrenzen und Spielstände.
+- `node tests/werkhof-upgrades.mjs` prüft alle 126 Stufen, Flugladungen, Windenaufträge, Geschütztreffer, Preise, Kaufgrenzen und Spielstände.
 - `python tests/werkhof-dachgeschuetze.py /tmp/werkhof-bilder --bilder --ausbau` führt mit Playwright und Chromium durch Waffenschrank, Karte und Visier. Die Probe verwendet Maus, Tastatur, ein simuliertes Gamepad und Touch-Emulation. Für die Bildprobe wird die 3D-Szene nur an den festgelegten Kamerapositionen gerendert.

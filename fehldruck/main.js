@@ -798,7 +798,9 @@ async function boot(){
   const worldBefore=s.t
   const ungedeckelt=lag+Math.max(0,elapsedMs*.001)
   lag=Math.min(lag+delta*(s.probe53?.tempo??1),.1)
-  const hofDt=dt+(ungedeckelt-lag)/Math.max(1,Math.floor((lag+1e-8)/dt))
+  // Am Flugpult bleibt die Flugbahn im selben Zeitraster wie die Physik.
+  // Sonst holt ein blockiertes Bild ganze Sekunden in zwölf Takten nach.
+  const hofDt=s.hof?.luft?dt:dt+(ungedeckelt-lag)/Math.max(1,Math.floor((lag+1e-8)/dt))
   while(lag>=dt-1e-8){
    const before=eyes(s.p),time=s.t,mode=s.mode
    const input=pad.merge(controls.sample(now-lag*1000+dt*1000),s,dt)

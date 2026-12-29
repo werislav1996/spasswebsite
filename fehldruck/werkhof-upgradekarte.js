@@ -1,3 +1,4 @@
+import {flotte87,windradius87} from './werkhof-flotte87.js'
 import {dachtypen} from './werkhof-dach.js'
 import {credits} from './werkhof-kasse.js'
 import {hofLadung,ladezeit} from './werkhof-luft.js'
@@ -5,7 +6,19 @@ import {reihen,schritte,stufe,ausbaupreis,verbessern} from './werkhof-upgrades.j
 import {sound} from './space.js'
 
 const zahl=v=>v.toLocaleString('de-CH',{maximumFractionDigits:2})
+function flugwert(id,n,f){
+ const modi=flotte87[id].modi,waffen=modi.filter(m=>!m.dienst),winde=modi.find(m=>m.dienst)
+ if(n===0){
+  const takt=waffen.map(m=>zahl(f/m.takt)).join(' / ')+' Schuss/s'
+  const laden=waffen.map(m=>zahl(m.laden/f)).join(' / ')+' s'
+  return takt+' · Nachladen '+laden+(winde?' · '+(id==='blackhawk'?'Winde ':'Absetzen ')+zahl(winde.laden/f)+' s':'')
+ }
+ if(n===1)return waffen.map(m=>zahl(m.kraft*f)).join(' / ')+' Schaden'
+ const radien=waffen.map(m=>zahl(m.radius*f)).join(' / ')+' m'
+ return id==='blackhawk'?radien+' · Bergung '+zahl(windradius87.bergung*f)+' m · Fracht '+zahl(windradius87.fracht*f)+' m':radien
+}
 function wert(id,n,f){
+ if(flotte87[id])return flugwert(id,n,f)
  const m=dachtypen[id]
  if(n===0){
   if(id==='ac')return zahl(f/hofLadung.minigun.takt)+' Schuss/s · 105 mm alle '+zahl(4/f)+' s'
@@ -31,6 +44,7 @@ export function upgradeKarte(root,state,antwort,emit){
  function zeigen(){
   const h=state().hof,id=wahl.value,pause=h.phase==='pause'||h.phase==='vorbereitung'
   info.textContent=(id==='ac'?'Für alle drei Kaliber · 25 / 40 / 105 mm':id==='predator'?'Für beide Flugrouten und den Boost':
+   flotte87[id]?flotte87[id].modi.filter(m=>!m.dienst).map(m=>m.name.split(' · ')[0]).join(' / '):
    'Für alle '+reihen[id].name+' im Einsatz · Reichweite AUTO / HAND')+
    (pause?' · '+credits(h.geld):' · Kauf in der Wellenpause')
   liste.replaceChildren()

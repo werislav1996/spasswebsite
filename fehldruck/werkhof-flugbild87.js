@@ -1,5 +1,6 @@
 import {clamp} from './space.js'
-import {flotte87,folge87,modus87} from './werkhof-flotte87.js'
+import {feuerrate,reichweite} from './werkhof-upgrades.js'
+import {flotte87,folge87,modus87,windradius87} from './werkhof-flotte87.js'
 import {magazin87} from './werkhof-flug87.js'
 
 // Skalen und Rahmen bleiben auf dem zweidimensionalen Sichtgerät. Der
@@ -8,6 +9,7 @@ export function flugbild87(c,h,b,w,v,pad,mobil,text,projekt,marken){
  const a=h.luft,f=flotte87[a.art],m=modus87(a),q=magazin87(a),t=h.zeit
  const jet=a.art==='a10',drohne=a.art==='reaper',leicht=a.art==='littlebird'
  const x=w*.5,y=v*.5,eng=mobil||v<510||w<900,em=clamp(v*.022,11,18),r=em*(eng?1.3:1.64)
+ const rate=feuerrate(h,a.art),laden=m.laden/rate
  const frei=t+1e-8>=a.schuss,farbe=f.farbe
  const zeile=(s,l,k,breite,col=farbe)=>text(s,l,k,em,col,0,breite)
  const linie=(...punkte)=>{
@@ -66,7 +68,7 @@ export function flugbild87(c,h,b,w,v,pad,mobil,text,projekt,marken){
    linie(p.x,p.y-d,p.x+d,p.y,p.x,p.y+d,p.x-d,p.y,p.x,p.y-d)
   }
  }
- const kurs=((Math.round(b.yaw*180/Math.PI)+360)%360).toString().padStart(3,'0')
+ const kurs=((Math.round((b.yaw-b.roll)*180/Math.PI)+360)%360).toString().padStart(3,'0')
  if(!eng){
   c.strokeStyle=farbe;c.lineWidth=1.35
   const l=x-w*.28
@@ -104,7 +106,7 @@ export function flugbild87(c,h,b,w,v,pad,mobil,text,projekt,marken){
  if(jet){
   // Das Dreieck führt den Flugkurs relativ zum unabhängigen
   // Zielbehälter, auch beim Überflug über die gespeicherte Marke.
-  c.save();c.rotate(a.kurs-b.yaw)
+  c.save();c.rotate(a.kurs-b.yaw+b.roll)
   linie(-r*.22,-r*1.96,0,-r*2.28,r*.22,-r*1.96)
   c.restore()
   c.rotate(-a.bank*.43)
@@ -113,7 +115,7 @@ export function flugbild87(c,h,b,w,v,pad,mobil,text,projekt,marken){
  c.restore()
  if(!frei&&(!q.mag||!m.auto)){
   c.save();c.translate(x,y);c.lineWidth=3;c.strokeStyle='#ffc366'
-  ring(r*1.57,-Math.PI/2,-Math.PI/2+6.28*clamp(1-(q.bis-t)/(q.mag?m.takt:m.laden)))
+  ring(r*1.57,-Math.PI/2,-Math.PI/2+6.28*clamp(1-(q.bis-t)/(q.mag?m.takt/rate:laden)))
   c.restore()
  }
  if(a.last&&t-a.last.ab<1.25){
@@ -126,7 +128,7 @@ export function flugbild87(c,h,b,w,v,pad,mobil,text,projekt,marken){
  }
  if(m.dienst&&!eng){
   const auftrag=m.dienst==='trupp'?'Lufttrupp   '+h.soldaten87.filter(e=>e.dienst==='luft').length+' / 6':
-   m.dienst==='bergung'?'+  Verwundete   /   22 m':'↓  Nachschub   /   20 m'
+   (m.dienst==='bergung'?'+  Verwundete':'↓  Nachschub')+'   /   '+Math.round(windradius87[m.dienst]*reichweite(h,a.art)*10)/10+' m'
   zeile(auftrag,x,y+3.6*r,w*.28)
  }
  const qtt=h.quittung
@@ -135,7 +137,7 @@ export function flugbild87(c,h,b,w,v,pad,mobil,text,projekt,marken){
  const zustand=m.dienst?frei?'BEREIT':sek:q.mag?q.mag+' / '+m.mag:sek
  const leiste=eng?y+v*.245:v*.846,breite=Math.min(w*(eng?.43:.5),em*25)
  c.fillStyle='#0c191ee6';c.fillRect(x-breite*.5,leiste-em,breite,em*2)
- c.fillStyle=farbe;c.fillRect(x-breite*.5,leiste+em,breite*(q.mag?q.mag/m.mag:clamp(1-(q.bis-t)/m.laden)),2.5)
+ c.fillStyle=farbe;c.fillRect(x-breite*.5,leiste+em,breite*(q.mag?q.mag/m.mag:clamp(1-(q.bis-t)/laden)),2.5)
  zeile(m.name+'   /   '+zustand+(a.zoom?'   3×':''),x,leiste,breite*.93)
  if(!mobil){
   const wechsel=f.modi[folge87(a)].name

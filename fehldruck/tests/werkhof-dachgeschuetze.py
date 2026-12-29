@@ -110,9 +110,9 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
                 p.keyboard.press('l')
             druck('#hofKommando85')
             druck('#hofTab486')
-            assert p.locator('#hofUpgrades option').count()==9
+            assert p.locator('#hofUpgrades option').count()==14
             assert p.locator('#hofUpgrades>div>div').first.evaluate('e=>getComputedStyle(e).display')=='grid'
-            for art in ['ac','predator','tacker']:
+            for art in ['ac','predator','apache','a10','reaper','littlebird','blackhawk','tacker']:
                 p.select_option('#hofUpgrades select',art)
                 for n in range(3):
                     p.locator('#hofUpgrades button').nth(n).click()

@@ -22,24 +22,24 @@ export function orbit(t){
 }
 const winkel=(b,p)=>({yaw:face(b,p),pitch:Math.atan2(p.y-b.y,dist(b,p))})
 const abstand88=a=>a.art==='ac'?49:a.art==='littlebird'?12:a.art==='predator'?18:22
-const achse88=(a,t,hoch=0)=>vec(flugkurs88(a,t)+(a.schau88??.82),-Math.min(1.45,(a.neigung88??(a.art==='ac'?.83:.43))+hoch))
-// Bei Tiefflug im Häuserblock weicht die Aussenkamera über ein Hindernis
-// aus. Die Schussachse des Sensors bleibt davon getrennt.
-export function kameraabstand88(s){
+const achse88=(a,t)=>vec(flugkurs88(a,t)+(a.schau88??.82),-(a.neigung88??(a.art==='ac'?.83:.43)))
+// Das Hindernis begrenzt den Kameraarm sofort. Wenn die Sicht wieder
+// frei ist, fährt er weich aus und behält den gewählten Blickwinkel.
+export function kameraabstand88(s,dt){
  const h=s.hof,a=h.luft,b=a.optik,d=abstand88(a)
- a.hoch88=0;a.abstand88=d
- if(b.y>48)return
- for(const hoch of [0,.31,.72,1.29]){
-  const v=achse88(a,h.zeit,hoch),q=wall(s,b,{x:-v.x,y:-v.y,z:-v.z},d)
-  a.hoch88=hoch;a.abstand88=q.body?Math.max(3,q.d-.6):d
-  if(a.abstand88>d*.76)return
+ let frei=d
+ if(b.y<=48){
+  const v=achse88(a,h.zeit),q=wall(s,b,{x:-v.x,y:-v.y,z:-v.z},d+.6)
+  frei=Math.max(1,q.d-.6)
  }
+ const alt=a.abstand88??d
+ a.abstand88=Math.min(frei,alt+(d-alt)*(1-Math.exp(-4*dt)))
 }
 export function blick(h){
  const a=h.luft
  if(!a)return null
  if(a.aussen88){
-  const b=a.optik,d=a.abstand88??abstand88(a),v=achse88(a,h.zeit,a.hoch88)
+  const b=a.optik,d=a.abstand88??abstand88(a),v=achse88(a,h.zeit)
   const p={x:b.x-v.x*d,y:b.y-v.y*d,z:b.z-v.z*d}
   return {...p,...winkel(p,b),fov:52,roll:0,far:700}
  }

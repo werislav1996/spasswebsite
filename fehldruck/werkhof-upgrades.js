@@ -1,10 +1,12 @@
 // Forschung für den aktuellen Einsatz. Jede Modellreihe teilt ihren
 // Ausbau auch mit später nachgekauften oder umgesetzten Exemplaren.
+import {flotte87} from './werkhof-flotte87.js'
 import {dachtypen} from './werkhof-dach.js'
 import {buche} from './werkhof-kasse.js'
 
 export const reihen={
  ac:{name:'AC-130',preis:1200},predator:{name:'Predator',preis:850},
+ ...Object.fromEntries(Object.entries(flotte87).map(([id,f])=>[id,{name:f.name,preis:f.ausbau}])),
  ...Object.fromEntries(Object.entries(dachtypen).map(([id,m])=>[id,{name:m.name,preis:Math.ceil(m.preis/75)*25}]))
 }
 export const schritte=[20,25,15]

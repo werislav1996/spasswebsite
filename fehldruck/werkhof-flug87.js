@@ -1,5 +1,6 @@
+import {feuerrate,reichweite} from './werkhof-upgrades.js'
 import {steuern88} from './werkhof-flug88.js'
-import {clamp,dist,face,sound,vec,wall} from './space.js'
+import {angle,clamp,dist,face,sound,vec,wall} from './space.js'
 import {randX,randZ,kanalZ} from './werkhof-plan.js'
 import {flotte87,folge87,modus87} from './werkhof-flotte87.js'
 import {transport87} from './werkhof-trupp87.js'
@@ -54,21 +55,43 @@ export function ladeFlug87(h,daten,alt=false){
 export const magazin87=a=>a.fach[a.art==='blackhawk'?(modus87(a).dienst?0:1):a.wahl]
 export function blick87(a){
  const b=a.optik,d=dist(b,a)
- return {...b,yaw:d<.001?a.kurs:face(b,a),pitch:Math.atan2(a.y-b.y,d),
-  fov:flotte87[a.art].fov/(a.zoom?3:1),far:540,roll:0}
+ const yaw=d<.001?a.kurs:face(b,a)
+ return {...b,yaw,pitch:Math.atan2(a.y-b.y,d),
+  fov:flotte87[a.art].fov/(a.zoom?3:1),far:540,roll:angle(yaw-(a.bildkurs??yaw))}
 }
 function markieren(a,p){
- a.x=clamp(p.x,-randX,randX);a.z=clamp(p.z,-randZ,kanalZ+3);a.y=clamp(p.y,-4,Math.min(48,a.optik.y-1))
+ // Am Kartenrand den Strahl kürzen. Einzelnes Abschneiden von X und Z
+ // würde die Optik bei jedem Wechsel zwischen Dach und Boden verdrehen.
+ const b=a.optik
+ let anteil=1
+ if(Math.abs(p.x)>randX)anteil=(Math.sign(p.x)*randX-b.x)/(p.x-b.x)
+ if(p.z< -randZ||p.z>kanalZ+3)anteil=Math.min(anteil,((p.z<0?-randZ:kanalZ+3)-b.z)/(p.z-b.z))
+ a.x=clamp(b.x+(p.x-b.x)*anteil,-randX,randX)
+ a.z=clamp(b.z+(p.z-b.z)*anteil,-randZ,kanalZ+3)
+ a.y=clamp(b.y+(p.y-b.y)*anteil,-4,Math.min(48,b.y-1))
 }
+// Direkt über einem Ziel kann seine Peilung in einem Takt um 180° kippen.
+// Die Bildoberkante folgt begrenzt um die Schussachse. Der Strahl durch
+// die Bildmitte bleibt exakt auf der Marke, auch während des Überflugs.
 function fliegen(s,a,i,dt,f){
  const b=a.optik
  a.zoom=!!i.aim
+ const vorher=a.bildkurs??blick87(a).yaw
  steuern88(s,a,i,dt,f)
+ if(a.aussen88){delete a.bildkurs;return}
  if(i.dx||i.dy){
-  const {yaw,pitch,fov}=blick87(a),k=Math.tan(fov*Math.PI/360)*1.8
-  const v=vec(yaw+(i.dx||0)*k,clamp(pitch+(i.dy||0)*k,-1.566,-.069))
-  markieren(a,wall(s,b,v,(b.y+2)/-v.y).at)
+  // Maus, Stick und Wischen bewegen den Sensor in den beiden Bildachsen.
+  const {yaw,pitch,roll,fov}=blick87(a),k=Math.tan(fov*Math.PI/360)*1.8
+  const x=(i.dx||0)*k,y=(i.dy||0)*k
+  const rechts=x*Math.cos(roll)-y*Math.sin(roll),oben=x*Math.sin(roll)+y*Math.cos(roll)
+  const v=vec(yaw,pitch),r=vec(yaw+Math.PI/2),u=vec(yaw,pitch+Math.PI/2)
+  for(const achse of ['x','y','z'])v[achse]+=r[achse]*rechts+u[achse]*oben
+  const strahl=vec(Math.atan2(v.x,-v.z),Math.min(-.069,Math.atan2(v.y,Math.hypot(v.x,v.z))))
+  markieren(a,wall(s,b,strahl,(b.y+2)/-strahl.y).at)
  }
+ const {yaw,pitch}=blick87(a)
+ const schritt=dt*2.4*clamp(Math.cos(pitch)*4)
+ a.bildkurs=angle(vorher+clamp(angle(yaw-vorher),-schritt,schritt))
 }
 export function flugSchritt87(s,a,i,dt,emit,abschuss){
  const h=s.hof,t=h.zeit,f=flotte87[a.art]
@@ -80,7 +103,7 @@ export function flugSchritt87(s,a,i,dt,emit,abschuss){
  }
  a.pull=Math.max(0,a.pull-4.5*dt)
  if(i.alt){a.wahl=folge87(a);a.abzug=false;sound(emit,'latch')}
- const m=modus87(a),q=magazin87(a)
+ const m=modus87(a),q=magazin87(a),rate=feuerrate(h,a.art)
  a.schuss=q.bis
  if(!q.mag&&q.bis<=t+1e-8){q.mag=m.mag;sound(emit,'insert')}
  const druck=!i.alt&&(i.pressed||i.fire&&(m.auto||!a.abzug))
@@ -89,14 +112,14 @@ export function flugSchritt87(s,a,i,dt,emit,abschuss){
  if(!druck||q.bis>t+1e-8||a.aussen88)return
  if(m.dienst){
   const b=blick87(a),p=wall(s,b,vec(b.yaw,b.pitch),b.far).at
-  if(!position(p)||!transport87(s,m.dienst,p,emit)){
+  if(!position(p)||!transport87(s,m.dienst,p,emit,reichweite(h,a.art))){
    a.hinweis=m.dienst==='trupp'&&h.soldaten87.filter(e=>e.dienst==='luft').length>=6?'Lufttrupp vollständig':'Kein gültiges Ziel'
    a.bis=t+1.6;sound(emit,'click');return
   }
   a.last={...punkt(p),ab:t,art:m.dienst}
   a.hinweis={trupp:'Trupp abgesetzt',bergung:'Verwundete geborgen',fracht:'Nachschub ausgeliefert'}[m.dienst];a.bis=t+1.6
   sound(emit,'hofWinde87')
-  q.mag=0;a.schuss=q.bis=t+m.laden
+  q.mag=0;a.schuss=q.bis=t+m.laden/rate
   return
  }
  if(m.auto&&a.art==='blackhawk'&&!(a.tuerBis>t)){sound(emit,'hofTuere88');a.tuerBis=t+.47}
@@ -107,7 +130,7 @@ export function flugSchritt87(s,a,i,dt,emit,abschuss){
  do{
   abschuss(s,a,i,emit)
   a.pull=m.auto?.52:1
-  q.mag--;ab+=m.takt
-  a.schuss=q.bis=q.mag?ab:t+m.laden
+  q.mag--;ab+=m.takt/rate
+  a.schuss=q.bis=q.mag?ab:t+m.laden/rate
  }while(m.auto&&q.mag&&q.bis<=t+1e-8)
 }
