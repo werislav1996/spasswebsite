@@ -4,6 +4,8 @@ import {group,bake,box,bevel,barrel,ring,rod,screw,PI,K,iron,steel,coal,nickel,b
 import {faecher33,teile33,lupe33} from './werkstatt-zubehoer.js'
 import {capacity} from './ausruestung.js'
 import {modell100} from './arms-100-daten.js'
+import {form33} from './arms-zubehoer-form.js'
+import {sortenanzeige} from './arms-sorten33.js'
 const gruen=0x8ae8be,orange=0xf6ae48,glas=0x447785,stoff=0x526044
 const visiere=new Set(['lupe','punkt','bruecke','haube','glas','nacht','deckel','muschel','kimme','buegel'])
 const anzeigen=new Set(['fenster','salve','rohre','kammer','leuchte','warner','modus','marke'])
@@ -67,6 +69,7 @@ function bau(a,key,k){
  const {id,body}=a
  const p=group(id==='shield'?a.guard:body)
  p.name='Zubehör · '+(k==='hoch'?'Erhöhte Wange':teile33[id][key].label)
+ if(form33(a,p,k))return bake(p)
  if(k==='schirm'){
   // Die Blende sitzt direkt am drehbaren Kamerakopf.
   a.neu.gelenk.add(p)
@@ -107,7 +110,8 @@ function bau(a,key,k){
   }
  }
  else if(anzeigen.has(k)){
-  display(p,k)
+  p.pose33=sortenanzeige(a,p,k)
+  if(!p.pose33)display(p,k)
   if(id==='gatling')bevel(p,steel,12,0,0,24,27,33,3)
  }
  else if(k==='wange'||k==='hoch'){
@@ -118,7 +122,7 @@ function bau(a,key,k){
    screw(p,-15,4,s*29,3)
   }
   bevel(p,coal,0,-4,0,42,17,80,5)
- }else if(k==='etui'||k==='halter'||k==='tasche'){
+ }else if(k==='etui'||k==='tasche'){
   const tasche=k==='tasche'
   bevel(p,tasche?stoff:leather,0,0,0,32,tasche?73:38,tasche?94:78,6)
   if(tasche){
@@ -161,15 +165,6 @@ function bau(a,key,k){
   for(const s of seiten)rod(p,iron,[11*s,0,-8],[16*s,-11,l],6)
   bevel(p,coal,0,-16,l,44,92,21,7)
   for(let i=-3;i<=3;i++)box(p,K,0,-16+i*10,l+10,39,5,5)
- }else if(k==='trichter'){
-  for(const s of seiten){
-   bevel(p,iron,19*s,0,0,8,18,58,3)
-   box(p,coal,0,0,s*27,38,17,7)
-  }
- }else{
-  const band=k==='griff',breite=k==='auflage'?61:39
-  bevel(p,band?leather:coal,0,0,0,breite,band?57:19,52,6)
-  for(let j=-2;j<=2;j++)box(p,iron,0,band?j*10:-8,band?0:j*8,breite+2,4,band?49:4)
  }
  return bake(p)
 }
@@ -181,7 +176,6 @@ function stand(g,k,n){
  if(k==='marke')return [g.zweitMag!=null?g.zweitMag/30:g.magazine==='standard'?.5:1]
  if(k==='kammer')return [n/capacity(g),g.id==='lemat'?g.schrot:1-n/capacity(g)]
  if(k==='rohre'){
-  if(g.ksg)return g.ksg.rohre.map(rohr=>rohr.length/7)
   const max=capacity(g)/2
   return [Math.ceil(n/2)/max,Math.floor(n/2)/max]
  }
@@ -203,7 +197,8 @@ export function zubehoerBild(a,g,w,v){
   const p=a[key+'Aktiv']=lager[k]??=bau(a,key,k)
   p.visible=true
   p.rotation.set(0,0,0)
-  if(id==='shield')p.position.set(k==='blende'?0:-107,k==='blende'?166:-72,19)
+  if(p.pose33)p.pose33(g,v,inspektion)
+  else if(id==='shield')p.position.set(k==='blende'?0:-107,k==='blende'?166:-72,19)
   else if(visiere.has(k)){
    const x=k==='punkt'?-radius-9:0,z=points.optic.position.z||-front*.29
    const versatz=id==='lewis'?-43:k==='lupe'||k==='muschel'?38:k==='kimme'?-25:k==='nacht'?-48:0
@@ -230,13 +225,13 @@ export function zubehoerBild(a,g,w,v){
    const d=k==='huelle'?front-52:Math.min(front-46,Math.max(45,front*.61))
    p.position.set(0,y-(k==='huelle'?15:29),-d)
   }else if(k==='stuetze')p.position.set(0,y-39,-front*.65)
-  else if(k==='etui'||k==='halter'||k==='tasche'){
+  else if(k==='etui'||k==='tasche'){
    // An der C96 und am SAA sitzt das Licht vor der linken Griffschale.
    const rechts=id==='c96'||id==='saa'
    p.rotation.y=rechts?PI:0
    p.position.set((rechts?1:-1)*(radius+5),y-21,k==='etui'&&hinten>121?hinten-84:-Math.min(150,front*.42))
   }else if(k==='schlaufe')p.position.set(0,y-32,-front*.54)
-  else p.position.set(0,id==='bar'?-43:k==='griff'?-63:-102,id==='bar'?-135:14)
+  else if(k==='oese')p.position.set(0,-102,36)
   if(a.neu?.spezial){
    if(anzeigen.has(k)){
     p.rotation.y=PI

@@ -604,7 +604,7 @@ export function groups(g,variant=g.variant??null){
  })
  if(teile33[id])for(const key of faecher33){
   const {value,label}=teile33[id][key]
-  const option=o(value,label,hinweis33(value))
+  const option=o(value,label,hinweis33(value,id))
   if(g.akimbo&&einzeln33(id,value))option.disabled='Nur bei Einzelführung verfügbar.'
   const opts=[o('none','Ohne','Serienausführung.'),option]
   if(value==='wange')opts.push(o('hoch','Erhöhte Wange','Zusätzliche Höhe für grosse Zielgläser.'))

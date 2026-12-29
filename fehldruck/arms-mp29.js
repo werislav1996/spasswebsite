@@ -440,6 +440,8 @@ function schalten(a,f){
 }
 function koffer(a,g,v,f){
  const faltung=!v.reload&&!v.view.install&&f?.deckel?v.weight:0
+ // Das Zusatzvisier liegt flach, bevor die beiden Schalen schliessen.
+ v.faltvisier=faltung*hub(v.u,.075,.19,.66,.85)
  const schliessen=faltung*hub(v.u,.13,.32,.55,.76)
  const klappe=faltung*hub(v.u,.207,.32,.55,.691)
  const alpha=schliessen*PI/2

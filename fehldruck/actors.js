@@ -9,7 +9,7 @@ import {kopfreaktion,helmflug} from './dienst-helm.js'
 import {auftrag} from './dienstplan.js'
 import {benchModel} from './arms.js'
 import {variantFor} from './weapons.js'
-import {halterVorrat} from './munition.js'
+import {halterVorrat,reserveOf} from './munition.js'
 import {ankleiden} from './dienst-bekleidung.js'
 import {gasClear} from './wirkung.js'
 import {waermePerson,waermeSicht} from './swiss-waerme.js'
@@ -352,11 +352,16 @@ function closeDispatch(r,e,t){
 // Der Katalog von benchModel teilt die Geometrien mit der Werkstatt.
 export function modellnummer(w,g){
  const mod=w.mods?.[g.id]
+ // Auch bei gleicher Füllhöhe kann der nächste Fund eine andere Sorte tragen.
+ const sorten=g.ksg&&(g.zubehoer==='rohre'||g.beschlag==='modus')?
+   [g.ksg.zu,...g.ksg.rohre.map(r=>r.join(','))].join('/') :
+   g.id==='rocket'&&g.beschlag==='modus'?[g.rounds?.[0],g.selected,!!reserveOf(g,g.selected)].join('/') :
+   g.id==='six12'&&g.zubehoer==='marke'||g.id==='gm94'&&g.beschlag==='marke'?[g.spent,g.rounds].join('/'):''
  return [g.id,variantFor(w,g),mod?.grip,mod?.load,g.mag,g.left,g.alt,g.muzzle,g.barrel,g.slide,g.schaft,g.geklappt,g.carrier,
   g.optic,g.laser,g.fireMode,g.akimbo,g.zoom,g.magazine,g.grip,g.support,g.extra,g.gehaeuse,g.detail,g.vorderschaft,g.zubehoer,g.beschlag,
   g.extra==='quiver'||g.extra==='holder'?Math.min(g.id==='lever'?5:3,halterVorrat(g)):0,g.chamber,g.chambers?.join(','),
   g.schrot,g.zweitMag,!!g.reserve,g.ksg?.aktiv,g.ksg?.rohre.map(r=>r.length).join(','),
-  g.tubes?.join(','),g.tube,g.seek,Math.ceil((g.temp||0)*10),g.hot].join('|')
+  g.tubes?.join(','),g.tube,g.seek,Math.ceil((g.temp||0)*10),g.hot,sorten].join('|')
 }
 export function abgelegt(w,g){
  const mods={...w.mods?.[g.id],variant:variantFor(w,g)}

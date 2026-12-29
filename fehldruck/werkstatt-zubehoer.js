@@ -131,7 +131,12 @@ export const teile33=Object.fromEntries(Object.entries(teile).map(([id,wahl])=>[
 export const passt33=(id,c)=>faecher33.every(key=>c[key]==='none'||c[key]===teile33[id]?.[key].value||c[key]==='hoch'&&teile33[id]?.[key].value==='wange')
 export const einzeln33=(id,k)=>k==='schlaufe'&&['uzi','mp9'].includes(id)||k==='auflage'&&id==='g18'
 export const lupe33=g=>(g.zubehoer==='lupe'||g.beschlag==='lupe')&&['iron','holo','reflex','dot','panorama'].includes(g.optic)
-export function hinweis33(k){
+export function hinweis33(k,id){
+ if(id==='ksg'&&k==='rohre')return 'Sieben Plätze je Röhre. Die Farbe jeder Patrone folgt ihrer Sorte.'
+ if(id==='ksg'&&k==='modus')return 'Oben Röhre B, unten A. Silber zeigt die Wahl, Messing die bereits zugeführte Patrone.'
+ if(id==='six12'&&k==='marke')return 'Farbe und Symbol zeigen die Sorte jeder belegten Kammer. Der Ring dreht mit der Kassette.'
+ if(id==='gm94'&&k==='marke')return 'Ein Sortenzeichen je geladener Patrone. Der Messingstrich markiert die nächste.'
+ if(id==='rocket'&&k==='modus')return 'Im Ring steht die geladene Sorte. Das kleine Fenster zeigt die gewählte Reserve, solange sie reicht.'
  switch(k){
   case 'lupe':return 'Mit offener Visierung, Rotpunkt, Reflex, Panorama oder Holo zwischen Nahsicht und 2,5× wechseln.'
   case 'wange':return 'Höhe der Wange separat wählen. Beim Einklappen folgt sie dem Schaft.'

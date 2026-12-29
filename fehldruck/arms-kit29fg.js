@@ -491,6 +491,7 @@ function faltgehaeuse(f,{riegel}){
  pose.push((g,v)=>{
   if(v.reload||v.view.install||!v.weight)return
   const senken=v.weight*hub(v.u,.075,.19,.66,.85)
+  v.faltvisier=senken
   const falten=v.weight*hub(v.u,.21,.32,.53,.65)
   a.optik.position.y=-28*senken
   a.neu.buegel.rotation.x-=.38*falten
