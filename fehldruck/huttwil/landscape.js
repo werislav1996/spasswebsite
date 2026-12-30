@@ -1,3 +1,4 @@
+import {townGround} from './plaetze.js'
 import {westGround} from './westgaerten.js'
 import {worksGround} from './werkhof.js'
 import {plantedYards} from './neubaugaerten.js'
@@ -17,10 +18,10 @@ async function read(file){
 }
 
 export async function loadLandscape(){
- return decodeLandscape(...await Promise.all([read('landscape'),read('quarters')]))
+ return decodeLandscape(...await Promise.all([read('landscape'),read('quarters'),read('treeforms')]))
 }
 
-export function decodeLandscape(data,quarters){
+export function decodeLandscape(data,quarters,forms){
  const error=()=>Error('Huttwil · Ungültige Landschaftsdaten')
  if(data.version!==2||!data.streets?.length||!data.areas?.length||!data.walls?.length||
     !data.shrubs?.length||!data.crowns?.length||!data.tiles?.length||
@@ -61,6 +62,10 @@ export function decodeLandscape(data,quarters){
  const streets=data.streets.map(([name,lines])=>({name,lines:lines.map(l=>line(l))}))
  for(const pts of [data.shrubs,data.crowns])for(const [x,z,h] of pts)
    if(!Number.isFinite(x+z+h)||x< -12800||x>11200||z< -9600||z>11200||h<=0||h>170)throw error()
+ // Profilpositionen entsprechen den Originalreihen vor den handgesetzten Bäumen.
+ if(forms&&(forms.version!==1||!Number.isInteger(forms.central)||forms.central<1||
+    forms.profiles?.length!==forms.central+data.crowns.length||
+    forms.profiles.some(v=>!Number.isInteger(v)||v<1||v>255||!(v&15))))throw error()
  const {tiles,patios,borders}=data
  plantedYards(areas,patios,data.shrubs,quarters.beds,data.crowns)
  // Blumenweg 1, 3a und 3b. Die Terrassen setzen am südlichen
@@ -78,7 +83,7 @@ export function decodeLandscape(data,quarters){
  for(const row of borders){
    if(row.length!==6||!row.every(Number.isFinite)||![0,1,2,3].includes(row[4]))throw error()
  }
- return {areas,streets,walls:data.walls.map(rings),shrubs:data.shrubs,crowns:data.crowns,tiles,patios,borders,
+ return {areas,streets,forms,walls:data.walls.map(rings),shrubs:data.shrubs,crowns:data.crowns,tiles,patios,borders,
     beds:quarters.beds,addresses}
 }
 
@@ -172,7 +177,7 @@ export function layers(ways){
  return [...(ways.land?.areas.filter(a=>a.type==='field'||a.type==='crop')??[]),...before,
   ...(ways.land?.areas.filter(a=>['yard','grove','garden'].includes(a.type))??[]),
   ...(ways.aprons??[]),...(ways.land?.areas.filter(a=>a.type==='patio')??[]),corrections[0],
-  ...after.filter(a=>a.type==='paved'),...friloSurfaces(),...garageSurfaces(),...poolSurfaces(),...farmyard,...worksGround(),...westGround(),...sportsAreas,...last.filter(a=>a.type==='parking'),
+  ...after.filter(a=>a.type==='paved'),...friloSurfaces(),...garageSurfaces(),...poolSurfaces(),...farmyard,...worksGround(),...westGround(),...townGround(),...sportsAreas,...last.filter(a=>a.type==='parking'),
   ...after.filter(a=>a.type!=='paved'&&a.type!=='walk'&&a.type!=='island'),
   ...last.filter(a=>a.type==='bus'),...after.filter(a=>a.type==='walk'||a.type==='island'),
   ...parkingSurfaces()]

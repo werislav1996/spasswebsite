@@ -1,3 +1,4 @@
+import {plazaPaint} from './plaetze.js'
 import {paintDistricts} from './quarterpaint.js'
 import {paintOutskirts} from './outskirtpaint.js'
 import {paintFiechten,lindenZones} from './fiechtenpaint.js'
@@ -210,8 +211,9 @@ export function paintOuterRoads(tools){
  text('30',[313.54,-255.93],[316.44,-257.44],1.64)
  text('30',[303.91,-265.35],[304.26,-268.3],1.8)
 
- // Spitalstrasse. Die Parkplatzzeilen am Spielplatz sind grossenteils
- // ungestrichen. Nur die gelben Sperrzeichen an den Enden übernehmen.
+ // Spitalstrasse und Hofmattstrasse. Ausgebleichte Parkfelder und
+ // die jüngeren gelben Sperrzeichen bleiben separat erkennbar.
+ plazaPaint(stroke,parking)
  for(const [x,z] of [[-283.2,-352.21],[-159.59,-318.74],[-165.18,-306.13]]){
    stroke([x-.74,z-.64],[x+.74,z+.64],.12,gelb)
    stroke([x+.63,z-.77],[x-.63,z+.77],.12,gelb)

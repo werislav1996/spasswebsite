@@ -7,6 +7,9 @@ const vertex=`
 varying vec3 world,norm;
 varying vec4 dye,printUV;
 varying vec2 rim;
+#ifdef WALD
+ attribute vec4 laub;
+#endif
 #ifdef BAU
  attribute vec4 pigment;
  attribute vec4 panel;
@@ -23,6 +26,9 @@ void main(){
    dye=pigment;
    printUV=panel;
    rim=treatment;
+ #elif defined(WALD)
+   dye=vec4(laub.rgb,floor(laub.a*255.+.5));
+   printUV=vec4(0.);
  #else
    dye=tint;
    printUV=vec4(0.);
@@ -232,6 +238,13 @@ void main(){
    c*=.94+.067*belag(q*.28)+.073*smoothstep(-.14,.14,sin(strip*.709))+.156*(grain-.5)*fade;
  }else if(mode==43.){
    c*=.95+.07*belag(world.xz*.66)+.135*(grain-.5)*fade;
+ }else if(mode==47.){
+   // Feine Zuschläge, abgeriebene Bindeschicht und dunklere Reparaturstellen.
+   vec2 q=world.xz;
+   float chips=hash(floor(q*vec2(27.,29.)));
+   float patina=belag(q*.18)+.43*belag(q*2.3);
+   c*=.91+.127*patina+(.24*(chips-.5)+.139*(grain-.5))*fade;
+   c*=1.-.089*smoothstep(.866,1.09,patina);
  }else if(mode==41.){
    float stones=hash(floor(world.xz*vec2(19.,24.)));
    c*=.97+.068*belag(world.xz*.8)+.24*(stones-.5)*fade;
@@ -280,7 +293,10 @@ void main(){
    c*=.925+.084*hash(floor(q))+.075*(grain-.5)*fade;
    c*=1.-.195*max(rule(q.x,.004),rule(q.y,.009));
  }else if(mode==32.){
-   c*=.92+.13*hash(floor(uv*1.4))*fade;
+   // Unterschiedlich grosse Blattgruppen mit kleinen hellen Blattkanten.
+   float leaves=hash(floor(uv*vec2(9.,13.))+floor(world.y*4.));
+   c*=.974+(.14*(hash(floor(uv*1.6))-.5)+.097*(leaves-.5))*fade;
+   c+=vec3(.059,.061,.016)*step(.93,leaves)*fade;
  }
  if(mode==12.||mode==1.)light=1.;
  else{
@@ -317,7 +333,7 @@ export function printWorld(renderer,scene,detail){
      const tint=new T.Vector4(((hex>>16)&255)/255,((hex>>8)&255)/255,(hex&255)/255,style)
      const uniforms={...shared,tint:{value:tint},sheet:{value:null}}
      materials.set(k,new T.ShaderMaterial({uniforms,vertexShader:vertex,fragmentShader:fragment,
-       side:T.DoubleSide,defines:style===30?{BAU:1}:{}}))
+       side:T.DoubleSide,defines:style===30?{BAU:1}:style===48?{WALD:1}:{}}))
    }
    return materials.get(k)
  }

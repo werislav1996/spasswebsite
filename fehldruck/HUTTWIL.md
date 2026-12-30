@@ -1,6 +1,6 @@
 # Huttwil frei erkunden
 
-Im FEHLDRUCK-Hauptmenü **Huttwil → Frei erkunden** auswählen. Der [Rundgang](./huttwil/) startet auf dem Bahnhofplatz. Er hat eigene Eingaben und verändert keine Spielstände. Die 21 festen Sprungziele, der Strassenrundgang und die Ladenfronten führen in dieselbe zusammenhängende Aussenwelt.
+Im FEHLDRUCK-Hauptmenü **Huttwil → Frei erkunden** auswählen. Der [Rundgang](./huttwil/) startet auf dem Bahnhofplatz. Er hat eigene Eingaben und verändert keine Spielstände. Die 25 festen Sprungziele, der Strassenrundgang und die Ladenfronten führen in dieselbe zusammenhängende Aussenwelt.
 
 | Aktion | Steuerung |
 | --- | --- |
@@ -11,6 +11,7 @@ Im FEHLDRUCK-Hauptmenü **Huttwil → Frei erkunden** auswählen. Der [Rundgang]
 | Strasse besuchen | Im Ortsplan unter **Strassen** eine der 90 Strassen auswählen. Die türkise Linie zeigt den Verlauf. **Zur Strasse** springt an den markierten Ort. |
 | Balkone und Terrasse | Im Ortsplan führt **Balkone** zur Staldenstrasse 3. **Terrasse** zeigt die Rückseite der Luzernstrasse 14 von der Eriswilstrasse aus. |
 | Hausnummer besuchen | Bei den Strassen 11 bis 90 im Ortsplan das Feld **Nr.** öffnen, eine Nummer wählen und **Zum Haus** drücken. Ohne Nummer bleibt **Zur Strasse** aktiv. |
+| Plätze und Freizeit | Mit **M** den Ortsplan öffnen und **OTTO’S**, **Ribimatte**, **Spielplatz** oder **Badi** wählen. |
 | Westliche Quartiere | **Attika** zeigt die Silostrasse 9, **Mühlengarten** den Anbau an der Fiechtenmühle 6d und **Waldbrücke** die Bahnquerung im Huttwilwald. |
 | Gewerbe und Wald | **Bahnsteg** führt über die Gleise an der Brückenstrasse. **Biofarm** zeigt die Ziegelbachstrasse 4 und **Holzlager** die Beigen an der Kammernwaldstrasse. |
 | Neue Quartiere | **Silos** zeigt den Hof an der Rüttistaldenstrasse 8. **Frilopark** führt zum Innenhof am Friloweg. |
@@ -166,6 +167,19 @@ Die bearbeiteten Strassenränder messen über beide Seiten 16,08 km. Davon entfa
 
 Die [Fahrbahnmarkierungen](./huttwil/silopaint.js) umfassen 95 neue Parkfelder, 14 Aufschriften, zwölf Ladesymbole und einen Fussgängerstreifen. Dazu kommen acht Signale. Der Vorplatz bei den [Tennisfeldern in Bäch](./huttwil/tennisplatz.js) bleibt ohne Stellplatzlinien. Die Belegung der Plätze, Fahrzeuge, Lampen und Maststandorte sind dem Luftbild angenähert.
 
+### Baumkronen und grosse Plätze
+
+Für 52 072 bereits lokalisierte Baumspitzen ermittelt [treeforms.py](./tools/huttwil/treeforms.py) die sichtbare Kronenbreite und die Ausdehnung im oberen Kronenbereich in zwölf Richtungen. Der Farbwert stammt aus dem Luftbild. Die Messungen liegen in [treeforms.bin](./huttwil/data/treeforms.bin) in der Reihenfolge von `trees.json` und den Kronen aus `landscape.bin`. Nach einem neuen Baumimport die Profile mit erzeugen. Bei Berührung mit Nachbarbäumen ist nur eine Schätzung der Breite möglich. Arten, Äste und Blüten sind gestalterische Annahmen. Ein Teil der Standorte fällt beim Aufbau wegen Gebäuden, Strassen oder Gewässern weg. Im Wald ausserhalb der ausgewerteten Kacheln bleibt die Verteilung generiert.
+
+[trees.js](./huttwil/trees.js) behält Typ, Höhe und Grundfarbe eines Baums in drei Detailstufen bei. Die Spielwelt unterscheidet unter anderem mehrstufige Nadelbäume, schlanke Pappeln, Birken, breite Laubbäume, Obstbäume und Weiden. Grössere befestigte Flächen erhalten einen körnigen Belag und schmale Rinnen. Die Mähbahnen auf den Feldern folgen der Ausrichtung der Parzellen. An der Spitalstrasse 51 sind der Gartenrundweg und das H auf dem Platz südlich des Gebäudes im Luftbild erkennbar.
+
+- **OTTO’S** an der [Hofmattstrasse 37](https://www.ottos.ch/de/ottos-huttwil/pos/0073) hat eine eigene [Fassade](./huttwil/hofmatt.js) am Gebäude 9081550. Vier Fenstergruppen, Vordach, Schriftzug und Fahnen orientieren sich an der [Strassenansicht von September 2013](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=47.1135805,7.8428842&heading=172&pitch=4&fov=96). Für die veränderte Parkplatzseite gegenüber hat SWISSIMAGE 2024 Vorrang. Die Auslagen und die Nutzung der zwei kleinen Überdachungen sind angenähert.
+- **Ribimatte** an der Spitalstrasse ist im [Parkplatzplan der Gemeinde](https://www.huttwil.ch/leben/mobilitaet/parkplaetze.html/129/print/pdf) verzeichnet. Die [Strassenansicht von September 2013](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=47.11508657,7.8443318&heading=305&pitch=0&fov=95) zeigt Betonelemente, Doppelarmleuchten und weisse Markierungen. Das [Foto des TCS Bern vom Juni 2024](https://www.tcs.ch/assets/docs/sektion/bern/2024_06_touring-bern_28-05-2024_be.pdf#page=4) und das Luftbild zeigen die jüngere Einteilung. Die [Parkfelder](./huttwil/plaetze.js) haben schwache, teils unterbrochene Trennlinien. Fahrzeuge und Belegung sind für das Spiel gestaltet.
+- **Spielplatz** am Bach neben der Ribimatte. Für den [Holzturm, die gebogene Rutsche, Klettergeräte und das Wasserspiel](./huttwil/ribimatte.js) dienten der [Bericht über die Eröffnung](https://unter-emmentaler.ch/news-details/aui-si-wiukomme-uf-dr-ribimatte.html) und die [Fotos von Bärner Mamis](https://www.baernermamis.ch/blog/spielplatz-ribimatte-huttwil) als Vorlage. Wege und Fallschutzflächen folgen dem neueren Luftbild.
+- **Badi**. Die [Becken](./huttwil/badi.js) haben fünf Schwimmbahnen, Sprungbretter auf einem und drei Metern und die blaue Rutsche. Die [Angaben des Schwimmbadvereins](https://badi-huttwil.ch/anlage) und [Ortsfotos](https://unter-emmentaler.ch/news-details/endlich-ist-die-neue-badi-offen.html) ergänzen die vermessenen Beckenränder. Die genaue Führung der Rutsche, die Ausstattung des Kiosks und die Garderoben sind rekonstruiert.
+
+Alle Ortsbilder dienen nur der Orientierung. Der Rundgang lädt weder Panoramen noch Luftbilder. Die vier Ziele öffnen sich im Ortsplan direkt über die Schaltflächen unter der Karte. Die Rutschen und das Bad gehören zur Kulisse der freien Begehung.
+
 ### Oberdorfparkplatz und alte Turnhalle
 
 An der südlichen Einfahrt liegen fünf Vortrittsdreiecke, kurze Leitstriche, ein Entwässerungsrost und ein abgerundeter Randstein. Die Aufschrift «SCHULE» und das Warnsymbol folgen der Fahrbahn. An 395 gemeinsamen Kanten der Fahrbahnflächen entfällt der künstliche Querstreifen, auch hier beim Abzweig vom Dornackerweg. Am nördlichen Aufgang überwindet eine Treppe mit 18 Stufen den Geländesprung. Zum Pausenplatz hin stehen zwölf einzelne Betonblöcke mit Lücken. Die Lage folgt der sichtbaren Kante. Die Höhe von 39 bis 74 cm und die Abstände unter den Bäumen sind nach Ortsbeschreibung geschätzt. Am südlichen Grünstreifen folgt die Mauer abschnittsweise dem Gefälle.
@@ -227,7 +241,7 @@ python3 -m venv "$HOME/.venvs/fehldruck-geo"
 . "$HOME/.venvs/fehldruck-geo/bin/activate"
 python3 -m pip install numpy scipy Pillow rasterio 'shapely>=2.1' 'pyarrow>=14' fiona lxml
 cache="$HOME/.cache/fehldruck/huttwil"
-for layer in terrain buildings ways labels trees entrances homes landscape quarters water
+for layer in terrain buildings ways labels trees entrances homes landscape quarters water treeforms
 do
     python3 "fehldruck/tools/huttwil/$layer.py" --cache "$cache" || break
 done

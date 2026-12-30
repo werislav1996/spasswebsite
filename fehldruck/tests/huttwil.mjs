@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import './swiss-three.mjs'
 import {plateRange} from '../huttwil/numberplates.js'
+import {rib,hof} from '../huttwil/plaetze.js'
+import {treeForm,treeGeometry} from '../huttwil/trees.js'
 import {waterways} from '../huttwil/water.js'
 import {thickenRoof,roofLimit} from '../huttwil/eaves.js'
 import {headroom,windowTable} from '../huttwil/openings.js'
@@ -276,7 +278,57 @@ const guide=streets(ways,floor,paths.height)
 const signs=streetSigns(model,guide.list)
 assert(!signs.some(p=>p.name==='Dornackerweg'))
 assert(signs.filter(p=>p.gate&&Math.hypot(p.gate.x-p.x,p.gate.z-p.z)<15).length>=80)
-assert.equal(places.length,21)
+assert.equal(places.length,25)
+{
+ const forms=ways.land.forms
+ assert.equal(forms.central,model.trees.length)
+ assert.equal(forms.profiles.length,52072)
+ const trees=[...model.trees,...ways.land.crowns].slice(0,forms.profiles.length)
+ const kinds=new Map(),tones=new Set()
+ for(const [i,[e,s,h]] of trees.entries()){
+   const form=treeForm(e/4,s/4,h/4,false,forms.profiles[i])
+   assert(form.r>0&&form.r<=6.45&&Number.isFinite(form.phase))
+   kinds.set(form.kind,form)
+   tones.add(form.tint)
+ }
+ assert.equal(kinds.size,8)
+ assert(tones.size>400)
+ const group=[...kinds.values(),treeForm(-192,-366,12,false,117,'weide')]
+ assert.deepEqual(treeForm(6,8,12,true,27),treeForm(6,8,12,true,27))
+ let previous=0
+ for(const detail of [1,2,3]){
+   const mesh=treeGeometry(THREE,group,()=>0,detail)
+   const {position,normal,laub}=mesh.attributes
+   assert(laub.normalized&&laub.count===position.count&&position.count>previous)
+   assert(position.array.every(Number.isFinite)&&normal.array.every(Number.isFinite))
+   for(let i=0;i<normal.count;i+=3)assert(Math.hypot(normal.getX(i),normal.getY(i),normal.getZ(i))>.99)
+   previous=position.count
+   mesh.dispose()
+ }
+ console.log('Kronenprofile',forms.profiles.length,'Laubtöne',tones.size)
+}
+{
+ const {cars,blocks}=model.plazas
+ assert(cars.length>90&&new Set(cars.map(v=>v.style)).size===4)
+ for(const {x,z} of cars){
+   assert(floor.occupied(x,z))
+   assert(['parking','yard','paved'].includes(ways.cover(x,z)),'Fahrzeug '+x+'/'+z)
+ }
+ assert(blocks.length>22)
+ for(const [x,z] of blocks)assert(floor.occupied(x,z))
+ for(let u=5;u<=116;u+=.5)for(const v of [8,22])assert(floor.valid(...rib(u,v)),'Fahrgasse Ribimatte '+u+'/'+v)
+ for(let v=.75;v<=12.75;v+=.25)assert(floor.valid(...hof(13.79,v)),'Zugang zum Warenhaus '+v)
+ for(let v=13.2;v<=33;v+=.25)for(const u of [15,31])assert(floor.valid(...hof(u,v)),'Parkplatz Hofmattstrasse '+u+'/'+v)
+ for(const name of ['Ribimatte · Röhrenrutsche','Badi · blaue Wasserrutsche']){
+   const mesh=root.getObjectByName(name)
+   assert(mesh&&mesh.layers.isEnabled(2),name)
+   const {position,normal}=mesh.geometry.attributes
+   assert(position.count>=4500&&position.array.every(Number.isFinite)&&normal.array.every(Number.isFinite),name)
+ }
+ assert(ways.cover(-186.5,-342.54)==='yard'&&ways.cover(-636.84,-402.95)==='yard')
+ assert(model.worksOpenings.filter(o=>o.id===9081550).length===17)
+ console.log('Ribimatte und Hofmattstrasse',cars.length,'Fahrzeuge',blocks.length,'Betonelemente')
+}
 const nextBatch=guide.list.slice(58,74).map(p=>p.name)
 assert.deepEqual([nextBatch[0],nextBatch.at(-1)],['Weierhausstrasse','Ringstrasse'])
 assert(nextBatch.every(s=>homeViews.get(s)?.length))
@@ -323,7 +375,7 @@ for(const {x,z} of model.schwende.cars){
 for(const {x,z} of model.schwende.chargers)assert(floor.occupied(x,z,.09),'Ladesäule')
 console.log('Strassen 75–90',outerViews.length,'Hausansichten,',model.schwende.chargers.length*2,'Ladeplätze')
 const works=model.worksOpenings
-assert(new Set(works.map(w=>w.id)).size===22&&works.length>=380)
+assert(new Set(works.map(w=>w.id)).size===25&&works.length>=412)
 for(const {id,ceiling,top} of works)assert(Number.isFinite(top)&&top<ceiling-.12,String(id))
 {
  const entry=ways.land.addresses.get(191968325)[0]

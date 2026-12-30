@@ -21,7 +21,11 @@ export const places = [
  {name:'Holzlager',target:'Kammernwaldstrasse, Waldweg',x:1725,z:152,yaw:.09,pitch:-.123},
  {name:'Attika',target:'Silostrasse 9',x:-1005,z:37,yaw:-.49,pitch:.128},
  {name:'Mühlengarten',target:'Fiechtenmühle 6d',x:-1586.65,z:-30.81,yaw:-.437,pitch:-.057},
- {name:'Waldbrücke',target:'Huttwilwald, Brücke über die Bahn',x:-1690.58,z:486.4,yaw:2.60,pitch:-.052}
+ {name:'Waldbrücke',target:'Huttwilwald, Brücke über die Bahn',x:-1690.58,z:486.4,yaw:2.60,pitch:-.052},
+ {name:'OTTO’S',target:'Hofmattstrasse 37',x:-319.5,z:-145.9,yaw:-3.01,pitch:.289},
+ {name:'Ribimatte',target:'Parkplatz an der Spitalstrasse',x:-178.06,z:-300.12,yaw:-1.207,pitch:.015},
+ {name:'Spielplatz',target:'Ribimatte beim Rutschenturm',x:-173.6,z:-344,yaw:1.922,pitch:.086},
+ {name:'Badi',target:'Schwimmbad Huttwil',x:685.78,z:-42.43,yaw:-.96,pitch:.081}
 ]
 
 export function contains(r,x,z,radius=0){

@@ -10,7 +10,7 @@ export {sidewalks} from './sidewalks.js'
 const palette = {
   garden:'#79a052', field:'#93a55b', crop:'#ab9a5b', grove:'#507445', yard:'#a3937a', patio:'#c2ad92',
   turf:'#54813d',trackred:'#a45946',court:'#b96a52',runout:'#c7b998',grit:'#a89e8b',
-  apron:'#bcb2a0',drive:'#827e73', gravel:'#b8aa8c', slabs:'#c7bba6',
+  splitt:'#8a8981',parkfeld:'#767672',insel:'#73784a',apron:'#bcb2a0',drive:'#827e73', gravel:'#b8aa8c', slabs:'#c7bba6',
   forest:'#456448', water:'#518f9a', paved:'#928b7d', parking:'#67696a', bus:'#4f555a',
   rail:'#806c5b', path:'#a89974', road:'#414851', walk:'#aaa595',
   island:'#d4c9a8', platform:'#a69b88'
@@ -102,7 +102,19 @@ function atlas(ways) {
       }
       if (closed) path.closePath()
     }
-    const record={type,path,border,surface,water,variant:Math.abs(Math.round(x1*3.7+z1*13.1))%6}
+    // Mähbahnen orientieren sich an der längsten Parzellenkante.
+    let angle=0,length=0
+    if(type==='crop'||type==='field'||type==='paved'){
+      const r=rings[0]
+      let area=0
+      for(let i=0,j=r.length-2;i<r.length;j=i,i+=2){
+        const x=r[i]-r[j],z=r[i+1]-r[j+1],d=x*x+z*z
+        area+=r[i]*r[j+1]-r[j]*r[i+1]
+        if(d>length){length=d;angle=Math.atan2(z,x)}
+      }
+      if(type==='paved'&&!surface&&Math.abs(area)>380)surface='splitt'
+    }
+    const record={type,path,border,surface,water,angle,variant:Math.abs(Math.round(x1*3.7+z1*13.1))%6}
     for (let x=size*Math.floor((x1-margin)/size);x<=x2+margin;x+=size) {
       for (let z=size*Math.floor((z1-margin)/size);z<=z2+margin;z+=size) {
         const key=x+'/'+z
@@ -133,7 +145,7 @@ function paint(records,ox,oz,pixels) {
   }
   const fields=['#9ca85b','#819651','#a7ac65','#809957','#a4a76b','#8eaa61']
   const lawns=['#81a259','#79a052','#719654','#88a659','#829e57','#789850']
-  for (const {path,border,type,variant,surface,water} of records) {
+  for (const {path,border,type,variant,surface,water,angle} of records) {
     if(water){printWater(ctx,path,water);continue}
     if (type==='track') {
       stroke(path,2.85,'#756453')
@@ -146,6 +158,34 @@ function paint(records,ox,oz,pixels) {
       }
       ctx.fillStyle=type==='field'?fields[variant]:type==='garden'?lawns[variant]:palette[surface??type]
       ctx.fill(path,'evenodd')
+      if(type==='field'||type==='crop'){
+        ctx.save()
+        ctx.clip(path,'evenodd')
+        const s=Math.sin(angle),c=Math.cos(angle)
+        const step=type==='crop'?2.9:5.28+variant*.52
+        // Gemeinsamer Ursprung über alle Geländekacheln hinweg.
+        const centre=(oz+size/2)*c-(ox+size/2)*s
+        ctx.rotate(angle)
+        const mid=(ox+size/2)*c+(oz+size/2)*s
+        for(let i=Math.floor((centre-span)/step);i*step<centre+span;i++){
+          ctx.fillStyle='rgba(242,218,134,.065)'
+          ctx.fillRect(mid-span,i*step,span*2,step*.48)
+          if(type==='crop'){
+            ctx.fillStyle='rgba(77,65,35,.17)'
+            ctx.fillRect(mid-span,i*step,span*2,.16)
+            ctx.fillRect(mid-span,i*step+.65,span*2,.142)
+          }
+        }
+        ctx.restore()
+      }
+      if(surface==='splitt'||surface==='parkfeld'){
+        ctx.save()
+        ctx.clip(path,'evenodd')
+        stroke(border,.84,'#777369')
+        stroke(border,.42,'#999587')
+        stroke(border,.118,'#595951')
+        ctx.restore()
+      }
       if(type==='road'||type==='bus'){
         ctx.save()
         ctx.clip(path,'evenodd')
@@ -188,6 +228,7 @@ const land = `
   else if(distance(c,vec3(.722,.667,.549))<.018) mode=41.;
   else if(distance(c,vec3(.761,.678,.573))<.019) mode=39.;
   else if(distance(c,vec3(.639,.576,.478))<.019) mode=40.;
+  else if(distance(c,vec3(.541,.537,.506))<.014||distance(c,vec3(.463,.463,.447))<.014) mode=47.;
   else if(c.g>c.r+.08 && c.g>c.b && c.r>.38) mode=38.;
   else if(c.g>c.r+.009 && c.g>c.b) mode=23.;
   else if(c.b>c.r+.01 || c.r<.55) mode=4.;

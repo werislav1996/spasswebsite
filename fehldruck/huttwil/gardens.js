@@ -44,17 +44,25 @@ function batch({THREE,material}){
 
 function shrub(face,x,y,z,h,r,rand,near,hue){
  const colour=hue??leaves[Math.floor(rand()*leaves.length)]
- const base=[],top=[],cap=[],peak=[x+.11*r,y+h,z],count=near?7:5,phase=rand()*6
+ const base=[],top=[],cap=[],count=near?7:5,phase=rand()*6
+ const spire=h>1&&phase<1.34,wide=phase>4.6
+ const peak=[x+.137*r*Math.sin(phase),y+h,z+.12*r*Math.cos(phase)]
+ const shoulder=spire?.287:wide?.74:.56
  for(let i=0;i<count;i++){
-   const a=phase+Math.PI*2*i/count,s=Math.sin(a)*r,c=Math.cos(a)*r
+   const a=phase+Math.PI*2*i/count,s=Math.sin(a)*r*(wide?.76:1),c=Math.cos(a)*r*(wide?1.27:spire?.82:1)
    base.push([x+c*.72,y-.18,z+s*.72])
-   cap.push([x+c*.55,y+h*(.817+rand()*.135),z+s*.55])
-   top.push([x+c*(.63+rand()*.42),y+h*(.51+rand()*.35),z+s*(.63+rand()*.42)])
+   cap.push([x+c*shoulder,y+h*(.817+rand()*.135),z+s*shoulder])
+   top.push([x+c*(.63+rand()*.42),y+h*((spire?.21:.46)+rand()*.31),z+s*(.63+rand()*.42)])
  }
  for(let i=0,j=count-1;i<count;j=i++){
    face(base[j],top[j],top[i],colour);face(base[j],top[i],base[i],colour)
    face(top[j],cap[j],cap[i],colour);face(top[j],cap[i],top[i],colour)
    face(cap[j],peak,cap[i],colour)
+   if(near&&h>.6&&phase>5.14&&i%3!==1){
+     const [u,v,w]=cap[i],b=phase>5.72?0xf6e6cb:0xcf97aa
+     face([u-.071,v,w],[u+.064,v+.024,w-.046],[u,v+.122,w+.081],b)
+     face([u,v+.07,w-.065],[u+.045,v,w+.099],[u-.064,v+.082,w],0xf0c78b)
+   }
  }
 }
 

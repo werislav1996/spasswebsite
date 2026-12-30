@@ -1,3 +1,4 @@
+import {faded} from './plaetze.js'
 import {paintOuterRoads} from './roadpaint.js'
 import {zoneSigns} from './outskirtpaint.js'
 import {entranceSigns,prioritySigns} from './fiechtenpaint.js'
@@ -180,7 +181,7 @@ export function drawMarkings(model) {
   prioritySigns(model,siloPriority)
   pitches(model,project)
   island(THREE, root, material, height, ground)
-  const inks = new Map([[weiss, []], [gelb, []], [blau, []], [rot, []], [dunkel, []], [mint, []]])
+  const inks = new Map([[faded, []], [weiss, []], [gelb, []], [blau, []], [rot, []], [dunkel, []], [mint, []]])
   const fill = (points, colour = weiss) => project(points, inks.get(colour), height)
   function stroke(a,b,width=.12,colour=weiss) {
     const len = length(a,b)

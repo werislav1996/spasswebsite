@@ -1,3 +1,7 @@
+import {swimming} from './badi.js'
+import {site} from './platzmodell.js'
+import {plazaLife} from './platzleben.js'
+import {playground} from './ribimatte.js'
 import {westGardens} from './westgaerten.js'
 import {schwende,tennis} from './schwende.js'
 import {bio,pondGardens} from './werkhof.js'
@@ -9,19 +13,6 @@ import {black,charcoal,slate,steel,light,paper,red,ox} from '../druckbogen.js'
 import {car} from './landmarks.js'
 
 const pi=Math.PI,pine=0x2d5145,oak=0xb8864c,leather=0x70412b,ochre=0xe8ad3e
-
-// u parallel zur Bank bzw. zur Fahrtrichtung, v zeigt zur Sitzseite.
-function site({kit:k,height,ground},x,z,a){
- const c=Math.cos(a),s=Math.sin(a),y=height(x,z)
- const xy=(u,v)=>[x+c*u+s*v,z+c*v-s*u]
- const pt=(u,h,v)=>[x+c*u+s*v,y+h,z+c*v-s*u]
- const rise=(u,v)=>height(...xy(u,v))-y
- const box=(u,h,v,w,b,d,col,m=0,rx=0,rz=0)=>k.box(...pt(u,h,v),w,b,d,col,m,rx,a,rz)
- const rod=(start,end,w,col=charcoal)=>k.wire(...pt(...start),...pt(...end),w,col)
- const block=(u,v,w,d)=>ground.block([[-1,-1],[1,-1],[1,1],[-1,1]]
-   .flatMap(([i,j])=>xy(u+i*w/2,v+j*d/2)))
- return {k,a,pt,xy,rise,box,rod,block}
-}
 
 function velo(model,x,z,a,paint,load){
  const {k,pt,rise,box,rod,block}=site(model,x,z,a)
@@ -307,6 +298,9 @@ function timber(model,x,z,a,rows){
 }
 
 export function streetLife(model){
+ model.plazas=plazaLife(model)
+ playground(model)
+ swimming(model)
  model.schwende=schwende(model)
  tennis(model)
  model.westGardens=westGardens(model)
@@ -316,11 +310,9 @@ export function streetLife(model){
  for(const u of [21.7,22.61,23.45])velo(model,...bio(u,-2.86),.982,u===21.7?pine:ox,1)
  const {kit,height,ground}=model
  for(const args of [
-   [-335.3,-172.5,-.15,0x455864],[-337.15,-160.1,-.15,0xe7dfce,true],
    [-187.4,-137.25,-.133,0x2c383b],[-85.85,-129.8,1.43,0x92352c],
    [217.2,23.15,.07,0xd6ccc1],[217.5,27.7,pi+.07,0x35444c],[215.7,3.3,.07,0x24405e],
    [87.2,-92.55,-.175,0xc6bfae],[156.55,-117.2,.124,0xf0ead7],
-   [-277.45,-336.4,1.04,0x3a5653],[-196.65,-314.2,1.28,0x933629],
    [486.2,-119.72,-.175,0xe7e0d0,true]
  ])car(kit,height,ground,...args)
 
@@ -329,18 +321,20 @@ export function streetLife(model){
    [156.52,-126.56,-.62,pine,true],[156.16,-121.77,-2.56,pine],
    [101.75,-93.77,-.18,oak],[191.02,-31.02,1.423,pine,true],
    [209.15,-49.8,-2.38,oak],[-153.6,-321.1,.125,pine],
-   [-164.48,-336.98,-.28,oak,true],[-36.82,-92.44,2.99,pine],
+   [-172.85,-349.13,-1.21,oak],[-205.84,-357.22,3.05,oak,true],[-214.03,-357.51,3.07,oak],
+   [-197.18,-342.04,.731,oak],[-242,-362.87,.641,oak],[-642.4,-446.6,-.14,oak],
+   [-665.5,-429.64,2.84,pine],[-608.15,-443.91,-.25,oak],[-36.82,-92.44,2.99,pine],
    [232.49,123.63,1.41,oak],[260.95,-32.55,2.64,pine]
  ])bench(model,...args)
  for(const args of [
    [158.61,-125.53,.81],[103.47,-93.45,.89],[-39.41,-92.6,.27],
-   [-311.86,-151.75,.96],[-154.5,-318.2,1.97],[191.28,-32.62,1.42],
+   [-330.2,-151.96,.96],[-215.88,-356.11,.43],[-600.1,-434.86,.54],[-154.5,-318.2,1.97],[191.28,-32.62,1.42],
    [232.53,121.6,.38],[347.21,-116.49,1.9],[70.14,-224.67,.54]
  ])litter(model,...args)
  for(const args of [
    [150.36,-127.46,.25,ox,1],[150.28,-128.21,.21,pine,0],
    [104.72,-92.21,-1.242,0x375e77,2],[101.51,-145.32,-.68,ox,0],
-   [-305.43,-149.87,-.16,ochre,1],[-142.64,-122.98,-.158,0x274758,2],
+   [-309.09,-135.87,-.143,slate,2],[-305.43,-149.87,-.16,ochre,1],[-142.64,-122.98,-.158,0x274758,2],
    [200.47,12.97,-1.53,ochre,0],[200.49,15.46,1.52,pine,1],
    [218.74,102.16,1.69,0x345c78,0],[219.48,102.21,1.62,ox,2],
    [-157.96,-293.25,-.21,0x253a51,0],[-158.08,-294.08,-.24,pine,1],

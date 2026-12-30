@@ -51,10 +51,13 @@ dialog p{font:14px/1.36 Text,Arial}
 .tools button{padding:0;font:bold 25px/1 Arial;width:42px;height:42px}
 #tip{margin:0;font-size:12px}
 #places{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+#places button:nth-last-child(-n+3){grid-column:span 2}
 #places button:nth-child(2){font-size:clamp(9px,1.27vw,15px);align-self:stretch}
 #places button{font-size:clamp(12px,1.65vw,17px);padding:.4em .05em}
 @media(max-width:660px) and (min-height:511px){
  #places{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #places button:nth-last-child(-n+3){grid-column:auto}
+ #places button:last-child{grid-column:1/-1}
  #places button:nth-child(2){font-size:clamp(11px,3.34vw,16px)}
  #places button{font-size:clamp(12px,3.5vw,16px)}
 }
