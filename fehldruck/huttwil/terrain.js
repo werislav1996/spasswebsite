@@ -1,0 +1,161 @@
+// swissALTI3D ©swisstopo. x = E − 2631000, z = 1218000 − N, y = H − 640.
+// Die Raster für Aussenraum und Zentrum werden in tools/huttwil/terrain.py erzeugt.
+const region = [-3200, -2400, 2800, 2800, 4]
+const centre = [-800, -600, 800, 600, 1]
+const size = 200
+
+async function grid([west, north, east, south, step], outside) {
+  const url = new URL('./data/terrain-' + step + '.bin', import.meta.url)
+  const resp = await fetch(url)
+  if (!resp.ok) throw Error('Gelände fehlt (' + resp.status + '): ' + url.pathname)
+  const data = await new Response(resp.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+  const cols = (east - west) / step + 1, rows = (south - north) / step + 1
+  if (data.byteLength !== cols * rows * 2) throw Error('Ungültige Geländedaten: ' + url.pathname)
+  const cm = new DataView(data), metres = new Float32Array(cols * rows)
+  for (let row = 0, i = 0; row < rows; ++row) {
+    let delta = 0
+    for (let col = 0; col < cols; ++col, ++i) {
+      delta += cm.getInt16(i * 2, true)
+      const h = delta + (row ? cm.getInt16((i - cols) * 2, true) : 0)
+      cm.setInt16(i * 2, h, true)
+      metres[i] = h * .01
+    }
+  }
+  if (outside) {
+    const join = await outside
+    // Den Rand des 1-m-Rasters an die gröberen Dreiecke anschliessen.
+    for (let row = 0; row < rows; ++row) {
+      for (let col = 0; col < cols; ++col) {
+        const edge = Math.min(row, col, rows - 1 - row, cols - 1 - col)
+        if (edge >= 8) continue
+        const i = row * cols + col, h = join(west + col * step, north + row * step)
+        metres[i] = h + (metres[i] - h) * edge / 8
+      }
+    }
+  }
+  return function sample(x, z) {
+    const fx = Math.max(0, Math.min(cols - 1, (x - west) / step))
+    const fz = Math.max(0, Math.min(rows - 1, (z - north) / step))
+    const col = Math.min(cols - 2, fx | 0), row = Math.min(rows - 2, fz | 0)
+    const i = row * cols + col, u = fx - col, v = fz - row
+    // Gleiche Diagonale NW–SO wie die sichtbare Oberfläche.
+    const a = metres[i], c = metres[i + cols + 1]
+    return u > v
+      ? a * (1 - u) + metres[i + 1] * (u - v) + c * v
+      : a * (1 - v) + metres[i + cols] * (v - u) + c * u
+  }
+}
+
+function central(x, z) {
+  return x >= centre[0] && x <= centre[2] && z >= centre[1] && z <= centre[3]
+}
+
+export async function loadTerrain() {
+  const base = grid(region)
+  const [outside, inside] = await Promise.all([base, grid(centre, base)])
+  return {height: (x, z) => central(x, z) ? inside(x, z) : outside(x, z)}
+}
+
+// Die Ränder bleiben bei jeder Detailstufe vollständig aufgelöst. Die Dreiecke
+// des Randstreifens treffen so ohne Risse auf die Nachbarkachel.
+function template(step, edge) {
+  const n = size / step, width = n + 1
+  const points = [], faces = []
+  function point(x, z) {
+    points.push(x, z)
+    return points.length / 2 - 1
+  }
+  for (let j = 0; j <= n; ++j)
+    for (let i = 0; i <= n; ++i) point(i * step, j * step)
+
+  function side(mid, start, end, dx, dz) {
+    let prev = start
+    if (dx || dz) {
+      for (let d = edge; d < step; d += edge) {
+        const p = point(points[2 * start] + d * dx, points[2 * start + 1] + d * dz)
+        faces.push(mid, prev, p)
+        prev = p
+      }
+    }
+    faces.push(mid, prev, end)
+  }
+  for (let j = 0; j < n; ++j) {
+    for (let i = 0; i < n; ++i) {
+      const a = j * width + i, b = a + width, c = b + 1, d = a + 1
+      if (step > edge && (i === 0 || j === 0 || i === n - 1 || j === n - 1)) {
+        const mid = point((i + .5) * step, (j + .5) * step)
+        side(mid, a, b, 0, i === 0 ? 1 : 0)
+        side(mid, b, c, j === n - 1 ? 1 : 0, 0)
+        side(mid, c, d, 0, i === n - 1 ? -1 : 0)
+        side(mid, d, a, j === 0 ? -1 : 0, 0)
+      } else faces.push(a, b, c, a, c, d)
+    }
+  }
+  return {points: new Uint16Array(points), index: new Uint16Array(faces)}
+}
+
+// Gemeinsame Stufen für Boden und Auflagen. ox, oz = nordwestliche Kachelecke.
+export function terrainStep(x, z, ox, oz, distance = 1300) {
+  const dx = Math.max(ox - x, x - ox - size, 0)
+  const dz = Math.max(oz - z, z - oz - size, 0)
+  const d = Math.sqrt(dx * dx + dz * dz)
+  const edge = central(ox + size / 2, oz + size / 2) ? 1 : 4
+  return d > distance ? 0 : Math.max(edge, d < 100 ? 1 : d < 260 ? 2 : d < 500 ? 4 : d < 900 ? 8 : 20)
+}
+
+export function drawTerrain({THREE, root, material, height, surface, distance = 1300}) {
+  const grass = material(0x87945b, 23)
+  const templates = new Map(), tiles = []
+  for (let z = region[1]; z < region[3]; z += size) {
+    for (let x = region[0]; x < region[2]; x += size) {
+      const edge = central(x + size / 2, z + size / 2) ? 1 : 4
+      tiles.push({x, z, edge, step: 0, mesh: null})
+    }
+  }
+  function build(tile, step) {
+    const key = step * 10 + tile.edge
+    if (!templates.has(key)) templates.set(key, template(step, tile.edge))
+    const {points, index} = templates.get(key)
+    const vertices = new Float32Array(3 * points.length / 2)
+    const normals = new Float32Array(vertices.length)
+    for (let k = 0, m = 0; k < points.length; k += 2, m += 3) {
+      const x = tile.x + points[k], z = tile.z + points[k + 1]
+      vertices[m] = x
+      vertices[m + 1] = height(x, z)
+      vertices[m + 2] = z
+      // Die Ableitung ist unabhängig von der Detailstufe auf beiden Seiten
+      // einer Kachelgrenze identisch.
+      const a = height(x - 1, z) - height(x + 1, z)
+      const b = height(x, z - 1) - height(x, z + 1)
+      const s = 1 / Math.sqrt(a * a + 4 + b * b)
+      normals[m] = a * s
+      normals[m + 1] = 2 * s
+      normals[m + 2] = b * s
+    }
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.BufferAttribute(vertices, 3))
+    g.setAttribute('normal', new THREE.BufferAttribute(normals, 3))
+    g.setIndex(new THREE.BufferAttribute(index, 1))
+    const mesh = new THREE.Mesh(g, surface?.(tile.x, tile.z, step, grass) || grass)
+    mesh.name = 'Gelände ' + tile.x + '/' + tile.z
+    root.add(mesh)
+    return mesh
+  }
+  let lastX = Infinity, lastZ = Infinity
+  return function updateTerrain(x, z) {
+    if (Math.abs(x - lastX) + Math.abs(z - lastZ) < 8) return
+    lastX = x
+    lastZ = z
+    for (const tile of tiles) {
+      const step = terrainStep(x, z, tile.x, tile.z, distance)
+      if (step === tile.step) continue
+      if (tile.mesh) {
+        root.remove(tile.mesh)
+        tile.mesh.geometry.dispose()
+        if (tile.mesh.material !== grass) tile.mesh.material.dispose()
+      }
+      tile.mesh = step ? build(tile, step) : null
+      tile.step = step
+    }
+  }
+}

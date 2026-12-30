@@ -1,0 +1,63 @@
+// Gleiche LV95-Koordinaten wie die Gelände-, Gebäude- und Vermessungsdaten.
+// Die Wegpunkte sind Einstiege für den Rundgang. Sie begrenzen das Areal nicht.
+export const places = [
+ {name:'Bahnhof',x:-343.5,z:-214.9,yaw:-.63},
+ {name:'Bahnhofstrasse',x:-129,z:-187.5,yaw:1.51},
+ {name:'Marktgasse',x:116,z:-189.5,yaw:1.97},
+ {name:'Brunnenplatz',x:199.1,z:-126.2,yaw:.45},
+ {name:'Kirche',x:215.9,z:-151.1,yaw:-.26}
+]
+
+export function contains(r,x,z,radius=0){
+ let hit=false
+ for(let j=r.length-2,i=0;i<r.length;j=i,i+=2){
+   const ax=r[j],az=r[j+1],bx=r[i],bz=r[i+1],dx=bx-ax,dz=bz-az
+   if((az>z)!==(bz>z) && x<ax+(z-az)*dx/dz)hit=!hit
+   if(radius>0){
+     const t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1)))
+     if((ax+t*dx-x)**2+(az+t*dz-z)**2<radius*radius)return true
+   }
+ }
+ return hit
+}
+
+export function ground(buildings,height){
+ const cells=new Map()
+ const key=(x,z)=>Math.floor(x/12)*1024+Math.floor(z/12)
+ function block(r){
+   let l=Infinity,t=Infinity,u=-Infinity,v=-Infinity
+   for(let i=0;i<r.length;i+=2){
+     l=Math.min(l,r[i]);u=Math.max(u,r[i]);t=Math.min(t,r[i+1]);v=Math.max(v,r[i+1])
+   }
+   for(let x=Math.floor((l-1)/12);x<=Math.floor((u+1)/12);x++)
+    for(let z=Math.floor((t-1)/12);z<=Math.floor((v+1)/12);z++){
+      const id=x*1024+z
+      if(!cells.has(id))cells.set(id,[])
+      cells.get(id).push(r)
+    }
+ }
+ function post(x,z,r){
+   const ring=[]
+   for(let i=0;i<10;i++)ring.push(x+r*Math.cos(i*Math.PI/5),z+r*Math.sin(i*Math.PI/5))
+   block(ring)
+ }
+ for(const h of buildings)for(const r of h.rings)block(r)
+ const occupied=(x,z,r=.28)=>cells.get(key(x,z))?.some(ring=>contains(ring,x,z,r))||false
+ const inside=(x,z)=>x>-3198&&x<2798&&z>-2398&&z<2798
+ const valid=(x,z)=>inside(x,z)&&!occupied(x,z)
+ function walk(p,dx,dz){
+   // Teilschritte kleiner als der Spielerradius verhindern, dass dünne Kanten
+   // übersprungen werden. An schrägen Wänden gleitet man entlang der Fassade.
+   const n=Math.ceil(Math.hypot(dx,dz)/.14)
+   if(!n)return
+   dx/=n;dz/=n
+   for(let i=0;i<n;i++){
+     const y=height(p.x,p.z)
+     const pass=(x,z)=>valid(x,z)&&Math.abs(height(x,z)-y)<.30
+     if(pass(p.x+dx,p.z+dz)){p.x+=dx;p.z+=dz}
+     else if(dx&&pass(p.x+dx,p.z))p.x+=dx
+     else if(dz&&pass(p.x,p.z+dz))p.z+=dz
+   }
+ }
+ return {block,post,valid,occupied,inside,walk}
+}

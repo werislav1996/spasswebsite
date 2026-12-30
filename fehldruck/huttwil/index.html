@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+ <meta name="theme-color" content="#121315">
+ <title>Huttwil · Freie Begehung – FEHLDRUCK</title>
+ <link rel="icon" href="data:,">
+ <link rel="stylesheet" href="./print.css">
+</head>
+<body>
+ <canvas id="world" tabindex="0" aria-label="Huttwil in 3D. Mit WASD gehen und mit der Maus umschauen."></canvas>
+ <div id="load" role="status">
+  <small>FEHLDRUCK &nbsp; / &nbsp; FREIE BEGEHUNG</small>
+  <strong>HUTTWIL</strong>
+  <progress id="progress" value="0" max="6"></progress>
+  <p id="status">Gelände, Gebäude und Wege laden …</p>
+  <a href="../">← Hauptmenü</a>
+ </div>
+ <main hidden>
+  <header>
+   <div class="district"><div><b>HUTTWIL</b> <small>BE</small></div><strong id="location">Bahnhof</strong></div>
+   <nav>
+    <button id="plan" aria-haspopup="dialog"><kbd>M</kbd> Ortsplan</button>
+    <button id="air" aria-pressed="false"><kbd>F</kbd> <span>Vogelblick</span></button>
+    <button id="pause" aria-label="Menü und Steuerung" aria-haspopup="dialog">☰</button>
+   </nav>
+  </header>
+  <div id="north"><span>N</span><i></i></div>
+  <div id="hints"><b>WASD</b> Gehen &nbsp; <b>Shift</b> Rennen &nbsp; <b>Maus ziehen</b> Umsehen</div>
+  <div id="stick"><i></i></div>
+  <footer>
+   <a href="https://www.swisstopo.admin.ch/de" rel="noopener" target="_blank">©swisstopo</a>
+   <a href="https://www.agi.dij.be.ch/de/start/geoportal/geodaten/detail.html?type=geoproduct&amp;code=MOPUBE" rel="noopener" target="_blank">Amtliche Vermessung vereinfacht © Amt für Geoinformation des Kantons Bern</a>
+  </footer>
+ </main>
+ <dialog id="options">
+  <small>FEHLDRUCK &nbsp; / &nbsp; FREIE BEGEHUNG</small>
+  <h1>HUTTWIL</h1>
+  <div class="actions">
+   <button data-close>Weiterspielen <b>↗</b></button>
+   <button id="showMap">Ortsplan öffnen</button>
+   <button id="reset">Zum Bahnhof</button>
+   <a href="../">← Hauptmenü</a>
+  </div>
+  <p>WASD zum Gehen, Shift zum Rennen. Ziehe zum Umsehen oder nutze die Pfeiltasten. Ein Klick ins Bild aktiviert die Maussteuerung. Esc gibt die Maus frei.</p>
+  <p>Auf dem Touchscreen links bewegen und rechts umsehen. Mit F wechselst du in den Vogelblick, mit M zum Ortsplan. Dort kannst du direkt an einen anderen Ort springen.</p>
+  <small>Geodaten</small>
+  <p>swissALTI3D, swissBUILDINGS3D 3.0 Beta, SWISSIMAGE, swissSURFACE3D und amtliches Strassenverzeichnis ©swisstopo. Bodenbedeckung und Verkehr aus der amtlichen Vermessung des Kantons Bern. Fenster, Auslagen und Ausstattung sind stilisiert.</p>
+ </dialog>
+ <dialog id="atlas">
+  <div class="toolbar"><strong>Huttwil <small>Ortsplan</small></strong><button data-close>Zurück ×</button></div>
+  <div class="viewport">
+   <canvas id="paper" aria-label="Ortsplan. Einen freien Standort anklicken oder unten einen Ort wählen."></canvas>
+   <div class="tools"><button id="plus" aria-label="Vergrössern">+</button><button id="minus" aria-label="Verkleinern">−</button><button id="center" aria-label="Standort zentrieren">◎</button></div>
+  </div>
+  <p id="tip" role="status">Tippe auf eine freie Stelle im Plan oder wähle einen Ort.</p>
+  <div id="places"></div>
+ </dialog>
+ <script src="../../assets/cast/three.min.js"></script>
+ <script type="module" src="./walk.js"></script>
+</body></html>

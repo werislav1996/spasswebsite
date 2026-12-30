@@ -1,5 +1,7 @@
 # FEHLDRUCK · Martin stirbt um fünf
 
+**[Huttwil frei erkunden](HUTTWIL.md)** · Vom Bahnhof ins Städtli und mit dem Ortsplan durch die Gemeinde.
+
 **[Wege und Ortsdetails](KARTENPFLEGE.md)** · Orientierung, Deckung und alternative Wege in allen 25 Einsätzen und im Werkhof West.
 
 **[SWISSMAN 5.4 · Alle 13 Kapitel und ihre Nebenwege](SWISSMAN-5.4.md)** · Im Einsatzplan zeigt **Nebenwege** den neuen Zugang und eine passende Ausrüstung.

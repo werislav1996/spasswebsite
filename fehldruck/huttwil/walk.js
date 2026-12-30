@@ -1,0 +1,246 @@
+import {loadTerrain,drawTerrain} from './terrain.js'
+import {loadWays,drawWays} from './ways.js'
+import {drawMarkings} from './markings.js'
+import {loadBuildings} from './buildings.js'
+import {drawHouses} from './houses.js'
+import {ground,places} from './ground.js'
+import {landmarks} from './landmarks.js'
+import {printWorld,sky} from './ink.js'
+import {drawTrees} from './trees.js'
+import {createPlan} from './plan.js'
+
+const $=selector=>document.querySelector(selector)
+const canvas=$('#world'),atlas=$('#atlas'),menu=$('#options')
+const clamp=(v,l,r)=>Math.max(l,Math.min(r,v))
+const nextPaint=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))
+
+async function start(){
+ const THREE=globalThis.THREE
+ const scene=new THREE.Scene(),root=new THREE.Group(),detail=new THREE.Group()
+ const renderer=new THREE.WebGLRenderer({canvas,antialias:innerWidth>=860,powerPreference:'high-performance'})
+ const camera=new THREE.PerspectiveCamera(68,1,.07,1750)
+ camera.layers.enable(1)
+ scene.add(root,detail)
+ sky(scene)
+ const {material,kit,shade}=printWorld(renderer,scene,detail)
+ const done=v=>{$('#progress').value++;return v}
+ const [buildings,{height},ways,trees]=await Promise.all([
+   loadBuildings(),loadTerrain(),loadWays(),
+   fetch(new URL('./data/trees.json',import.meta.url)).then(r=>{if(!r.ok)throw Error('Baumdaten fehlen');return r.json()})
+ ].map(p=>p.then(done)))
+ $('#status').textContent='Häuser und Strassen aufbauen …'
+ await nextPaint()
+ const floor=ground(buildings,height)
+ const model={THREE,root,kit,material,buildings,ways,trees,height,ground:floor}
+ const updateWays=drawWays(model)
+ const updateTerrain=drawTerrain({...model,surface:updateWays.surface})
+ const updateHouses=drawHouses(model)
+ drawMarkings(model)
+ landmarks(model)
+ const updateTrees=drawTrees(model)
+ kit.finish()
+ detail.traverse(o=>o.layers.enable(2))
+ const player={...places[0],pitch:.16,air:false}
+ let lastTime=0,frame=0,dirty=true
+ const held=new Set(),axis={x:0,y:0}
+ function resize(){
+   const w=innerWidth,h=innerHeight
+   renderer.setPixelRatio(Math.min(devicePixelRatio,1.5,Math.sqrt(2200000/(w*h))))
+   renderer.setSize(w,h,false)
+   camera.fov=w<h?83:68
+   camera.aspect=w/h
+   camera.updateProjectionMatrix()
+   if(atlas.open)plan.open(player)
+   refresh()
+ }
+ function refresh(){
+   dirty=true
+   if(!frame)frame=requestAnimationFrame(draw)
+ }
+ function render(){
+   const {x,z,yaw,pitch,air}=player,y=height(x,z)
+   updateTerrain(x,z)
+   updateWays(x,z)
+   updateHouses(x,z)
+   updateTrees(x,z)
+   for(const mesh of detail.children){
+     const sphere=mesh.boundingSphere
+     if(!sphere)continue
+     const p=sphere.center
+     mesh.visible=(p.x-x)**2+(p.z-z)**2<(sphere.radius+255)**2
+   }
+   camera.position.set(x,y+(air?108:1.68),z)
+   camera.rotation.set(pitch,-yaw,0,'YXZ')
+   shade(x,y,z)
+   renderer.render(scene,camera)
+   $('#north').style.transform='rotate('+(-yaw)+'rad)'
+   const near=places.reduce((p,q)=>Math.hypot(x-p.x,z-p.z)<Math.hypot(x-q.x,z-q.z)?p:q)
+   const district=Math.hypot(x-near.x,z-near.z)<112 ? near.name : 'Oberaargau'
+   if($('#location').textContent!==district)$('#location').textContent=district
+ }
+ const suspended=()=>menu.open||atlas.open||document.hidden
+ function draw(t){
+   frame=0
+   if(suspended())return
+   const dt=Math.max(0,Math.min((t-lastTime)/1000,.08))
+   lastTime=t
+   const down=k=>+held.has(k)
+   const u=down('KeyD')-down('KeyA')+axis.x,v=down('KeyW')-down('KeyS')-axis.y
+   const turn=down('ArrowRight')-down('ArrowLeft'),tilt=down('ArrowUp')-down('ArrowDown')
+   const moving=!!(u||v||turn||tilt)
+   if(moving){
+     player.yaw+=turn*dt*1.88
+     player.pitch=clamp(player.pitch+tilt*dt*1.32,-1.54,1.52)
+     const s=Math.sin(player.yaw),c=Math.cos(player.yaw)
+     const fast=held.has('ShiftLeft')||held.has('ShiftRight')
+     const step=(player.air?(fast?70:31):(fast?6.2:2.65))*dt/Math.max(1,Math.hypot(u,v))
+     const dx=(c*u+s*v)*step,dz=(s*u-c*v)*step
+     if(player.air){
+        if(floor.inside(player.x+dx,player.z+dz)){player.x+=dx;player.z+=dz}
+     }else floor.walk(player,dx,dz)
+   }
+   if(dirty||moving)render()
+   dirty=false
+   if(moving&&!frame)frame=requestAnimationFrame(draw)
+ }
+ function focusWorld(){canvas.focus({preventScroll:true});lastTime=performance.now();refresh()}
+ const stick=$('#stick'),knob=$('#stick i')
+ let touch,drag,prior
+ function release(){
+   held.clear();axis.x=axis.y=0
+   knob.style.transform=''
+   drag=touch=null
+ }
+ function unlock(){
+   release()
+   if(document.pointerLockElement===canvas)document.exitPointerLock()
+ }
+ function openPlan(){
+   if(atlas.open)return
+   unlock()
+   if(menu.open)menu.close()
+   atlas.showModal()
+   $('#tip').textContent='Tippe auf eine freie Stelle im Plan oder wähle einen Ort.'
+   plan.open(player)
+ }
+ function pause(){
+   unlock()
+   menu.showModal()
+ }
+ function aerial(on){
+   if(on)prior={x:player.x,z:player.z}
+   else if(!floor.valid(player.x,player.z))Object.assign(player,prior)
+   player.air=on
+   player.pitch=on?-1.12:0
+   $('#air').setAttribute('aria-pressed',String(on))
+   $('#air span').textContent=on?'Zu Fuss':'Vogelblick'
+   focusWorld()
+ }
+ function move(x,z){
+   if(!floor.valid(x,z)){
+     $('#tip').textContent='Dieser Punkt ist versperrt. Wähle eine Strasse oder einen freien Platz.'
+     return
+   }
+   if(atlas.open)atlas.close()
+   if(menu.open)menu.close()
+   if(player.air)aerial(false)
+   const place=places.find(p=>p.x===x&&p.z===z)
+   Object.assign(player,{x,z,yaw:place?.yaw??player.yaw,pitch:place===places[0] ? .16 : place===places[3] ? .26 : place===places[4] ? .47 : .058})
+   focusWorld()
+ }
+ const plan=createPlan($('#paper'),{ways,buildings,places,move})
+ $('#plan').onclick=$('#showMap').onclick=openPlan
+ $('#pause').onclick=pause
+ $('#air').onclick=()=>aerial(!player.air)
+ $('#reset').onclick=()=>move(places[0].x,places[0].z)
+ $('#plus').onclick=()=>plan.zoom(1.6)
+ $('#minus').onclick=()=>plan.zoom(1/1.6)
+ $('#center').onclick=plan.center
+ for(const p of places){
+   const b=document.createElement('button')
+   b.textContent=p.name;b.onclick=()=>move(p.x,p.z)
+   $('#places').append(b)
+ }
+ for(const d of [atlas,menu]){
+   d.querySelector('[data-close]').onclick=()=>d.close()
+   d.onclose=()=>{if(d===atlas)plan.close();if(!suspended())focusWorld()}
+ }
+ addEventListener('resize',resize)
+ addEventListener('blur',release)
+ document.addEventListener('visibilitychange',()=>{release();if(!document.hidden)refresh()})
+ addEventListener('keydown',e=>{
+   if(e.ctrlKey||e.metaKey||e.altKey)return
+   if(atlas.open||menu.open){
+     if(atlas.open&&e.code==='KeyM'&&!e.repeat)atlas.close()
+     return
+   }
+   if(e.code==='Escape'&&!e.repeat){e.preventDefault();pause();return}
+   if(e.code==='KeyM'&&!e.repeat){openPlan();return}
+   if(e.code==='KeyF'&&!e.repeat){aerial(!player.air);return}
+   if(!/^(Key[WASD]|ShiftLeft|ShiftRight|Arrow(Left|Right|Up|Down))$/.test(e.code))return
+   e.preventDefault()
+   held.add(e.code)
+   refresh()
+ })
+ addEventListener('keyup',e=>held.delete(e.code))
+ canvas.onpointerdown=e=>{
+   if(drag||suspended())return
+   drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false}
+   if(document.pointerLockElement!==canvas)canvas.setPointerCapture(e.pointerId)
+ }
+ canvas.onpointermove=e=>{
+   if(suspended())return
+   let x=e.movementX,y=e.movementY
+   if(document.pointerLockElement!==canvas){
+      if(drag?.id!==e.pointerId)return
+      x=e.clientX-drag.x;y=e.clientY-drag.y
+      drag.x=e.clientX;drag.y=e.clientY
+      if(Math.abs(x)+Math.abs(y)>1)drag.moved=true
+   }
+   const mult=e.pointerType==='touch' ? .0052 : .0035
+   player.yaw+=x*mult
+   player.pitch=clamp(player.pitch-y*mult,-1.54,1.52)
+   refresh()
+ }
+ canvas.onpointerup=e=>{
+   if(e.pointerType==='mouse'&&e.button===0&&drag&&!drag.moved&&!document.pointerLockElement)
+     canvas.requestPointerLock?.()?.catch?.(()=>{})
+   drag=null
+ }
+ canvas.onpointercancel=()=>{drag=null}
+ document.onpointerlockchange=()=>{drag=null}
+ function steer(e){
+   const r=stick.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2
+   const m=Math.max(32,Math.hypot(dx,dy))
+   axis.x=dx/m;axis.y=dy/m
+   knob.style.transform='translate('+axis.x*32+'px,'+axis.y*32+'px)'
+   refresh()
+ }
+ stick.onpointerdown=e=>{touch=e.pointerId;stick.setPointerCapture(touch);steer(e)}
+ stick.onpointermove=e=>{if(e.pointerId===touch)steer(e)}
+ stick.onlostpointercapture=()=>{axis.x=axis.y=0;touch=null;knob.style.transform=''}
+ $('#status').textContent='Bahnhofplatz vorbereiten …'
+ done()
+ await nextPaint()
+ resize()
+ render()
+ dirty=false
+ done()
+ $('#load').hidden=true
+ $('main').hidden=false
+ canvas.focus()
+ setTimeout(()=>{$('#hints').style.opacity='0'},8000)
+}
+function fail(e){
+ console.error(e)
+ $('#load').hidden=false
+ $('main').hidden=true
+ $('#progress').hidden=true
+ $('#status').textContent='Karte konnte nicht geladen werden. '+e.message
+ const retry=document.createElement('button')
+ retry.textContent='Erneut laden'
+ retry.onclick=()=>location.reload()
+ $('#load').append(retry)
+}
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fail(Error('Die Grafikkarte wurde zurückgesetzt.'))})
+start().catch(fail)
