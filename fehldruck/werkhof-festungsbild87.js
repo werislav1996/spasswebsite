@@ -96,7 +96,13 @@ function tuerme(k,art){
   const g=k.begin();fn();k.end();teile.push(g);return g
  }
  const zeichnen=art==='oerlikon'?postenbild88:postenbild87
- const posten=Array.from({length:4},()=>zeichnen(k,k,art,0,gruppe))
+ const posten=Array.from({length:4},()=>{
+  const anfang=teile.length,zeige=zeichnen(k,k,art,0,gruppe),eigene=teile.slice(anfang)
+  return (s,b)=>{
+   if(s.hof.mg83===b)for(const g of eigene)g.visible=false
+   else zeige(s,b)
+  }
+ })
  let y,liste
  return (s,h)=>{
   if(h.maxHp<40000||geschuetz87(h)!==art){

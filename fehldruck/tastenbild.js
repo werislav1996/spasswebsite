@@ -1,4 +1,3 @@
-import {amDach} from './werkhof-dach.js'
 import {getrennt} from './handwahl.js'
 import {handtaste} from './arsenal100-mechanik.js'
 import {handVorrat} from './arsenal112-mechanik.js'
@@ -56,8 +55,8 @@ export function tastenbild(s,q,mobile){
  kurzinfo.hidden=!spiel||mobile&&!pad||!b&&!u&&!a
  if(!kurzinfo.hidden)anzeige(kurzinfo,kurz(b,pad?'RB':s.hof&&!v?'⇧+B':'B')+kurz(u,pad?'RB halten':'T')+kurz(a,pad?'↑ + RB':'M'))
  if(!mobile)return f
- const dach=s.sw?.n===3&&dachWaffe(v),hofDach=amDach(s.hof?.mg83)
- const dachwechsel=hofDach&&s.hof.versorgung.bauten.some(b=>b!==s.hof.mg83&&amDach(b))
+ const dach=s.sw?.n===3&&dachWaffe(v),hofDach=!!s.hof?.fernblick86
+ const dachwechsel=hofDach&&s.hof.fernblick86.wechsel
  const schuss=dach||v&&['tank','heli','ac'].includes(v.kind),auto=v&&['car','tank'].includes(v.kind)
  const fahrt=v&&['fahrt','halt'].includes(v.state),lift=s.transit?.kind==='lift'
  const lehnen=!kompakt||w.aim>.15&&(Math.abs(w.wallSide||0)>.08||p.lean||w.brace>.12)

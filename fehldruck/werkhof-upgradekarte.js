@@ -2,6 +2,7 @@ import {flotte87,windradius87} from './werkhof-flotte87.js'
 import {dachtypen} from './werkhof-dach.js'
 import {credits,buche} from './werkhof-kasse.js'
 import {bauPause,module82,hqStufe,deckungNeu} from './werkhof-basis82.js'
+import {ab10} from './werkhof-stufen10.js'
 import {anwenden,modellAusbau} from './werkhof-sammel87.js'
 import {vorrat86} from './werkhof-posten86.js'
 import {hofLadung,ladezeit} from './werkhof-luft.js'
@@ -92,7 +93,7 @@ export function ausbauliste(root,s,id,emit,neu){
  const voll=document.createElement('button'),preis=komplett(s,id)
  voll.id='hofAlles90'
  voll.disabled=!preis||preis>h.geld
- voll.textContent=!bauPause(s)?'Ausbau in der Wellenpause':!aktiv?'Ab HQ '+m.ab:preis?'Alle Werte maximieren · '+credits(preis):'Alle Werte maximal'
+ voll.textContent=!bauPause(s)?'Ausbau in der Wellenpause':!aktiv?'Ab HQ '+ab10(m):preis?'Alle Werte maximieren · '+credits(preis):'Alle Werte maximal'
  voll.onclick=()=>{if(komplett(s,id,true)){sound(emit,'hofStufe86');neu('max')}}
  root.append(liste,voll)
 }

@@ -72,6 +72,8 @@ export function ansicht(s,art,gross=false){
  }
  if(gross){
   let startX
+  const ruhe=window.matchMedia?.('(prefers-reduced-motion: reduce)')
+  canvas.drehen=()=>{if(startX===undefined&&!ruhe?.matches){winkel+=.022;bild()}}
   canvas.tabIndex=0
   canvas.onpointerdown=e=>{startX=e.clientX;canvas.setPointerCapture(e.pointerId)}
   canvas.onpointermove=e=>{

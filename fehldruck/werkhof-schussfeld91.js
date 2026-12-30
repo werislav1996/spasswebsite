@@ -12,6 +12,7 @@ import {angle,clamp,clear,dist,face,len,smokeFree} from './space.js'
 
 const achse={wache:1.18,mg:1.56,flak:1.44,granat:1.18,turm:1.52,rakete:1.46,flamme:1.28,
  schrot:1.22,bunker:1.84,praezision:1.65,minigun:1.45,moerser:1.12,abfang:1.52}
+export const achse91=art=>module82[art].achse||hoehe87[art]||hoehe86[art]||achse[art]||1.56
 const innen={granat:7,rakete:8,praezision:12,moerser:16}
 const luftabwehr=new Set(['ciws','abfang','flak'])
 
@@ -28,7 +29,7 @@ function bogenFrei(s,p,q,t){
 
 export function schussfeld(s,b){
  const art=b.art,m=module82[art],dach=amDach(b)
- const p=dach?muendung(b):{x:b.x,y:b.y+(m.achse||hoehe87[art]||hoehe86[art]||achse[art]),z:b.z}
+ const p=dach?muendung(b):{x:b.x,y:b.y+achse91(art),z:b.z}
  const radius=m.radius*(dach?reichweite(s.hof,art):1)
  const luft=m.luft||luftabwehr.has(art)
  const y=luft?b.y+12:art==='wache'?1.1:art==='rakete'?1.12:1.06

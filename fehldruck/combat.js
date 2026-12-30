@@ -180,6 +180,7 @@ export function notice(s,where,radius,quiet=false,art='sound',schuetze=-2){
  }
 }
 export function hurt(s,amount,src,emit){
+ if(s.hof?.luft||s.hof?.fernblick86)return
  const p=s.p
  if(!wachbetrieb(s)||p.hp<=0||s.flags.bossDead||s.mode!=='play')return
  // Die Warnsalve am Rahmen und das Öffnen selbst dürfen auch mit einem

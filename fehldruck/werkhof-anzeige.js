@@ -9,7 +9,9 @@ import {flugbild87} from './werkhof-flugbild87.js'
 import {restzeit86} from './werkhof-felder85.js'
 import {orte86,schnell86,alarm86} from './werkhof-anflug86.js'
 import {blick84,wechsel84} from './werkhof-monitor83.js'
-import {bauHinweis83} from './werkhof-ego83.js'
+import {kommando10} from './werkhof-tablet10.js'
+import {flugFrei,fernflug} from './werkhof-stufen10.js'
+import {bauHinweis83,verlassen} from './werkhof-ego83.js'
 import {aussenZiel,inReichweite} from './werkhof-aussen83.js'
 import {predatorAnzeige} from './swiss-adlerauge-anzeige.js'
 import {bordRahmen,bordRadius,bordVisier,bordInfo} from './swiss-fernstand.js'
@@ -31,7 +33,7 @@ import {eingabeart} from './eingabeart.js'
 
 const $=id=>document.getElementById(id)
 const name={predator:'Predator',ac:'AC-130',...Object.fromEntries(Object.entries(flotte87).map(([id,f])=>[id,f.name]))}
-const beladung={predator:'Nachladen 2 s',ac:'25 / 40 / 105 mm'}
+const beladung={predator:'Präzisionsschlag · Nachladen 2 s',ac:'Schwere Feuerunterstützung · 25 / 40 / 105 mm'}
 for(const [art,f] of Object.entries(flotte87))beladung[art]=f.modi.map(m=>m.name).join(' / ')
 const sek=t=>Math.max(0,Math.ceil(t-1e-8))+' s'
 const text=(id,v)=>{if($(id).textContent!==v)$(id).textContent=v}
@@ -55,77 +57,58 @@ export function werkhofAnzeige(state,controls,pad,emit,karte){
  const instrumente=hofAnzeige80(state,controls,emit,{...karte,schrank:schnellzugriff})
  const bedarf=versorgung($('hofBedarf'),state,emit)
  let nachschub=false,nr=0,ton=0,ausbau
- const zentrale=$('hofZentrale90')
- const eintraege=[
-  ['waffen','Waffen','Kaufen, umbauen und verkaufen','M4 17L17 4l3 3L7 20H4v-3zm6-6 3 3M5 4l15 15'],
-  ['munition','Ausrüstung','Munition, Schutz und Medizin','M3 8h18v12H3zM9 8V4h6v4M9 14h6m-3-3v6'],
-  ['Geschütze','Verteidigung','Modelle verbessern und bauen','M12 2 3 6v5q0 7 9 11 9-4 9-11V6zM8 12l3 3 5-6'],
-  ['Dachgeschütze','Dachgeschütze','7 Modelle · 12 Sockel','M3 21h18M6 21v-6h12v6M8 15v-4l5-3 3 3v4m-2-6 6-6 2 2-6 6'],
-  ['Fluggeräte','Luftunterstützung','Fluggeräte verbessern','M12 2l2 3v4l8 5v2l-8-2v5l3 2v1l-5-1-5 1v-1l3-2v-5l-8 2v-2l8-5V5z'],
-  ['ausbau','HQ-Ausbau','Stufen und Reparaturen','M3 21V4h4v4h3V4h4v4h3V4h4v17H3zm7 0v-6h4v6'],
-  ['standorte','Aussenposten','Überblick, Ausbau und Schnellreise','M4 22V3l6-1 5 3 5-1v11l-5 1-5-3-6 1'],
-  ['truppen','Truppen','Anheuern und Befehle geben','M8 12a4 4 0 1 0 0-8 4 4 0 1 0 0 8zm-6 9v-3q6-8 12 0v3H2zm13-16a4 4 0 0 1 0 8m1 2q5 1 5 6h-4']
- ]
- zentrale.innerHTML='<nav aria-label="Waffenschrank">'+eintraege.map(([key,name,info,pfad])=>
-  '<button data-fach="'+key+'"'+(key==='Dachgeschütze'?' id="hofDachShop"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+pfad+'"/></svg><strong>'+name+'</strong><small>'+info+'</small></button>').join('')+
-  '</nav><div class="zentraleFuss"><label><input type="checkbox" id="hofHilfe90"> Leichte Zielhilfe für Dachgeschütze</label>'+
-  '<label><input type="checkbox" id="hofAutoLaden91" aria-describedby="hofLadeInfo91"> Alle Geschütze automatisch nachladen</label>'+
-  '<small id="hofLadeInfo91"></small><span>O · Bauen &nbsp; L · Karte &nbsp; Umschalt+B · Feuermodus</span></div>'
+ const zentrale=$('kommando10')
+ const tablet=kommando10(zentrale,state,emit,{
+  zu:schliessen,
+  bank(id){
+   umschalten(id!=='waffen')
+   if(id!=='waffen')shop.querySelector('[data-bereich="'+id+'"]').click()
+  },
+  plan(key){schliessen(false);instrumente.bereich(key)}
+ })
  $('hofHilfe90').onchange=()=>{const h=state().hof;h.zielhilfe90=$('hofHilfe90').checked;h.bauNr=(h.bauNr||0)+1}
  $('hofAutoLaden91').onchange=()=>{
   const h=state().hof
   h.autoLaden91=$('hofAutoLaden91').checked
   h.bauNr=(h.bauNr||0)+1
  }
- function schnellzugriff(){
+ function schnellzugriff(seite='Arsenal'){
   const s=state(),h=s.hof
-  if(s.mode!=='play'||!h||h.shop||h.luft||h.mg83||h.fahrt84||s.pose||s.p.hp<=0||h.hp<=0||document.querySelector('dialog[open]'))return
-  h.shop='schrank';h.fernkauf90=true;h.eintritt=s.p.hurt
-  resetTrigger(s.w);öffnen()
+  if(s.mode!=='play'||!h||h.shop||h.fahrt84||s.pose||s.p.hp<=0||h.hp<=0||document.querySelector('dialog[open]'))return
+  if(h.luft)endeLuft(s,emit)
+  if(h.ego83||h.mg83)verlassen(s,emit)
+  h.shop='schrank';h.eintritt=s.p.hurt
+  resetTrigger(s.w);öffnen(seite)
  }
+ $('tabletTaste10').onclick=()=>schnellzugriff('Einsatz')
  window.addEventListener('keydown',e=>{
-  if(e.code!=='KeyB'||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||e.isComposing||e.target.matches?.('input,textarea,select'))return
-  const s=state()
-  if(!s.hof||s.hof.luft||s.hof.mg83||s.mode!=='play')return
+  if(!['Tab','KeyB','KeyO'].includes(e.code)||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||e.isComposing)return
+  const s=state(),h=s.hof
+  if(!h||s.mode!=='play'||e.code!=='Tab'&&(h.luft||h.mg83||e.target.matches?.('input,textarea,select')))return
+  if(!shop.open&&document.querySelector('dialog[open]'))return
   e.preventDefault();e.stopImmediatePropagation()
-  if(!e.repeat){
-   if(shop.open&&s.hof.shop==='schrank')schliessen()
-   else schnellzugriff()
-  }
+  if(e.repeat)return
+  if(shop.open)schliessen()
+  else schnellzugriff(e.code==='KeyO'?'Verteidigung':e.code==='KeyB'?'Arsenal':'Einsatz')
  },true)
- function hauptseite(){
-  const h=state().hof
+ function hauptseite(seite,fach){
   bedarf.schliessen();nachschub=false
-  shop.classList.remove('waffenbank','versorgung80');shop.classList.add('zentrale90')
+  shop.classList.remove('waffenbank','versorgung80');shop.classList.add('tablet10')
   for(const id of ['sortiment','hofMehr','hofZurueck90','hofAmmo87'])$(id).hidden=true
   zentrale.hidden=false
-  $('hofHilfe90').checked=!!h.zielhilfe90
-  $('hofAutoLaden91').checked=!!h.autoLaden91
-  text('hofLadeInfo91','Bei Leerstand und nach jeder Welle · Alle Standorte · Normale Munitionspreise · '+
-   (h.budget85?credits(h.budget85)+' pro Welle':'Kein Gesamtlimit')+
-   ' · Baureserve '+credits(h.baureserve88||0)+(h.plan?.blockade88?' · Nachschub blockiert':''))
-  text('hofTitel','Waffenschrank');text('hofZu','Schliessen');text('quittung','')
-  zentrale.querySelector('button').focus()
+  text('hofTitel','Kommando');text('hofZu','Schließen');text('quittung','')
+  if(seite)tablet.öffnen(seite,fach)
+  else tablet.zurück()
+  $('hofZu').focus({preventScroll:true})
  }
- $('hofZurueck90').onclick=hauptseite
- zentrale.onclick=e=>{
-  const key=e.target.closest('[data-fach]')?.dataset.fach
-  if(!key)return
-  if(['munition','waffen','ausbau'].includes(key)){
-   umschalten(key!=='waffen')
-   if(key==='ausbau')shop.querySelector('[data-bereich=ausbau]').click()
-  }else{
-   schliessen(false)
-   instrumente.bereich(key)
-  }
- }
+ $('hofZurueck90').onclick=()=>hauptseite()
  function start(s){
   nr=s.hof.konto.nr;ton=0;ausbau=s.hof.maxHp
   schrank.start();instrumente.start(s);anzeigen(s)
  }
  function ende(){schliessen(false);instrumente.ende()}
  function umschalten(an){
-  zentrale.hidden=true;shop.classList.remove('zentrale90');$('hofZurueck90').hidden=$('hofMehr').hidden=false
+  zentrale.hidden=true;shop.classList.remove('tablet10');$('hofZurueck90').hidden=$('hofMehr').hidden=false
   nachschub=an
   $('hofAmmo87').hidden=an
   shop.classList.toggle('versorgung80',an)
@@ -164,22 +147,27 @@ export function werkhofAnzeige(state,controls,pad,emit,karte){
  function schliessen(lock=true){
   const s=state()
   if(shop.open)shop.close()
+  tablet.schliessen()
   if(nachschub)bedarf.schliessen()
   nachschub=false;shop.classList.remove('versorgung80','kampf80','waffenbank')
   if(!s.hof)return
+  if(!s.hof.luft)delete s.hof.fernflug10
+  delete s.hof.tablet10
   s.hof.shop=null;delete s.hof.fernkauf90;s.hof.sperre=true
-  zentrale.hidden=true;shop.classList.remove('zentrale90');$('hofZurueck90').hidden=true
+  zentrale.hidden=true;shop.classList.remove('tablet10');$('hofZurueck90').hidden=true
   controls.flush();pad.freeze();resetTrigger(s.w)
   if(lock&&s.mode==='play')controls.lock()
  }
- function öffnen(){
+ function öffnen(seite){
   const s=state(),h=s.hof,key=h.shop
   if(shop.open||!key)return
   controls.flush();controls.unlock();pad.freeze()
   text('hofTitel',stationen[key].text);text('hofZu','Zurück')
   $('hofMehr').hidden=$('hofAmmo87').hidden=key!=='schrank'
   $('sortiment').hidden=key!=='schrank';$('luftwahl').hidden=key!=='pult'
-  if(key==='pult'){
+  if(key==='pult'||key==='schrank'){
+   h.fernflug10=key!=='pult'
+   h.tablet10=h.fernkauf90=true
    $('hofKurs86').value=''
    $('hofKurs86').querySelector('[value="-1"]').disabled=!h.marke83
    for(const o of $('hofKurs86').options)if(Number(o.value)>=5)o.disabled=!h.quartier84?.preset86?.[Number(o.value)-5]
@@ -193,10 +181,10 @@ export function werkhofAnzeige(state,controls,pad,emit,karte){
   $('hofReparatur').hidden=key!=='reparatur'
   shop.classList.toggle('waffenbank',key==='schrank')
   text('quittung','');shop.showModal();shop.scrollTop=0
-  if(key==='schrank')hauptseite()
+  if(key==='schrank'||key==='pult')hauptseite(key==='pult'?'Einsatz':typeof seite==='string'?seite:'Arsenal',key==='pult'?'Luft':undefined)
   anzeigen(s)
-  if(key==='schrank')return
-  const fokus=key==='pult'?$('predatorTaste'):$('hofReparatur')
+  if(h.tablet10)return
+  const fokus=$('hofReparatur')
   ;(fokus.disabled?$('hofZu'):fokus).focus()
  }
  function kauf(k,platz,teile){
@@ -225,7 +213,7 @@ export function werkhofAnzeige(state,controls,pad,emit,karte){
  shop.onkeydown=e=>{if(e.repeat&&['Enter','Space'].includes(e.code))e.preventDefault()}
  for(const art of Object.keys(name))$(art+'Taste').onclick=()=>{
   const s=state()
-  if(shop.open&&startLuft(s,art,emit)){
+  if(shop.open&&s.hof?.shop==='pult'&&startLuft(s,art,emit)){
    const id=$('hofKurs86').value
    if(id==='-1')zielkarte88(s,s.hof.luft,s.hof.marke83)
    else if(id!=='')schnell86(s.hof,Number(id),emit)
@@ -239,7 +227,7 @@ export function werkhofAnzeige(state,controls,pad,emit,karte){
   if(shop.open&&!h.shop)schliessen()
   instrumente.anzeigen(s);kassenton(h)
   $('game').classList.toggle('hofBaut83',!!(h.ego83||h.mg83))
-  $('game').classList.toggle('hofDachHand',amDach(h.mg83))
+  $('game').classList.toggle('hofDachHand',!!h.fernblick86)
   if(h.maxHp!==ausbau){
    emit({type:'sound',name:'hofAusbau'})
    ausbau=h.maxHp
@@ -257,10 +245,11 @@ export function werkhofAnzeige(state,controls,pad,emit,karte){
   const taste=mobil?'':pad?a?'A · ':'LT + ↑ · ':a?'F · ':'H · '
   text('sofort',a?taste+'Verlassen':richtung+'  /  '+taste+'Welle starten')
   if(!shop.open)return
-  if(!zentrale.hidden)zentrale.querySelector('[data-fach=Dachgeschütze] small').textContent=h.versorgung.bauten.filter(amDach).length+' / '+sockel.length+' Sockel · 7 Modelle'
+  if(!zentrale.hidden)tablet.aktualisieren()
   shop.classList.toggle('kampf80',kampf)
   const zeile=(kampf?'Angriff läuft · ':'')+'Welle '+h.welle+' · '+rest(s)+' Gegner · HQ '+h.hp+'/'+h.maxHp+' · '+credits(h.geld)
   text('hofZeit',[zeile,kampf?angriffsseiten(h.plan,eng):richtung+' · Countdown pausiert',h.shop==='pult'&&warnung===h.luftalarm85?'':warnung].filter(Boolean).join(' · '))
+  if(!zentrale.hidden)text('hofZeit','Welle '+h.welle+' · '+(kampf?'15 % Tempo':'Pause')+' · HQ '+Math.ceil(h.hp)+' · '+credits(h.geld))
   if(h.shop==='pult'){
    const kosten=wartung88(h)
    $('hofWartung88').hidden=!kosten
@@ -271,13 +260,14 @@ export function werkhofAnzeige(state,controls,pad,emit,karte){
   }
   if(h.shop==='pult')for(const art of Object.keys(name)){
    const b=$(art+'Taste')
-   b.disabled=false;b.classList.toggle('angeschlagen88',h.systeme[art]?.zelle88<100)
+   const gesperrt=!flugFrei(h,art)
+   b.disabled=gesperrt||!!s.w.reload;b.classList.toggle('angeschlagen88',h.systeme[art]?.zelle88<100)
    if(!b.firstElementChild){
     const info=document.createElement('small')
     info.textContent=beladung[art]
     b.append(document.createElement('span'),info)
    }
-   const v=status(h,art)
+   const v=gesperrt?name[art]+' · Ab HQ '+fernflug[art]:s.w.reload?name[art]+' · Nachladen läuft':status(h,art)
    if(b.firstElementChild.textContent!==v)b.firstElementChild.textContent=v
   }
   if(h.shop==='reparatur'){
@@ -334,7 +324,7 @@ export function hofZeichen(s,c,w,h,project,text,marker,mobile,opt={}){
    c.stroke();c.strokeStyle=farb;c.lineWidth=1.6;c.stroke();c.restore()
    const taste=eingabeart==='touch'?'Nachladen':eingabeart==='pad'?'X':'R'
    text(['TAG','IR +','IR −'][f.waerme]+'  /  '+(f.zoom?'2.7×':'1×')+'  /  '+(f.nah?'Unter 8 m · Gesperrt':(f.meter??'–')+' m'),x,y-r,mobile?13:16,farb)
-   text(taste+' · Wärmebild    /    Zielen · Zoom',x,h*.74,mobile?12:14,hell)
+   text(taste+' · Wärmebild    /    Zielen · Zoom'+(f.wechsel?(mobile?'    /    Pfeile wechseln':'    /    Q + E wechseln'):''),x,h*.74,mobile?12:14,hell,0,w*.76)
    return
   }
   if(amDach(u.mg83)){

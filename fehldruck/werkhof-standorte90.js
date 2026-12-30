@@ -1,7 +1,9 @@
-import {bezirke84,imBesitz,ausbau86,anzahl85,kapazitaet85,nutzen86,status86,plaetze86,kosten86,revier85} from './werkhof-felder85.js'
-import {erweitern85,lokal86,ortService86} from './werkhof-logistik85.js'
+import {bezirke84,imBesitz,ausbau86,anzahl85,kapazitaet85,nutzen86,status86,plaetze86,revier85} from './werkhof-felder85.js'
+import {ausbau10,erweitern10} from './werkhof-kommando10.js'
+import {rang10,bezirksrang} from './werkhof-stufen10.js'
+import {lokal86,ortService86} from './werkhof-logistik85.js'
 import {vorrat86,geschuetz86} from './werkhof-posten86.js'
-import {bauPause,platzLimit,hqStufe} from './werkhof-basis82.js'
+import {bauPause,platzLimit} from './werkhof-basis82.js'
 import {hqHoehe} from './werkhof-plan.js'
 import {floorAt} from './layout.js'
 import {dist,stand,face} from './space.js'
@@ -16,7 +18,7 @@ const gesichert=(h,id)=>id===4||!!bezirke84[id]&&imBesitz(h,bezirke84[id])
 export function reiseziel(s,id){
  const h=s.hof,p=s.p,r=orte[id]
  if(!Number.isInteger(id)||!r||!gesichert(h,id))return {grund:'Erst Relais einnehmen'}
- if(h.phase!=='pause'||s.mode!=='paused')return {grund:'Nur in der Wellenpause'}
+ if(h.phase!=='pause'||s.mode!=='paused'&&!h.tablet10)return {grund:'Nur in der Wellenpause'}
  if(!bauPause(s)||s.pose||h.fahrt84||h.erobern84||h.ego83||!p.ground||p.motion||s.w.install||s.w.reload)
   return {grund:'Aktion zuerst beenden'}
  const von=hier(p)
@@ -49,12 +51,13 @@ export function standorte(dialog,state,emit,aktionen){
   const s=state(),h=s.hof,v=h.versorgung
   if(wahl!==undefined)id=wahl
   const r=orte[id],basis=r===hq,eigen=gesichert(h,id)
-  const st=basis?hqStufe(h):ausbau86(v,id),max=basis?platzLimit(h):kapazitaet85(v,id),preis=basis?0:kosten86[st]
+  const st=basis?rang10(h):bezirksrang(ausbau86(v,id)),max=basis?platzLimit(h):kapazitaet85(v,id)
+  const {preis,ziel:neu}=basis?{}:ausbau10(h,id)||{}
   const liste=v.bauten.filter(b=>(b.revier85??4)===id),abwehr=liste.filter(b=>geschuetz86.has(b.art)&&b.rest>0)
   const vorrat=liste.reduce((n,b)=>n+b.rest/vorrat86(b),0)
   const auto=lokal86(h)[id],reise=reiseziel(s,id),dienst=ortService86(s,basis?undefined:id)
   const automatik=auto.voll??(h.budget85>0&&auto.limit!==0)
-  const naechste=preis?nutzen86({...h,versorgung:{...v,fest86:bezirke84.map(q=>q===r?st+1:ausbau86(v,q.id))}},r):''
+  const naechste=preis?nutzen86({...h,versorgung:{...v,fest86:bezirke84.map(q=>q===r?neu:ausbau86(v,q.id))}},r):''
   dialog.classList.add('orte90');panel.hidden=false
   panel.innerHTML=`
    <div class="ortKopf"><button data-zurueck>‹ Waffenschrank</button><h2>Standorte</h2><b>${credits(h.geld)}</b><button data-zu>Schliessen</button></div>
@@ -64,10 +67,10 @@ export function standorte(dialog,state,emit,aktionen){
    <section><small>${basis?'HQ':status86(h,r)} · ${Math.round(dist(r,s.p))} m</small><h2>${r.name}</h2>
     <p>${basis?'Waffenschrank, Flugpult und Versorgung auf dem Dach.':eigen?nutzen86(h,r):r.nutzen}</p>
     ${eigen?`<div class="ortWerte">
-     <div>Stufe<b>${st} / ${basis?18:10}</b></div><div>Bauplätze<b>${anzahl85(v,r===hq?undefined:id)} / ${max}</b></div>
+     <div>Stufe<b>${st} / ${basis?6:3}</b></div><div>Bauplätze<b>${anzahl85(v,r===hq?undefined:id)} / ${max}</b></div>
      <div>Bewaffnet<b>${abwehr.length} Posten</b></div><div>Vorrat & Halt<b>${liste.length?Math.round(100*vorrat/liste.length)+' %':'–'}</b></div>
     </div>
-    ${preis?`<p><b>Stufe ${st+1} · +${plaetze86[st+1]-max} Plätze</b><br>${naechste}</p>`:''}`:
+    ${preis?`<p><b>Stufe ${st+1} · +${plaetze86[neu]-max} Plätze</b><br>${naechste}</p>`:''}`:
     '<p>Markiere das Relais. Gehe dorthin, drücke F und bleib drei Sekunden in der Nähe. Gegner im Umkreis unterbrechen die Einnahme. Bei einem Verlust bleiben bezahlte Posten bis zur Rückeroberung inaktiv.</p>'}
     <div class="ortTasten"></div>
     <p class="ortInfo"></p>
@@ -83,7 +86,7 @@ export function standorte(dialog,state,emit,aktionen){
   }
   if(eigen){
    taste('reisen',reise.grund||'Schnellreise · Kostenlos',!reise.grund,()=>{if(reisen(s,id))aktionen.zu();else öffnen()})
-   if(preis)taste('ausbauen','Ausbauen · '+credits(preis),bauPause(s)&&h.geld>=preis,()=>{if(erweitern85(s,id,emit))öffnen()})
+   if(preis)taste('ausbauen','Ausbauen · '+credits(preis),bauPause(s)&&h.geld>=preis,()=>{if(erweitern10(s,id,emit))öffnen()})
    taste('posten','Verteidigung verwalten',true,()=>aktionen.pult(1,id))
    taste('service',dienst.preis?'Auffüllen & reparieren · '+credits(dienst.preis):'Alles versorgt',bauPause(s)&&dienst.preis&&dienst.preis<=h.geld,()=>{
     ortService86(s,basis?undefined:id,emit);öffnen()

@@ -1,3 +1,4 @@
+import {flugFrei} from './werkhof-stufen10.js'
 import {dach87} from './werkhof-hqbau84.js'
 import {feuerrate,reichweite,wirkung} from './werkhof-upgrades.js'
 import {flugliste88,hintergrund88,rueckflug88,zielhilfe88} from './werkhof-flug88.js'
@@ -44,13 +45,15 @@ export function system(art,t){
 export function startLuft(s,art,emit=()=>{}){
  const h=s.hof
  if(!h||s.mode!=='play'||h.phase==='niederlage'||h.luft||h.hp<=0||s.p.hp<=0||s.pose||s.w.reload||
-    !Object.hasOwn(h.bereit,art)||station(s)?.key!=='pult')return false
+    h.ego83||h.mg83||h.fahrt84||!flugFrei(h,art)||!Object.hasOwn(h.bereit,art)||!h.tablet10&&station(s)?.key!=='pult')return false
  return uebernehmen(s,art,emit)
 }
 export function wechselLuft88(s,art,emit=()=>{}){
  const h=s.hof
- if(!h?.luft||h.luft.art===art||!flugliste88.includes(art)||h.hp<=0||s.p.hp<=0||h.phase==='niederlage')return false
+ if(!h?.luft||h.luft.art===art||!flugliste88.includes(art)||!flugFrei(h,art)||h.hp<=0||s.p.hp<=0||h.phase==='niederlage')return false
+ const fern=h.fernflug10
  endeLuft(s)
+ if(fern)h.fernflug10=true
  return uebernehmen(s,art,emit)
 }
 function uebernehmen(s,art,emit){
@@ -80,6 +83,7 @@ export function endeLuft(s,emit=()=>{}){
  }
  abmelden(s)
  rueckflug88(h,a)
+ delete h.fernflug10
  h.luft=null;h.sperre=true;resetTrigger(s.w);sound(emit,'camera')
  return true
 }

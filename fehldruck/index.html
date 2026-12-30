@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#101112"><meta name="color-scheme" content="dark">
 <title>FEHLDRUCK – Martin stirbt um fünf · Nassfutter Studios</title>
 <link rel="icon" href="data:,"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./einsatz53.css"><link rel="stylesheet" href="./nachtdienst.css"><link rel="stylesheet" href="./montage.css"><link rel="stylesheet" href="./bedienung.css"><link rel="stylesheet" href="./werkhof.css"><link rel="stylesheet" href="./werkstatt-bank.css"><link rel="stylesheet" href="./einsatzplan.css">
-<link rel="stylesheet" href="./werkhof-hud80.css"><link rel="stylesheet" href="./werkhof-versorgung.css"><link rel="stylesheet" href="./werkhof-menue.css"><link rel="stylesheet" href="./werkhof83.css"><link rel="stylesheet" href="./werkhof-baumenue.css"><link rel="stylesheet" href="./werkhof90.css"><link rel="stylesheet" href="./werkhof-monitor85.css">
+<link rel="stylesheet" href="./werkhof-hud80.css"><link rel="stylesheet" href="./werkhof-versorgung.css"><link rel="stylesheet" href="./werkhof-menue.css"><link rel="stylesheet" href="./werkhof83.css"><link rel="stylesheet" href="./werkhof-baumenue.css"><link rel="stylesheet" href="./werkhof90.css"><link rel="stylesheet" href="./werkhof-monitor85.css"><link rel="stylesheet" href="./werkhof-tablet10.css">
 <link rel="stylesheet" href="./trefferhof53.css">
 </head><body>
 <canvas id="view" aria-label="Das Druckhaus Morgenrot in Zürich-West"></canvas>
@@ -382,7 +382,7 @@
  <button id="creditsHome">Zum Hauptmenü →</button><div class="pair"><button id="again" class="red">Noch einmal</button><a href="../index.html#spiele">Zur Spielbibliothek</a></div></div>
 </div>
 <dialog class="dialog" id="hofPlan80" aria-labelledby="hofPlanTitel">
- <small>Überleben · Werkhof West &nbsp; / &nbsp; 9.1</small>
+ <small>Überleben · Werkhof West &nbsp; / &nbsp; 10.0</small>
  <div class="row"><h2 id="hofPlanTitel">Einsatzplan</h2><button id="hofPlanZu">Zurück</button></div>
  <div class="pair" id="hofStufen" role="group" aria-label="Schwierigkeitsgrad">
   <button data-stufe="easy" aria-pressed="false">Leicht</button>
@@ -399,7 +399,8 @@
   <label for="hofPlatz83">Spielstand</label>
   <select id="hofPlatz83"></select><button id="hofLaden83" type="button">Laden</button>
  </div>
- <p>30 s Vorbereitung · 90 s Wellenpause in beiden Modi. H startet früher. B öffnet den Waffenschrank. Umschalt+B wechselt den Feuermodus. L öffnet die Karte. O wählt das Modell, Feuer platziert es. Die ersten vier Wellen kommen aus Nord, West, Ost und Süd. Nach jeder Welle wird gespeichert.</p>
+ <p>Öffne das Tablet mit Tab oder dem Tablet-Symbol. Unter Einsatz findest du die Karte, alle Geschütze und die Luftunterstützung. Im Angriff läuft die Zeit im Tablet mit 15 % weiter. Nur während der Fernsteuerung bist du geschützt.</p>
+ <p>30 s Vorbereitung · 90 s Wellenpause · H startet früher. B öffnet das Arsenal, O die Bauauswahl, L die Detailkarte. Feuer platziert das Modell. Q und E wechseln das Geschütz. Nach jeder Welle wird gespeichert.</p>
  <button class="red" id="hofLos">Neuen Einsatz starten →</button>
 </dialog>
 <dialog id="arsenal" class="waffenbank" aria-labelledby="arsenalTitel">
@@ -407,9 +408,9 @@
  <div id="waffenwahl"></div>
 </dialog>
 <dialog class="dialog" id="hofShop" aria-labelledby="hofTitel">
- <div class="row"><h2 id="hofTitel"></h2><button id="hofZurueck90" hidden>‹ Schrank</button><button id="hofAmmo87" hidden title="Alle Waffen und Unterläufe auffüllen">Munition</button><button id="hofMehr" hidden>Versorgung</button><button id="hofZu">Zurück</button></div>
+ <div class="row"><h2 id="hofTitel"></h2><button id="hofZurueck90" hidden>‹ Tablet</button><button id="hofAmmo87" hidden title="Alle Waffen und Unterläufe auffüllen">Munition</button><button id="hofMehr" hidden>Versorgung</button><button id="hofZu">Zurück</button></div>
  <small id="hofZeit"></small>
- <div id="hofZentrale90" hidden></div>
+ <div id="kommando10" hidden></div>
  <div id="sortiment" hidden></div>
  <div id="hofBedarf" hidden></div>
  <div id="luftwahl">
@@ -435,7 +436,7 @@
   <button type="button" id="hofBlick84">Dachkamera</button>
   <label><input type="checkbox" id="hofNachtsicht85"> IR-Nachtsicht im Livebild</label>
   <label><input type="checkbox" id="hofWieder83"> Predator-Wiederholung</label></div>
-  <small>1–7 wechseln direkt zwischen Fluggeräten. WASD oder linker Stick fliegt. Rechtsklick zoomt. B wechselt die Bewaffnung, Drohne oder Winde. R schaltet Wärmebild ein und aus, V wechselt Schwarz und Weiss. K aktiviert den Autopiloten, I bindet ein Ziel. Leertaste zeigt das Fluggerät von aussen. U startet oder landet Hubschrauber ab HQ 17. L öffnet die Zielkarte mit allen Flugbefehlen.</small>
+  <small>1–7 wechseln direkt zwischen Fluggeräten. WASD oder linker Stick fliegt. Rechtsklick zoomt. B wechselt die Bewaffnung, Drohne oder Winde. R schaltet Wärmebild ein und aus, V wechselt Schwarz und Weiss. K aktiviert den Autopiloten, I bindet ein Ziel. Leertaste zeigt das Fluggerät von aussen. U startet oder landet Hubschrauber ab HQ 5. L öffnet die Zielkarte mit allen Flugbefehlen.</small>
  </div>
  <button id="hofReparatur"></button><strong id="quittung" role="status"></strong>
 </dialog>

@@ -186,7 +186,7 @@ export function installVerwaltung86(p,state,emit,antwort,schliessen,aufKarte){
   }
   sammel.append(prioritaet,zuordnen)
   const hinweis=document.createElement('p')
-  hinweis.textContent='Modelle im Waffenschrank aufrüsten · B'
+  hinweis.textContent='Tablet · Verteidigung · Upgrades'
   sammel.append(hinweis)
   liste.replaceChildren()
   // Sammelaufträge erfassen immer die gesamte Auswahl. Nur sichtbare
@@ -333,7 +333,7 @@ export function installVerwaltung86(p,state,emit,antwort,schliessen,aufKarte){
   hilfe.textContent=!ok?'Setze zuerst eine Marke auf der Karte.':aktion.value==='erobern'?'Relais fünf Sekunden frei halten.':'Wähle einen Befehl und sende ihn an einzelne Soldaten oder den ganzen Trupp.'
   if(aktion.value==='weg')hilfe.textContent='Höhe wählen, bis zu acht Punkte auf der Karte setzen und übernehmen.'
   if(aktion.value==='besetzen')hilfe.textContent='Jeder Soldat wählt das nächste freie Einsatzfahrzeug. Ein neuer Auftrag lässt ihn aussteigen.'
-  if(aktion.value==='eskorte')hilfe.textContent='Ab Postenstufe 5. Eskorten setzen liegengebliebene Lastwagen wieder instand.'
+  if(aktion.value==='eskorte')hilfe.textContent='Ab Postenstufe 3. Eskorten setzen liegengebliebene Lastwagen wieder instand.'
   truppe.replaceChildren(kopf,leiste,info,befehle,hilfe)
   for(const e of auswahl88){
    const row=document.createElement('div'),name=document.createElement('div'),daten=document.createElement('div')

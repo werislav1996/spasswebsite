@@ -7,7 +7,8 @@ import {installHQ86} from './werkhof-pult86.js'
 import {nutzen86,status86,namen86,ausbau86,ertrag86,bezirke84,zentrum85,anzahl85,kapazitaet85,imBesitz} from './werkhof-felder85.js'
 import {bauzeit85,budgets85,entwurf85,vorlage85,moment85} from './werkhof-logistik85.js'
 import {leitstelle85,reparatur85} from './werkhof-zitadelle84.js'
-import {platzLimit,hqStufe,bauPause,stufen83} from './werkhof-basis82.js'
+import {rang10,hauptstufen} from './werkhof-stufen10.js'
+import {platzLimit,hqStufe,bauPause} from './werkhof-basis82.js'
 import {sperren84} from './werkhof-hqbau84.js'
 import {credits} from './werkhof-kasse.js'
 
@@ -169,7 +170,7 @@ export function install85(dialog,state,emit,aktualisieren,bau,schliessen,gesamt,
    if(n<0)box.className='negativ'
    wert.textContent=credits(n);box.append(name,wert);return box
   }))
-  el('hofBasis85').textContent='HQ '+n+' · '+stufen83[n-1].name
+  el('hofBasis85').textContent='HQ '+rang10(h)+' · '+hauptstufen[rang10(h)-1].name
   el('hofHalt85').max=h.maxHp;el('hofHalt85').value=h.hp
   el('hofDaten85').textContent=h.hp+' / '+h.maxHp+' Halt · '+anzahl85(v)+' / '+platzLimit(h)+' Plätze'
   el('hofFunk85').disabled=n<9
@@ -179,7 +180,7 @@ export function install85(dialog,state,emit,aktualisieren,bau,schliessen,gesamt,
   }
   el('hofRiegel85').textContent=q?.tore?.[el('hofTor85').value]===-1?'Reparieren · 120 Cr':'Schalten'
   el('hofReparatur85').textContent='Gesamtreparatur · '+credits(n<9?0:reparatur85(s))
-  el('hofLeitung85').textContent=h.luftalarm85?h.luftalarm85:n<9?'Fernsteuerung ab HQ 9':(h.dunkel83?'Stromausfall':h.notbetrieb85?'Notstrom':'Netz stabil')+' · '+(h.marke83?'Ziel markiert':'Für die Drohne ein Ziel markieren')
+  el('hofLeitung85').textContent=h.luftalarm85?h.luftalarm85:n<9?'Haustechnik ab HQ 3':(h.dunkel83?'Stromausfall':h.notbetrieb85?'Notstrom':'Netz stabil')+' · '+(h.marke83?'Ziel markiert':'Für die Drohne ein Ziel markieren')
   for(const r of bezirke84){
    const block=el('hofSektor'+r.id),besitz=imBesitz(h,r),max=kapazitaet85(v,r.id)
    const druck=h.druck84?.[r.id]||0,st=ausbau86(v,r.id)

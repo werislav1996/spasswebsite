@@ -31,7 +31,7 @@ export function ausbaupreis(h,id,n){
 }
 export function verbessern(s,id,n){
  const h=s.hof
- if(!h||s.mode!=='paused'||!['pause','vorbereitung'].includes(h.phase)||h.hp<=0||s.p.hp<=0)return false
+ if(!h||s.mode!=='paused'&&!(h.tablet10&&s.mode==='play')||!['pause','vorbereitung'].includes(h.phase)||h.hp<=0||s.p.hp<=0)return false
  const preis=ausbaupreis(h,id,n)
  if(!preis||!buche(h,-preis,reihen[id].name+' · '+['Feuerrate','Schaden','Radius','Kühlung'][n],'technik'))return false
  const stufen=(h.technik??={})[id]??=[0,0,0]

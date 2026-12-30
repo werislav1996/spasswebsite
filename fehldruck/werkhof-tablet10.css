@@ -1,0 +1,123 @@
+/* Das Tablet hat einen festen Kopf. Karte und Aktionsliste scrollen unabhängig. */
+#hofHud #tabletTaste10{
+ display:flex;flex-direction:column;justify-content:center;align-items:center;pointer-events:auto;
+ padding:3px 9px;min-width:48px;min-height:42px;gap:1px;touch-action:manipulation;
+ border:0;border-right:1px solid #49666a;background:#183a40;color:var(--mint);
+ font:700 13px/1 Text,sans-serif;text-transform:none;letter-spacing:0
+}
+#tabletTaste10 svg{fill:none;stroke:currentColor;stroke-width:1.7;width:23px;height:21px}
+#hofHud #tabletTaste10:is(:hover,:focus-visible){background:#24525c}
+#hofShop.tablet10[open]{
+ --linie:#365358;--blass:#b4ced1;--gold:#ffd184;--feld:#182e35;--polster:clamp(10px,1.4vw,20px);
+ display:grid;grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,1fr);
+ background:#0c1c21;border:1px solid #67878c;border-radius:15px;
+ width:min(1080px,96vw);height:min(780px,94dvh);max-width:none;max-height:none;
+ padding:var(--polster);gap:12px;overflow:hidden;box-shadow:0 18px 66px #000a;
+ color:#f2f6ed;font:600 15px/1.4 Text,sans-serif;text-align:left;letter-spacing:0;text-transform:none;
+ margin:auto;touch-action:pan-y
+}
+#hofShop.tablet10::backdrop{background:#030b0dba}
+#hofShop.tablet10 #quittung{display:none}
+#hofShop.tablet10 .row,#hofShop.tablet10 #hofZeit{grid-area:1/1}
+#hofShop.tablet10 .row{justify-content:space-between;display:flex;align-items:center}
+#hofShop.tablet10 #hofTitel{font:clamp(22px,3.7vh,32px)/1 Block,sans-serif;margin:0;color:var(--paper)}
+#hofShop.tablet10 #hofZeit{
+ align-self:center;justify-self:center;pointer-events:none;position:static;
+ padding:0;background:none;letter-spacing:0;font:700 15px/1.2 Text,sans-serif;
+ font-variant-numeric:tabular-nums;color:var(--gold);text-transform:none;border:0
+}
+#hofShop.tablet10 #hofZu{min-height:40px;border:1px solid #53777d;color:var(--paper);background:#213c43;font-size:16px}
+#kommando10{display:flex;flex-direction:column;min-height:0;gap:10px;grid-area:2/1}
+#kommando10 :is(button,select,summary){
+ background:var(--feld);color:inherit;border:1px solid var(--linie);min-width:0;
+ border-radius:6px;font:700 16px/1.25 Text,sans-serif;text-transform:none;text-align:left;
+ letter-spacing:0;min-height:44px;padding:10px 12px;white-space:normal;overflow-wrap:anywhere;
+ cursor:pointer;touch-action:manipulation;box-shadow:none
+}
+#kommando10 :is(button,select,summary):focus-visible{outline:2px solid white;outline-offset:-3px}
+#kommando10 button:hover:enabled{background:#28474f!important;color:white!important}
+#kommando10 button:disabled:hover{background:#15272d!important;color:#98afb2!important}
+#kommando10 .tabs10 button[aria-pressed=true]:hover,#kommando10 button.aktion10:hover:enabled{background:#b3fff0!important;color:#102528!important}
+#kommando10 button:disabled{opacity:1;color:#98afb2;background:#15272d;cursor:default}
+#kommando10 :is(.tabs10,.unter10){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#kommando10 .unter10{grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-bottom:1px solid var(--linie)}
+#kommando10 .tabs10 button{font:clamp(18px,2.3vw,25px)/1 Block;text-align:center}
+#kommando10 button[aria-pressed=true],#kommando10 .aktiv10{border-color:var(--mint);background:#20464a;color:var(--mint)}
+#kommando10 .tabs10 button[aria-pressed=true],#kommando10 button.aktion10{background:var(--mint);color:#102528;border-color:transparent}
+#kommando10 .unter10 button{background:none;min-height:37px;text-align:center;padding:6px;border:0;border-bottom:3px solid transparent;border-radius:0}
+#kommando10 .unter10 button[aria-pressed=true]{color:var(--mint);border-color:var(--mint)}
+#kommando10 .aktion10{font-size:18px;text-align:center}
+#kommando10 button.aktion10:disabled{background:#23383d;color:#acc3c3}
+#kommando10 .rat10{color:var(--gold);border-left:4px solid var(--gold);background:#33332a}
+#kommando10 .inhalt10{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,40fr) minmax(0,60fr);gap:var(--polster)}
+#kommando10 :is(.links10,.rechts10,#luftwahl){
+ display:flex;flex-direction:column;overflow:auto;min-height:0;min-width:0;
+ gap:10px;touch-action:pan-y;overscroll-behavior:contain;scrollbar-color:#48686f transparent;scrollbar-width:thin;
+ padding:2px 5px 4px 1px
+}
+#kommando10 :is(.links10,.rechts10,#luftwahl)>*{flex-shrink:0}
+#kommando10 :is(.karte10,.stufe10,.schalter10){display:grid;gap:5px;align-content:center}
+#kommando10 :is(.karte10,.stufe10) b{font:700 18px/1.18 Text,sans-serif}
+#kommando10 .stufe10{padding:10px 12px;border-left:3px solid var(--linie);background:var(--feld)}
+#kommando10 h3{font:clamp(22px,3.6vh,34px)/1.1 Block,sans-serif;color:var(--paper);margin:2px 0}
+#kommando10 :is(small,p,label){font:600 15px/1.4 Text,sans-serif;text-transform:none;letter-spacing:0;color:var(--blass);margin:0}
+#kommando10 :is(label,summary){cursor:pointer}
+#kommando10 .schalter10 label{display:flex;gap:10px;align-items:center;min-height:44px;color:var(--mint)}
+#kommando10 input{width:21px;height:21px;accent-color:var(--mint);flex-shrink:0}
+#kommando10 details>summary{color:var(--mint)}
+#kommando10 details[open]>summary{margin-bottom:8px}
+#kommando10 .alarm10{color:#ff967e}
+#kommando10 .fest10{position:sticky;top:0;z-index:2}
+#kommando10 select{display:block;max-width:100%;width:100%;text-overflow:ellipsis;white-space:nowrap}
+#kommando10 .karteBild10{display:block;width:100%;height:auto;border:1px solid var(--linie);border-radius:8px;cursor:crosshair;touch-action:pan-y}
+#kommando10 .gross90{
+ width:100%;height:clamp(134px,25vh,246px);object-fit:contain;cursor:grab;touch-action:none;
+ background:radial-gradient(ellipse at center,#38595a,#1b3337 72%);border-radius:8px
+}
+#kommando10 .werte10{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;font-size:14px}
+#kommando10 .werte10 b{float:right}
+#kommando10 :is(.werte10,#hofUpgrades) i{display:block;background:linear-gradient(to right,var(--ton,var(--mint)) var(--wert,var(--grad)),#31474b 0);height:5px;margin-top:4px}
+#kommando10 #hofUpgrades{display:grid;gap:6px}
+#kommando10 #hofUpgrades button{display:grid;grid-template-columns:1fr auto;gap:4px}
+#kommando10 #hofUpgrades :is(small,i){grid-column:1/-1}
+#kommando10 #hofUpgrades strong{color:var(--gold)}
+#kommando10 #luftwahl .flotte87 button{display:grid;align-content:center;gap:6px;min-height:74px}
+#kommando10 #luftwahl .flotte87 button:enabled span{color:var(--mint)}
+#kommando10 #luftwahl .anflug86 select{width:auto}
+#kommando10 #luftwahl .optik82{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:8px}
+@media(max-height:540px),(max-width:740px){
+ #hofHud #tabletTaste10{padding:1px 4px;font-size:11px;min-width:44px;min-height:36px}
+ #hofShop.tablet10[open]{
+  --polster:8px;width:100vw;height:100dvh;border:0;border-radius:0;gap:4px;
+  padding: max(4px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))
+ }
+ #hofShop.tablet10 #hofTitel{font-size:19px}
+ #hofShop.tablet10 #hofZeit{font-size:13px}
+ #hofShop.tablet10 #hofZu{font-size:14px;min-height:35px;padding:5px 9px}
+ #kommando10,#kommando10 :is(.links10,.rechts10,#luftwahl){gap:6px}
+ #kommando10 :is(button,select,summary),#kommando10 .aktion10{padding:8px;min-height:41px;font-size:15px}
+ #kommando10 .tabs10 button{min-height:37px;padding:4px 1px;font-size:17px}
+ #kommando10 .unter10 button{min-height:33px;padding:3px}
+ #kommando10 :is(.karte10,.stufe10) b{font-size:16px}
+ #kommando10 :is(small,p,label){font-size:13px}
+ #kommando10 .gross90{height:110px}
+ #kommando10 .werte10{font-size:12px;gap:8px}
+ #kommando10 .stufe10{padding:6px}
+}
+@media(max-width:560px){
+ #hofShop.tablet10 #hofTitel{display:none}
+ #hofShop.tablet10 #hofZeit{justify-self:start;font-size:clamp(10px,3.2vw,13px)}
+ #hofShop.tablet10 #hofZu{margin-left:auto}
+ #kommando10 .tabs10{grid-template-columns:1fr 1.6fr .95fr .8fr;gap:3px}
+ #kommando10 .tabs10 button{font-size:clamp(13px,4vw,17px)}
+ #kommando10 .inhalt10{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,38fr) minmax(0,62fr)}
+ #kommando10 .karteBild10{max-width:min(100%,31vh);align-self:center}
+ #kommando10 .rechts10{border-top:1px solid #53777d;padding-top:6px}
+ #kommando10 .gross90{height:135px}
+ #kommando10 .werte10{font-size:13px}
+}
+@media(max-width:400px){
+ #game.werkhof #hofHud .hofStand>div{padding-inline:3px}
+ #game.werkhof #hofHud .hofStand small{font-size:9px}
+ #game.werkhof #hofHud .hofStand b{font-size:14px}
+}

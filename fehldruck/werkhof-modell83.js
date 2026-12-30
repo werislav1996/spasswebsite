@@ -312,6 +312,7 @@ export function modellPool83(k){
   let neu=false,rang=0
   const nacht=wetterlage(h).nacht
   function platz(b,c=0){
+   if(b===h.mg83&&h.fernblick86&&b.art!=='fern'&&!module82[b.art].optik)return
    const auge=h.mg83||h.luft?.flug?.pos||h.luft||s.p
    const fern=!c&&(!aktiv85(h,b)||auge&&(auge.x-b.x)**2+(auge.z-b.z)**2>58**2)
    const id=b.art+(fern?'fern':c)

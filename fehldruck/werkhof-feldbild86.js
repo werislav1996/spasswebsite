@@ -200,6 +200,7 @@ export function feldbild86(k){
    const w=h.wache86?.[id],p=w?.pos
    turm.visible=!!p&&imBesitz(h,bezirke84[id===4?0:id])
    if(id===3)boot.visible=turm.visible
+   if(w&&h.mg83?.patrouille===w)turm.visible=false
    blitz.visible=false
    if(!turm.visible)return
    const welle=ruhig||id!==3?0:.046*Math.sin(4.1*h.zeit)

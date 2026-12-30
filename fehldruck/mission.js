@@ -675,6 +675,11 @@ export function step(s,i,dt,emit=()=>{}){
   i={...i,slot:undefined,wheel:0,aim:false,grenade:false,melee:false,pressed:false,fire:false,
    reload:false,inspect:false,alt:false,slowPress:false,under:false}
  }
+ // Auch der unabhängige Werkhof-Takt (Flug, Nachschub und Wellen) läuft in Zeitlupe.
+ if(bewegt&&s.hof?.tablet10&&s.hof.phase==='welle'){
+  i={inputLocked:true,focusEnabled:false,hofDt:(i.hofDt??dt)*.15}
+  dt*=.15
+ }
  if(s.hof&&bewegt)i=hofEingabe(s,i,dt,defer)
  tick(s,i,dt,defer)
  if(s.hof&&bewegt)hofSchritt(s,s.t-zeit,defer)

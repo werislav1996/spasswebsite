@@ -128,7 +128,7 @@
 }
 
 /* Kerndeck · dieselben zwölf Plätze in Karte und Bedienfeld. */
-#hofKarte80 #hofDachBauen,#hofDachShop{border-color:var(--mint);color:var(--mint);background:#183539}
+#hofKarte80 #hofDachBauen{border-color:var(--mint);color:var(--mint);background:#183539}
 #hofKarte80 #hofDachBauen{margin-top:5px}
 #hofShop.waffenbank #quittung{position:static;max-width:none;text-align:left}
 #hofShop.waffenbank #quittung:empty{display:none}

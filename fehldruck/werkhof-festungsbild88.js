@@ -44,7 +44,7 @@ function leitstand({box,cyl,flat,sign},y){
  for(const a of beide)box(-7.08+a*.532,y+.925,3.96,.047,.283,1.79,steel,6)
  sign('SANITÄT',-6.4,y+2.55,1.868,1.93,.343,0,white,red)
  sign('LAGEZENTRALE',-3.18,y+2.55,1.868,3.24,.336,0,white,dunkel)
- sign('HQ 16   /   KOMMANDO',-1.122,y+2.63,3.48,2.73,.33,R,white,dunkel)
+ sign('HQ 4   /   KOMMANDO',-1.122,y+2.63,3.48,2.73,.33,R,white,dunkel)
 }
 export function deck88(k,hp,y){
  const {box,cyl,wire,flat,sign}=k

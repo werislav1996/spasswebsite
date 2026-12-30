@@ -2,7 +2,8 @@ import {ausserhalbHof} from './werkhof-plan.js'
 import {vorrat86} from './werkhof-posten86.js'
 // Für Einsatzkarte, Mini-HUD und Alarm dieselben Etagen zählen.
 // Fahrbahn, Überflüge und die Dächer der Nachbarn zählen nicht.
-import {hqStufe,stufen83,platzLimit,module82} from './werkhof-basis82.js'
+import {rang10,hauptstufen} from './werkhof-stufen10.js'
+import {platzLimit,module82} from './werkhof-basis82.js'
 import {etagen,stock} from './werkhof-baukarte82.js'
 import {aussenOrt} from './werkhof-aussen83.js'
 import {etagen87,hoch85,podium86,schutzdeck84} from './werkhof-hqbau84.js'
@@ -66,8 +67,8 @@ export function details83(dialog,s,aktiv,w,nah){
  el('hofProfil83').textContent='Effekte · '+['Auto','Wenig','Voll'][h.profil83||0]
  el('hofMessung83').setAttribute('aria-pressed',!!h.messung83)
  const q=aussenOrt(h),fertig=h.gesichert83===h.welle
- const lage=etagenlage(aktiv),stufe=hqStufe(h)
- el('hofStufe83').textContent='HQ '+stufe+' · '+stufen83[stufe-1].name
+ const lage=etagenlage(aktiv),stufe=rang10(h)
+ el('hofStufe83').textContent='HQ '+stufe+' · '+hauptstufen[stufe-1].name
  const info=el('hofStock83')
  info.replaceChildren()
  for(const [name,n] of ebenen(h,lage)){

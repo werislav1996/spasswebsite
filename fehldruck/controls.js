@@ -1,4 +1,3 @@
-import {amDach} from './werkhof-dach.js'
 import {getrennt} from './handwahl.js'
 import {uebung,uebungstasten,reihe,klassen,karte,magazinstand} from './trageplan.js'
 import {zentral} from './arsenal112-mechanik.js'
@@ -284,7 +283,7 @@ export function input(getState,getOptions,pause){
    e.preventDefault();return
   }
   if(puzzle()&&!['KeyF','KeyA','KeyD','ArrowLeft','ArrowRight'].includes(e.code))return
-  if(amDach(getState().hof?.mg83)&&(e.code==='KeyQ'||e.code==='KeyE')){
+  if(getState().hof?.fernblick86&&(e.code==='KeyQ'||e.code==='KeyE')){
    e.preventDefault();gedrückt.add(e.code)
    send(e,'dachWechsel',e.code==='KeyQ'?-1:1);return
   }
@@ -349,7 +348,7 @@ export function input(getState,getOptions,pause){
   if(e.target.closest('#reserve')){e.preventDefault();send(e,'slowPress');return}
   if(e.target.closest('#goal')){e.preventDefault();send(e,'guide');return}
   if(e.target.closest('#cyclePrompt')){e.preventDefault();send(e,'cycleFocus');return}
-  if(e.target.closest('#pause,#radio7,#sofort,#hofWelle,#hofKarteTaste'))return
+  if(e.target.closest('#pause,#radio7,#sofort,#hofWelle,#tabletTaste10,#hofKarteTaste'))return
   if(wheel.open()&&e.target.closest('#radleiste'))return
   let button=e.target.closest('[data-key]')
   if(!mobile&&e.pointerType==='touch'&&e.target===canvas&&amBug(getState())&&!wheel.open()){
@@ -362,7 +361,7 @@ export function input(getState,getOptions,pause){
   if(!button&&e.target!==canvas&&!wheel.open())return
   setTouch(true)
   const s=getState(),luft=s.hof?.luft
-  const stickzone=(!luft||luft.fach)&&!amDach(s.hof?.mg83)&&!amPult(s)&&(touch.classList.contains('mirrored')?innerWidth-x:x)<innerWidth*.43
+  const stickzone=(!luft||luft.fach)&&!s.hof?.fernblick86&&!amPult(s)&&(touch.classList.contains('mirrored')?innerWidth-x:x)<innerWidth*.43
   const kind=wheel.open()?'pick':button?.dataset.key||(stickzone?'walk':'look')
   if(kind!=='look'&&has(kind))return
   if(button?.hidden||button?.getAttribute('aria-disabled')==='true')return
@@ -405,7 +404,7 @@ export function input(getState,getOptions,pause){
   }else if(kind==='pick')wheel.hover(x,y)
   else if(kind==='swap'){
    q.timer=setTimeout(()=>{if(pointers.get(id)===q)öffneRad(q)},Math.max(0,holdMs+q.start-performance.now()))
-  }else if(amDach(s.hof?.mg83)&&(kind==='left'||kind==='right')){
+  }else if(s.hof?.fernblick86&&(kind==='left'||kind==='right')){
    send(e,'dachWechsel',kind==='left'?-1:1)
   }else if(['fire','left','right'].includes(kind)){
    keep(e,kind,true)
@@ -525,7 +524,7 @@ export function input(getState,getOptions,pause){
    if(i.lookReport){i.lookZoom=z;i.lookSensitivity=sensitivity;i.pitchBefore=s.p.pitch}
    i.dx=(i.dx||0)/factor;i.dy=(i.dy||0)/factor
   }
-  if(i.wheel&&!amDach(s.hof?.mg83)){
+  if(i.wheel&&!s.hof?.fernblick86){
    if(s.turm142?.fern||s.boden138?.dienst==='hand'||s.drohne136||s.sw?.seat==='ac'||s.sw?.seat==='tank'||s.hof?.luft?.art==='ac')i.zoomStep=-Math.sign(i.wheel)
    else if(!(s.sw?.n===3&&s.sw.seat))i.slot=nextWeapon(s,i.wheel)
    delete i.wheel

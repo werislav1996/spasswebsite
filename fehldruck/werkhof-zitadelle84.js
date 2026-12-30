@@ -467,7 +467,7 @@ export function leitstelle85(s,aktion,emit=still){
   }
   return {ok,text,preis}
  }
- if(!h||h.maxHp<10000||h.hp<=0||s.p.hp<=0||h.phase==='niederlage')return antwort(false,'Leitstelle ab HQ 9')
+ if(!h||h.maxHp<10000||h.hp<=0||s.p.hp<=0||h.phase==='niederlage')return antwort(false,'Haustechnik ab HQ 3')
  const neu=schalte86(s,aktion,emit,frei)
  if(neu)return antwort(neu.ok,neu.text)
  if(aktion==='netz'){

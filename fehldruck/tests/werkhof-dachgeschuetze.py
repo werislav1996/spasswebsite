@@ -82,21 +82,32 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
         aktion()
         warte("document.querySelector('#hofShop').open")
         bild('schrank')
-        assert p.locator('#hofZentrale90 [data-fach]').count()==8
+        assert p.locator('#kommando10 .tabs10 button').count()==4
+        druck('#kommando10 .tabs10 button:text("Verteidigung")')
+        druck('#kommando10 .unter10 button:text("Service")')
         assert not p.is_checked('#hofAutoLaden91')
         druck('#hofAutoLaden91')
         assert p.evaluate('zustand().hof.autoLaden91')
         druck('#hofAutoLaden91')
         assert not p.evaluate('zustand().hof.autoLaden91')
+        druck('#kommando10 .tabs10 button:text("Arsenal")')
         druck('[data-fach="munition"]')
         assert p.locator('#hofBedarf').is_visible()
         druck('#hofZurueck90')
-        druck('[data-fach=standorte]')
-        assert p.locator('[data-aktion=reisen]').is_disabled()
-        druck('#hofStandorte90 [data-ziel="3"]')
+        druck('#kommando10 .tabs10 button:text("Basis")')
+        druck('#kommando10 .unter10 button:text("Außenposten")')
+        assert p.locator('#kommando10 [data-aktion=reisen]').is_disabled()
+        druck('#kommando10 [data-ziel="3"]')
         bild('standorte')
-        druck('[data-zurueck]')
-        druck('#hofDachShop')
+        druck('#kommando10 .tabs10 button:text("Verteidigung")')
+        assert p.locator('#kommando10 [data-art]').count()==7
+        druck('#kommando10 [data-art=feierabend]')
+        assert p.locator('#platzieren10').is_disabled()
+        druck('#kommando10 [data-art=tacker]')
+        bild('tablet-kauf')
+        druck('#hofZu')
+        druck('#hofKarteTaste')
+        druck('#hofDachBauen')
         warte("document.querySelector('#hofKarte80').open")
         assert p.locator('#hofModelle button').count()==7
         assert p.locator('#hofModelle [data-art=tacker]').get_attribute('aria-pressed')=='true'
@@ -108,7 +119,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
         druck('#hofSparten [data-gruppe=Favoriten]')
         assert p.locator('#hofModelle button').count()==1
         druck('#hofSparten [data-gruppe=Alle]')
-        assert p.locator('#hofModelle button').count()==110
+        assert p.locator('#hofModelle button').count()==103
         p.fill('#hofBausuche','M240B')
         assert p.locator('#hofModelle button').count()==1
         druck('#hofSparten [data-gruppe=Dachgeschütze]')
@@ -125,7 +136,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
             druck('#hofDachBauen')
         else:
             p.keyboard.press('o')
-        druck('#hofEgo83')
+        druck('#hofEgo83' if mobil else '#platzieren10')
         p.evaluate('Object.assign(zustand().p,{x:2,z:2,yaw:0,pitch:-.5,ground:true})')
         warte('zustand().hof.ego83?.punkt.x===2 && !zustand().hof.ego83.sperre')
         warte("document.querySelector('#hofKarteTaste.feld91')?.innerText.includes('75')")
@@ -161,19 +172,20 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
                 druck('#hofSchrank90')
             else:
                 p.keyboard.press('b')
-            druck('#hofDachShop')
-            druck('[data-ausbau=vorrat]')
+            druck('#kommando10 .tabs10 button:text("Verteidigung")')
+            druck('#kommando10 .unter10 button:text("Upgrades")')
+            druck('#kommando10 [data-ausbau=vorrat]')
             assert p.evaluate('zustand().hof.geld===99875 && zustand().hof.versorgung.bauten[0].stufe86===2')
-            assert p.locator('#hofUpgrades button').count()==5
+            assert p.locator('#kommando10 #hofUpgrades button').count()==5
             for art in ['tacker','ac','predator','apache','a10','reaper','littlebird','blackhawk']:
                 if art=='ac':
-                    druck('[data-gruppe=Fluggeräte]')
-                druck('#hofModelle [data-art='+art+']')
+                    p.select_option('#kommando10 .links10 select','Fluggeräte')
+                druck('#kommando10 [data-art='+art+']')
                 for n in range(3):
-                    druck('#hofUpgrades [data-ausbau="'+str(n)+'"]')
+                    druck('#kommando10 #hofUpgrades [data-ausbau="'+str(n)+'"]')
                 assert p.evaluate('zustand().hof.technik.'+art)==[1,1,1]
                 bild('ausbau-'+art)
-            druck('#hofBauZu')
+            druck('#hofZu')
         druck('#sofort')
         warte("zustand().hof.phase==='welle'")
         if mobil:

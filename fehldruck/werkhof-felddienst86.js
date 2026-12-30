@@ -35,7 +35,7 @@ function patrouille(s,r,st,emit,panzer=false){
  const w=(h.wache86??=[])[panzer?4:r.id]??={yaw:zug?Math.PI:0}
  const p=panzer?(h.mobil84[2]?{x:h.mobil84[2].x,y:4.92,z:-94.5}:{x:-38,y:4.92,z:-112}):zug?{x:h.mobil84[0].x+4.45,y:4.24,z:h.mobil84[0].z}:{x:-23+12*Math.sin(h.zeit*.24),y:2.65,z:randZ+3.35}
  w.pos=p
- if(h.phase!=='welle'||w.bis>h.zeit)return
+ if(h.phase!=='welle'||h.mg83?.patrouille===w||w.bis>h.zeit)return
  w.bis=h.zeit+.37
  let ziel,ende,d=panzer?80:st>=4?62:48
  function pruefen(e,at){

@@ -81,9 +81,10 @@ function sortiment(s,art,seite){
  }
  if(art==='ausbau'){
   const stufe=hqStufe(h)
-  text='Stufe '+stufe+' · '+stufen83[stufe-1].name+' · '+h.hp+' / '+h.maxHp+' HQ'
+  if(h.tablet10)text='HQ · '+h.hp+' / '+h.maxHp+' · Ausbau im Tablet unter Basis'
+  else text='Stufe '+stufe+' · '+stufen83[stufe-1].name+' · '+h.hp+' / '+h.maxHp+' HQ'
   const nächste=stufen83[stufe]
-  if(nächste){
+  if(nächste&&!h.tablet10){
    const plus=nächste.hp-h.maxHp,preis=nächste.preis-(h.maxHp===1150?500:0)
    const ab=[0,0,0,0,0,10,15,20,30,40,50,65,80,100,125,150,175,200][stufe]
    artikel('stufe','Stufe '+(stufe+1)+' · '+nächste.name,preis,'+'+plus+' HQ · '+platzLimit({maxHp:nächste.hp})+' Posten',
@@ -93,7 +94,7 @@ function sortiment(s,art,seite){
    v.wartung!==undefined&&'Installiert',()=>()=>{v.wartung=h.fertig},true)
   artikel('gehäuse','Verstärktes Gehäuse',620,'−30 Schaden','Senkt den Schaden pro gegnerischer Sabotage von 85 auf 55.',
    v.panzer&&'Installiert',()=>()=>{v.panzer=true},true)
-  if(stufe===1)artikel('ausbau','Zusatzrahmen',500,'+150 HQ','Teilzahlung für Stufe 2. Zwei Zusatzrahmen ergeben den gesicherten Stützpunkt.',
+  if(stufe===1&&!h.tablet10)artikel('ausbau','Zusatzrahmen',500,'+150 HQ','Teilzahlung für Stufe 2. Zwei Zusatzrahmen ergeben den gesicherten Stützpunkt.',
    false,()=>()=>{h.maxHp+=150;h.hp+=150},true)
  }
  if(art==='luft'){

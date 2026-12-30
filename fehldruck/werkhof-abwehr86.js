@@ -38,6 +38,10 @@ export function imFeuerbereich86(b,z,d){
  const innen=m.spreng?8:art==='kanone'?9:art==='salve'?10:art==='panzerabwehr'?12:0
  return d<=m.radius&&d>=innen&&(art!=='nest'||Math.abs(angle(face(b,z)-(b.grundwinkel||0)))<=Math.PI/3)
 }
+export function mindestabstand86(art){
+ const m=module82[art]
+ return m.spreng||m.lenkung||['granat','salve','kanone','panzerabwehr','rakete','moerser','abfang'].includes(art)?8:0
+}
 export function feuer(s,b,p,emit,treffer){
  const h=s.hof,m=module82[b.art],art=b.art
  const nest=art==='nest',kanone=art==='kanone',rakete=art==='panzerabwehr',salve=art==='salve',luft=art==='ciws'||!!m.luft
@@ -56,8 +60,8 @@ export function feuer(s,b,p,emit,treffer){
  }
  if(treffer){
   const z=treffer.at,d=len(p,z),id=treffer.body?.fahrzeug
-  if(m.spreng&&d<8)return
-  ziel={z,d,typ:id?'wagen':treffer.victim?'soldat':'wand',e:id?{id}:treffer.victim}
+  if(d<mindestabstand86(art))return
+  ziel={z,d,typ:id?'wagen':treffer.victim?'soldat':'wand',e:id?h.wagen.find(v=>v.id===id)||{id}:treffer.victim}
  }
  if(!treffer&&!nest&&!salve)for(const v of h.wagen){
   if(v.hp<=0||!gemischt&&luft!==(v.front==='Luft')||rakete&&h.flug85?.some(g=>g.obj===v))continue
@@ -102,7 +106,7 @@ export function feuer(s,b,p,emit,treffer){
  }
  if(rakete){
   einsatz(h,b,p,z,emit)
-  ;(h.flug85??=[]).push({art,typ:'panzer',e,obj:e,end:z,pos:p,v:vec(b.yaw,b.pitch),rest:2.6,b})
+  ;(h.flug85??=[]).push({art,typ:typ==='wagen'?'panzer':'punkt',e,obj:e,end:z,pos:p,v:vec(b.yaw,b.pitch),rest:2.6,b})
   return
  }
  const alt=ablauf.get(b),reihe=m.serie||(luft?30:kanone?7:nest?0:20)

@@ -51,7 +51,7 @@ export function stellungsbild(k){
     const abstand=Math.abs((s.p.x-x)*dx+(s.p.z-z)*dz)
     sperre.position.y=inTür?-1.13*Math.max(0,Math.min(1,2-abstand)):0
    }
-   sockel.visible=turm.visible=!!q?.geschütz
+   sockel.visible=turm.visible=!!q?.geschütz&&s.hof?.mg83?.torRecord!==q
    feuer.visible=turm.visible&&q.zeit>.25
    if(turm.visible){
     turm.rotation.set(q.schuss||feuer.visible?q.pitch:-.58,-q.yaw,0,'YXZ')

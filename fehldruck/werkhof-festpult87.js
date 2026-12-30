@@ -11,7 +11,7 @@ export function installFest87(p,state,emit,antwort,schliessen){
  const block=document.createElement('details')
  const opt=(k,v)=>'<option value="'+k+'">'+v+'</option>'
  block.className='schaltfeld86'
- block.innerHTML=`<summary>Militärkommando · HQ 13–18</summary>
+ block.innerHTML=`<summary>Militärkommando · HQ 4–6</summary>
   <fieldset id="hofWehr87">
    <select id="hofTurm87" aria-label="Dachgeschütz">${richtungen87.map((n,i)=>opt(i,n)).join('')}</select>
    <select id="hofVorrang87" aria-label="Zielwahl">${Object.entries(zielarten87).map(([k,v])=>opt(k,v)).join('')}</select>
@@ -55,15 +55,15 @@ export function installFest87(p,state,emit,antwort,schliessen){
   for(let i=8;i<etagen87.length;i++)ebene.options[i].hidden=etagen87[i].y>dach87(h)
   vorrang.value=q?.turm87?.[id]||'auto'
   const m=module82[geschuetz87(h)],rest=h.phase==='welle'&&b?.art===geschuetz87(h)?b.rest:m.vorrat
-  el('Dach').textContent=h.maxHp<40000?'Vier automatische Dachgeschütze ab HQ 13':m.name+' · '+rest+' '+m.einheit+
+  el('Dach').textContent=h.maxHp<40000?'Vier automatische Dachgeschütze ab HQ 4':m.name+' · '+rest+' '+m.einheit+
    (!strom86(h,{y:dach87(h)})?' · Kein Strom':h.letzteWehr87>h.zeit&&h.phase==='welle'?' · Letztes Aufgebot':'')+
-   (m.optik?' · Übernahme vor Ort mit F':' · Expresslift südlich des Kerns')
+   ' · Übernahme im Tablet unter Einsatz'
   const n=+ebene.value
   el('Strom').textContent=kreisAn87(h,n)?'Strom ausschalten':'Strom einschalten'
   el('Strom').setAttribute('aria-pressed',kreisAn87(h,n))
   const halt=q?.tore?.[schott.value]
   el('Tor').textContent=halt<0?'Flicken · 120 Cr':halt?'Öffnen · '+Math.ceil(halt):'Verriegeln'
-  el('Tief').textContent=h.maxHp<55000?'Kommandobunker und Etagenstrom ab HQ 14':
+  el('Tief').textContent=h.maxHp<55000?'Kommandobunker und Etagenstrom ab HQ 4':
    'Keller · Reparatur, Kerndeck · HQ-Wartung, Mannschaft · Nachschub, Flugdeck · Luftraum. Abschalten sperrt die zugehörigen Dienste und elektrischen Posten.'+
    (h.maxHp>=75000?(q?.kern87?' Tiefenkern verbraucht · im Bunker erneuern.':' Tiefenkern bereit · +9’500 HQ.'):'')
  }

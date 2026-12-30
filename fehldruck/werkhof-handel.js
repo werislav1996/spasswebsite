@@ -126,7 +126,7 @@ export function buchen(s,id,wahl,teile){
  if(!h||s.mode!=='play'||h.luft||s.p.hp<=0||h.hp<=0||h.zeit<h.kasse||!(h.fernkauf90&&h.shop==='schrank')&&station(s)?.key!==h.shop)return false
  if(id==='reparatur'){
   const preis=reparaturPreis(h)
-  if(h.shop!==id||h.phase==='welle'||!preis||!buche(h,-preis,'Hauptquartier','reparatur'))return false
+  if(h.shop!==id&&!h.tablet10||h.phase==='welle'||!preis||!buche(h,-preis,'Hauptquartier','reparatur'))return false
   h.hp=Math.min(h.maxHp??1000,h.hp+150)
  }else{
   if(h.shop!=='schrank'||s.w.reload||s.w.install||s.pose)return false

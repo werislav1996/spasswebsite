@@ -8,7 +8,7 @@ import {sound,len} from './space.js'
 // mit einem Posten im Südteil behalten sämtliche bezahlten Stellungen.
 const buchten=[4,8].map(x=>({x,y:0,z:17,yaw:Math.PI}))
 export function ausfahrt88(s,art){
- if(s.hof.maxHp<100000||!module82[art]?.mobil)return {sperre:'Fahrzeughalle ab HQ 16'}
+ if(s.hof.maxHp<100000||!module82[art]?.mobil)return {sperre:'Fahrzeughalle ab HQ 4'}
  if(len(s.p,halle88)>6)return {sperre:'Vor Ort in der Südgarage'}
  let plan
  for(const p of buchten){

@@ -176,8 +176,8 @@ export function deckungNeu(h){
    left:b.x-w,right:b.x+w,back:b.z-d,front:b.z+d,low:b.y,high:b.y+höhe})
  }
 }
-export const bauPause=s=>(s.mode==='paused'||s.mode==='play'&&!!s.hof?.ego83)&&s.p.hp>0&&s.hof?.hp>0&&
- !s.hof.shop&&!s.hof.luft&&!s.hof.mg83&&['vorbereitung','pause'].includes(s.hof.phase)
+export const bauPause=s=>(s.mode==='paused'||s.mode==='play'&&!!(s.hof?.ego83||s.hof?.tablet10))&&s.p.hp>0&&s.hof?.hp>0&&
+ (!s.hof.shop||s.hof.tablet10)&&!s.hof.luft&&!s.hof.mg83&&['vorbereitung','pause'].includes(s.hof.phase)
 export const anPosten=(bauten,p)=>p&&bauten.find(q=>q.y===p.y&&dist(q,p)<1.15)
 export const preisService=b=>{
  const m=module82[b.art]

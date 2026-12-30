@@ -166,7 +166,7 @@ export function versorgungSchritt(s,dt,emit){
   const q=v.posten[seite]
   if(q.mine)mine(s,p,q,seite,emit)
   q.zeit=Math.max(0,q.zeit-dt)
-  if(q.schuss&&!q.zeit&&strom86(h))wache(s,p,q,seite,emit)
+  if(h.mg83?.torRecord!==q&&q.schuss&&!q.zeit&&strom86(h))wache(s,p,q,seite,emit)
  }
  for(const [seite,p] of zufahrten)if(v.ladungen[seite])fahrbahn(s,seite,p,emit)
 }

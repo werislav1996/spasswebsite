@@ -1,3 +1,4 @@
+import {ab10} from './werkhof-stufen10.js'
 import {module82,bauPause,hqStufe,platzLimit,maximal} from './werkhof-basis82.js'
 import {ausbauliste} from './werkhof-upgradekarte.js'
 import {ansicht} from './werkhof-vorschau90.js'
@@ -81,11 +82,11 @@ export function baumenue(dialog,state,zurück,emit,schrank,aktualisieren){
   k==='Bauplan'?plan:k==='Werkzeuge'?Object.keys(werkzeuge):sortiert.filter(id=>gruppe(id)===k)
  function grund(id){
   const h=state().hof,m=module82[id]
-  if(flug(id))return 'Am Flugpult starten'
+  if(flug(id))return 'Über das Tablet starten'
   if(!bauPause(state()))return 'Nur in der Baupause'
   if(h.fahrt84||state().pose)return 'Zuerst aussteigen'
   if(!m)return h.versorgung.bauten?.length?'':'Keine Posten gebaut'
-  if(m.ab>hqStufe(h))return 'Ab HQ '+m.ab
+  if(m.ab>hqStufe(h))return 'Ab HQ '+ab10(m)
   if(id==='generator'&&h.maxHp>=3000&&!h.netzDefekt84&&!h.plan?.totalausfall85)return 'Notstrom aktiv'
   if(m.dach&&h.versorgung.bauten.filter(amDach).length>=dachlimit)return 'Alle '+dachlimit+' Plätze belegt'
   const fehlt=neupreis(h,m)-h.geld
@@ -122,7 +123,7 @@ export function baumenue(dialog,state,zurück,emit,schrank,aktualisieren){
   details.append(kopf,element('h3',(m||w||reihen[art]).name))
   if(ausbau){
    const anzahl=h.versorgung.bauten.filter(b=>b.art===art).length
-   details.append(element('p',m?anzahl+' im Einsatz · Gilt überall und für Neubauten.':'Für den gesamten Einsatz · Start am Flugpult.'))
+   details.append(element('p',m?anzahl+' im Einsatz · Gilt überall und für Neubauten.':'Für den gesamten Einsatz · Start über das Tablet.'))
    ausbauliste(details,state(),art,emit,key=>{
     const y=details.scrollTop,scroll=liste.scrollTop
     aktualisieren?.();el('Baugeld').textContent=credits(h.geld)
@@ -169,7 +170,7 @@ export function baumenue(dialog,state,zurück,emit,schrank,aktualisieren){
    const gesperrt=m?.ab>hq
    const stufe=h.versorgung.modellstufen?.[id]
    if(m){const bild=ansicht(state(),id);b.append(bild);bilder.observe(bild)}
-   b.append(titel,element('span',flug(id)?'Fluggerät':m?(gesperrt?'Ab HQ '+m.ab:credits(neupreis(h,m))+(stufe?' · +'+(stufe-1):'')):'Vor Ort'))
+   b.append(titel,element('span',flug(id)?'Fluggerät':m?(gesperrt?'Ab HQ '+ab10(m):credits(neupreis(h,m))+(stufe?' · +'+(stufe-1):'')):'Vor Ort'))
    if(gesperrt)b.className='gesperrt'
    b.onclick=()=>{art=id;auswahl()}
    liste.append(b)

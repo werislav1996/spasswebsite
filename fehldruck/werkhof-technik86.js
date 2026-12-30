@@ -43,7 +43,7 @@ export function technik86(s,dt,emit){
 
 function steuerung(s,aktion,emit,frei){
  const h=s.hof,nein=text=>({ok:false,text})
- if(h.maxHp<20000)return nein('Hausschutz ab HQ 11')
+ if(h.maxHp<20000)return nein('Hausschutz ab HQ 4')
  if(!strom86(h,{}))return nein('Hausschutz ohne Strom')
  const q=h.quartier84??={tore:{}}
  function fertig(text,ton,pos){
@@ -110,8 +110,8 @@ function betrieb(s,dt,emit){
  }
  function dienst(b){
   if(b.rest<=0||!strom86(h,b))return
-  b.zeit-=dt
-  if(b.zeit>0)return
+  b.zeit=Math.max(0,b.zeit-dt)
+  if(b===h.mg83||b.zeit>0)return
   abwehr86(s,b,emit)
   if(b.zeit<=0)b.zeit=b===h.flickbasis86 ? .65 : .17
  }

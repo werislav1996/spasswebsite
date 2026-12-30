@@ -89,7 +89,7 @@ function ausschnitt(c,f,nah,y,zentrum=zentrum85){
  c.scale(f,f);c.translate(breite/2,hoehe/2)
  if(nah){c.scale(zoom(y),zoom(y));c.translate(-zentrum.x,-zentrum.z)}
 }
-function hintergrund(gross,maxHp,nah=false,y=0,zentrum){
+export function hintergrund(gross,maxHp,nah=false,y=0,zentrum){
  const bild=document.createElement('canvas'),f=gross?5:1
  bild.width=breite*f;bild.height=hoehe*f
  const c=bild.getContext('2d')

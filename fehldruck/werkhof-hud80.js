@@ -2,7 +2,7 @@ import {flugliste88,ruf88} from './werkhof-flug88.js'
 import {flotte87} from './werkhof-flotte87.js'
 import {eingabeart} from './eingabeart.js'
 import {bezirke84,ausbau86,restzeit86,relaisLimit,relaisLage,status86} from './werkhof-felder85.js'
-import {hqStufe} from './werkhof-basis82.js'
+import {rang10,bezirksrang} from './werkhof-stufen10.js'
 import {etagenlage,kurzbericht} from './werkhof-lage83.js'
 import {credits} from './werkhof-kasse.js'
 import {waffenname} from './werkhof-erfolg.js'
@@ -51,7 +51,7 @@ export function relaisInfo(h,r){
  if(h.erobern84?.r===r)return {art:'nahme',text:h.erobern84.blockiert?'Kampf':'Sichern',wert:Math.floor(h.erobern84.zeit*100/3)}
  if(art==='feind'||art==='frei')return {art,text:art==='feind'?'Feind':'Neutral',wert:0}
  const wert=h.phase==='welle'?Math.max(0,Math.ceil(100*(1-(h.druck84?.[i]||0)/relaisLimit))):100
- const stufe=ausbau86(h.versorgung,i)
+ const stufe=bezirksrang(ausbau86(h.versorgung,i))
  const text=art==='alarm'?'! '+restzeit86(h,i)+' s':art==='anmarsch'?'Anmarsch':art==='ausfall'?'Strom aus':art==='abwehr'?wert+' %':'Eigen '+stufe
  return {art,text,wert,stufe}
 }
@@ -63,6 +63,7 @@ export function hofAnzeige80(state,controls,emit,wechsel){
    <canvas aria-hidden="true"></canvas><div class="feldLegende"><i>Frei</i><i>Blockiert</i></div><span></span>
   </button>
   <div class="hofStand">
+   <button id="tabletTaste10" type="button" title="Kommando-Tablet (Tab)" aria-keyshortcuts="Tab" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M5 8h14v8H5z"/></svg>Tablet</button>
    <div><small>Welle</small><b id="hofNummer"></b></div>
    <div><small>Gegner</small><b id="hofGegner"></b></div>
    <div class="hofBasis"><small id="hofLevel83">HQ</small><b id="hofHp"></b><i><i id="hofHpBalken"></i></i></div>
@@ -111,7 +112,7 @@ export function hofAnzeige80(state,controls,emit,wechsel){
   zeile('hofNummer',String(h.welle))
   zeile('hofGegner',String(l.übrig))
   if(letzteHp!==h.hp||maxHp!==(h.maxHp??1000)){
-   zeile('hofLevel83','HQ · '+hqStufe(h))
+   zeile('hofLevel83','HQ · '+rang10(h))
    letzteHp=h.hp;maxHp=h.maxHp??1000
    zeile('hofHp',Math.ceil(h.hp)+' / '+maxHp)
    element.hofHpBalken.style.width=100*Math.max(0,Math.min(1,h.hp/maxHp))+'%'

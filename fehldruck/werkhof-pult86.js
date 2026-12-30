@@ -16,7 +16,7 @@ export function installHQ86(p,state,emit,antwort){
   d.innerHTML='<summary>'+name+'</summary>'+html
   return d
  }
- const schutz=gruppe('Hausschutz · HQ 11–12',`
+ const schutz=gruppe('Hausschutz · HQ 4',`
   <fieldset id="hofHaus86">
    <select id="hofKeller86" aria-label="Kellertor">${kellertore86.map(t=>option(t.id,t.name)).join('')}</select>
    <button id="hofRiegel86"></button>
@@ -63,7 +63,7 @@ export function installHQ86(p,state,emit,antwort){
   el('Koppeln').disabled=!q?.laden86
   el('Licht').textContent='Licht · '+['Suche','Fix','Aus'][q?.licht86||0]
   el('Platte').textContent=aktivDeck86(h,el('Deck').value)?'Einfahren':'Ausfahren'
-  el('Dienst').textContent=h.maxHp<20000?'Ab Stufe 11 verfügbar':h.maxHp<30000?'Seilrutschen auf den Plattformen · Geschütze und Reparaturdrohne ab HQ 12':'Geschütze · '+(h.kanonen86?.[el('Deck').value]?.rest??125)+' Schuss · '+(h.flickflug86?'Drohne unterwegs':'Drohne bereit')
+  el('Dienst').textContent=h.maxHp<20000?'Ab HQ 4 verfügbar':h.maxHp<30000?'Seilrutschen auf den Plattformen · Geschütze und Reparaturdrohne ab HQ 4':'Geschütze · '+(h.kanonen86?.[el('Deck').value]?.rest??125)+' Schuss · '+(h.flickflug86?'Drohne unterwegs':'Drohne bereit')
   el('Auto').textContent='Alarm · '+(q?.auto86?'Auto':'Manuell')
   el('Auto').setAttribute('aria-pressed',!!q?.auto86)
   el('Merken').disabled=!h.luft||!!h.luft.flug

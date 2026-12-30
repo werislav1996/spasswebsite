@@ -107,7 +107,7 @@ function plattform(k,t){
   const grad=(an?u:1-u)*(stufe===11?v:1)
   g.visible=stufe>=11&&grad>.01
   kabel.visible=rolle.visible=stufe>=11&&an&&grad>=.99
-  sockel.visible=rohr.visible=stufe>=12&&an&&grad>=.99
+  sockel.visible=rohr.visible=stufe>=12&&an&&grad>=.99&&(!q||h.mg83!==q)
   strahl.visible=lampe.visible=kabel.visible&&lichtAn86(h,t)
   if(!g.visible)return
   g.scale.y=Math.max(.01,grad)
