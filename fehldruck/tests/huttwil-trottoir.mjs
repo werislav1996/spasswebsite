@@ -3,6 +3,9 @@ import {readFile} from 'node:fs/promises'
 import './swiss-three.mjs'
 import {loadTerrain} from '../huttwil/terrain.js'
 import {loadWays,sidewalks} from '../huttwil/ways.js'
+import {bernStufen} from '../huttwil/bernstrasse.js'
+import {luzernStufen} from '../huttwil/luzernstrasse.js'
+import {luzernOstStufen} from '../huttwil/luzernost.js'
 import {ground} from '../huttwil/ground.js'
 import {churchPoint,hotelPoint,hotelFloor,cornerPoint} from '../huttwil/sidewalks.js'
 import {ahornRails,atAhorn} from '../huttwil/ahorn.js'
@@ -64,6 +67,40 @@ for(const [x,z] of [[-142,-179],[-134,-179],[-448.27,-134.82],[-451.96,-131.44]]
  assert.equal(ways.cover(x,z),'walk','Trottoirkante bei '+x+' / '+z)
  assert(lift(x,z)>.008&&lift(x,z)<.04,'Absenkung bei '+x+' / '+z)
  check(x,z)
+}
+// Vorplätze an den beiden Ausfallstrassen. Den Belag auch an den
+// Rändern prüfen, damit die Böschung keine halbe Trittstufe verschluckt.
+{
+ let slabs=0
+ for(const flight of [bernStufen,luzernStufen,luzernOstStufen])flight((p,kind,level)=>{
+   const x=(p[0]+p[4])/2,z=(p[1]+p[5])/2
+   update(x,z)
+   assert.equal(check(x,z),'Trottoir stone top')
+   for(const a of [.12,.5,.88])for(const b of [.1,.5,.9]){
+     const u=p[0]+a*(p[2]-p[0])+b*(p[6]-p[0]),v=p[1]+a*(p[3]-p[1])+b*(p[7]-p[1])
+     assert(Math.abs(walk.height(u,v)-level(u,v))<.01,'Verdeckte Stufe bei '+u+' / '+v)
+   }
+   slabs++
+ })
+ assert.equal(slabs,74)
+ // An den vier Hanggaragentoren darf keine Böschung vor der Schwelle stehen.
+ for(const [x,z,a,w,n] of [[905.98,-191.11,.21,4.013,1],[929.19,-194.74,.227,3.734,3]]){
+   for(let i=0;i<n;i++){
+     const u=(i+.5)*w
+     const y=v=>walk.height(x+Math.cos(a)*u+Math.sin(a)*v,z-Math.sin(a)*u+Math.cos(a)*v)
+     for(const v of [.21,.64,1.05])assert(Math.abs(y(v)-y(.05))<.17,'Vorplatz an der Luzernstrasse 57')
+   }
+ }
+}
+for(const [x,z] of [[-527.9,-113.14],[-508.25,-114.62],[-568.29,-107.22],[-1304.17,402.14],
+ [-1328.21,437.87],[-1370.39,477.5],[-1400.29,505.74],[376.94,-129.22],[401.21,-145.06],
+ [591.97,-134.4],[674.39,-142.65],[697.68,-138.7],[766.47,-151.28],[852.29,-167.32],
+ [852.96,-175.94],[872.35,-179.57],[888.6,-182.52],[895.94,-184.01],[908.67,-186.37],
+ [933.4,-191.06],[1032.91,-219.58],[1083.86,-241.28],[1097.05,-246.92],[1119.39,-256.44]]){
+  update(x,z)
+  assert.equal(ways.cover(x,z),'walk')
+  assert(lift(x,z)>.008&&lift(x,z)<.03,'Trottoirabsenkung bei '+x+' / '+z)
+  check(x,z)
 }
 update(-130,-190)
 // Vom Laden bis zum Trottoir an der Bahnhofstrasse muss derselbe Belag

@@ -214,6 +214,8 @@ assert.equal(homeViews.size,80)
 assert(model.numbers.size>=790)
 const destinations=[...homeViews.values()].flat()
 assert(destinations.length>=962)
+for(const nr of [46,68,74,77,80])
+ assert(destinations.some(e=>e.name==='Bernstrasse '+nr),'Hausziel und Eingang '+nr)
 for(const name of ['Hohlenstrasse 4b','Höhenweg 6','Langenthalstrasse 17','Rüttistaldenstrasse 24',
                    'Dählenweg 3','Dählenweg 10','Dählenweg 14a','Dählenweg 14b','Dählenweg 16a','Dählenweg 16b',
                    'Eichenweg 3','Eichenweg 5','Eichenweg 7','Friloweg 7','Friloweg 9','Friloweg 11','Ahornweg 4','Ahornweg 5'])
@@ -264,7 +266,14 @@ for(let i=1;i<40;i++){
 }
 const decks=new Set()
 console.log('Balkone',model.balconies.length,'an',new Set(model.balconies.map(b=>b.id)).size,'Gebäuden')
-assert(model.balconies.length>=130&&new Set(model.balconies.map(b=>b.id)).size>=85)
+// Der Vorsprung der Luzernstrasse 44 ist ein bodentiefer verglaster
+// Erker. Die vorherige Deutung als offener Balkon würde ihn durchschneiden.
+const deckHouses=new Set(model.balconies.map(b=>b.id))
+assert(!deckHouses.has(1441135))
+assert(floor.occupied(787.31,-152.32,.04),'Erker an der Nr. 44')
+assert(floor.valid(787.02,-153.86),'Zugang vor dem Erker')
+assert(model.balconies.length>=133&&deckHouses.size>=84)
+for(const id of [1441482,1441444,1441757])assert(deckHouses.has(id),'Hofbalkon '+id)
 for(const {id,x,z,w,d,clear,y,door} of model.balconies){
  const key=[x,z,y].join('/')
  assert(!decks.has(key),'Doppelte Balkonplatte '+id)
@@ -283,11 +292,12 @@ const guide=streets(ways,floor,paths.height)
 const signs=streetSigns(model,guide.list)
 assert(!signs.some(p=>p.name==='Dornackerweg'))
 assert(signs.filter(p=>p.gate&&Math.hypot(p.gate.x-p.x,p.gate.z-p.z)<15).length>=80)
-assert.equal(places.length,40)
+assert.equal(places.length,48)
 {
  const labels=places.map(p=>p.label??p.name)
  assert.equal(new Set(labels).size,places.length)
- for(const label of ['Coop','Rupli','Zäntrum','Stöckli','Grädel','AGROLA','Pronto','Fredy’s'])
+ for(const label of ['Coop','Rupli','Zäntrum','Stöckli','Grädel','AGROLA','Pronto','Fredy’s',
+    'Migros','Siedlung','Hof','Weiler','Veloladen','Thai','Ziergiebel','Anytech'])
    assert(labels.includes(label),label)
  // Die Zapfinseln sind Hindernisse, das freie Feld unter dem Dach nicht.
  // Pro Station mindestens eine Gasse über die ganze Tiefe begehen.
@@ -692,7 +702,14 @@ for(const shop of shops){
  }
 }
 assert.deepEqual([shops.length,new Set(shops.map(s=>s.id)).size,windows,doors],[71,57,259,78])
-assert.equal(visits.length,76)
+assert.equal(visits.filter(v=>!v.address.match(/^(Bern|Luzern)strasse /)).length,76)
+for(const street of ['Bernstrasse','Luzernstrasse']){
+ const shops=visits.filter(v=>v.address.startsWith(street+' '))
+ assert.equal(shops.length,street==='Bernstrasse'?4:15,street+' Ladenfronten')
+ assert(shops.every(s=>s.pano?.length===3),street+' Vergleichsstandort')
+ const numbers=shops.map(shop=>parseInt(shop.address.split(' ')[1],10))
+ assert.deepEqual(numbers,[...numbers].sort((a,b)=>a-b))
+}
 for(const shop of visits){
  const {wall:[x,z,X,Z],from=0,to=1,address}=shop
  const t=(from+to)/2
@@ -706,9 +723,19 @@ for(const shop of visits){
  assert.equal(url.origin,'https://www.google.com')
  assert.equal(url.searchParams.get('map_action'),'pano')
  const [lat,lon]=url.searchParams.get('viewpoint').split(',').map(Number)
- assert(lat>47.112&&lat<47.115&&lon>7.841&&lon<7.852,address)
  const bearing=Number(url.searchParams.get('heading'))*Math.PI/180
- assert(((X-x)*Math.cos(bearing)+(Z-z)*Math.sin(bearing))/Math.hypot(X-x,Z-z)>.999,address)
+ if(shop.pano){
+   // Rückrechnung des tatsächlich gesichteten Standorts statt einer
+   // starren Senkrechten auf die Fassade. Blick darf schräg sein.
+   const south=(47.112270422-lat)/.00000899476
+   const east=(lon-7.847077434+.00000006848*south)/.00001317550
+   const dx=x+(X-x)*t-east,dz=z+(Z-z)*t-south+.0052*east
+   assert(Math.hypot(dx,dz)<38,address+' Entfernung zum Panorama')
+   assert((dx*Math.sin(bearing)-dz*Math.cos(bearing))/Math.hypot(dx,dz)>Math.cos(46*Math.PI/180),address+' Richtung zum Laden')
+ }else{
+   assert(lat>47.112&&lat<47.115&&lon>7.841&&lon<7.852,address)
+   assert(((X-x)*Math.cos(bearing)+(Z-z)*Math.sin(bearing))/Math.hypot(X-x,Z-z)>.999,address)
+ }
 }
 console.log('Huttwil · '+windows+' Fensterfelder, '+doors+' Türöffnungen, '+visits.length+' Blickpunkte OK')
 

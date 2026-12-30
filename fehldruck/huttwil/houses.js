@@ -1,3 +1,7 @@
+import {bernHouse,bernHue} from './bernstrasse.js'
+import {dorfHaus,dorfTon} from './schwarzenbach.js'
+import {luzernHaus,luzernTon} from './luzernstrasse.js'
+import {luzernOstHaus,luzernOstTon} from './luzernost.js'
 import {bahnhofOstTon} from './bahnhofost.js'
 import {tankHouse,tankHue} from './tankstellen.js'
 import {westHouse,westHue as marktWestHue} from './westplaetze.js'
@@ -19,7 +23,7 @@ import {dressQuarter,quarterType,quarterPaint} from './quarterfronts.js'
 import {surveyRoof} from './roofsurvey.js'
 import {homepoints} from './homepoints.js'
 import {matchingShop,shopsByHouse} from './shops.js'
-import {dressHome,finishHomes,dressShopHouse} from './homes.js'
+import {dressHome,finishHomes,dressShopHouse,hofBalkone} from './homes.js'
 import {fronts,dress,dressShops,dressed,streetLights} from './fronts.js'
 import {roofDetails,roofColour} from './roofs.js'
 // Die Originaldreiecke bleiben erhalten. Nur die Fensterachsen werden aus
@@ -89,7 +93,7 @@ export function drawHouses(model){
    const type=quarterType(id)??(!primary&&(flat||longest>23||longest<10)?4:flat?3:seed%4)
    const spacing=[2.78,3.17,2.63,3.39,4.85][type]+((seed>>5)%7-3)*.079
    const farmTone=id===192088709||id===192088708?0xd0cbb9:id===191776774?0x866b50:undefined
-   const plaster=id===marketID?0xd5d5ce:westHue(id)??tankHue(id)??marktWestHue(id)??bahnhofOstTon(id)??mitteHue(id)??ostHue(id)??estateHue(id)??friedhofHue(id)??farmTone??(id===church?0xf5ecd4:id===station?0xb3755a:custom?.[0].tint??quarterPaint(id)??(flat?[0xd3cbbd,0xb0b3a2,0xbcae9c,0xd9d7c6,0xada8a0][seed%5]:wallTones[seed%wallTones.length]))
+   const plaster=id===marketID?0xd5d5ce:luzernTon(id)??luzernOstTon(id)??bernHue(id)??dorfTon(id)??westHue(id)??tankHue(id)??marktWestHue(id)??bahnhofOstTon(id)??mitteHue(id)??ostHue(id)??estateHue(id)??friedhofHue(id)??farmTone??(id===church?0xf5ecd4:id===station?0xb3755a:custom?.[0].tint??quarterPaint(id)??(flat?[0xd3cbbd,0xb0b3a2,0xbcae9c,0xd9d7c6,0xada8a0][seed%5]:wallTones[seed%wallTones.length]))
    const top=(id===191946375?0xadb3b7:id===191982542?0xaba499:undefined)??roofColour(id)??surveyRoof(surveyId??id)??(infill&&!flat?[0x54515a,0x5b5758,0x404651][seed%3]:flat?0x736e64:roofTones[seed%roofTones.length])
    const colors=color(plaster,id===station?33:30),tiles=color(top,glasshouses.has(id)||id===9017489||id===191946375||id===191982542?0:31)
    thickenRoof(b,roofs,tiles,id)
@@ -120,12 +124,18 @@ export function drawHouses(model){
      f.pitch=h>2.2&&f.len>1.7&&!special.has(id)?f.len/Math.max(1,Math.round(f.len/spacing)):0
      f.floor=Math.max(2.6,Math.min(3.75,h/Math.max(1,Math.round(h/3.14))))
    }
-   if(!bathHouse(model,id,faces)&&!marketHouse(model,id,faces)&&!westHomes(model,id,faces)&&!estate(model,id,faces)&&
+   // Nur die tatsächlich ersetzten Fronten der inneren Luzernstrasse
+   // ausblenden. Auf der Rückseite bleiben die Loggien am Haus.
+   luzernHaus(model,id,faces)
+   if(bernHouse(model,id,faces)||dorfHaus(model,id,faces,roofs)||luzernOstHaus(model,id,faces)){
+     hofBalkone(model,id,faces,walls)
+   }else if(!bathHouse(model,id,faces)&&!marketHouse(model,id,faces)&&!westHomes(model,id,faces)&&!estate(model,id,faces)&&
       !tankHouse(model,id,faces)&&!westHouse(model,id,faces)&&!mitteHouse(model,id,faces)&&!ostHouse(model,id,faces)&&!friedhofHouse(model,id,faces)){
      if(infill==='shed')outbuilding(model,id,faces)
      else if(!custom&&!special.has(id)){
        const individual=dressQuarter(model,id,faces,walls)
-       dressHome(model,id,faces,individual)
+       if(faces.some(f=>f.luzern))hofBalkone(model,id,faces,walls)
+       else dressHome(model,id,faces,individual)
        dressShopHouse(model,id,faces)
      }
    }

@@ -313,6 +313,14 @@ function gallery(balcony,seed,close,station){
  if((seed>>4)%5===1)parasol(s,u+w*.135,y,seed)
 }
 
+// Bei einzeln gestalteten Strassenfronten bleiben vermessene Anbauten
+// auf den übrigen, noch nicht ausgebauten Fassaden erhalten.
+export function hofBalkone(model,id,faces,mesh){
+ if(!hasBalcony(id))return
+ const walls=faces.filter(f=>f.pitch>0&&f.len>2.13&&f.top>f.h+2.31).map(f=>facade(model,f,mesh))
+ attachBalconies(model,id,walls)
+}
+
 export function dressHome(model,id,faces,individual=false){
  const points=homepoints[id]
  if(!points||shopsByHouse.has(id))return

@@ -1,3 +1,6 @@
+import {bernStufen} from './bernstrasse.js'
+import {luzernStufen} from './luzernstrasse.js'
+import {luzernOstStufen,hanggaragen} from './luzernost.js'
 import {bahnhofStufen} from './bahnhofwest.js'
 import {ostStufen} from './bahnhofost.js'
 import {terraceGround} from './westgaerten.js'
@@ -397,6 +400,32 @@ function groupMeshes({THREE,material},kind,out,top){
   return group
 }
 
+// Das Höhenraster glättet die Treppen zu Böschungen. Zwischen den
+// Auftritten bleibt ein geneigtes Bett, am Fuss der Anschluss zum Hof.
+function stufenbett(edits,height){
+  function bed(x,z,dx,dz,left,right,start,end,level){
+    const r=Math.ceil(Math.max(Math.abs(left),Math.abs(right))+end+1)
+    for(let a=Math.floor(x-r);a<x+r;a++)for(let b=Math.floor(z-r);b<z+r;b++){
+      const u=(a-x)*dx+(b-z)*dz,v=(b-z)*dx-(a-x)*dz
+      if(u<left-1||u>right+1||v<start-1||v>end+1)continue
+      const key=a*8192+b,old=edits.get(key)
+      const y=height(a,b),base=old?y+(old.target-y)*old.weight:y
+      const target=level(Math.max(start,Math.min(end,v)))
+      if(target<base)edits.set(key,{a,b,weight:1,target})
+    }
+  }
+  // Migros, Gartenaufgang gegenüber und der seitliche Lauf beim Nähcenter.
+  bed(-525.34,-128.01,.989,.15,-5.97,-3.13,2.82,4.864,v=>Math.max(-2.014,-1.015-(v-2.82)*.534))
+  bed(-531.97,-104.13,-.996,.086,-.65,.65,0,4.62,v=>Math.max(-1.756,-.012-v*.403))
+  bed(289.99,-113.77,-.9393,-.343,-.99,.02,0,1.12,()=>8.19)
+  bed(289.99,-113.77,-.9393,-.343,.02,12.75,0,.4,()=>8.349)
+  bed(330.95,-129.77,.988,-.159,.05,12.24,0,.43,()=>6.694)
+  bed(366.02,-122.59,-.978,.211,.01,4.49,0,2.35,v=>6.438-.136*v)
+  bed(692.53,-133.76,-.983,.185,2.06,6.1,0,.73,()=>9.159)
+  bed(755.71,-145.67,-.9825,.1865,0,10.32,0,.73,()=>10.514)
+  bed(755.71,-145.67,-.9825,.1865,5.5,8.5,.73,.99,()=>10.406)
+}
+
 export function sidewalks(ways,height){
   height=channelGrade(ways,height)
   const cells=new Map(),parts=[]
@@ -444,6 +473,8 @@ export function sidewalks(ways,height){
   friloGrade(changes,terrain)
   garageGrade(changes,terrain)
   daehlenGrade(changes)
+  stufenbett(changes,terrain)
+  hanggaragen(changes,terrain)
   const base=floraweg(stairBase(sideGrade(terrain,parts,ways.cover,sampler,changes),sampler))
   for(const [r,count] of station)add(r,'station',level,count)
   gallery(add)
@@ -458,6 +489,9 @@ export function sidewalks(ways,height){
   parkAccess(add,base)
   ahornSteps(add)
   ostStufen(add)
+  bernStufen(add)
+  luzernStufen(add)
+  luzernOstStufen(add)
   parts.push(...marginTiles(margins))
   function standing(x,z){
     let y=base(x,z)

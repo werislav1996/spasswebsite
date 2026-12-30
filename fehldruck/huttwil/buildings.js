@@ -37,6 +37,34 @@ export async function loadBuildings() {
  // ein Hindernis. Das Vordach selbst bleibt in den Dach- und Wanddaten.
  const pronto=buildings.find(b=>b.id===160012328)
  if(pronto)pronto.rings=[[462.2,-117.84,460.85,-108.46,481.49,-105.54,482.81,-114.87]]
+ // Am Hof Nr. 46 ist im Gebäudenetz der Raum unter dem Quergiebel
+ // mit einem zweiten, schrägen Dach über die gesamte Front geschlossen.
+ // Nur diese Füllfläche herausnehmen. Die beiden Wangen, die echte
+ // Dachfläche und die Traufkanten bleiben für die Untersicht erhalten.
+ const hof=buildings.find(b=>b.id===1441477)
+ if(hof){
+   const roof=hof.roofs,kept=[]
+   for(let j=0;j<roof.length;j+=9){
+     const pts=[j,j+3,j+6]
+     const fuellung=pts.every(i=>{
+       const dx=roof[i]+982.21,dz=roof[i+2]-149.56
+       const u=.8878*dx-.4605*dz,v=.4605*dx+.8878*dz
+       return u>4.55&&u<22.8&&v>-.05&&v<3.12&&roof[i+1]<7.62
+     })
+     if(!fuellung)kept.push(...roof.subarray(j,j+9))
+   }
+   if(kept.length===roof.length-27)hof.roofs=new Float32Array(kept)
+ }
+ // Beim kleinen Büro des Occasionsplatzes liegen zwischen dem
+ // geglätteten Terrain und dem aufgenommenen Dach nur rund 1,7 m.
+ // Traufe und obere Wandknoten gemeinsam anheben, Sockel unverändert.
+ const buero=buildings.find(b=>b.id===191947468)
+ if(buero){
+   const min=buero.roofs.reduce((y,v,i)=>i%3===1?Math.min(y,v):y,Infinity)
+   const lift=Math.max(0,3.978-min)
+   for(const mesh of [buero.roofs,buero.walls])
+     for(let i=1;i<mesh.length;i+=3)if(mesh[i]>=min-.03)mesh[i]+=lift
+ }
  completeArcade(buildings)
  projectHouses(buildings)
  return buildings

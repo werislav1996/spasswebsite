@@ -226,6 +226,8 @@ export function drawGardens(model){
  }
  for(const [e,s,h] of ways.land.shrubs){
    const x=e/4,z=s/4
+   // Pool, Trockenplatz und Wiese vor der Holzlaube bleiben offen.
+   if(x> -973&&x< -954&&z>140&&z<160)continue
    if(keepClear(x,z,.55)||byGarage(x,z))continue
    const id=key(Math.floor(x/size),Math.floor(z/size))
    if(!shrubs.has(id))shrubs.set(id,[])

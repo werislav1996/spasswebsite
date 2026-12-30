@@ -1,3 +1,7 @@
+import {bernstrasse} from './bernstrasse.js'
+import {schwarzenbach} from './schwarzenbach.js'
+import {luzernstrasse} from './luzernstrasse.js'
+import {luzernOst} from './luzernost.js'
 import {bahnhofOst} from './bahnhofost.js'
 import {bahnhofWest} from './bahnhofwest.js'
 import {staedtli} from './staedtli.js'
@@ -346,7 +350,7 @@ export function streetLife(model){
    [200.47,12.97,-1.53,ochre,0],[200.49,15.46,1.52,pine,1],
    [218.74,102.16,1.69,0x345c78,0],[219.48,102.21,1.62,ox,2],
    [-157.96,-293.25,-.21,0x253a51,0],[-158.08,-294.08,-.24,pine,1],
-   [345.42,-116.61,-2.98,ox,1],[381.55,-128.92,.19,0x275055,2],
+   [345.42,-116.61,-2.98,ox,1],
    [71.87,-223.93,-.425,0x49655a,1]
  ])velo(model,...args)
  apron(model,102.84,-92.61,-.173,6.14,3.49)
@@ -366,6 +370,11 @@ export function streetLife(model){
  bahnhofWest(model)
  bahnhofOst(model,{bistro,bench})
  staedtli(model)
+ const helpers={bistro,bench,velo,litter}
+ bernstrasse(model,helpers)
+ schwarzenbach(model)
+ luzernstrasse(model,helpers)
+ luzernOst(model,helpers)
  tankstellen(model)
  model.forecourts={west:westLife(model),mitte:mitteLife(model),ost:ostLife(model),
    friedhof:friedhofLife(model,{bench,velo,litter})}

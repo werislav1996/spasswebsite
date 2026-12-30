@@ -536,8 +536,21 @@ export function westHouse(model,id,faces){
    w.panes(1.49,2.57,b+.164,1.93,2)
    w.door(3.63,1.26)
    w.panes(5.12,1.31,b+.164,1.93,1)
-   w.canopy(3,b+2.137,6.48,2.22,[.12,5.86])
-   nameboard(w,'OCCASIONS',3,b+2.131,5.95,.512,dark,cream,2.365)
+   w.canopy(3,b+2.449,6.48,2.22,[.12,5.86])
+   nameboard(w,'OCCASIONS - PARK',1.96,b+2.71,4.11,.379,dark,cream,2.365)
+   nameboard(w,'Grädel & Cie',1.96,b+2.344,4.11,.266,dark,cream,2.365)
+   nameboard(w,'AUTO',5.128,b+2.529,2.087,.741,0xa43630,cream,2.365)
+   // Eine schmale Solarreihe links neben dem Büro steht auf Pfosten.
+   for(const u of [-3.91,-.524]){
+     const y=w.base(u,1.07)
+     w.box(u,(y+b+2.16)/2,1.07,.102,b+2.39-y,.102,metal)
+     model.ground.post(...w.at(u,1.07),.083)
+   }
+   for(let i=0;i<4;i++){
+     const u=-3.891+i*1.116
+     w.box(u,b+2.223,1.09,1.117,.103,1.857,metal)
+     w.box(u,b+2.285,1.09,1.052,.062,1.793,0x32435a)
+   }
  }
  if(id===191918154){
    const w=walls[1]

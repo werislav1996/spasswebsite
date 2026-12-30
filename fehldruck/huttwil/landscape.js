@@ -1,3 +1,7 @@
+import {bernVorplatz} from './bernstrasse.js'
+import {dorfBoden} from './schwarzenbach.js'
+import {luzernVorplatz} from './luzernstrasse.js'
+import {luzernOstGrund} from './luzernost.js'
 import {westVorplatz} from './bahnhofwest.js'
 import {ostVorplatz} from './bahnhofost.js'
 import {stadtVorplatz} from './staedtli.js'
@@ -202,7 +206,8 @@ export function layers(ways){
   ...paved.map((a,i)=>tones?{...a,surface:tones[i]}:a),...patches,
   ...marktWestGround(),...mitteGround(),...stadtVorplatz(),...ostGround(),...friedhofGround(),
   ...friloSurfaces(),...garageSurfaces(),...poolSurfaces(),...farmyard,...worksGround(),...westGround(),...townGround(),...sportsAreas,
-  ...westVorplatz(),...ostVorplatz(),...tankGround(),...last.filter(a=>a.type==='parking'),
+  ...westVorplatz(),...ostVorplatz(),...bernVorplatz(),...dorfBoden(),...luzernVorplatz(),...luzernOstGrund(),
+  ...tankGround(),...last.filter(a=>a.type==='parking'),
   ...after.filter(a=>a.type!=='paved'&&a.type!=='walk'&&a.type!=='island'),
   ...last.filter(a=>a.type==='bus'),...after.filter(a=>a.type==='walk'||a.type==='island'),
   ...parkingSurfaces()]

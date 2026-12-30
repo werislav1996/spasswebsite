@@ -734,7 +734,7 @@ export function dressQuarter(model,id,faces,mesh){
  const roofs=checkRoof(id)?model.buildings.find(b=>b.id===id)?.roofs:null
  for(const item of items){
    const f=faces.find(v=>Math.hypot(v.x-item[0],v.z-item[1])<.035)
-   if(!f)continue
+   if(!f||f.luzern)continue
    const deck=galleries[id]
    const body=facade(model,f,mesh)
    if(roofs)checkFrame(body,roofs)

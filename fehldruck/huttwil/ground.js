@@ -40,7 +40,15 @@ export const places = [
  {name:'Grädel-Oil',label:'Grädel',target:'Centralgarage, Bernstrasse 7a',x:-450.58,z:-140.68,yaw:2.81,pitch:.144},
  {name:'AGROLA',target:'Tankstelle bei der LANDI, Bernstrasse 62',x:-1195.8,z:283.4,yaw:-1.28,pitch:.131},
  {name:'Coop Pronto',label:'Pronto',target:'Luzernstrasse 24b',x:485,z:-142,yaw:-2.458,pitch:.097},
- {name:'Fredy’s',target:'Tankstelle, Luzernstrasse 76a',x:1385,z:-293.85,yaw:-2.65,pitch:.095}
+ {name:'Fredy’s',target:'Tankstelle, Luzernstrasse 76a',x:1385,z:-293.85,yaw:-2.65,pitch:.095},
+ {name:'Migros',target:'Bernstrasse 6',x:-514,z:-113,yaw:-.476,pitch:.175},
+ {name:'Siedlung',target:'Bernstrasse 37',x:-860,z:65,yaw:2.008,pitch:.166},
+ {name:'Hof',target:'Bernstrasse 46',x:-953,z:151.7,yaw:-1.112,pitch:.116},
+ {name:'Schwarzenbach',label:'Weiler',target:'Bernstrasse 74',x:-1344.5,z:466.9,yaw:-1.136,pitch:.124},
+ {name:'Veloladen',target:'Luzernstrasse 16',x:390,z:-139,yaw:3.385,pitch:.146},
+ {name:'Thai Garden',label:'Thai',target:'Luzernstrasse 29',x:612.11,z:-130.05,yaw:-.62,pitch:.19},
+ {name:'Ziergiebel',target:'Luzernstrasse 44',x:789,z:-163.3,yaw:3.29,pitch:.24},
+ {name:'Anytech',target:'Luzernstrasse 71',x:1124,z:-252.4,yaw:-.68,pitch:.163}
 ]
 
 export function contains(r,x,z,radius=0){

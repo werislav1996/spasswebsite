@@ -1,3 +1,7 @@
+import {bernViews} from './bernstrasse.js'
+import {dorfViews} from './schwarzenbach.js'
+import {luzernViews} from './luzernstrasse.js'
+import {luzernOstViews} from './luzernost.js'
 import {shops} from './shops.js'
 
 // Diese Betriebe sitzen in den einzeln modellierten Gebäuden in station.js
@@ -12,10 +16,10 @@ const landmarks=[
 // Die Auswahl zeigt Fassaden aus unterschiedlichen Jahren. Ältere
 // Geschäftsbezeichnungen nicht als aktuelle Filialen ausweisen.
 const historical=new Set([1441602,9017436,502116807,1441604,1441549,1441552,1441554,1441577])
-const streets=['Bahnhofstrasse','Marktgasse','Brunnenplatz']
+const streets=['Bahnhofstrasse','Marktgasse','Brunnenplatz','Bernstrasse','Luzernstrasse']
 const index=shop=>streets.indexOf(shop.address.split(' ')[0])
 const number=shop=>parseInt(shop.address.split(' ')[1],10)
-export const visits=[...landmarks,...shops].sort((a,b)=>
+export const visits=[...landmarks,...shops,...bernViews,...dorfViews,...luzernViews,...luzernOstViews].sort((a,b)=>
  index(a)-index(b)||(index(a)===0?-1:1)*(number(a)-number(b)))
 
 function axis(shop){
@@ -59,11 +63,15 @@ export function approach(shop,ground,portrait=false){
 export function streetView(shop){
  const {x,z,dx,dz}=axis(shop)
  const east=x-dz*8.35,south=z+dx*8.35
- const lat=47.112270422-.00000004675*east-.00000899476*south
- const lon=7.847077434+.00001317550*east-.00000006848*south
- const heading=(Math.atan2(dz,dx)*180/Math.PI+.298+360)%360
+ // Ein seitlicher Vergleichsstandort trifft auch den zurückgesetzten
+ // Eingang. Die Wandnormale bei Vorplätzen zeigt oft auf Privatgrund.
+ const [lat,lon,heading]=shop.pano??[
+   47.112270422-.00000004675*east-.00000899476*south,
+   7.847077434+.00001317550*east-.00000006848*south,
+   (Math.atan2(dz,dx)*180/Math.PI+.298+360)%360
+ ]
  return 'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint='+
-   lat.toFixed(7)+'%2C'+lon.toFixed(7)+'&heading='+heading.toFixed(1)+'&pitch=0&fov=76'
+   lat.toFixed(7)+'%2C'+lon.toFixed(7)+'&heading='+heading.toFixed(1)+'&pitch=0&fov='+(shop.pano?94:76)
 }
 
 export function shopWalk(controls,floor,go,showFront){
