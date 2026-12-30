@@ -100,8 +100,10 @@ export function shopWalk(controls,floor,go,showFront){
      'Aufteilung der Front anhand der Gebäude- und Adressdaten geschätzt'
  }
  function visit(){
-   const spot=approach(current(),floor,innerWidth<innerHeight)
-   if(spot)go(spot.x,spot.z,spot)
+   const shop=current(),spot=approach(shop,floor,innerWidth<innerHeight)
+   // An der Bernstrasse 38 liegt die Kamera nahe beim Ziel Siedlung.
+   // Beim Sprung gilt wie bei Hausbesuchen die gewählte Adresse.
+   if(spot)go(spot.x,spot.z,spot,shop.address)
    else note.textContent='Weg versperrt'
  }
  select.onchange=()=>{

@@ -25,7 +25,7 @@ Im FEHLDRUCK-Hauptmenü **Huttwil → Frei erkunden** auswählen. Der [Rundgang]
 | Wasser | **Bach** zeigt das Gerinne vom Steg am Mühleweg aus. **Gartenpool** führt an ein privates Becken. |
 | Sportplatz | **M** drücken und **Sportplatz** wählen. Die Ansicht startet am Weg zwischen den beiden Fussballplätzen am Dornackerweg. |
 | Vom Zentrum nach aussen | Beim Gehen mit N zur nächsten und P zur vorherigen Strasse springen. Die Reihenfolge richtet sich nach dem kürzesten Abstand der Strassenachse zum Brunnenplatz. |
-| Einzelne Ladenfront anschauen | Im Ortsplan unter **Ladenfronten** eine Adresse wählen. Auf die türkisfarbene Markierung oder auf **Zum Laden** tippen. |
+| Einzelne Ladenfront anschauen | Im Ortsplan unter **Ladenfronten** eine Adresse wählen. Auf die türkisfarbene Markierung oder auf **Zum Laden** tippen. Oben links steht die gewählte Adresse, bis man sich mehr als vier Meter vom Blickpunkt entfernt. |
 | Pause und zurück zum Bahnhof | Menü oben rechts oder Esc nach Freigabe der Maus |
 | Touchscreen | Links den Stick bewegen, rechts über das Bild streichen |
 
