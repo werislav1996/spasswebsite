@@ -230,6 +230,11 @@ export function input(getState,getOptions,pause){
   }
   mobile=v;benutzt(v?'touch':'tastatur');touch.hidden=!v;$('game').classList.toggle('touch',v)}
  setTouch(mobile)
+ // „Benutzen“ öffnet das Flugpult schon bei pointerdown. Der Browser darf
+ // beim Loslassen keinen Klick auf die inzwischen sichtbare Auswahl senden.
+ document.querySelector('#touch [data-key=use]').addEventListener('touchstart',e=>{
+  if(e.cancelable&&getState()?.hof&&playing())e.preventDefault()
+ },{passive:false})
  addEventListener('pointerdown',e=>{
   if(getState()?.mode!=='montage'&&!playing()&&!$('game').classList.contains('editing')&&(e.pointerType==='mouse'||e.pointerType==='touch'))setTouch(e.pointerType==='touch')
  },true)
