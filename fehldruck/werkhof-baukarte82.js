@@ -26,12 +26,12 @@ export const bauMenü=`
 
 // Die Karte zeigt Etagen und Standorte. Das Baufeld ergibt sich ausschliesslich
 // aus der Position im Spiel, auch wenn hier ein anderer Bezirk ausgewählt ist.
-export function baukarte(dialog,state,wechsel,schliessen,emit,technik){
+export function baukarte(dialog,state,wechsel,schliessen,emit,schrank){
  const el=sel=>dialog.querySelector(sel)
  const modus=el('#hofBauen'),dach=el('#hofDachBauen'),gebiet=el('#hofGebiet85')
  const ebenen=el('#hofEtagen'),aufbau=el('#hofAufbau88')
  const stocktasten=[...ebenen.querySelectorAll('button')]
- const menü=baumenue(dialog,state,schliessen,emit,technik,wechsel)
+ const menü=baumenue(dialog,state,schliessen,emit,schrank,wechsel)
  let zentrum=zentrum85,ebene=0
  function auswählen(id){
   zentrum=bezirke84[id]||zentrum85

@@ -28,13 +28,13 @@ export function ausstattung({teil,dach,ramps,rails}){
    bruch('leuchte',1.27*a,7,.18,4.7,.17,hqEtagen[i]+3.4,34)
   }
   for(const j of [-1,1]){
-   schutz(1300,a*12.83,7+j*6.5,.27,3.7,.38,hqHoehe+.78)
+   schutz(1300,a*12.83,7+j*6.5,.27,1.94,.38,hqHoehe+.78)
    schutz(1300,a*7.4,7+j*10.83,3.9,.27,.38,hqHoehe+.78)
    schutz(1700,a*5.35,7+j*6,1.47,.26,.72,.78)
    schutz(1700,a*8,7+j*3.62,.29,1.78,.55,eins+.92)
    schutz(2200,a*8,7+j*3.62,.29,2.42,.89,zwei+.92)
    schutz(2200,a*7.4,7+j*10.83,1.46,.27,.78,hqHoehe+1.16)
-   schutz(3000,a*12.83,7+j*6.5,.27,1.46,.74,hqHoehe+1.16)
+   schutz(3000,a*12.83,7+j*6.5,.27,1.1,.74,hqHoehe+1.16)
   }
  }
  schutz(2200,7.66,3.58,.31,2.5,1.33,hqHoehe+1.04)

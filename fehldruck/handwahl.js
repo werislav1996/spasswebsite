@@ -10,7 +10,7 @@ function haende(w){
 }
 export function getrennt(s){
  const g=s?.w?.slots?.[s.w.slot]
- return !!(g?.akimbo&&g.handwahl&&!s.held&&!s.sw?.seat&&!s.transit&&!s.hof?.luft&&!s.sw?.adlerauge?.drohnen?.aktiv)
+ return !!(g?.akimbo&&g.handwahl&&!s.held&&!s.sw?.seat&&!s.transit&&!s.hof?.luft&&!s.hof?.mg83&&!s.sw?.adlerauge?.drohnen?.aktiv)
 }
 // Bei gedrücktem Abzug bleibt die Anzeige auf dieser Hand, auch während
 // des Rücklaufs. Die freie Sicht beider Mündungen wird separat geprüft.

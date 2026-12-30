@@ -1,8 +1,11 @@
 import {flotte87,windradius87} from './werkhof-flotte87.js'
 import {dachtypen} from './werkhof-dach.js'
-import {credits} from './werkhof-kasse.js'
+import {credits,buche} from './werkhof-kasse.js'
+import {bauPause,module82,hqStufe,deckungNeu} from './werkhof-basis82.js'
+import {anwenden,modellAusbau} from './werkhof-sammel87.js'
+import {vorrat86} from './werkhof-posten86.js'
 import {hofLadung,ladezeit} from './werkhof-luft.js'
-import {reihen,schritte,stufe,ausbaupreis,verbessern} from './werkhof-upgrades.js'
+import {reihen,schritte,stufe,ausbaupreis,verbessern,maxGrad,eigenschaften} from './werkhof-upgrades.js'
 import {sound} from './space.js'
 
 const zahl=v=>v.toLocaleString('de-CH',{maximumFractionDigits:2})
@@ -28,54 +31,68 @@ function wert(id,n,f){
  const feld=n===1?'kraft':'radius',wert=v=>zahl(v*f)
  if(id==='ac')return ['minigun','spreng','schwer'].map(k=>wert(hofLadung[k][feld])).join(' / ')+(n===2?' m':' Schaden')
  if(id==='predator')return wert(hofLadung.predator[feld])+(n===2?' m':' Schaden')
- if(n===1){
-  const hand=id==='durchschlag'?' · '+wert(620)+' geladen':id==='tacker'?' · '+wert(58)+' von Hand':''
-  return (id==='aktenwolf'?'9 × ':'')+wert(m.schaden)+' Schaden'+hand
- }
- return wert(m.radius)+' / '+wert(m.hand)+' m'+(id==='kleister'?' · Feld '+wert(4)+' / '+wert(6)+' m':
-  id==='feierabend'?' · Splitter '+wert(4.5)+' m':id==='kurzschluss'?' · Sprung '+wert(5)+' m':'')
+ if(n===1)return wert(m.schaden)+' Schaden'+(id==='tacker'?' · '+wert(58)+' von Hand':'')
+ if(n===3)return zahl(1/f)+' s Kühlpause'
+ return wert(m.radius)+' m Auto'+(m.splitter?' · '+wert(m.splitter)+' m Splitter':'')
 }
-export function upgradeKarte(root,state,antwort,emit){
- root.id='hofUpgrades'
- const wahl=document.createElement('select'),info=document.createElement('p'),liste=document.createElement('div')
- wahl.setAttribute('aria-label','System für Upgrades')
- for(const dach of [false,true]){
-  const gruppe=document.createElement('optgroup')
-  gruppe.label=dach?'Dachgeschütze · alle Exemplare':'Fluggeräte'
-  for(const [id,m] of Object.entries(reihen))if(!!dachtypen[id]===dach)gruppe.append(new Option(m.name,id))
-  wahl.append(gruppe)
+
+const namen=['Feuerrate','Schaden','Reichweite','Kühlung']
+export function komplett(s,id,kaufen=false){
+ if(!Object.hasOwn(module82,id)&&!Object.hasOwn(reihen,id))return 0
+ const h=s.hof,v=h.versorgung,m=module82[id],system=reihen[id]
+ if(!bauPause(s)||(!m&&!system)||m?.ab>hqStufe(h))return 0
+ let preis=m?modellAusbau(s,[id],true).preis:0
+ if(system)for(let n=0;n<eigenschaften(id);n++){
+  for(let grad=stufe(h,id,n);grad<maxGrad;grad++)preis+=system.preis*(grad+1)
  }
- root.append(wahl,info,liste)
- function zeigen(modell){
-  if(modell&&Object.hasOwn(reihen,modell))wahl.value=modell
-  const h=state().hof,id=wahl.value,pause=h.phase==='pause'||h.phase==='vorbereitung'
-  info.textContent=(id==='ac'?'Für alle drei Kaliber · 25 / 40 / 105 mm':id==='predator'?'Für beide Flugrouten und den Boost':
-   flotte87[id]?flotte87[id].modi.filter(m=>!m.dienst).map(m=>m.name.split(' · ')[0]).join(' / '):
-   'Für alle '+reihen[id].name+' im Einsatz · Reichweite AUTO / HAND')+
-   (pause?' · '+credits(h.geld):' · Kauf in der Wellenpause')
-  liste.replaceChildren()
-  for(const [n,name] of ['Feuerrate','Schaden',dachtypen[id]?'Reichweite & Radius':'Wirkungsradius'].entries()){
-   const zeile=document.createElement('div'),daten=document.createElement('div'),titel=document.createElement('strong')
-   const grad=stufe(h,id,n),prozent=schritte[n],preis=ausbaupreis(h,id,n),taste=document.createElement('button')
-   titel.textContent=name+' · '+grad+'/3 · +'+grad*prozent+' %'
-   daten.append(titel,wert(id,n,1+grad*prozent/100))
-   if(preis){
-    const weiter=document.createElement('small')
-    weiter.textContent='→ '+wert(id,n,1+(grad+1)*prozent/100)
-    daten.append(weiter)
-   }
-   taste.textContent=preis?'+'+prozent+' % · '+credits(preis):'Maximum'
-   taste.disabled=!preis||!pause||h.geld<preis
-   taste.setAttribute('aria-label',name+' · '+taste.textContent)
-   taste.onclick=()=>{
-    if(wahl.value!==id||stufe(h,id,n)!==grad||!verbessern(state(),id,n))return
-    sound(emit,'hofStufe86')
-    antwort(reihen[id].name+' · '+name+' '+(grad+1)+'/3 · −'+credits(preis))
-   }
-   zeile.append(daten,taste)
-   liste.append(zeile)
-  }
+ if(!kaufen)return preis
+ if(!preis||!buche(h,-preis,(m||system).name+' · Vollausbau','technik'))return 0
+ if(system)(h.technik??={})[id]=Array(eigenschaften(id)).fill(maxGrad)
+ if(m){
+  ;(v.modellstufen??={})[id]=maxGrad+1
+  anwenden(v);deckungNeu(h)
+  h.bauNr=(h.bauNr||0)+1
  }
- wahl.onchange=()=>zeigen()
- return zeigen
+ return preis
+}
+
+// Eine gemeinsame Ansicht für Dach, Feld und Luft. Werte und Preise werden
+// nach jedem Kauf aus dem Spielzustand neu aufgebaut.
+export function ausbauliste(root,s,id,emit,neu){
+ const h=s.hof,m=module82[id],stufen=h.versorgung.modellstufen
+ const aktiv=bauPause(s)&&!(m?.ab>hqStufe(h))
+ const liste=document.createElement('div')
+ liste.id='hofUpgrades'
+ function zeile(key,name,n,preis,wert,kaufen){
+  const knopf=document.createElement('button')
+  knopf.dataset.ausbau=key
+  knopf.disabled=!aktiv||!preis||preis>h.geld
+  const kopf=document.createElement('b'),beschreibung=document.createElement('small')
+  const kosten=document.createElement('strong'),leiste=document.createElement('i')
+  kopf.textContent=name+'  '+n+'/'+maxGrad
+  beschreibung.textContent=wert(n)+(preis?' → '+wert(n+1):'')
+  kosten.textContent=preis?credits(preis):'Max.'
+  leiste.style.setProperty('--grad',n*20+'%')
+  knopf.append(kopf,kosten,beschreibung,leiste)
+  knopf.onclick=()=>{if(kaufen())neu(key)}
+  liste.append(knopf)
+ }
+ if(reihen[id])for(let n=0;n<eigenschaften(id);n++){
+  const level=stufe(h,id,n)
+  const tempo=m?.dach&&(n===0||n===3)?1+.1*((stufen?.[id]||1)-1):1
+  const name=n===2&&!m?'Wirkungsradius':namen[n]
+  zeile(n,name,level,ausbaupreis(h,id,n),grad=>wert(id,n,tempo*(1+grad*schritte[n]/100)),
+   ()=>stufe(h,id,n)===level&&verbessern(s,id,n))
+ }
+ if(m){
+  const grad=(stufen?.[id]||1)-1
+  zeile('vorrat',m.dach?'Munition & Tempo':'Modellstufe',grad,modellAusbau(s,[id],false).preis,
+   n=>vorrat86({art:id,stufe86:n+1})+' '+m.einheit+(m.dach?' · +'+10*n+' %':''),()=>modellAusbau(s,[id],false,emit).ok)
+ }
+ const voll=document.createElement('button'),preis=komplett(s,id)
+ voll.id='hofAlles90'
+ voll.disabled=!preis||preis>h.geld
+ voll.textContent=!bauPause(s)?'Ausbau in der Wellenpause':!aktiv?'Ab HQ '+m.ab:preis?'Alle Werte maximieren · '+credits(preis):'Alle Werte maximal'
+ voll.onclick=()=>{if(komplett(s,id,true)){sound(emit,'hofStufe86');neu('max')}}
+ root.append(liste,voll)
 }

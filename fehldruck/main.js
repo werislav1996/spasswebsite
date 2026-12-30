@@ -682,7 +682,7 @@ async function boot(){
     camera.position.copy(visier88(b))
     const blick=amDach(b)?b:p
     camera.rotation.set(blick.pitch,-blick.yaw,0,'YXZ')
-    camera.fov=b.art==='durchschlag'?2*Math.atan(Math.tan(32*Math.PI/180)/3)*180/Math.PI:s.hof.fernblick86?.zoom?24:64
+    camera.fov=amDach(b)?2*Math.atan(Math.tan(32*Math.PI/180)/(s.hof.fernblick86?.zoom90||1))*180/Math.PI:s.hof.fernblick86?.zoom?24:64
    }
    west.update(s,options,camera.position)
    const profil=s.hof.profil83

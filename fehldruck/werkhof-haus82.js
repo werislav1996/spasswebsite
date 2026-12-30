@@ -15,7 +15,26 @@ export function hqAufstieg(seite){
 
 // Platte aus fünf Teilen. Durch die zwei echten Aussparungen passen auch
 // grosse Gegner. Der massive Schacht trennt den Mittelgang vom Treppenlauf.
-export function hausbau({teil,dach,ramps,rails}){
+export function hausbau({teil,dach,ramps,rails,sockel,treppensperren}){
+ // Schussfenster an der Wehrkante. Der niedrige Sockel hält die Figur
+ // auf dem Dach, die Holme an den Seiten bleiben echte Hindernisse.
+ function kante(seitlich,rand){
+  const von=seitlich?-4:-13,bis=seitlich?18:13
+  const mitte=sockel.filter(p=>Math.abs((seitlich?p.x:p.z)-rand)<=3)
+   .map(p=>seitlich?p.z:p.x).sort((a,b)=>a-b)
+  let start=von
+  function holm(ende){
+   if(ende-start>.15)rails.push(seitlich?[rand,start,rand,ende,hqHoehe]:[start,rand,ende,rand,hqHoehe])
+  }
+  for(const m of mitte){
+   const l=Math.max(von,m-1.25),r=Math.min(bis,m+1.25)
+   holm(l)
+   treppensperren.push({x:seitlich?rand:(l+r)/2,z:seitlich?(l+r)/2:rand,y:hqHoehe+.49,
+    w:seitlich?.08:r-l+.08,d:seitlich?r-l+.08:.08,h:1.04,sicherung:true})
+   start=r
+  }
+  holm(bis)
+ }
  function platte(l,r,a,b,y,rost=false){
   const q=dach(rost?'gitter':'geschoss',(l+r)/2,(a+b)/2,r-l,b-a,y-.26)
   q.floor=true
@@ -44,7 +63,7 @@ export function hausbau({teil,dach,ramps,rails}){
     // Die vier massiven Ausleger nehmen die Geschützstellungen auf.
     // Dazwischen gibt es begehbare Sichtfelder direkt vor den Fassaden.
     const randZ=7+a*dachZ,randX=a*dachX
-    rails.push([randX,-4,randX,18,y],[-13,randZ,13,randZ,y])
+    kante(true,randX);kante(false,randZ)
     platte(a<0?-13:8.3,a<0?-8.3:13,-1.55,15.55,y,true)
     platte(-4,4,a<0?-4:13.3,a<0?.7:18,y,true)
     for(const j of [-1,1]){
@@ -52,7 +71,7 @@ export function hausbau({teil,dach,ramps,rails}){
      platte(j<0?-13:8.3,j<0?-8.3:13,a<0?-4:15.55,a<0?-1.55:18,y)
     }
     for(const j of [-1,1]){
-     teil('bruestung',a*12.83,7+j*6.5,.27,3.8,.78,y,'metal')
+     teil('bruestung',a*12.83,7+j*6.5,.27,2,.78,y,'metal')
      teil('bruestung',a*7.4,7+j*10.83,4,.27,.78,y,'metal')
     }
     continue

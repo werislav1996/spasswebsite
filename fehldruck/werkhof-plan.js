@@ -1,3 +1,4 @@
+import {sockel} from './werkhof-dach.js'
 import {stadtbau88} from './werkhof-stadt88.js'
 import {feldbau86} from './werkhof-felder85.js'
 import {stadtbau87,unterstadt87} from './werkhof-stadt87.js'
@@ -180,7 +181,8 @@ for(const a of [-1,1]){
  fenster((7.75-breite/2)*a,1,breite,2)
 }
 wand(0,1,türbreite.Nord,.34,1.24,2.76)
-hausbau({teil,dach,ramps,rails})
+const treppensperren=[]
+hausbau({teil,dach,ramps,rails,sockel,treppensperren})
 teil('funk',0,8,2,1.4,1.81,hqHoehe,'metal')
 teil('schrank',-7.48,stationen.schrank.z,.79,2.52,2.25,hqHoehe,'metal')
 teil('pult',7.26,stationen.pult.z,1.14,2.52,1.04,hqHoehe,'metal')
@@ -365,7 +367,7 @@ for(const a of [-1,1]){
 const bruch=bruchbau(solids,teil)
 bruch.push(...solids.filter(b=>b.anlage84))
 for(const b of solids)if(b.fabrik84&&!b.folge84)bruch.push(b)
-export const werkhof={solids,decks,ramps,rails,hallentore,sperrlinien,bruch,tunnelboden,stufenkante:.014}
+export const werkhof={solids,decks,ramps,rails,treppensperren,hallentore,sperrlinien,bruch,tunnelboden,stufenkante:.014}
 // Im Aussenring prüfen die KI-Wege sehr viele ebene Bodenpunkte. Nur
 // Treppen im selben 16-m-Feld kommen für eine Höhenänderung infrage.
 const treppenFelder=[],dachFelder=[]

@@ -1,5 +1,6 @@
 import {flugrahmen88,luftzeichen88,wolken88} from './werkhof-flugbild88.js'
 import {reichweite,feuerrate} from './werkhof-upgrades.js'
+import {dachstand} from './werkhof-dachfeuer.js'
 import {amDach,sockel,dachplatz} from './werkhof-dach.js'
 import {dach87} from './werkhof-hqbau84.js'
 import {flugliste88,wartung88,repariere88,zielkarte88} from './werkhof-flug88.js'
@@ -51,15 +52,69 @@ function meldung(h){
 export function werkhofAnzeige(state,controls,pad,emit,karte){
  const shop=$('hofShop')
  const schrank=waffenschrank($('sortiment'),state,kauf,schliessen)
- const instrumente=hofAnzeige80(state,controls,emit,karte)
+ const instrumente=hofAnzeige80(state,controls,emit,{...karte,schrank:schnellzugriff})
  const bedarf=versorgung($('hofBedarf'),state,emit)
  let nachschub=false,nr=0,ton=0,ausbau
+ const zentrale=$('hofZentrale90')
+ const eintraege=[
+  ['waffen','Waffen','Kaufen, umbauen und verkaufen','M4 17L17 4l3 3L7 20H4v-3zm6-6 3 3M5 4l15 15'],
+  ['munition','Ausrüstung','Munition, Schutz und Medizin','M3 8h18v12H3zM9 8V4h6v4M9 14h6m-3-3v6'],
+  ['Geschütze','Verteidigung','Modelle verbessern und bauen','M12 2 3 6v5q0 7 9 11 9-4 9-11V6zM8 12l3 3 5-6'],
+  ['Dachgeschütze','Dachgeschütze','7 Modelle · 12 Sockel','M3 21h18M6 21v-6h12v6M8 15v-4l5-3 3 3v4m-2-6 6-6 2 2-6 6'],
+  ['Fluggeräte','Luftunterstützung','Fluggeräte verbessern','M12 2l2 3v4l8 5v2l-8-2v5l3 2v1l-5-1-5 1v-1l3-2v-5l-8 2v-2l8-5V5z'],
+  ['ausbau','HQ-Ausbau','Stufen und Reparaturen','M3 21V4h4v4h3V4h4v4h3V4h4v17H3zm7 0v-6h4v6'],
+  ['standorte','Aussenposten','Überblick, Ausbau und Schnellreise','M4 22V3l6-1 5 3 5-1v11l-5 1-5-3-6 1'],
+  ['truppen','Truppen','Anheuern und Befehle geben','M8 12a4 4 0 1 0 0-8 4 4 0 1 0 0 8zm-6 9v-3q6-8 12 0v3H2zm13-16a4 4 0 0 1 0 8m1 2q5 1 5 6h-4']
+ ]
+ zentrale.innerHTML='<nav aria-label="Waffenschrank">'+eintraege.map(([key,name,info,pfad])=>
+  '<button data-fach="'+key+'"'+(key==='Dachgeschütze'?' id="hofDachShop"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+pfad+'"/></svg><strong>'+name+'</strong><small>'+info+'</small></button>').join('')+
+  '</nav><div class="zentraleFuss"><label><input type="checkbox" id="hofHilfe90"> Leichte Zielhilfe für Dachgeschütze</label><span>O · Bauen &nbsp; L · Karte &nbsp; Umschalt+B · Feuermodus</span></div>'
+ $('hofHilfe90').onchange=()=>{const h=state().hof;h.zielhilfe90=$('hofHilfe90').checked;h.bauNr=(h.bauNr||0)+1}
+ function schnellzugriff(){
+  const s=state(),h=s.hof
+  if(s.mode!=='play'||!h||h.shop||h.luft||h.mg83||h.fahrt84||s.pose||s.p.hp<=0||h.hp<=0||document.querySelector('dialog[open]'))return
+  h.shop='schrank';h.fernkauf90=true;h.eintritt=s.p.hurt
+  resetTrigger(s.w);öffnen()
+ }
+ window.addEventListener('keydown',e=>{
+  if(e.code!=='KeyB'||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||e.isComposing||e.target.matches?.('input,textarea,select'))return
+  const s=state()
+  if(!s.hof||s.hof.luft||s.hof.mg83||s.mode!=='play')return
+  e.preventDefault();e.stopImmediatePropagation()
+  if(!e.repeat){
+   if(shop.open&&s.hof.shop==='schrank')schliessen()
+   else schnellzugriff()
+  }
+ },true)
+ function hauptseite(){
+  const h=state().hof
+  bedarf.schliessen();nachschub=false
+  shop.classList.remove('waffenbank','versorgung80');shop.classList.add('zentrale90')
+  for(const id of ['sortiment','hofMehr','hofZurueck90','hofAmmo87'])$(id).hidden=true
+  zentrale.hidden=false
+  $('hofHilfe90').checked=!!h.zielhilfe90
+  text('hofTitel','Waffenschrank');text('hofZu','Schliessen');text('quittung','')
+  zentrale.querySelector('button').focus()
+ }
+ $('hofZurueck90').onclick=hauptseite
+ zentrale.onclick=e=>{
+  const key=e.target.closest('[data-fach]')?.dataset.fach
+  if(!key)return
+  if(['munition','waffen','ausbau'].includes(key)){
+   umschalten(key!=='waffen')
+   if(key==='ausbau')shop.querySelector('[data-bereich=ausbau]').click()
+  }else{
+   schliessen(false)
+   instrumente.bereich(key)
+  }
+ }
  function start(s){
   nr=s.hof.konto.nr;ton=0;ausbau=s.hof.maxHp
   schrank.start();instrumente.start(s);anzeigen(s)
  }
  function ende(){schliessen(false);instrumente.ende()}
  function umschalten(an){
+  zentrale.hidden=true;shop.classList.remove('zentrale90');$('hofZurueck90').hidden=$('hofMehr').hidden=false
   nachschub=an
   $('hofAmmo87').hidden=an
   shop.classList.toggle('versorgung80',an)
@@ -75,13 +130,6 @@ export function werkhofAnzeige(state,controls,pad,emit,karte){
   const q=bedarfAngebote(s,'munition').liste[0]
   text('hofAmmo87',q.preis?'Munition · '+credits(q.preis):'Munition voll')
   $('hofAmmo87').disabled=!!q.sperre
- }
- $('hofDachShop').onclick=()=>{
-  const s=state()
-  if(!shop.open||s.hof?.shop!=='schrank'||s.hof.phase==='welle')return
-  schliessen(false)
-  $('hofKarteTaste').click()
-  $('hofDachBauen').click()
  }
  $('hofAmmo87').onclick=()=>{
   const s=state()
@@ -108,7 +156,8 @@ export function werkhofAnzeige(state,controls,pad,emit,karte){
   if(nachschub)bedarf.schliessen()
   nachschub=false;shop.classList.remove('versorgung80','kampf80','waffenbank')
   if(!s.hof)return
-  s.hof.shop=null;s.hof.sperre=true
+  s.hof.shop=null;delete s.hof.fernkauf90;s.hof.sperre=true
+  zentrale.hidden=true;shop.classList.remove('zentrale90');$('hofZurueck90').hidden=true
   controls.flush();pad.freeze();resetTrigger(s.w)
   if(lock&&s.mode==='play')controls.lock()
  }
@@ -116,7 +165,7 @@ export function werkhofAnzeige(state,controls,pad,emit,karte){
   const s=state(),h=s.hof,key=h.shop
   if(shop.open||!key)return
   controls.flush();controls.unlock();pad.freeze()
-  text('hofTitel',stationen[key].text)
+  text('hofTitel',stationen[key].text);text('hofZu','Zurück')
   $('hofMehr').hidden=$('hofAmmo87').hidden=key!=='schrank'
   $('sortiment').hidden=key!=='schrank';$('luftwahl').hidden=key!=='pult'
   if(key==='pult'){
@@ -133,7 +182,7 @@ export function werkhofAnzeige(state,controls,pad,emit,karte){
   $('hofReparatur').hidden=key!=='reparatur'
   shop.classList.toggle('waffenbank',key==='schrank')
   text('quittung','');shop.showModal();shop.scrollTop=0
-  if(key==='schrank')umschalten(false)
+  if(key==='schrank')hauptseite()
   anzeigen(s)
   if(key==='schrank')return
   const fokus=key==='pult'?$('predatorTaste'):$('hofReparatur')
@@ -160,7 +209,7 @@ export function werkhofAnzeige(state,controls,pad,emit,karte){
   if(shop.open&&s.hof.shop==='pult'&&repariere88(s.hof,null,emit))anzeigen(s)
  }
  $('hofReparatur').onclick=()=>kauf('reparatur')
- $('hofZu').onclick=()=>{if(nachschub||state().hof?.shop!=='schrank'||!schrank.zurück())schliessen()}
+ $('hofZu').onclick=()=>{if(!zentrale.hidden||nachschub||state().hof?.shop!=='schrank'||!schrank.zurück())schliessen()}
  shop.oncancel=e=>{if(!e.defaultPrevented){e.preventDefault();schliessen()}}
  shop.onkeydown=e=>{if(e.repeat&&['Enter','Space'].includes(e.code))e.preventDefault()}
  for(const art of Object.keys(name))$(art+'Taste').onclick=()=>{
@@ -197,7 +246,7 @@ export function werkhofAnzeige(state,controls,pad,emit,karte){
   const taste=mobil?'':pad?a?'A · ':'LT + ↑ · ':a?'F · ':'H · '
   text('sofort',a?taste+'Verlassen':richtung+'  /  '+taste+'Welle starten')
   if(!shop.open)return
-  $('hofDachShop').hidden=h.shop!=='schrank'||kampf
+  if(!zentrale.hidden)zentrale.querySelector('[data-fach=Dachgeschütze] small').textContent=h.versorgung.bauten.filter(amDach).length+' / '+sockel.length+' Sockel · 7 Modelle'
   shop.classList.toggle('kampf80',kampf)
   const zeile=(kampf?'Angriff läuft · ':'')+'Welle '+h.welle+' · '+rest(s)+' Gegner · HQ '+h.hp+'/'+h.maxHp+' · '+credits(h.geld)
   text('hofZeit',[zeile,kampf?angriffsseiten(h.plan,eng):richtung+' · Countdown pausiert',h.shop==='pult'&&warnung===h.luftalarm85?'':warnung].filter(Boolean).join(' · '))
@@ -225,6 +274,7 @@ export function werkhofAnzeige(state,controls,pad,emit,karte){
    $('hofReparatur').disabled=kampf||h.geld<kosten||!kosten||h.zeit<h.kasse
    text('hofReparatur',kampf?'Nur in Pausen':!kosten?'HQ intakt':'+'+kosten/2+' HQ · '+credits(kosten))
   }
+  if(!zentrale.hidden)return
   if(h.shop==='schrank'&&!nachschub)munition(s)
   if(h.shop==='schrank')(nachschub?bedarf:schrank).aktualisieren()
  }
@@ -251,7 +301,7 @@ export function hofZeichen(s,c,w,h,project,text,marker,mobile,opt={}){
     const p=project({...platz,y:platz.y+.85})
     if(!p.visible)continue
     const gewählt=dachplatz(u.ego83.punkt)===platz
-    const belegt=u.versorgung.bauten.some(b=>b!==u.ego83.ursprung&&b.y===platz.y&&dist(b,platz)<2.3)
+    const belegt=u.versorgung.bauten.some(b=>b!==u.ego83.ursprung&&b.y===platz.y&&(dist(b,platz)<2.3||amDach(b)&&dachplatz(b)===platz))
     text(platz.id+' · '+(belegt?'belegt':Math.round(dist(s.p,platz))+' m'),p.x,p.y-16,mobile?13:16,belegt?'#ffac86':gewählt?gelb:hell)
    }
   }
@@ -278,6 +328,23 @@ export function hofZeichen(s,c,w,h,project,text,marker,mobile,opt={}){
   }
   if(amDach(u.mg83)){
    const b=u.mg83,size=mobile?15:19,zeile=h*.83
+   const stand=dachstand(u,b),optik=u.fernblick86||{}
+   const ton=stand.kontakt||stand.hilfe?'#ff806e':hell
+   c.save()
+   c.lineWidth=2;c.strokeStyle='#ff644e'
+   for(const e of stand.marken||[]){
+    if(e.hp<=0)continue
+    const p=project({x:e.x,y:e.y+(e.box?3:2.12)-(e.duck||0),z:e.z})
+    if(!p.visible)continue
+    c.beginPath();c.moveTo(p.x-5,p.y-6);c.lineTo(p.x,p.y-2);c.lineTo(p.x+5,p.y-6);c.stroke()
+   }
+   c.restore()
+   const meter=stand.meter==null?'—':Math.round(stand.meter)+' m'
+   text(meter+'   /   '+(optik.zoom90||1).toFixed(1)+'×   /   '+['TAG','IR +','IR −'][optik.waerme||0],x,y-44,size,ton)
+   if(stand.treffer>u.zeit)text(stand.tot?'✕  ABSCHUSS':'×  TREFFER',x,y+53,size+2,stand.tot?gelb:hell)
+   else if(stand.hilfe)text(b.art==='kurzschluss'?'ZIEL ERFASST':'ZIELHILFE',x,y+53,size,ton)
+   const hilfe=eingabeart==='pad'?'LT Zoom · X Wärmebild':mobile?'Zoom · IR für Wärmebild':'Rechts halten + Rad · Zoom     R · Wärmebild     I · Zielhilfe '+(u.zielhilfe90?'an':'aus')
+   text(hilfe,x,h*.92,mobile?12:15,hell,0,w*(mobile?.48:.78))
    c.save()
    c.font=size+'px Block'
    const breite=Math.min(c.measureText(bau).width+28,w*(mobile?.47:.78))

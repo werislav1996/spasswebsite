@@ -1,7 +1,6 @@
 import {gruppen88,grade88,rang88,truppService88} from './werkhof-gruppen88.js'
 import {etagen87,dach87} from './werkhof-hqbau84.js'
 import {bergen88,lager88,feldhilfe88,feldgarage88} from './werkhof-lager88.js'
-import {upgradeKarte} from './werkhof-upgradekarte.js'
 import {amDach,dachplatz} from './werkhof-dach.js'
 import {sammel87} from './werkhof-sammel87.js'
 import {sparten87} from './werkhof-sparten87.js'
@@ -38,18 +37,16 @@ export function installVerwaltung86(p,state,emit,antwort,schliessen,aufKarte){
  const nav=document.createElement('nav'),start=p.querySelector('.pulte85')
  const posten=document.createElement('section'),versorgung=document.createElement('section')
  const truppe=document.createElement('section')
- const upgrades=document.createElement('section')
- const technik=upgradeKarte(upgrades,state,antwort,emit)
- const tabs=[start,posten,versorgung,truppe,upgrades]
+ const tabs=[start,posten,versorgung,truppe]
  let seite=0
  nav.className='tabs86';nav.setAttribute('aria-label','Leitstelle')
- start.before(nav);p.append(posten,versorgung,truppe,upgrades)
+ start.before(nav);p.append(posten,versorgung,truppe)
  function waehlen(i){
   seite=i
   tabs.forEach((t,j)=>{t.hidden=i!==j;nav.children[j].setAttribute('aria-pressed',i===j)})
   p.scrollTop=0
  }
- for(const [i,text] of ['Übersicht','Posten','Versorgung','Truppen','Upgrades'].entries()){
+ for(const [i,text] of ['Übersicht','Posten','Versorgung','Truppen'].entries()){
   const b=befehl(text,true,()=>{waehlen(i);refresh(state())})
   b.id='hofTab'+i+'86';nav.append(b)
  }
@@ -85,7 +82,7 @@ export function installVerwaltung86(p,state,emit,antwort,schliessen,aufKarte){
   row.className='posten86'+(grund?' alarm':'')
   const titel=document.createElement('h3')
   const dach=amDach(b)
-  titel.textContent=(dach?dachplatz(b).name:r.k)+' · '+(m.kurz||m.name)+' · '+(b.stufe86||1)
+  titel.textContent=(dach?dachplatz(b).name:r.k)+' · '+(m.kurz||m.name)+' · Ausbau '+((b.stufe86||1)-1)+'/5'
   const name=document.createElement('input')
   name.maxLength=24;name.value=b.name87||'';name.placeholder='Posten benennen'
   name.setAttribute('aria-label',name.placeholder)
@@ -153,23 +150,19 @@ export function installVerwaltung86(p,state,emit,antwort,schliessen,aufKarte){
   }
   const passt=b=>zustand.value==='fehlt'?b.rest<vorrat86(b):zustand.value==='leer'?!b.rest:
    zustand.value==='aus'?!aktiv85(s.hof,b)||b.ausBis83>s.hof.zeit||ausserBetrieb(s.hof,b):
-   zustand.value==='frei'?b.stufe86!==3:true
+   zustand.value==='frei'?b.stufe86!==6:true
   const feld=s.hof.feldwahl88
   rahmen.textContent=feld?'Auswahl lösen ('+feld.size+')':'Auf Karte auswählen'
   const treffer=kategorie.filter(b=>(!feld||feld.has(b))&&(gruppe.value===''||b.gruppe88===+gruppe.value)&&passt(b)&&(zone.value===''||+zone.value===(b.revier85??4))&&(!typ.value||typ.value===b.art))
   anzahl.textContent=treffer.length+' / '+alle.length
   sammel.replaceChildren()
-  for(const plus of [false,true,3]){
-   const q=sammel87(s,treffer,plus)
-   const text=(plus===3?'Stufe 3':plus?'Aufrüsten':'Auffüllen')+' · '+q.anzahl+(plus?(q.anzahl===1?' Modell':' Modelle'):'')+' · '+credits(q.preis)
-   const taste=befehl(text,q.moeglich,()=>{
-    const ergebnis=sammel87(s,treffer,plus,emit)
-    antwort(ergebnis.ok?text:'Buchung nicht mehr möglich')
-   })
-   taste.id=plus===3?'hofMax88':plus?'hofUpgrade87':'hofAuffuellen87'
-   taste.title=plus?'Gilt pro Modell in allen Gebieten und für Neubauten · '+q.posten+' Posten':'Alle gefilterten Posten reparieren und auffüllen'
-   sammel.append(taste)
-  }
+  const q=sammel87(s,treffer,false)
+  const taste=befehl('Auffüllen · '+q.anzahl+' · '+credits(q.preis),q.moeglich,()=>{
+   const ergebnis=sammel87(s,treffer,false,emit)
+   antwort(ergebnis.ok?'Versorgt · '+credits(ergebnis.preis):'Buchung nicht mehr möglich')
+  })
+  taste.id='hofAuffuellen87'
+  sammel.append(taste)
   const ziele=treffer.some(b=>nachfuehren86.has(b.art)&&!amDach(b))?vorrang:vorrang.filter(([k])=>k!=='luft')
   const prioritaet=auswahl('Gruppenziel',[['wahl','Ziel für die Auswahl …'],...ziele])
   prioritaet.disabled=!treffer.some(b=>nachfuehren86.has(b.art))
@@ -193,7 +186,7 @@ export function installVerwaltung86(p,state,emit,antwort,schliessen,aufKarte){
   }
   sammel.append(prioritaet,zuordnen)
   const hinweis=document.createElement('p')
-  hinweis.textContent='Aufrüstung gilt pro Modell in allen Gebieten, auch für Neubauten.'
+  hinweis.textContent='Modelle im Waffenschrank aufrüsten · B'
   sammel.append(hinweis)
   liste.replaceChildren()
   // Sammelaufträge erfassen immer die gesamte Auswahl. Nur sichtbare
@@ -213,7 +206,7 @@ export function installVerwaltung86(p,state,emit,antwort,schliessen,aufKarte){
  function nachschub(s){
   const h=s.hof,v=h.versorgung,letzte=h.abschluss
   versorgung.innerHTML='<h3>Automatischer Nachschub</h3><p>Das Gesamtlimit gilt für alle Gebiete zusammen. Lokale Limits begrenzen den Anteil eines Gebiets. Die Sofortwartung wird separat abgerechnet.</p>'
-  const gesamt=auswahl('Gesamtlimit',grenzen.slice(1))
+  const gesamt=auswahl('Gesamtlimit',[[0,'Nur Vollautomatik'],...grenzen.slice(2)])
   gesamt.id='hofGesamt86';gesamt.value=h.budget85||0
   gesamt.onchange=()=>{h.budget85=+gesamt.value;antwort('Gesamtlimit · '+gesamt.selectedOptions[0].text)}
   const netz=auswahl('Notstrom',[['','Kein Notstromziel'],...zonen])
@@ -238,7 +231,7 @@ export function installVerwaltung86(p,state,emit,antwort,schliessen,aufKarte){
    const i=index(r),regel=regeln[i],row=document.createElement('div')
    row.className='posten86 ort86'
    const titel=document.createElement('div'),name=document.createElement('h3')
-   name.textContent=r.name
+   name.textContent=r.name+(regel.voll?' · Vollautomatik':regel.voll===false?' · Manuell':'')
    titel.append(name,r===zentrum85?'Leitstelle':status86(h,r))
    const k=h.bilanz87?.[i]
    titel.append(document.createElement('br'),'Auto jetzt '+credits(prognose[i])+' · Saldo '+credits(k?k.ein-k.aus:0))
@@ -266,6 +259,10 @@ export function installVerwaltung86(p,state,emit,antwort,schliessen,aufKarte){
    const limit=auswahl(r.name+' · Limit',grenzen),rang=auswahl(r.name+' · Vorrang',ablauf)
    limit.value=regel.limit;rang.value=regel.rang
    limit.onchange=rang.onchange=()=>{
+    if(regel.limit!==+limit.value){
+     if(+limit.value===0)regel.voll=false
+     else if(regel.voll===false)delete regel.voll
+    }
     regel.limit=+limit.value;regel.rang=rang.value
     speichern(h,r.name+' · '+limit.selectedOptions[0].text+' · '+rang.selectedOptions[0].text)
    }
@@ -358,12 +355,11 @@ export function installVerwaltung86(p,state,emit,antwort,schliessen,aufKarte){
 
  function refresh(s){
   p.querySelector('#hofKonto88').hidden=seite!==0&&seite!==2
-  if(seite===4)technik()
   if(seite===3)personal(s)
   if(seite===1)bestand(s)
   if(seite===2)nachschub(s)
  }
  function reset(){waehlen(0);team.value=gruppe.value=zone.value=typ.value=sparte.value=zustand.value='';truppe.replaceChildren();liste.replaceChildren();versorgung.replaceChildren()}
  reset()
- return {refresh,reset,technik(id){waehlen(4);technik(id)}}
+ return {refresh,reset,öffnen(i,id){waehlen(i);zone.value=id??''}}
 }

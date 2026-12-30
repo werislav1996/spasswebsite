@@ -101,7 +101,7 @@ function vorschau(s,e){
  const auswahl=!!werkzeuge[e.art]&&!e.ursprung
  let x=Math.round(ort.x),z=Math.round(ort.z),yaw=e.yaw
  if((amDach(e)||amDach(e.ursprung))&&y===bauEtagen88[3]){
-  const platz=sockel.find(q=>dist(q,ort)<=2.4&&dist(q,p)<=6.75)
+  const platz=sockel.filter(q=>dist(q,ort)<=2.4&&dist(q,p)<=6.75).sort((a,b)=>dist(a,ort)-dist(b,ort))[0]
   if(platz){x=platz.x;z=platz.z;if(!e.gedreht&&!e.ursprung)yaw=platz.yaw}
  }
  if(e.bucht&&dist(ort,e.bucht)<=2.4){x=e.bucht.x;z=e.bucht.z}
@@ -159,10 +159,8 @@ export function bauHinweis83(s){
  }
  if(amDach(b)){
   const a=dachstand(h,b),m=dachtypen[b.art]
-  const status=a.gesperrt>h.zeit?'Gesperrt · mindestens 8 m':
-   a.laden!=null?'Laden '+Math.min(100,Math.floor((h.zeit-a.laden)/.6*100))+' %':
-   b.art==='rotation'&&b.zeit>m.takt?'Kühlung '+b.zeit.toFixed(1)+' s':
-   b.zeit>.1?'Lädt '+b.zeit.toFixed(1)+' s':b.art==='durchschlag'?'3× · Feuer halten zum Laden':''
+  const status=a.kuehlt>h.zeit&&b.zeit?'Kühlung '+b.zeit.toFixed(1)+' s':
+   b.zeit>.35?'Lädt '+b.zeit.toFixed(1)+' s':''
   return ['HAND',m.name,dachplatz(b).name,b.rest+' / '+vorrat86(b),status].filter(Boolean).join(' · ')
  }
  if(b&&h.fernblick86?.optik){
@@ -216,7 +214,7 @@ export function bauEingabe83(s,i,dt,emit){
   if(i.use||i.cancel||!aktiv85(h,b)||b.ausBis83>h.zeit||!vorhanden(h,b)||
    (fernbedienbar(b)?getrennt(h,b)||h.phase!=='welle'||!b.rest:dist(p,b)>2))return verlassen(s,emit)
   if(amDach(b)){
-   dachHand(h,b,i)
+   dachHand(h,b,i,dt)
    return {...sperre}
   }
   const sitz=h.fernblick86,zoom=sitz?.optik&&i.aim ? .4 : 1

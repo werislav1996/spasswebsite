@@ -5,6 +5,7 @@ import {current} from './weapons.js'
 // Norden liegt bei −Z. Routen, Hindernisse und Stationspunkte kommen aus
 // demselben Grundriss wie die Physik. Nur die bewegten Symbole neu zeichnen.
 import {status86,haeuser86,ausbau86,zentrum85,nutzen86} from './werkhof-felder85.js'
+import {standorte} from './werkhof-standorte90.js'
 import {install85} from './werkhof-leitstand85.js'
 import {aktiv85} from './werkhof-posten85.js'
 import {sockel,amDach} from './werkhof-dach.js'
@@ -397,7 +398,7 @@ export function karte80(state,controls,wechsel,taste,emit=()=>{}){
  const dialog=document.createElement('dialog')
  dialog.id='hofKarte80';dialog.setAttribute('aria-labelledby','hofKartenkopf')
  dialog.innerHTML=`
-  <header><h2 id="hofKartenkopf">Werkhof West <small>Pause</small></h2><button id="hofKommando85" aria-pressed="false">Leitstelle</button><button id="hofZoom81" aria-pressed="false">HQ-Detail</button><button id="hofKarteZu">Zurück</button></header>
+  <header><h2 id="hofKartenkopf">Werkhof West <small>Pause</small></h2><button id="hofSchrank90">B · Schrank</button><button id="hofKommando85" aria-pressed="false">Leitstelle</button><button id="hofZoom81" aria-pressed="false">HQ-Detail</button><button id="hofKarteZu">Zurück</button></header>
   <div class="hofPlan">
    <canvas aria-label="Werkhof nach Norden ausgerichtet, 320 × 260 Meter"></canvas>
    <section>
@@ -481,9 +482,32 @@ export function karte80(state,controls,wechsel,taste,emit=()=>{}){
   stufe=h.maxHp
   grundNah={};grundKlein=grundGross=null
  }
- const bau=baukarte(dialog,state,(v=nah)=>{nah=v;aktualisieren()},schliessen,emit,id=>pult.technik(id))
+ const bau=baukarte(dialog,state,(v=nah)=>{nah=v;aktualisieren()},schliessen,emit,zumSchrank)
  const wahl88=kartenwahl88(dialog,state,breite,hoehe,aktualisieren,emit)
- const pult=install85(dialog,state,emit,aktualisieren,bau,schliessen,()=>{nah=false;bau.zurück()})
+ const pult=install85(dialog,state,emit,aktualisieren,bau,schliessen,()=>{nah=false;bau.zurück()},id=>orte.öffnen(id))
+ function zumSchrank(){
+  if(el('#hofSchrank90').disabled)return
+  schliessen()
+  wechsel.schrank?.()
+ }
+ const orte=standorte(dialog,state,emit,{
+  zurück:zumSchrank,zu:schliessen,
+  pult(i,id){orte.schliessen();pult.öffnen(i,id)},
+  karte(r){
+   const h=state().hof
+   h.marke83={x:r.x,z:r.z,y:0};h.zielwahl83=false
+   orte.schliessen();pult.reset();nah=false;aktualisieren()
+  }
+ })
+ el('#hofSchrank90').onclick=zumSchrank
+ function bereich(key){
+  taste.click()
+  if(!dialog.open)return
+  if(key==='standorte')orte.öffnen(4)
+  else if(key==='truppen')pult.öffnen(3)
+  else if(key==='posten')pult.öffnen(1)
+  else bau.öffnen(key,null,true)
+ }
  function zeichnen(s,ziele){
   const h=s.hof
   const zeigen=prefs.mini&&!h.luft
@@ -497,6 +521,7 @@ export function karte80(state,controls,wechsel,taste,emit=()=>{}){
  }
  function aktualisieren(){
   const s=state(),h=s.hof,l=lage(s)
+  el('#hofSchrank90').disabled=!!(h.luft||h.mg83||h.fahrt84||s.pose)
   for(const b of dialog.querySelectorAll('[data-karte]')){
    const an=prefs[b.dataset.karte]
    b.setAttribute('aria-pressed',String(an))
@@ -553,7 +578,7 @@ export function karte80(state,controls,wechsel,taste,emit=()=>{}){
   const s=state()
   if(!s.hof||s.mode!=='play'||s.hof.shop||document.querySelector('dialog[open]'))return
   wechsel.pause()
-  bau.schliessen()
+  bau.schliessen();orte.schliessen()
   weg87=null;nah=false;bau.zurück();pult.reset();seiten.clear()
   const tasten=el('#hofSeiten81')
   tasten.replaceChildren()
@@ -578,19 +603,24 @@ export function karte80(state,controls,wechsel,taste,emit=()=>{}){
  function schliessen(){
   if(!dialog.open)return
   state().hof.zielwahl83=false;delete state().hof.kartenwahl88;delete state().hof.feldwahl88
-  bau.schliessen();dialog.close();wechsel.resume()
+  bau.schliessen();orte.schliessen();dialog.close();wechsel.resume()
  }
  dialog.onkeydown=e=>{
   if(e.target.tagName==='INPUT'&&e.code!=='Escape'){e.stopPropagation();return}
+  if(e.code==='KeyB'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();e.stopPropagation();zumSchrank();return}
   if(!['Escape','KeyL','KeyP'].includes(e.code))return
   e.preventDefault();e.stopPropagation()
   if(!e.repeat){
-   if(e.code==='Escape'&&bau.schliessen())return
+   if(e.code==='Escape'&&(orte.schliessen()||bau.schliessen())){aktualisieren();return}
    schliessen()
   }
  }
- dialog.oncancel=e=>{e.preventDefault();schliessen()}
+ dialog.oncancel=e=>{
+  e.preventDefault()
+  if(orte.schliessen()||bau.schliessen())aktualisieren()
+  else schliessen()
+ }
  el('#hofKarteZu').onclick=schliessen
- return {zeichnen,ende(){zeit=-1;if(dialog.open)dialog.close()}}
+ return {zeichnen,bereich,ende(){zeit=-1;if(dialog.open)dialog.close()}}
 }
 export const aufgabe80=a=>a.text+' · '+(a.fertig?'Erfüllt':a.wert+'/'+a.ziel)+' · +'+a.bonus+' Cr'

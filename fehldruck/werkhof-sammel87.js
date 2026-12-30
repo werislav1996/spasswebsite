@@ -4,7 +4,7 @@ import {aktiv85} from './werkhof-posten85.js'
 import {buche} from './werkhof-kasse.js'
 import {sound} from './space.js'
 
-function anwenden(v){
+export function anwenden(v){
  for(const b of v.bauten||[]){
   const stufe=v.modellstufen[b.art]
   if(!stufe||stufe===b.stufe86)continue
@@ -31,8 +31,8 @@ export function modellAusbau(s,arten,bisMax,emit){
  for(const art of new Set(arten)){
   if(!Object.hasOwn(module82,art)||module82[art].ab>hq)continue
   const alt=v.modellstufen?.[art]||1
-  if(alt===3)continue
-  const ziel=bisMax?3:alt+1
+  if(alt>=6)continue
+  const ziel=bisMax?6:alt+1
   for(let n=alt;n<ziel;n++)preis+=upgradePreis86({art,stufe86:n})
   stufen[art]=ziel
  }
@@ -41,7 +41,7 @@ export function modellAusbau(s,arten,bisMax,emit){
  const moeglich=preis>0&&bauPause(s)&&preis<=h.geld
  const angebot={anzahl,posten,preis,moeglich,ok:false}
  if(!emit||!moeglich)return angebot
- const text=anzahl===1?module82[ids[0]].name+' · Stufe '+stufen[ids[0]]:anzahl+' Modelle · Aufrüstung'
+ const text=anzahl===1?module82[ids[0]].name+' · Ausbau '+(stufen[ids[0]]-1)+'/5':anzahl+' Modelle · Aufrüstung'
  if(!buche(h,-preis,text,'abwehr'))return angebot
  Object.assign(v.modellstufen??={},stufen)
  anwenden(v)

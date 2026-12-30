@@ -82,7 +82,7 @@ assert.deepEqual(Object.values(sparten87).flat().sort(),Object.keys(module82).so
  assert.equal(a.rest,40);assert.equal(b.rest,32)
  assert.equal(a.stufe86,2);assert.equal(b.stufe86,2)
  assert.equal(c.stufe86,undefined)
- assert.equal(modellAusbau(s,['wache','wache'],true).preis,512)
+ assert.equal(modellAusbau(s,['wache','wache'],true).preis,3200)
  for(const x of [0,4])assert(bauen(s,'verkauf',{x,y:0,z:-5}))
  assert(bauen(s,'wache',{x:0,y:0,z:-5}))
  const nachkauf=v.bauten.at(-1)
@@ -124,9 +124,9 @@ assert.deepEqual(Object.values(sparten87).flat().sort(),Object.keys(module82).so
  assert.equal(h.geld,319)
  h.geld=vorher
  assert(sammel87(s,[v.bauten[0]],3,emit).ok)
- assert.equal(vorher-h.geld,832)
- assert(v.bauten.every(b=>b.stufe86===3&&b.rest===vorrat86(b)))
+ assert.equal(vorher-h.geld,3520)
+ assert(v.bauten.every(b=>b.stufe86===6&&b.rest===vorrat86(b)))
  assert(!modellAusbau(s,['wache'],false,emit).ok)
- assert.equal(bauplan(s,'wache',{x:4,y:0,z:-5}).teil.stufe86,3)
+ assert.equal(bauplan(s,'wache',{x:4,y:0,z:-5}).teil.stufe86,6)
 }
 console.log('FPS-Bau, Mehrfachplatzierung, Werkzeuge, Modellstufen, Bezirke, Kosten und alte Spielstände OK')

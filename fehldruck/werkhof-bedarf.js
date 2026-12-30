@@ -67,7 +67,7 @@ function sortiment(s,art,seite){
  }
  if(art==='abwehr'&&q){
   const fehlt=60-q.schuss,halt=Math.floor(q.halt)
-  text='L · Bauen   /   Sperre '+halt+' / 120 · MG '+q.schuss+' / 60'
+  text='O · Bauen   /   Sperre '+halt+' / 120 · MG '+q.schuss+' / 60'
   artikel('sperre',halt?'Sperre reparieren':'Barrikade',Math.ceil((120-q.halt)*1.5),'+'+(120-halt)+' Halt',
    'Stoppt Fusstrupps an der Tür. Für einen Angreifer hält die Sperre fünf Sekunden. Du kannst passieren.',
    q.halt===120&&'Sperre intakt',()=>()=>{q.halt=120},true)
@@ -116,7 +116,7 @@ export function bedarfAngebote(s,art,seite='Nord'){
 
 export function bedarfKaufen(s,art,key,seite='Nord'){
  const h=s.hof
- if(!h?.versorgung||status(s)||station(s)?.key!=='schrank')return false
+ if(!h?.versorgung||status(s)||!h.fernkauf90&&station(s)?.key!=='schrank')return false
  const a=sortiment(s,art,seite).liste.find(e=>e.key===key)
  if(!a||a.sperre||!(a.preis>0))return false
  const abschliessen=a.plan()

@@ -219,7 +219,7 @@ def spiel(p):
     # Reichweite des Bauorts und des MG wird für das Testspiel vorgegeben.
     warte('zustand().hof.zeit>0')
     taste('f','use')
-    wahl('#hofMehr')
+    wahl('[data-fach=munition]')
     wahl('[data-bereich=ausbau]')
     for hp in (1300, 1700, 2200, 3000, 4000, 5500, 7500, 10000, 15000, 20000, 30000, 40000, 55000, 75000, 100000, 135000, 180000):
         wahl('[data-bedarf=stufe]')

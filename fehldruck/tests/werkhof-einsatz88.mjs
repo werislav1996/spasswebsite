@@ -187,8 +187,8 @@ for(const hp of [1000,180000]){
  assert(befehl87(h,e,'halten',0,emit));assert(!e.fahrzeug88)
  const vorher=h.geld,preis=module82.abrams.preis
  assert(sammel87(s,[b,b],3,emit).ok)
- assert.equal(h.geld,vorher-Math.ceil(preis*.5)-Math.ceil(preis*.8))
- assert.equal(b.stufe86,3);assert.equal(b.rest,vorrat86(b))
+ assert.equal(h.geld,vorher-[5,8,11,14,17].reduce((n,v)=>n+Math.ceil(preis*v/10),0))
+ assert.equal(b.stufe86,6);assert.equal(b.rest,vorrat86(b))
  b.rest=0;h.budget85=5000;h.geld=5000;h.baureserve88=5000
  assert.equal(nachschub85(h,emit),0)
  lager88(h)[4].munition=1

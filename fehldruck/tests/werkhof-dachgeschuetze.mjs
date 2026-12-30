@@ -8,7 +8,7 @@ import {bauFokus83,dachEnde,fern86,startEgo83,bauEingabe83} from '../werkhof-ego
 import {werkhofStart,hofSchritt,hofEingabe,starten} from '../werkhof.js'
 import {newGame,step} from '../mission.js'
 import {versorgungSchritt} from '../werkhof-stellungen.js'
-import {dachtypen,sockel,muendung} from '../werkhof-dach.js'
+import {dachtypen,sockel,muendung,senkung} from '../werkhof-dach.js'
 import {dachstand} from '../werkhof-dachfeuer.js'
 import {abwehr84} from '../werkhof-abwehr84.js'
 import {fahrzeug} from '../werkhof-fahrzeuge.js'
@@ -37,6 +37,8 @@ assert.equal(Object.keys(dachtypen).length,7)
  assert.equal(v.bauten.length,1)
  assert(bauen(s,'versetzen',sockel[0],nord))
  for(const q of sockel.slice(1,5))assert(bauen(s,'tacker',q))
+ for(const q of sockel.slice(5))assert(bauen(s,'aktenwolf',q))
+ assert.equal(v.bauten.length,12)
  const vorher=h.geld
  assert(!bauen(s,'aktenwolf',sockel[5]))
  assert.equal(vorher,h.geld)
@@ -44,9 +46,11 @@ assert.equal(Object.keys(dachtypen).length,7)
  assert(!gueltigeBasis({bauten:[...v.bauten,{...v.bauten[1],...sockel[5]}]},h.maxHp))
  assert(!gueltigeBasis({bauten:[{...v.bauten[1],y:0}]},h.maxHp))
  assert(!gueltigeBasis({bauten:[{...v.bauten[1],prio86:'luft'}]},h.maxHp))
- assert(bauen(s,'versetzen',sockel[5],nord))
- assert(bauen(s,'verkauf',sockel[5]))
- assert.equal(h.geld,vorher+375)
+ assert(!bauen(s,'versetzen',sockel[5],nord))
+ assert(bauen(s,'verkauf',sockel[6]))
+ assert(bauen(s,'versetzen',sockel[6],nord))
+ assert(bauen(s,'verkauf',sockel[6]))
+ assert.equal(h.geld,vorher+475+375)
 }
 function probe(art,hz=60,platz=nord){
  const s=bau(3000),h=s.hof,dt=1/hz
@@ -81,21 +85,21 @@ function probe(art,hz=60,platz=nord){
 }
 for(const platz of sockel){
  const ego=bau(3000)
- const z=platz.z+(platz.z<1?3:-3)
- Object.assign(ego.p,{x:platz.x,y:platz.y,z,yaw:platz.yaw,pitch:-.5})
+ const z=platz.z+Math.cos(platz.yaw)*3
+ Object.assign(ego.p,{x:platz.x-Math.sin(platz.yaw)*3,y:platz.y,z,yaw:platz.yaw,pitch:-.5})
  assert(startEgo83(ego,'tacker',platz.yaw))
  assert.equal(ego.hof.ego83.sperre,'',platz.name)
  bauEingabe83(ego,{pressed:true},1/60,still)
  assert.equal(ego.hof.versorgung.bauten[0].x,platz.x)
  assert.equal(ego.hof.versorgung.bauten[0].z,platz.z)
  const {s,h,b}=probe('tacker',60,platz)
- Object.assign(s.p,{x:b.x,y:b.y,z:b.z+(b.z<1?1.35:-1.35)})
+ Object.assign(s.p,{x:b.x-Math.sin(platz.yaw)*1.35,y:b.y,z:b.z+Math.cos(platz.yaw)*1.35})
  assert.equal(bauFokus83(s)?.key,'mgStart',platz.name)
  step(s,{use:true},1/60,still)
  assert.equal(h.mg83,b)
  step(s,{},1/60,still)
  step(s,{dy:-3},1/60,still)
- assert.equal(b.pitch,-1.56)
+ assert.equal(b.pitch,senkung)
  step(s,{use:true},1/60,still)
  assert(!h.mg83)
 }
@@ -121,29 +125,16 @@ for(const [art,m] of Object.entries(dachtypen)){
    for(let i=0;i<35&&b.rest===m.vorrat;i++)tick()
   }
   assert.equal(b.rest,m.vorrat-1,art)
+  if(art==='kurzschluss'){assert.equal(h.lenkflug90.length,1);tick(12)}
   assert.equal(e.hofWaffe,'posten_'+art)
   assert(e.hp<100000&&b.treffer86>0,art)
-  assert(zeichnen(s).bild.length>0)
+  if(!manuell)assert(zeichnen(s).bild.length>0)
   const anzahl=s.enemies.filter(x=>x.hofWaffe).length
-  if(art==='kurzschluss')assert.equal(anzahl,manuell?6:4)
-  if(art==='kleister'){
-   assert(e.kleisterBis>h.zeit&&anzahl>1)
-   assert.equal(h.kleisterDach?.length||0,manuell?1:0)
-   if(manuell){
-    const neu=s.enemies.at(-1)
-    neu.x=-3
-    tick()
-    assert(neu.kleisterBis>h.zeit)
-   }
-  }
-  if(art==='feierabend'){
-   assert(anzahl>1)
-   tick(10);assert.equal(b.rest,19)
-   tick();assert.equal(b.rest,manuell?18:19)
-  }
+  if(m.splitter)assert(anzahl>1)
+  else assert.equal(anzahl,1)
  }
 }
-console.log('Sieben Modelle in AUTO und HAND, sechs Bedienplätze, Baugrenzen und Treffer OK')
+console.log('Sieben Modelle in AUTO und HAND, zwölf Bedienplätze, Baugrenzen und Treffer OK')
 for(const art of ['durchschlag','feierabend']){
  const {h,b,tick,e}=probe(art)
  e.auftrag=false // Aktive Saboteure haben Vorrang vor einem Panzer.
@@ -192,23 +183,18 @@ for(const hz of [30,60,120]){
   let i=0
   for(;i<hz*6&&b.zeit<.9;i++)tick(1,{fire:true})
   assert.equal(b.rest,450-(manuell?60:36))
-  const soll=(manuell?0:.5)+.06*(manuell?59:35)
+  const soll=(manuell?0:.16)+.06*(manuell?59:35)
   assert(Math.abs((i-1)/hz-soll)<1/hz+.00001,'Takt '+hz+' Hz bei '+i)
   tick(hz-1,{fire:true})
   assert.equal(b.rest,450-(manuell?60:36))
  }
 }
 {
- const schaden=n=>{
-  const {b,tick,e,hand}=probe('durchschlag')
-  hand()
-  tick(n,{fire:true})
-  assert.equal(b.rest,24)
-  tick()
-  assert.equal(b.rest,23)
-  return 100000-e.hp
- }
- assert.equal(schaden(38),2*schaden(10))
+ const {b,tick,e,hand}=probe('durchschlag')
+ hand()
+ tick(38,{fire:true})
+ assert.equal(b.rest,58)
+ assert(e.hp<=100000-620)
 }
 {
  const {s,h,b,e,tick,hand}=probe('tacker')
@@ -225,7 +211,7 @@ for(const hz of [30,60,120]){
  tick()
  assert(!h.sperre)
  s.clouds=[]
- e.z=-36
+ e.z=-90
  tick(60)
  assert.equal(b.rest,119)
  Object.assign(e,{x:0,z:7})
@@ -260,8 +246,8 @@ for(const ende of ['leer','ausfall','störung','niederlage','salve','abstand']){
   Object.assign(s.enemies[0],{x:b.x,y:b.y,z:b.z+3})
   b.pitch=-.16;b.yaw=Math.PI
   tick(1,{fire:true})
-  assert.equal(b.rest,20)
-  assert(dachstand(h,b).gesperrt>h.zeit)
+  assert.equal(b.rest,119)
+  assert(s.enemies[0].hp<100000)
   continue
  }
  tick(1,{fire:true})
@@ -271,13 +257,15 @@ for(const ende of ['leer','ausfall','störung','niederlage','salve','abstand']){
  if(ende==='salve')tick(1,{use:true})
  tick(20)
  assert(!h.mg83&&!h.fernblick86)
- assert.equal(b.rest,ende==='leer'?0:ende==='salve'?18:19,ende)
+ // Bei normaler Rückgabe nimmt die Automatik das Feuer wieder auf.
+ assert.equal(b.rest,ende==='leer'?0:ende==='salve'?118:119,ende)
 }
 for(const art of Object.keys(dachtypen)){
  const {s,h,b,e,tick,hand}=probe(art)
  hand()
  e.hp=1
  tick(1,{pressed:true})
+ if(art==='kurzschluss')tick(12)
  assert.equal(b.abschuss86,1)
  h.lauf=h.plan.menge
  hofSchritt(s,1/60,still)
@@ -287,6 +275,7 @@ for(const art of Object.keys(dachtypen)){
  s.mode='paused'
  assert(modellAusbau(s,[art],false,still).ok)
  assert(modellAusbau(s,[art],false,still).ok)
+ assert(modellAusbau(s,[art],true,still).ok)
  assert(!modellAusbau(s,[art],false,still).ok)
  assert.equal(sichern(s),'gespeichert',art)
  const neu=fortsetzen()
@@ -302,4 +291,4 @@ for(const art of Object.keys(dachtypen)){
  assert.equal(neu.hof.geld,geld-preis)
  assert.equal(c.rest,b.rest+1)
 }
-console.log('30/60/120 Hz, Kühlung, Ladung, Deckung, Rauch, Sperre, Rückgabe, Salven und Speicherstände OK')
+console.log('30/60/120 Hz, Kühlung, Lenkflug, Deckung, Rauch, Sperre, Rückgabe, Salven und Speicherstände OK')

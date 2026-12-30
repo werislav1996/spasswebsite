@@ -371,6 +371,7 @@ export function baueWerkhof(scene){
  const pruefeTore=torlicht(k,werkhof.hallentore)
  for(const grenze of werkhof.sperrlinien)einfahrt(k,grenze)
  for(const [l,r,z,b,y] of werkhof.decks)box((l+r)/2,y-.12,(b+z)/2,r-l,.23,b-z,steel,7)
+ for(const {x,z,w,d} of werkhof.treppensperren)box(x,hqHoehe+.035,z,w,.07,d,gelb,6)
  stairwork(k,werkhof.ramps.filter(t=>!t.treppe84),werkhof.rails,true)
  // Die Markierungen sitzen auf den begehbaren Platten. Auf jeder Etage
  // führt die eigene Farbe den Blick zum nächsten Aufgang.

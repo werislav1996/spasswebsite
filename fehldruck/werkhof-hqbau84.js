@@ -54,7 +54,7 @@ export function hqBau84({teil,solids}){
  // Schmale seitliche Schiessscharten ergänzen die Dachbrüstung, die
  // breiten Sichtbänder zwischen den bisherigen Platten bleiben frei.
  for(const a of [-1,1])for(const j of [-1,1]){
-  const b=teil84(a*12.83,7+j*5.16,.27,.84,.54,hqHoehe+1.16,'scharte84')
+  const b=teil84(a*12.83,7+j*5.74,.27,.4,.54,hqHoehe+1.16,'scharte84')
   b.abAusbau=4000
  }
  // Eine erhöhte Bank über dem südlichen Querweg, unter der die bisherige

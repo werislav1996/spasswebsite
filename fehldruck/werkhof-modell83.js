@@ -3,7 +3,7 @@ import {postenbild88} from './werkhof-postenbild88.js'
 // Ein Pool je Bautyp wächst erst bei der Platzierung. Dieselben Formen
 // dienen als transparentes Bauhologramm, ohne Kollision oder Zielerfassung.
 import {amDach} from './werkhof-dach.js'
-import {dachbild,kleisterbild} from './werkhof-dachbild.js'
+import {dachbild,lenkbild} from './werkhof-dachbild.js'
 import {black,charcoal,slate,steel,petrol,white,paper,red,light} from './world-ink.js'
 import {clamp,wall,vec} from './space.js'
 import {ausserBetrieb} from './werkhof-module83.js'
@@ -186,7 +186,7 @@ function geschütz({box,cyl,halo},art){
 
 const höhen={kamera:1.7,licht:1.7,mg:1.29,granat:1.18,flak:1.44,wache:1.18}
 const takt={mg:.105,granat:2.2,flak:.24,wache:.32}
-function modell(k,art,farbe){
+export function modell(k,art,farbe){
  const t=farbe?hologramm(k,farbe):k
  const h=höhen[art],optisch=art==='kamera'||art==='licht'
  const teile=[]
@@ -305,7 +305,7 @@ function fernbild(k,art){
  },aus(){g.visible=false}}
 }
 export function modellPool83(k){
- const pool=new Map(),flug=[],raketen=[],geschosse=[],ränge=[],kleister=[]
+ const pool=new Map(),flug=[],raketen=[],geschosse=[],ränge=[],lenk=[]
  return s=>{
   const h=s.hof,liste=h.versorgung?.bauten,probe=h.ego83?.teil
   for(const reihe of pool.values())reihe.n=0
@@ -349,7 +349,7 @@ export function modellPool83(k){
    flug[i].position.copy(h.granaten83[i].pos)
   }
   for(let i=h.granaten83?.length||0;i<flug.length;i++)flug[i].visible=false
-  if(kleisterbild(k,kleister,h.kleisterDach))neu=true
+  if(lenkbild(k,lenk,h.lenkflug90))neu=true
   if(geschossBild85(k,geschosse,h.flug85))neu=true
   if(raketenBild84(k,raketen,h.raketen84)||neu)k.finish()
  }

@@ -2,31 +2,37 @@
 
 [Spiel starten](index.html) · [Titelseite](previews/werkhof/Hauptmenue.png) · [Sondermissionen](previews/werkhof/Sondermissionen.png) · [Hof](previews/werkhof/Hof.png) · [Disposition](previews/werkhof/HQ.png) · [Galerie](previews/werkhof/Galerie.png)
 
-## Werkhof 8.8 · Zentralfestung
+## Werkhof 9.0 · Waffenschrank und Aussenposten
 
-**Deine ersten Schritte** · Öffne mit **L** die Karte und wähle **Leitstelle**. Unter **Truppen** stellst du deine erste Gruppe zusammen. Unter **Posten** kannst du Geschütze gemeinsam auffüllen, bis Stufe 3 ausbauen und mit zwei Eckpunkten auf der Karte auswählen. Unter **Versorgung** legst du einen Betrag fest, den die Automatik für den nächsten Kauf freilässt. Die Bilanz trennt Einnahmen, Ausgaben und Reparaturkosten.
+**B** öffnet den Waffenschrank zu Fuss von überall. Am Schrank geht auch **F**. Auf dem Touchscreen drückst du auf die Karte und dort auf **Schrank**. Mit **Umschalt+B** verwendest du die bisherige Zweitfunktion der Handwaffe. **O** öffnet die Bauauswahl. **L** zeigt Karte, Leitstelle und Truppenbefehle.
 
 **Bauen aus der Ego-Perspektive** · Drücke **O** oder öffne **L → Bauen**. Die 103 Modelle sind nach Aufgaben gruppiert und innerhalb jeder Kategorie nach HQ-Freigabe und Preis sortiert. Die Suche durchsucht alle Kategorien. Mit **☆** speicherst du Favoriten. Unter **Freigeschaltet** siehst du nur Modelle, für die deine HQ-Stufe ausreicht.
 
 Wähle **Im Spiel platzieren** und ziele vor Ort auf eine freie Stelle. **R** dreht die Vorschau, **Feuer** baut und **F** bricht kostenlos ab. **Mehrfach platzieren** hält die Vorschau für den nächsten Bau offen. Auf dem Controller verwendest du **X**, **RT** und **A**, auf Touch **Nachladen**, **Feuer** und **Aktion**. Die Karte dient weiter der Übersicht und der Befehlsausgabe.
 
-**Modell aufrüsten** · Wähle im Baumenü das Modell und drücke **Alle auf Stufe 2** oder **Alle auf Stufe 3**. Du bezahlst die Stufe einmal im laufenden Einsatz. Sie gilt sofort für alle Exemplare dieses Modells am HQ und in den Bezirken sowie für alle späteren Nachkäufe. Eine erworbene Stufe bleibt auch nach dem Verkauf des letzten Exemplars erhalten. Bei älteren Spielständen übernimmt jedes Modell die höchste bereits gekaufte Stufe.
+**Modell aufrüsten** · Wähle mit **B** die Verteidigung, Dachgeschütze oder Luftunterstützung. Jeder Kauf gilt im laufenden Einsatz für alle Exemplare desselben Modells, auch in anderen Bezirken und bei späteren Nachkäufen. Der Fehlbestand bleibt erhalten. **Alle Werte maximieren** kauft sämtliche fehlenden Stufen des gewählten Modells zum angezeigten Gesamtpreis. Alte Spielstände behalten ihre bezahlten Stufen.
 
 ### Dachgeschütze
 
-Mit **O → Dachgeschütze**, **F → Dachgeschütze** am Waffenschrank oder **L → Dachgeschütze** kommst du direkt zur Auswahl. Für die erste Welle wählst du **Tacker → Im Spiel platzieren**. Gehe auf dem Dach zum markierten Nordplatz, ziele auf **N** und bestätige mit **Feuer**. Der Tacker kostet 750 Cr, der Aktenwolf 950 Cr. Mit höherem HQ kommen Durchschlag, Kleisterwerfer, Rotationspresse, Kurzschluss und Feierabend dazu. Vier der sechs Sockel können gleichzeitig feuern.
+Öffne **O → Dachgeschütze** und setze für 750 Cr ein M240B CROWS auf den Nordplatz. Zwölf Sockel stehen an den Dachkanten bereit. Sie zählen auch zum HQ-Baulimit. Die Automatik feuert während des Angriffs auf sichtbare Gegner im Hof.
 
-Die Automatik verfolgt sichtbare Ziele unten im Hof. Während einer Welle übernimmst du ein Geschütz direkt am Sockel mit **F** oder über **L → Leitstelle → Posten → Übernehmen**. Mit der Maus zielen, links schiessen, mit **F** zurückgeben. Am Controller nutzt du **A**, rechten Stick und **RT**, auf Touch die Aktionstaste, Wischen und Feuer. Die Figur bleibt am Ausgangsort verwundbar. Die übrigen Geschütze feuern selbstständig weiter.
+Mit **F** am Sockel oder über **L → Leitstelle → Posten → Übernehmen** richtest du das Geschütz selbst. Halte die rechte Maustaste zum Zoomen, ändere die Vergrösserung mit dem Rad und wechsle mit **R** das Wärmebild. **I** schaltet die leichte Zielhilfe um. **F** gibt das Geschütz an die Automatik zurück.
 
-**L → Leitstelle → Upgrades** öffnet die Auswahl für alle sieben Fluggeräte und alle sieben Dachgeschütze. Vor und zwischen den Wellen kannst du Feuerrate, Schaden und Reichweite oder Wirkungsradius getrennt ausbauen. Jede der drei Stufen bringt 20 % mehr Feuerrate, 25 % mehr Schaden oder 15 % mehr Reichweite und Radius. Beim Predator verkürzt die Feuerrate die Ladezeit und beschleunigt den Flug. Die Verbesserungen gelten für den laufenden Einsatz, auch für später gekaufte Exemplare und nach dem Laden eines Pausenstands.
+[Alle sieben Dachgeschütze, Preise, Schussfelder und Technikstufen](WERKHOF-DACHGESCHUETZE.md)
 
-[Preise, Schussfelder, Handbetrieb und getestete Aufstellungen](WERKHOF-DACHGESCHUETZE.md)
+### Aussenposten und Schnellreise
+
+Unter **B → Aussenposten** siehst du Besitzer, Nutzen, freie Plätze, Vorrat, Ausbaupreis und die Vorteile der nächsten Stufe. Markiere ein freies Relais auf der Karte und drücke dort **F**. Bleib drei Sekunden vor Ort. Ein verlorener Bezirk und seine gekauften Posten werden bei der Rückeroberung wieder aktiv.
+
+**Schnellreise** ist kostenlos und nur in der Wellenpause zwischen zwei Angriffen möglich. Starte im HQ oder in einem eigenen Bezirk und wähle das HQ oder ein anderes gesichertes Relais. Die Ankunft braucht eine freie Fläche. Vor Welle eins, während eines Angriffs und während einer anderen Aktion ist die Reise gesperrt.
+
+Die **Vollautomatik** füllt nach der Welle Munition nach und repariert Posten gegen Credits. Ohne gemeinsames Budget gilt das für die einzeln aktivierten Standorte bis zur Baureserve. Ein gesetztes Gesamtlimit begrenzt alle automatischen Ausgaben zusammen. Unter **L → Leitstelle → Versorgung** bestimmst du Reserve, Priorität und lokale Grenzen. Bei einer Blockade fällt automatischer Nachschub aus.
 
 ### Schnellkauf und Leitstelle
 
-**F → Munition** am Waffenschrank füllt alle fehlenden Reserven mit einem Kauf auf. Auf der Taste steht der Gesamtpreis. Die Sorten einer Waffe greifen auf dieselbe Reserve zu. Du behältst die gewählte Sorte und alle geladenen Patronen. Die gemeinsame Unterlaufmunition wird je Kaliber einmal berechnet. Handgranaten kaufst du unter **Sprengmittel**. Unter **Versorgung → Verteidigung** kannst du alle aktiven Posten und Türgeschütze auf einmal versorgen.
+**B → Waffen → Munition** am Waffenschrank füllt alle fehlenden Reserven mit einem Kauf auf. Auf der Taste steht der Gesamtpreis. Die Sorten einer Waffe greifen auf dieselbe Reserve zu. Du behältst die gewählte Sorte und alle geladenen Patronen. Die gemeinsame Unterlaufmunition wird je Kaliber einmal berechnet. Handgranaten kaufst du unter **Sprengmittel**. Unter **Versorgung → Verteidigung** kannst du alle aktiven Posten und Türgeschütze auf einmal versorgen.
 
-**L → Leitstelle → Posten** filtert nach Gebiet, Gruppe, Typ und Zustand. **Auffüllen** und **Ziel für die Auswahl** betreffen die gewählten Posten. Bei **Aufrüsten** und **Stufe 3** bestimmt der Filter, welche Modelle du verbesserst. Auch Exemplare ausserhalb des Filters erhalten die neue Modellstufe. Der Knopf zeigt Modellanzahl und Gesamtpreis. Der Fehlbestand bleibt erhalten. Reichen die Credits nicht aus, bleibt die gesamte Auswahl unverändert.
+**L → Leitstelle → Posten** filtert nach Gebiet, Gruppe, Typ und Zustand. **Auffüllen** und **Ziel für die Auswahl** betreffen die gewählten Posten. Modelle verbesserst du mit **B** im Waffenschrank.
 
 Unter **Sichtfeld** siehst du die horizontale Sichtlinie des ausgewählten Geschützes bis zu Hindernissen. Für Versorgungsgeräte zeigt die Karte den Einsatzradius. Die tatsächliche Flugbahn kann bei erhöhten Zielen und indirektem Feuer abweichen. Unter **Versorgung** stehen der bisherige Saldo pro Gebiet und die Kosten, die die Automatik beim aktuellen Bestand abrechnen würde.
 
@@ -85,7 +91,7 @@ Am Flugpult steuerst du die Maschinen über mehrere Wellen. Mit **1–7** wechse
 | 6 | AH-6 Little Bird | M134, Hydra 70 und Schnellabsetzen | 700 Cr |
 | 7 | UH-60 Black Hawk | M134-Türgeschütz und Winde für Trupp, Bergung oder Fracht | 800 Cr |
 
-Zum Aufrüsten verlässt du das Pult mit **F** und öffnest **L → Leitstelle → Upgrades**. Die zweite Stufe kostet den doppelten, die dritte den dreifachen Grundpreis. Die Werte stehen in der Reihenfolge der angezeigten Bordwaffen. Die Feuerrate verkürzt auch das Nachladen und die Wartezeit zwischen zwei Windenaufträgen. Schaden und Wirkungsradius gelten für Kanonen, Raketen und Bomben des gewählten Modells. Beim Black Hawk wächst zusätzlich der Radius für Bergung von 22 auf 31,9 m und für Fracht von 20 auf 29 m.
+Zum Aufrüsten verlässt du das Pult mit **F** und öffnest **B → Luftunterstützung**. Stufe eins kostet den Grundpreis, jede weitere Stufe ein Vielfaches davon bis zum Fünffachen auf Stufe fünf. Die Werte stehen in der Reihenfolge der angezeigten Bordwaffen. Die Feuerrate verkürzt auch das Nachladen und die Wartezeit zwischen zwei Windenaufträgen. Schaden und Wirkungsradius gelten für Kanonen, Raketen und Bomben des gewählten Modells. Beim Black Hawk wächst zusätzlich der Radius für Bergung von 22 auf 38,5 m und für Fracht von 20 auf 35 m.
 
 Beide Transporthelikopter teilen sich sechs zusätzliche Soldaten. Beim Absetzen in der Pause bleiben sie bis zum Ende der nächsten Welle. Mit voller Feuerrate ist die Black-Hawk-Winde nach 3,75 statt 6 Sekunden wieder bereit, das Schnellabsetzen nach rund 2,38 statt 3,8 Sekunden. Schäden verlangsamen die Maschinen. Die Wartung kostet 4 Cr pro Prozentpunkt. Ab HQ 17 landen die drei Hubschrauber mit **U** zur kostenlosen Reparatur auf dem Heliport. Mit **U** startest du wieder.
 
@@ -241,7 +247,7 @@ Zehn weitere Posten stehen in der Bauauswahl. Die Preise in der Tabelle gelten v
 
 Die zwölf neuen Geschütze, Artillerie- und Fahrzeugtypen für Bodenziele lassen sich im Angriff mit **F** oder über die Leitstelle übernehmen. In der Optik wechselt **R** zwischen Tagbild und den beiden Wärmebildern. Mit der rechten Maustaste zoomst du, mit **F** steigst du aus.
 
-**L → Leitstelle → Posten** filtert alle 103 Typen nach Gebiet und Bauart. Der Bestand zeigt Position, Vorrat, Treffer und Abschüsse. Stufe 2 kostet 50 %, Stufe 3 kostet 80 % des Grundpreises. Pro Aufrüstung wächst die Kapazität um 25 % des Ausgangswerts, der Halt von Deckungen um 32 %. Bei geeigneten Posten wählst du als Zielvorrang automatisch, nah, stark, Spezialisten oder Luftziele. Die Fernsteuerung lässt deinen Körper am Standort zurück.
+**L → Leitstelle → Posten** filtert alle 103 Typen nach Gebiet und Bauart. Der Bestand zeigt Position, Vorrat, Treffer und Abschüsse. Die fünf Ausbaustufen kosten 50 %, 80 %, 110 %, 140 % und 170 % des Grundpreises. Pro Aufrüstung wächst die Kapazität um 25 % des Ausgangswerts, der Halt von Deckungen um 32 %. Bei geeigneten Posten wählst du als Zielvorrang automatisch, nah, stark, Spezialisten oder Luftziele. Die Fernsteuerung lässt deinen Körper am Standort zurück.
 
 Für **Drehen**, **Versetzen**, **Auffüllen** und **Verkaufen** öffnest du **O → Werkzeuge**. Ziele auf den Posten und bestätige mit **Feuer**. Zum Versetzen bestätigst du danach ebenfalls mit **Feuer** den neuen Platz im selben Gebiet. Beim Verkauf erhältst du bis zur Hälfte des Kaufpreises, abhängig vom Restvorrat. Leere Posten lassen sich abbauen. Die Kamera braucht Sichtkontakt. Der Bewegungsmelder erkennt Eindringlinge durch Wände auf seiner Etage.
 

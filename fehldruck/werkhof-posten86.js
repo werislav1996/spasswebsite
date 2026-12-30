@@ -51,7 +51,7 @@ export function vorrat86(b){
 }
 export function upgradePreis86(b){
  const n=grad86(b)
- return n>=2?0:Math.ceil(alle[b.art].preis*(n?.8:.5))
+ return n>=5?0:Math.ceil(alle[b.art].preis*(5+n*3)/10)
 }
 export const geschuetz86=new Set([...Object.keys(alle).filter(k=>alle[k].schaden),'wache','mg','flak','granat','turm','rakete','flamme','schrot','praezision','minigun','moerser','abfang','zwilling','kanone','salve','panzerabwehr','ciws','fern'])
 export const nachfuehren86=new Set([...geschuetz86,'nest','bunker','licht','beobachter','kamera','koeder','rauch']

@@ -5,7 +5,7 @@ import {newGame} from '../mission.js'
 import {buche} from '../werkhof-kasse.js'
 import {bauen} from '../werkhof-basis82.js'
 import {sockel,dachtypen} from '../werkhof-dach.js'
-import {dachstand,dachSchritt,dachHand} from '../werkhof-dachfeuer.js'
+import {dachstand,dachSchritt,dachHand,lenkflug} from '../werkhof-dachfeuer.js'
 import {fern86} from '../werkhof-ego83.js'
 import {reihen,verbessern,ausbaupreis,technikGueltig} from '../werkhof-upgrades.js'
 import {startLuft,hofLadung} from '../werkhof-luft.js'
@@ -17,16 +17,16 @@ import {sichern,fortsetzen,werten,rekorde} from '../werkhof-stand.js'
 
 const nah=(x,y)=>assert(Math.abs(x-y)<1e-7,x+' / '+y)
 const dt=1/120
-function ausbau(s,id){
- for(let n=0;n<3;n++){
-  for(let j=1;j<=3;j++){
+function ausbau(s,id,max=3){
+ for(let n=0;n<(dachtypen[id]?4:3);n++){
+  for(let j=1;j<=max;j++){
    const preis=ausbaupreis(s.hof,id,n),geld=s.hof.geld
    assert.equal(preis,j*reihen[id].preis)
    assert(verbessern(s,id,n))
    assert.equal(s.hof.geld,geld-preis)
   }
   const vorher=s.hof.geld
-  assert(!verbessern(s,id,n))
+  if(max===5)assert(!verbessern(s,id,n))
   assert.equal(s.hof.geld,vorher)
  }
 }
@@ -53,7 +53,7 @@ function ausbau(s,id){
  assert.equal(kopie.hof.konto.summen.bonus,100000)
  werten(s)
  assert.equal(rekorde().normal.verdient,h.verdient-100000)
- for(const daten of [{ac:[1,4,0]},{tacker:[-1,0,0]},{ac:[0,1]},[],null,{andere:[0,0,0]}]){
+ for(const daten of [{ac:[1,6,0]},{tacker:[-1,0,0]},{ac:[0,1]},[],null,{andere:[0,0,0]}]){
   assert(!technikGueltig(daten))
   h.technik=daten
   assert(!sichern(s))
@@ -63,7 +63,8 @@ function ausbau(s,id){
 {
  const s=bau(),h=s.hof
  assert.deepEqual(Object.keys(reihen).sort(),[...flugliste88,...Object.keys(dachtypen)].sort())
- for(const id of Object.keys(reihen))ausbau(s,id)
+ buche(h,1000000,'Test','bonus')
+ for(const id of Object.keys(reihen))ausbau(s,id,5)
  s.mode='play'
  assert(starten(s));h.lauf=h.plan.menge
  hofSchritt(s,dt,still)
@@ -173,6 +174,7 @@ for(const [art,m] of Object.entries(dachtypen)){
   for(let i=0;i<100&&b.rest===m.vorrat;i++){h.zeit+=dt;dachSchritt(s,b,dt,false,still)}
   assert.equal(b.rest,m.vorrat-1,art)
   nah(b.zeit,m.takt/(verbessert?1.6:1))
+  for(let i=0;i<25;i++)lenkflug(s,dt,still)
   return 100000-e.hp
  }
  const basis=schuss(false),stark=schuss(true)
@@ -194,7 +196,7 @@ for(const [art,m] of Object.entries(dachtypen)){
  nah(b.zeit,.12/1.6)
 }
 // Die zweite Figur steht ausserhalb des Grundradius, aber innerhalb von +45 %.
-for(const [art,d] of [['kurzschluss',6],['kleister',5],['feierabend',5.5]]){
+for(const [art,d] of [['kurzschluss',4.8],['kleister',6.5],['feierabend',4.2]]){
  for(const erweitert of [false,true]){
   const s=bau(3000),h=s.hof
   if(erweitert)for(let i=0;i<3;i++)assert(verbessern(s,art,2))
@@ -206,9 +208,9 @@ for(const [art,d] of [['kurzschluss',6],['kleister',5],['feierabend',5.5]]){
   s.enemies.push(rand)
   b.prio86='stark'
   for(let i=0;i<100&&b.rest===dachtypen[art].vorrat;i++){h.zeit+=dt;dachSchritt(s,b,dt,false,still)}
+  for(let i=0;i<25;i++)lenkflug(s,dt,still)
   assert(e.hp<100000,art)
   assert.equal(rand.hp<90000,erweitert,art)
-  if(art==='kleister')assert.equal(rand.kleisterBis>h.zeit,erweitert)
  }
 }
-console.log('126 Ausbaustufen, sieben Fluggeräte, Winden, sieben Dachgeschütze, Bonus und Pausenstand OK')
+console.log('245 Technikstufen, sieben Fluggeräte, Winden, sieben Dachgeschütze, Bonus und Pausenstand OK')

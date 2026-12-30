@@ -4,14 +4,14 @@ import {installVerwaltung86} from './werkhof-verwaltung86.js'
 import {installFest87} from './werkhof-festpult87.js'
 import {konvoiText87} from './werkhof-nachschub87.js'
 import {installHQ86} from './werkhof-pult86.js'
-import {nutzen86,status86,namen86,ausbau86,kosten86,ertrag86,bezirke84,zentrum85,anzahl85,kapazitaet85,plaetze86,imBesitz} from './werkhof-felder85.js'
-import {erweitern85,bauzeit85,budgets85,entwurf85,vorlage85,moment85} from './werkhof-logistik85.js'
+import {nutzen86,status86,namen86,ausbau86,ertrag86,bezirke84,zentrum85,anzahl85,kapazitaet85,imBesitz} from './werkhof-felder85.js'
+import {bauzeit85,budgets85,entwurf85,vorlage85,moment85} from './werkhof-logistik85.js'
 import {leitstelle85,reparatur85} from './werkhof-zitadelle84.js'
 import {platzLimit,hqStufe,bauPause,stufen83} from './werkhof-basis82.js'
 import {sperren84} from './werkhof-hqbau84.js'
 import {credits} from './werkhof-kasse.js'
 
-export function install85(dialog,state,emit,aktualisieren,bau,schliessen,gesamt){
+export function install85(dialog,state,emit,aktualisieren,bau,schliessen,gesamt,standort){
  const p=document.createElement('section')
  p.id='hofPult85';p.setAttribute('aria-label','Leitstelle')
  const felder=[zentrum85,...bezirke84]
@@ -37,12 +37,12 @@ export function install85(dialog,state,emit,aktualisieren,bau,schliessen,gesamt)
    <div><small>02 / Aussenposten</small>
    ${bezirke84.map(r=>`<div class="sektor85" id="hofSektor${r.id}">
     <h3>${r.k} · ${r.name}</h3><p></p>
-    <div><button data-ort="${r.id}">Ansehen</button><button data-kamera="${r.id}">Kamera</button><button data-ausbau="${r.id}">+4 Plätze</button></div>
+    <div><button data-ort="${r.id}">Ansehen</button><button data-kamera="${r.id}">Kamera</button><button data-standort="${r.id}">Standort</button></div>
    </div>`).join('')}
    </div>
    <div><small>03 / Versorgung</small>
     <h3 id="hofPraemie85"></h3><p id="hofExtra85"></p>
-    <label>Nachschub pro Welle<select id="hofLimit85">${budgets85.map(b=>'<option value="'+b+'">'+(b?'Bis '+credits(b):'Aus')+'</option>').join('')}</select></label>
+    <label>Nachschub pro Welle<select id="hofLimit85">${budgets85.map(b=>'<option value="'+b+'">'+(b?'Bis '+credits(b):'Nur Vollautomatik')+'</option>').join('')}</select></label>
     <p>Gilt für alle Standorte zusammen. Lokale Limits und Vorrang unter Versorgung wählen.</p>
     <button id="hofZeit85">+30 s Bauzeit · 250 Cr</button>
     <small>04 / Baupläne</small>
@@ -147,7 +147,7 @@ export function install85(dialog,state,emit,aktualisieren,bau,schliessen,gesamt)
    h.dachblick84=5+r.id;h.monitor83=true;h.kamera83=0
    antwort('Livebild · '+r.name+' · sichtbar nach der Pause')
   }
-  ausbau.onclick=()=>antwort(erweitern85(state(),r.id,emit)?r.name+' · '+kapazitaet85(state().hof.versorgung,r.id)+' Plätze':'Ausbau nicht verfügbar')
+  ausbau.onclick=()=>standort(r.id)
  }
  function refresh(s){
   if(!dialog.classList.contains('leitung85'))return
@@ -182,15 +182,15 @@ export function install85(dialog,state,emit,aktualisieren,bau,schliessen,gesamt)
   el('hofLeitung85').textContent=h.luftalarm85?h.luftalarm85:n<9?'Fernsteuerung ab HQ 9':(h.dunkel83?'Stromausfall':h.notbetrieb85?'Notstrom':'Netz stabil')+' · '+(h.marke83?'Ziel markiert':'Für die Drohne ein Ziel markieren')
   for(const r of bezirke84){
    const block=el('hofSektor'+r.id),besitz=imBesitz(h,r),max=kapazitaet85(v,r.id)
-   const druck=h.druck84?.[r.id]||0,st=ausbau86(v,r.id),preis=kosten86[st]
+   const druck=h.druck84?.[r.id]||0,st=ausbau86(v,r.id)
    const [b,k,a]=block.querySelectorAll('button')
    block.classList.toggle('alarm',druck>0||!!(h.besetzt86&1<<r.id))
    block.querySelector('p').textContent=namen86[st]+' · '+status86(h,r)+' · '+anzahl85(v,r.id)+' / '+max+' Plätze'
    block.querySelector('p').append(document.createElement('br'),nutzen86(h,r)+konvoiText87(h,r.id))
    b.disabled=!besitz;k.disabled=!besitz&&h.dachblick84!==5+r.id
    k.textContent=h.dachblick84===5+r.id&&h.monitor83?'Bild aus':'Kamera'
-   a.textContent=preis?('+'+(plaetze86[st+1]-max)+' · ')+credits(preis):'Ausgebaut'
-   a.disabled=b.disabled||!bauPause(s)||!preis||h.geld<preis
+   a.textContent='Standort'
+   a.disabled=false
   }
   el('hofPraemie85').textContent='Wellenprämie · '+credits(200+25*h.welle)
   el('hofExtra85').textContent='Hafen +'+credits(ertrag86(h))+' · Letzter Hafenbonus '+credits(h.abschluss?.hafen85||0)
@@ -205,5 +205,5 @@ export function install85(dialog,state,emit,aktualisieren,bau,schliessen,gesamt)
   el('hofNacht85').setAttribute('aria-pressed',!!h.nacht85)
   el('hofNacht85').textContent='Nachtsicht · '+(h.nacht85?'An':'Aus')
  }
- return {refresh,technik(id){zeigen(true);verwaltung.technik(id);aktualisieren()},reset(){zeigen(false);ausgabe.textContent='';feld.value='';fach.value='0';plaene();verwaltung.reset()}}
+ return {refresh,öffnen(i,id){zeigen(true);verwaltung.öffnen(i,id);aktualisieren()},reset(){zeigen(false);ausgabe.textContent='';feld.value='';fach.value='0';plaene();verwaltung.reset()}}
 }

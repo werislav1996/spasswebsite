@@ -1,26 +1,32 @@
-// Kauf, Vorschau, Spielstand und Schuss verwenden dieselben sechs Anker.
-// Die zusätzliche Höhe der späteren Kommandodecks ändert diese Plätze nicht.
 import {hqHoehe} from './werkhof-haus82.js'
 
+// Die ersten sechs IDs bleiben in alten Einsätzen und Bauplänen erhalten.
+// Ein alter Sockel bleibt am bezahlten Ort, blockiert aber seinen Nachfolger.
+const alt=[[-11,-1],[2,-1],[11,-1],[-11,15],[1,17],[11,15]]
 export const sockel=[
- ['NW','Nordwest',-11,-1],['N','Nord',2,-1],['NO','Nordost',11,-1],
- ['SW','Südwest',-11,15],['S','Süd',1,17],['SO','Südost',11,15]
-].map(([id,name,x,z])=>({id,name,x,z,y:hqHoehe,yaw:z<1?0:Math.PI}))
-export const dachplatz=p=>p&&sockel.find(q=>q.y===p.y&&q.x===p.x&&q.z===p.z)
-export const dachlimit=4
+ ['NW','Nordwest',-12,-1],['N','Nord',2,-3],['NO','Nordost',12,-1],
+ ['SW','Südwest',-12,15],['S','Süd',1,17],['SO','Südost',12,15],
+ ['W1','West 1',-12,3],['W2','West 2',-12,9],['W3','West 3',-12,12],
+ ['O1','Ost 1',12,3],['O2','Ost 2',12,9],['O3','Ost 3',12,12]
+].map(([id,name,x,z])=>({id,name,x,z,y:hqHoehe,yaw:z<1?0:z>14?Math.PI:Math.sign(x)*Math.PI/2}))
+export const dachplatz=p=>p?.y===hqHoehe?sockel.find((q,i)=>q.x===p.x&&q.z===p.z||
+ p.art&&alt[i]?.[0]===p.x&&alt[i]?.[1]===p.z):undefined
+export const dachlimit=sockel.length
 export const muendung=b=>({x:b.x,y:b.y+1.56,z:b.z})
-export const senkung=-1.56
+export const senkung=-Math.PI/2+.001
 
-function turm(name,zeichen,preis,ab,radius,hand,vorrat,takt,schaden,ton,info,einheit='Schuss'){
- return {name,zeichen,preis,ab,radius,hand,vorrat,takt,schaden,ton,einheit,strom:true,dach:true,info}
+// Schlüssel und Freigaben bleiben für bestehende Käufe erhalten.
+// Handbetrieb deckt die ganze Karte ab. Radius ist die automatische Erfassung.
+function turm(name,zeichen,preis,ab,radius,vorrat,takt,schaden,ton,info,einheit='Schuss',splitter=0){
+ return {name,zeichen,preis,ab,radius,hand:450,vorrat,takt,schaden,ton,einheit,splitter,strom:true,dach:true,info}
 }
 export const dachtypen={
- tacker:turm('Tacker','T1',750,1,24,38,120,.16,46,'hofMG','MG gegen Saboteure. Von Hand schneller und stärker.'),
- aktenwolf:turm('Aktenwolf','A2',950,1,21,29,32,.8,23,'hofSchrot85','Neun Schrote pro Schuss. Von Hand halbe Streuung.','Patronen'),
- durchschlag:turm('Durchschlag','D3',1950,2,65,105,24,1.65,310,'hofPraezision85','Präzisionskanone gegen Panzer. Dreifachzoom, 0,6 s halten und loslassen für doppelten Schaden.'),
- kleister:turm('Kleisterwerfer','K4',2400,2,32,48,18,2,95,'hofGranate','Bremst Gruppen für 3 s. Von Hand bleibt eine grössere Kleisterpfütze.','Kapseln'),
- rotation:turm('Rotationspresse','R5',3200,3,38,55,450,.06,54,'hofMinigun85','Minigun mit Kühlpause nach 36 Schuss. Von Hand sofort schussbereit, 60 Schuss pro Serie.'),
- kurzschluss:turm('Kurzschluss','K6',4400,4,32,45,35,1.2,100,'hofZaun','Kettenblitz auf vier Gegner, von Hand auf sechs. Springt bei freier Sicht weiter.','Impulse'),
- feierabend:turm('Feierabend','F7',6500,5,60,90,20,2.2,480,'hofKanone86','Doppelkanone ab 8 m mit Splitterwirkung. Von Hand zwei Granaten pro Salve.','Granaten')
+ tacker:turm('M240B CROWS','M24',750,1,75,120,.16,46,'hofMG','Universal-MG · Im Handbetrieb schneller und stärker.'),
+ aktenwolf:turm('M2 Browning .50','M2',950,1,100,120,.22,106,'hofMG','Schweres MG · Hoher Einzelschaden gegen gepanzerte Gegner.'),
+ durchschlag:turm('M242 Bushmaster','M25',1950,2,145,60,.55,310,'hofPraezision85','25-mm-Maschinenkanone · Präzises Dauerfeuer gegen Fahrzeuge.'),
+ kleister:turm('Mk 19 Mod 3','MK',2400,2,90,32,.74,168,'hofGranate','Granatwerfer · Splitterwirkung gegen Gruppen.','Granaten',5.5),
+ rotation:turm('M134D Minigun','M13',3200,3,110,450,.06,54,'hofMinigun85','Sechs rotierende Läufe · Nach langen Salven kurze Kühlpause.'),
+ kurzschluss:turm('BGM-71 TOW','TOW',4400,4,180,35,2.1,790,'hofGranate','Lenkflugkörper · Verfolgt markierte Ziele, bevorzugt Fahrzeuge.','Raketen',4),
+ feierabend:turm('ZU-23-2','ZU',6500,5,155,120,.25,248,'hofKanone86','23-mm-Zwillingskanone · Wechselnde Läufe und Splitterwirkung.','Granaten',3.5)
 }
 export const amDach=b=>!!b&&Object.hasOwn(dachtypen,b.art)

@@ -27,14 +27,14 @@ def prüfe(p):
     p.set_default_timeout(75000)
     p.goto(f'http://127.0.0.1:{server.server_port}/fehldruck/index.html',
            wait_until='domcontentloaded', timeout=90000)
-    p.click('#survival')
+    p.locator('#menu').wait_for(timeout=240000)
+    p.click('#survival',timeout=240000)
     p.wait_for_function('()=>zustand().hof?.zeit>0')
     # Auch langsame Software-WebGL-Läufe brauchen für fünf Screenshots
     # eine Kaufpause. Die Kassen- und Ladezeiten laufen unverändert.
     p.evaluate('zustand().hof.bis=zustand().hof.zeit+600')
     p.keyboard.press('f')
-    p.wait_for_selector('#hofMehr')
-    p.click('#hofMehr')
+    p.click('[data-fach=munition]')
     p.wait_for_selector('#hofBedarf')
     assert p.locator('#hofBedarf nav button').count() == 7
 
@@ -101,6 +101,6 @@ def prüfe(p):
 with ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=GAME.parent)) as server, sync_playwright() as pw:
     Thread(target=server.serve_forever, daemon=True).start()
     browser = pw.chromium.launch(executable_path=None if Path(pw.chromium.executable_path).exists() else which('chromium'),
-                                 args=['--use-angle=swiftshader','--enable-unsafe-swiftshader'])
+                                 args=['--disable-gpu','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
     prüfe(browser.new_page(has_touch=True,device_scale_factor=.5,viewport=dict(width=1280,height=720)))
     browser.close()

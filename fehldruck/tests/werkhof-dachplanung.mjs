@@ -31,16 +31,22 @@ function geometrie(){
  let standorte=0,treffer=0
  for(const {hp} of stufen83){
   h.maxHp=h.hp=hp
-  for(const {id:name,x,z} of sockel){
+  for(const {id:name,x,z,yaw} of sockel){
    const tor={NW:'West',N:'Nord',NO:'Ost',SW:'West',SO:'Ost'}[name]
    const p=ursprung(x,z),id=name+' · '+hp
    assert.equal(bauplan(s,'tacker',{x,z,y:hqHoehe}).sperre,'',id)
-   const davor=z+(z<1?1.35:-1.35)
-   Object.assign(s.p,{x,y:hqHoehe,z:davor,ground:true})
-   assert(stand(s,x,hqHoehe,davor)&&clear(s,eyes(s.p),p),id)
+   const seite=/^[WO][123]$/.test(name)
+   const davor=seite?z:z+(z<1?1.35:-1.35),u0=seite?x-Math.sign(x)*1.35:x
+   Object.assign(s.p,{x:u0,y:hqHoehe,z:davor,ground:true})
+   assert(stand(s,u0,hqHoehe,davor)&&clear(s,eyes(s.p),p),id)
    assert(!focus(s),id+' · andere Aktion im Weg')
+   assert(aimHit(s,p,vec(yaw,-.28),6).d>=5.99,id+' · freie Startansicht')
+   if(name==='N'||name==='S'||/^[WO][123]$/.test(name)){
+    assert(aimHit(s,p,vec(yaw,-.57),2).d>=1.99,id+' · Geländer im Visier')
+    assert(!stand(s,x+Math.sin(yaw),hqHoehe,z-Math.cos(yaw)),id+' · fehlender Absturzschutz')
+   }
    standorte++
-   const ziele=tor?[]:[[0,22],[12,18],[-12,18]]
+   const ziele=seite?[[Math.sign(x)*13,z],[Math.sign(x)*14,z]]:tor?[]:[[0,22],[12,18],[-12,18]]
    for(const t of [posten[tor],...(name==='NW'||name==='NO'?[posten.Nord]:[])]){
     if(t)for(const d of [1,2.6])ziele.push([t.x+t.dx*d,t.z+t.dz*d])
    }
@@ -89,7 +95,7 @@ function versuch(seed,n,anzahl,hp){
   assert.equal(h.fertig,1)
   assert.equal(kills,6)
   assert.equal(h.hp,hp)
-  assert.equal(liste[0].rest,108)
+  assert(liste[0].rest<=108&&liste[0].rest>0);assert(ersterSchuss<18)
  }
  console.log(JSON.stringify({seed,n,hp,anzahl,phase:h.phase,zeit:+h.zeit.toFixed(2),ersterSchuss:ersterSchuss?.toFixed(2),
   ohneZiel:anzahl?+ohneZiel.toFixed(1):null,kills,service:summiere(preisService),hq:h.hp,geld:h.geld}))

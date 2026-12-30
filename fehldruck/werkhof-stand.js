@@ -73,7 +73,7 @@ function kasse(h){
  }
  return ein===h.verdient&&aus===k.ausgaben
 }
-const felder=['technik','seed','zeit','fertig','stufe','modus','hp','maxHp','geld','verdient','statistik','versorgung',
+const felder=['zielhilfe90','technik','seed','zeit','fertig','stufe','modus','hp','maxHp','geld','verdient','statistik','versorgung',
  'landeanflug88','krater88','lager88','feldmodus88','baureserve88','ersatz88','bilanz87','feldAus86','besetzt86','lokal86','budget85','bauzeit85','nacht85','quartier84','reviere84','dachblick84','profil83','marke83','abschluss','beginn','kranOst83','schrott83','monitor83','wieder83','aussen83','auftraege83','signal83','gesichert83','schwarz','radiusAus','quittungen80','letzterKauf','sparziel','fund','fundMoeglich']
 // Nur bekannte, ortsfeste Bauteile. Ein alter 8.0-Stand beginnt unbeschädigt.
 function bauschaden(s){
@@ -122,7 +122,7 @@ export function auspacken(text){
     q?.signal83!=null&&!zahl(q.signal83,q.zeit+120))return null
   if(version!==1||!zahl(t)||!zahl(q.zeit)||!int(q.fertig,1e6)||q.fertig<1||!int(q.seed,4294967295)||
     !Object.hasOwn(stufen,q.stufe)||typeof q.modus.tempo!=='boolean'||typeof q.modus.ohneHeilung!=='boolean'||
-    !kasse(q)||!technikGueltig(q.technik)||!gültigeVersorgung(q.versorgung,q.maxHp)||!int(q.hp,q.maxHp)||!q.hp||
+    !kasse(q)||q.zielhilfe90!==undefined&&typeof q.zielhilfe90!=='boolean'||!technikGueltig(q.technik)||!gültigeVersorgung(q.versorgung,q.maxHp)||!int(q.hp,q.maxHp)||!q.hp||
     !zahl(p.hp,100)||!p.hp||!zahl(p.armor,q.versorgung.weste?60:30))return null
   const b=q.statistik
   if(![b.fahrzeuge,b.aufgaben,b.bosse].every(n=>int(n))||b.aufgaben>q.fertig||

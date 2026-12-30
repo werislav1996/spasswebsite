@@ -1,3 +1,4 @@
+import {amDach} from './werkhof-dach.js'
 import {getrennt} from './handwahl.js'
 import {handtaste} from './arsenal100-mechanik.js'
 import {handVorrat} from './arsenal112-mechanik.js'
@@ -53,9 +54,9 @@ export function tastenbild(s,q,mobile){
  const a=g.akimbo&&!handtaste(g.id)&&!v&&!s.held&&!s.transit&&!s.sw?.adlerauge?.drohnen?.aktiv
    ?{icon:'both',text:g.handwahl?'Handwechsel':'Getrennt'}:null
  kurzinfo.hidden=!spiel||mobile&&!pad||!b&&!u&&!a
- if(!kurzinfo.hidden)anzeige(kurzinfo,kurz(b,pad?'RB':'B')+kurz(u,pad?'RB halten':'T')+kurz(a,pad?'↑ + RB':'M'))
+ if(!kurzinfo.hidden)anzeige(kurzinfo,kurz(b,pad?'RB':s.hof&&!v?'⇧+B':'B')+kurz(u,pad?'RB halten':'T')+kurz(a,pad?'↑ + RB':'M'))
  if(!mobile)return f
- const dach=s.sw?.n===3&&dachWaffe(v)
+ const dach=s.sw?.n===3&&dachWaffe(v),hofDach=amDach(s.hof?.mg83)
  const schuss=dach||v&&['tank','heli','ac'].includes(v.kind),auto=v&&['car','tank'].includes(v.kind)
  const fahrt=v&&['fahrt','halt'].includes(v.state),lift=s.transit?.kind==='lift'
  const lehnen=!kompakt||w.aim>.15&&(Math.abs(w.wallSide||0)>.08||p.lean||w.brace>.12)
@@ -76,11 +77,14 @@ export function tastenbild(s,q,mobile){
  for(const btn of touch.children){
   const key=btn.dataset.key
   if(!key||key==='slowPress')continue
-  const show=funk?['fire','aim','alt','reload'].includes(key)||s.drohne136&&['jump','crouch'].includes(key):luft&&luft.art!=='ac'?['fire','aim','use','alt','reload'].includes(key):fern?(drohne.angriff?['fire','aim','use']:['fire','aim','alt','use']).includes(key):tasten[key]&&(btn.dataset.aus!=='1'||v)
+  const show=hofDach?['aim','fire','reload','use'].includes(key):funk?['fire','aim','alt','reload'].includes(key)||s.drohne136&&['jump','crouch'].includes(key):luft&&luft.art!=='ac'?['fire','aim','use','alt','reload'].includes(key):fern?(drohne.angriff?['fire','aim','use']:['fire','aim','alt','use']).includes(key):tasten[key]&&(btn.dataset.aus!=='1'||v)
   if(btn.hidden===!!show)btn.hidden=!show
   if(!show)continue
   let a={icon:key},hold='',art=''
-  if(luft&&key==='reload')a={icon:'thermal',text:luft.waerme?'Tag':'Wärme'}
+  if(hofDach&&key==='aim')a={icon:'zoom',text:'Zoom'}
+  else if(hofDach&&key==='reload')a={icon:'thermal',text:['IR +','IR −','Tag'][s.hof.fernblick86.waerme||0]}
+  else if(hofDach&&key==='use')a={icon:'exit',text:'Zurück'}
+  else if(luft&&key==='reload')a={icon:'thermal',text:luft.waerme?'Tag':'Wärme'}
   else if(luft?.fach&&key==='aim')a={icon:'zoom',text:luft.zoom?'1×':'3×'}
   else if(luft?.fach&&key==='use')a={icon:'exit',text:'Zurück'}
   else if(luft?.fach&&key==='fire')a={icon:'fire',text:luft.art==='blackhawk'?'Winde':'Feuer'}

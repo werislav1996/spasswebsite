@@ -1,3 +1,4 @@
+import {amDach} from './werkhof-dach.js'
 import {getrennt} from './handwahl.js'
 import {uebung,uebungstasten,reihe,klassen,karte,magazinstand} from './trageplan.js'
 import {zentral} from './arsenal112-mechanik.js'
@@ -303,7 +304,7 @@ export function input(getState,getOptions,pause){
   if(!playing())return
   e.preventDefault()
   const s=getState()
-  if(!wheel.open()&&!s.sw?.seat&&!s.hof?.luft&&s.w.aim>.7&&stufe53(current(s.w))){
+  if(!wheel.open()&&!s.sw?.seat&&!s.hof?.luft&&!s.hof?.mg83&&s.w.aim>.7&&stufe53(current(s.w))){
    const weg=e.deltaY*(e.deltaMode===1?24:e.deltaMode===2?100:1)
    send(e,'optikRad53',Math.max(-.2,Math.min(.2,-weg*.001)))
   }else send(e,'wheel',Math.sign(e.deltaY))
@@ -352,7 +353,7 @@ export function input(getState,getOptions,pause){
   if(!button&&e.target!==canvas&&!wheel.open())return
   setTouch(true)
   const s=getState(),luft=s.hof?.luft
-  const stickzone=(!luft||luft.fach)&&!amPult(s)&&(touch.classList.contains('mirrored')?innerWidth-x:x)<innerWidth*.43
+  const stickzone=(!luft||luft.fach)&&!amDach(s.hof?.mg83)&&!amPult(s)&&(touch.classList.contains('mirrored')?innerWidth-x:x)<innerWidth*.43
   const kind=wheel.open()?'pick':button?.dataset.key||(stickzone?'walk':'look')
   if(kind!=='look'&&has(kind))return
   if(button?.hidden||button?.getAttribute('aria-disabled')==='true')return
@@ -513,7 +514,7 @@ export function input(getState,getOptions,pause){
    if(i.lookReport){i.lookZoom=z;i.lookSensitivity=sensitivity;i.pitchBefore=s.p.pitch}
    i.dx=(i.dx||0)/factor;i.dy=(i.dy||0)/factor
   }
-  if(i.wheel){
+  if(i.wheel&&!amDach(s.hof?.mg83)){
    if(s.turm142?.fern||s.boden138?.dienst==='hand'||s.drohne136||s.sw?.seat==='ac'||s.sw?.seat==='tank'||s.hof?.luft?.art==='ac')i.zoomStep=-Math.sign(i.wheel)
    else if(!(s.sw?.n===3&&s.sw.seat))i.slot=nextWeapon(s,i.wheel)
    delete i.wheel

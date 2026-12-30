@@ -1,5 +1,5 @@
 import {amDach} from './werkhof-dach.js'
-import {dachSchritt,kleisterSchritt} from './werkhof-dachfeuer.js'
+import {dachSchritt,lenkflug} from './werkhof-dachfeuer.js'
 import {kolonne87,beschleunigung87} from './werkhof-abwehr87.js'
 import {grad86,rang86,strom86} from './werkhof-posten86.js'
 import {befehl86} from './werkhof-abwehr86.js'
@@ -149,7 +149,7 @@ export function versorgungSchritt(s,dt,emit){
   }
  }
  kolonne87(s,dt,emit)
- kleisterSchritt(s)
+ lenkflug(s,dt,emit)
  if(h.phase!=='welle')return
  if(v.bauten?.length)for(const b of v.bauten){
   // Höhere Stufen verkürzen die Zielsuche, Kühlung und Serviceintervalle.

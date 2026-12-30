@@ -60,7 +60,7 @@ function grund(p,bauten,h){
  const id=revier85(p)
  if(amDach(p)){
   if(!dachplatz(p))return 'Einen Sockel auf dem HQ-Dach anvisieren'
-  const nachbar=bauten.find(q=>q!==p&&q.y===y&&dist(q,p)<2.3)
+  const nachbar=bauten.find(q=>q!==p&&q.y===y&&(dist(q,p)<2.3||amDach(q)&&dachplatz(q)===dachplatz(p)))
   if(nachbar)return 'Blockiert durch '+module82[nachbar.art].name
  }
  const oben=y>hqHoehe&&aufbau88.find(f=>f.y===y)
@@ -144,7 +144,7 @@ export function gueltigeBasis(v,maxHp=1000){
  if(!Array.isArray(bauten)||bauten.length>platzLimit(h)+256||bauten.some(p=>!p||typeof p.art!=='string'))return false
  if(v.modellstufen!==undefined){
   if(!v.modellstufen||typeof v.modellstufen!=='object'||Array.isArray(v.modellstufen)||
-   Object.entries(v.modellstufen).some(([art,n])=>!Object.hasOwn(module82,art)||![2,3].includes(n)||module82[art].ab>hqStufe(h))||
+   Object.entries(v.modellstufen).some(([art,n])=>!Object.hasOwn(module82,art)||![2,3,4,5,6].includes(n)||module82[art].ab>hqStufe(h))||
    bauten.some(b=>(b.stufe86??1)!==(v.modellstufen[b.art]??1)))return false
  }
  if(bauten.filter(amDach).length>dachlimit)return false
@@ -153,7 +153,7 @@ export function gueltigeBasis(v,maxHp=1000){
   if(!Object.hasOwn(module82,p.art)||bauten.filter(q=>q.revier85===p.revier85&&q.art===p.art).length>maximal(h,p.art))return false
   const m=module82[p.art]
   if(p.kauf86!==undefined&&(!p.depot84||![15,20,25].includes(p.kauf86)))return false
-  if(p.stufe86!==undefined&&![1,2,3].includes(p.stufe86)||p.prio86!==undefined&&(!nachfuehren86.has(p.art)||!ziele86.includes(p.prio86)||amDach(p)&&p.prio86==='luft')||
+  if(p.stufe86!==undefined&&![1,2,3,4,5,6].includes(p.stufe86)||p.prio86!==undefined&&(!nachfuehren86.has(p.art)||!ziele86.includes(p.prio86)||amDach(p)&&p.prio86==='luft')||
     !zaehler(p.treffer86)||!zaehler(p.abschuss86))return false
   return !(m.ab>hqStufe(h))&&(p.depot84===undefined||p.depot84===true)&&
    (p.offen84===undefined||tor86(p)&&typeof p.offen84==='boolean')&&
@@ -230,7 +230,7 @@ export function bauplan(s,art,p,ursprung=null){
   if(!Object.hasOwn(module82,art))return {sperre:'Unbekannter Posten'}
   const angebot=module82[art]
   const yaw=richtung(p.yaw??(angebot.dach?dachplatz(p)?.yaw:0))
-  teil={x:p.x,y:p.y,z:p.z,art,rest:angebot.vorrat,zeit:0,yaw,pitch:angebot.dach?-.57:0,grundwinkel:yaw}
+  teil={x:p.x,y:p.y,z:p.z,art,rest:angebot.vorrat,zeit:0,yaw,pitch:angebot.dach?-.28:0,grundwinkel:yaw}
   if(h.versorgung.modellstufen?.[art]){
    teil.stufe86=h.versorgung.modellstufen[art]
    teil.rest=vorrat86(teil)
@@ -240,7 +240,7 @@ export function bauplan(s,art,p,ursprung=null){
   if(h.rabatt84){teil.depot84=true;teil.kauf86=rabatt86(h)}
   const sperre=angebot.ab>hqStufe(h)?'Ab HQ-Stufe '+angebot.ab:
    art==='generator'&&h.maxHp>=3000&&!h.netzDefekt84&&!h.plan?.totalausfall85?'Notstrom des HQ bereits aktiv':
-   angebot.dach&&bauten.filter(amDach).length>=dachlimit?'Maximal vier Dachgeschütze':
+   angebot.dach&&bauten.filter(amDach).length>=dachlimit?'Maximal '+dachlimit+' Dachgeschütze':
    lokal.length>=kapazitaet?'Alle Bauplätze belegt':
    lokal.filter(q=>q.art===art).length>=limit?'Limit erreicht · '+limit+' × '+angebot.name:''
   if(sperre)return {sperre,teil}

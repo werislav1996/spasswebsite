@@ -82,6 +82,15 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
         aktion()
         warte("document.querySelector('#hofShop').open")
         bild('schrank')
+        assert p.locator('#hofZentrale90 [data-fach]').count()==8
+        druck('[data-fach="munition"]')
+        assert p.locator('#hofBedarf').is_visible()
+        druck('#hofZurueck90')
+        druck('[data-fach=standorte]')
+        assert p.locator('[data-aktion=reisen]').is_disabled()
+        druck('#hofStandorte90 [data-ziel="3"]')
+        bild('standorte')
+        druck('[data-zurueck]')
         druck('#hofDachShop')
         warte("document.querySelector('#hofKarte80').open")
         assert p.locator('#hofModelle button').count()==7
@@ -94,8 +103,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
         druck('#hofSparten [data-gruppe=Favoriten]')
         assert p.locator('#hofModelle button').count()==1
         druck('#hofSparten [data-gruppe=Alle]')
-        assert p.locator('#hofModelle button').count()==103
-        p.fill('#hofBausuche','Tacker')
+        assert p.locator('#hofModelle button').count()==110
+        p.fill('#hofBausuche','M240B')
         assert p.locator('#hofModelle button').count()==1
         druck('#hofSparten [data-gruppe=Dachgeschütze]')
         bild('kauf')
@@ -132,22 +141,22 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
             druck('#resume')
             if mobil:
                 druck('#hofKarteTaste')
+                druck('#hofSchrank90')
             else:
-                p.keyboard.press('l')
-            druck('#hofDachBauen')
-            druck('#hofModellAusbau')
+                p.keyboard.press('b')
+            druck('#hofDachShop')
+            druck('[data-ausbau=vorrat]')
             assert p.evaluate('zustand().hof.geld===99875 && zustand().hof.versorgung.bauten[0].stufe86===2')
-            druck('#hofWaffenAusbau')
-            assert p.locator('#hofUpgrades select').input_value()=='tacker'
-            assert p.locator('#hofUpgrades option').count()==14
-            assert p.locator('#hofUpgrades>div>div').first.evaluate('e=>getComputedStyle(e).display')=='grid'
-            for art in ['ac','predator','apache','a10','reaper','littlebird','blackhawk','tacker']:
-                p.select_option('#hofUpgrades select',art)
+            assert p.locator('#hofUpgrades button').count()==5
+            for art in ['tacker','ac','predator','apache','a10','reaper','littlebird','blackhawk']:
+                if art=='ac':
+                    druck('[data-gruppe=Fluggeräte]')
+                druck('#hofModelle [data-art='+art+']')
                 for n in range(3):
-                    p.locator('#hofUpgrades button').nth(n).click()
+                    druck('#hofUpgrades [data-ausbau="'+str(n)+'"]')
                 assert p.evaluate('zustand().hof.technik.'+art)==[1,1,1]
                 bild('ausbau-'+art)
-            druck('#hofKarteZu')
+            druck('#hofBauZu')
         druck('#sofort')
         warte("zustand().hof.phase==='welle'")
         if mobil:
@@ -156,8 +165,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
             p.keyboard.press('l')
         druck('#hofKommando85')
         if '--ausbau' in argv:
-            druck('#hofTab486')
-            assert p.locator('#hofUpgrades button:disabled').count()==3
+            assert not p.locator('#hofTab486').count()
         druck('#hofTab186')
         bild('leitstelle')
         druck('#hofListe86 button:text("Übernehmen")')
@@ -173,8 +181,20 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
         n=p.evaluate('zustand().hof.mg83.rest')
         if mobil:
             assert not p.locator('#touch [data-key=grenade]').is_visible()
+            druck('#touch [data-key=reload]')
+            warte('zustand().hof.fernblick86.waerme===1')
+            druck('#touch [data-key=aim]')
+            warte('zustand().hof.fernblick86.zoom90>2')
+            druck('#touch [data-key=aim]')
             druck('#touch [data-key=fire]')
         else:
+            p.keyboard.press('r')
+            warte('zustand().hof.fernblick86?.waerme===1')
+            p.mouse.down(button='right')
+            warte('zustand().hof.fernblick86.zoom90>2')
+            p.mouse.wheel(0,-120)
+            warte('zustand().hof.fernblick86.optik90>3')
+            p.mouse.up(button='right')
             p.mouse.click(625,343)
         warte('zustand().hof.mg83.rest<'+str(n))
         bild('visier')
@@ -184,7 +204,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
             # Zweites Mal vor Ort einsteigen. Die Figur am Nordplatz und ein
             # Standard-Pad bereitstellen, dann ausschliesslich Eingaben senden.
             p.evaluate("""()=>{
-              Object.assign(zustand().p,{x:2,y:12.26,z:.35,ground:true})
+              Object.assign(zustand().p,{x:2,y:12.26,z:-1.65,ground:true})
               window.knopf=-1;window.stick=0
               Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[
                 {index:0,connected:true,buttons:Array.from({length:17},(_,i)=>({pressed:i===knopf})),axes:[0,0,0,stick]}]})
@@ -193,7 +213,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
             if '--bilder' in argv:
                 p.evaluate("Object.assign(zustand().p,{x:2,z:2.5,yaw:0,pitch:-.18})")
                 bild('dach')
-                p.evaluate('zustand().p.z=.35')
+                p.evaluate('zustand().p.z=-1.65')
             p.evaluate('knopf=0')
             warte("zustand().hof.mg83?.art==='tacker'")
             p.evaluate('knopf=-1')

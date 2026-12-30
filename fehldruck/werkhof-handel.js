@@ -123,7 +123,7 @@ function verkaufen(s,a,w){
 }
 export function buchen(s,id,wahl,teile){
  const h=s.hof
- if(!h||s.mode!=='play'||h.luft||s.p.hp<=0||h.hp<=0||h.zeit<h.kasse||station(s)?.key!==h.shop)return false
+ if(!h||s.mode!=='play'||h.luft||s.p.hp<=0||h.hp<=0||h.zeit<h.kasse||!(h.fernkauf90&&h.shop==='schrank')&&station(s)?.key!==h.shop)return false
  if(id==='reparatur'){
   const preis=reparaturPreis(h)
   if(h.shop!==id||h.phase==='welle'||!preis||!buche(h,-preis,'Hauptquartier','reparatur'))return false

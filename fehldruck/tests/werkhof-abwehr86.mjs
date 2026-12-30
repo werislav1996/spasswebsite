@@ -51,11 +51,12 @@ function aufbau(art,zusatz){
 for(const [art,m] of Object.entries(module82)){
  const ort=m.dach?sockel[1]:nord
  const s=bau(180000),h=s.hof
+ buche(h,1000000,'Vollausbau','welle')
  h.netzDefekt84=true
  assert(bauen(s,art,ort),art)
  const b=h.versorgung.bauten[0]
  b.rest--
- for(const stufe of [2,3]){
+ for(const stufe of [2,3,4,5,6]){
   const geld=h.geld,kosten=upgradePreis86(b)
   assert(kosten>0&&modellAusbau(s,[art],false,still).ok,art)
   assert.equal(geld-h.geld,kosten)
@@ -211,7 +212,7 @@ for(const art of ['wache','turm','schrot','zwilling']){
    assert(frei&&bauen(s,art,frei),art)
    if(art==='kanone'||art==='kommando'){
     if(!h.versorgung.modellstufen[art])assert(modellAusbau(s,[art],true,still).ok)
-    assert.equal(h.versorgung.bauten.at(-1).stufe86,3)
+    assert.equal(h.versorgung.bauten.at(-1).stufe86,6)
    }
    const b=h.versorgung.bauten.at(-1)
    if(nachfuehren86.has(art))b.prio86='spezial'
@@ -247,4 +248,4 @@ for(const art of ['wache','turm','schrot','zwilling']){
 }
 assert.equal(klänge.size,16)
 for(const name of klänge)assert(werkhofKlang[name]?.length,name)
-console.log('Werkhof 8.6d · 52 Postentypen mit 3 Stufen, 16 neue Wirkungen, Animationen und Klänge, Zielwahl, Fernzugriff, Strom und 112 Plätze mit Wiederaufnahme bestanden')
+console.log('Werkhof 8.6d · 103 Postentypen mit 5 Ausbaustufen, 16 neue Wirkungen, Animationen und Klänge, Zielwahl, Fernzugriff, Strom und 112 Plätze mit Wiederaufnahme bestanden')

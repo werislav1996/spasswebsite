@@ -153,5 +153,5 @@ export function hofAnzeige80(state,controls,emit,wechsel){
   alarm=tonBis=0;nr=geld=letzteHp=undefined;ablauf=-1;treffer=s.hit;treffertext=''
   anzeigen(s)
  }
- return {start,anzeigen,ende:karte.ende}
+ return {start,anzeigen,ende:karte.ende,bereich:karte.bereich}
 }

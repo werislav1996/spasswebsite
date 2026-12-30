@@ -1,11 +1,9 @@
-// Pro Sockel nur ein Abzug und eine Uhr. Die Bedienung ersetzt die Zielsuche,
-// nicht die Trefferberechnung. Ziel, Ladezustand und Salven sind wellenlokal.
-import {feuerrate,reichweite,wirkung} from './werkhof-upgrades.js'
+import {feuerrate,reichweite,wirkung,kuehlung} from './werkhof-upgrades.js'
 import {dachtypen,muendung,senkung} from './werkhof-dach.js'
 import {rang86} from './werkhof-posten86.js'
 import {schaden86,wagen86} from './werkhof-treffer86.js'
 import {active,aimHit} from './combat.js'
-import {angle,add,clamp,clear,dist,face,len,smokeFree,sound,vec,wall} from './space.js'
+import {angle,add,clamp,clear,dist,face,len,smokeFree,sound,vec} from './space.js'
 
 const speicher=new WeakMap()
 export function dachstand(h,b){
@@ -18,34 +16,42 @@ export function dachstand(h,b){
 }
 export function loslassen(h,b){
  const a=dachstand(h,b)
- a.ziel=a.laden=a.abzug=null
- a.suche=a.anlauf=0
+ a.ziel=a.abzug=null
+ a.suche=0
+ a.marken=[];a.messung=0
 }
-export function dachHand(h,b,i){
- const a=dachstand(h,b),zoom=b.art==='durchschlag'?1/3:1
- b.yaw=angle(b.yaw+(i.dx||0)*zoom)
- b.pitch=clamp(b.pitch+(i.dy||0)*zoom,senkung,1.17)
- a.abzug={feuer:!!i.fire,druck:!!i.pressed}
+export function dachHand(h,b,i,dt=1/60){
+ const a=dachstand(h,b),f=h.fernblick86
+ if(i.reload)f.waerme=((f.waerme||0)+1)%3
+ if(i.inspect)h.zielhilfe90=!h.zielhilfe90
+ if(i.wheel)f.optik90=clamp((f.optik90||3)-i.wheel*.5,1.2,8)
+ const ziel=i.aim?f.optik90||3:1
+ f.zoom90=(f.zoom90||1)+(ziel-(f.zoom90||1))*(1-Math.exp(-15*dt))
+ b.yaw=angle(b.yaw+(i.dx||0)/f.zoom90)
+ b.pitch=clamp(b.pitch+(i.dy||0)/f.zoom90,senkung,1.17)
+ a.abzug=!!(i.fire||i.pressed)
 }
 const mitte=e=>({x:e.x,y:e.y+1.06-(e.duck||0),z:e.z})
 const neigung=(p,q)=>Math.atan2(q.y-p.y,dist(p,q))
-const fuss=e=>!e.hang83||e.hang83.einstieg84||e.hang83.schwimmen85
+const lebt=(s,e)=>e.box?e.hp>0:active(s,e)
+function sichtbar(s,p,e){
+ const q=mitte(e)
+ return clear(s,p,q,.03,false,e.box?e.id:null)&&smokeFree(s,p,q)
+}
 function erreichbar(s,b,p,e){
- if(!e||e.y>=b.y||(e.box?!e.hp||e.front==='Luft':!active(s,e)||!fuss(e)))return false
- const q=mitte(e),d=len(p,q)
- return d<=dachtypen[b.art].radius*reichweite(s.hof,b.art)&&neigung(p,q)>=senkung&&
-  clear(s,p,q,.03,false,e.box?e.id:null)&&smokeFree(s,p,q)
+ if(!e||e.y>=b.y||!lebt(s,e)||e.front==='Luft'||e.hang83&&!e.hang83.einstieg84&&!e.hang83.schwimmen85)return false
+ const q=mitte(e)
+ return len(p,q)<=dachtypen[b.art].radius*reichweite(s.hof,b.art)&&neigung(p,q)>=senkung&&sichtbar(s,p,e)
 }
 function suche(s,b,p){
- const h=s.hof,schwer=b.art==='durchschlag'||b.art==='feierabend'
- const gruppe=['feierabend','kleister','kurzschluss','aktenwolf'].includes(b.art)
+ const h=s.hof,schwer=['durchschlag','kurzschluss','feierabend'].includes(b.art)
  let ziel,wert=Infinity
  for(const e of [...s.enemies,...h.wagen]){
   if(!erreichbar(s,b,p,e))continue
   const d=len(p,mitte(e))
   let bonus=e.auftrag?500:0
   if(schwer)bonus+=e.typ==='tank'?220:e.box?160:e.kind==='boss'||e.shield||e.typ==='heavy'?100:0
-  if(gruppe&&!b.prio86){
+  if(dachtypen[b.art].splitter&&!b.prio86){
    for(const q of s.enemies)if(q!==e&&active(s,q)&&len(q,e)<4.5)bonus+=12
   }
   const rang=rang86(b,e,d,d-bonus)
@@ -53,161 +59,119 @@ function suche(s,b,p){
  }
  return ziel
 }
-// Die Geschütze haben einen eigenen Klang pro Auslösung. Schrot und
-// Kettenblitz zeichnen weitere Spuren ohne zusätzliche Gewehrgeräusche.
-function spur(b,start,end,emit){
- emit({type:'trace',id:b.art==='kurzschluss'?'gotthard':'m2',start,end,
-  load:b.art==='feierabend'||b.art==='rotation'?'tracer':undefined})
+function visier(s,b,p,a,v,feuer){
+ const h=s.hof
+ if(a.messung>h.zeit&&(!feuer||b.zeit>0))return
+ a.messung=h.zeit+.08
+ a.marken=[]
+ const hit=aimHit(s,p,v,dachtypen[b.art].hand)
+ a.meter=hit.body||hit.victim?hit.d:null
+ a.kontakt=!!(hit.victim||hit.body?.fahrzeug)
+ a.hilfe=null
+ let beste=Math.cos((b.art==='kurzschluss'?.074:.021)/(h.fernblick86.zoom90||1))
+ for(const e of [...s.enemies,...h.wagen]){
+  if(!lebt(s,e))continue
+  const q=mitte(e),d=len(p,q)
+  const dot=((q.x-p.x)*v.x+(q.y-p.y)*v.y+(q.z-p.z)*v.z)/d
+  if(dot<.35||!sichtbar(s,p,e))continue
+  a.marken.push(e)
+  if(dot>beste&&(b.art==='kurzschluss'||h.zielhilfe90)&&!a.kontakt){
+   beste=dot;a.hilfe=e;a.meter=d
+  }
+ }
 }
 function kontakt(s,b,p,hit,kraft,emit){
  const {victim:e,body,at,contact,d}=hit,quelle='posten_'+b.art
  if(e)schaden86(b,s,e,kraft,at,'m2',emit,{owner:'player',direct:true,source:p,distance:d,contact,hofWaffe:quelle})
  else if(body?.fahrzeug){
-  const schwer=b.art==='durchschlag'||b.art==='feierabend'
+  const schwer=['durchschlag','kurzschluss','feierabend'].includes(b.art)
   wagen86(b,s,body.fahrzeug,kraft,schwer?'rocket':'m2',at,emit,null,false,quelle)
  }else if(body)emit({type:'impact',pos:at,mat:body.mat||'concrete',force:4})
 }
-function blitz(s,b,hit,kraft,hand,emit){
- let start=hit.victim
- if(!start||hit.contact?.zone==='shield')return
- const getroffen=new Set([start])
- while(getroffen.size<(hand?6:4)){
-  const p=mitte(start)
-  let ziel,d=5*reichweite(s.hof,b.art)
-  for(const e of s.enemies){
-   if(getroffen.has(e)||!active(s,e)||!fuss(e))continue
-   const q=mitte(e),l=len(p,q)
-   if(l<=d&&clear(s,p,q)){ziel=e;d=l}
-  }
-  if(!ziel)break
-  const q=mitte(ziel)
-  getroffen.add(ziel)
-  spur(b,p,q,emit)
-  kontakt(s,b,p,{victim:ziel,at:q,d},kraft,emit)
-  start=ziel
- }
-}
-function flaeche(s,b,hit,v,hand,emit){
- if(!hit.body&&!hit.victim)return
- const h=s.hof,klebt=b.art==='kleister',r=(klebt?(hand?6:4):4.5)*reichweite(h,b.art)
- // Der Splitterursprung liegt vor der getroffenen Oberfläche.
- const p=add(hit.at,v,-.045)
- emit({type:'boom',pos:p,id:'grenade',klasse:klebt?1:2,ball:klebt?.72:2.6})
- for(const e of s.enemies){
-  if(!active(s,e))continue
-  const q=mitte(e),d=len(p,q)
-  if(d>r||!clear(s,p,q))continue
-  if(klebt)e.kleisterBis=h.zeit+3
-  if(e===hit.victim)continue
-  const schaden=Math.ceil((klebt?95:345*(1-d/r))*wirkung(h,b.art))
-  schaden86(b,s,e,schaden,q,'grenade',emit,{owner:'player',source:p,environment:true,
-   explosive:true,druck:schaden,hofWaffe:'posten_'+b.art})
- }
- if(klebt&&hand){
-  const boden=wall(s,p,{x:0,y:-1,z:0},2.5)
-  if(boden.body&&!boden.body.fahrzeug)(h.kleisterDach??=[]).push({p:{...boden.at,y:boden.at.y+.04},r,bis:h.zeit+3})
- }
-}
-export function kleisterSchritt(s){
- const h=s.hof,f=h.kleisterDach
- if(!f)return
- for(let i=f.length-1;i>=0;i--){
-  const {p,bis}=f[i]
-  if(h.phase!=='welle'||bis<=h.zeit){f.splice(i,1);continue}
-  for(const e of s.enemies)if(active(s,e)&&Math.abs(e.y-p.y)<1&&dist(p,e)<=f[i].r&&clear(s,p,mitte(e)))e.kleisterBis=h.zeit+3
- }
- if(!f.length)delete h.kleisterDach
-}
-function schuss(s,b,a,p,v,hand,geladen,emit){
- const m=dachtypen[b.art],r=(hand?m.hand:m.radius)*reichweite(s.hof,b.art)
- const hit=aimHit(s,p,v,r)
- if(b.art==='feierabend'&&hit.d<8){a.gesperrt=s.hof.zeit+.35;return false}
- b.rest--
- a.schuss=s.hof.zeit
- if(hand)s.stats.shots++
- sound(emit,m.ton,p)
- const kraft=(geladen?620:hand&&b.art==='tacker'?58:m.schaden)*wirkung(s.hof,b.art)
- spur(b,p,hit.at,emit)
+function einschlag(s,b,p,hit,v,emit,hand){
+ const h=s.hof,m=dachtypen[b.art],vor=b.treffer86||0,tot=b.abschuss86||0
+ const kraft=(hand&&b.art==='tacker'?58:m.schaden)*wirkung(h,b.art)
  kontakt(s,b,p,hit,kraft,emit)
- if(b.art==='aktenwolf'){
-  // Acht weitere Strahlen in einer zur Blickachse senkrechten Scheibe.
-  const rechts=vec(b.yaw+Math.PI/2),oben=vec(b.yaw,b.pitch+Math.PI/2)
-  for(let i=0;i<8;i++){
-   const t=i*Math.PI/4,w=Math.tan((hand?3.5:7)*Math.PI/180)*(i%2?.52:1)
-   const q=add(add(v,rechts,w*Math.cos(t)),oben,w*Math.sin(t)),l=Math.hypot(q.x,q.y,q.z)
-   const teil=aimHit(s,p,{x:q.x/l,y:q.y/l,z:q.z/l},r)
-   if(i%2===0)spur(b,p,teil.at,emit)
-   kontakt(s,b,p,teil,kraft,emit)
+ if(m.splitter&&(hit.body||hit.victim)){
+  const z=add(hit.at,v,-.045),r=m.splitter*reichweite(h,b.art)
+  emit({type:'boom',pos:z,id:'grenade',klasse:2,ball:r*.52})
+  for(const e of s.enemies){
+   if(e===hit.victim||!active(s,e))continue
+   const q=mitte(e),d=len(z,q)
+   if(d>r||!clear(s,z,q))continue
+   const schaden=Math.ceil(kraft*.8*(1-d/r))
+   schaden86(b,s,e,schaden,q,'grenade',emit,{owner:'player',source:z,environment:true,
+    explosive:true,druck:schaden,hofWaffe:'posten_'+b.art})
   }
- }else if(b.art==='kurzschluss')blitz(s,b,hit,kraft,hand,emit)
- else if(b.art==='kleister'||b.art==='feierabend')flaeche(s,b,hit,v,hand,emit)
- return true
+ }
+ if(hand&&b.treffer86>vor){
+  const a=dachstand(h,b)
+  a.treffer=h.zeit+.42;a.tot=b.abschuss86>tot
+ }
 }
-
-// Zeitüberhang bei Dauerfeuer erhält den Takt auch bei 30 Hz. Die
-// zweite Granate hat ihre eigene Freigabe und behält die Schussrichtung.
+// Die Rakete bleibt nach der Rückgabe in der Luft. Jeder Schritt prüft die
+// tatsächliche Strecke gegen Wände, Fahrzeuge und bewegte Gegner.
+export function lenkflug(s,dt,emit){
+ const h=s.hof,l=h.lenkflug90
+ if(!l)return
+ if(h.phase!=='welle'){l.length=0;return}
+ for(let i=l.length-1;i>=0;i--){
+  const r=l[i],p=r.pos,e=r.ziel
+  if(e&&lebt(s,e)&&sichtbar(s,p,e)){
+   const q=mitte(e)
+   r.v=vec(face(p,q),neigung(p,q))
+  }
+  const strecke=Math.min(r.rest,dt*96),hit=aimHit(s,p,r.v,strecke)
+  r.pos=hit.at;r.rest-=strecke
+  if(hit.body||hit.victim||r.rest<=0){
+   einschlag(s,r.b,p,hit,r.v,emit,r.hand)
+   l.splice(i,1)
+  }
+ }
+}
+export const salvenlaenge=(h,id,hand)=>Math.round((id==='rotation'?(hand?60:36):id==='kurzschluss'?3:id==='kleister'?8:24)*kuehlung(h,id))
 export function dachSchritt(s,b,delta,aus,emit){
  const h=s.hof,t=h.zeit,m=dachtypen[b.art],a=dachstand(h,b),hand=h.mg83===b
  const rest=b.zeit-delta
  b.zeit=Math.max(0,rest)
- const i=a.abzug
- a.abzug=null
- if(aus||!b.rest){
-  loslassen(h,b)
-  a.folge=null
-  return
- }
+ const feuer=a.abzug
+ a.abzug=false
+ if(aus||!b.rest){loslassen(h,b);return}
  const p=muendung(b)
- if(a.folge){
-  if(t+1e-7>=a.folge.ab){
-   schuss(s,b,a,p,a.folge.v,true,false,emit)
-   a.folge=null
-  }
-  return
- }
- let geladen=false
  if(hand){
-  if(!i)return
-  if(b.art==='feierabend'&&!i.feuer&&!i.druck){
-   a.gesperrt=aimHit(s,p,vec(b.yaw,b.pitch),8).d<8?t+.1:0
-   return
-  }
-  if(b.art==='durchschlag'){
-   if(i.feuer){
-    if(!b.zeit)a.laden??=t
-    return
-   }
-   if(a.laden==null&&!i.druck)return
-   geladen=a.laden!=null&&t-a.laden>=.6-1e-6
-   a.laden=null
-  }else if(!i.feuer&&!i.druck)return
+  visier(s,b,p,a,vec(b.yaw,b.pitch),feuer)
+  if(!feuer)return
  }else{
   if(a.ziel&&!erreichbar(s,b,p,a.ziel))a.ziel=null
   if(!a.ziel&&t+1e-6>=a.suche){
-   a.ziel=suche(s,b,p)
-   a.suche=t+.1
-   a.bereit=t+.2
+   a.ziel=suche(s,b,p);a.suche=t+.12;a.bereit=t+.16
   }
-  if(!a.ziel){a.anlauf=0;return}
+  if(!a.ziel)return
   const q=mitte(a.ziel)
   b.yaw=face(p,q);b.pitch=neigung(p,q)
   if(t+1e-6<a.bereit)return
  }
  if(b.zeit>1e-7)return
- if(b.art==='rotation'&&t-a.schuss>.5){
-  a.serie=0
-  if(!hand){
-   if(!a.anlauf){a.anlauf=t+.3;sound(emit,'hofTurm',p)}
-   if(t+1e-6<a.anlauf)return
-  }
+ let v=vec(b.yaw,b.pitch)
+ if(hand&&a.hilfe){
+  const q=mitte(a.hilfe)
+  v=vec(face(p,q),neigung(p,q))
  }
- a.anlauf=0
- const v=vec(b.yaw,b.pitch)
- if(!schuss(s,b,a,p,v,hand,geladen,emit))return
+ const hit=aimHit(s,p,v,hand?m.hand:m.radius*reichweite(h,b.art))
+ if(t-a.schuss>Math.max(.65,m.takt*1.4))a.serie=0
+ a.schuss=t;b.rest--
+ if(hand)s.stats.shots++
+ sound(emit,m.ton,p)
+ if(b.art==='kurzschluss'){
+  const ziel=hand?a.hilfe||hit.victim||h.wagen.find(e=>e.id===hit.body?.fahrzeug):a.ziel
+  ;(h.lenkflug90??=[]).push({b,pos:p,v,hand,ziel,rest:m.hand})
+ }else{
+  emit({type:'trace',id:'m2',start:p,end:hit.at,load:['rotation','feierabend','durchschlag','aktenwolf'].includes(b.art)?'tracer':undefined})
+  einschlag(s,b,p,hit,v,emit,hand)
+ }
  const takt=(hand&&b.art==='tacker'?.12:m.takt)/feuerrate(h,b.art)
  b.zeit=Math.max(0,takt+(rest> -delta?rest:0))
- if(b.art==='rotation'&&++a.serie>=(hand?60:36)){
-  b.zeit=1;a.serie=0
+ if(++a.serie>=salvenlaenge(h,b.art,hand)){
+  b.zeit+=1/kuehlung(h,b.art);a.serie=0;a.kuehlt=t+b.zeit
  }
- if(hand&&b.art==='feierabend'&&b.rest)a.folge={ab:t+.18,v}
 }

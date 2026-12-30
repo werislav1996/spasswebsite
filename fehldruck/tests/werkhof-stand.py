@@ -69,7 +69,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
         p.evaluate("zustand().hof.bis+=120")
         p.keyboard.press('f')
         warte('document.querySelector("#hofShop").open')
-        klick('hofMehr')
+        p.click('[data-fach=munition]')
         p.locator('[data-bereich="schutz"]').click()
         p.locator('[data-bedarf="helm"]').click()
         klick('bedarfKauf')

@@ -54,6 +54,22 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
         p.wait_for_timeout(180)
     def click(id):
         p.locator('#'+id).click()
+    def standort(id,stufen):
+        p.click('[data-standort="'+str(id)+'"]')
+        for _ in range(stufen):
+            p.click('[data-aktion=ausbauen]')
+        assert p.locator('[data-aktion=ausbauen]').count()==int(stufen<9)
+        press('Escape')
+    def ausbau(arten,voll=False):
+        click('hofSchrank90')
+        p.click('[data-fach="Geschütze"]')
+        for art in arten:
+            p.click('#hofModelle [data-art="'+art+'"]')
+            p.click('#hofAlles90' if voll else '[data-ausbau=vorrat]')
+        click('hofBauZu')
+        press('l')
+        click('hofKommando85')
+        click('hofTab186')
     def move(x,z,yaw=0,y=0):
         p.evaluate("([x,z,yaw,y])=>Object.assign(zustand().p,{x,z,y,yaw,pitch:-.08,ground:true,vy:0})",[x,z,yaw,y])
     def saved():
@@ -200,10 +216,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
                 }""")
                 press('l');click('hofKommando85')
                 for i in range(4):
-                    b=p.locator('[data-ausbau="'+str(i)+'"]')
-                    for _ in range(9):
-                        b.click()
-                    assert b.is_disabled()
+                    standort(i,9)
                 shot('Ausbau')
                 click('hofTab386')
                 for rolle in ['infanterie','schuetze','mg','sanitaet','technik','panzer','drohne','fahrer','fuehrung','aufklaerer','schwer','grenadier','besatzung','versorgung','flugabwehr','funker']:
@@ -243,10 +256,13 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
                 click('hofTab186')
                 p.select_option('#hofSparte87','Geschütze')
                 assert p.locator('#hofListe86 .posten86').count()==3
-                click('hofAuffuellen87');click('hofUpgrade87')
+                click('hofAuffuellen87')
+                arten=['zwilling','m2paar','bofors']
+                ausbau(arten)
                 assert p.evaluate("zustand().hof.versorgung.bauten.filter(b=>b.rest&&b.stufe86===2).length===3")
-                click('hofMax88')
-                assert p.evaluate("zustand().hof.versorgung.bauten.filter(b=>b.stufe86===3).length===3")
+                ausbau(arten,True)
+                assert p.evaluate("zustand().hof.versorgung.bauten.filter(b=>b.stufe86===6).length===3")
+                p.select_option('#hofSparte87','Geschütze')
                 click('hofRahmen88')
                 punkt88(-18,-18);punkt88(18,23)
                 p.locator('#hofRoute88 button').first.click()
@@ -304,10 +320,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
                 press('l')
                 click('hofKommando85')
                 for i in range(4):
-                    b=p.locator('[data-ausbau="'+str(i)+'"]')
-                    for _ in range(3):
-                        b.click()
-                    assert not b.is_disabled()
+                    standort(i,3)
                 assert p.evaluate('zustand().hof.versorgung.fest86.every(n=>n===4)')
                 shot('Leitstelle')
                 p.evaluate("""async()=>{
@@ -329,7 +342,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
                 p.select_option('#hofTyp86','zwilling')
                 assert p.locator('#hofListe86 .posten86').count()==1
                 p.locator('#hofListe86 select').select_option('stark')
-                click('hofUpgrade87')
+                ausbau(['zwilling'])
                 assert p.evaluate("zustand().hof.versorgung.bauten[1].stufe86===2 && zustand().hof.versorgung.bauten[1].prio86==='stark'")
                 p.select_option('#hofOrt86','')
                 p.select_option('#hofTyp86','')
@@ -396,7 +409,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
                 click('hofNetz85')
                 click('hofZeit85')
                 p.select_option('#hofLimit85','500')
-                p.locator('[data-ausbau="0"]').click()
+                standort(0,1)
                 assert p.evaluate('zustand().hof.versorgung.erweitert85===1 && zustand().hof.geld===23000 && zustand().hof.bauzeit85===41')
                 assert p.is_disabled('#hofZeit85')
                 assert p.evaluate('zustand().hof.quartier84.generator85')
@@ -996,6 +1009,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
             wait('zustand().p.x< -4.84')
             p.keyboard.up('w');press('f')
             wait("zustand().hof.shop==='schrank'")
+            p.click('[data-fach=waffen]')
             p.fill('#sortiment input[type=search]','FAMAS');shot('FAMAS-Kauf');click('hofKauf')
             press('Escape');wait('!zustand().hof.shop')
             # Die Waffenuhr läuft bei langsamen Frames hinter der Wanduhr.
@@ -1025,6 +1039,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
             click('survival');wait("zustand().hof?.zeit>0")
         shot('Schrank')
         press('f');wait("document.querySelector('#hofShop').open")
+        p.click('[data-fach=waffen]')
         shot('Kauf');click('hofKauf')
         assert p.evaluate('zustand().hof.geld')==400
         press('Escape');wait('!zustand().hof.shop')
@@ -1143,7 +1158,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
         for key in ['sonder','special','return','gruppenZurueck','survival']:
             p.tap('#'+key)
         wait('zustand().hof?.zeit>0')
-        taste('use');p.tap('#hofKauf')
+        taste('use');p.tap('[data-fach=waffen]');p.tap('#hofKauf')
         assert p.evaluate('zustand().hof.geld')==400
         p.tap('#hofZu');p.tap('#sofort')
         wait("zustand().hof.phase==='welle'")

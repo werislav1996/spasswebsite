@@ -17,10 +17,11 @@ export function gueltigeLogistik85(q){
  if(q.baureserve88!==undefined&&![0,1000,5000,10000,25000,50000,100000].includes(q.baureserve88))return false
  const a=q.lokal86
  if(a!==undefined&&(!Array.isArray(a)||a.length!==5||a.some(o=>!o||
-   o.limit!==-1&&!budgets85.includes(o.limit)||!['leer','munition','halt'].includes(o.rang))))return false
+   o.voll!==undefined&&typeof o.voll!=='boolean'||o.limit!==-1&&!budgets85.includes(o.limit)||!['leer','munition','halt'].includes(o.rang))))return false
  if(q.besetzt86!==undefined&&(!Number.isInteger(q.besetzt86)||q.besetzt86<0||q.besetzt86>15||(q.besetzt86&q.reviere84)))return false
+ if(q.abschluss?.automatik90!==undefined&&typeof q.abschluss.automatik90!=='boolean')return false
  const service=q.abschluss?.service86
- if(service!==undefined&&(!Number.isInteger(service)||service<0||service>5000||service>q.abschluss.ausgaben))return false
+ if(service!==undefined&&(!Number.isInteger(service)||service<0||service>5000&&!q.abschluss.automatik90||service>q.abschluss.ausgaben))return false
  const bonus=q.abschluss?.hafen85
  if(bonus!==undefined&&(!hafen87.includes(bonus)||bonus>q.abschluss.extras))return false
  return (q.budget85===undefined||budgets85.includes(q.budget85))&&
@@ -49,9 +50,9 @@ export function bauzeit85(s,emit){
 // Angebot berechnen, dann einmal abbuchen und alle Bestände aktualisieren.
 function angebot(h,id,automatisch){
  const v=h.versorgung,regeln=lokal86(h),liste=[],auftrag=[],summen=Array(5).fill(0)
- let rest=automatisch?Math.min(h.budget85||0,Math.max(0,h.geld-(h.baureserve88||0))):Infinity,summe=0
+ let rest=automatisch?Math.min(h.budget85||Infinity,Math.max(0,h.geld-(h.baureserve88||0))):Infinity,summe=0
  function hinzufuegen(ort,b,key,max,preis,typ,einheit){
-  if(!preis||!automatisch&&ort!==id)return
+  if(!preis||!automatisch&&ort!==id||automatisch&&(regeln[ort].voll===false||!h.budget85&&!regeln[ort].voll))return
   const prio=regeln[ort].rang
   const rang=automatisch&&h.ersatz88&&!b[key]?-1:b[key]/max+(prio==='leer'||prio===typ?0:1)
   liste.push({ort,b,key,max,preis,rang,einheit})
@@ -84,7 +85,7 @@ export function ortService86(s,id,emit){
  return {ok:false,preis:q.summe}
 }
 export function nachschub85(h,emit){
- if(!h.budget85||h.plan?.blockade88)return 0
+ if(!h.budget85&&!h.lokal86?.some(o=>o.voll)||h.plan?.blockade88)return 0
  const q=angebot(h,null,true)
  if(!q.summe||!buche(h,-q.summe,'Automatischer Nachschub','abwehr',null,q.summen))return 0
  q.ausfuehren();sound(emit,'hofDepot85')

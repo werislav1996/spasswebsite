@@ -463,7 +463,7 @@ function angriff(s,e,dt,emit){
  const eng=e.haus||stiege||e.dach&&e.y>0
  const basis=anmarsch(s,e,eng)
  const gang=!eng&&e.befehl85>s.t?Math.max(basis,Math.min(4.4,basis*1.18)):basis
- let tempo=(eng?Math.min(2.45,gang):gang)*Math.max(0,Math.cos(d))*(e.draht82??1)*(e.kleisterBis>h.zeit?.5:1)
+ let tempo=(eng?Math.min(2.45,gang):gang)*Math.max(0,Math.cos(d))*(e.draht82??1)
  tempo=truppTempo(s,e,ziel,a,tempo)
  // Beim Abbiegen kann der freie Fuss noch in der Luft sein. Während
  // dieser wenigen Takte den verbliebenen Standfuss nicht überstrecken.
@@ -522,7 +522,7 @@ export function hofSchritt(s,dt,emit){
  nachbrand(s,emit)
  aussenSchritt(s,emit)
  if(h.fundMoeglich&&!h.fund&&h.geld<1450&&!s.w.slots.some(g=>['rocket','quad','sechser','gl','gm94','piat'].includes(g?.id)&&(g.mag||g.reserve)))h.fund=true
- if(h.shop&&(s.p.hurt>h.eintritt||station(s)?.key!==h.shop))h.shop=null
+ if(h.shop&&(s.p.hurt>h.eintritt||!h.fernkauf90&&station(s)?.key!==h.shop))h.shop=null
  hqRettung84(s,emit)
  if(h.hp<=0||s.p.hp<=0){
   h.ursache=h.hp<=0?'Funkaggregat zerstört':'Im Einsatz gefallen'
@@ -560,11 +560,12 @@ export function hofSchritt(s,dt,emit){
  h.fertig=h.welle;merken(h.fertig);truppPause87(h);bezirkspraemie84(s,emit)
  const kosten86=nachschub85(h,emit);ergebnis(h)
  h.abschluss.hafen85=ertrag86(h);h.abschluss.service86=kosten86
+ if(kosten86>5000)h.abschluss.automatik90=true
  delete h.bauzeit85;delete h.gluht83;delete h.geborgen86
  h.phase='pause';h.lauf=0;h.plan=plan(h.seed,++h.welle);h.bis=h.zeit+wellenpause86(h);wellenziel(h)
  if(h.welle===11)h.fundMoeglich=true
  if(!h.modus.ohneHeilung)s.p.hp=Math.min(100,s.p.hp+25)
- dachEnde(s,emit);delete h.kleisterDach
+ dachEnde(s,emit);delete h.lenkflug90
  emit({type:'hofPause'})
  sound(emit,'latch')
 }
