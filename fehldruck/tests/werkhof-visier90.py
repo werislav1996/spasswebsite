@@ -30,7 +30,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=GAME.parent))
       game.hidden=false
       game.classList.add('werkhof','hofBaut83','hofDachHand')
       s.mode='paused'
-      if(!bauen(s,'tacker',sockel[1]))throw Error('Bau')
+      s.hof.geld=3000
+      if(!bauen(s,'tacker',sockel[1])||!bauen(s,'aktenwolf',sockel[2]))throw Error('Bau')
       s.mode='play'
       const weiter=i=>step(s,i,1/30,()=>{})
       for(let n=0;n<15;n++)weiter({guide:n===0})
@@ -48,9 +49,19 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=GAME.parent))
     for key in ['aim','fire','reload','use']:
         assert p.is_visible(f'#touch [data-key={key}]'),key
     assert not p.is_visible('#touch [data-key=grenade]')
+    for key,art in [('e','aktenwolf'),('q','tacker')]:
+        p.keyboard.down(key)
+        p.evaluate('tick();tick()')
+        p.keyboard.down(key)
+        assert p.evaluate('tick();s.hof.mg83.art')==art
+        p.keyboard.up(key)
     def tap(key):
         p.tap(f'#touch [data-key={key}]')
         return p.evaluate('tick()')
+    tap('left')
+    assert p.evaluate("s.hof.mg83.art==='aktenwolf'")
+    tap('right')
+    assert p.evaluate("s.hof.mg83.art==='tacker'")
     assert tap('reload')['reload']
     assert p.evaluate('s.hof.fernblick86.waerme===1')
     assert tap('aim')['aim']
@@ -64,6 +75,9 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=GAME.parent))
     assert p.evaluate('s.hof.mg83.rest===119')
     tap('use')
     assert p.evaluate('!s.hof.mg83')
+    p.keyboard.down('e')
+    assert p.evaluate('tick().lean')==1
+    p.keyboard.up('e')
     assert not errors,errors[:1]
-    print('Touch-Zoom, Wärmebild, Mausrad, Schuss und Rückgabe OK')
+    print('Q/E-Wechsel, Touch-Zoom, Wärmebild, Mausrad, Schuss und Rückgabe OK')
     browser.close()

@@ -43,15 +43,31 @@ const fernbedienbar=b=>amDach(b)||b?.art==='fern'||!!module82[b?.art]?.optik
 const dachbatterie=h=>h.phase==='welle'&&h.dachwelle87===h.welle&&h.batterie87?.[0]?.art==='oerlikon'?h.batterie87:null
 const vorhanden=(h,b)=>h.versorgung.bauten?.includes(b)||dachbatterie(h)?.includes(b)
 const getrennt=(h,b)=>module82[b.art].strom&&!strom86(h,b)||ort87(b).hp===0
+const bereit=(h,b)=>b.rest>0&&aktiv85(h,b)&&!(b.ausBis83>h.zeit)&&!getrennt(h,b)
+// Vom Nordwestsockel aus im Uhrzeigersinn, unabhängig von der Kaufreihenfolge.
+const umlauf=['NW','N','NO','O1','O2','O3','SO','S','SW','W3','W2','W1']
+function wechseln(h,schritt,emit){
+ const alt=h.mg83,start=umlauf.indexOf(dachplatz(alt)?.id)
+ for(let i=1;i<umlauf.length;i++){
+  const id=umlauf[(start+schritt*i+umlauf.length)%umlauf.length]
+  const b=h.versorgung.bauten.find(q=>amDach(q)&&dachplatz(q)?.id===id)
+  if(!b||!bereit(h,b))continue
+  loslassen(h,alt);loslassen(h,b)
+  h.mg83=b
+  sound(emit,'latch')
+  return
+ }
+ h.meldung='Kein weiteres Dachgeschütz bereit';h.warnBis=h.zeit+1.8
+}
 export function visier88(b){
  const q=ort87(b)
  return {x:q.x,y:q.y+(module82[b.art].achse||1.56),z:q.z}
 }
 export function fern86(s,b){
  const h=s.hof,p=s.p
- if(!h||!fernbedienbar(b)||!b.rest||!vorhanden(h,b)||h.phase!=='welle'||
+ if(!h||!fernbedienbar(b)||!vorhanden(h,b)||h.phase!=='welle'||
   !['paused','play'].includes(s.mode)||s.pose||!p.ground||p.hp<=0||h.hp<=0||s.w.reload||s.w.install||
-  h.ego83||h.shop||h.luft||h.fahrt84||h.mg83||!aktiv85(h,b)||b.ausBis83>h.zeit||getrennt(h,b))return false
+  h.ego83||h.shop||h.luft||h.fahrt84||h.mg83||!bereit(h,b))return false
  h.fernblick86={pitch:p.pitch,yaw:p.yaw}
  if(module82[b.art].optik)Object.assign(h.fernblick86,{optik:true,waerme:0,zoom:false})
  h.mg83=b
@@ -214,6 +230,13 @@ export function bauEingabe83(s,i,dt,emit){
   if(i.use||i.cancel||!aktiv85(h,b)||b.ausBis83>h.zeit||!vorhanden(h,b)||
    (fernbedienbar(b)?getrennt(h,b)||h.phase!=='welle'||!b.rest:dist(p,b)>2))return verlassen(s,emit)
   if(amDach(b)){
+   if(!i.inputLocked&&(i.dachWechsel===1||i.dachWechsel===-1)){
+    wechseln(h,i.dachWechsel,emit)
+    if(h.mg83!==b){
+     h.sperre=!!(i.fire||i.pressed)
+     return {...sperre}
+    }
+   }
    dachHand(h,b,i,dt)
    return {...sperre}
   }

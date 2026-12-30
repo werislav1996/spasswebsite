@@ -17,7 +17,8 @@
 }
 @keyframes hof83Warnung{to{background-color:#7b2c17}}
 #game.werkhof.hofBaut83 #armament{display:none}
-#game.werkhof.hofDachHand #touch>:is(#stick,button:not([data-key=fire],[data-key=use],[data-key=aim],[data-key=reload])){display:none!important}
+#game.werkhof.hofDachHand #touch>:is(#stick,button:not([data-key=fire],[data-key=use],[data-key=aim],[data-key=reload],[data-key=left],[data-key=right])){display:none!important}
+#game.werkhof.touch.hofBaut83 #choices{display:none}
 #hofMonitor83,#hofFps83{pointer-events:none;position:absolute;z-index:5;background:#102327;color:#9affe6;font:700 12px/1.4 Text,sans-serif}
 #hofMonitor83{right:2vw;top:22%;width:clamp(128px,18vw,256px);border:2px solid #9af7e2;box-shadow:0 3px 14px #0008}
 #hofMonitor83 canvas{display:block;width:100%}

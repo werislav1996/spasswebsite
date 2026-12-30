@@ -284,6 +284,10 @@ export function input(getState,getOptions,pause){
    e.preventDefault();return
   }
   if(puzzle()&&!['KeyF','KeyA','KeyD','ArrowLeft','ArrowRight'].includes(e.code))return
+  if(amDach(getState().hof?.mg83)&&(e.code==='KeyQ'||e.code==='KeyE')){
+   e.preventDefault();gedrückt.add(e.code)
+   send(e,'dachWechsel',e.code==='KeyQ'?-1:1);return
+  }
   gedrückt.add(e.code);keep(e,e.code,true)
   // Auf Schweizer QWERTZ meldet die mit Z bedruckte Taste den Code KeyY.
   const bug=amBug(getState())
@@ -401,6 +405,8 @@ export function input(getState,getOptions,pause){
   }else if(kind==='pick')wheel.hover(x,y)
   else if(kind==='swap'){
    q.timer=setTimeout(()=>{if(pointers.get(id)===q)öffneRad(q)},Math.max(0,holdMs+q.start-performance.now()))
+  }else if(amDach(s.hof?.mg83)&&(kind==='left'||kind==='right')){
+   send(e,'dachWechsel',kind==='left'?-1:1)
   }else if(['fire','left','right'].includes(kind)){
    keep(e,kind,true)
    if(kind==='fire')send(e,getrennt(s)?'rechtsDruck':'pressed')

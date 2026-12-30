@@ -1,7 +1,7 @@
 import {flugliste88,ruf88} from './werkhof-flug88.js'
 import {flotte87} from './werkhof-flotte87.js'
 import {eingabeart} from './eingabeart.js'
-import {bezirke84,imBesitz,ausbau86,restzeit86} from './werkhof-felder85.js'
+import {bezirke84,ausbau86,restzeit86,relaisLimit,relaisLage,status86} from './werkhof-felder85.js'
 import {hqStufe} from './werkhof-basis82.js'
 import {etagenlage,kurzbericht} from './werkhof-lage83.js'
 import {credits} from './werkhof-kasse.js'
@@ -45,12 +45,22 @@ function ziel(h){
  const z=h.sparziel
  return z?z.name+' · '+(z.preis>h.geld?'noch '+credits(z.preis-h.geld):'kaufbereit'):''
 }
+const kurznamen=['Bahnhof','Depot','Strom','Hafen']
+export function relaisInfo(h,r){
+ const i=r.id,art=relaisLage(h,r)
+ if(h.erobern84?.r===r)return {art:'nahme',text:h.erobern84.blockiert?'Kampf':'Sichern',wert:Math.floor(h.erobern84.zeit*100/3)}
+ if(art==='feind'||art==='frei')return {art,text:art==='feind'?'Feind':'Neutral',wert:0}
+ const wert=h.phase==='welle'?Math.max(0,Math.ceil(100*(1-(h.druck84?.[i]||0)/relaisLimit))):100
+ const stufe=ausbau86(h.versorgung,i)
+ const text=art==='alarm'?'! '+restzeit86(h,i)+' s':art==='anmarsch'?'Anmarsch':art==='ausfall'?'Strom aus':art==='abwehr'?wert+' %':'Eigen '+stufe
+ return {art,text,wert,stufe}
+}
 export function hofAnzeige80(state,controls,emit,wechsel){
  const host=document.getElementById('hofInstrumente')
  if(!host)return {start(){},anzeigen(){},ende(){}}
  host.innerHTML=`
   <button type="button" id="hofKarteTaste" aria-label="Taktische Karte öffnen" aria-haspopup="dialog">
-   <canvas aria-hidden="true"></canvas><span></span>
+   <canvas aria-hidden="true"></canvas><div class="feldLegende"><i>Frei</i><i>Blockiert</i></div><span></span>
   </button>
   <div class="hofStand">
    <div><small>Welle</small><b id="hofNummer"></b></div>
@@ -60,7 +70,8 @@ export function hofAnzeige80(state,controls,emit,wechsel){
   </div>
   <div id="hofSystem"></div>
   <div id="hofBerichte">
-   <div id="hofFeld86" hidden><span id="hofKern86"></span>${bezirke84.map(r=>'<span id="hofOrtHud'+r.id+'"></span>').join('')}</div>
+   <div id="hofFeld86" role="group" aria-label="Außenposten" hidden>${bezirke84.map(r=>
+    '<div id="hofOrtHud'+r.id+'"><b>'+r.k+'<span> · '+kurznamen[r.id]+'</span></b><small id="hofRelais'+r.id+'"></small></div>').join('')}</div>
    <div id="hofInnen83"></div><div id="hofGefahr"></div><div id="hofSpezial"></div><div id="hofBoss"></div><div id="hofLetzte"></div>
    <div id="hofWellenende"></div>
    <div id="hofBuchungen" role="status"><div></div><div></div></div>
@@ -107,14 +118,14 @@ export function hofAnzeige80(state,controls,emit,wechsel){
    element.hofHpBalken.closest('.hofBasis').classList.toggle('kritisch',h.hp<.35*maxHp)
   }
   const streifen=element.hofFeld86
-  streifen.hidden=!!h.feldAus86||!h.reviere84&&!h.besetzt86
-  if(!streifen.hidden)zeile('hofKern86','HQ '+Math.ceil(100*h.hp/h.maxHp)+'%')
+  streifen.hidden=!!h.feldAus86
   if(!streifen.hidden)for(const r of bezirke84){
-   const zeit=restzeit86(h,r.id),frei=imBesitz(h,r),id='hofOrtHud'+r.id
-   const text=zeit?zeit+'s':frei?ausbau86(h.versorgung,r.id):h.besetzt86&1<<r.id?'×':'–'
-   zeile(id,r.k+' '+text)
-   const farbe=zeit||text==='×'?'alarm':frei?'aktiv':''
-   if(element[id].className!==farbe)element[id].className=farbe
+   const {art,text,wert,stufe}=relaisInfo(h,r),ort=element['hofOrtHud'+r.id]
+   const info=r.name+' · '+(stufe?'Eigen · Stufe '+stufe+' · Kontrolle '+wert+' % · '+status86(h,r,art):art==='nahme'?text+' '+wert+' %':text)
+   if(ort.title===info&&ort.className===art)continue
+   ort.title=info;ort.setAttribute('aria-label',info)
+   ort.className=art;ort.style.setProperty('--kontrolle',wert+'%')
+   zeile('hofRelais'+r.id,text)
   }
   const seiten=a&&h.phase!=='welle'?'  /  '+angriffsseiten(h.plan,true):''
   if(a){flotte=null;zeile('hofSystem',optik(a,controls.mobile(),h.schwarz)+seiten)}

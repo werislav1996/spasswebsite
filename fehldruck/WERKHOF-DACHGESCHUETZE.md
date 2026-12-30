@@ -24,10 +24,12 @@ Die Automatik erfasst sichtbare Bodenziele. Wähle unter **L → Leitstelle → 
 
 Während des Angriffs übernimmst du mit **F** am Sockel oder über **L → Leitstelle → Posten → Übernehmen**. Dein Körper bleibt am bisherigen Ort. Alle anderen Türme arbeiten weiter.
 
+- **Q / E** wechseln direkt zwischen einsatzbereiten Dachgeschützen. Auf dem Handy erscheinen bei mehreren Geschützen zwei Pfeiltasten für **Voriges** und **Nächstes**.
 - **Linke Maustaste** feuert. Das Visier deckt die ganze Karte bis 450 m ab. Du kannst bis fast senkrecht nach unten zielen. Wände, Dachkanten und andere Hindernisse können Schüsse abfangen.
 - **Rechte Maustaste halten** zoomt. Mit dem Mausrad wählst du zwischen 1,2× und 8×. **R** wechselt zwischen Tagbild und zwei Wärmebildern.
 - Rote Markierungen zeigen sichtbare Gegner. Das Visier meldet Entfernung, Treffer und Abschüsse. Mit **I** oder dem Haken im Waffenschrank schaltest du die leichte Zielhilfe um. Die TOW kann selbst ein sichtbares Ziel nahe am Fadenkreuz erfassen.
-- **F** übergibt an die Automatik. Eine bereits gestartete Rakete fliegt weiter. Bei leerem Vorrat, Ausfall oder Wellenende verlässt du das Visier automatisch.
+- **F** übergibt an die Automatik. Eine bereits gestartete Rakete fliegt weiter. Bei Ausfall oder Wellenende verlässt du das Visier automatisch.
+- Mit **B → Alle Geschütze automatisch nachladen** bleibst du beim letzten Schuss am Visier, sofern der Nachschub verfügbar und bezahlbar ist. Andernfalls verlässt du das leere Geschütz.
 
 ## Modellweit aufrüsten
 

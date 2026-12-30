@@ -17,6 +17,7 @@ export function dachstand(h,b){
 export function loslassen(h,b){
  const a=dachstand(h,b)
  a.ziel=a.abzug=null
+ a.hilfe=a.meter=null;a.kontakt=false;a.treffer=0
  a.suche=0
  a.marken=[];a.messung=0
 }
@@ -38,10 +39,13 @@ function sichtbar(s,p,e){
  const q=mitte(e)
  return clear(s,p,q,.03,false,e.box?e.id:null)&&smokeFree(s,p,q)
 }
+export function dachSicht(s,b,p,q,fahrzeug=null){
+ return len(p,q)<=dachtypen[b.art].radius*reichweite(s.hof,b.art)&&neigung(p,q)>=senkung&&
+  clear(s,p,q,.03,false,fahrzeug)&&smokeFree(s,p,q)
+}
 function erreichbar(s,b,p,e){
  if(!e||e.y>=b.y||!lebt(s,e)||e.front==='Luft'||e.hang83&&!e.hang83.einstieg84&&!e.hang83.schwimmen85)return false
- const q=mitte(e)
- return len(p,q)<=dachtypen[b.art].radius*reichweite(s.hof,b.art)&&neigung(p,q)>=senkung&&sichtbar(s,p,e)
+ return dachSicht(s,b,p,mitte(e),e.box?e.id:null)
 }
 function suche(s,b,p){
  const h=s.hof,schwer=['durchschlag','kurzschluss','feierabend'].includes(b.art)

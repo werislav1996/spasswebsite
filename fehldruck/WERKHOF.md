@@ -2,7 +2,7 @@
 
 [Spiel starten](index.html) · [Titelseite](previews/werkhof/Hauptmenue.png) · [Sondermissionen](previews/werkhof/Sondermissionen.png) · [Hof](previews/werkhof/Hof.png) · [Disposition](previews/werkhof/HQ.png) · [Galerie](previews/werkhof/Galerie.png)
 
-## Werkhof 9.0 · Waffenschrank und Aussenposten
+## Werkhof 9.1 · Schussfelder und Aussenposten
 
 **B** öffnet den Waffenschrank zu Fuss von überall. Am Schrank geht auch **F**. Auf dem Touchscreen drückst du auf die Karte und dort auf **Schrank**. Mit **Umschalt+B** verwendest du die bisherige Zweitfunktion der Handwaffe. **O** öffnet die Bauauswahl. **L** zeigt Karte, Leitstelle und Truppenbefehle.
 
@@ -12,21 +12,27 @@ Wähle **Im Spiel platzieren** und ziele vor Ort auf eine freie Stelle. **R** dr
 
 **Modell aufrüsten** · Wähle mit **B** die Verteidigung, Dachgeschütze oder Luftunterstützung. Jeder Kauf gilt im laufenden Einsatz für alle Exemplare desselben Modells, auch in anderen Bezirken und bei späteren Nachkäufen. Der Fehlbestand bleibt erhalten. **Alle Werte maximieren** kauft sämtliche fehlenden Stufen des gewählten Modells zum angezeigten Gesamtpreis. Alte Spielstände behalten ihre bezahlten Stufen.
 
+**Schussfeld** · Beim Platzieren eines Geschützes zeigt die Minikarte seine Reichweite. Grün bedeutet freie Schussbahn, Rot bedeutet blockiert oder zu nah. Die Vorschau prüft ein Raster für Ziele im Hof oder für Flugziele zwölf Meter über dem Bauplatz. Norden bleibt oben. Der gelbe Pfeil zeigt deine Blickrichtung am geplanten Geschütz. Bei Dachgeschützen gilt die Reichweite der Automatik.
+
 ### Dachgeschütze
 
 Öffne **O → Dachgeschütze** und setze für 750 Cr ein M240B CROWS auf den Nordplatz. Zwölf Sockel stehen an den Dachkanten bereit. Sie zählen auch zum HQ-Baulimit. Die Automatik feuert während des Angriffs auf sichtbare Gegner im Hof.
 
-Mit **F** am Sockel oder über **L → Leitstelle → Posten → Übernehmen** richtest du das Geschütz selbst. Halte die rechte Maustaste zum Zoomen, ändere die Vergrösserung mit dem Rad und wechsle mit **R** das Wärmebild. **I** schaltet die leichte Zielhilfe um. **F** gibt das Geschütz an die Automatik zurück.
+Mit **F** am Sockel oder über **L → Leitstelle → Posten → Übernehmen** richtest du das Geschütz selbst. **E** wechselt im Uhrzeigersinn zum nächsten einsatzbereiten Dachgeschütz, **Q** in Gegenrichtung. Leere, gestörte und stromlose Geschütze werden übersprungen. Halte die rechte Maustaste zum Zoomen, ändere die Vergrösserung mit dem Rad und wechsle mit **R** das Wärmebild. **I** schaltet die leichte Zielhilfe um. **F** gibt das Geschütz an die Automatik zurück.
+
+Unter **B → Alle Geschütze automatisch nachladen** kannst du Munition im laufenden Einsatz automatisch kaufen lassen. Die Einstellung ist anfangs aus. Aktiviert versorgt sie leere Geschütze im Gefecht und füllt nach der Welle die Vorräte auf. Das gilt auch für manuell verwaltete Standorte. Für Munition gelten die normalen Preise, das gemeinsame Wellenlimit, die Baureserve und Nachschubblockaden. Die Einstellung bleibt im Pausenstand gespeichert.
 
 [Alle sieben Dachgeschütze, Preise, Schussfelder und Technikstufen](WERKHOF-DACHGESCHUETZE.md)
 
 ### Aussenposten und Schnellreise
 
+Der Sektorstreifen zeigt die vier Relais und bei eigenen Standorten die Ausbaustufe. Der Balken zeigt, wie viel Kontrolle du noch hast. Bei einem Angriff siehst du die verbleibenden Sekunden bis zum Verlust bei aktuellem Angriffstempo. Über **L → Leitstelle → Sektoren** kannst du die Anzeige ausblenden.
+
 Unter **B → Aussenposten** siehst du Besitzer, Nutzen, freie Plätze, Vorrat, Ausbaupreis und die Vorteile der nächsten Stufe. Markiere ein freies Relais auf der Karte und drücke dort **F**. Bleib drei Sekunden vor Ort. Ein verlorener Bezirk und seine gekauften Posten werden bei der Rückeroberung wieder aktiv.
 
 **Schnellreise** ist kostenlos und nur in der Wellenpause zwischen zwei Angriffen möglich. Starte im HQ oder in einem eigenen Bezirk und wähle das HQ oder ein anderes gesichertes Relais. Die Ankunft braucht eine freie Fläche. Vor Welle eins, während eines Angriffs und während einer anderen Aktion ist die Reise gesperrt.
 
-Die **Vollautomatik** füllt nach der Welle Munition nach und repariert Posten gegen Credits. Ohne gemeinsames Budget gilt das für die einzeln aktivierten Standorte bis zur Baureserve. Ein gesetztes Gesamtlimit begrenzt alle automatischen Ausgaben zusammen. Unter **L → Leitstelle → Versorgung** bestimmst du Reserve, Priorität und lokale Grenzen. Bei einer Blockade fällt automatischer Nachschub aus.
+Die **Vollautomatik** eines Standorts füllt nach der Welle Munition nach und repariert Posten gegen Credits. Ohne gemeinsames Budget gilt das für die einzeln aktivierten Standorte bis zur Baureserve. Ein gesetztes Gesamtlimit begrenzt alle automatischen Ausgaben zusammen. Unter **L → Leitstelle → Versorgung** bestimmst du Reserve, Priorität und lokale Grenzen. Bei einer Blockade fällt automatischer Nachschub aus.
 
 ### Schnellkauf und Leitstelle
 

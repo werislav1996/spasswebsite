@@ -5,7 +5,7 @@ import {konvoiSchritt87} from './werkhof-nachschub87.js'
 import {felddienst86} from './werkhof-felddienst86.js'
 import {schacht85} from './werkhof-schacht85.js'
 import {standort88} from './werkhof-lager88.js'
-import {nachschub85,wellenpause86} from './werkhof-logistik85.js'
+import {nachladen91,nachschub85,wellenpause86} from './werkhof-logistik85.js'
 import {einnehmen84,verkehrStart84,verkehr84,revierSchritt84,bezirkspraemie84} from './werkhof-bezirke84.js'
 import {hqBedienen84,hqSchritt84,hqRettung84,hqSperre84} from './werkhof-zitadelle84.js'
 import {versorgungStart,versorgungSchritt,barriere,sabotageSchaden} from './werkhof-versorgung.js'
@@ -529,6 +529,7 @@ export function hofSchritt(s,dt,emit){
   h.phase='niederlage';dachEnde(s,emit);endeLuft(s);h.systeme={};h.ladungen=[];h.shop=null;s.mode='report';return
  }
  versorgungSchritt(s,dt,emit)
+ nachladen91(h,emit)
  dachEnde(s,emit)
  // Auch der letzte, in der Luft getroffene Springer fällt zu Boden,
  // wenn sein Abschuss bereits die Wellenpause ausgelöst hat.
@@ -558,7 +559,9 @@ export function hofSchritt(s,dt,emit){
  eintritt(s,emit)
  if(rest(s))return
  h.fertig=h.welle;merken(h.fertig);truppPause87(h);bezirkspraemie84(s,emit)
- const kosten86=nachschub85(h,emit);ergebnis(h)
+ const kosten86=nachschub85(h,emit)+(h.ladekosten91||0)
+ delete h.ladekosten91;delete h.ladeSuche91
+ ergebnis(h)
  h.abschluss.hafen85=ertrag86(h);h.abschluss.service86=kosten86
  if(kosten86>5000)h.abschluss.automatik90=true
  delete h.bauzeit85;delete h.gluht83;delete h.geborgen86

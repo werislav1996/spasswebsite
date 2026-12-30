@@ -9,6 +9,7 @@ import {standorte} from './werkhof-standorte90.js'
 import {install85} from './werkhof-leitstand85.js'
 import {aktiv85} from './werkhof-posten85.js'
 import {sockel,amDach} from './werkhof-dach.js'
+import {bauGeschuetz,feldkarte} from './werkhof-schussfeld91.js'
 import {symbole87} from './werkhof-karte87.js'
 import {aufzug87,bruecken87,tunnel87,schaechte87} from './werkhof-stadt87.js'
 import {kanal86,bahnhof86} from './werkhof-stadt86.js'
@@ -442,6 +443,7 @@ export function karte80(state,controls,wechsel,taste,emit=()=>{}){
  const el=sel=>dialog.querySelector(sel)
  const klein=taste.querySelector('canvas'),gross=el('canvas'),prefs=lesen()
  klein.width=breite;klein.height=hoehe;gross.width=breite*5;gross.height=hoehe*5
+ let feld
  const seiten=new Set()
  let grundKlein,grundGross,zeit=-1,nah=false
  let grundNah={},stufe,weg87
@@ -510,6 +512,15 @@ export function karte80(state,controls,wechsel,taste,emit=()=>{}){
  }
  function zeichnen(s,ziele){
   const h=s.hof
+  const b=bauGeschuetz(h.ego83)
+  if(b){
+   ausbau(h)
+   klein.hidden=false;taste.classList.add('feld91')
+   const info=(feld??=feldkarte(klein))(s,b,grundKlein??=hintergrund(false,stufe))
+   if(taste.lastElementChild.textContent!==info)taste.lastElementChild.textContent=info
+   return
+  }
+  if(feld){feld=null;zeit=-1;taste.classList.remove('feld91')}
   const zeigen=prefs.mini&&!h.luft
   const hinweis=controls.mobile()?'Karte':eingabeart==='pad'?'Ansicht':'L · Karte'
   if(taste.lastElementChild.textContent!==hinweis)taste.lastElementChild.textContent=hinweis

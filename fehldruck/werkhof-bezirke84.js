@@ -11,7 +11,7 @@ import {reserveOf,addReserve} from './munition.js'
 
 import {besetzen86} from './werkhof-vorstoss86.js'
 import {besatzung86,lieferung86} from './werkhof-felddienst86.js'
-import {bezirke84,imBesitz,ausbau86,ertrag86,nutzen86} from './werkhof-felder85.js'
+import {bezirke84,imBesitz,ausbau86,ertrag86,nutzen86,relaisLimit} from './werkhof-felder85.js'
 import {strom86} from './werkhof-posten86.js'
 import {deckungNeu} from './werkhof-basis82.js'
 export {bezirke84,imBesitz}
@@ -114,7 +114,7 @@ export function revierSchritt84(s,dt,emit){
   const trupp=drang?h.soldaten87?.filter(b=>b.hp>0&&dist(b,r)<10&&Math.abs(b.y)<2).length||0:0
   tempo[j]=Math.min(drang,1.5)*(1-.06*Math.min(wachen,5)-.09*Math.min(4,trupp))
   druck[j]=Math.max(0,druck[j]+dt*(drang?tempo[j]:-.5))
-  if(druck[j]<45-1e-8)continue
+  if(druck[j]<relaisLimit-1e-8)continue
   h.reviere84&=~(1<<j);druck[j]=tempo[j]=0
   h.besetzt86=(h.besetzt86||0)|1<<j
   vorteile84(h);deckungNeu(h);besatzung86(h);besetzen86(s,r,emit)

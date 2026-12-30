@@ -73,7 +73,7 @@ function kasse(h){
  }
  return ein===h.verdient&&aus===k.ausgaben
 }
-const felder=['zielhilfe90','technik','seed','zeit','fertig','stufe','modus','hp','maxHp','geld','verdient','statistik','versorgung',
+const felder=['autoLaden91','zielhilfe90','technik','seed','zeit','fertig','stufe','modus','hp','maxHp','geld','verdient','statistik','versorgung',
  'landeanflug88','krater88','lager88','feldmodus88','baureserve88','ersatz88','bilanz87','feldAus86','besetzt86','lokal86','budget85','bauzeit85','nacht85','quartier84','reviere84','dachblick84','profil83','marke83','abschluss','beginn','kranOst83','schrott83','monitor83','wieder83','aussen83','auftraege83','signal83','gesichert83','schwarz','radiusAus','quittungen80','letzterKauf','sparziel','fund','fundMoeglich']
 // Nur bekannte, ortsfeste Bauteile. Ein alter 8.0-Stand beginnt unbeschädigt.
 function bauschaden(s){
@@ -146,7 +146,7 @@ export function auspacken(text){
   const l=q.letzterKauf,z=q.sparziel
   if(l&&(!grundpreis(l.id)||!fitsSlot(l.id,l.platz)||!validConfig(makeGun(l.id),null,l.teile)))return null
   if(z&&(!grundpreis(z.id)||!int(z.preis)||typeof z.name!=='string'||z.name.length>160))return null
-  if([q.ersatz88,q.feldmodus88,q.feldAus86,q.fund,q.fundMoeglich,q.nacht85,q.schwarz,q.radiusAus,q.kranOst83,q.monitor83,q.wieder83,q.aussen83].some(v=>v!==undefined&&typeof v!=='boolean'))return null
+  if([q.autoLaden91,q.ersatz88,q.feldmodus88,q.feldAus86,q.fund,q.fundMoeglich,q.nacht85,q.schwarz,q.radiusAus,q.kranOst83,q.monitor83,q.wieder83,q.aussen83].some(v=>v!==undefined&&typeof v!=='boolean'))return null
   for(const [id,n] of Object.entries(q.quittungen80||{}))if(!grundpreis(id)||grundpreis(id)!==n)return null
   Object.assign(h,auswahl(q,felder))
   übernehmeStufen(h.versorgung)

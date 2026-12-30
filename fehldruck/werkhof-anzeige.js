@@ -68,8 +68,15 @@ export function werkhofAnzeige(state,controls,pad,emit,karte){
  ]
  zentrale.innerHTML='<nav aria-label="Waffenschrank">'+eintraege.map(([key,name,info,pfad])=>
   '<button data-fach="'+key+'"'+(key==='Dachgeschütze'?' id="hofDachShop"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+pfad+'"/></svg><strong>'+name+'</strong><small>'+info+'</small></button>').join('')+
-  '</nav><div class="zentraleFuss"><label><input type="checkbox" id="hofHilfe90"> Leichte Zielhilfe für Dachgeschütze</label><span>O · Bauen &nbsp; L · Karte &nbsp; Umschalt+B · Feuermodus</span></div>'
+  '</nav><div class="zentraleFuss"><label><input type="checkbox" id="hofHilfe90"> Leichte Zielhilfe für Dachgeschütze</label>'+
+  '<label><input type="checkbox" id="hofAutoLaden91" aria-describedby="hofLadeInfo91"> Alle Geschütze automatisch nachladen</label>'+
+  '<small id="hofLadeInfo91"></small><span>O · Bauen &nbsp; L · Karte &nbsp; Umschalt+B · Feuermodus</span></div>'
  $('hofHilfe90').onchange=()=>{const h=state().hof;h.zielhilfe90=$('hofHilfe90').checked;h.bauNr=(h.bauNr||0)+1}
+ $('hofAutoLaden91').onchange=()=>{
+  const h=state().hof
+  h.autoLaden91=$('hofAutoLaden91').checked
+  h.bauNr=(h.bauNr||0)+1
+ }
  function schnellzugriff(){
   const s=state(),h=s.hof
   if(s.mode!=='play'||!h||h.shop||h.luft||h.mg83||h.fahrt84||s.pose||s.p.hp<=0||h.hp<=0||document.querySelector('dialog[open]'))return
@@ -93,6 +100,10 @@ export function werkhofAnzeige(state,controls,pad,emit,karte){
   for(const id of ['sortiment','hofMehr','hofZurueck90','hofAmmo87'])$(id).hidden=true
   zentrale.hidden=false
   $('hofHilfe90').checked=!!h.zielhilfe90
+  $('hofAutoLaden91').checked=!!h.autoLaden91
+  text('hofLadeInfo91','Bei Leerstand und nach jeder Welle · Alle Standorte · Normale Munitionspreise · '+
+   (h.budget85?credits(h.budget85)+' pro Welle':'Kein Gesamtlimit')+
+   ' · Baureserve '+credits(h.baureserve88||0)+(h.plan?.blockade88?' · Nachschub blockiert':''))
   text('hofTitel','Waffenschrank');text('hofZu','Schliessen');text('quittung','')
   zentrale.querySelector('button').focus()
  }
@@ -343,7 +354,7 @@ export function hofZeichen(s,c,w,h,project,text,marker,mobile,opt={}){
    text(meter+'   /   '+(optik.zoom90||1).toFixed(1)+'×   /   '+['TAG','IR +','IR −'][optik.waerme||0],x,y-44,size,ton)
    if(stand.treffer>u.zeit)text(stand.tot?'✕  ABSCHUSS':'×  TREFFER',x,y+53,size+2,stand.tot?gelb:hell)
    else if(stand.hilfe)text(b.art==='kurzschluss'?'ZIEL ERFASST':'ZIELHILFE',x,y+53,size,ton)
-   const hilfe=eingabeart==='pad'?'LT Zoom · X Wärmebild':mobile?'Zoom · IR für Wärmebild':'Rechts halten + Rad · Zoom     R · Wärmebild     I · Zielhilfe '+(u.zielhilfe90?'an':'aus')
+   const hilfe=eingabeart==='pad'?'LT Zoom · X Wärmebild':mobile?'Zoom · IR für Wärmebild':'Q / E · Geschütz wechseln     Rechts + Rad · Zoom     R · Wärmebild     I · Zielhilfe '+(u.zielhilfe90?'an':'aus')
    text(hilfe,x,h*.92,mobile?12:15,hell,0,w*(mobile?.48:.78))
    c.save()
    c.font=size+'px Block'

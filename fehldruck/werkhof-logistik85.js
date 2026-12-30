@@ -1,7 +1,7 @@
 import {bezirke84,revier85,imBesitz,ausbau86,kosten86,hafen87} from './werkhof-felder85.js'
 import {neupreis} from './werkhof-posten84.js'
 import {bauPause,deckungNeu,module82,preisService} from './werkhof-basis82.js'
-import {vorrat86} from './werkhof-posten86.js'
+import {geschuetz86,vorrat86} from './werkhof-posten86.js'
 import {aktiv85} from './werkhof-posten85.js'
 import {buche,credits} from './werkhof-kasse.js'
 import {sound} from './space.js'
@@ -48,32 +48,45 @@ export function bauzeit85(s,emit){
 }
 // Das globale Limit gilt auch bei mehreren lokalen Obergrenzen. Erst das
 // Angebot berechnen, dann einmal abbuchen und alle Bestände aktualisieren.
-function angebot(h,id,automatisch){
+function angebot(h,id,automatisch,imKampf=false){
  const v=h.versorgung,regeln=lokal86(h),liste=[],auftrag=[],summen=Array(5).fill(0)
- let rest=automatisch?Math.min(h.budget85||Infinity,Math.max(0,h.geld-(h.baureserve88||0))):Infinity,summe=0
+ const budget=(h.budget85||Infinity)-(h.ladekosten91||0)
+ let rest=automatisch?Math.max(0,Math.min(budget,h.geld-(h.baureserve88||0))):Infinity,summe=0
  function hinzufuegen(ort,b,key,max,preis,typ,einheit){
-  if(!preis||!automatisch&&ort!==id||automatisch&&(regeln[ort].voll===false||!h.budget85&&!regeln[ort].voll))return
+  if(!preis||!automatisch&&ort!==id)return
+  // Der zentrale Munitionsauftrag gilt auch an manuell versorgten Standorten.
+  const laden=automatisch&&h.autoLaden91&&(key==='schuss'||geschuetz86.has(b.art))
+  if(imKampf&&(!laden||b[key]>0))return
+  if(automatisch&&!laden&&(regeln[ort].voll===false||!h.budget85&&!regeln[ort].voll))return
   const prio=regeln[ort].rang
   const rang=automatisch&&h.ersatz88&&!b[key]?-1:b[key]/max+(prio==='leer'||prio===typ?0:1)
-  liste.push({ort,b,key,max,preis,rang,einheit})
+  liste.push({ort,b,key,max,preis,rang,einheit,laden})
  }
- for(const b of v.bauten||[])if(aktiv85(h,b)){
+ function posten(b){
+  if(imKampf&&b.rest||!aktiv85(h,b))return
   const m=module82[b.art]
   hinzufuegen(b.revier85??4,b,'rest',vorrat86(b),preisService(b),m.höhe?'halt':'munition',m.preis*.45/m.vorrat)
  }
+ for(const b of v.bauten||[])posten(b)
+ // Fest eingebaute Batterien werden zum Wellenstart neu bestückt.
+ if(imKampf&&h.dachwelle87===h.welle)for(const b of h.batterie87||[])posten(b)
+ if(imKampf&&h.welle86===h.welle)for(const b of h.kanonen86||[])posten(b)
  for(const b of Object.values(v.posten))if(b.geschütz)hinzufuegen(4,b,'schuss',60,4*(60-b.schuss),'munition',4)
- for(const {ort,b,key,max,preis,einheit} of liste.sort((a,b)=>a.rang-b.rang)){
+ for(const {ort,b,key,max,preis,einheit,laden} of liste.sort((a,b)=>a.rang-b.rang)){
   if(!rest)break
-  const limit=regeln[ort].limit
+  const limit=laden?-1:regeln[ort].limit
   const frei=automatisch&&limit>=0?Math.min(rest,limit-summen[ort]):rest
   const plus=preis<=frei?max-b[key]:Math.floor(frei/einheit)
   if(plus<=0)continue
   const betrag=preis<=frei?preis:Math.ceil(plus*einheit)
   if(betrag>frei)continue
   rest-=betrag;summe+=betrag;summen[ort]+=betrag
-  auftrag.push(()=>{b[key]=preis<=frei?max:b[key]+plus})
+  auftrag.push(()=>{
+   b[key]=preis<=frei?max:b[key]+plus
+   if(imKampf)b.zeit=Math.max(b.zeit,key==='schuss'?1:2)
+  })
  }
- return {summe,summen,ausfuehren(){for(const f of auftrag)f();deckungNeu(h)}}
+ return {summe,summen,ausfuehren(){for(const f of auftrag)f();if(!imKampf)deckungNeu(h)}}
 }
 export const vorschau87=h=>h.plan?.blockade88?[0,0,0,0,0]:angebot(h,null,true).summen
 export function ortService86(s,id,emit){
@@ -84,8 +97,19 @@ export function ortService86(s,id,emit){
  }
  return {ok:false,preis:q.summe}
 }
+export function nachladen91(h,emit){
+ if(!h.autoLaden91||h.phase!=='welle'||h.plan?.blockade88||h.geld<=(h.baureserve88||0))return
+ if(h.budget85&&h.ladekosten91>=h.budget85)return
+ // Das bediente Geschütz vor der automatischen Rückgabe versorgen.
+ if(h.ladeSuche91>h.zeit&&h.mg83?.rest!==0)return
+ h.ladeSuche91=h.zeit+.25
+ const q=angebot(h,null,true,true)
+ if(!q.summe||!buche(h,-q.summe,'Geschütze nachgeladen','abwehr',null,q.summen))return
+ h.ladekosten91=(h.ladekosten91||0)+q.summe
+ q.ausfuehren();sound(emit,'latch')
+}
 export function nachschub85(h,emit){
- if(!h.budget85&&!h.lokal86?.some(o=>o.voll)||h.plan?.blockade88)return 0
+ if(!h.autoLaden91&&!h.budget85&&!h.lokal86?.some(o=>o.voll)||h.plan?.blockade88)return 0
  const q=angebot(h,null,true)
  if(!q.summe||!buche(h,-q.summe,'Automatischer Nachschub','abwehr',null,q.summen))return 0
  q.ausfuehren();sound(emit,'hofDepot85')

@@ -83,6 +83,11 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
         warte("document.querySelector('#hofShop').open")
         bild('schrank')
         assert p.locator('#hofZentrale90 [data-fach]').count()==8
+        assert not p.is_checked('#hofAutoLaden91')
+        druck('#hofAutoLaden91')
+        assert p.evaluate('zustand().hof.autoLaden91')
+        druck('#hofAutoLaden91')
+        assert not p.evaluate('zustand().hof.autoLaden91')
         druck('[data-fach="munition"]')
         assert p.locator('#hofBedarf').is_visible()
         druck('#hofZurueck90')
@@ -123,6 +128,17 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
         druck('#hofEgo83')
         p.evaluate('Object.assign(zustand().p,{x:2,z:2,yaw:0,pitch:-.5,ground:true})')
         warte('zustand().hof.ego83?.punkt.x===2 && !zustand().hof.ego83.sperre')
+        warte("document.querySelector('#hofKarteTaste.feld91')?.innerText.includes('75')")
+        warte("""(() => {
+          const c=document.querySelector('#hofKarteTaste canvas')
+          const a=c.getContext('2d').getImageData(0,0,c.width,c.height).data
+          let gruen=0,rot=0
+          for(let i=0;i<a.length;i+=4){
+            if(a[i+1]>a[i]+65)gruen++
+            if(a[i]>a[i+1]+60)rot++
+          }
+          return gruen>800 && rot>8000
+        })()""")
         if '--bilder' in argv:
             bild('vorschau')
         if mobil:
@@ -130,6 +146,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
         else:
             p.mouse.click(620,340)
         warte('zustand().hof.geld===250 && !zustand().hof.ego83')
+        warte("!document.querySelector('#hofKarteTaste.feld91')")
         assert p.evaluate("zustand().hof.versorgung.bauten[0].art==='tacker'")
         if '--ausbau' in argv:
             druck('#pause')

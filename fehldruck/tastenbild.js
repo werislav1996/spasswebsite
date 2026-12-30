@@ -57,6 +57,7 @@ export function tastenbild(s,q,mobile){
  if(!kurzinfo.hidden)anzeige(kurzinfo,kurz(b,pad?'RB':s.hof&&!v?'⇧+B':'B')+kurz(u,pad?'RB halten':'T')+kurz(a,pad?'↑ + RB':'M'))
  if(!mobile)return f
  const dach=s.sw?.n===3&&dachWaffe(v),hofDach=amDach(s.hof?.mg83)
+ const dachwechsel=hofDach&&s.hof.versorgung.bauten.some(b=>b!==s.hof.mg83&&amDach(b))
  const schuss=dach||v&&['tank','heli','ac'].includes(v.kind),auto=v&&['car','tank'].includes(v.kind)
  const fahrt=v&&['fahrt','halt'].includes(v.state),lift=s.transit?.kind==='lift'
  const lehnen=!kompakt||w.aim>.15&&(Math.abs(w.wallSide||0)>.08||p.lean||w.brace>.12)
@@ -77,11 +78,16 @@ export function tastenbild(s,q,mobile){
  for(const btn of touch.children){
   const key=btn.dataset.key
   if(!key||key==='slowPress')continue
-  const show=hofDach?['aim','fire','reload','use'].includes(key):funk?['fire','aim','alt','reload'].includes(key)||s.drohne136&&['jump','crouch'].includes(key):luft&&luft.art!=='ac'?['fire','aim','use','alt','reload'].includes(key):fern?(drohne.angriff?['fire','aim','use']:['fire','aim','alt','use']).includes(key):tasten[key]&&(btn.dataset.aus!=='1'||v)
+  const wechseln=dachwechsel&&(key==='left'||key==='right')
+  const show=hofDach?wechseln||['aim','fire','reload','use'].includes(key):
+   s.hof?.ego83?key==='fire'||key==='reload'||key==='use'&&f:
+   funk?['fire','aim','alt','reload'].includes(key)||s.drohne136&&['jump','crouch'].includes(key):luft&&luft.art!=='ac'?['fire','aim','use','alt','reload'].includes(key):fern?(drohne.angriff?['fire','aim','use']:['fire','aim','alt','use']).includes(key):tasten[key]&&(btn.dataset.aus!=='1'||v)
   if(btn.hidden===!!show)btn.hidden=!show
   if(!show)continue
   let a={icon:key},hold='',art=''
-  if(hofDach&&key==='aim')a={icon:'zoom',text:'Zoom'}
+  if(wechseln)a={icon:key,text:key==='left'?'Voriges':'Nächstes'}
+  else if(s.hof?.ego83&&key==='reload')a={icon:key,text:'Drehen'}
+  else if(hofDach&&key==='aim')a={icon:'zoom',text:'Zoom'}
   else if(hofDach&&key==='reload')a={icon:'thermal',text:['IR +','IR −','Tag'][s.hof.fernblick86.waerme||0]}
   else if(hofDach&&key==='use')a={icon:'exit',text:'Zurück'}
   else if(luft&&key==='reload')a={icon:'thermal',text:luft.waerme?'Tag':'Wärme'}

@@ -73,14 +73,20 @@ export function nutzen86(h,r){
 }
 export const ertrag86=h=>h.reviere84&8?hafen87[ausbau86(h.versorgung,3)]:0
 export const rabatt86=h=>h.rabatt84?(h.versorgung?.fest86?.[1]>=4?25:h.versorgung?.fest86?.[1]===3?20:15):0
-export const restzeit86=(h,i)=>h.tempo86?.[i]>0?Math.ceil((45-(h.druck84?.[i]||0))/h.tempo86[i]):0
-export function status86(h,r){
- const n=restzeit86(h,r.id)
- if(n)return 'Angriff · '+n+' s'
- if(h.druck84?.[r.id]>0)return 'Gesichert · Abwehr läuft'
- if(h.besetzt86&1<<r.id)return 'Feindbesetzt'
- if(!imBesitz(h,r))return 'Relais besetzen'
- if(h.phase==='welle'&&h.vorwarn85?.[r.id]>h.zeit+16)return 'Trupp im Anmarsch'
- if(h.dunkel83&&!(h.umspann84&&(h.versorgung.verteilung86===r.id||h.versorgung.fest86?.[2]>=7)))return 'Stromausfall'
- return 'Gesichert'
+export const relaisLimit=45
+export const restzeit86=(h,i)=>h.tempo86?.[i]>0?Math.ceil((relaisLimit-(h.druck84?.[i]||0))/h.tempo86[i]):0
+export function relaisLage(h,r){
+ if(!imBesitz(h,r))return h.besetzt86&1<<r.id?'feind':'frei'
+ if(h.phase==='welle'){
+  if(restzeit86(h,r.id))return 'alarm'
+  if(h.druck84?.[r.id]>0)return 'abwehr'
+  if(h.vorwarn85?.[r.id]>h.zeit+16)return 'anmarsch'
+ }
+ if(h.dunkel83&&!(h.umspann84&&(h.versorgung.verteilung86===r.id||h.versorgung.fest86?.[2]>=7)))return 'ausfall'
+ return 'aktiv'
+}
+const meldungen={abwehr:'Gesichert · Abwehr läuft',feind:'Feindbesetzt',frei:'Relais besetzen',
+ anmarsch:'Trupp im Anmarsch',ausfall:'Stromausfall',aktiv:'Gesichert'}
+export function status86(h,r,lage=relaisLage(h,r)){
+ return lage==='alarm'?'Angriff · '+restzeit86(h,r.id)+' s':meldungen[lage]
 }

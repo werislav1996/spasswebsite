@@ -33,6 +33,11 @@ function einsatz(h,b,p,z,emit,n=1){
  return a
 }
 const zieltyp=new Set(['pionier','techniker','sprenger','rueckeroberer','mechaniker','kommandeur'])
+export function imFeuerbereich86(b,z,d){
+ const m=module82[b.art],art=b.art
+ const innen=m.spreng?8:art==='kanone'?9:art==='salve'?10:art==='panzerabwehr'?12:0
+ return d<=m.radius&&d>=innen&&(art!=='nest'||Math.abs(angle(face(b,z)-(b.grundwinkel||0)))<=Math.PI/3)
+}
 export function feuer(s,b,p,emit,treffer){
  const h=s.hof,m=module82[b.art],art=b.art
  const nest=art==='nest',kanone=art==='kanone',rakete=art==='panzerabwehr',salve=art==='salve',luft=art==='ciws'||!!m.luft
@@ -42,7 +47,7 @@ export function feuer(s,b,p,emit,treffer){
  let ziel,wert=Infinity
  function pruefe(e,z,typ,obj){
   const d=len(p,z)
-  if(d>m.radius||d<(m.spreng?8:kanone?9:salve?10:rakete?12:0)||nest&&Math.abs(angle(face(b,z)-(b.grundwinkel||0)))>Math.PI/3)return
+  if(!imFeuerbereich86(b,z,d))return
   const bonus=typ==='wagen'?(kanone||rakete||m.spreng?e.typ==='tank'?125:80:0):zieltyp.has(e.typ)?10:0
   const fliegend=typ==='drohne'||typ==='schwarm'||flug(e)||e.front==='Luft'
   const rang=gemischt?d-(fliegend?200:0):rang86(b,e,d,d-bonus-(e.markiert83>h.zeit?6:0))
