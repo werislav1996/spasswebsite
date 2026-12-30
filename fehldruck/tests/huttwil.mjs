@@ -5,7 +5,10 @@ import {loadTerrain,terrainStep} from '../huttwil/terrain.js'
 import {decodeBuildings,loadBuildings} from '../huttwil/buildings.js'
 import {loadWays,sidewalks} from '../huttwil/ways.js'
 import {contains,places,ground} from '../huttwil/ground.js'
-import {drawMarkings} from '../huttwil/markings.js'
+import {streets,streetSigns} from '../huttwil/streets.js'
+import {addWalls,drawGardens} from '../huttwil/gardens.js'
+import {paneMode} from '../huttwil/windowstyles.js'
+import {drawMarkings,parkingSurfaces} from '../huttwil/markings.js'
 import {churchPoint,hotelPoint} from '../huttwil/sidewalks.js'
 import {fronts} from '../huttwil/fronts.js'
 import {entrances} from '../huttwil/entrances.js'
@@ -13,6 +16,7 @@ import {shops,panes,matchingShop} from '../huttwil/shops.js'
 import {visits,approach,streetView} from '../huttwil/shopwalk.js'
 const {druckbogen}=await import('../druckbogen.js')
 const {landmarks}=await import('../huttwil/landmarks.js')
+const {streetLife}=await import('../huttwil/streetlife.js')
 const {drawHouses}=await import('../huttwil/houses.js')
 
 // Dieselben komprimierten Karten wie im Browser, ohne Netz und ohne GPU.
@@ -41,15 +45,92 @@ globalThis.document={createElement:()=>({getContext:()=>pen})}
 const root=new THREE.Group(),kit=druckbogen(root,()=>'')
 const paths=sidewalks(ways,height)
 const floor=ground(buildings,paths.height)
-const model={root,kit,ground:floor,material:()=>new THREE.MeshBasicMaterial(),height:paths.height,buildings,THREE}
+const model={ways,root,kit,ground:floor,material:()=>new THREE.MeshBasicMaterial(),height:paths.height,buildings,THREE}
 drawHouses(model)
 drawMarkings(model)
 landmarks(model)
+streetLife(model)
+const wallCount=addWalls(model)
+const guide=streets(ways,floor,paths.height)
+const signs=streetSigns(model,guide.list)
 kit.finish()
-for(const o of root.children){
+assert.equal(guide.list.length,90)
+assert.deepEqual(new Set(guide.list.map(s=>s.name)),new Set(labels.map(l=>l[0])))
+assert(wallCount>100 && signs.length>40)
+for(const [i,{site:{x,z,yaw,pitch},name,distance}] of guide.list.entries()){
+ assert(!i||guide.list[i-1].distance<=distance)
+ assert(floor.valid(x,z)&&Number.isFinite(yaw+pitch),name)
+ assert.equal(guide.nearest(x,z),name)
+}
+for(const {x,z} of signs)assert(!['road','island'].includes(ways.cover(x,z)))
+console.log('Huttwil · 90 Strassen, '+wallCount+' Mauern und '+signs.length+' Schilder')
+
+// Die eingeschnittenen Buchten und die Strassenfarbe teilen die Belagsmaske.
+let triangles=0
+for(const mesh of root.children.filter(m=>m.name==='Strassenmarkierung')){
+ const p=mesh.geometry.attributes.position.array
+ for(let i=0;i<p.length;i+=9){
+   const x=(p[i]+p[i+3]+p[i+6])/3,z=(p[i+2]+p[i+5]+p[i+8])/3
+   const type=ways.cover(x,z)
+   const crossing=type==='rail'&&x> -469&&x< -439&&z> -278&&z< -239
+   const hatching=type==='walk'&&x>44&&x<85&&z> -88&&z< -77
+   assert(crossing||hatching||['road','paved','parking','bus','yard'].includes(type),
+     'Markierung auf '+type+' bei '+x+'/'+z)
+   triangles++
+ }
+}
+assert(triangles>30000)
+for(const {rings:[r]} of parkingSurfaces()){
+ const x=(r[0]+r[4])/2,z=(r[1]+r[5])/2
+ assert.equal(ways.cover(x,z),'parking')
+}
+const variants=Array.from({length:128},(_,id)=>paneMode(1441451+id))
+assert(variants.every((v,i)=>Math.round(v)===36&&v===paneMode(1441451+i)))
+assert(new Set(variants).size>100)
+for(let profile=0;profile<=3;profile++){
+ const slot=Math.round((Math.fround(paneMode(1441451,profile))-36)*8192)
+ assert.equal(slot>>10,profile)
+ assert.equal(slot&1023,(variants[0]-36)*8192&1023)
+}
+// Auch die fertigen Instanzen prüfen. Ein konstanter Materialwert statt
+// paneMode an den Fassaden würde einen reinen Funktionstest bestehen.
+const panesNearStation=new Set(),frames=new Set()
+let countNearStation=0
+root.updateMatrixWorld(true)
+const panePosition=new THREE.Vector3(),instance=new THREE.Matrix4()
+root.traverse(mesh=>{
+ if(!mesh.isInstancedMesh)return
+ const pigment=mesh.geometry.attributes.pigment
+ for(let i=0;i<mesh.count;i++){
+   const mode=pigment.getW(i)
+   if(Math.round(mode)!==36)continue
+   mesh.getMatrixAt(i,instance)
+   panePosition.setFromMatrixPosition(instance).applyMatrix4(mesh.matrixWorld)
+   if(Math.hypot(panePosition.x-places[0].x,panePosition.z-places[0].z)>=180)continue
+   countNearStation++
+   panesNearStation.add(mode)
+   frames.add(Math.floor((mode-36)*8))
+ }
+})
+assert.equal(frames.size,4,'Rahmenprofile beim Bahnhof')
+assert(countNearStation>1200&&panesNearStation.size>countNearStation*.70,'Fenstervarianten beim Bahnhof')
+console.log('Huttwil · '+panesNearStation.size+' Varianten für '+countNearStation+' Fenster- und Türscheiben beim Bahnhof')
+const gardens=new THREE.Group()
+const plant=drawGardens({...model,root:gardens})
+for(const p of [[-300,-215],[250,38],[-550,380]]){
+ plant(...p)
+ assert(gardens.children.length>0&&gardens.children.length<150)
+ for(const {geometry:g} of gardens.children){
+   assert(g.attributes.position.array.every(Number.isFinite))
+   assert.equal(g.attributes.position.count,g.attributes.treatment.count)
+ }
+}
+console.log('Huttwil · '+triangles+' Markierungsdreiecke, Parkbuchten, Fenstervarianten und Gärten OK')
+root.traverse(o=>{
+ if(!o.geometry)return
  assert(o.geometry.attributes.position.array.every(Number.isFinite))
  if(o.instanceMatrix)assert(o.instanceMatrix.array.every(Number.isFinite))
-}
+})
 for(const [id,x,z] of [[191613311,-360,-238],[191069470,213,-164]]){
  const house=buildings.find(b=>b.id===id)
  assert(house.rings.some(r=>contains(r,x,z)),String(id))

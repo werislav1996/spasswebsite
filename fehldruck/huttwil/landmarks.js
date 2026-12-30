@@ -218,7 +218,7 @@ function church(k,height,ground){
 
 // Geparkte Fahrzeuge stehen auf den markierten Feldern. Lackierung und
 // Ausführung sind erfunden. Türen und Fahrwerk sind reine Aussendetails.
-function car(k,height,ground,x,z,a,c,van=false){
+export function car(k,height,ground,x,z,a,c,van=false){
  const {p,box}=front(k,x,z,a),y=height(x,z)
  const frame=van?1.1:.84
  box(0,y+.34,0,4.04,.24,1.69,black)

@@ -1,6 +1,8 @@
+import {bays,nearby,onBay,segments,carve,cutEdges} from './bays.js'
 // Trottoirs und Inseln der amtlichen Vermessung vereinfacht
 // © Amt für Geoinformation des Kantons Bern. Der Belag, die Höhen und
 // die Ausrundungen an den Fussgängerstreifen sind für das Spiel modelliert.
+import {zebraAxes} from './roadpaint.js'
 import {contains} from './ground.js'
 
 const clamp=t=>Math.max(0,Math.min(1,t))
@@ -13,6 +15,24 @@ const limits=r=>{
     l=Math.min(l,r[i]);b=Math.max(b,r[i]);t=Math.min(t,r[i+1]);h=Math.max(h,r[i+1])
   }
   return [l,t,b,h]
+}
+
+// An der Bahnhofstrasse 42 liegen die Höhenwerte innerhalb des Hauses
+// bis 2 m über dem Busplatz. Den Vorplatz bis unter den Sockel ziehen.
+// Die Anker in der Fahrbahn bleiben auf der Höhe des Geländemodells.
+function busLevel(height){
+  const x0=-323,z0=-240,w=47,h=32,patch=new Float32Array(w*h)
+  for(let i=0;i<w*h;i++){
+    const x=x0+i%w,z=z0+Math.floor(i/w)
+    const u=(x+307.1)*.97845+(z+220.87)*.20654
+    const v=(x+307.1)*.20654-(z+220.87)*.97845
+    const blend=smooth((u+8)/6)*smooth((20-u)/4)*smooth((v+5)/3)*smooth((17.8-v)/3)
+    // Die westliche Einfahrt liegt beim Anschluss 28 cm tiefer.
+    const approach=.28*smooth((2-u)/5)*smooth((v+2)/4)
+    const old=height(x,z),pavement=-.82+.023*u-.06*v-approach
+    patch[i]=old+blend*(Math.min(old,pavement)-old)
+  }
+  return sampler(height,x0,z0,w,h,patch)
 }
 
 // Die Höhendaten verschleifen die Stützmauer des Stadthauses mit der
@@ -73,6 +93,10 @@ function streetLevel(height){
     }
     patch[i]=y
   }
+  return sampler(height,x0,z0,w,h,patch)
+}
+
+function sampler(height,x0,z0,w,h,patch){
   return (x,z)=>{
     const dx=x-x0,dz=z-z0
     if(dx<0||dz<0||dx>=w-1||dz>=h-1)return height(x,z)
@@ -85,6 +109,7 @@ function streetLevel(height){
 // Achsen der gleichen Fussgängerstreifen wie in markings.js sowie
 // abgesenkte Anschlüsse an Einmündungen, Vorplätze und Bushaltestellen.
 const ramps=[
+  ...zebraAxes,
   [-443.88,-247.5,-448,-235.9],[-349,-223.4,-351.1,-216.6],
   [-404,-207.6,-396.1,-204.5],[-414.12,-163.38,-418.88,-155.88],
   [259.89,-135,258.44,-131.22],[-312,-215,-313,-208],
@@ -296,13 +321,13 @@ function profile(out,base,level,a,b,front,start,end,step){
 }
 
 function meshes(model,base,part){
-  const {THREE,material}=model,{r,kind,level,front}=part
+  const {THREE,material}=model,{r,kind,level,front,lots}=part
   const out={side:[],gutter:[],lip:[],top:[]},pts=[]
   for(let i=0;i<r.length;i+=2)pts.push(new THREE.Vector2(r[i],r[i+1]))
   for(const face of THREE.ShapeUtils.triangulateShape(pts,[])){
     const tri=face.map(i=>[pts[i].x,pts[i].y])
     if(kind==='stone'||kind==='terrace')for(const [x,z] of tri)out.top.push(x,level(x,z),z)
-    else tile(tri,out.top,level)
+    else for(const piece of carve([tri],lots))tile(piece,out.top,level)
   }
   const cuts=pts.map((b,i)=>{
     const prev=(i+pts.length-1)%pts.length
@@ -314,10 +339,13 @@ function meshes(model,base,part){
   })
   for(let i=0;i<pts.length;i++){
     const j=(i+1)%pts.length
-    profile(out,base,level,pts[i],pts[j],front[i],cuts[i],cuts[j],kind==='stone'||kind==='terrace')
+    const run=(a,b)=>profile(out,base,level,a,b,front[i],a===pts[i]&&cuts[i],b===pts[j]&&cuts[j],kind==='stone'||kind==='terrace')
+    if(!lots.length)run(pts[i],pts[j])
+    else segments(pts[i],pts[j],lots.map(l=>l.ring),(x,z)=>!onBay(lots,x,z),run)
   }
+  cutEdges(THREE,r,lots,(a,b)=>profile(out,base,level,a,b,true,null,null,false))
   const group=new THREE.Group()
-  const finishes={terrace:[0x9e7962,5],stone:[0xb8aa98,5],island:[0xbab3a2,3],walk:[0x797876,4],station:[0x9d998f,5]}
+  const finishes={terrace:[0x9e7962,5],stone:[0xb8aa98,5],island:[0xbab3a2,3],walk:[0xa8a397,5],station:[0xb7ad96,3]}
   for(const [k,...ink] of [['top',...finishes[kind]],['side',0x8a8173,0],['lip',0xe6e1d1,0],['gutter',0xbfbdb4,0]]){
     if(!out[k].length)continue
     const g=new THREE.BufferGeometry()
@@ -331,8 +359,9 @@ function meshes(model,base,part){
 }
 
 export function sidewalks(ways,height){
-  const base=streetLevel(height),cells=new Map(),parts=[]
+  const base=streetLevel(busLevel(height)),cells=new Map(),parts=[]
   const level=(x,z)=>base(x,z)+rise(x,z)
+  const parked=bays(ways.layers??[])
   const edges=new Set()
   for(const line of ways.curbs)for(let i=2;i<line.length;i+=2)
     edges.add(edge(line[i],line[i+1],line[i-2],line[i-1]))
@@ -342,7 +371,8 @@ export function sidewalks(ways,height){
       const j=(i+2)%r.length
       front.push(i<count*2||edges.has(edge(r[i],r[i+1],r[j],r[j+1])))
     }
-    const item={r,kind,bounds,front,level:surface}
+    const lots=kind==='walk'||kind==='station'?nearby(parked,bounds):[]
+    const item={r,kind,bounds,front,level:surface,lots}
     parts.push(item)
     for(let x=Math.floor(l/32);x<=Math.floor(b/32);x++)
       for(let z=Math.floor(t/32);z<=Math.floor(h/32);z++){
@@ -364,7 +394,7 @@ export function sidewalks(ways,height){
   function standing(x,z){
     let y=base(x,z)
     const area=cells.get(key(x,z))
-    if(area)for(const {r,level} of area)if(contains(r,x,z))y=Math.max(y,level(x,z))
+    if(area)for(const {r,level,lots} of area)if(contains(r,x,z)&&!onBay(lots,x,z))y=Math.max(y,level(x,z))
     return y
   }
   function draw(model){

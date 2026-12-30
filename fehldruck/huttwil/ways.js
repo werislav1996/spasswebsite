@@ -1,13 +1,23 @@
 // Amtliche Vermessung vereinfacht © Amt für Geoinformation des Kantons Bern.
 // Die gleichen Umrisse dienen dem Ortsplan und der begehbaren 3D-Welt.
+import {loadLandscape,layers,makeSurfaceIndex} from './landscape.js'
 export {sidewalks} from './sidewalks.js'
 const palette = {
-  garden:'#849860', forest:'#456448', water:'#518f9a', paved:'#908b80',
-  rail:'#806c5b', path:'#a89974', road:'#4c5158', walk:'#b1ab9a',
+  garden:'#79a052', field:'#93a55b', crop:'#ab9a5b', grove:'#507445', yard:'#a3937a',
+  forest:'#456448', water:'#518f9a', paved:'#928b7d', parking:'#67696a', bus:'#4f555a',
+  rail:'#806c5b', path:'#a89974', road:'#414851', walk:'#aaa595',
   island:'#d4c9a8', platform:'#a69b88'
 }
 
 export async function loadWays() {
+  const [ways,land]=await Promise.all([survey(),loadLandscape()])
+  ways.land=land
+  ways.layers=layers(ways)
+  ways.cover=makeSurfaceIndex(ways.layers)
+  return ways
+}
+
+async function survey() {
   const res = await fetch(new URL('./data/ways.bin',import.meta.url))
   if (!res.ok) throw Error('Huttwil · Vermessungsdaten fehlen (' + res.status + ')')
   const data = await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).json()
@@ -54,7 +64,7 @@ function atlas(ways) {
       }
       if (closed) path.closePath()
     }
-    const record={type,path}
+    const record={type,path,variant:Math.abs(Math.round(x1*3.7+z1*13.1))%6}
     for (let x=size*Math.floor((x1-margin)/size);x<=x2+margin;x+=size) {
       for (let z=size*Math.floor((z1-margin)/size);z<=z2+margin;z+=size) {
         const key=x+'/'+z
@@ -63,14 +73,7 @@ function atlas(ways) {
       }
     }
   }
-  // In der Vermessung gehören die schmalen Vorplätze im Städtli zum
-  // Hausumschwung. Ihre Pflästerung folgt SWISSIMAGE 2024 ©swisstopo.
-  // Nur den Untergrund ausfüllen, die vermessenen Gehwege bleiben darüber.
-  for (const {type,rings} of ways.areas) if(type==='garden') add(type,rings,true)
-  add('paved',[[86,-205,111,-197,128,-194,194,-170,215,-163,264,-145,
-    281,-139,276,-114,258,-100,214,-119,182,-130,144,-142,118,-154,
-    102,-181,87,-187]],true)
-  for (const {type,rings} of ways.areas) if(type!=='garden') add(type,rings,true)
+  for (const {type,rings} of ways.layers??ways.areas) add(type,rings,true)
   for (const line of ways.tracks) add('track',[line],false)
   return cells
 }
@@ -78,7 +81,8 @@ function atlas(ways) {
 function paint(records,ox,oz,pixels) {
   const canvas = document.createElement('canvas')
   canvas.width=canvas.height=pixels
-  const ctx=canvas.getContext('2d',{alpha:false})
+  // Jede Kachel wird einmal gezeichnet und direkt als Textur gelesen.
+  const ctx=canvas.getContext('2d',{alpha:false,willReadFrequently:true})
   ctx.fillStyle='#87945b'
   ctx.fillRect(0,0,pixels,pixels)
   const scale=pixels/span
@@ -89,14 +93,27 @@ function paint(records,ox,oz,pixels) {
     ctx.lineWidth=width
     ctx.stroke(path)
   }
-  for (const {path,type} of records) {
+  const fields=['#9ca85b','#819651','#a7ac65','#809957','#a4a76b','#8eaa61']
+  const lawns=['#81a259','#79a052','#719654','#88a659','#829e57','#789850']
+  for (const {path,type,variant} of records) {
     if (type==='track') {
       stroke(path,2.85,'#756453')
       stroke(path,1.58,'#36383b')
       stroke(path,1.25,'#756453')
     } else {
-      ctx.fillStyle=palette[type]
+      if(type==='garden'||type==='yard'||type==='road'||type==='parking'||type==='bus'){
+        stroke(path,type==='road'?.34:.21,type==='road'?'#cfc7b0':'#736f5d')
+      }
+      ctx.fillStyle=type==='field'?fields[variant]:type==='garden'?lawns[variant]:palette[type]
       ctx.fill(path,'evenodd')
+      if(type==='road'||type==='bus'){
+        ctx.save()
+        ctx.clip(path,'evenodd')
+        stroke(path,.49,'#666967')
+        stroke(path,.12,'#393c3b')
+        ctx.restore()
+      }
+      if(type==='yard'||type==='parking')stroke(path,.085,'#c6b899')
       if (type==='walk' || type==='island') stroke(path,.13,'#dad2bc')
       if (type==='platform') {
         ctx.save()
@@ -116,7 +133,8 @@ function paint(records,ox,oz,pixels) {
 const land = `
   c=texture2D(wayPrint,(world.xz-wayOrigin)/${span}.).rgb;
   if(c.b>c.r+.17) mode=0.;
-  else if(c.g>c.r+.015 && c.g>c.b) mode=23.;
+  else if(c.g>c.r+.08 && c.g>c.b && c.r>.38) mode=38.;
+  else if(c.g>c.r+.009 && c.g>c.b) mode=23.;
   else if(c.b>c.r+.01 || c.r<.55) mode=4.;
   else mode=5.;
 `

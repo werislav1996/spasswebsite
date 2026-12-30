@@ -1,3 +1,6 @@
+import {streets,streetSigns,streetWalk} from './streets.js'
+import {drawGardens,addWalls} from "./gardens.js"
+import {streetLife} from './streetlife.js'
 import {shopWalk} from './shopwalk.js'
 import {loadTerrain,drawTerrain} from './terrain.js'
 import {loadWays,drawWays,sidewalks} from './ways.js'
@@ -40,6 +43,11 @@ async function start(){
  const updateHouses=drawHouses(model)
  drawMarkings(model)
  landmarks(model)
+ streetLife(model)
+ addWalls(model)
+ const guide=streets(ways,floor,height)
+ streetSigns(model,guide.list)
+ const updateGardens=drawGardens(model)
  const updateTrees=drawTrees(model)
  kit.finish()
  detail.traverse(o=>o.layers.enable(2))
@@ -68,9 +76,13 @@ async function start(){
    updatePaths(x,z)
    updateHouses(x,z)
    updateTrees(x,z)
+   updateGardens(x,z)
    for(const mesh of detail.children){
      const sphere=mesh.boundingSphere
-     if(!sphere)continue
+     if(!sphere){
+       if(mesh.isGroup)mesh.visible=(x-mesh.position.x)**2+(z-mesh.position.z)**2<305**2
+       continue
+     }
      const p=sphere.center
      mesh.visible=(p.x-x)**2+(p.z-z)**2<(sphere.radius+255)**2
    }
@@ -80,7 +92,8 @@ async function start(){
    renderer.render(scene,camera)
    $('#north').style.transform='rotate('+(-yaw)+'rad)'
    const near=places.reduce((p,q)=>Math.hypot(x-p.x,z-p.z)<Math.hypot(x-q.x,z-q.z)?p:q)
-   const district=Math.hypot(x-near.x,z-near.z)<112 ? near.name : 'Oberaargau'
+   const distance=Math.hypot(x-near.x,z-near.z)
+   const district=distance<17?near.name:guide.nearest(x,z)||(distance<76?near.name:'Oberaargau')
    if($('#location').textContent!==district)$('#location').textContent=district
  }
  const suspended=()=>menu.open||atlas.open||document.hidden
@@ -163,6 +176,7 @@ async function start(){
  }
  const plan=createPlan($('#paper'),{ways,buildings,places,move})
  shopWalk($('#shopwalk'),floor,move,plan.showFront)
+ const stepStreet=streetWalk($('#streetwalk'),guide.list,plan,move)
  $('#plan').onclick=$('#showMap').onclick=openPlan
  $('#pause').onclick=pause
  $('#air').onclick=()=>aerial(!player.air)
@@ -185,11 +199,16 @@ async function start(){
  addEventListener('keydown',e=>{
    if(e.ctrlKey||e.metaKey||e.altKey)return
    if(atlas.open||menu.open){
-     if(atlas.open&&e.code==='KeyM'&&!e.repeat&&e.target!==$('#shop'))atlas.close()
+     if(atlas.open&&e.code==='KeyM'&&!e.repeat&&e.target.tagName!=='SELECT')atlas.close()
      return
    }
    if(e.code==='Escape'&&!e.repeat){e.preventDefault();pause();return}
    if(e.code==='KeyM'&&!e.repeat){openPlan();return}
+   if((e.code==='KeyN'||e.code==='KeyP')&&!e.repeat){
+     e.preventDefault()
+     stepStreet(e.code==='KeyN'?1:-1)
+     return
+   }
    if(e.code==='KeyF'&&!e.repeat){aerial(!player.air);return}
    if(!/^(Key[WASD]|ShiftLeft|ShiftRight|Arrow(Left|Right|Up|Down))$/.test(e.code))return
    e.preventDefault()

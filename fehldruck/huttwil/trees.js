@@ -55,11 +55,21 @@ function positions(ways,ground,trees) {
     if (k>110 && h>3 && h<42) add(x,z,h,k>240)
   }
 
+  // Die Kronen des äusseren Rings stehen ebenfalls an gemessenen
+  // Geländepunkten. Erst ausserhalb dieses Quadrats Wälder auffüllen.
+  if(ways.land){
+    const ring=cover(ways.areas,-2000,-2000,4000,4000,2)
+    for(const [e,s,H] of ways.land.crowns){
+      const x=e/4,z=s/4,h=H/4,k=ring(x,z)
+      if(k>110&&h>3&&h<42)add(x,z,h,k>240)
+    }
+  }
+  const outer=ways.land?2000:1000
   const outside=cover(ways.areas,-3200,-2400,6000,5200,2)
   for (let i=-3194;i<2797;i+=10) {
     for (let j=-2394;j<2797;j+=10) {
       const x=i+6*random()-3, z=j+6*random()-3
-      if (Math.abs(x)<1000 && Math.abs(z)<1000) continue
+      if (Math.abs(x)<outer && Math.abs(z)<outer) continue
       if (outside(x,z)>248) add(x,z,9+16*random(),true)
     }
   }

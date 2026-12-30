@@ -9,6 +9,7 @@ varying vec2 rim;
 #ifdef BAU
  attribute vec4 pigment;
  attribute vec4 panel;
+ attribute vec2 treatment;
 #else
  uniform vec4 tint;
 #endif
@@ -20,6 +21,7 @@ void main(){
  #ifdef BAU
    dye=pigment;
    printUV=panel;
+   rim=treatment;
  #else
    dye=tint;
    printUV=vec4(0.);
@@ -48,32 +50,114 @@ float shadow(vec3 n) {
  }
  return v*.25*(1.-smoothstep(.4,.499,max(bounds.x,bounds.y)));
 }
+// Die lokale Fensterkoordinate läuft von 0 bis 1. Rahmenform,
+// Querstreben und Stoff gehören zum Raum und wechseln nie mit der Kamera.
+vec3 pane(vec3 c,vec2 uv,float seed,float profile){
+ float mood=fract(seed*31.73);
+ float trim=fract(seed*13.21);
+ vec2 edge=min(uv,1.-uv);
+ vec3 paint=mix(vec3(.902,.876,.793),vec3(.331,.235,.176),step(.794,trim));
+ if(profile>2.5)paint=vec3(.75,.76,.715);
+ vec3 textile=mix(vec3(.84,.762,.59),vec3(.64,.735,.71),step(.41,trim));
+ if(mood<.22||mood>.87){
+   float blind=mood>.87?.75+.22*trim:.13+trim*.37;
+   if(uv.y>1.-blind){
+     c=mix(textile,vec3(.429,.39,.32),.23);
+     c*=.78+.14*step(.48,fract(uv.y*39.))+.078*rule(uv.y*39.,.135);
+     if(uv.y<1.018-blind)c*=.47;
+   }
+ }else if(mood<.7){
+   float drape=.061+.184*trim+.087*abs(uv.y-.46);
+   if(edge.x<drape||mood<.34&&uv.y<.37){
+     float pleat=.88+.084*sin(uv.x*81.+uv.y*3.4);
+     c=mix(c,textile*pleat,.69);
+   }
+ }else if(mood<.778)c=mix(c,vec3(.94,.752,.45),.58);
+ c+=.047*rule((uv.x-uv.y*.33)*.93+.25,.054);
+ float bar=profile>2.5?.31:.5;
+ if(profile>1.5&&profile<2.5)bar=trim>.43?.41:.62;
+ if(profile>2.5&&abs(uv.x-.69)<.014||abs(uv.x-bar)<.018||
+    (profile<1.5&&abs(uv.y-.693)<.014)||
+    (profile<.5&&abs(uv.y-.344)<.012))c=paint;
+ if(edge.x<.033||edge.y<.021)c=paint*.91;
+ return c;
+}
+
+// Anbauten und Gewerbehallen mit Sektionaltoren, Oberlicht und
+// senkrechter Verkleidung. Die Traufe bestimmt die Torhöhe.
+vec3 workshop(vec3 wall,vec2 p,vec2 dim,float seed){
+ float col=floor(p.x/dim.x);
+ float x=abs(fract(p.x/dim.x)-.5);
+ float bay=hash(vec2(col,seed));
+ vec3 c=wall*(.92+.047*rule(p.x*4.5,.042));
+ if(x>.466)c*=.81;
+ if(p.y<.32)c*=.71;
+ if(p.y<dim.y&&x<.398&&bay<.77&&dim.x>2.6){
+   vec3 door=mix(vec3(.35,.423,.399),vec3(.50,.338,.254),step(.55,seed));
+   c=door*(.91+.09*bay);
+   c*=1.-.41*rule(p.y*2.55,.022);
+   if(p.y>.52*dim.y&&p.y<.52*dim.y+.31&&x<.355){
+     c=vec3(.155,.226,.27)+.061*bay;
+     if(fract(x*dim.x*1.51)<.051)c=wall;
+   }
+   if(x>.371||p.y>dim.y-.13||p.y<.05)c=vec3(.178,.163,.145);
+ }else if(p.y>.45){
+   float y=abs(fract(p.y/dim.y)-.61);
+   if(y<.153&&x<.368)c=vec3(.13,.165,.179);
+   if(y<.128&&x<.346)c=mix(vec3(.194,.286,.321),wall*.86,rule(p.x*1.16,.038));
+ }
+ return c;
+}
+
 vec3 haus(vec3 base,vec4 f,float d){
- // Lokales Raster je Fassadenabschnitt. f.z ist der Achsabstand, f.w die Stockwerkhöhe.
  vec2 p=f.xy;
  vec3 farbe=base*(.985+.024*hash(floor(p*9.)));
- float sockel=1.-smoothstep(.35,.42,p.y);
+ float profile=floor(rim.x/1024.),id=fract(rim.x/1024.);
+ float sockel=1.-smoothstep(.31,.43,p.y);
  farbe=mix(farbe,farbe*.69,sockel);
- if(f.z<.1||f.w<.01||p.y<.42||d>200.)return farbe;
+ if(f.z<.1||f.w<.01||d>215.)return farbe;
  vec2 grid=vec2(f.z,f.w);
- vec2 e=abs((fract(p/grid)-.5)*grid);
- float tint=hash(floor(p/grid)+base.rg*8.);
- vec3 glas=mix(vec3(.105,.145,.164),vec3(.26,.34,.38),tint);
- if(tint>.90)glas=mix(glas,vec3(.99,.84,.59),.84);
- float w=min(.60,f.z*.32),h=min(f.w*.285,.89);
- vec3 c=farbe;
- if(e.x<w+.105 && e.y<h+.105)c=farbe*.59;
- if(e.x<w+.045 && e.y<h+.045)c=vec3(.11,.105,.10);
- if(e.x<w-.028 && e.y<h-.03){
-    c=glas;
-    float grid=max(1.-smoothstep(.016,.033,e.x),1.-smoothstep(.012,.029,abs(fract(p.y/f.w)-.62)*f.w));
-    c=mix(c,vec3(.835,.801,.719),grid*.86);
-    c+=.075*rule((p.x-p.y*.24)*.96,.04);
- }else if(e.x>w+.075 && e.x<min(f.z*.47,w+.53)&&e.y<h && f.z>2.24){
-    c=mix(vec3(.132,.275,.25),vec3(.40,.19,.14),step(.79,base.r)*step(base.g,.72));
-    c*=.89+.11*step(.52,fract(p.y*10.));
+ if(profile>3.5)return mix(workshop(farbe,p,grid,id),farbe,smoothstep(118.,215.,d));
+ if(profile>1.5&&profile<2.5&&p.y>f.w){
+   farbe=mix(farbe,vec3(.43,.272,.173),.53+.21*id);
+   farbe*=1.-.23*rule(p.x*5.7,.034);
  }
- return mix(c,farbe,smoothstep(105.,200.,d));
+ if(p.y<.42)return farbe;
+ vec2 index=floor(p/grid);
+ float row=index.y;
+ float col=index.x;
+ float span=floor(rim.y/grid.x+.5);
+ float room=hash(vec2(col+id*93.,row+id*55.));
+ float axis=hash(vec2(col+7.,id*32.));
+ bool stair=span>=5.&&mod(col+floor(id*5.),6.)==2.;
+ bool small=stair||(span>=4.&&axis<.19);
+ bool broad=profile>2.5&&!small;
+ if(row<.5&&axis>.85&&span>4.)return farbe;
+ vec2 delta=(fract(p/grid)-.5)*grid;
+ float w=min(f.z*.32,small?.383:broad?.803:profile>1.5?.56:.603);
+ float h=min(f.w*.285,small?.61:broad?.736:.886);
+ if(small)delta.y-=.19;
+ vec2 e=abs(delta);
+ vec3 c=farbe;
+ vec3 shutter=mix(vec3(.121,.27,.238),vec3(.398,.196,.142),step(.4,id));
+ if(id>.74)shutter=vec3(.184,.257,.336);
+ if(e.x<w+.114&&e.y<h+.104)c=mix(farbe*.68,vec3(.726,.674,.564),id);
+ if(e.x<w+.044&&e.y<h+.042)c=vec3(.121,.104,.093);
+ if(e.x<w-.026&&e.y<h-.032){
+    vec2 uv=delta/(2.*vec2(w-.026,h-.032))+.5;
+    vec3 glass=mix(vec3(.114,.157,.183),vec3(.307,.397,.441),room);
+    c=pane(glass,uv,room,profile);
+    if(stair)c=mix(c,vec3(.538,.619,.606),.33);
+    if(!small&&!broad&&room<.119){
+      float side=step(.049,room);
+      if(abs(uv.x-side)<.52)c=shutter*(.81+.19*step(.5,fract(p.y*20.)));
+    }
+ }else if(!broad&&!small&&e.x>w+.075&&e.x<min(f.z*.467,w+.524)&&e.y<h&&f.z>2.22){
+    bool open=room>=.119||(delta.x>0.&&room<.049)||(delta.x<0.&&room>=.049);
+    if(open)c=shutter*(.86+.14*step(.52,fract(p.y*14.)));
+ }
+ if(e.x<w+.135&&abs(delta.y+h+.137)<.048)c=vec3(.68,.62,.537);
+ return mix(c,farbe,smoothstep(114.,211.,d));
 }
 void main(){
  vec3 c=dye.rgb; float mode=floor(dye.a+.5);
@@ -109,6 +193,12 @@ void main(){
  }else if(mode==19.){
    c*=.91+.12*hash(floor(uv*vec2(.14,7.)))*fade;
    c*=1.-.47*rule(uv.y*7.,.027);
+ }else if(mode==38.){
+   // Frisch gemähter Rasen. Zwei gedämpfte Grüntöne zwischen den Bahnen.
+   vec2 q=world.xz;
+   float strip=dot(q,vec2(.798,.301))+.14*belag(q*.34);
+   c*=.86+.12*belag(q*.089)+.055*belag(q*1.2)+.052*smoothstep(-.17,.17,sin(strip*3.14));
+   c*=1.+.155*(grain-.5)*fade-.14*rule((q.x+.37*q.y)*12.,.08)*fade;
  }else if(mode==23.){
    vec2 q=world.xz;
    c*=.89+.16*belag(q*.054)+.075*belag(q*.58)+.086*(grain-.5)*fade;
@@ -139,10 +229,8 @@ void main(){
    c+=.093*step(.815,fract(.94*(rim.x-rim.y*.32)+.3*r.x+.14));
    vec2 edge=min(rim,1.-rim);
    if(mode==36.){
-     float bar=max(1.-smoothstep(.018,.033,abs(rim.x-.5)),1.-smoothstep(.009,.019,abs(rim.y-.65)));
-     bar=max(bar,1.-smoothstep(.026,.042,min(edge.x,edge.y*1.5)));
-     c=mix(c,vec3(.895,.846,.742),bar);
-     c+=.18*rule((rim.y-.65)*3.,.008)*fade;
+     float slot=floor(fract(dye.a)*8192.+.5);
+     c=pane(c,rim,mod(slot,1024.)/1024.,floor(slot/1024.));
    }else c*=.64+.36*smoothstep(.005,.04,min(edge.x,edge.y));
  }else if(mode==35.){
    vec2 edge=min(rim,1.-rim);

@@ -5,7 +5,8 @@ import {display} from './displays.js'
 // Schaufensterausstattung und die Schrift sind eigene FEHLDRUCK-Zeichnungen.
 import {black,charcoal,slate,steel,white,paper} from '../druckbogen.js'
 
-const frame=0x382e2a, aluminium=0x536069, lining=0x302a26, sky=0x456171
+const frame=0x382e2a, aluminium=0x536069, lining=0x302a26
+const officeGlass=[0x37505d,0x4a6871,0x3e5968,0x566667,0x44616f]
 const corners=[[-372.82,-233.73],[-349.46,-229.42],[-346.57,-245.07],[-372.53,-245.7]]
 const fronts=[
   // Achsen der Fenster und Lage der unteren und oberen Dachkante relativ zur Fassade.
@@ -15,12 +16,26 @@ const fronts=[
   {axes:[4.08,7.99],eave:.166,ridge:-4.15}
 ]
 
-function windows({box},side){
+function windows({box},side,index){
  const a=Math.atan2(side.ridge-side.eave,12.44-5.57)
- for(const u of side.axes){
+ for(const [i,u] of side.axes.entries()){
+   // Durchgehende Originalrahmen, dahinter unterschiedliche Storen und
+   // einzelne Gegenstände auf der Innenbrüstung der Büros.
+   const room=i+index*7,shade=[.35,0,.91,.16,0,.62,1.19,0,.53][room%9]
    // Die beiden Scheiben liegen in derselben Achse, die obere in der Dachneigung.
    box(u,3.997,.034,1.79,1.82,.11,lining)
-   box(u,3.997,.097,1.51,1.57,.04,sky,34)
+   box(u,3.997,.097,1.51,1.57,.04,officeGlass[room%5],34)
+   if(shade){
+     box(u,4.78-shade/2,.128,1.498,shade,.015,0xb4ad97,6)
+     box(u,4.78-shade,.134,1.498,.046,.033,aluminium)
+   }
+   if(room%3===1){
+     for(const [j,colour] of [0x894237,0x3b5053,0xc5be9e,0x414545].entries()){
+       const h=.235+(j*7+room)%5*.027
+       box(u-.56+.091*j,3.277+h/2,.129,.085,h,.018,colour)
+     }
+   }
+   box(u,3.997,.147,1.51,1.55,.012,0x87afc4,8)
    for(const j of [-1,1]){
      box(u+j*.817,4,.101,.108,1.77,.157,frame)
      box(u+j*.766,4,.135,.036,1.59,.053,slate)
@@ -34,7 +49,8 @@ function windows({box},side){
        side.eave+(t+d)*Math.sin(a)+offset*Math.cos(a),w,h,depth,c,style,a)
    }
    slope(0,.015,1.86,2.01,.26,frame)
-   slope(0,.159,1.59,1.76,.039,0x678695,34)
+   slope(0,.159,1.59,1.76,.039,[0x688494,0x5d7c8e,0x73909c,0x668897][room%4],34)
+   if(room%4===1)slope(.63,.189,1.57,.48,.017,0xa49d90,6)
    slope(.955,.16,1.99,.114,.188,frame)
    slope(-.923,.16,1.81,.102,.097,aluminium)
  }
@@ -122,7 +138,7 @@ export function reception(k,height,ground,front){
    const wall=front(k,x,z,a),{p,box}=wall
    wall.k=k;wall.a=a
    wall.base=(u,v=.24)=>{const [x,,z]=p(u,0,v);return height(x,z)}
-   windows(wall,side)
+   windows(wall,side,i)
    box(len/2,5.483,side.eave+.014,len+.08,.14,.207,0x50392b)
    box(len/2,5.536,side.eave+.053,len+.08,.048,.179,0x997368)
    // Der Sockel wird in kurze, im Belag eingelassene Segmente geteilt.

@@ -1,4 +1,6 @@
-// Bodenmarkierungen Bahnhof–Städtli. Lage aus SWISSIMAGE 2024 ©swisstopo,
+import {paintOuterRoads} from './roadpaint.js'
+
+// Bodenmarkierungen Huttwil. Lage aus SWISSIMAGE 2024 ©swisstopo,
 // Strichbreiten und Schriftformen für den FEHLDRUCK-Druck in Metern gesetzt.
 const weiss = 0xeae6ce, gelb = 0xf4c636, blau = 0x6599c8
 const mix = ([x,z], [u,v], t) => [x + (u-x)*t, z + (v-z)*t]
@@ -44,7 +46,8 @@ function project(points, out, height, axis = 0) {
 const glyphs = {
   B: '63012543 45876', U: '0367852', S: '210345876',
   T: '012 147', O: '012587630', P: '63012543', Z: '012678',
-  N: '6082', E: '2103678 345', 3: '0125876 345', 0: '012587630'
+  N: '6082', E: '2103678 345', 3: '0125876 345', 0: '012587630',
+  C: '2103678', H: '036 258 345', L: '03678'
 }
 
 // Kreisinsel am Bahnhof. Der Betonkranz folgt dem geneigten Gelände.
@@ -96,7 +99,44 @@ function island(THREE, root, material, height, ground) {
   }
 }
 
-export function drawMarkings({THREE, root, material, height, ground}) {
+// Die Vermessung und das Orthofoto stammen aus verschiedenen Jahren.
+// Strassenfarbe an den Belagsgrenzen beschneiden. Nur am Bahnübergang
+// und bei der gelben Schraffur am Schulweg liegen Linien auf Sonderflächen.
+function clipPaint(points,colour,cover,height) {
+  if (!cover) return points
+  const out = []
+  function printable(x,z) {
+    const type=cover(x,z)
+    if (type==='rail') return x>-469 && x< -439 && z>-278 && z< -239
+    if (type==='walk') return colour===gelb && x>44 && x<85 && z>-88 && z< -77
+    return type==='road'||type==='parking'||type==='bus'||type==='paved'||type==='yard'
+  }
+  function point(x,z,y) {
+    x=Math.fround(x)
+    z=Math.fround(z)
+    return {x,y,z,ok:printable(x,z)}
+  }
+  const mid=(a,b)=>point((a.x+b.x)/2,(a.z+b.z)/2)
+  const emit=({x,y,z})=>out.push(x,y??height(x,z)+.027,z)
+  function triangle(a,b,c,depth) {
+    const inside=printable((a.x+b.x+c.x)/3,(a.z+b.z+c.z)/3)
+    if (!inside && !a.ok && !b.ok && !c.ok) return
+    const ab=mid(a,b),bc=mid(b,c),ca=mid(c,a)
+    if (inside && a.ok && b.ok && c.ok && ab.ok && bc.ok && ca.ok) {
+      emit(a);emit(b);emit(c)
+    } else if (depth) {
+      triangle(a,ab,ca,depth-1)
+      triangle(ab,b,bc,depth-1)
+      triangle(ca,bc,c,depth-1)
+      triangle(ab,bc,ca,depth-1)
+    }
+  }
+  const vertex=i=>point(points[i],points[i+2],points[i+1])
+  for(let i=0;i<points.length;i+=9) triangle(vertex(i),vertex(i+3),vertex(i+6),4)
+  return out
+}
+
+export function drawMarkings({THREE, root, material, height, ground, ways}) {
   island(THREE, root, material, height, ground)
   const inks = new Map([[weiss, []], [gelb, []], [blau, []]])
   const fill = (points, colour = weiss) => project(points, inks.get(colour), height)
@@ -153,6 +193,44 @@ export function drawMarkings({THREE, root, material, height, ground}) {
     }
   }
 
+  layout({stroke,path,dashed,zebra,yieldLine,arrow,parking,text})
+
+  // Genau eine Geometrie je Druckfarbe für den gesamten Abschnitt.
+  for (const [colour, points] of inks) {
+    const g = new THREE.BufferGeometry()
+    const paint=clipPaint(points,colour,ways?.cover,height)
+    g.setAttribute('position', new THREE.Float32BufferAttribute(paint, 3))
+    g.computeVertexNormals()
+    const ink = material(colour, 12).clone()
+    ink.polygonOffset = true
+    ink.polygonOffsetFactor = -1
+    ink.polygonOffsetUnits = -1
+    const mesh = new THREE.Mesh(g, ink)
+    mesh.name = 'Strassenmarkierung'
+    root.add(mesh)
+  }
+}
+
+
+// Für die ausgeschnittenen Buchten und ihre Farbe dieselben Ecken verwenden
+// wie für die weissen, blauen und gelben Parkfeldmarkierungen.
+export function parkingSurfaces(){
+ const areas=[]
+ const noop=()=>{}
+ function parking(a,b,c,count,ink=blau){
+   const u=b[0]-a[0],v=b[1]-a[1],p=c[0]-a[0],q=c[1]-a[1]
+   const cross=u*q-v*p
+   const pad=.18*Math.hypot(p,q)/Math.abs(cross)
+   const depth=.18*Math.hypot(u,v)/Math.abs(cross)
+   const point=(i,j)=>[a[0]+i*u+j*p,a[1]+i*v+j*q]
+   const pts=[point(-pad,-depth),point(1+pad,-depth),point(1+pad,1+depth),point(-pad,1+depth)]
+   if(cross<0)pts.reverse()
+   areas.push({type:'parking',rings:[pts.flat()],count,blue:ink===blau})
+ }
+ layout({stroke:noop,path:noop,dashed:noop,zebra:noop,yieldLine:noop,arrow:noop,parking,text:noop})
+ return areas
+}
+function layout({stroke,path,dashed,zebra,yieldLine,arrow,parking,text}){
   // Bahnübergang westlich des Bahnhofplatzes
   dashed([-551.88,-257.5],[-510.75,-249.62],4,2)
   stroke([-510.75,-249.75],[-485.62,-245])
@@ -166,15 +244,15 @@ export function drawMarkings({THREE, root, material, height, ground}) {
   dashed([-447.38,-276.62],[-454.38,-267.75],1,.7)
   stroke([-456.62,-268],[-454.25,-266.62],.42)
   path([[-454.25,-266.62],[-455.38,-264.5],[-455.88,-262.5],[-456.12,-258.62]])
-  path([[-450.12,-264.62],[-451.5,-260],[-450.62,-255.12],[-447.25,-251],[-442.25,-248.38]],.18,gelb)
-  path([[-449.38,-264.38],[-451,-259.38],[-450,-255.25],[-447,-251.62],[-442,-248.88]],.15,gelb)
-  zebra([-443.88,-247.5],[-445.25,-245.38],3)
-  dashed([-485.62,-245],[-447.25,-237.75],1,1)
-  dashed([-466.75,-243.88],[-446.5,-241.12],1,1)
+  path([[-450.76,-265.26],[-451.79,-262.15],[-452.14,-259.03],[-451.68,-256.35],[-450.51,-253.89],[-448.63,-251.76],[-446.06,-249.93],[-443.32,-248.59]],.18,gelb)
+  path([[-450.16,-265.05],[-451.18,-262.01],[-451.50,-259.04],[-451.07,-256.54],[-449.98,-254.22],[-448.20,-252.22],[-445.74,-250.46],[-443.03,-249.18]],.15,gelb)
+  zebra([-443.96,-247.18],[-445.13,-245.55],3)
+  dashed([-485.62,-245],[-447.83,-237.58],1,1)
+  dashed([-466.75,-243.88],[-448.15,-240.22],1,1)
 
   // Bahnhofkreisel. Verkehrsinseln zwischen den beiden Hälften der Übergänge.
-  zebra([-446.5,-242.7],[-446.8,-240.7],3)
-  zebra([-447.6,-237.9],[-448,-235.9],3)
+  zebra([-446.47,-242.66],[-446.91,-240.71],3)
+  zebra([-447.91,-237.79],[-448.31,-235.82],3)
   stroke([-439.1,-241.6],[-440,-238.5],.5)
   stroke([-436.4,-244.5],[-437.4,-241.4],.44)
   stroke([-441.2,-242.3],[-433.4,-240.8],.14)
@@ -197,22 +275,25 @@ export function drawMarkings({THREE, root, material, height, ground}) {
   zebra([-350.5,-218.6],[-351.1,-216.6],3)
   stroke([-348.2,-228.1],[-348.6,-224.4],.17)
   stroke([-348.7,-228.1],[-349.1,-224.4],.17)
-  zebra([-404,-207.6],[-401.2,-206.5],4)
+  zebra([-404.36,-207.65],[-401.62,-206.29],4)
   zebra([-398.9,-205.6],[-396.1,-204.5],4)
 
   // Südliche Zufahrt und Einmündung
-  dashed([-402.75,-202.75],[-424.5,-167.5],1.1,1.3)
-  dashed([-424.5,-167.5],[-430,-160.38],1,1.1)
-  dashed([-418.5,-178.75],[-427,-165.75],.5,1.5)
+  dashed([-400.75,-202.06],[-414.08,-181.18],1,1.1)
+  dashed([-414.08,-181.18],[-421.94,-169.97],1,1.1)
+  dashed([-421.94,-169.97],[-429.67,-161.12],1,1.1)
+  dashed([-404.11,-200.38],[-418.27,-178.63],1,1.1)
+  dashed([-418.27,-178.63],[-429.38,-162.62],1,1.15)
   yieldLine([-422.62,-163.5],[-416,-172],14)
   dashed([-422.38,-163.5],[-429,-154.38])
   dashed([-429.38,-162.62],[-442.25,-148.25],1,1.4)
   dashed([-443.38,-145.75],[-455.75,-134],4,2)
-  zebra([-414.12,-163.38],[-416,-160.75],4)
-  zebra([-418.25,-158.38],[-418.88,-155.88],4)
+  zebra([-413.89,-163.69],[-416.36,-160.43],5)
+  zebra([-418.12,-158.42],[-418.84,-155.61],4)
   path([[-423,-163.12],[-421.75,-163.38],[-420.5,-163.12],[-418.25,-161],[-419,-159.5],[-421.25,-160.62],[-423,-163.12]],.19)
-  dashed([-415.25,-158.62],[-396.88,-155.5],1,1)
-  dashed([-397.75,-155.88],[-353.88,-149.62],3,6)
+  stroke([-415.84,-160.79],[-412.3,-159.32],.27)
+  dashed([-411.84,-158.37],[-396.88,-155.92],1,1)
+  dashed([-396.88,-155.92],[-353.88,-149.21],3,6)
 
   // Busplatz, Kurzzeitparkplätze und Tempo-30-Zone
   stroke([-344,-241.5],[-345.5,-230.8],.17)
@@ -246,8 +327,11 @@ export function drawMarkings({THREE, root, material, height, ground}) {
   yieldLine([-325.9,-224.5],[-331.2,-225.8],7)
   yieldLine([-320.8,-238.7],[-318.6,-235.6],5)
   parking([-323.9,-222.7],[-314.3,-219.9],[-324.4,-221],2,weiss)
-  dashed([-349,-219.7],[-312.2,-211.6],1,1)
-  dashed([-331.2,-217.8],[-312.2,-211.7],1,1)
+  // Die beiden Leitlinien laufen am blauen Zonenbalken zusammen.
+  dashed([-347.8,-220.38],[-333.07,-218.49],1,1)
+  dashed([-333.07,-218.49],[-312.76,-212.17],1,1)
+  dashed([-348.69,-218.64],[-312.54,-211.57],1,1)
+  stroke([-309.95,-214.86],[-311.52,-208.16],.92,blau)
   text('ZONE',[-304.1,-208.7],[-302.4,-208.3],1.24)
   text('30',[-306.1,-209.1],[-304.1,-208.7],1.94)
   parking([-322.5,-205.9],[-324.3,-194.5],[-326.9,-206.6],5,gelb)
@@ -325,17 +409,5 @@ export function drawMarkings({THREE, root, material, height, ground}) {
   yieldLine([326,-118.44],[336.44,-119.78],14)
   path([[326,-118.44],[326.78,-115.44],[328.78,-112.89],[331.44,-110.89],[334.89,-109.67]])
 
-  // Genau eine Geometrie je Druckfarbe für den gesamten Abschnitt.
-  for (const [colour, points] of inks) {
-    const g = new THREE.BufferGeometry()
-    g.setAttribute('position', new THREE.Float32BufferAttribute(points, 3))
-    g.computeVertexNormals()
-    const ink = material(colour, 12).clone()
-    ink.polygonOffset = true
-    ink.polygonOffsetFactor = -1
-    ink.polygonOffsetUnits = -1
-    const mesh = new THREE.Mesh(g, ink)
-    mesh.name = 'Strassenmarkierung'
-    root.add(mesh)
-  }
+  paintOuterRoads({stroke,path,dashed,zebra,yieldLine,arrow,parking,text,weiss,gelb,blau})
 }

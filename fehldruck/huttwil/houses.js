@@ -1,4 +1,6 @@
-import {matchingShop} from './shops.js'
+import {homepoints} from './homepoints.js'
+import {matchingShop,shopsByHouse} from './shops.js'
+import {dressHome,finishHomes,dressShopHouse} from './homes.js'
 import {fronts,dress,dressShops,dressed,streetLights} from './fronts.js'
 import {roofDetails,roofColour} from './roofs.js'
 // Die Originaldreiecke bleiben erhalten. Nur die Fensterachsen werden aus
@@ -39,7 +41,7 @@ export function drawHouses(model){
  const cells=new Map()
  for(const {id,walls,roofs,rings} of buildings){
    const key=Math.floor(roofs[0]/128)*1024+Math.floor(roofs[2]/128)
-   if(!cells.has(key))cells.set(key,{xyz:[],color:[],panels:[]})
+   if(!cells.has(key))cells.set(key,{xyz:[],color:[],panels:[],treatment:[]})
    const b=cells.get(key)
    const faces=rings.flatMap(r=>sides(r,height))
    const custom=fronts(id)
@@ -49,7 +51,13 @@ export function drawHouses(model){
    for(let j=1;j<roofs.length;j+=3){low=Math.min(low,roofs[j]);high=Math.max(high,roofs[j])}
    const flat=high-low<.88
    const seed=Math.abs(Math.imul(id,1597334677))
-   const plaster=id===church?0xf5ecd4:id===station?0xb3755a:custom?.[0].tint??(flat?0xb6b3a9:wallTones[seed%wallTones.length])
+   // Hauptgebäude mit Adresspunkt und Läden behalten immer eine Wohn-
+   // oder Geschäftsfassade. Für Nebengebäude die Spannweite mit einbeziehen.
+   const primary=!!(homepoints[id]||shopsByHouse.has(id)||custom||special.has(id))
+   const longest=faces.reduce((max,f)=>Math.max(max,f.len),0)
+   const type=!primary&&(flat||longest>23||longest<10)?4:flat?3:seed%4
+   const spacing=[2.78,3.17,2.63,3.39,4.85][type]+((seed>>5)%7-3)*.079
+   const plaster=id===church?0xf5ecd4:id===station?0xb3755a:custom?.[0].tint??(flat?[0xd3cbbd,0xb0b3a2,0xbcae9c,0xd9d7c6,0xada8a0][seed%5]:wallTones[seed%wallTones.length])
    const top=roofColour(id)??(flat?0x736e64:roofTones[seed%roofTones.length])
    const colors=color(plaster,id===station?33:30),tiles=color(top,31)
    const canopy=color(0x65707a,6), brick=color(0xaf7359,33),green=color(0x748259,23)
@@ -62,6 +70,7 @@ export function drawHouses(model){
      if(f)f.top=Math.max(f.top??-Infinity,walls[i+1],walls[i+4],walls[i+7])
    }
    for(const f of faces){
+     f.treatment=type*1024+1+((seed+Math.round(177*f.dx+271*f.dz))&1021)
      if(dressed(custom,f)){
        f.pitch=0;f.floor=0
        continue
@@ -72,16 +81,18 @@ export function drawHouses(model){
      const shop=matchingShop(id,f)
      if(shop)f.h+=shop.height??3.08
      const h=(f.top??low)-f.h
-     f.pitch=h>2.2&&f.len>1.7&&!special.has(id)?f.len/Math.max(1,Math.round(f.len/2.79)):0
+     f.pitch=h>2.2&&f.len>1.7&&!special.has(id)?f.len/Math.max(1,Math.round(f.len/spacing)):0
      f.floor=Math.max(2.6,Math.min(3.75,h/Math.max(1,Math.round(h/3.14))))
    }
+   if(!custom&&!special.has(id)){dressHome(model,id,faces);dressShopHouse(model,id,faces)}
    for(let i=0;i<walls.length;i+=9){
      const f=wallFaces[i/9]
      for(let j=i;j<i+9;j+=3){
        const x=walls[j],y=walls[j+1],z=walls[j+2]
        b.xyz.push(x,y,z)
        b.color.push(...colors)
-       if(f)b.panels.push((x-f.x)*f.dx+(z-f.z)*f.dz,y-f.h,f.pitch,f.floor)
+       b.treatment.push(f?.treatment??0,f?.len??0)
+       if(f)b.panels.push((x-f.x)*f.dx+(z-f.z)*f.dz+(f.shift??0),y-f.h,f.pitch,f.floor)
        else b.panels.push(0,0,0,0)
      }
    }
@@ -94,14 +105,16 @@ export function drawHouses(model){
      for(let j=i;j<i+9;j+=3){
        b.xyz.push(roofs[j],roofs[j+1],roofs[j+2])
        b.color.push(...finish)
+       b.treatment.push(.5,.5)
        b.panels.push(0,0,0,0)
      }
    }
  }
+ finishHomes(model)
  const groups=[]
  for(const data of cells.values()){
    const g=new THREE.BufferGeometry()
-   for(const [name,array,count] of [['position',data.xyz,3],['panel',data.panels,4],['pigment',data.color,4]])
+   for(const [name,array,count] of [['position',data.xyz,3],['panel',data.panels,4],['pigment',data.color,4],['treatment',data.treatment,2]])
      g.setAttribute(name,new THREE.Float32BufferAttribute(array,count))
    g.computeVertexNormals()
    g.computeBoundingSphere()

@@ -2,7 +2,8 @@
 // Schriftpositionen entlang amtlicher Strassenachsen, ©swisstopo.
 const paper='#f4f0df', ink='#202225', red='#c32523', mint='#84f2e4'
 const colours={
- garden:'#e9e9d5', forest:'#b8c3a5', water:'#7eadac', paved:'#ded8c9',
+ field:'#e4e5c9',crop:'#e5d2aa', garden:'#d2ddb7',grove:'#9fad86',yard:'#dfd7c0',
+ forest:'#b8c3a5', water:'#7eadac', paved:'#ded8c9',parking:'#babab1',bus:'#9b998e',
  rail:'#cec7b6', path:'#bab4a6', road:'#9b998e', walk:'#fffef5',
  island:'#f9f6ea', platform:'#fff9e7', track:'#615950', house:ink
 }
@@ -12,9 +13,10 @@ const clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
 // Pfade nur einmal aufbauen. Beim Verschieben werden nur die sichtbaren
 // Ausschnitte gestempelt. Innenringe sind Aussparungen der jeweiligen Fläche.
 function prepare(ways,buildings){
- const layers=Object.fromEntries(Object.keys(colours).map(k=>[k,[]]))
+ // Wie in der 3D-Welt stehen die Parkbuchten nach den Gehwegflächen.
+ const layers=[]
  function add(type,rings){
-  if(!layers[type]||!rings.length)return
+  if(!colours[type]||!rings.length)return
   const path=new Path2D()
   let x0=Infinity,z0=Infinity,x1=-Infinity,z1=-Infinity
   for(const ring of rings){
@@ -27,9 +29,10 @@ function prepare(ways,buildings){
    }
    if(type!=='track')path.closePath()
   }
-  layers[type].push({path,x0,z0,x1,z1})
+  if(layers.at(-1)?.[0]!==type)layers.push([type,[]])
+  layers.at(-1)[1].push({path,x0,z0,x1,z1})
  }
- for(const a of ways.areas)add(a.type,a.rings)
+ for(const a of ways.layers??ways.areas)add(a.type,a.rings)
  for(const t of ways.tracks)add('track',[t])
  for(const b of buildings)add('house',b.rings)
  return layers
@@ -101,7 +104,7 @@ export function createPlan(canvas,{ways,buildings,places,move}){
   if(!player)return
   front={...axis,label,visit}
   cx=axis.x;cz=axis.z
-  k=clamp(Math.min(w/99,h/67),min,10)
+  k=axis.lines?clamp(Math.min(w/268,h/172),min,8):clamp(Math.min(w/99,h/67),min,10)
   request()
  }
  // Auf dem Grundriss dieselbe Wandspanne hervorheben, nach der sich
@@ -109,6 +112,18 @@ export function createPlan(canvas,{ways,buildings,places,move}){
  function markFront(used){
   const {x,z,dx,dz,width,label,visit}=front
   const u=px(x),v=py(z),r=k*width/2
+  if(front.lines){
+    ctx.save()
+    ctx.lineJoin=ctx.lineCap='round'
+    ctx.beginPath()
+    for(const line of front.lines){
+      ctx.moveTo(px(line[0]),py(line[1]))
+      for(let i=2;i<line.length;i+=2)ctx.lineTo(px(line[i]),py(line[i+1]))
+    }
+    ctx.strokeStyle=ink;ctx.lineWidth=7;ctx.stroke()
+    ctx.strokeStyle=mint;ctx.lineWidth=4;ctx.stroke()
+    ctx.restore()
+  }
   if(u<0||u>w||v<0||v>h)return
   const half=Math.min(w*.35,ctx.measureText(label).width*.5+9)
   const tx=clamp(u,half+4,w-half-4),ty=v<53?v+34:v-34
@@ -142,7 +157,7 @@ export function createPlan(canvas,{ways,buildings,places,move}){
   ctx.rect(west,north,east-west,south-north)
   ctx.clip()
   ctx.fillStyle=paper;ctx.fillRect(west,north,east-west,south-north)
-  for(const [key,paths] of Object.entries(layers)){
+  for(const [key,paths] of layers){
    ctx.fillStyle=colours[key]
    const track=key==='track'
    ctx.lineWidth=track?Math.max(.32,1/k):.58/k

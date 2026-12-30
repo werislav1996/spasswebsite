@@ -1,3 +1,4 @@
+import {paneMode} from "./windowstyles.js"
 import {shopsByHouse,shopWindow,matchingShop} from './shops.js'
 import {hotelFloor} from './sidewalks.js'
 // Die Eckpunkte liegen auf den Wänden der jeweiligen EGID. Entlang der
@@ -119,7 +120,9 @@ function windowBay(s,u,y,w,h,shutter,flowers=false){
  const box=(x,y,v,...args)=>s.box(x,y,v+inset,...args)
  box(u,y,.055,w+.175,h+.18,.16,s.type==='bäckerei'?0x993d2c:0x948977)
  box(u,y,.135,w+.052,h+.064,.046,0x564c43)
- box(u,y,.162,w,h,.024,0x314959,36)
+ const room=Math.round(s.x*127+s.z*389+u*83+y*227)
+ const profile=s.type==='saal'||s.type==='stadthaus'?0:s.type==='bank'?3:s.id%3
+ box(u,y,.162,w,h,.024,0x314959,paneMode(room,profile))
  box(u,y-h/2-.09,.143,w+.26,.114,.35,limestone)
  if(shutter){
    const sw=Math.min(w*.48,(s.len/s.n-w-.25)*.44)
@@ -129,7 +132,7 @@ function windowBay(s,u,y,w,h,shutter,flowers=false){
      for(const j of [-1,1])box(x-i*(sw*.48),y+j*h*.36,.148,.052,.12,.043,dark)
    }
  }
- if(flowers)boxFlowers(s,u,y-h/2-.037,w*.89,false,.35+inset)
+ if(flowers)boxFlowers(s,u,y-h/2-.037,w*(.87+.022*(room%4)),room%3===0,.35+inset)
 }
 
 // Die Öffnung hat einen halbkreisförmigen Abschluss. Gezeichnete Sprossen
@@ -308,9 +311,11 @@ function centre(s){
    for(let j=0;j<2;j++){
      const y=base+(j+.5)*(top-base)/2
      box(u,y,.047,ww+.182,2.516,.134,0xcac6bb)
-     box(u,y,.127,ww,2.36,.058,0x374755,34)
-     const span=[7,10,11].includes(i+j)?1.014:2.348
-     box(u,y+1.18-span/2,.168,ww-.036,span,.043,0x754c4c,6)
+     const room=13*j+i
+     const span=[2.29,2.348,1.74,2.348,.49,1.16,2.21,1.014,.19,2.348,.85,1.56,2.12,2.348,1.03,2.16,2.348,.27,1.83,.55,2.29,2.348,1.31,.97,2.348][room]
+     box(u,y,.127,ww,2.36,.058,0x374755,paneMode(191751391+room,wide?3:2))
+     box(u,y+1.18-span/2,.168,ww-.036,span,.043,room%3?0x754c4c:0x815751,6)
+     box(u,y+1.18-span,.192,ww-.025,.046,.052,0x503735)
    }
  }
  for(const [i,u] of [11.92,15.92,19.92].entries()){

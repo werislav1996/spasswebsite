@@ -1,0 +1,105 @@
+// Regionale Zusatzdaten aus landscape.py. Nur Konturen und Stützpunkte,
+// keine Luftbilder. Die Flächen werden vor den Wegen und Gleisen gezeichnet.
+
+import {parkingSurfaces} from './markings.js'
+
+export async function loadLandscape(){
+ const r=await fetch(new URL('./data/landscape.bin',import.meta.url))
+ if(!r.ok)throw Error('Huttwil · Flächen fehlen ('+r.status+')')
+ return decodeLandscape(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json())
+}
+
+export function decodeLandscape(data){
+ const error=()=>Error('Huttwil · Ungültige Landschaftsdaten')
+ if(data.version!==1||!data.streets?.length||!data.areas?.length||!data.walls?.length||
+    !data.shrubs?.length||!data.crowns?.length)throw error()
+ function line(v,min=4){
+   if(v.length<min||v.length%2)throw error()
+   let x=0,z=0
+   for(let j=0;j<v.length;j+=2){
+     x+=v[j];z+=v[j+1]
+     if(!Number.isFinite(x+z)||x< -32000||x>28000||z< -24000||z>28000)throw error()
+     v[j]=x/10;v[j+1]=z/10
+   }
+   return v
+ }
+ const rings=a=>a.map(r=>line(r,6))
+ const areas=data.areas.map(([type,...v])=>{
+   if(!['yard','field','crop','grove'].includes(type)||!v.length)throw error()
+   return {type,rings:rings(v)}
+ })
+ const streets=data.streets.map(([name,lines])=>({name,lines:lines.map(l=>line(l))}))
+ for(const pts of [data.shrubs,data.crowns])for(const [x,z,h] of pts)
+   if(!Number.isFinite(x+z+h)||Math.max(Math.abs(x),Math.abs(z))>=8000||h<=0||h>170)throw error()
+ return {areas,streets,walls:data.walls.map(rings),shrubs:data.shrubs,crowns:data.crowns}
+}
+
+// Kantenraster für genaue Abfragen der Bodenbedeckung. Lange Ringe
+// werden nach Z-Bändern unterteilt. Innenhöfe bleiben ausgespart.
+export function makeSurfaceIndex(areas){
+ const cells=new Map(),key=(i,j)=>i*512+j
+ for(const {rings,type} of areas){
+   let left=Infinity,right=-Infinity,north=Infinity,south=-Infinity
+   const rows=new Map()
+   for(const ring of rings)for(let i=0,j=ring.length-2;i<ring.length;j=i,i+=2){
+     const x=ring[j],z=ring[j+1],X=ring[i],Z=ring[i+1]
+     left=Math.min(left,x);right=Math.max(right,x)
+     north=Math.min(north,z);south=Math.max(south,z)
+     if(z===Z)continue
+     for(let row=Math.floor(Math.min(z,Z)/6);row<=Math.floor(Math.max(z,Z)/6);row++){
+       if(!rows.has(row))rows.set(row,[])
+       rows.get(row).push(x,z,X,Z)
+     }
+   }
+   const region={type,left,right,north,south,rows}
+   for(let i=Math.floor(left/32);i<=Math.floor(right/32);i++)
+    for(let j=Math.floor(north/32);j<=Math.floor(south/32);j++){
+     const k=key(i,j)
+     if(!cells.has(k))cells.set(k,[])
+     cells.get(k).unshift(region)
+    }
+ }
+ return (x,z)=>{
+   const list=cells.get(key(Math.floor(x/32),Math.floor(z/32)))
+   if(!list)return
+   for(const region of list){
+     if(x<region.left||x>region.right||z<region.north||z>region.south)continue
+     const e=region.rows.get(Math.floor(z/6))
+     if(!e)continue
+     let hit=false
+     for(let j=0;j<e.length;j+=4){
+       const a=e[j],b=e[j+1],c=e[j+2],d=e[j+3]
+       if((b>z)!==(d>z)&&x<(c-a)*(z-b)/(d-b)+a)hit=!hit
+     }
+     if(hit)return region.type
+   }
+ }
+}
+
+// Die Bodenbedeckung fasst Busfahrt, Kurzzeitparkplätze und Bahnhofvorplatz
+// als befestigte Fläche zusammen. Konturen der Fahrgassen nach SWISSIMAGE.
+const corrections=[
+ ['paved',[86,-205,111,-197,128,-194,194,-170,215,-163,264,-145,281,-139,276,-114,
+   258,-100,214,-119,182,-130,144,-142,118,-154,102,-181,87,-187]],
+ ['parking',[-366.6,-231.22,-353.52,-228.77,-353.88,-225.28,-366.7,-227.3]],
+ ['parking',[-346.05,-233.91,-331.52,-231.51,-332.05,-224.13,-346.75,-226.47]],
+ ['parking',[-324.43,-223.68,-313.49,-220.65,-314.41,-217.34,-325.41,-220.08]],
+ ['parking',[-327.18,-207.94,-310.59,-204.84,-314.09,-184.52,-329.08,-187.07]],
+ ['bus',[-333.97,-220.39,-331.01,-227.28,-329.58,-233.3,-327.41,-237.68,-324.17,-240.04,
+   -320.22,-241.05,-294.43,-241.7,-285.5,-241.61,-287.01,-236.23,-309.41,-235.66,
+   -315.99,-233.53,-321.68,-228.74,-325.04,-223.65,-327.17,-219.44]],
+ ['parking',[-385.88,-246.75,-375.42,-246.42,-375.49,-239.92,-385.96,-240.13]]
+].map(([type,ring])=>({type,rings:[ring]}))
+
+export function layers(ways){
+ const before=ways.areas.filter(a=>a.type==='garden')
+ const after=ways.areas.filter(a=>a.type!=='garden')
+ // Die Fahrgasse wird innerhalb des Busplatzes separat eingefärbt.
+ const last=corrections.filter(a=>a.type!=='paved')
+ return [...(ways.land?.areas.filter(a=>a.type==='field'||a.type==='crop')??[]),...before,
+  ...(ways.land?.areas.filter(a=>a.type==='yard'||a.type==='grove')??[]),corrections[0],
+  ...after.filter(a=>a.type==='paved'),...last.filter(a=>a.type==='parking'),
+  ...after.filter(a=>a.type!=='paved'&&a.type!=='walk'&&a.type!=='island'),
+  ...last.filter(a=>a.type==='bus'),...after.filter(a=>a.type==='walk'||a.type==='island'),
+  ...parkingSurfaces()]
+}

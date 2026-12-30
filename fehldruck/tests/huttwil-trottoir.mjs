@@ -33,6 +33,17 @@ const person={x:-351,z:-214.5}
 floor.walk(person,2,-12)
 assert(Math.abs(person.z+226.5)<.001,'Querung am Bahnhof')
 
+// Der Platz vor Bahnhofstrasse 42 schliesst ohne die frühere Rampe an.
+assert(walk.base(-309,-224)<-.85)
+for(let x=-317;x<-307;x+=.25){
+ assert(Math.abs(walk.base(x,-224)-walk.base(x+.25,-224))<.05)
+}
+// Die blauen Parkplätze lagen vorher auf dem erhöhten Trottoir.
+update(-198,-194)
+for(const [x,z] of [[-198,-194],[-195,-193.3],[-192,-193]]){
+ assert.equal(ways.cover(x,z),'parking')
+ assert.equal(lift(x,z),0)
+}
 update(-130,-190)
 // Vom Laden bis zum Trottoir an der Bahnhofstrasse muss derselbe Belag
 // erhalten bleiben. Früher lag dort ein Grünstreifen vor der Auslage.
