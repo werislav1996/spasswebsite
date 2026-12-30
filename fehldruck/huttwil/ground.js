@@ -6,6 +6,7 @@ export const places = [
  {name:'Marktgasse',x:134,z:-174.5,yaw:1.88,pitch:.13},
  {name:'Brunnenplatz',x:199.1,z:-126.2,yaw:.45,pitch:.26},
  {name:'Kirche',x:215.9,z:-151.1,yaw:-.26,pitch:.47},
+ {name:'Sportplatz',x:362,z:129,yaw:-1.42,pitch:.045},
  {name:'Staldenstrasse',label:'Balkone',target:'Staldenstrasse 3',x:279.96,z:-189.1,yaw:2.864,pitch:.21},
  {name:'Eriswilstrasse',label:'Terrasse',target:'Rückseite der Luzernstrasse 14',x:375,z:-93,yaw:-.545,pitch:.018}
 ]

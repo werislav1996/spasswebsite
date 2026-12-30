@@ -205,6 +205,15 @@ void main(){
    q.x+=.5*mod(floor(q.y),2.);
    c*=.94+(.104*hash(floor(q))+.063*(grain-.5))*fade;
    c*=1.-.185*max(rule(q.x,.016),rule(q.y,.02))*fade;
+ }else if(mode==42.){
+   vec2 q=world.xz;
+   float strip=q.x<363.?dot(q,vec2(.988,-.156)):dot(q,vec2(.886,.463));
+   c*=.94+.067*belag(q*.28)+.073*smoothstep(-.14,.14,sin(strip*.709))+.156*(grain-.5)*fade;
+ }else if(mode==43.){
+   c*=.95+.07*belag(world.xz*.66)+.135*(grain-.5)*fade;
+ }else if(mode==41.){
+   float stones=hash(floor(world.xz*vec2(19.,24.)));
+   c*=.97+.068*belag(world.xz*.8)+.24*(stones-.5)*fade;
  }else if(mode==23.){
    vec2 q=world.xz;
    c*=.89+.16*belag(q*.054)+.075*belag(q*.58)+.086*(grain-.5)*fade;

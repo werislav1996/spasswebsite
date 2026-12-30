@@ -1,5 +1,7 @@
 // Niedrige Hecken, Gras und Blüten folgen den Grünflächen aus dem
 // Flächenimport. Das Laub ist im Stil der Druckgrafiken facettiert.
+import {porches,connections} from './porches.js'
+import {layers,makeSurfaceIndex} from './landscape.js'
 const leaves=[0x557041,0x687f32,0x49734f,0x416548,0x74904b,0x587442]
 const blossom=[0xf2cd40,0xfff8d8,0xde6475,0xc84839,0xc68bc4]
 const wild=[0x70873e,0x97a741,0xa8b057,0x566e32]
@@ -158,18 +160,28 @@ function gardenEdges(model){
 }
 
 export function prepareGardens(model){
+ const {ways}=model
+ ways.aprons=connections(model)
+ ways.layers=layers(ways)
+ ways.cover=makeSurfaceIndex(ways.layers)
+ model.porches=porches(model)
  model.edges=gardenEdges(model)
  return model.edges
 }
 
 export function drawGardens(model){
  const {ways,root,height,ground}=model
- const shrubs=new Map(),edges=new Map(),loaded=new Map(),size=32
+ const shrubs=new Map(),beds=new Map(),edges=new Map(),loaded=new Map(),size=32
  const key=(i,j)=>i*512+j
  for(const edge of model.edges??[]){
    const id=key(Math.floor(edge.x/size),Math.floor(edge.z/size))
    if(!edges.has(id))edges.set(id,[])
    edges.get(id).push(edge)
+ }
+ for(const [x,z,h] of ways.land.beds){
+   const id=key(Math.floor(x/size),Math.floor(z/size))
+   if(!beds.has(id))beds.set(id,[])
+   beds.get(id).push([x,z,h])
  }
  for(const [e,s,h] of ways.land.shrubs){
    const x=e/4,z=s/4
@@ -181,12 +193,32 @@ export function drawGardens(model){
    const {face,finish}=batch(model)
    const rand=generator(i,j)
    for(const edge of edges.get(key(i,j))??[])verge(face,edge,near,height)
+   if(near)for(const [x,z,h] of beds.get(key(i,j))??[]){
+     if(ways.cover(x,z)!=='garden'||ground.occupied(x,z,.36))continue
+     const blossoms=generator(Math.round(x*37),Math.round(z*13))
+     const flower=blossom[Math.floor(blossoms()*blossom.length)],rise=Math.min(.55,.112+h*.48)
+     const y=height(x,z)
+     shrub(face,x,y,z,rise,.282+blossoms()*.092,blossoms,true,0x4b733a)
+     for(let t=0;t<12;t++){
+       const angle=t*2.399,r=.306*Math.sqrt(t/12)
+       const X=x+Math.cos(angle)*r,Z=z+Math.sin(angle)*r
+       tuft(face,X,y+rise*(.81-r),Z,blossoms,false,t%4?flower:blossom[1])
+     }
+   }
    for(const [x,z,h] of shrubs.get(key(i,j))??[]){
      if(ways.cover(x,z)!=='garden'||ground.occupied(x,z,.38))continue
      if(x>203&&x<272&&z>5&&z<153||x> -276&&x< -243&&z> -344&&z< -313)continue
-     const y=height(x,z),r=.52+rand()*.54
-     shrub(face,x,y,z,h,r,rand,near)
-     if(near&&h<1.8&&rand()>.39)shrub(face,x+.32,y,z-.25,h*.76,r*.83,rand,true)
+     const y=height(x,z),r=.52+rand()*.44
+     const hue=leaves[Math.floor(rand()*leaves.length)]
+     shrub(face,x,y,z,h,r,rand,near,hue)
+     // Ein gemeinsamer Stamm, mehrere leicht versetzte Blattgruppen.
+     // Der obere Teil einer hohen Hecke soll keine flache Platte bilden.
+     if(near)for(let t=0;t<(h>1.8?3:2);t++){
+       const angle=t*2.09+rand(),X=x+Math.cos(angle)*r*.58,Z=z+Math.sin(angle)*r*.58
+       if(ways.cover(X,Z)!=='garden'||ground.occupied(X,Z,.253))continue
+       const foot=y+h*(.29+.15*rand())
+       shrub(face,X,foot,Z,h*(.45+.24*rand()),r*(.48+.22*rand()),rand,false,t?undefined:hue)
+     }
    }
    if(near){
      const seeds=generator(i*71,j*67)

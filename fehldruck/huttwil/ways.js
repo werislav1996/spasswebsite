@@ -1,9 +1,12 @@
 // Amtliche Vermessung vereinfacht © Amt für Geoinformation des Kantons Bern.
 // Die gleichen Umrisse dienen dem Ortsplan und der begehbaren 3D-Welt.
+import {paintSports} from './sportsground.js'
 import {loadLandscape,layers,makeSurfaceIndex} from './landscape.js'
 export {sidewalks} from './sidewalks.js'
 const palette = {
   garden:'#79a052', field:'#93a55b', crop:'#ab9a5b', grove:'#507445', yard:'#a3937a', patio:'#c2ad92',
+  turf:'#54813d',trackred:'#a45946',court:'#b96a52',runout:'#c7b998',grit:'#a89e8b',
+  apron:'#bcb2a0',drive:'#827e73', gravel:'#b8aa8c', slabs:'#c7bba6',
   forest:'#456448', water:'#518f9a', paved:'#928b7d', parking:'#67696a', bus:'#4f555a',
   rail:'#806c5b', path:'#a89974', road:'#414851', walk:'#aaa595',
   island:'#d4c9a8', platform:'#a69b88'
@@ -51,7 +54,7 @@ export function decodeWays(data) {
 const size=200, margin=2, span=size+2*margin
 function atlas(ways) {
   const cells = new Map()
-  function add(type, rings, closed) {
+  function add(type, rings, closed, surface) {
     let x1=Infinity,z1=Infinity,x2=-Infinity,z2=-Infinity
     const path=new Path2D()
     for (const ring of rings) {
@@ -64,7 +67,7 @@ function atlas(ways) {
       }
       if (closed) path.closePath()
     }
-    const record={type,path,variant:Math.abs(Math.round(x1*3.7+z1*13.1))%6}
+    const record={type,path,surface,variant:Math.abs(Math.round(x1*3.7+z1*13.1))%6}
     for (let x=size*Math.floor((x1-margin)/size);x<=x2+margin;x+=size) {
       for (let z=size*Math.floor((z1-margin)/size);z<=z2+margin;z+=size) {
         const key=x+'/'+z
@@ -73,7 +76,7 @@ function atlas(ways) {
       }
     }
   }
-  for (const {type,rings} of ways.layers??ways.areas) add(type,rings,true)
+  for (const {type,rings,surface} of ways.layers??ways.areas) add(type,rings,true,surface)
   for (const line of ways.tracks) add('track',[line],false)
   return cells
 }
@@ -95,16 +98,16 @@ function paint(records,ox,oz,pixels) {
   }
   const fields=['#9ca85b','#819651','#a7ac65','#809957','#a4a76b','#8eaa61']
   const lawns=['#81a259','#79a052','#719654','#88a659','#829e57','#789850']
-  for (const {path,type,variant} of records) {
+  for (const {path,type,variant,surface} of records) {
     if (type==='track') {
       stroke(path,2.85,'#756453')
       stroke(path,1.58,'#36383b')
       stroke(path,1.25,'#756453')
     } else {
-      if(type==='garden'||type==='yard'||type==='road'||type==='parking'||type==='bus'){
+      if(!surface&&(type==='garden'||type==='yard'||type==='road'||type==='parking'||type==='bus')){
         stroke(path,type==='road'?.34:.21,type==='road'?'#cfc7b0':'#736f5d')
       }
-      ctx.fillStyle=type==='field'?fields[variant]:type==='garden'?lawns[variant]:palette[type]
+      ctx.fillStyle=type==='field'?fields[variant]:type==='garden'?lawns[variant]:palette[surface??type]
       ctx.fill(path,'evenodd')
       if(type==='road'||type==='bus'){
         ctx.save()
@@ -114,7 +117,8 @@ function paint(records,ox,oz,pixels) {
         ctx.restore()
       }
       if(type==='patio')stroke(path,.13,'#816a51')
-      if(type==='yard'||type==='parking')stroke(path,.085,'#c6b899')
+      if((type==='yard'&&!surface)||type==='parking')stroke(path,.085,'#c6b899')
+      if(surface==='slabs')stroke(path,.087,'#978a76')
       if (type==='walk' || type==='island') stroke(path,.13,'#dad2bc')
       if (type==='platform') {
         ctx.save()
@@ -126,6 +130,7 @@ function paint(records,ox,oz,pixels) {
       }
     }
   }
+  paintSports(ctx,ox-margin,oz-margin,span)
   return canvas
 }
 
@@ -134,6 +139,11 @@ function paint(records,ox,oz,pixels) {
 const land = `
   c=texture2D(wayPrint,(world.xz-wayOrigin)/${span}.).rgb;
   if(c.b>c.r+.17) mode=0.;
+  else if(distance(c,vec3(.329,.506,.239))<.018) mode=42.;
+  else if(c.r>c.g+.224 && c.g>c.b+.041) mode=43.;
+  else if(distance(c,vec3(.659,.620,.545))<.019||distance(c,vec3(.78,.725,.596))<.017) mode=41.;
+  else if(distance(c,vec3(.78,.733,.651))<.018||distance(c,vec3(.737,.698,.627))<.015) mode=39.;
+  else if(distance(c,vec3(.722,.667,.549))<.018) mode=41.;
   else if(distance(c,vec3(.761,.678,.573))<.019) mode=39.;
   else if(distance(c,vec3(.639,.576,.478))<.019) mode=40.;
   else if(c.g>c.r+.08 && c.g>c.b && c.r>.38) mode=38.;
@@ -143,10 +153,11 @@ const land = `
 `
 
 function surfaceFactory(THREE,ways) {
-  const cells=atlas(ways)
+  // Die Hauszugänge stehen nach dem Aufbau der Fassaden fest.
+  let cells
   const mobile=matchMedia('(pointer:coarse)').matches
   return function surface(ox,oz,step,grass) {
-    const records=cells.get(ox+'/'+oz)
+    const records=(cells??=atlas(ways)).get(ox+'/'+oz)
     if (!records) return
     let pixels=step===1 ? 2048 : step===2 ? 1024 : step===4 ? 512 : step===8 ? 128 : 64
     if (mobile && pixels>=512) pixels/=2

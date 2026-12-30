@@ -1,8 +1,9 @@
 import {paintOuterRoads} from './roadpaint.js'
+import {pitches} from './pitches.js'
 
 // Bodenmarkierungen Huttwil. Lage aus SWISSIMAGE 2024 ©swisstopo,
 // Strichbreiten und Schriftformen für den FEHLDRUCK-Druck in Metern gesetzt.
-const weiss = 0xeae6ce, gelb = 0xf4c636, blau = 0x6599c8
+const weiss = 0xeae6ce, gelb = 0xf4c636, blau = 0x6599c8, rot = 0xc56454
 const mix = ([x,z], [u,v], t) => [x + (u-x)*t, z + (v-z)*t]
 const length = ([x,z], [u,v]) => Math.hypot(u-x, v-z)
 
@@ -46,9 +47,38 @@ function project(points, out, height, axis = 0) {
 const glyphs = {
   B: '63012543 45876', U: '0367852', S: '210345876',
   T: '012 147', O: '012587630', P: '63012543', Z: '012678',
-  N: '6082', E: '2103678 345', 3: '0125876 345', 0: '012587630',
+  N: '6082', E: '2103678 345',
   C: '2103678', H: '036 258 345', L: '03678'
 }
+
+// Die länglichen Tempo-30-Schablonen haben runde Köpfe und eine
+// schmalere Laufweite als STOP und ZONE. Die Kanten der Farbstreifen
+// teilen sich an jeder Biegung denselben Schnittpunkt.
+function stencil(shift,line,closed=false) {
+  const normal=([x,z],[u,v])=>{
+    const k=1/Math.hypot(u-x,v-z)
+    return [(z-v)*k,(u-x)*k]
+  }
+  const n=line.length
+  const edges=line.map(([x,z],i)=>{
+    const a=line[(i+n-1)%n],b=line[(i+1)%n],p=line[i]
+    const left=closed||i>0?normal(a,p):normal(p,b)
+    const right=closed||i<n-1?normal(p,b):left
+    const k=.036/(1+left[0]*right[0]+left[1]*right[1])
+    const dx=k*(left[0]+right[0]),dz=k*(left[1]+right[1])
+    return [[x+shift+dx,z+dz],[x+shift-dx,z-dz]]
+  })
+  if(closed)edges.push(edges[0])
+  return edges
+}
+const thirty=[
+  stencil(-.192,[[-.122,.281],[-.117,.372],[-.091,.424],[-.053,.454],[.007,.461],
+    [.07,.445],[.107,.402],[.123,.332],[.123,.156],[.107,.084],[.073,.036],[.019,.008],[-.042,.008]]),
+  stencil(-.192,[[-.042,.008],[.019,.008],[.08,-.024],[.113,-.078],[.126,-.153],[.126,-.324],
+    [.112,-.393],[.076,-.441],[.024,-.46],[-.043,-.457],[-.093,-.425],[-.117,-.367],[-.122,-.286]]),
+  stencil(.192,[[-.125,.31],[-.111,.39],[-.074,.44],[0,.462],[.074,.44],[.111,.39],[.125,.31],
+    [.125,-.31],[.111,-.39],[.074,-.44],[0,-.462],[-.074,-.44],[-.111,-.39],[-.125,-.31]],true)
+]
 
 // Kreisinsel am Bahnhof. Der Betonkranz folgt dem geneigten Gelände.
 // Die Lage der Pfosten ist dem Luftbild entnommen, die Höhe angenähert.
@@ -117,12 +147,17 @@ function clipPaint(points,colour,cover,height) {
     return {x,y,z,ok:printable(x,z)}
   }
   const mid=(a,b)=>point((a.x+b.x)/2,(a.z+b.z)/2)
-  const emit=({x,y,z})=>out.push(x,y??height(x,z)+.027,z)
+  const level=p=>p.y??(p.y=height(p.x,p.z)+.027)
+  const emit=p=>out.push(p.x,level(p),p.z)
   function triangle(a,b,c,depth) {
-    const inside=printable((a.x+b.x+c.x)/3,(a.z+b.z+c.z)/3)
+    const x=(a.x+b.x+c.x)/3,z=(a.z+b.z+c.z)/3
+    const inside=printable(x,z)
     if (!inside && !a.ok && !b.ok && !c.ok) return
     const ab=mid(a,b),bc=mid(b,c),ca=mid(c,a)
-    if (inside && a.ok && b.ok && c.ok && ab.ok && bc.ok && ca.ok) {
+    // Auch ein Grundriss vollständig auf Asphalt kann einen kleinen
+    // Höhensprung am Randstein schneiden. Dort weiter unterteilen.
+    if (inside && a.ok && b.ok && c.ok && ab.ok && bc.ok && ca.ok &&
+        Math.abs((level(a)+level(b)+level(c))/3-height(x,z)-.027)<.016) {
       emit(a);emit(b);emit(c)
     } else if (depth) {
       triangle(a,ab,ca,depth-1)
@@ -136,9 +171,11 @@ function clipPaint(points,colour,cover,height) {
   return out
 }
 
-export function drawMarkings({THREE, root, material, height, ground, ways}) {
+export function drawMarkings(model) {
+  const {THREE,root,material,height,ground,ways}=model
+  pitches(model,project)
   island(THREE, root, material, height, ground)
-  const inks = new Map([[weiss, []], [gelb, []], [blau, []]])
+  const inks = new Map([[weiss, []], [gelb, []], [blau, []], [rot, []]])
   const fill = (points, colour = weiss) => project(points, inks.get(colour), height)
   function stroke(a,b,width=.12,colour=weiss) {
     const len = length(a,b)
@@ -175,14 +212,46 @@ export function drawMarkings({THREE, root, material, height, ground, ways}) {
       fill([b,[x-u*2.35-v*edge,z-v*2.35+u*edge],[x-u*1.62,z-v*1.62]])
     }
   }
-  function parking(a,b,c,count,ink=blau) {
+  // Warnzeichen in zwei Druckfarben ohne übereinanderliegende Flächen.
+  function warning(a,b,c) {
+    const outer=[a,b,c], centre=mix(mix(a,b,.5),c,1/3)
+    const inner=outer.map(p=>mix(centre,p,.63))
+    for(let i=0;i<3;i++){
+      const j=(i+1)%3
+      fill([outer[i],outer[j],inner[j],inner[i]],rot)
+    }
+    fill(inner)
+  }
+  function parking(a,b,c,count,ink=blau,outline='closed') {
     const d=[c[0]+b[0]-a[0],c[1]+b[1]-a[1]]
-    stroke(a,b,.12,ink)
-    stroke(c,d,.12,ink)
-    for (let i=0; i<=count; i++) stroke(mix(a,b,i/count),mix(c,d,i/count),.12,ink)
+    if (outline==='closed') {
+      stroke(a,b,.12,ink)
+      stroke(c,d,.12,ink)
+    }
+    for (let i=0; i<=count; i++) {
+      const start=mix(a,b,i/count), end=mix(c,d,i/count)
+      if (outline!=='corners') stroke(start,end,.12,ink)
+      else {
+        const leg=.41/length(a,b), inward=.35/length(a,c)
+        for(const [from,to,p,q] of [[a,b,start,end],[c,d,end,start]]) {
+          stroke(mix(from,to,Math.max(0,i/count-leg)),mix(from,to,Math.min(1,i/count+leg)),.1,ink)
+          stroke(p,mix(p,q,inward),.1,ink)
+        }
+      }
+    }
   }
   function text(label,[x,z],facing,size,ink=weiss) {
     const len=length([x,z],facing), u=(facing[0]-x)/len, v=(facing[1]-z)/len
+    if(label==='30') {
+      const place=([r,h])=>[x+(u*h-v*r)*size,z+(v*h+u*r)*size]
+      for(const shape of thirty) {
+        for(let i=1;i<shape.length;i++){
+          const [a,b]=shape[i-1], [c,d]=shape[i]
+          fill([place(a),place(b),place(d),place(c)],ink)
+        }
+      }
+      return
+    }
     for (let i=0; i<label.length; ++i) {
       const point = n => {
         const right=((i-(label.length-1)/2)*.47+(n%3-1)*.145)*size
@@ -193,7 +262,7 @@ export function drawMarkings({THREE, root, material, height, ground, ways}) {
     }
   }
 
-  layout({stroke,path,dashed,zebra,yieldLine,arrow,parking,text})
+  layout({stroke,path,dashed,zebra,yieldLine,arrow,parking,text,warning})
 
   // Genau eine Geometrie je Druckfarbe für den gesamten Abschnitt.
   for (const [colour, points] of inks) {
@@ -227,10 +296,10 @@ export function parkingSurfaces(){
    if(cross<0)pts.reverse()
    areas.push({type:'parking',rings:[pts.flat()],count,blue:ink===blau})
  }
- layout({stroke:noop,path:noop,dashed:noop,zebra:noop,yieldLine:noop,arrow:noop,parking,text:noop})
+ layout({stroke:noop,path:noop,dashed:noop,zebra:noop,yieldLine:noop,arrow:noop,parking,text:noop,warning:noop})
  return areas
 }
-function layout({stroke,path,dashed,zebra,yieldLine,arrow,parking,text}){
+function layout({stroke,path,dashed,zebra,yieldLine,arrow,parking,text,warning}){
   // Bahnübergang westlich des Bahnhofplatzes
   dashed([-551.88,-257.5],[-510.75,-249.62],4,2)
   stroke([-510.75,-249.75],[-485.62,-245])
@@ -409,5 +478,5 @@ function layout({stroke,path,dashed,zebra,yieldLine,arrow,parking,text}){
   yieldLine([326,-118.44],[336.44,-119.78],14)
   path([[326,-118.44],[326.78,-115.44],[328.78,-112.89],[331.44,-110.89],[334.89,-109.67]])
 
-  paintOuterRoads({stroke,path,dashed,zebra,yieldLine,arrow,parking,text,weiss,gelb,blau})
+  paintOuterRoads({stroke,path,dashed,zebra,yieldLine,arrow,parking,text,warning,weiss,gelb,blau})
 }

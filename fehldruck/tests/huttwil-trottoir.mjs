@@ -6,6 +6,8 @@ import {loadWays,sidewalks} from '../huttwil/ways.js'
 import {ground} from '../huttwil/ground.js'
 import {churchPoint,hotelPoint,hotelFloor,cornerPoint} from '../huttwil/sidewalks.js'
 import {bridgeRails} from '../huttwil/crossings.js'
+import {footrails} from '../huttwil/footbridges.js'
+import {roadMargins} from '../huttwil/residentialways.js'
 
 const fetchBefore=globalThis.fetch
 globalThis.fetch=async url=>new Response(await readFile(url))
@@ -164,6 +166,69 @@ assert(floor.occupied(288.1,-200)&&floor.occupied(294.9,-200))
 const bridge={x:291.4,z:-207}
 floor.walk(bridge,0,12)
 assert(Math.abs(bridge.z+195)<.001,'Fahrbahn der Staldenbrücke frei')
+
+// Neue Bachstege, Treppe mit abzweigender Rampe sowie der Abgang
+// an der Schultheissenstrasse. Auch leicht neben der Mitte bleibt die
+// Spielfigur zwischen den Handläufen und über dem Bachbett.
+footrails({kit,ground:floor})
+for(const [x,z,u,v,l,r] of [
+  [142.315,-247.705,144.32,-251.14,-2,9],
+  [411.17,-200.74,412.9,-205.04,-2,10],
+  [-159.05,-358.38,-160.07,-368.965,-1,13],
+  [-158.52,-365.21,-153.26,-371.56,-.58,10],
+  [-209.485,-240.225,-204.245,-240.085,-1,6.5]
+]){
+  update(x,z)
+  const len=Math.hypot(u-x,v-z),dx=(u-x)/len,dz=(v-z)/len
+  const point=(t,d)=>[x+t*dx-d*dz,z+t*dz+d*dx]
+  for(const d of [-.2,0,.2]){
+    const [a,b]=point(l,d),[toX,toZ]=point(r,d),visitor={x:a,z:b}
+    floor.walk(visitor,toX-a,toZ-b)
+    assert(Math.hypot(visitor.x-toX,visitor.z-toZ)<.01,'Freier Weg am Geländer')
+    for(let t=l;t<r;t+=.08)
+      assert(Math.abs(walk.height(...point(t,d))-walk.height(...point(t+.08,d)))<.18,'Uferanschluss')
+  }
+  if(x< -200){
+    for(let i=0;i<16;i++){
+      const p=point(len*(i+.5)/16,0)
+      assert.equal(check(...p),'Trottoir stone top')
+      assert(Math.abs(walk.height(...p)-(.816-(i+.5)*2.386/16))<.001)
+    }
+  }else assert.equal(check(...point(len*.46,0)),'Trottoir deck top')
+}
+
+// An der Spitalstrasse, beim Dornackerweg und an den beiden Hangstrassen
+// muss die abgesenkte Bordhöhe auch auf der sichtbaren Fläche stimmen.
+for(const [x,z] of [
+  [-32.55,-266.30],[-157.47,-278.96],[-294.08,-337.63],[320.97,-111.47],
+  [545.97,-34.73],[215.15,71.68],[-7.56,-468.55],[-206.17,-469.54]
+]){
+  update(x,z)
+  assert(Math.abs(lift(x,z)-.014)<.001,'Anschluss an der Einmündung')
+  check(x,z)
+}
+
+// Niedrige Einfassungen an Gärten und flache Rinnen vor Hofeinfahrten.
+const margins=roadMargins(ways)
+assert.equal(new Set(margins.map(m=>m.name)).size,16)
+let length=0,driveways=0,steep=0
+const samples=new Set()
+for(const {x,z,u,v,drive,name} of margins){
+  const size=Math.hypot(u-x,v-z),dx=(u-x)/size,dz=(v-z)/size
+  const profile=t=>walk.base((x+u)/2+t*dz,(z+v)/2-t*dx)
+  if(Math.abs(profile(1.32)-profile(0))>.176)steep+=size
+  length+=size
+  if(drive)driveways+=size
+  if(samples.has(name)||size<1.15)continue
+  const a=x+.22*dx+.15*dz,b=z+.22*dz-.15*dx
+  if(ways.cover(a,b)!=='road')continue
+  update(a,b)
+  assert.equal(check(a,b),'Trottoir Rinne gutter')
+  samples.add(name)
+}
+assert(length>7000&&driveways>3200)
+assert.equal(samples.size,16)
+assert(steep<50,'Quergefälle an Quartierstrassen')
 update(-3150,-2350)
 assert.equal(root.children.length,0,'Nicht mehr benötigte Trottoirgruppen entfernt')
 console.log('Huttwil · Trottoirs, Absenkungen, Stadthaus-Stufen und Gehhöhen OK')

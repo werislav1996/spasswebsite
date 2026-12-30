@@ -1,15 +1,20 @@
 // Regionale Zusatzdaten aus landscape.py. Nur Konturen und Stützpunkte,
 // keine Luftbilder. Die Flächen werden vor den Wegen und Gleisen gezeichnet.
 
+import {sportsAreas} from './sportsground.js'
 import {parkingSurfaces} from './markings.js'
 
-export async function loadLandscape(){
- const r=await fetch(new URL('./data/landscape.bin',import.meta.url))
+async function read(file){
+ const r=await fetch(new URL('./data/'+file+'.bin',import.meta.url))
  if(!r.ok)throw Error('Huttwil · Flächen fehlen ('+r.status+')')
- return decodeLandscape(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json())
+ return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json()
 }
 
-export function decodeLandscape(data){
+export async function loadLandscape(){
+ return decodeLandscape(...await Promise.all([read('landscape'),read('quarters')]))
+}
+
+export function decodeLandscape(data,quarters){
  const error=()=>Error('Huttwil · Ungültige Landschaftsdaten')
  if(data.version!==2||!data.streets?.length||!data.areas?.length||!data.walls?.length||
     !data.shrubs?.length||!data.crowns?.length||!data.tiles?.length||
@@ -29,6 +34,23 @@ export function decodeLandscape(data){
    if(!['yard','field','crop','grove'].includes(type)||!v.length)throw error()
    return {type,rings:rings(v)}
  })
+ const addresses=new Map()
+ if(quarters?.version!==1||!quarters.entries?.length||!quarters.paths?.length||
+    !quarters.beds?.length||!quarters.streets?.length)throw error()
+ for(const [id,index,nr,x,z] of quarters.entries){
+   const street=quarters.streets[index]
+   if(!street||!Number.isInteger(id)||!Number.isFinite(x+z)||!/^\d+[a-z]?$/.test(nr))throw error()
+   if(!addresses.has(id))addresses.set(id,[])
+   addresses.get(id).push({street,nr,x,z})
+ }
+ for(const [x,z,h] of quarters.beds)if(!Number.isFinite(x+z+h)||h<=0||h>1)throw error()
+ // Feinere Rasenmaske und Wege über dem älteren Halbmeter-Raster. Die
+ // amtlichen Verkehrsflächen und die Sitzplätze behalten Vorrang.
+ const floors=['garden','slabs','drive','gravel']
+ for(const [i,...v] of quarters.paths){
+   if(!floors[i]||!v.length)throw error()
+   areas.push({type:i?'yard':'garden',surface:floors[i],rings:rings(v)})
+ }
  const streets=data.streets.map(([name,lines])=>({name,lines:lines.map(l=>line(l))}))
  for(const pts of [data.shrubs,data.crowns])for(const [x,z,h] of pts)
    if(!Number.isFinite(x+z+h)||x< -12800||x>11200||z< -9600||z>11200||h<=0||h>170)throw error()
@@ -43,7 +65,8 @@ export function decodeLandscape(data){
  for(const row of borders){
    if(row.length!==6||!row.every(Number.isFinite)||![0,1,2,3].includes(row[4]))throw error()
  }
- return {areas,streets,walls:data.walls.map(rings),shrubs:data.shrubs,crowns:data.crowns,tiles,patios,borders}
+ return {areas,streets,walls:data.walls.map(rings),shrubs:data.shrubs,crowns:data.crowns,tiles,patios,borders,
+    beds:quarters.beds,addresses}
 }
 
 // Kantenraster für genaue Abfragen der Bodenbedeckung. Lange Ringe
@@ -93,6 +116,8 @@ export function makeSurfaceIndex(areas){
 const corrections=[
  ['paved',[86,-205,111,-197,128,-194,194,-170,215,-163,264,-145,281,-139,276,-114,
    258,-100,214,-119,182,-130,144,-142,118,-154,102,-181,87,-187]],
+ // Schrägplätze an der Südstrasse, gleich hinter der Hecke.
+ ['parking',[-14.83,-172.66,-9.77,-167.62,-11.47,-165.06,-14.62,-168.21]],
  ['parking',[-366.6,-231.22,-353.52,-228.77,-353.88,-225.28,-366.7,-227.3]],
  ['parking',[-346.05,-233.91,-331.52,-231.51,-332.05,-224.13,-346.75,-226.47]],
  ['parking',[-324.43,-223.68,-313.49,-220.65,-314.41,-217.34,-325.41,-220.08]],
@@ -109,8 +134,9 @@ export function layers(ways){
  // Die Fahrgasse wird innerhalb des Busplatzes separat eingefärbt.
  const last=corrections.filter(a=>a.type!=='paved')
  return [...(ways.land?.areas.filter(a=>a.type==='field'||a.type==='crop')??[]),...before,
-  ...(ways.land?.areas.filter(a=>a.type==='yard'||a.type==='grove'||a.type==='patio')??[]),corrections[0],
-  ...after.filter(a=>a.type==='paved'),...last.filter(a=>a.type==='parking'),
+  ...(ways.land?.areas.filter(a=>['yard','grove','garden'].includes(a.type))??[]),
+  ...(ways.aprons??[]),...(ways.land?.areas.filter(a=>a.type==='patio')??[]),corrections[0],
+  ...after.filter(a=>a.type==='paved'),...sportsAreas,...last.filter(a=>a.type==='parking'),
   ...after.filter(a=>a.type!=='paved'&&a.type!=='walk'&&a.type!=='island'),
   ...last.filter(a=>a.type==='bus'),...after.filter(a=>a.type==='walk'||a.type==='island'),
   ...parkingSurfaces()]

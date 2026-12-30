@@ -95,6 +95,7 @@ dialog p{font:14px/1.36 Text,Arial}
 #streetwalk label{font:21px/1 Block,sans-serif;text-transform:uppercase;min-width:123px}
 #streetwalk small{display:block;font-size:10px;margin-top:3px}
 #streetwalk select{min-width:0;flex:1;background:#fffdf4;color:inherit;border:1px solid var(--ink);font:600 15px/1.2 Text,Arial,sans-serif;padding:9px 5px}
+#streetwalk #house{flex:0 0 85px}
 #streetwalk button[data-back],#streetwalk button[data-next]{font:bold 25px/1 Arial;padding:6px 12px}
 #streetwalk button[data-visit]{background:var(--red);color:white}
 #streetwalk select:focus-visible{outline:2px solid var(--red)}
@@ -111,6 +112,9 @@ dialog p{font:14px/1.36 Text,Arial}
  #streetwalk label{grid-column:1/3;grid-row:1}
  #streetwalk small{display:inline;font-size:10px}
  #streetwalk select{width:100%;grid-column:2/4;grid-row:2}
+ #streetwalk:has(#house:not([hidden])){grid-template-columns:32px minmax(0,1fr) 66px 32px}
+ #streetwalk:has(#house:not([hidden])) #street{grid-column:2}
+ #streetwalk #house{grid-column:3;grid-row:2}
  #streetwalk [data-visit]{grid-row:1;grid-column:3/5;justify-self:end;white-space:nowrap}
  #streetwalk [data-next]{grid-column:4;grid-row:2}
  #streetwalk [data-back]{grid-column:1;grid-row:2}
@@ -119,4 +123,8 @@ dialog p{font:14px/1.36 Text,Arial}
 @media(max-height:510px){
  #streetwalk label{display:none}
  #places button,#shopwalk button,#streetwalk button[data-visit]{font-size:14px}
+}
+@media(max-width:480px){
+ #places button:nth-last-child(-n+2){flex-basis:47%}
+ #streetwalk select{font-size:13px;padding-inline:2px}
 }

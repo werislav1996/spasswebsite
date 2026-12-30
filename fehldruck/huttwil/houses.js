@@ -11,6 +11,14 @@ const wallTones=[0xebdbb8,0xe1d1b3,0xcbab87,0xe4d8bf,0xd8b090,0xe6cf9b,0xdedbc6,
 const roofTones=[0x995b42,0x8b5140,0x6e4a39,0xa56147,0x834b34,0x735245,0x744338]
 const church=191069470,station=191613311
 const special = new Set([church,station])
+// Begrünte Attikadächer nach SWISSIMAGE 2024. Die tieferen
+// horizontalen Flächen derselben Baukörper sind Sitzplätze.
+const plantedTops=new Set([
+ 191133195,191133350,191133351,191133352,191133353, // Mühleweg
+ 190620629,190620631, // Eriswilstrasse
+ 191271151, // Dornackerweg
+ 190619461,190619463 // Sonneggstrasse
+])
 const color=(n,t)=>[(n>>16&255)/255,(n>>8&255)/255,(n&255)/255,t]
 
 function sides(ring,height){
@@ -63,6 +71,8 @@ export function drawHouses(model){
    const top=roofColour(id)??surveyRoof(id)??(flat?0x736e64:roofTones[seed%roofTones.length])
    const colors=color(plaster,id===station?33:30),tiles=color(top,31)
    const canopy=color(0x65707a,6), brick=color(0xaf7359,33),green=color(0x748259,23)
+   const planted=plantedTops.has(id)
+   const slabs=planted?color(0xb9aa93,39):null
    // Die Traufe der eigenen Wand bestimmt die Anzahl Geschosse. Ein
    // tiefer Anbau darf die Fenster sämtlicher anderer Fassaden nicht löschen.
    const wallFaces=[]
@@ -107,7 +117,12 @@ export function drawHouses(model){
      // Die Originaldaten bleiben im Paket, hier ersetzt ihn das Detailmodell.
      const ridge=Math.max(roofs[i+1],roofs[i+4],roofs[i+7])
      if(id===church&&ridge>40)continue
-     const finish=id===station?(ridge<3?canopy:Math.min(roofs[i+1],roofs[i+4],roofs[i+7])>12.39?green:brick):id===-9842944?canopy:tiles
+     let finish=id===station?(ridge<3?canopy:Math.min(roofs[i+1],roofs[i+4],roofs[i+7])>12.39?green:brick):id===-9842944?canopy:tiles
+     if(planted){
+       const rise=ridge-Math.min(roofs[i+1],roofs[i+4],roofs[i+7])
+       if(rise<.086)finish=ridge>high-.22?green:slabs
+       else finish=colors
+     }
      for(let j=i;j<i+9;j+=3){
        b.xyz.push(roofs[j],roofs[j+1],roofs[j+2])
        b.color.push(...finish)

@@ -1,0 +1,169 @@
+// Quartierstrassen vom Brunnenplatz nach aussen. Die Mitte kommt aus dem
+// amtlichen Strassenverzeichnis, der genaue Fahrbahnrand aus MOPUBE.
+// Viele der schmalen Strassen haben hier gar kein separates Trottoir.
+const names=new Set([
+  'Spitalstrasse','Mühleweg','Eriswilstrasse','Pappelweg','Allmendstrasse',
+  'Thomasbodenstrasse','Dornackerweg','Schultheissenstrasse','Flurweg',
+  'Heimstrasse','Südstrasse','Höhenweg','Meisenweg','Sonnhaldenstrasse',
+  'Floraweg','Sonneggstrasse'
+])
+const clip=t=>Math.max(0,Math.min(1,t))
+const key=(x,z)=>Math.floor(x/16)*1024+Math.floor(z/16)
+const hard=new Set(['paved','yard','parking'])
+
+// Ausgehend vom Achsabschnitt im Zentrum einer Parzellenzufahrt ist die
+// Zuordnung in Kreuzungen mehrdeutig. Darum auch die Nachbarachsen indizieren.
+function axes({land}){
+  const cells=new Map()
+  for(const {name,lines} of land?.streets??[]){
+    for(const line of lines)for(let i=2;i<line.length;i+=2){
+      const x=line[i-2],z=line[i-1],a=line[i]-x,b=line[i+1]-z
+      const len=Math.hypot(a,b)
+      if(!len)continue
+      const e={name,x,z,dx:a/len,dz:b/len,len}
+      for(let j=Math.floor((Math.min(x,x+a)-7)/16);j<=Math.floor((Math.max(x,x+a)+7)/16);j++)
+        for(let k=Math.floor((Math.min(z,z+b)-7)/16);k<=Math.floor((Math.max(z,z+b)+7)/16);k++){
+          const id=j*1024+k
+          if(!cells.has(id))cells.set(id,[])
+          cells.get(id).push(e)
+        }
+    }
+  }
+  return (x,z)=>{
+    if(Math.abs(x)>788||Math.abs(z)>588)return
+    const cell=cells.get(key(x,z))
+    if(!cell)return
+    let best=49,chosen
+    for(const e of cell){
+      const s=Math.max(0,Math.min(e.len,(x-e.x)*e.dx+(z-e.z)*e.dz))
+      const a=e.x+s*e.dx,b=e.z+s*e.dz,d=(x-a)**2+(z-b)**2
+      if(d<best){
+        best=d;chosen={x:a,z:b,dx:e.dx,dz:e.dz,name:e.name}
+      }
+    }
+    return chosen&&names.has(chosen.name)?chosen:null
+  }
+}
+
+// Schmaler Randabschluss nur an der Grenze zwischen Strasse und
+// Gartengrundstück. Einfahrten erhalten ein flaches Pflasterband.
+export function roadMargins(ways){
+  const result=[]
+  if(!ways.cover||!ways.land?.streets)return result
+  const nearest=axes(ways)
+  for(const {type,rings} of ways.areas){
+    if(type!=='road')continue
+    for(const ring of rings)for(let i=0,j=ring.length-2;i<ring.length;j=i,i+=2){
+      const a=ring[j],b=ring[j+1],X=ring[i]-a,Z=ring[i+1]-b
+      const len=Math.hypot(X,Z),dx=X/len,dz=Z/len
+      if(len<.18)continue
+      const n=Math.ceil(len/1.35)
+      for(let k=0;k<n;k++){
+        const x=a+(k+.5)*X/n,z=b+(k+.5)*Z/n
+        const axis=nearest(x,z)
+        if(!axis||Math.abs(dx*axis.dx+dz*axis.dz)<.61)continue
+        // Die nördliche Gabelung der Allmendstrasse ist gemäss
+        // SWISSIMAGE ein Feldweg mit zwei Fahrspuren, ohne Einfassung.
+        if(x>660&&x<690&&z< -194.25+.375*(x-689)&&z> -206&&dx>0)continue
+        if(ways.cover(x+dz*.31,z-dx*.31)!=='road')continue
+        const outside=ways.cover(x-dz*.24,z+dx*.24),drive=hard.has(outside)
+        if(!drive&&outside!=='garden')continue
+        if(ways.cover(x-dz*.06,z+dx*.06)==='walk')continue
+        const s=k/n,t=(k+1)/n
+        result.push({x:a+s*X,z:b+s*Z,u:a+t*X,v:b+t*Z,drive,name:axis.name})
+      }
+    }
+  }
+  return result
+}
+
+// Im Höhenraster ragen manche Böschungen bis in die Fahrbahn.
+// Quer zur vermessenen Kante auf der Strasse abtasten. Ein Bezug
+// zur Achse allein wäre an engen Abzweigungen mehrdeutig.
+export function shapeRoads(ways,height,margins){
+  const changes=new Map()
+  for(const {x,z,u,v} of margins){
+    const len=Math.hypot(u-x,v-z),dx=(u-x)/len,dz=(v-z)/len
+    const X=(u+x)*.5,Z=(v+z)*.5
+    if(ways.cover(X+dz*1.88,Z-dx*1.88)!=='road')continue
+    const y=(s,t)=>height(X+dx*s+dz*t,Z+dz*s-dx*t)
+    for(let a=Math.ceil(X-2.6);a<=X+2.6;a++)for(let b=Math.ceil(Z-2.6);b<=Z+2.6;b++){
+      const s=(a-X)*dx+(b-Z)*dz,t=(a-X)*dz-(b-Z)*dx
+      const end=Math.abs(s)-len*.5
+      if(end>.88||t< -2.2||t>1.45)continue
+      const left=y(s-.55,1.46),right=y(s+.55,1.46)
+      if(Math.abs(left-right)>.44)continue
+      const centre=(left+2*y(s,1.46)+right)*.25
+      const grade=Math.max(-.029,Math.min(.029,y(s,1.96)-y(s,.96)))
+      const target=centre+grade*(t-1.46)
+      const offset=Math.abs(target-height(a,b))
+      if(offset<=.046)continue
+      const id=a*8192+b
+      // Hohe Stützmauern liegen zum Teil unmittelbar hinter der Fahrbahn.
+      // Dort die Angleichung auf den ersten Rasterpunkt beschränken.
+      const limit=clip((offset-1.1)/1.9)
+      const weight=clip((.88-end)/.88)*clip((1.45-t)/.86)*clip((2.2-.98*limit+t)/(1.28-.74*limit))*clip((offset-.046)/.117)
+      // Bei benachbarten Strassen auf verschiedenen Höhen gewinnt
+      // jeweils die nächste Kante. Keinen Damm über die untere Strasse legen.
+      const score=weight/(.33+Math.abs(t))
+      if((changes.get(id)?.score??0)>=score)continue
+      if(t<0){
+        const type=ways.cover(a,b)
+        if(t< -.66&&ways.cover(a-dz*.72,b+dx*.72)==='road')continue
+        if(type!=='garden'&&type!=='field'&&!hard.has(type)&&type!==undefined)continue
+      }
+      changes.set(id,{a,b,weight,target,score})
+    }
+  }
+  return changes
+}
+
+// Für die Darstellung nur Zellen im Nahbereich vorhalten. Lose
+// Rinnensteine bleiben auf der Strassenseite der Vermessungsgrenze.
+export function marginTiles(margins){
+  const cells=new Map()
+  for(const item of margins){
+    const x=Math.floor(item.x/32)*32,z=Math.floor(item.z/32)*32
+    const k=key(x,z)
+    if(!cells.has(k))cells.set(k,{bounds:[x-2,z-2,x+34,z+34],margins:[]})
+    cells.get(k).margins.push(item)
+  }
+  return [...cells.values()]
+}
+
+export function drawMargins(margins,base,tile,quad){
+  const out={side:[],gutter:[],lip:[],drain:[]}
+  for(const {x,z,u,v,drive} of margins){
+    const dx=u-x,dz=v-z,len=Math.hypot(dx,dz)
+    const p=(t,d)=>[x+dx*t+dz*d/len,z+dz*t-dx*d/len]
+    const band=(target,l,r,a,b,y)=>{
+      tile([p(l,a),p(r,a),p(r,b),p(l,b)],target,(x,z)=>base(x,z)+y)
+    }
+    const gap=.009/len
+    if(drive){
+      // Flach durch die Zufahrt. Die kleine Querfuge teilt die beiden Steine.
+      band(out.gutter,gap,.5-gap,.007,.186,.009)
+      band(out.gutter,.5+gap,1-gap,.007,.186,.009)
+    }else{
+      band(out.gutter,gap,1-gap,.105,.238,.008)
+      band(out.lip,gap,1-gap,.002,.105,.024)
+      for(const t of [0,.5]){
+        const edge=(s,h)=>{
+          const [X,Z]=p(s,.105)
+          return [X,base(X,Z)+h,Z]
+        }
+        quad(out.side,edge(t,.024),edge(t+.5,.024),edge(t+.5,.003),edge(t,.003))
+      }
+      // Vereinzelte modellierte Schlitzroste neben dem Randstein.
+      if(len>.82&&Math.abs(Math.round(x*17+z*5))%23===0){
+        const a=.246/len
+        band(out.drain,.5-a,.5+a,.11,.391,.012)
+        for(let j=-4;j<=4;j++){
+          const t=.5+j*.05/len
+          band(out.side,t-.012/len,t+.012/len,.13,.367,.015)
+        }
+      }
+    }
+  }
+  return out
+}

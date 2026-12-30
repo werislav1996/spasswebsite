@@ -3,6 +3,8 @@ import {bays,nearby,onBay,segments,carve,cutEdges} from './bays.js'
 // © Amt für Geoinformation des Kantons Bern. Der Belag, die Höhen und
 // die Ausrundungen an den Fussgängerstreifen sind für das Spiel modelliert.
 import {bridgeLevel,bridgeRails,kerbHeight,sideGrade} from './crossings.js'
+import {footpaths,footrails,stairBase} from './footbridges.js'
+import {roadMargins,shapeRoads,marginTiles,drawMargins} from './residentialways.js'
 import {contains} from './ground.js'
 
 const clamp=t=>Math.max(0,Math.min(1,t))
@@ -94,6 +96,23 @@ function streetLevel(height){
     patch[i]=y
   }
   return sampler(height,x0,z0,w,h,patch)
+}
+
+// Floraweg 5. Das 1-m-Raster zieht den seitlichen Hang quer durch die
+// Haustür. Den schmalen Zugang vom Türmittelpunkt zum Fahrbahnrand mit
+// dem Längsgefälle des Geländes führen. Seitlich in die Böschung übergehen.
+function floraweg(height){
+  const patch=new Float32Array(14*13)
+  const start=height(72.976,-429.498),end=height(78.88,-427.48)
+  for(let i=0;i<patch.length;i++){
+    const x=69+i%14,z=-435+Math.floor(i/14)
+    const u=(x-72.976)*.32388-(z+429.498)*.94610
+    const v=(x-72.976)*.94610+(z+429.498)*.32388
+    const weight=smooth((3.28-Math.abs(u))/1.75)*smooth((v+2.32)/1.4)*smooth((6.1-v)/1.98)
+    const y=height(x,z),grade=start+(end-start)*v/6.24+.014*u
+    patch[i]=y+(grade-y)*weight
+  }
+  return sampler(height,69,-435,14,13,patch)
 }
 
 function sampler(height,x0,z0,w,h,patch,step=1){
@@ -307,17 +326,19 @@ function profile(out,base,level,a,b,front,start,end,step){
 }
 
 function meshes(model,base,part){
-  const {THREE,material}=model,{r,kind,level,front,lots}=part
+  const {THREE}=model,{r,kind,level,front,lots}=part
+  const step=kind==='stone'||kind==='terrace'
+  const underside=kind==='deck'?(x,z)=>level(x,z)-.145:base
   const out={side:[],gutter:[],lip:[],top:[],drain:[]},pts=[]
   for(let i=0;i<r.length;i+=2)pts.push(new THREE.Vector2(r[i],r[i+1]))
   for(const face of THREE.ShapeUtils.triangulateShape(pts,[])){
     const tri=face.map(i=>[pts[i].x,pts[i].y])
-    if(kind==='stone'||kind==='terrace')for(const [x,z] of tri)out.top.push(x,level(x,z),z)
+    if(step||kind==='deck')for(const [x,z] of tri)out.top.push(x,level(x,z),z)
     else for(const piece of carve([tri],lots))tile(piece,out.top,level)
   }
   const cuts=pts.map((b,i)=>{
     const prev=(i+pts.length-1)%pts.length
-    if(kind!=='stone'&&kind!=='terrace'&&(!front[prev]||!front[i]))return null
+    if(!step&&(!front[prev]||!front[i]))return null
     const a=pts[prev],c=pts[(i+1)%pts.length]
     const u=b.clone().sub(a).normalize(),v=c.clone().sub(b).normalize()
     const scale=1+u.dot(v)
@@ -326,24 +347,31 @@ function meshes(model,base,part){
   for(let i=0;i<pts.length;i++){
     const j=(i+1)%pts.length
     const run=(a,b)=>{
-      profile(out,base,level,a,b,front[i],a===pts[i]&&cuts[i],b===pts[j]&&cuts[j],kind==='stone'||kind==='terrace')
+      profile(out,underside,level,a,b,front[i],a===pts[i]&&cuts[i],b===pts[j]&&cuts[j],step)
       if(kind==='walk'&&front[i])drains(out,base,level,a,b)
     }
     if(!lots.length)run(pts[i],pts[j])
     else segments(pts[i],pts[j],lots.map(l=>l.ring),(x,z)=>!onBay(lots,x,z),run)
   }
   cutEdges(THREE,r,lots,(a,b)=>profile(out,base,level,a,b,true,null,null,false))
-  const group=new THREE.Group()
   // Vor den Ladenzeilen Platten, in den Wohnstrassen feiner Asphalt.
   const slabs=pts.some(({x,y:z})=>x> -393&&x<285&&z> -239&&z< -168+.36*Math.max(0,x-130))
-  const finishes={terrace:[0x9e7962,5],stone:[0xb8aa98,5],island:[0xbab3a2,3],
+  const finishes={deck:[0xadafa5,3],terrace:[0x9e7962,5],stone:[0xb8aa98,5],island:[0xbab3a2,3],
     walk:slabs?[0xa8a397,5]:[0x90908b,4],station:[0xb7ad96,3]}
-  for(const [k,...ink] of [['top',...finishes[kind]],['side',0x8a8173,0],['lip',0xe6e1d1,0],['gutter',0xbfbdb4,0],['drain',0x3e4140,0]]){
+  return groupMeshes(model,kind,out,finishes[kind])
+}
+
+function groupMeshes({THREE,material},kind,out,top){
+  const group=new THREE.Group()
+  const ink=kind==='Rinne'?
+    [['side',0x77776b,0],['lip',0xb5b1a3,0],['gutter',0x969187,0],['drain',0x3e4140,0]]:
+    [['top',...top],['side',0x8a8173,0],['lip',0xe6e1d1,0],['gutter',0xbfbdb4,0],['drain',0x3e4140,0]]
+  for(const [k,...colour] of ink){
     if(!out[k].length)continue
     const g=new THREE.BufferGeometry()
     g.setAttribute('position',new THREE.Float32BufferAttribute(out[k],3))
     g.computeVertexNormals()
-    const m=new THREE.Mesh(g,material(...ink))
+    const m=new THREE.Mesh(g,material(...colour))
     m.name='Trottoir '+kind+' '+k
     group.add(m)
   }
@@ -384,12 +412,16 @@ export function sidewalks(ways,height){
     add(apron(rings[0]),type)
   }
   const terrain=streetLevel(busLevel(bridgeLevel(height,sampler)))
-  const base=sideGrade(terrain,parts,ways.cover,sampler)
+  const margins=roadMargins(ways)
+  const changes=shapeRoads(ways,terrain,margins)
+  const base=floraweg(stairBase(sideGrade(terrain,parts,ways.cover,sampler,changes),sampler))
   for(const [r,count] of station)add(r,'station',level,count)
   gallery(add)
   entrance(add)
   corner(add)
   churchyard(add)
+  footpaths(add)
+  parts.push(...marginTiles(margins))
   function standing(x,z){
     let y=base(x,z)
     const area=cells.get(key(x,z))
@@ -397,7 +429,10 @@ export function sidewalks(ways,height){
     return y
   }
   function draw(model){
-    if(model.kit&&model.ground)bridgeRails(model,base)
+    if(model.kit&&model.ground){
+      bridgeRails(model,base)
+      footrails(model)
+    }
     let lastX=Infinity,lastZ=Infinity
     return (x,z)=>{
       if(Math.abs(lastX-x)+Math.abs(lastZ-z)<6)return
@@ -406,7 +441,9 @@ export function sidewalks(ways,height){
         const [l,t,b,h]=part.bounds
         const dx=Math.max(0,l-x,x-b),dz=Math.max(0,t-z,z-h),d=dx*dx+dz*dz
         if(d<90*90&&!part.group){
-          part.group=meshes(model,base,part)
+          part.group=part.margins?
+            groupMeshes(model,'Rinne',drawMargins(part.margins,base,tile,quad)):
+            meshes(model,base,part)
           model.root.add(part.group)
         }else if(d>114*114&&part.group){
           model.root.remove(part.group)

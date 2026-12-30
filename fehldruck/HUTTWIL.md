@@ -1,6 +1,6 @@
 # Huttwil frei erkunden
 
-Im FEHLDRUCK-Hauptmenü **Huttwil → Frei erkunden** auswählen. Der [Rundgang](./huttwil/) startet auf dem Bahnhofplatz. Er hat eigene Eingaben und verändert keine Spielstände. Die sieben festen Sprungziele, der Strassenrundgang und die Ladenfronten führen in dieselbe zusammenhängende Aussenwelt.
+Im FEHLDRUCK-Hauptmenü **Huttwil → Frei erkunden** auswählen. Der [Rundgang](./huttwil/) startet auf dem Bahnhofplatz. Er hat eigene Eingaben und verändert keine Spielstände. Die acht festen Sprungziele, der Strassenrundgang und die Ladenfronten führen in dieselbe zusammenhängende Aussenwelt.
 
 | Aktion | Steuerung |
 | --- | --- |
@@ -10,6 +10,8 @@ Im FEHLDRUCK-Hauptmenü **Huttwil → Frei erkunden** auswählen. Der [Rundgang]
 | Ortsplan | M, dann den Plan verschieben, zoomen oder auf eine freie Stelle tippen |
 | Strasse besuchen | Im Ortsplan unter **Strassen** eine der 90 Strassen auswählen. Die türkise Linie zeigt den Verlauf. **Zur Strasse** springt an den markierten Ort. |
 | Balkone und Terrasse | Im Ortsplan führt **Balkone** zur Staldenstrasse 3. **Terrasse** zeigt die Rückseite der Luzernstrasse 14 von der Eriswilstrasse aus. |
+| Hausnummer besuchen | Bei den Strassen 11 bis 26 im Ortsplan das Feld **Nr.** öffnen, eine Nummer wählen und **Zum Haus** drücken. Ohne Nummer bleibt **Zur Strasse** aktiv. |
+| Sportplatz | **M** drücken und **Sportplatz** wählen. Die Ansicht startet am Weg zwischen den beiden Fussballplätzen am Dornackerweg. |
 | Vom Zentrum nach aussen | Beim Gehen mit N zur nächsten und P zur vorherigen Strasse springen. Die Reihenfolge richtet sich nach dem kürzesten Abstand der Strassenachse zum Brunnenplatz. |
 | Einzelne Ladenfront anschauen | Im Ortsplan unter **Ladenfronten** eine Adresse wählen. Auf die türkisfarbene Markierung oder auf **Zum Laden** tippen. |
 | Pause und zurück zum Bahnhof | Menü oben rechts oder Esc nach Freigabe der Maus |
@@ -62,6 +64,25 @@ Für weitere Balkone prüft [plots.py](./tools/huttwil/plots.py) die Lage vermes
 
 An sechs Bachquerungen folgt die Strasse einer eigenen Brückenhöhe. Die Geländer an vier dieser Brücken sind modelliert. Die Gehwege erhalten zusätzliche Absenkungen für Einfahrten und Querungen. An der Oberdorfstrasse ist der Anstieg zwischen Randstein und Hauswand begrenzt. Die ergänzten Strassenmarkierungen reichen vom Zentrum bis auf Abschnitte der Ausfallstrassen Richtung Bern, Eriswil, Langenthal und Luzern. Bei verdeckten oder im Bau befindlichen Abschnitten sind Lücken möglich.
 
+### Von der Spitalstrasse bis zur Sonneggstrasse
+
+Die nächste Gruppe folgt den Strassenachsen im Rundgang. Die Liste enthält 350 amtliche Adressen an 343 Baukörpern. 237 Hausnummern haben ein Schild und einen eigenen Blickpunkt am Haus. Für diese Auswahl muss ein Adresspunkt zu einer im Modell ausgearbeiteten Tür passen und ein freier Standort vorhanden sein.
+
+| Abschnitt | Strassen | Beispiele |
+| --- | --- | --- |
+| 11–14 | Spitalstrasse, Mühleweg, Eriswilstrasse, Pappelweg | Attiken am Mühleweg 13a–c, vier Balkone am Pappelweg 16, Gartenlauben an der Spitalstrasse 51 und 53 |
+| 15–18 | Allmendstrasse, Thomasbodenstrasse, Dornackerweg, Schultheissenstrasse | Hauszugänge, rote Warnzeichen, Sportanlage, Treppenabgang beim Bahnhof |
+| 19–22 | Flurweg, Heimstrasse, Südstrasse, Höhenweg | Vorgärten, Schrägplätze hinter der Hecke, Dachterrassen am Höhenweg 2b und 2c |
+| 23–26 | Meisenweg, Sonnhaldenstrasse, Floraweg, Sonneggstrasse | Gebäude am Hang, Randsteine, Zugang zum Fussgängersteg mit Rampe und Stufen |
+
+249 zusätzliche Gebäude haben einzeln zugeordnete Fassaden oder Dachdetails. Bei 209 dieser Gebäude sind 556 Wandseiten ausgearbeitet. Bei 224 Häusern gibt es zusätzliche Dachdetails. Diese Gruppen überschneiden sich. Die Vorbauten umfassen 20 neue Balkonplatten und neun ausgestattete Dachterrassen. Die Solarfelder orientieren sich an sichtbaren Dachflächen. Modulzahl, Fensterteilung, Farbgebung und Ausstattung sind rekonstruiert.
+
+[quarters.py](./tools/huttwil/quarters.py) wertet das Luftbild in einem 20-cm-Raster aus. Die neuen Umrisse bleiben innerhalb der vermessenen Gartenflächen. Einfahrten, Plattenwege und helle Kiesflächen werden nach Breite und Farbe unterschieden. [porches.js](./huttwil/porches.js) ergänzt kurze, durch Schatten oder Überdachung verdeckte Verbindungen von der Tür zum Vorplatz. Die genaue Lage dieser Platten, Briefkästen, Leuchten, Pflanzkübel und Beete ist geschätzt.
+
+Entlang der vermessenen Fahrbahn liegen rund 7,52 km neue Rinnen und Abschlüsse, davon 3,62 km flach an befestigten Flächen. 24 Trottoirenden sind abgesenkt. Drei weitere Fussgängerstege folgen der Höhe des Brückendecks über dem Bachbett. Am Bahnhof reicht der Gehweg die erste Treppe hinunter. Der anschliessende Tunnel ist noch nicht begehbar.
+
+19 weitere Parkfelder, neun Tempo-30-Felder, zwei Zonenaufschriften, acht Vortrittsreihen und drei Warnzeichen folgen dem Luftbild. Auf dem Sportgelände sind der Hartplatz, die Laufbahnen, Sprunggruben und Linien beider Fussballfelder am Boden verankert. Die vier beweglichen Fussballtore stehen für die Darstellung in Spielposition. Tore, Ballfang, Flutlicht und Unterstände sind in Form und Höhe angenähert.
+
 ### Ladenfronten vom Bahnhof bis zum Brunnenplatz
 
 Der Ortsplan bietet 75 Blickpunkte. Die Auswahl folgt der Bahnhofstrasse in absteigender Hausnummernfolge, dann der Marktgasse und dem Brunnenplatz. Mehrere Läden können unter einer Adresse liegen. Eckhäuser können mehrere Blickrichtungen haben. Die farbige Linie markiert genau den gewählten Wandabschnitt.
@@ -90,18 +111,18 @@ Der Massstab bezieht sich auf die Geodaten. Die Erfassungsjahre unterscheiden si
 
 Die für das Spiel aufbereiteten Daten liegen in `huttwil/data/`. Zur Laufzeit ist kein Kartenserver nötig. Aus dem Stammverzeichnis des Repositories mit `python3 -m http.server 8000` starten und [die Karte](http://localhost:8000/fehldruck/huttwil/) in einem aktuellen Browser mit WebGL 2 öffnen.
 
-Mit Node.js 22 oder neuer prüft `node fehldruck/tests/huttwil.mjs` die komprimierten Daten, Geländenähte, Baukörper, Sprungziele und die 584,9 m lange Teststrecke bis zum Brunnenplatz. Zusätzlich prüft der Test die 90 Strassenziele, die Lage der Markierungen, Gärten, Balkone, Fenster und Fassadenfluchten, alle 77 Türzugänge in beiden Richtungen, die 75 Blickpunkte im Hoch- und Querformat, die beiden Bahnhofstüren und die seitlichen Treppen am Kirchhof. Mit `node fehldruck/tests/huttwil-trottoir.mjs` lässt sich die Laufhöhe mit den tatsächlichen Schnittpunkten der 3D-Flächen vergleichen.
+Mit Node.js 22 oder neuer prüft `node fehldruck/tests/huttwil.mjs` die komprimierten Daten, Geländenähte, Baukörper, Sprungziele und die 584,9 m lange Teststrecke bis zum Brunnenplatz. Zusätzlich prüft der Test die 90 Strassenziele, die Hausnummern, die Spielfeldlinien und die Toröffnungen, die Lage der Markierungen, Gärten, Balkone, Fenster und Fassadenfluchten, alle 77 Türzugänge in beiden Richtungen, die 75 Blickpunkte im Hoch- und Querformat, die beiden Bahnhofstüren und die seitlichen Treppen am Kirchhof. Mit `node fehldruck/tests/huttwil-trottoir.mjs` lässt sich die Laufhöhe mit den tatsächlichen Schnittpunkten der 3D-Flächen vergleichen.
 
 ## Daten neu importieren
 
-Nur für eine Aktualisierung erforderlich. Die Skripte brauchen Python 3.10 oder neuer, curl und die folgenden Pakete. Den Cache ausserhalb des Repositories ablegen. Gelände und Baumkronen verwenden dieselben Höhendateien. Der letzte Schritt liest die zuvor erzeugten Gebäudedaten und Adresspunkte und schreibt sowohl `huttwil/data/landscape.bin` als auch `huttwil/roofsurvey.js`.
+Nur für eine Aktualisierung erforderlich. Die Skripte brauchen Python 3.10 oder neuer, curl und die folgenden Pakete. Den Cache ausserhalb des Repositories ablegen. Gelände und Baumkronen verwenden dieselben Höhendateien. Der Landschaftsimport liest die zuvor erzeugten Gebäudedaten und Adresspunkte und schreibt sowohl `huttwil/data/landscape.bin` als auch `huttwil/roofsurvey.js`. Danach erzeugt der Quartierimport `huttwil/data/quarters.bin` mit Adressen, Konturen und Pflanzpunkten.
 
 ```sh
 python3 -m venv "$HOME/.venvs/fehldruck-geo"
 . "$HOME/.venvs/fehldruck-geo/bin/activate"
 python3 -m pip install numpy scipy Pillow rasterio 'shapely>=2' 'pyarrow>=14' fiona lxml
 cache="$HOME/.cache/fehldruck/huttwil"
-for layer in terrain buildings ways labels trees entrances homes landscape
+for layer in terrain buildings ways labels trees entrances homes landscape quarters
 do
     python3 "fehldruck/tools/huttwil/$layer.py" --cache "$cache" || break
 done

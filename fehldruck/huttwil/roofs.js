@@ -1,3 +1,4 @@
+import {neighbourhoodRoofs,pitchedSolar} from './neighbourhoodRoofs.js'
 import {surveyRoof} from './roofsurvey.js'
 // Bahnhofstrasse, Marktgasse und Brunnenplatz. Lokale X/Z-Paare aus
 // SWISSIMAGE 2024 ©swisstopo nach EGID. Dachfarben sind dem Luftbild
@@ -103,6 +104,7 @@ const details={
 // Mittelpunkte der Aufbauten im lokalen Meter-Raster abgelesen.
 // Die Dachfarbe stammt hier aus derselben Messung wie das Hauptdach.
 const quarters={
+ ...neighbourhoodRoofs,
  1441596:{fenster:[143.2,-108.1,146.8,-106.3,150.1,-104.8,143.8,-99.5,137.2,-95.1]},
  502116544:{kamin:[153.5,-83.8]},
  1441595:{giebel:[124.5,-130.2,128.2,-127.3,132.8,-124.0,116.8,-128.7,115.7,-126.6,134.6,-118.6,133.3,-116.8],
@@ -153,7 +155,7 @@ const glass=0x365160, pale=0xd9ccaf
 
 // An vereinzelten Stellen liegen zwei Dächer übereinander. Nur die oberste
 // geneigte Fläche trägt Aufbauten. Senkrechte Giebelabschlüsse auslassen.
-function surface(roofs,x,z){
+function surface(roofs,x,z,minimum=.29){
  let best
  for(let i=0;i<roofs.length;i+=9){
    const ax=roofs[i],ay=roofs[i+1],az=roofs[i+2]
@@ -167,7 +169,7 @@ function surface(roofs,x,z){
    if(best&&y<=best.y)continue
    const dx=(bz*cy-by*cz)/det,dz=(by*cx-bx*cy)/det
    const slope=Math.hypot(dx,dz)
-   if(slope>=.29&&slope<1.66)best={y,slope,yaw:Math.atan2(dx,dz)}
+   if(slope>=minimum&&slope<1.66)best={y,slope,yaw:Math.atan2(dx,dz)}
  }
  return best
 }
@@ -295,6 +297,10 @@ function trim(kit,{roofs,rings},tone){
 // jeder Gruppe und die Orientierung aus einem Dachsegment übernehmen.
 // Grate, Dachfenster und benachbarte Modulreihen bleiben frei.
 const solar={
+ ...pitchedSolar,
+ 191718791:[[242.22,92.03,14,3]], // Dach über der Sporthalle am Dornackerweg
+ 191791121:[[313.81,41.23,22,5],[316.32,32.20,21,3]], // Dornackerweg 5
+ 1441202:[[330.71,-350.83,23,8],[314.78,-359.95,6,3]], // Höhenweg 6
  1441245:[[303.73,-235.64,8,4],[309.12,-234.04,8,3]], // Staldenstrasse 8
  1441677:[[358.09,-39.44,4,2],[366.13,-39.06,3,2],[364.95,-33.02,3,2]], // Friedhofweg 20
  1441679:[[415.78,-20.81,8,2],[416.73,-25.38,7,2],[404.58,-28.34,4,2],
@@ -317,16 +323,27 @@ function solarRoof(kit,house){
    return
  }
  const occupied=[]
- const lights=quarters[house.id]?.fenster??[]
- for(let i=0;i<lights.length;i+=2)occupied.push([lights[i],lights[i+1],.83,1.18])
+ for(const [type,points] of Object.entries(quarters[house.id]??{})){
+   for(let i=0;i<points.length;i+=2){
+     const x=points[i],z=points[i+1]
+     if(type==='fenster')occupied.push([x,z,.83,1.18])
+     else if(type==='kamin')occupied.push([x,z,1.03,1.15])
+     else{
+       const f=surface(house.roofs,x,z)
+       if(!f)continue
+       const depth=1.98/f.slope
+       occupied.push([x-Math.sin(f.yaw)*depth/2,z-Math.cos(f.yaw)*depth/2,1.84,depth*1.63])
+     }
+   }
+ }
  for(const [x,z,n,m] of solar[house.id]??[]){
-   const face=surface(house.roofs,x,z)
+   const face=surface(house.roofs,x,z,.029)
    if(!face)continue
    const {slope,yaw}=face,c=Math.cos(yaw),s=Math.sin(yaw)
    const tilt=Math.atan(slope),len=1.276,proj=Math.cos(tilt)
    const box=basis(kit,x,face.y,z,yaw)
    const fits=(u,v)=>{
-     const q=surface(house.roofs,x+c*u+s*v*proj,z-s*u+c*v*proj)
+     const q=surface(house.roofs,x+c*u+s*v*proj,z-s*u+c*v*proj,.029)
      return q&&Math.abs(q.y-(face.y-v*Math.sin(tilt)))<.061
    }
    for(let i=0;i<n;i++)for(let j=0;j<m;j++){
@@ -341,8 +358,103 @@ function solarRoof(kit,house){
  }
 }
 
+// Flache Attiken und niedrige Pultdächer. Der Vorzeichenwechsel
+// beim Gierwinkel entspricht der nach Süden laufenden Z-Achse.
+// Je Feld: Mitte, Yaw, Anzahl Spalten und Reihen, Modulabstand.
+const banks={
+ 1441229:[[217.23,-398.24,-.051,2,2,1.21]], // Thomasbodenstrasse 19b
+ 1441098:[[-330.74,-439.82,.046,4,11,1.28],[-324.49,-440.09,.046,4,11,1.28]], // Spitalstrasse 28
+ 191745903:[[-227.85,-74.87,-.145,14,6,1.41]], // Heimstrasse 16
+ 190617675:[[409.91,27.91,-.337,8,5,1.39]], // Meisenweg 2
+ 191271150:[[345.78,43.02,-.204,10,2,1.32],[350.89,50.24,-.204,7,2,1.28]] // Dornackerweg 9
+}
+function roofHeight(mesh,x,z){
+ let y=-Infinity
+ for(let i=0;i<mesh.length;i+=9){
+   const a=mesh[i],b=mesh[i+2],dx=mesh[i+3]-a,dz=mesh[i+5]-b
+   const ex=mesh[i+6]-a,ez=mesh[i+8]-b,d=dx*ez-ex*dz
+   if(Math.abs(d)<1.e-4)continue
+   const t=((x-a)*ez-(z-b)*ex)/d,u=(dx*(z-b)-dz*(x-a))/d
+   if(t<0||u<0||t+u>1)continue
+   y=Math.max(y,mesh[i+1]*(1-t-u)+t*mesh[i+4]+u*mesh[i+7])
+ }
+ return y
+}
+function flatSolar(kit,house){
+ for(const [x,z,yaw,n,m,len] of banks[house.id]){
+   const c=Math.cos(yaw),s=Math.sin(yaw)
+   const at=(u,v)=>roofHeight(house.roofs,x+c*u+s*v,z-s*u+c*v)
+   const base=at(0,0)
+   const box=basis(kit,x,base,z,yaw)
+   for(let i=0;i<n;i++)for(let j=0;j<m;j++){
+     const u=(i-(n-1)/2)*1.075,v=(j-(m-1)/2)*len
+     if(![-1,1].every(l=>[-1,1].every(r=>Math.abs(at(u+.54*l,v+.50*len*r)-base)<.052)))continue
+     moduleRow(box,u,v,0,len-.11)
+   }
+ }
+}
+
+// Auf den abgestuften Wohnblöcken sind die unteren Flächen begehbare
+// Vorbauten bzw. Dachstreifen. Nur die freien Aussenkanten der
+// ausgewählten Stufen erhalten eine Brüstung. Über der Attika liegen
+// eine helle Einfassung und die aus dem Luftbild abgelesenen Lichtkuppeln.
+const stepped={
+ 1441098:[1.02,-1.11], // Spitalstrasse 28
+ 191133195:[7.47,5.17,133.33,-278.06], // Mühleweg 9
+ 191133350:[7.06,4.90,108.77,-298.59], // Mühleweg 11
+ 191133351:[3.34],191133352:[3.34],191133353:[3.34], // Mühleweg 13
+ 190620629:[25.14,23.27,719.51,123.10], // Eriswilstrasse 39
+ 190620631:[22.33,20.45,732.96,100.94], // Eriswilstrasse 41
+ 191271150:[34.67],191271151:[35.29], // Dornackerweg 9 und 11
+ 191745903:[14.14,10.81], // Heimstrasse 16
+ 3071707:[18.29],3071708:[18.29], // Höhenweg 2
+ 190617675:[27.68], // Meisenweg 2
+ 190619461:[5.96,3.91,-26.85,-299.67], // Sonneggstrasse 2
+ 190619463:[5.96,4.28,-3.42,-299.28,17.43,-289.44] // Sonneggstrasse 4
+}
+function stepEdges(kit,{id,roofs}){
+ const [top,lower,...lights]=stepped[id]
+ const perimeter=new Map()
+ for(let i=0;i<roofs.length;i+=9){
+   const y=roofs[i+1]
+   if(Math.abs(roofs[i+4]-y)>.06||Math.abs(roofs[i+7]-y)>.06)continue
+   const high=Math.abs(y-top)<.062
+   if(!high&&!(Math.abs(y-lower)<.062))continue
+   for(let k=0;k<9;k+=3){
+     const a=i+k,b=i+(k+3)%9,x=(roofs[a]+roofs[b])/2,z=(roofs[a+2]+roofs[b+2])/2
+     const dx=roofs[b]-roofs[a],dz=roofs[b+2]-roofs[a+2],w=Math.hypot(dx,dz)
+     if(w<.37)continue
+     const key=[x,z,y,w].map(v=>Math.round(v*80)).join('/')
+     if(perimeter.has(key))perimeter.delete(key)
+     else perimeter.set(key,{high,x,y,z,dx,dz,w})
+   }
+ }
+ for(const {high,x,y,z,dx,dz,w} of perimeter.values()){
+   // Die freie Seite ist weder Hauswand noch ein benachbartes Dach.
+   const u=dz*.207/w,v=-dx*.207/w
+   if(Math.min(roofHeight(roofs,x+u,z+v),roofHeight(roofs,x-u,z-v))>y-.27)continue
+   const box=basis(kit,x,y,z,-Math.atan2(dz,dx))
+   box(0,.054,0,w+.032,.129,.114,0xe0d7c6)
+   if(high)continue
+   const n=Math.ceil(w/1.5)
+   box(0,1.009,0,w+.03,.065,.08,0x444f52)
+   for(let i=0;i<n;i++){
+     box(w*(i/n-.5),.541,0,.057,.94,.055,0x414d53)
+     box(w*((i+.5)/n-.5),.548,0,w/n-.054,.847,.037,0x758f94,8)
+   }
+ }
+ for(let i=0;i<lights.length;i+=2){
+   const x=lights[i],z=lights[i+1]
+   if(Math.abs(roofHeight(roofs,x,z)-top)>.075)continue
+   kit.box(x,top+.121,z,1.33,.293,1.33,0xefe4d0)
+   kit.box(x,top+.288,z,1.097,.089,1.097,0x53707f)
+ }
+}
+
 export function roofDetails({kit,buildings}){
  for(const house of buildings){
+   if(stepped[house.id])stepEdges(kit,house)
+   if(banks[house.id])flatSolar(kit,house)
    if(solar[house.id]||house.id===9017370)solarRoof(kit,house)
    const data=details[house.id]??quarters[house.id]
    if(!data)continue

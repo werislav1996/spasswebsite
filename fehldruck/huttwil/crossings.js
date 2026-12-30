@@ -100,7 +100,26 @@ const ramps=[
   [195.4,-26,200,-26],[210,68,217,71],[197,6,197,12],
   // Staldenstrasse, Ostast der Luzernstrasse und Mühleweg
   [287.2,-179,289,-176],[291,-229,290,-233],[287.6,-127,292,-128],
-  [420,-139,425,-139],[155,-278,161,-276]
+  [420,-139,425,-139],[155,-278,161,-276],
+  // Weitere Trottoirenden gemäss AV und SWISSIMAGE. Die Absenktiefe
+  // ist eine Annäherung. Hier entstehen keine zusätzlichen Zebrastreifen.
+  // Spitalstrasse vom Zentrum über den Bahnübergang nach Westen
+  [95.43,-200.86,88.85,-198.37],[-4.26,-255.28,-1.55,-253.98],
+  [-32.23,-266.14,-34.77,-267.73],[-44.32,-281.73,-45.42,-284.51],
+  [-114.07,-288.26,-117.02,-287.73],[-157.47,-279.12,-154.49,-278.77],
+  [-293.76,-337.31,-295.83,-339.49],[-296.55,-352.05,-297.18,-352.82],
+  [-326.44,-362.11,-323.7,-360.89],[-339.57,-369.67,-342.56,-369.96],
+  // Eriswilstrasse und Anschluss Dornackerweg
+  [320.81,-111.63,323.07,-109.66],[546.29,-34.57,548.87,-30.02],
+  [752.53,232.48,753.91,230.82],[765.74,249.28,764.28,251.63],
+  [759.86,227.16,760.6,230.07],[215.47,71.68,212.68,72.29],
+  // Schultheissenstrasse, Südstrasse bis zum Weidweg
+  [-224.09,-201.44,-223.03,-198.67],[-234.58,-203.17,-236.31,-201.16],
+  [-16.68,-182.25,-20.46,-181.99],[-49.3,41.59,-52.2,42.27],
+  [-46.45,49.33,-47.8,47.68],
+  // Sonneggstrasse und Sonnhaldenstrasse
+  [-34.46,-324.41,-34.06,-325.88],[-7.24,-468.23,-9.43,-470.25],
+  [-206.01,-469.22,-208.91,-463.59]
 ]
 
 // Nur kurze, durchgehend befestigte Streifen hinter einem Trottoir als
@@ -184,9 +203,9 @@ export function kerbHeight(cover){
 // abgreifen, mit 2 % Quergefälle bis hinter die Gehwegkante fortführen und
 // dort in das ursprüngliche Gelände überblenden. Begehung, Boden, Markierung
 // und Trottoir benutzen anschliessend wieder dieselben 1-m-Dreiecke.
-export function sideGrade(height,parts,cover,sampler){
+export function sideGrade(height,parts,cover,sampler,edits=new Map()){
   if(!cover)return height
-  const edits=new Map(),cells=new Map()
+  const cells=new Map()
   const id=(x,z)=>x*8192+z
   for(const {r,kind,front} of parts){
     if(kind!=='walk')continue
@@ -216,6 +235,19 @@ export function sideGrade(height,parts,cover,sampler){
           const p=id(a,b),prev=edits.get(p)
           if(!prev||weight>prev.weight)edits.set(p,{a,b,weight,target})
         }
+    }
+  }
+  // Sonnhaldenstrasse: Die spitz auslaufenden drei AV-Kanten sind
+  // kürzer als vier Meter. Hinter der Stützmauer beginnt ein höherer
+  // Garten. Das Längsgefälle direkt aus der Fahrbahn bis ans Ende
+  // des Trottoirs übernehmen, bevor der Hang ansteigt.
+  for(let b=-475;b<=-468;b++){
+    if(cover(-10,b)!=='road')continue
+    const edge=Math.max(-8.8,-7.24+.615*(b+468.23))
+    for(let a=-9;a<=-6;a++){
+      const weight=smooth((edge+1.61-a)/.85)*smooth((b+476)/2)
+      const target=height(-10,b)+.018*(a+10)
+      if(weight&&height(a,b)>target)edits.set(id(a,b),{a,b,weight,target})
     }
   }
   // Teilraster nur dort aufbauen, wo sich Stützpunkte tatsächlich ändern.

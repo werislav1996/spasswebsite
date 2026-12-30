@@ -104,33 +104,122 @@ export function streetSigns({ground,kit:k,height,ways},list){
  return posts
 }
 
-export function streetWalk(controls,list,plan,go){
- const select=controls.querySelector('select')
+// Die drei Dachterrassen und die vier Gartenbalkone sind von der
+// Eingangstür aus nicht sichtbar. Für sie die freie Gegenseite zeigen.
+const views=new Map([
+ ['Pappelweg 16',[119.13,-374.21,.678,.231]],
+ ['Mühleweg 13a',[77.31,-286.60,.541,.321]],
+ ['Mühleweg 13b',[77.57,-287.9,-.096,.321]],
+ ['Mühleweg 13c',[74.85,-291.01,-.369,.321]]
+])
+
+// Baumstämme und hohe Büsche zählen beim Gehen nicht als Mauer.
+// Für die Kamerawahl werden sie in einem separaten Raster berücksichtigt.
+function foliage({ways,trees=[]}){
+ const cells=new Map(),key=(x,z)=>Math.floor(x/6)*4096+Math.floor(z/6)
+ function add(x,z,h,r){
+   if(h<.94)return
+   const id=key(x,z)
+   if(!cells.has(id))cells.set(id,[])
+   cells.get(id).push({x,z,h,r})
+ }
+ for(const [x,z,h] of ways.land.shrubs)add(x/4,z/4,h/10,.999)
+ for(const [x,z,h] of trees)add(x/4,z/4,h/4,.64)
+ for(const [x,z,h] of ways.land.crowns)add(x/4,z/4,h/4,.64)
+ return (x,z)=>{
+   let top=0
+   for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){
+     const row=cells.get(key(x,z)+a*4096+b)
+     if(row)for(const p of row)if((x-p.x)**2+(z-p.z)**2<p.r*p.r)top=Math.max(top,p.h)
+   }
+   return top
+ }
+}
+
+function homeView({ground,height,ways},name,{x,z,dx,dz},leaves){
+ const focus=views.get(name)
+ if(focus&&ground.valid(focus[0],focus[1])){
+   const [X,Z,yaw,pitch]=focus
+   return {x:X,z:Z,yaw,pitch}
+ }
+ // Den Zugang mit Vorgarten zeigen. Standorte hinter Mauern, im Wasser
+ // oder auf Gleisen werden ausgelassen, ebenso zu steile Blickwinkel.
+ const base=height(x-dz*.34,z+dx*.34)+3.1
+ let second
+ for(const v of [9,7,11,5,3.6,2.4,1.55,1.02]){
+   for(const ratio of [0,.28,-.28,.54,-.54,.92,-.92]){
+     const a=v*(dx*ratio-dz),b=v*(dz*ratio+dx),X=x+a,Z=z+b
+     if(!ground.valid(X,Z)||['water','rail','island'].includes(ways.cover(X,Z)))continue
+     let clear=true,green=leaves(X,Z)>1.19
+     const eye=height(X,Z)+1.68
+     for(let k=.53/v;k<1;k+=.34/v){
+       const u=x+a*k,w=z+b*k
+       const rise=base+(eye-base)*k-height(u,w)
+       if(ground.occupied(u,w,.104)||rise<.75){clear=false;break}
+       if(!green&&leaves(u,w)>rise-.63)green=true
+     }
+     if(!clear)continue
+     const site={x:X,z:Z,yaw:Math.atan2(-a,b),pitch:Math.atan2(base-eye,Math.hypot(a,b))}
+     if(!green)return site
+     if(!second&&leaves(X,Z)<1.19)second=site
+   }
+ }
+ return second
+}
+
+export function homeVisits(model){
+ const homes=new Map(),leaves=foliage(model)
+ for(const [address,door] of model.numbers??[]){
+   const {street,nr}=address,name=street+' '+nr
+   const site=homeView(model,name,door,leaves)
+   if(!site)continue
+   if(!homes.has(street))homes.set(street,[])
+   homes.get(street).push({nr,name,site,axis:{...door,width:1.57}})
+ }
+ for(const row of homes.values())row.sort((a,b)=>a.nr.localeCompare(b.nr,'de-CH',{numeric:true}))
+ return homes
+}
+
+export function streetWalk(controls,list,plan,go,homes){
+ const select=controls.querySelector('#street'),house=controls.querySelector('#house')
  const back=controls.querySelector('[data-back]'),next=controls.querySelector('[data-next]')
  const destination=controls.querySelector('[data-visit]')
  for(const [i,{name}] of list.entries()){
    select.append(new Option(String(i+1).padStart(2,'0')+' · '+name,String(i)))
  }
  const current=()=>list[select.selectedIndex]
+ const chosen=()=>homes.get(current().name)?.[house.selectedIndex-1]
  let visited=false
+ function resetNumbers(){
+   const group=homes.get(current().name)
+   house.replaceChildren(new Option('Nr.',''))
+   house.hidden=!group?.length
+   if(group)for(const {nr} of group)house.append(new Option(nr,nr))
+   destination.textContent='Zur Strasse'
+ }
  function jump(){
    visited=true
-   const p=current().site
-   go(p.x,p.z,p)
+   const home=chosen(),p=(home??current()).site
+   go(p.x,p.z,p,home?.name)
  }
  function show(){
-   const {name,lines,site}=current()
-   plan.showFront({...site,lines,width:0,dx:0,dz:0},name.toUpperCase(),jump)
+   const {name,lines,site}=current(),home=chosen()
+   destination.textContent=home?'Zum Haus':'Zur Strasse'
+   if(home)plan.showFront(home.axis,home.name.toUpperCase(),jump)
+   else plan.showFront({...site,lines,width:0,dx:0,dz:0},name.toUpperCase(),jump)
  }
  function cycle(n,instant){
    if(instant&&!visited&&n>0)return jump()
    select.selectedIndex=(select.selectedIndex+n+list.length)%list.length
+   resetNumbers()
    if(instant)jump()
    else show()
  }
  back.onclick=()=>cycle(-1,false)
  next.onclick=()=>cycle(1,false)
- select.onchange=show
+ select.onchange=()=>{resetNumbers();show()}
+ house.onchange=show
  destination.onclick=jump
+ resetNumbers()
  return n=>cycle(n,true)
 }

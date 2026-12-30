@@ -5,11 +5,12 @@ import {loadTerrain,terrainStep} from '../huttwil/terrain.js'
 import {decodeBuildings,loadBuildings} from '../huttwil/buildings.js'
 import {loadWays,sidewalks} from '../huttwil/ways.js'
 import {contains,places,ground} from '../huttwil/ground.js'
+import {athletics} from '../huttwil/sportsground.js'
 import {gardenSeats} from '../huttwil/courts.js'
 import {landings,surveyRoof} from '../huttwil/roofsurvey.js'
 import {homepoints} from '../huttwil/homepoints.js'
 import {quarterType} from '../huttwil/quarterfronts.js'
-import {streets,streetSigns} from '../huttwil/streets.js'
+import {streets,streetSigns,homeVisits} from '../huttwil/streets.js'
 import {addWalls,drawGardens,prepareGardens} from '../huttwil/gardens.js'
 import {paneMode} from '../huttwil/windowstyles.js'
 import {drawMarkings,parkingSurfaces} from '../huttwil/markings.js'
@@ -50,10 +51,12 @@ const root=new THREE.Group(),kit=druckbogen(root,()=>'')
 const paths=sidewalks(ways,height)
 const floor=ground(buildings,paths.height)
 const model={ways,root,kit,ground:floor,material:()=>new THREE.MeshBasicMaterial(),height:paths.height,buildings,THREE}
+model.trees=JSON.parse(await readFile(new URL('../huttwil/data/trees.json',import.meta.url)))
 drawHouses(model)
 drawMarkings(model)
 landmarks(model)
 streetLife(model)
+athletics(model)
 const wallCount=addWalls(model)
 const seats=gardenSeats(model)
 const edges=prepareGardens(model)
@@ -61,7 +64,42 @@ assert.equal(ways.land.tiles.length,27)
 assert.equal(Object.keys(homepoints).length,1269)
 assert.equal(Object.values(homepoints).flat().length,1276*2)
 assert(buildings.filter(b=>surveyRoof(b.id)!==undefined).length>2450)
-assert.equal(buildings.filter(b=>quarterType(b.id)!==undefined).length,35)
+assert(buildings.filter(b=>quarterType(b.id)!==undefined).length>=244)
+assert.equal(ways.land.addresses.size,343)
+assert.equal([...ways.land.addresses.values()].flat().length,350)
+const homeViews=homeVisits(model)
+assert.equal(homeViews.size,16)
+assert(model.numbers.size>=230)
+const destinations=[...homeViews.values()].flat()
+assert(destinations.length>=230)
+assert.equal(destinations.length,new Set(destinations.map(q=>q.name)).size)
+for(const {site:{x,z,yaw,pitch},name} of destinations)
+ assert(floor.valid(x,z)&&Number.isFinite(x+z+yaw+pitch),name)
+for(const n of ['Mühleweg 13a','Mühleweg 13b','Mühleweg 13c','Pappelweg 16']){
+ const {site}=destinations.find(v=>v.name===n)
+ assert(!ways.land.shrubs.some(([x,z,h])=>h>=12&&Math.hypot(site.x-x/4,site.z-z/4)<1.2),n)
+}
+for(const [e,{x,z,id}] of model.numbers){
+ assert(ways.land.addresses.get(id).includes(e))
+ assert(Math.hypot(e.x-x,e.z-z)<(id===3071728?3.52:2.52))
+}
+for(const [street,nr] of [['Allmendstrasse','22'],['Mühleweg','9'],['Floraweg','5']])
+ assert(ways.aprons.some(p=>p.street===street&&p.nr===nr))
+{
+ const {x,z,dx,dz}=destinations.find(v=>v.name==='Floraweg 5').axis
+ const at=(u,v)=>[x+dx*u-dz*v,z+dz*u+dx*v]
+ for(let v=.45;v<6;v+=.25){
+   assert.equal(ways.cover(...at(0,v)),'yard')
+   assert(floor.valid(...at(0,v)),'Zugang Floraweg 5')
+   if(v<3.8)assert(Math.abs(paths.height(...at(-.52,v))-paths.height(...at(.52,v)))<.12)
+ }
+}
+assert(model.porches.length>120)
+for(const p of model.porches){
+ assert.equal(ways.cover(p.x,p.z),'garden')
+ assert(floor.occupied(p.x,p.z,.12))
+}
+console.log('Huttwil · '+destinations.length+' Hausziele, '+model.porches.length+' seitliche Gartendetails')
 assert(seats.length>=70)
 for(const {x,z,id} of seats){
  assert.equal(ways.cover(x,z),'patio','Sitzplatz auf befestigter Fläche '+id)
@@ -90,6 +128,7 @@ const guide=streets(ways,floor,paths.height)
 const signs=streetSigns(model,guide.list)
 kit.finish()
 assert.equal(guide.list.length,90)
+assert.deepEqual(new Set(guide.list.slice(10,26).map(s=>s.name)),new Set(homeViews.keys()))
 assert.deepEqual(new Set(guide.list.map(s=>s.name)),new Set(labels.map(l=>l[0])))
 assert(wallCount>100 && signs.length>40)
 for(const [i,{site:{x,z,yaw,pitch},name,distance}] of guide.list.entries()){
@@ -115,6 +154,19 @@ for(const mesh of root.children.filter(m=>m.name==='Strassenmarkierung')){
  }
 }
 assert(triangles>30000)
+const field=root.getObjectByName('Spielfeldlinien').geometry.attributes.position.array
+assert(field.length>9*5500)
+for(let i=0;i<field.length;i+=9){
+ const x=(field[i]+field[i+3]+field[i+6])/3,z=(field[i+2]+field[i+5]+field[i+8])/3
+ assert.equal(ways.cover(x,z),'turf','Abseits der Spielfläche '+x+' / '+z)
+}
+for(const [x,z,u,v] of [[381.356,104.531,377.910,111.102],[465.258,148.532,461.812,155.103],
+                         [271.594,109.808,272.396,114.844],[340.694,98.808,341.496,103.844]]){
+ assert(floor.occupied(x,z,.09)&&floor.occupied(u,v,.09))
+ assert(floor.valid((x+u)/2,(z+v)/2),'Toröffnung')
+}
+assert.equal(ways.cover(249,121),'court')
+assert.equal(ways.cover(317,136),'trackred')
 for(const {rings:[r]} of parkingSurfaces()){
  const x=(r[0]+r[4])/2,z=(r[1]+r[5])/2
  assert.equal(ways.cover(x,z),'parking')

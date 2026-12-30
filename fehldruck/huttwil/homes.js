@@ -1,3 +1,4 @@
+import {setNumber} from './numberplates.js'
 import {hasBalcony,attachBalconies} from './courts.js'
 // Wohnhäuser. Die amtlichen Eingangspunkte liegen oft knapp innerhalb des
 // Grundrisses. Wir projizieren sie auf die jeweils nächstgelegene freie
@@ -35,7 +36,8 @@ function wallTop(f,walls){
  }
 }
 
-export function facade({kit:k,height,ground},f,mesh){
+export function facade(model,f,mesh){
+ const {kit:k,height,ground}=model
  const {x,z,dx,dz}=f,a=Math.atan2(-dz,dx)
  const p=(u,y,v)=>[x+dx*u-dz*v,y,z+dz*u+dx*v]
  const at=(u,v)=>height(x+dx*u-dz*v,z+dz*u+dx*v)
@@ -44,7 +46,7 @@ export function facade({kit:k,height,ground},f,mesh){
  const poster=(stamp,u,y,v,w,h,turn=0)=>k.poster(stamp,...p(u,y,v),w,h,a+turn)
  const top=wallTop(f,mesh)
  const eave=(u,w=0)=>Math.min(top(u-w),top(u),top(u+w))
- return {f,k,a,p,at,free,box,poster,eave}
+ return {f,k,a,p,at,free,box,poster,eave,model}
 }
 
 // Gleiche Achsen wie die Shader-Fenster in ink.js. Nur der Rhythmus
@@ -109,7 +111,7 @@ function panel(k,index){
  },226)
 }
 
-function entrance(door,seed,close){
+function entrance(door,seed,close,id){
  const {s,u,y}=door,{f,k,box,poster,at,free}=s
  const width=Math.min(2.37,f.pitch*.965,u*2-.03,(f.len-u)*2-.03)
  const base=Math.max(y,at(u-.57,.24),at(u+.57,.24))+.035
@@ -123,6 +125,7 @@ function entrance(door,seed,close){
  poster(panel(k,index),u,base+1.096,.12,1.155,2.19)
  box(u,base-.087,.116,1.48,.186,.298,grey,5)
  if(lip>base+2.52)box(u,(lip+base+2.26)*.5,.103,1.22,lip-base-2.36,.064,0x4a6063,paneMode(Math.round(u*83+lip*347+f.x*1023)))
+ setNumber(s,id,u,base,1.155,close&&width>1.99)
  if(!close)return
  for(const side of [-1,1])box(u+side*.639,base+1.106,.124,.111,2.218,.065,trim[index])
  box(u+.374,base+1.091,.17,.241,.038,.074,brass)
@@ -318,12 +321,12 @@ export function dressHome(model,id,faces,individual=false){
  if(!batches){batches=new Map();clusters.set(model,batches)}
  const key=x*4096+z
  if(!batches.has(key))batches.set(key,{x,z,homes:[]})
- batches.get(key).homes.push({walls,seed,close,station,centre,far,individual:individual||surveyed})
+ batches.get(key).homes.push({id,walls,seed,close,station,centre,far,individual:individual||surveyed})
 }
 
 const clusters=new WeakMap(),wallIndex=new WeakMap()
-function details({walls,seed,close,station,centre,far,individual}){
- for(const s of walls)for(const door of s.doors)entrance(door,seed,close)
+function details({id,walls,seed,close,station,centre,far,individual}){
+ for(const s of walls)for(const door of s.doors)entrance(door,seed,close,id)
  // Entfernte Wohnquartiere haben weiterhin Eingänge, aber nur punktuell
  // einen zweiten, separat ausgearbeiteten Fassadenabschnitt.
  if(far)return

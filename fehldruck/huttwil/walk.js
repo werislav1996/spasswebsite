@@ -1,5 +1,6 @@
+import {athletics} from './sportsground.js'
 import {gardenSeats} from './courts.js'
-import {streets,streetSigns,streetWalk} from './streets.js'
+import {streets,streetSigns,streetWalk,homeVisits} from './streets.js'
 import {drawGardens,addWalls,prepareGardens} from "./gardens.js"
 import {streetLife} from './streetlife.js'
 import {shopWalk} from './shopwalk.js'
@@ -45,6 +46,7 @@ async function start(){
  drawMarkings(model)
  landmarks(model)
  streetLife(model)
+ athletics(model)
  addWalls(model)
  gardenSeats(model)
  prepareGardens(model)
@@ -55,6 +57,7 @@ async function start(){
  kit.finish()
  detail.traverse(o=>o.layers.enable(2))
  const player={...places[0],air:false}
+ let selectedHome=null
  let lastTime=0,frame=0,dirty=true
  let eyeBase=height(player.x,player.z)
  const held=new Set(),axis={x:0,y:0}
@@ -96,7 +99,8 @@ async function start(){
    $('#north').style.transform='rotate('+(-yaw)+'rad)'
    const near=places.reduce((p,q)=>Math.hypot(x-p.x,z-p.z)<Math.hypot(x-q.x,z-q.z)?p:q)
    const distance=Math.hypot(x-near.x,z-near.z)
-   const district=distance<17?near.name:guide.nearest(x,z)||(distance<76?near.name:'Oberaargau')
+   if(selectedHome&&Math.hypot(x-selectedHome.x,z-selectedHome.z)>4)selectedHome=null
+   const district=selectedHome?.label??(distance<17?near.name:guide.nearest(x,z)||(distance<76?near.name:'Oberaargau'))
    if($('#location').textContent!==district)$('#location').textContent=district
  }
  const suspended=()=>menu.open||atlas.open||document.hidden
@@ -155,7 +159,10 @@ async function start(){
    menu.showModal()
  }
  function aerial(on){
-   if(on)prior={x:player.x,z:player.z}
+   if(on){
+     prior={x:player.x,z:player.z}
+     selectedHome=null
+   }
    else if(!floor.valid(player.x,player.z))Object.assign(player,prior)
    player.air=on
    eyeBase=height(player.x,player.z)
@@ -164,7 +171,7 @@ async function start(){
    $('#air span').textContent=on?'Zu Fuss':'Vogelblick'
    focusWorld()
  }
- function move(x,z,view){
+ function move(x,z,view,label){
    if(!floor.valid(x,z)){
      $('#tip').textContent='Dieser Punkt ist versperrt. Wähle eine Strasse oder einen freien Platz.'
      return
@@ -173,13 +180,14 @@ async function start(){
    if(menu.open)menu.close()
    if(player.air)aerial(false)
    const place=places.find(p=>p.x===x&&p.z===z)
+   selectedHome=label?{x,z,label}:null
    eyeBase=height(x,z)
    Object.assign(player,view??{x,z,yaw:place?.yaw??player.yaw,pitch:place?.pitch??.058})
    focusWorld()
  }
  const plan=createPlan($('#paper'),{ways,buildings,places,move})
  shopWalk($('#shopwalk'),floor,move,plan.showFront)
- const stepStreet=streetWalk($('#streetwalk'),guide.list,plan,move)
+ const stepStreet=streetWalk($('#streetwalk'),guide.list,plan,move,homeVisits(model))
  $('#plan').onclick=$('#showMap').onclick=openPlan
  $('#pause').onclick=pause
  $('#air').onclick=()=>aerial(!player.air)

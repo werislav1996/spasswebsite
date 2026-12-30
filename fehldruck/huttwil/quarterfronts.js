@@ -3,6 +3,8 @@
 // SWISSIMAGE 2024, swissSURFACE3D 2023 und den Einzelobjekten der
 // amtlichen Vermessung des Kantons Bern. Material, Ausstattung,
 // Geschosszahl und Fensterteilung sind für FEHLDRUCK rekonstruiert.
+import {districtFronts} from './districtFronts.js'
+import {setNumber} from './numberplates.js'
 import {facade} from './homes.js'
 import {paneMode} from './windowstyles.js'
 import {blooms} from './fronts.js'
@@ -12,6 +14,7 @@ import {homepoints} from './homepoints.js'
 // Wandanfang X/Z, Achsen, Geschosse und ggf. eine besondere Bauform.
 // Die Wandlänge und Traufe kommen stets aus dem originalen Gebäudenetz.
 const scheme={
+ ...districtFronts,
  // Viehmarktstrasse 6. Zur Strasse verputzte Front, rückseitige Laube.
  1441596:[1,0xe3d4b9,0x435749,[
    [156.55,-103.28,5,2],[143.64,-111.76,3,2],[140.21,-90.85,2,2,'laube'],
@@ -83,6 +86,14 @@ const scheme={
 export const quarterType=id=>scheme[id]?.[0]
 export const quarterPaint=id=>scheme[id]?.[1]
 const entries={
+ // Einzelne amtliche Punkte liegen im Innern des Hauses, in einer
+ // Mauerecke oder noch auf der Zufahrt. Auf die nächste zugängliche
+ // Wand projiziert. Die Nummer bleibt an die amtliche Lage gebunden.
+ 1441169:[623.77,-214.02],1441172:[597.33,-254.40],1441181:[485.58,-273.43],
+ 1441190:[355.08,-322.09],1441192:[325.77,-320.79],1441193:[321.72,-321.89],
+ 1441194:[318.16,-322.84],1441197:[285.02,-353.14],1441681:[347.70,13.68],
+ 1441712:[410.42,-96.11],3071728:[139.13,-380.17],9010569:[141.76,-409.36],
+ 191739193:[-36.84,-235.84],
  1441595:[115.22,-131.93],9017460:[238.45,-94.65],9017463:[283.16,-2.30],
  502116719:[251.37,30.08],1441737:[209.93,-24.98],502116716:[200.94,-4.75],
  1441738:[200.50,28.95],502116976:[124.14,-64.66],1441587:[79.52,-61.95]
@@ -110,6 +121,30 @@ const galleries={
  1441739:[369.65,.02,5.84,3.06,[9.73],'terrasse'],
  // Stalden 4. Die Terrasse sitzt auf dem flachen Nordostanbau.
  1441718:[310.24,.12,5.28,5.85,[6.44],'dach']
+}
+
+// Weitere Lauben und Loggien. Die vermessenen Auskragungen sind
+// gegen das Oberflächenmodell und die Höhe der Traufe geprüft.
+// Eine Hausseite kann mehrere getrennte Achsen tragen.
+const loggias={
+ // Spitalstrasse 51 und 53. Drei Laubenreihen zum Garten und ein
+ // zurückgesetzter Teil am östlichen Giebel des zweiten Hauses.
+ 1441054:[[-653.35,.17,27.30,2.51,[-12.33,-8.94,-5.55],'glas']],
+ 1441055:[[-672.18,.09,7.87,2.62,[-11.06,-8.16],'eisen']],
+ // Mühleweg 15. Breite Auskragung über der besonnten Südseite.
+ 1441148:[[87.93,.23,8.77,1.84,[-1.38,1.75],'holz']],
+ // Eriswilstrasse 39 und 41. Der Boden am östlichen Ende liegt
+ // jeweils ein Geschoss tiefer. Die Attika bleibt ausgespart.
+ 190620629:[[717.07,.16,8.08,2.29,[20.10],'glas'],[729.09,.12,4.02,2.27,[16.95,20.10],'glas']],
+ 190620631:[[730.55,.16,8.03,2.29,[17.16],'glas'],[742.35,.09,3.36,2.33,[14.06,17.16],'glas']],
+ 1441683:[[732.08,.16,9.93,2.87,[21.92],'holz']],
+ // Vier getrennt vermessene U-förmige Vorbauten am Pappelweg 16.
+ 3071728:[[113.24,1.96,4.77,2.50,[7.56],'eisen'],[113.24,8.46,11.27,2.50,[7.56],'eisen'],
+          [125.68,1.77,4.57,1.81,[7.56],'eisen'],[125.68,8.27,11.08,1.81,[7.56],'eisen']],
+ // Schultheissenstrasse 2, westlicher Vorbau. Sonneggstrasse 13,
+ // höher liegender Sitzplatz vor dem Hauptbau.
+ 1441563:[[-25.36,.14,6.40,2.24,[4.47],'holz']],
+ 1441020:[[-94.13,.13,9.36,3.11,[.78],'eisen']]
 }
 const edge=0x394143,steel=0x858580,timber=0x714e37,stone=0xb5a78d,cream=0xe4d8bc
 function plants(s,u,y,v,w,n){
@@ -227,6 +262,7 @@ function door(s,u,y,w,trim,kind,key){
  const publicDoor=kind==='portal'||kind==='schule'||kind==='halle'
  const h=Math.min(s.eave(u,w/2+.13)-y-(publicDoor?.38:.14),publicDoor?2.61:2.30)
  if(h<1.99)return
+ setNumber(s,key,u,y,w)
  box(u,y+h/2,.042,w+.27,h+.19,.17,stone)
  box(u,y+h/2,.127,w+.12,h+.07,.07,edge)
  box(u,y+h/2,.185,w,h,.085,trim,19)
@@ -271,7 +307,105 @@ function opening(s,u,y,w,h,trim,profile,kind,pitch,key,bay){
  if(bay)box(u,y-.344*h,.18,w,.074,.051,trim)
 }
 
-function front(s,id,info,profile,trim,balcony){
+// Echte Giebelschnitte begrenzen die kleinen Fenster über dem
+// obersten Vollgeschoss. Unter einem Walmdach bleibt die Wand frei.
+function attic(s,id,ceiling,footing,trim,kind){
+ const {f,eave,box}=s
+ if(f.len<4.24||f.len>20||kind==='halle'||kind==='band')return
+ const mid=f.len/2,top=eave(mid),rise=top-ceiling
+ if(rise<2.12||ceiling-footing<2.86||Math.abs(eave(.26)-eave(f.len-.26))>1.45)return
+ const n=rise>3.61&&f.len>9?2:1
+ for(let j=0;j<n;j++){
+   const u=mid+(j-(n-1)*.5)*1.83,y=ceiling+1.06
+   if(eave(u,.64)<y+.82||!s.free(u,.29,.12))continue
+   const w=n===2?.77:.933
+   box(u,y,.048,w+.244,1.364,.121,trim)
+   box(u,y,.126,w,1.17,.061,0x405261,paneMode(id+j*27+Math.round(f.x*7),2))
+   box(u,y-.636,.141,w+.298,.082,.311,stone)
+   box(u,y+.058,.171,w,.041,.036,trim)
+ }
+}
+
+// Abgestufte Dachflächen, deren Platte bereits im Gebäudenetz liegt.
+// Die Begrenzung folgt den Kanten der Attikageschosse. Höhen in LN02
+// relativ zu 640 m. Die Möblierung ist eine freie Ergänzung.
+function terraces(s,id,x){
+ const {f,box}=s
+ const side=(u,y,d)=>{
+   box(u,y+1.026,-d/2,.071,.079,d,edge)
+   box(u,y+.518,-d/2,.048,.871,d,0x768f97,8)
+   for(let t=0;t<d;t+=1.12)box(u,y+.52,-t,.068,1.04,.068,edge)
+ }
+ const door=(u,y,d,w,h)=>{
+   box(u,y+h/2,-d,w+.145,h+.081,.177,edge)
+   box(u,y+h/2,-d+.116,w,h,.068,0x486374,paneMode(id+621,3))
+   box(u,y+h/2,-d+.174,.063,h,.058,cream)
+   box(u,y+.036,-d+.182,w+.162,.075,.347,stone)
+ }
+ if([191133351,191133352,191133353].includes(id)&&[79.30,74.20,68.96].includes(x)){
+   // Mühleweg 13a–c. Der niedrige Flachdachstreifen ist rund 2,7 m tief.
+   const y=1.212
+   rails(s,.11,f.len-.10,y,-.043,'glas',true)
+   side(.124,y,2.61)
+   if(id===191133351)side(f.len-.104,y,2.64)
+   box(f.len/2,y-.02,-1.331,f.len-.16,.061,2.604,0xbeb59d,5)
+   door(3.71,y,2.642,2.20,1.996)
+   furniture(s,1.69,y,-1.41)
+   if(id===191133352){
+     for(let k=0;k<9;k++)box(.21+k*.642,y+2.13,-1.46,.074,.112,2.51,steel)
+     for(const u of [.245,f.len-.25])box(u,y+1.05,-.273,.084,2.1,.084,edge)
+     box(f.len/2,y+2.035,-.273,f.len-.24,.122,.109,edge)
+   }
+   plants(s,id===191133351?4.08:2.18,y,-.341,1.453,id)
+ }
+ if((id===3071708&&x===296.3)||(id===3071707&&x===288.16)){
+   // Die beiden tiefen Terrassen der versetzten Häuser am Höhenweg.
+   const y=15.334
+   box(f.len/2,y-.023,-2.579,f.len-.26,.073,5.078,0xac9b89,5)
+   rails(s,.077,f.len-.118,y,-.088,'glas',true)
+   side(.077,y,5.26);side(f.len-.118,y,5.27)
+   door(f.len*.5,y,5.35,2.532,2.27)
+   furniture(s,f.len*.579,y,-3.18)
+   plants(s,.956,y,-.388,1.298,id)
+   if(id===3071708)parasol(s,1.28,y,-1.425,0xcda955)
+   else{
+     box(1.88,y+.176,-.917,2.34,.348,.61,timber,19)
+     box(1.88,y+.42,-.917,2.205,.132,.59,cream)
+   }
+ }
+ if((id===191271150&&x===337.54)||(id===191271151&&x===361.57)){
+   // Dornackerweg 9 und 11. Die östlichen Anbauten sind höher,
+   // der Sitzplatz liegt auf der niedrigsten Stufe im Südwesten.
+   const y=id===191271150?29.066:29.694
+   rails(s,.137,f.len-.119,y,-.088,'glas',true)
+   side(.137,y,3.95)
+   door(4.14,y,3.942,2.38,2.23)
+   furniture(s,2.09,y,-1.913)
+   if(id===191271151)parasol(s,6.438,y,-2.788,0xeae0ce)
+   plants(s,1.716,y,-.39,1.816,id)
+   plants(s,6.356,y,-.39,1.053,id+1)
+ }
+ if(id===1441150&&x===103.84){
+   // Der herausragende Flügel am Mühleweg 16 hat drei offene Seiten.
+   const y=6.267
+   rails(s,-.038,f.len+.038,y,.065,'eisen',true)
+   side(.084,y,4.82);side(f.len-.082,y,4.97)
+   plants(s,1.37,y,-.26,1.24,id)
+   plants(s,6.31,y,-.26,1.24,id+1)
+   furniture(s,2.33,y,-2.171)
+   box(5.75,y+.067,-2.70,2.37,.113,1.53,0x51656a)
+   box(5.75,y+.172,-2.70,2.144,.123,1.30,0x7994a1)
+ }
+ if(id===1441021&&x===-115.71){
+   const y=.734
+   rails(s,.07,f.len-.07,y,-.036,'eisen',true)
+   plants(s,5.08,y,-.293,1.59,id)
+   furniture(s,2.72,y,-1.27)
+ }
+}
+
+function front(s,id,info,profile,trim,decks){
+ const balcony=decks[0]
  const {box,f,eave,at,free}=s,{len}=f
  const [x,z,cols,rows,kind]=info
  const pitch=len/cols,mid=len/2
@@ -313,20 +447,36 @@ function front(s,id,info,profile,trim,balcony){
  }
  for(let j=0;j<rows;j++){
    const y0=footing+h*j
-   const supported=balcony?.[4].find(y=>Math.abs(y-y0)<1.54)
-   const owner=balcony?Math.floor((balcony[1]+balcony[2])/(2*pitch)):-1
+   // Die Tür steht auf der passenden Platte, auch bei versetzten
+   // Balkonen, Laubengängen und mehreren Zugängen auf derselben Höhe.
+   const accesses=new Map()
+   for(const [,left,right,,levels] of decks){
+     const y=levels.find(v=>Math.max(0,Math.min(rows-1,Math.round((v-footing)/h)))===j)
+     if(y===undefined)continue
+     const first=Math.floor((left+right)/(2*pitch))
+     if(right-left>13){
+       for(let i=first%2;i<cols;i+=2)accesses.set(i,{y,left,right})
+     }else accesses.set(first,{y,left,right})
+   }
    for(let i=0;i<cols;i++){
-     const u=(i+.5)*pitch
-     const w=Math.min(pitch*(strip?.826:school?.556:.486),strip?3.08:school?1.82:1.39)
+     const access=accesses.get(i)
+     const garden=kind==='garten'&&j===0
+     const slim=kind==='atelier'&&cols>3&&i===(id%cols)
+     const w=slim?.83:Math.min(pitch*(strip?.826:school?.556:garden?.627:.486),strip?3.08:school||garden?1.82:1.39)
+     const centre=(i+.5)*pitch
+     const u=access?Math.max(access.left+w/2+.20,Math.min(access.right-w/2-.20,centre)):centre
      if(!free(u,.32,.145)||j===0&&entry!==undefined&&Math.abs(u-entry)<w/2+1.04)continue
-     const bay=supported!==undefined&&i===owner
-     const wh=bay?2.15:Math.min(h*(school?.591:strip?.634:.525),kind==='halle'?4.35:school?2.37:1.886)
-     const y=bay?supported+wh*.5+.105:y0+h*(kind==='halle'?.572:.537)
+     const bay=access!==undefined
+     const wh=bay?Math.min(2.15,eave(u,w/2+.125)-access.y-.328):Math.min(h*(school?.591:strip?.634:garden?.66:slim?.419:.525),kind==='halle'?4.35:school?2.37:1.886)
+     const y=bay?access.y+wh*.5+.105:y0+h*(kind==='halle'?.572:garden?.464:slim?.59:.537)
+     if(wh<.93||bay&&wh<1.97)continue
      if(y-wh*.5<foot(u)+.124||y+wh*.5+.21>eave(u,w/2+.123))continue
      opening(s,u,y,w,wh,trim,profile,kind,pitch,id+Math.round(171*f.x+317*f.z)+i*37+j*59,bay)
    }
  }
- if(balcony)gallery(s,balcony,id)
+ for(const deck of decks)gallery(s,deck,id)
+ if(districtFronts[id])attic(s,id,ceiling,footing,trim,kind)
+ if(districtFronts[id])terraces(s,id,x)
  if(id===9017370&&x===123.13)shelter(s,9.27,18.74,2.68,14.38)
  if(id===1441595&&x===112.55)shelter(s,1.56,9.26,3.77,9.82)
  if(id===1441674&&x===282.55)shelter(s,.18,3.07,1.27,17.59)
@@ -369,17 +519,17 @@ export function dressQuarter(model,id,faces,mesh){
    if(!f)continue
    const deck=galleries[id]
    const body=facade(model,f,mesh)
-   const balcony=deck?.[0]===item[0]?deck:null
-   if(!front(body,id,item,profile,trim,balcony))continue
+   const decks=deck?.[0]===item[0]?[deck]:(loggias[id]??[]).filter(d=>d[0]===item[0])
+   if(!front(body,id,item,profile,trim,decks))continue
    f.pitch=0
-   if(balcony?.[5]==='terrasse'){
+   if(deck?.[5]==='terrasse'&&decks.length){
      // Der massive Anbau ist auch am Boden ein Hindernis.
-     const [,l,r,d]=balcony
+     const [,l,r,d]=deck
      model.ground.block([[l,0],[r,0],[r,d],[l,d]].flatMap(([u,v])=>{
        const [x,,z]=body.p(u,0,v)
        return [x,z]
      }))
    }
  }
- return !!galleries[id]||[1441723,9017370,1441674,1441709,1441731].includes(id)
+ return !!loggias[id]||!!galleries[id]||[1441723,9017370,1441674,1441709,1441731].includes(id)
 }
