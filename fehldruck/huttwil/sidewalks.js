@@ -2,7 +2,7 @@ import {bays,nearby,onBay,segments,carve,cutEdges} from './bays.js'
 // Trottoirs und Inseln der amtlichen Vermessung vereinfacht
 // © Amt für Geoinformation des Kantons Bern. Der Belag, die Höhen und
 // die Ausrundungen an den Fussgängerstreifen sind für das Spiel modelliert.
-import {zebraAxes} from './roadpaint.js'
+import {bridgeLevel,bridgeRails,kerbHeight,sideGrade} from './crossings.js'
 import {contains} from './ground.js'
 
 const clamp=t=>Math.max(0,Math.min(1,t))
@@ -96,48 +96,14 @@ function streetLevel(height){
   return sampler(height,x0,z0,w,h,patch)
 }
 
-function sampler(height,x0,z0,w,h,patch){
+function sampler(height,x0,z0,w,h,patch,step=1){
   return (x,z)=>{
-    const dx=x-x0,dz=z-z0
+    const dx=(x-x0)/step,dz=(z-z0)/step
     if(dx<0||dz<0||dx>=w-1||dz>=h-1)return height(x,z)
     const j=Math.floor(dx),k=Math.floor(dz),i=j+k*w,a=dx-j,b=dz-k
     return a>b?patch[i]*(1-a)+patch[i+1]*(a-b)+patch[i+w+1]*b
       :patch[i]*(1-b)+patch[i+w]*(b-a)+patch[i+w+1]*a
   }
-}
-
-// Achsen der gleichen Fussgängerstreifen wie in markings.js sowie
-// abgesenkte Anschlüsse an Einmündungen, Vorplätze und Bushaltestellen.
-const ramps=[
-  ...zebraAxes,
-  [-443.88,-247.5,-448,-235.9],[-349,-223.4,-351.1,-216.6],
-  [-404,-207.6,-396.1,-204.5],[-414.12,-163.38,-418.88,-155.88],
-  [259.89,-135,258.44,-131.22],[-312,-215,-313,-208],
-  [-232,-201,-234,-191],[-189,-191,-190,-185],[-18,-192,-17,-186],
-  [93,-196,97,-189],[117,-188,114,-180],[195,-159,193,-153],
-  [224,-149,221,-143],[205,-155,204,-148]
-]
-const crossings=new Map()
-for(const line of ramps){
-  const [a,b,u,v]=line
-  for(let i=Math.floor((Math.min(a,u)-4)/32);i<=Math.floor((Math.max(a,u)+4)/32);i++)
-    for(let j=Math.floor((Math.min(b,v)-4)/32);j<=Math.floor((Math.max(b,v)+4)/32);j++){
-      const id=i*1024+j
-      if(!crossings.has(id))crossings.set(id,[])
-      crossings.get(id).push(line)
-    }
-}
-function rise(x,z){
-  const near=crossings.get(key(x,z))
-  const high=.11-.02*smooth((x-75)/30)
-  if(!near)return high
-  let scale=1
-  for(const [a,b,u,v] of near){
-    if(x<Math.min(a,u)-4||x>Math.max(a,u)+4||z<Math.min(b,v)-4||z>Math.max(b,v)+4)continue
-    const dx=u-a,dz=v-b,t=clamp(((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz))
-    scale=Math.min(scale,smooth((Math.hypot(x-a-dx*t,z-b-dz*t)-1.68)/1.72))
-  }
-  return .014+scale*(high-.014)
 }
 
 // Die Hausvorplätze gehören in der Vermessung zum Umschwung. Der Asphalt
@@ -278,6 +244,26 @@ function tile(poly,out,level,a=0){
 
 function quad(out,a,b,c,d){out.push(...a,...b,...d,...b,...c,...d)}
 
+// Modellierte Einlaufroste auf langen, geraden Abschnitten der Rinne.
+// Abgesenkte Randsteine und kurze Stücke an Einmündungen bleiben frei.
+function drains(out,base,level,a,b){
+  const length=a.distanceTo(b)
+  if(length<17)return
+  const dx=(b.x-a.x)/length,dz=(b.y-a.y)/length
+  const n=Math.ceil((length-16)/32)
+  for(let i=0;i<n;i++){
+    const t=(i+.5)*length/n,x=a.x+dx*t,z=a.y+dz*t
+    if(level(x,z)-base(x,z)<.085)continue
+    const p=(s,d)=>[x+s*dx-d*dz,z+s*dz+d*dx]
+    const panel=(target,l,r,near,far,dy)=>{
+      tile([p(l,near),p(r,near),p(r,far),p(l,far)],target,(x,z)=>base(x,z)+dy)
+    }
+    panel(out.drain,-.275,.275,.049,.387,.016)
+    for(let j=-4;j<=4;j++)panel(out.side,j*.053-.012,j*.053+.012,.08,.356,.019)
+    panel(out.side,-.235,.235,.199,.225,.019)
+  }
+}
+
 // Das Profil besteht aus der geschlossenen Stirnfläche, dem behauenen
 // Randstein mit Fase und einer hellen, flacheren Rinne auf der Strassenseite.
 function profile(out,base,level,a,b,front,start,end,step){
@@ -322,7 +308,7 @@ function profile(out,base,level,a,b,front,start,end,step){
 
 function meshes(model,base,part){
   const {THREE,material}=model,{r,kind,level,front,lots}=part
-  const out={side:[],gutter:[],lip:[],top:[]},pts=[]
+  const out={side:[],gutter:[],lip:[],top:[],drain:[]},pts=[]
   for(let i=0;i<r.length;i+=2)pts.push(new THREE.Vector2(r[i],r[i+1]))
   for(const face of THREE.ShapeUtils.triangulateShape(pts,[])){
     const tri=face.map(i=>[pts[i].x,pts[i].y])
@@ -339,14 +325,20 @@ function meshes(model,base,part){
   })
   for(let i=0;i<pts.length;i++){
     const j=(i+1)%pts.length
-    const run=(a,b)=>profile(out,base,level,a,b,front[i],a===pts[i]&&cuts[i],b===pts[j]&&cuts[j],kind==='stone'||kind==='terrace')
+    const run=(a,b)=>{
+      profile(out,base,level,a,b,front[i],a===pts[i]&&cuts[i],b===pts[j]&&cuts[j],kind==='stone'||kind==='terrace')
+      if(kind==='walk'&&front[i])drains(out,base,level,a,b)
+    }
     if(!lots.length)run(pts[i],pts[j])
     else segments(pts[i],pts[j],lots.map(l=>l.ring),(x,z)=>!onBay(lots,x,z),run)
   }
   cutEdges(THREE,r,lots,(a,b)=>profile(out,base,level,a,b,true,null,null,false))
   const group=new THREE.Group()
-  const finishes={terrace:[0x9e7962,5],stone:[0xb8aa98,5],island:[0xbab3a2,3],walk:[0xa8a397,5],station:[0xb7ad96,3]}
-  for(const [k,...ink] of [['top',...finishes[kind]],['side',0x8a8173,0],['lip',0xe6e1d1,0],['gutter',0xbfbdb4,0]]){
+  // Vor den Ladenzeilen Platten, in den Wohnstrassen feiner Asphalt.
+  const slabs=pts.some(({x,y:z})=>x> -393&&x<285&&z> -239&&z< -168+.36*Math.max(0,x-130))
+  const finishes={terrace:[0x9e7962,5],stone:[0xb8aa98,5],island:[0xbab3a2,3],
+    walk:slabs?[0xa8a397,5]:[0x90908b,4],station:[0xb7ad96,3]}
+  for(const [k,...ink] of [['top',...finishes[kind]],['side',0x8a8173,0],['lip',0xe6e1d1,0],['gutter',0xbfbdb4,0],['drain',0x3e4140,0]]){
     if(!out[k].length)continue
     const g=new THREE.BufferGeometry()
     g.setAttribute('position',new THREE.Float32BufferAttribute(out[k],3))
@@ -359,18 +351,23 @@ function meshes(model,base,part){
 }
 
 export function sidewalks(ways,height){
-  const base=streetLevel(busLevel(height)),cells=new Map(),parts=[]
+  const cells=new Map(),parts=[]
+  const {rise,driveways}=kerbHeight(ways.cover)
   const level=(x,z)=>base(x,z)+rise(x,z)
   const parked=bays(ways.layers??[])
+  // Gemeinsame Polygonkanten sind gegensinnig orientiert. Im separaten
+  // Linienexport weichen einzelne Eckpunkte nach Rundung um 1 cm ab.
   const edges=new Set()
-  for(const line of ways.curbs)for(let i=2;i<line.length;i+=2)
-    edges.add(edge(line[i],line[i+1],line[i-2],line[i-1]))
+  for(const {type,rings} of ways.areas)if(type==='road')
+    for(const r of rings)for(let i=0,j=r.length-2;i<r.length;j=i,i+=2)
+      edges.add(edge(r[i],r[i+1],r[j],r[j+1]))
   function add(r,kind,surface=level,count=0){
     const bounds=limits(r),[l,t,b,h]=bounds,front=[]
     for(let i=0;i<r.length;i+=2){
       const j=(i+2)%r.length
       front.push(i<count*2||edges.has(edge(r[i],r[i+1],r[j],r[j+1])))
     }
+    if(kind==='walk')driveways(r,front)
     const lots=kind==='walk'||kind==='station'?nearby(parked,bounds):[]
     const item={r,kind,bounds,front,level:surface,lots}
     parts.push(item)
@@ -386,6 +383,8 @@ export function sidewalks(ways,height){
     if(type==='island'&&contains(rings[0],-396.1,-225.7))continue // Kreisel in markings.js
     add(apron(rings[0]),type)
   }
+  const terrain=streetLevel(busLevel(bridgeLevel(height,sampler)))
+  const base=sideGrade(terrain,parts,ways.cover,sampler)
   for(const [r,count] of station)add(r,'station',level,count)
   gallery(add)
   entrance(add)
@@ -398,6 +397,7 @@ export function sidewalks(ways,height){
     return y
   }
   function draw(model){
+    if(model.kit&&model.ground)bridgeRails(model,base)
     let lastX=Infinity,lastZ=Infinity
     return (x,z)=>{
       if(Math.abs(lastX-x)+Math.abs(lastZ-z)<6)return

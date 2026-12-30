@@ -5,8 +5,12 @@ import {loadTerrain,terrainStep} from '../huttwil/terrain.js'
 import {decodeBuildings,loadBuildings} from '../huttwil/buildings.js'
 import {loadWays,sidewalks} from '../huttwil/ways.js'
 import {contains,places,ground} from '../huttwil/ground.js'
+import {gardenSeats} from '../huttwil/courts.js'
+import {landings,surveyRoof} from '../huttwil/roofsurvey.js'
+import {homepoints} from '../huttwil/homepoints.js'
+import {quarterType} from '../huttwil/quarterfronts.js'
 import {streets,streetSigns} from '../huttwil/streets.js'
-import {addWalls,drawGardens} from '../huttwil/gardens.js'
+import {addWalls,drawGardens,prepareGardens} from '../huttwil/gardens.js'
 import {paneMode} from '../huttwil/windowstyles.js'
 import {drawMarkings,parkingSurfaces} from '../huttwil/markings.js'
 import {churchPoint,hotelPoint} from '../huttwil/sidewalks.js'
@@ -51,6 +55,37 @@ drawMarkings(model)
 landmarks(model)
 streetLife(model)
 const wallCount=addWalls(model)
+const seats=gardenSeats(model)
+const edges=prepareGardens(model)
+assert.equal(ways.land.tiles.length,27)
+assert.equal(Object.keys(homepoints).length,1269)
+assert.equal(Object.values(homepoints).flat().length,1276*2)
+assert(buildings.filter(b=>surveyRoof(b.id)!==undefined).length>2450)
+assert.equal(buildings.filter(b=>quarterType(b.id)!==undefined).length,35)
+assert(seats.length>=70)
+for(const {x,z,id} of seats){
+ assert.equal(ways.cover(x,z),'patio','Sitzplatz auf befestigter Fläche '+id)
+ assert(floor.occupied(x,z,.07),'Tisch und Stühle ohne Kollision '+id)
+}
+assert(edges.reduce((sum,e)=>sum+e.len,0)>25000)
+for(const {x,z,dx,dz,len} of edges)
+ assert.equal(ways.cover(x+dx*len/2-dz*.19,z+dz*len/2+dx*.19),'garden')
+const decks=new Set()
+assert(model.balconies.length>=130&&new Set(model.balconies.map(b=>b.id)).size>=85)
+for(const {id,x,z,w,d,clear,y,door} of model.balconies){
+ const key=[x,z,y].join('/')
+ assert(!decks.has(key),'Doppelte Balkonplatte '+id)
+ decks.add(key)
+ assert(landings.get(id).some(([X,Z,,,width,depth])=>X===x&&Z===z&&w<=width&&d===depth))
+ assert(clear>=2.42&&door.y===y&&door.h>=2.,'Höhe Balkon und Tür '+id)
+ assert(Math.abs(door.offset)+door.w/2<=w/2-.15,'Tür zu nahe am Geländer '+id)
+}
+// Die einzeln vermessenen Lauben und Terrassen erhalten keine zweite Platte.
+for(const id of [1441584,1441588,1441596,1441682,1441673,1441679,1441721,1441722,1441739,1441718]){
+ assert(quarterType(id)!==undefined&&!landings.has(id))
+}
+console.log('Gartenränder',edges.length,Math.round(edges.reduce((sum,e)=>sum+e.len,0)),'m')
+console.log('Huttwil · '+seats.length+' Gartensitzplätze, '+model.balconies.length+' Balkonplatten')
 const guide=streets(ways,floor,paths.height)
 const signs=streetSigns(model,guide.list)
 kit.finish()
@@ -117,7 +152,7 @@ assert(countNearStation>1200&&panesNearStation.size>countNearStation*.70,'Fenste
 console.log('Huttwil · '+panesNearStation.size+' Varianten für '+countNearStation+' Fenster- und Türscheiben beim Bahnhof')
 const gardens=new THREE.Group()
 const plant=drawGardens({...model,root:gardens})
-for(const p of [[-300,-215],[250,38],[-550,380]]){
+for(const p of [[-300,-215],[250,38],[-550,380],[139,-266],[265,-286],[-1060,-56],[1120,-345]]){
  plant(...p)
  assert(gardens.children.length>0&&gardens.children.length<150)
  for(const {geometry:g} of gardens.children){

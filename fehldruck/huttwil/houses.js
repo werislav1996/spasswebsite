@@ -1,3 +1,5 @@
+import {dressQuarter,quarterType,quarterPaint} from './quarterfronts.js'
+import {surveyRoof} from './roofsurvey.js'
 import {homepoints} from './homepoints.js'
 import {matchingShop,shopsByHouse} from './shops.js'
 import {dressHome,finishHomes,dressShopHouse} from './homes.js'
@@ -55,10 +57,10 @@ export function drawHouses(model){
    // oder Geschäftsfassade. Für Nebengebäude die Spannweite mit einbeziehen.
    const primary=!!(homepoints[id]||shopsByHouse.has(id)||custom||special.has(id))
    const longest=faces.reduce((max,f)=>Math.max(max,f.len),0)
-   const type=!primary&&(flat||longest>23||longest<10)?4:flat?3:seed%4
+   const type=quarterType(id)??(!primary&&(flat||longest>23||longest<10)?4:flat?3:seed%4)
    const spacing=[2.78,3.17,2.63,3.39,4.85][type]+((seed>>5)%7-3)*.079
-   const plaster=id===church?0xf5ecd4:id===station?0xb3755a:custom?.[0].tint??(flat?[0xd3cbbd,0xb0b3a2,0xbcae9c,0xd9d7c6,0xada8a0][seed%5]:wallTones[seed%wallTones.length])
-   const top=roofColour(id)??(flat?0x736e64:roofTones[seed%roofTones.length])
+   const plaster=id===church?0xf5ecd4:id===station?0xb3755a:custom?.[0].tint??quarterPaint(id)??(flat?[0xd3cbbd,0xb0b3a2,0xbcae9c,0xd9d7c6,0xada8a0][seed%5]:wallTones[seed%wallTones.length])
+   const top=roofColour(id)??surveyRoof(id)??(flat?0x736e64:roofTones[seed%roofTones.length])
    const colors=color(plaster,id===station?33:30),tiles=color(top,31)
    const canopy=color(0x65707a,6), brick=color(0xaf7359,33),green=color(0x748259,23)
    // Die Traufe der eigenen Wand bestimmt die Anzahl Geschosse. Ein
@@ -84,7 +86,11 @@ export function drawHouses(model){
      f.pitch=h>2.2&&f.len>1.7&&!special.has(id)?f.len/Math.max(1,Math.round(f.len/spacing)):0
      f.floor=Math.max(2.6,Math.min(3.75,h/Math.max(1,Math.round(h/3.14))))
    }
-   if(!custom&&!special.has(id)){dressHome(model,id,faces);dressShopHouse(model,id,faces)}
+   if(!custom&&!special.has(id)){
+     const individual=dressQuarter(model,id,faces,walls)
+     dressHome(model,id,faces,individual)
+     dressShopHouse(model,id,faces)
+   }
    for(let i=0;i<walls.length;i+=9){
      const f=wallFaces[i/9]
      for(let j=i;j<i+9;j+=3){

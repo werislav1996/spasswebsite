@@ -1,3 +1,4 @@
+import {hasBalcony,attachBalconies} from './courts.js'
 // Wohnhäuser. Die amtlichen Eingangspunkte liegen oft knapp innerhalb des
 // Grundrisses. Wir projizieren sie auf die jeweils nächstgelegene freie
 // Aussenwand des gleichen Gebäudes. Türen, Balkone und Bepflanzung sind
@@ -34,7 +35,7 @@ function wallTop(f,walls){
  }
 }
 
-function facade({kit:k,height,ground},f,mesh){
+export function facade({kit:k,height,ground},f,mesh){
  const {x,z,dx,dz}=f,a=Math.atan2(-dz,dx)
  const p=(u,y,v)=>[x+dx*u-dz*v,y,z+dz*u+dx*v]
  const at=(u,v)=>height(x+dx*u-dz*v,z+dz*u+dx*v)
@@ -174,6 +175,7 @@ function windows(s,seed,close,balcony,station){
    for(let j=0;j<rows;j++){
      const n=(seed+i*13+j*5)>>>0,cy=f.h+floor*(j+.5)
      if(j===0&&s.doors.some(door=>Math.abs(u-door.u)<1.3))continue
+     if(s.balconyDoors?.some(d=>Math.abs(u-d.u)<1.28&&Math.abs(cy-(d.y+1.4))<1.6))continue
      if(j===1&&balcony&&Math.abs(balcony.u-u)<1.25)continue
      if(cy+h+.21>s.eave(u,Math.min(1.13,pitch*.47))||cy-h<at(u,.35)+.31||!close&&n%3!==0)continue
      // Das Steinprofil bleibt gross genug, um die flache Ferndarstellung
@@ -276,11 +278,13 @@ function gallery(balcony,seed,close,station){
  if((seed>>4)%5===1)parasol(s,u+w*.135,y,seed)
 }
 
-export function dressHome(model,id,faces){
+export function dressHome(model,id,faces,individual=false){
  const points=homepoints[id]
  if(!points||shopsByHouse.has(id))return
  const seed=Math.abs(Math.imul(id,1597334677))>>>1
  const station=(points[0]+340)**2+(points[1]+215)**2<178**2
+ const centre=(points[0]-199)**2+(points[1]+126)**2<289**2
+ const far=(points[0]-85)**2+(points[1]+155)**2>1540**2
  const close=station||(points[0]-85)**2+(points[1]+155)**2<570**2
  let index=wallIndex.get(model.buildings)
  if(!index){
@@ -305,6 +309,8 @@ export function dressHome(model,id,faces){
    }
    s.doors.push(door)
  }
+ const surveyed=hasBalcony(id)
+ if(surveyed)attachBalconies(model,id,walls)
  // Der Versatz der Fensterachsen muss vor dem Füllen der Wandattribute
  // feststehen. Die 3D-Teile werden anschliessend räumlich gebündelt.
  const x=Math.floor(points[0]/72)*72+36,z=Math.floor(points[1]/72)*72+36
@@ -312,23 +318,25 @@ export function dressHome(model,id,faces){
  if(!batches){batches=new Map();clusters.set(model,batches)}
  const key=x*4096+z
  if(!batches.has(key))batches.set(key,{x,z,homes:[]})
- batches.get(key).homes.push({walls,seed,close,station})
+ batches.get(key).homes.push({walls,seed,close,station,centre,far,individual:individual||surveyed})
 }
 
 const clusters=new WeakMap(),wallIndex=new WeakMap()
-function details({walls,seed,close,station}){
+function details({walls,seed,close,station,centre,far,individual}){
  for(const s of walls)for(const door of s.doors)entrance(door,seed,close)
  // Entfernte Wohnquartiere haben weiterhin Eingänge, aber nur punktuell
  // einen zweiten, separat ausgearbeiteten Fassadenabschnitt.
- const balcony=(close?seed%4<3:seed%8<2)?findBalcony(walls):null
+ if(far)return
+ const balcony=!individual&&(close?seed%4<3:seed%8<2)?findBalcony(walls):null
  if(balcony)gallery(balcony,seed,close,station)
  const main=walls.filter(s=>s.f.len>4.2&&s.free(s.f.len/2,.66,.36)).sort((a,b)=>b.f.len-a.f.len)
  const visible=new Set(walls.filter(s=>s.doors.length))
  if(station){
    for(const s of walls)if(s.free(s.f.len*.5,.48,.2))visible.add(s)
  }else if(close&&main.length)visible.add(main[0])
+ if(centre&&main.length>1)visible.add(main[1])
  if(balcony)visible.add(balcony.s)
- for(const s of visible)windows(s,seed,close,balcony?.s===s?balcony:null,station)
+ for(const s of visible)windows(s,seed,close,balcony?.s===s?balcony:null,station||centre)
 }
 
 export function finishHomes(model){

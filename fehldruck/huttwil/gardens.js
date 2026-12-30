@@ -31,17 +31,19 @@ function batch({THREE,material}){
  return {face,finish}
 }
 
-function shrub(face,x,y,z,h,r,rand,near){
- const colour=leaves[Math.floor(rand()*leaves.length)]
- const base=[],top=[],peak=[x,y+h,z],count=near?7:5,phase=rand()*6
+function shrub(face,x,y,z,h,r,rand,near,hue){
+ const colour=hue??leaves[Math.floor(rand()*leaves.length)]
+ const base=[],top=[],cap=[],peak=[x+.11*r,y+h,z],count=near?7:5,phase=rand()*6
  for(let i=0;i<count;i++){
    const a=phase+Math.PI*2*i/count,s=Math.sin(a)*r,c=Math.cos(a)*r
-   base.push([x+c*.87,y-.21,z+s*.87])
+   base.push([x+c*.72,y-.18,z+s*.72])
+   cap.push([x+c*.55,y+h*(.817+rand()*.135),z+s*.55])
    top.push([x+c*(.63+rand()*.42),y+h*(.51+rand()*.35),z+s*(.63+rand()*.42)])
  }
  for(let i=0,j=count-1;i<count;j=i++){
    face(base[j],top[j],top[i],colour);face(base[j],top[i],base[i],colour)
-   face(top[j],peak,top[i],colour)
+   face(top[j],cap[j],cap[i],colour);face(top[j],cap[i],top[i],colour)
+   face(cap[j],peak,cap[i],colour)
  }
 }
 
@@ -87,10 +89,88 @@ export function addWalls({ways,ground,kit,height}){
  return count
 }
 
+// Beete, geschnittene Hecken und niedrige Stützmauern an der vermessenen
+// Grenze des Hausumschwungs. Die Segmente enden jeweils vor der nächsten
+// befestigten Fläche. Der Kranz wächst zur Gartenseite der Kante.
+function verge(face,segment,near,height){
+ const {x,z,dx,dz,len,kind,h}=segment
+ const rand=generator(Math.round(x*13),Math.round(z*13))
+ const y0=height(x,z),y1=height(x+dx*len,z+dz*len)
+ const at=(u,v,y)=>[x+dx*u-dz*v,y0+(y1-y0)*u/len+y,z+dz*u+dx*v]
+ function prism(u,r,v,t,low,top,c,cap,mode=37){
+   const a=at(u,v,low),b=at(r,v,low),m=at(r,t,low),n=at(u,t,low)
+   const A=at(u,v,top),B=at(r,v,top),M=at(r,t,top),N=at(u,t,top)
+   face(a,b,B,c,mode);face(a,B,A,c,mode);face(n,N,M,c,mode);face(n,M,m,c,mode)
+   face(a,A,N,c,mode);face(a,N,n,c,mode);face(b,m,M,c,mode);face(b,M,B,c,mode)
+   face(A,B,M,cap,mode);face(A,M,N,cap,mode)
+ }
+ if(kind===1){
+   const high=Math.max(.65,Math.min(h,2.34))
+   const c=leaves[Math.floor(rand()*leaves.length)]
+   prism(-.012,len+.012,.21,.785,-.12,high*.85,c,0x62803c,32)
+   const n=near?Math.ceil(len/.42):Math.ceil(len/.86)
+   for(let j=0;j<n;j++){
+     const [X,Y,Z]=at(len*(j+.5)/n,.47,high*.7)
+     shrub(face,X,Y,Z,high*(.26+.09*rand()),.34+rand()*.098,rand,false,c)
+   }
+   if(near)prism(0,len,.06,.2,-.16,.155,0x7c7868,0xa9a08b)
+   return
+ }
+ if(kind===2){
+   prism(0,len,.08,.266,-.245,.266,0x9b8972,0xb5aa8d)
+   if(near)prism(-.015,len+.015,.05,.29,.26,.324,0x746758,0xc3b69d)
+   return
+ }
+ if(!near)return
+ prism(0,len,.065,.168,-.127,.056,0x786a54,0xb8ad92)
+ if(!segment.bed)return
+ prism(0,len,.164,.813,-.115,.041,0x615038,0x725139,32)
+ const colour=blossom[Math.floor(rand()*blossom.length)]
+ for(let t=.093;t<len;t+=.20+rand()*.085){
+   const [X,Y,Z]=at(t,.27+rand()*.42,.032)
+   if(rand()<.32)shrub(face,X,Y,Z,.214+rand()*.22,.156+rand()*.084,rand,false)
+   else tuft(face,X,Y,Z,rand,true,rand()>.22?colour:blossom[1])
+ }
+}
+
+function gardenEdges(model){
+ const {ways,ground}=model,segments=[]
+ for(const [x,z,u,v,kind,high] of ways.land.borders){
+   const d=Math.hypot(u-x,v-z),dx=(u-x)/d,dz=(v-z)/d
+   const length=d/Math.ceil(d/1.29)
+   const bed=kind===3||kind===0&&Math.abs(Math.round(x*101+z*7))%5===1
+   const wide=kind===1||bed
+   for(let t=0;t<d-.01;t+=length){
+     const X=x+t*dx,Z=z+t*dz
+     const inside=(a,b)=>ways.cover(X+dx*a-dz*b,Z+dz*a+dx*b)
+     const mid=length/2
+     if(!['road','walk','paved','yard','path','parking','bus'].includes(inside(mid,-.43)))continue
+     if([.03,mid,length-.03].some(a=>inside(a,.19)!=='garden'||wide&&inside(a,.85)!=='garden'||
+         ground.occupied(X+dx*a-dz*.4,Z+dz*a+dx*.4,.34)))continue
+     if(kind===1||kind===2){
+       const at=(a,b)=>[X+dx*a-dz*b,Z+dz*a+dx*b],w=kind===1?.75:.255
+       ground.block([at(0,.127),at(length,.127),at(length,w),at(0,w)].flat())
+     }
+     segments.push({x:X,z:Z,dx,dz,len:length,kind,h:high,bed})
+   }
+ }
+ return segments
+}
+
+export function prepareGardens(model){
+ model.edges=gardenEdges(model)
+ return model.edges
+}
+
 export function drawGardens(model){
  const {ways,root,height,ground}=model
- const shrubs=new Map(),loaded=new Map(),size=32
+ const shrubs=new Map(),edges=new Map(),loaded=new Map(),size=32
  const key=(i,j)=>i*512+j
+ for(const edge of model.edges??[]){
+   const id=key(Math.floor(edge.x/size),Math.floor(edge.z/size))
+   if(!edges.has(id))edges.set(id,[])
+   edges.get(id).push(edge)
+ }
  for(const [e,s,h] of ways.land.shrubs){
    const x=e/4,z=s/4
    const id=key(Math.floor(x/size),Math.floor(z/size))
@@ -100,6 +180,7 @@ export function drawGardens(model){
  function plant(i,j,near){
    const {face,finish}=batch(model)
    const rand=generator(i,j)
+   for(const edge of edges.get(key(i,j))??[])verge(face,edge,near,height)
    for(const [x,z,h] of shrubs.get(key(i,j))??[]){
      if(ways.cover(x,z)!=='garden'||ground.occupied(x,z,.38))continue
      if(x>203&&x<272&&z>5&&z<153||x> -276&&x< -243&&z> -344&&z< -313)continue
@@ -136,7 +217,7 @@ export function drawGardens(model){
      for(let j=Math.floor((z-178)/size);j<=Math.floor((z+178)/size);j++){
        const id=key(i,j),d=Math.hypot((i+.5)*size-x,(j+.5)*size-z)
        const old=loaded.get(id),near=d<(old?.near?79:65)
-       if(d>178||(!near&&!shrubs.has(id)))continue
+       if(d>178||(!near&&!shrubs.has(id)&&!edges.has(id)))continue
        active.add(id)
        if(old?.near===near)continue
        if(old?.mesh){root.remove(old.mesh);old.mesh.geometry.dispose()}

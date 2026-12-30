@@ -2,7 +2,7 @@
 // Schriftpositionen entlang amtlicher Strassenachsen, ©swisstopo.
 const paper='#f4f0df', ink='#202225', red='#c32523', mint='#84f2e4'
 const colours={
- field:'#e4e5c9',crop:'#e5d2aa', garden:'#d2ddb7',grove:'#9fad86',yard:'#dfd7c0',
+ field:'#e4e5c9',crop:'#e5d2aa', garden:'#d2ddb7',grove:'#9fad86',yard:'#dfd7c0', patio:'#cfb795',
  forest:'#b8c3a5', water:'#7eadac', paved:'#ded8c9',parking:'#babab1',bus:'#9b998e',
  rail:'#cec7b6', path:'#bab4a6', road:'#9b998e', walk:'#fffef5',
  island:'#f9f6ea', platform:'#fff9e7', track:'#615950', house:ink
@@ -216,7 +216,7 @@ export function createPlan(canvas,{ways,buildings,places,move}){
   const labelled=new Set()
   for(const a of visible)used.push([a.x-9,a.y-9,a.x+9,a.y+9])
   for(const a of visible){
-   const name=a.p.name.toUpperCase(),rw=ctx.measureText(name).width/2+7,rh=small?11:13
+   const name=(a.p.label??a.p.name).toUpperCase(),rw=ctx.measureText(name).width/2+7,rh=small?11:13
    // Platz für die Ortsnamen auch zwischen dicht benachbarten Markierungen.
    const shift=clamp(a.x,rw+6,w-rw-6)-a.x
    const positions=[[shift,-rh-24],[shift,rh+24],[rw+21,0],[-rw-21,0],

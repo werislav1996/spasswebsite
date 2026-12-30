@@ -11,8 +11,9 @@ export async function loadLandscape(){
 
 export function decodeLandscape(data){
  const error=()=>Error('Huttwil · Ungültige Landschaftsdaten')
- if(data.version!==1||!data.streets?.length||!data.areas?.length||!data.walls?.length||
-    !data.shrubs?.length||!data.crowns?.length)throw error()
+ if(data.version!==2||!data.streets?.length||!data.areas?.length||!data.walls?.length||
+    !data.shrubs?.length||!data.crowns?.length||!data.tiles?.length||
+    !data.patios?.length||!data.borders?.length)throw error()
  function line(v,min=4){
    if(v.length<min||v.length%2)throw error()
    let x=0,z=0
@@ -30,8 +31,19 @@ export function decodeLandscape(data){
  })
  const streets=data.streets.map(([name,lines])=>({name,lines:lines.map(l=>line(l))}))
  for(const pts of [data.shrubs,data.crowns])for(const [x,z,h] of pts)
-   if(!Number.isFinite(x+z+h)||Math.max(Math.abs(x),Math.abs(z))>=8000||h<=0||h>170)throw error()
- return {areas,streets,walls:data.walls.map(rings),shrubs:data.shrubs,crowns:data.crowns}
+   if(!Number.isFinite(x+z+h)||x< -12800||x>11200||z< -9600||z>11200||h<=0||h>170)throw error()
+ const {tiles,patios,borders}=data
+ for(const row of patios){
+   const [id,x,z,dx,dz,w,d]=row
+   if(row.length!==7||!row.every(Number.isFinite)||!Number.isInteger(id)||
+      Math.abs(Math.hypot(dx,dz)-1)>.001||w<2||w>7||d<2||d>5)throw error()
+   const at=(u,v)=>[x+dx*u-dz*v,z+dz*u+dx*v]
+   areas.push({type:'patio',rings:[[...at(-w/2,0),...at(w/2,0),...at(w/2,d),...at(-w/2,d)]]})
+ }
+ for(const row of borders){
+   if(row.length!==6||!row.every(Number.isFinite)||![0,1,2,3].includes(row[4]))throw error()
+ }
+ return {areas,streets,walls:data.walls.map(rings),shrubs:data.shrubs,crowns:data.crowns,tiles,patios,borders}
 }
 
 // Kantenraster für genaue Abfragen der Bodenbedeckung. Lange Ringe
@@ -97,7 +109,7 @@ export function layers(ways){
  // Die Fahrgasse wird innerhalb des Busplatzes separat eingefärbt.
  const last=corrections.filter(a=>a.type!=='paved')
  return [...(ways.land?.areas.filter(a=>a.type==='field'||a.type==='crop')??[]),...before,
-  ...(ways.land?.areas.filter(a=>a.type==='yard'||a.type==='grove')??[]),corrections[0],
+  ...(ways.land?.areas.filter(a=>a.type==='yard'||a.type==='grove'||a.type==='patio')??[]),corrections[0],
   ...after.filter(a=>a.type==='paved'),...last.filter(a=>a.type==='parking'),
   ...after.filter(a=>a.type!=='paved'&&a.type!=='walk'&&a.type!=='island'),
   ...last.filter(a=>a.type==='bus'),...after.filter(a=>a.type==='walk'||a.type==='island'),

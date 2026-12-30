@@ -21,6 +21,7 @@ from shapely.affinity import affine_transform
 from shapely.geometry import box, shape
 
 import labels
+from plots import Plots
 from trees import tile
 from ways import BOUNDS, E, N, OUT, features, parts
 
@@ -66,7 +67,7 @@ def streets(cache):
     return sorted(network.items())
 
 
-def scan(cache, east, north, gardens):
+def scan(cache, east, north, gardens, survey):
     key = f'{east}-{north}'
     x, z = (east - 2631)*1000, (1217 - north)*1000
     square = box(x, z, x + 1000, z + 1000)
@@ -77,7 +78,8 @@ def scan(cache, east, north, gardens):
          tile(cache, key, 'swissimage-dop10', 2024, '0.1_2056') as image:
         if dtm.transform != dom.transform or image.bounds != dtm.bounds:
             raise ValueError('Abweichender Raumbezug ' + key)
-        h = dom.read(1) - dtm.read(1)
+        base = dtm.read(1)
+        h = dom.read(1) - base
         r, g, b = image.read(out_shape=(3, *h.shape), resampling=Resampling.average).astype('float32')
     yard = rf.rasterize(plots, out_shape=h.shape, transform=transform, dtype='uint8').astype(bool)
     # Erst den Grünanteil im Bild schätzen. Kleine Flecken auf Wegen und
@@ -97,6 +99,7 @@ def scan(cache, east, north, gardens):
     # Lage und Höhe einzelner Strauchgruppen im Hausumschwung. Leicht
     # versetzte Stützstellen, keine Büsche aus den Schatten von Gebäuden.
     rise = ndi.uniform_filter(h.clip(-1, 25), 3)
+    survey.scan(x, z, np.stack([r, g, b]), h, base, yard, vegetation, plots)
     hedge = (rise > .58) & (rise < 3.45) & (vegetation > .7) & ndi.binary_erosion(yard)
     hedge &= ndi.uniform_filter(hedge.astype('float32'), 3) > .54
     shrubs = []
@@ -120,7 +123,7 @@ def scan(cache, east, north, gardens):
 def generate(cache, out):
     cache.mkdir(exist_ok=True, parents=True)
     out.mkdir(exist_ok=True, parents=True)
-    data = dict(version=1, streets=streets(cache), areas=[], shrubs=[], crowns=[], walls=[])
+    data = dict(version=2, streets=streets(cache), areas=[], shrubs=[], crowns=[], walls=[])
     gardens = []
     for art, g in features(cache, 'bbf', [8, 10, 11, 13]):
         for p in parts(g, 'Polygon'):
@@ -141,12 +144,18 @@ def generate(cache, out):
                 data['walls'].append(rings)
             else:
                 data['areas'].append(['grove', *rings])
-    for east in range(2629, 2633):
-        for north in range(1216, 1220):
-            paths, shrubs, crowns = scan(cache, east, north, gardens)
-            data['areas'].extend(paths)
-            data['shrubs'].extend(shrubs)
-            data['crowns'].extend(crowns)
+    survey = Plots(cache, data)
+    tiles = [(e, n) for e in range(2629, 2633) for n in range(1216, 1220)]
+    tiles.extend((e, 1215) for e in range(2628, 2634))
+    tiles.extend([(2628, 1216), (2628, 1217), (2628, 1218), (2633, 1216), (2633, 1217)])
+    data['tiles'] = []
+    for east, north in tiles:
+        data['tiles'].append([east - 2631, 1217 - north])
+        paths, shrubs, crowns = scan(cache, east, north, gardens, survey)
+        data['areas'].extend(paths)
+        data['shrubs'].extend(shrubs)
+        data['crowns'].extend([v for v in crowns if -3200 < v[0]/4 < 2800 and -2400 < v[1]/4 < 2800])
+    survey.write(out.parent / 'roofsurvey.js')
     print({k:len(v) for k,v in data.items() if k != 'version'})
     if len(data['streets']) < 90 or not data['crowns'] or not data['shrubs']:
         raise ValueError('Unvollständige Daten für das Siedlungsgebiet')

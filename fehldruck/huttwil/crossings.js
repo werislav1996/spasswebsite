@@ -1,0 +1,238 @@
+import {zebraAxes} from './roadpaint.js'
+
+// swissALTI3D enthält unter den Brücken das Bachbett bzw. den Einschnitt.
+// Strassenachse und Widerlager aus der AV des Kantons Bern und SWISSIMAGE,
+// Längsprofil aus freien Punkten auf dem Deck in swissSURFACE3D ©swisstopo.
+// x,z, Richtung, Anfang/Ende auf der Achse, Halbbreite, Höhe an beiden Enden.
+const bridges=[
+  [291.2,-201,.0642,-.9979,-6,8,4.75,1.03,.36],        // Staldenstrasse
+  [-36.5,-338.1,-.1956,.9807,-5,7,5.65,-6.42,-6.48],  // Sonneggstrasse mit Trottoir
+  [-722.7,-505.2,.4234,-.9059,-4,10,3.9,-18.84,-17.86], // Friloweg
+  [704.7,7.8,-.5092,.8607,-6,4,3,7.32,7.39],          // Krummackerweg
+  [-1436.6,-1138.1,-.6411,-.7674,-15,7,7,-38.65,-38.28,4], // Häbernbadstrasse
+  [-1678.9,505.7,.52,.8541,-17,7,7,2.23,1.92,4]       // Huttwilwald
+]
+
+const clamp=t=>Math.max(0,Math.min(1,t))
+const smooth=t=>clamp(t)**2*(3-2*clamp(t))
+const key=(x,z)=>Math.floor(x/32)*1024+Math.floor(z/32)
+
+// Bei der Terrainerzeugung werden pro Stützpunkt auch die vier Nachbarn
+// abgetastet. Den zugehörigen Ausschnitt erst beim Zellwechsel neu suchen.
+function regional(height,cells){
+  let last=NaN,patch
+  return (x,z)=>{
+    const k=key(x,z)
+    if(k!==last){last=k;patch=cells.get(k)}
+    return patch?patch(x,z):height(x,z)
+  }
+}
+
+export function bridgeLevel(height,sampler){
+  const cells=new Map()
+  for(const [x,z,dx,dz,start,end,width,from,to,step=1] of bridges){
+    const margin=step*2
+    const reach=Math.ceil((Math.max(-start,end)+width+2*margin)/step)
+    const x0=(Math.floor(x/step)-reach)*step,z0=(Math.floor(z/step)-reach)*step
+    const w=2*reach+2,patch=new Float32Array(w*w)
+    for(let i=0;i<patch.length;i++){
+      const a=x0+i%w*step,b=z0+Math.floor(i/w)*step
+      const u=(a-x)*dx+(b-z)*dz,v=(b-z)*dx-(a-x)*dz
+      const deck=from+(to-from)*clamp((u-start)/(end-start))
+      const blend=smooth(1+(width-Math.abs(v))/margin)*smooth(1+Math.min(u-start,end-u)/margin)
+      const old=height(a,b)
+      patch[i]=old+blend*Math.max(0,deck-old)
+    }
+    const sample=sampler(height,x0,z0,w,w,patch,step)
+    for(let i=Math.floor(x0/32);i<=Math.floor((x0+w*step)/32);i++)
+      for(let j=Math.floor(z0/32);j<=Math.floor((z0+w*step)/32);j++)cells.set(i*1024+j,sample)
+  }
+  return regional(height,cells)
+}
+
+// Gemeinsame Kanten von Gewässer und Fahrbahn bzw. Trottoir aus der AV.
+// Die Geländerform und der Pfostenabstand sind für das Spiel angenähert.
+const parapets=[
+  [288.18,-202.49,288.04,-197.01],[294.77,-199.04,295.01,-204.51],
+  [-39.26,-339.99,-40.24,-335.55],[-33.4,-332.47,-32.57,-336.8,.11],
+  [-722.78,-511.84,-725.49,-504.31],[-720.82,-502.01,-717.25,-510.52],
+  [705.7,3.21,703.35,7],[706.21,8.88,708.53,4.99]
+]
+
+export function bridgeRails({kit,ground},base){
+  for(const [x,z,u,v,h=0] of parapets){
+    const length=Math.hypot(u-x,v-z),dx=(u-x)/length,dz=(v-z)/length
+    const from=base(x,z)+h,slope=(base(u,v)+h-from)/length
+    const point=(t,y)=>[x+t*dx,from+t*slope+y,z+t*dz]
+    const side=(t,w)=>[x+t*dx-w*dz,z+t*dz+w*dx]
+    const l=-.34,r=length+.34
+    ground.block([...side(l,-.086),...side(r,-.086),...side(r,.086),...side(l,.086)])
+    kit.wire(...point(l,.026),...point(r,.026),.18,0xb8b4a7,'box')
+    kit.wire(...point(l,.26),...point(r,.26),.047,0x596966,'box')
+    kit.wire(...point(l,1.09),...point(r,1.09),.073,0x89948e)
+    const n=Math.ceil((r-l)/1.65)
+    for(let i=0;i<=n*7;i++){
+      const t=l+(r-l)*i/(n*7)
+      if(i%7===0){
+        kit.wire(...point(t,.11),...point(t,1.09),.073,0x525e5e,'box')
+        kit.wire(...point(t,.097),...point(t,.153),.13,0x7b8581,'box')
+      }else kit.wire(...point(t,.26),...point(t,1.09),.024,0x717c79,'box')
+    }
+  }
+}
+
+// Achsen der gleichen Fussgängerstreifen wie in markings.js sowie
+// abgesenkte Anschlüsse an Einmündungen, Vorplätze und Bushaltestellen.
+const ramps=[
+  ...zebraAxes,
+  [-443.88,-247.5,-448,-235.9],[-349,-223.4,-351.1,-216.6],
+  [-404,-207.6,-396.1,-204.5],[-414.12,-163.38,-418.88,-155.88],
+  [259.89,-135,258.44,-131.22],[-312,-215,-313,-208],
+  [-232,-201,-234,-191],[-189,-191,-190,-185],[-18,-192,-17,-186],
+  [93,-196,97,-189],[117,-188,114,-180],[195,-159,193,-153],
+  [224,-149,221,-143],[205,-155,204,-148],
+  // Zusätzliche Enden der Gehwege an Querstrassen nach SWISSIMAGE.
+  // Stadthausstrasse, Viehmarkt und Hofmattstrasse
+  [117.69,-144.4,113.94,-149.8],[118,-159,123,-159],[140,-126,142,-128],
+  [176,-66,183,-67],[-113.8,-112,-102,-110],[-28,-97.6,-17.8,-96.5],
+  // Friedhofweg und Oberdorfstrasse
+  [251,-80,250,-86],[264,-100,259,-103],[273.1,-85.8,278.7,-85.9],
+  [195.4,-26,200,-26],[210,68,217,71],[197,6,197,12],
+  // Staldenstrasse, Ostast der Luzernstrasse und Mühleweg
+  [287.2,-179,289,-176],[291,-229,290,-233],[287.6,-127,292,-128],
+  [420,-139,425,-139],[155,-278,161,-276]
+]
+
+// Nur kurze, durchgehend befestigte Streifen hinter einem Trottoir als
+// Zufahrten interpretieren. Die Öffnungen sind modelliert, nicht vermessen.
+const hard=new Set(['paved','parking','yard','path'])
+function access(cover,x,z,u,v){
+  // Die Ladenzeilen und der Busplatz haben eigene Absenkungen.
+  if(x> -393&&x<285&&z> -246&&z< -149+.36*Math.max(0,x-130))return false
+  if(cover(x+.8*u,z+.8*v)!=='walk')return false
+  let t=1.2
+  for(;t<4;t+=.4){
+    const area=cover(x+t*u,z+t*v)
+    if(area==='walk')continue
+    if(!hard.has(area))return false
+    break
+  }
+  if(t>=4||!hard.has(cover(x+(t+1.5)*u,z+(t+1.5)*v))||!hard.has(cover(x+(t+3)*u,z+(t+3)*v)))return false
+  return t-.2
+}
+
+export function kerbHeight(cover){
+  // Die Trottoirdreiecke sind am 1-m-Raster geschnitten. Dieselbe Ebene
+  // für die Gehprobe interpolieren, auch mitten in den Ausrundungen.
+  const corners=new Map()
+  const id=(x,z)=>8192*x+z
+  const normal=x=>.11-.02*smooth((x-75)/30)
+  const at=(x,z)=>corners.get(id(x,z))??normal(x)
+  function lower(a,b,u,v,floor=.014,flat=1.68,fade=1.72){
+    const dx=u-a,dz=v-b,r=flat+fade
+    for(let x=Math.ceil(Math.min(a,u)-r);x<=Math.max(a,u)+r;x++)
+      for(let z=Math.ceil(Math.min(b,v)-r);z<=Math.max(b,v)+r;z++){
+        const t=clamp(((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1))
+        const d=Math.hypot(x-a-dx*t,z-b-dz*t)
+        if(d<r)corners.set(id(x,z),Math.min(at(x,z),floor+smooth((d-flat)/fade)*(normal(x)-floor)))
+      }
+  }
+  for(const [a,b,u,v] of ramps)lower(a,b,u,v)
+  function driveways(r,front){
+    if(!cover)return
+    let first,last,length=0,depth=0
+    function end(){
+      if(length>=2.2&&length<=10){
+        const dx=last[0]-first[0],dz=last[1]-first[1],span=Math.hypot(dx,dz)
+        if(span>.85*length){
+          lower(...first,...last,.035,.4,1.45)
+          // Den Anschluss am Hof ebenfalls absenken. Sonst bliebe hinter
+          // der Rampe quer durch die Zufahrt eine zweite, hohe Stufe.
+          const offset=depth/length/span
+          lower(first[0]+dz*offset,first[1]-dx*offset,last[0]+dz*offset,last[1]-dx*offset,.014,.5,1.6)
+        }
+      }
+      length=0;depth=0
+    }
+    for(let i=0;i<r.length;i+=2){
+      if(!front[i/2]){end();continue}
+      const j=(i+2)%r.length,dx=r[j]-r[i],dz=r[j+1]-r[i+1]
+      const size=Math.hypot(dx,dz),n=Math.ceil(size/.75)
+      for(let k=0;k<n;k++){
+        const x=r[i]+dx*(k+.5)/n,z=r[i+1]+dz*(k+.5)/n
+        const width=access(cover,x,z,dz/size,-dx/size)
+        if(!width){end();continue}
+        last=[x,z]
+        if(!length)first=last
+        length+=size/n
+        depth+=width*size/n
+      }
+    }
+    end()
+  }
+  function rise(x,z){
+    const i=Math.floor(x),j=Math.floor(z),a=x-i,b=z-j
+    return a>b?at(i,j)*(1-a)+at(i+1,j)*(a-b)+at(i+1,j+1)*b
+      :at(i,j)*(1-b)+at(i,j+1)*(b-a)+at(i+1,j+1)*a
+  }
+  return {rise,driveways}
+}
+
+// In Hanglagen läuft das Raster der höher gelegenen Haus- oder Gartenfläche
+// in den Gehweg. Besonders an der diagonal verlaufenden Oberdorfstrasse
+// entstanden dadurch Zacken im Belag. Das Längsprofil auf der Fahrbahn
+// abgreifen, mit 2 % Quergefälle bis hinter die Gehwegkante fortführen und
+// dort in das ursprüngliche Gelände überblenden. Begehung, Boden, Markierung
+// und Trottoir benutzen anschliessend wieder dieselben 1-m-Dreiecke.
+export function sideGrade(height,parts,cover,sampler){
+  if(!cover)return height
+  const edits=new Map(),cells=new Map()
+  const id=(x,z)=>x*8192+z
+  for(const {r,kind,front} of parts){
+    if(kind!=='walk')continue
+    for(let i=0;i<r.length;i+=2){
+      if(!front[i/2])continue
+      const j=(i+2)%r.length,x=r[i],z=r[i+1],u=r[j],v=r[j+1]
+      const len=Math.hypot(u-x,v-z)
+      if(len<4||Math.max(Math.abs(x),Math.abs(u))>794||Math.max(Math.abs(z),Math.abs(v))>594)continue
+      const dx=(u-x)/len,dz=(v-z)/len
+      const mx=(x+u)*.5,mz=(z+v)*.5
+      // Vorplätze an Bahnhofstrasse und Marktgasse sind einzeln modelliert.
+      if(mx> -399&&mx<286&&mz> -246&&mz< -150+.36*Math.max(0,mx-130))continue
+      if(cover(mx-1.15*dz,mz+1.15*dx)!=='road'||cover(mx+.8*dz,mz-.8*dx)!=='walk')continue
+      let width=1
+      while(width<3&&cover(mx+width*dz,mz-width*dx)==='walk')width+=.25
+      const y=(s,t)=>height(x+dx*s+dz*t,z+dz*s-dx*t)
+      let peak=0
+      for(let s=.5;s<len;s+=1)peak=Math.max(peak,Math.abs(y(s,width)-y(s,0)))
+      if(peak<.11)continue
+      const reach=width+1.35
+      for(let a=Math.floor(Math.min(x,u)-7);a<=Math.max(x,u)+7;a++)
+        for(let b=Math.floor(Math.min(z,v)-7);b<=Math.max(z,v)+7;b++){
+          const s=(a-x)*dx+(b-z)*dz,t=(a-x)*dz-(b-z)*dx
+          if(t< -1.15||t>reach+2||s< -3||s>len+3)continue
+          const weight=smooth(1+t/1.15)*smooth(1+(reach-t)/2)*smooth(1+Math.min(s,len-s)/3)
+          const target=(y(s-.65,-1.15)+2*y(s,-1.15)+y(s+.65,-1.15))*.25+.02*(t+1.15)
+          const p=id(a,b),prev=edits.get(p)
+          if(!prev||weight>prev.weight)edits.set(p,{a,b,weight,target})
+        }
+    }
+  }
+  // Teilraster nur dort aufbauen, wo sich Stützpunkte tatsächlich ändern.
+  for(const {a,b} of edits.values()){
+    for(let x=Math.floor((a-1)/32);x<=Math.floor(a/32);x++)
+      for(let z=Math.floor((b-1)/32);z<=Math.floor(b/32);z++){
+        const k=x*1024+z
+        if(!cells.has(k))cells.set(k,[x*32,z*32])
+      }
+  }
+  for(const [k,[x,z]] of cells){
+    const patch=new Float32Array(33*33)
+    for(let i=0;i<patch.length;i++){
+      const a=x+i%33,b=z+Math.floor(i/33),old=height(a,b),change=edits.get(id(a,b))
+      patch[i]=change?old+change.weight*(change.target-old):old
+    }
+    cells.set(k,sampler(height,x,z,33,33,patch))
+  }
+  return regional(height,cells)
+}

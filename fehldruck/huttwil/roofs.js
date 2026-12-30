@@ -1,3 +1,4 @@
+import {surveyRoof} from './roofsurvey.js'
 // Bahnhofstrasse, Marktgasse und Brunnenplatz. Lokale X/Z-Paare aus
 // SWISSIMAGE 2024 ©swisstopo nach EGID. Dachfarben sind dem Luftbild
 // angenähert. Art, Frontbreite und Höhe der Aufbauten sind Schätzungen.
@@ -96,6 +97,53 @@ const details={
  1441575:{ton:0xae8062, kamin:[-48.8,-206.8]},
  1441565:{ton:0x91775d, fenster:[-105.6,-229.8,-100.8,-229.5,-96.5,-229.8]},
  1441524:{ton:0x967e6c, fenster:[-45.5,-173,-40.5,-172.8,-41.5,-168.2,-37.8,-168]}
+}
+
+// Anschliessende Strassenzüge, von der Viehmarktstrasse nach aussen.
+// Mittelpunkte der Aufbauten im lokalen Meter-Raster abgelesen.
+// Die Dachfarbe stammt hier aus derselben Messung wie das Hauptdach.
+const quarters={
+ 1441596:{fenster:[143.2,-108.1,146.8,-106.3,150.1,-104.8,143.8,-99.5,137.2,-95.1]},
+ 502116544:{kamin:[153.5,-83.8]},
+ 1441595:{giebel:[124.5,-130.2,128.2,-127.3,132.8,-124.0,116.8,-128.7,115.7,-126.6,134.6,-118.6,133.3,-116.8],
+   fenster:[116.1,-124.6,117.2,-124.1],kamin:[116.5,-127.1]},
+ 1441534:{gross:[98.5,-161.9,105.1,-154.7]},
+ 1441594:{fenster:[107.4,-112.9,106.9,-111.1,106.2,-109.4,105.7,-107.9,109.7,-110.4]},
+ 1441536:{giebel:[74.3,-119.4,75.2,-113.6,71.5,-113.1],fenster:[82.2,-119.8,84.1,-117.1,78.9,-111.1,77.2,-111.5]},
+ 1441537:{giebel:[63.1,-100.0,65.2,-106.1]},
+ 1441682:{giebel:[275,-99.8],kamin:[278.8,-104.1]},
+ 1441555:{giebel:[215.8,-77.4,212.4,-67.8,202.7,-77.6,202,-75.3,201.1,-73.1],fenster:[212.2,-72.1,208.8,-79.1]},
+ 1441741:{giebel:[226.1,-61.3],fenster:[227.2,-55.2,230.4,-58.8]},
+ 1441585:{fenster:[182.4,-17.2,184.7,-17,181.4,-11.8,184.2,-11.4],kamin:[175.3,-13.4]},
+ 1441584:{giebel:[180.2,-.1,179.6,3.9,186.8,-3.9],kamin:[183.8,6.4],fenster:[186.1,1.7]},
+ 1441737:{kamin:[207.8,-20.8]},
+ 9017463:{kamin:[292.6,-4.5],fenster:[286.8,6.7,286.4,7.8,285.3,10.8,284.7,13.1]},
+ 1441673:{fenster:[275.7,-75.6,283.8,-75.8],kamin:[279.8,-74.2]},
+ 1441674:{giebel:[290.6,-76.2],fenster:[286.1,-75.7]},
+ 1441675:{fenster:[311.9,-55.7,319,-56.8,319.7,-53.2],kamin:[312.1,-59.1]},
+ 1441677:{fenster:[364.7,-39,363.7,-35.4,363.6,-32.3]},
+ 1441680:{giebel:[409.6,-74.4,409.6,-69.9,418.1,-73.5],fenster:[419.2,-77.8,417.6,-68.6]},
+ 3071710:{fenster:[407.3,-58.3,415.5,-57.9,415,-54.2],kamin:[410.7,-53.6]},
+ 1441586:{kamin:[164.3,-36.2,163.6,-38.6]},
+ 1441587:{giebel:[75.1,-49.3,80.7,-48.4,86.9,-47.9,77.6,-61.1,84.5,-60.3,97.2,-66.6,96.9,-63.7,96.2,-61.5],
+   fenster:[98.9,-65.1,98.3,-63.8,98.1,-62.5,91.9,-51.1,92.7,-55.6]},
+ 1441588:{giebel:[31.9,-80.2,34.2,-79.3],kamin:[31.9,-73.2]},
+ 1441589:{giebel:[3.7,-80.6,8.9,-77.8],fenster:[6.4,-85.6]},
+ 1441709:{fenster:[281.6,-114.1,282.5,-113.6,279,-110.4,280.2,-110.1],kamin:[283.5,-109.4]},
+ 1441723:{fenster:[334.5,-135.1,339.1,-135.8,334.6,-141.1,337.6,-141.6]},
+ 9017410:{fenster:[349.8,-142.5,350.3,-141.2,350.7,-139.8,354.4,-135.3,356.7,-135.9,359.2,-136.5,363.6,-137.6,365.8,-138.2,368.2,-138.9,370.8,-139.8,373.8,-145.9,372.7,-148.8,372.1,-151.7,363.4,-145.3,365.9,-145.9]},
+ 1441730:{gross:[354.3,-113.7],fenster:[350.8,-116.6]},
+ 1441731:{giebel:[362.7,-116.9],fenster:[366.3,-112.6,366.2,-115.7]},
+ 1441739:{giebel:[372.4,-113.0]},
+ 1441732:{kamin:[385,-125.4]},
+ 1441733:{giebel:[396.8,-129.8,403.1,-130.4],fenster:[400.7,-133.6,402.9,-127.0]},
+ 1441710:{giebel:[336.8,-98.6],fenster:[331.2,-97.4,334.3,-97.5,337.5,-97.2,334.3,-90.9,336.5,-90.4,336.6,-93.3]},
+ 3071688:{giebel:[372.2,-83.6,370.9,-77.5,383.8,-82.5,382,-75.3,367.7,-70.2,366.5,-66.4,371.2,-58.1,376.8,-56.2,384.4,-55.4,390.8,-54.1,384.7,-66.4,394.6,-65.3],
+   fenster:[372.6,-87.6,383.4,-78.8,381.2,-72.4,381.6,-56.2,395.6,-53.5]},
+ 1441713:{fenster:[425.1,-99.2,427.1,-98.8,429.8,-98.1,427.1,-91.6,430.6,-91.4],kamin:[428.7,-95.6]},
+ 1441718:{kamin:[303,-169.5]},
+ 1441244:{kamin:[318.1,-217.9],fenster:[322.7,-218.1]},
+ 1441245:{},
 }
 
 export function roofColour(id){return details[id]?.ton}
@@ -243,11 +291,63 @@ function trim(kit,{roofs,rings},tone){
  }
 }
 
+// Solarfelder nach den erkennbaren Reihen im Orthofoto. Den Mittelpunkt
+// jeder Gruppe und die Orientierung aus einem Dachsegment übernehmen.
+// Grate, Dachfenster und benachbarte Modulreihen bleiben frei.
+const solar={
+ 1441245:[[303.73,-235.64,8,4],[309.12,-234.04,8,3]], // Staldenstrasse 8
+ 1441677:[[358.09,-39.44,4,2],[366.13,-39.06,3,2],[364.95,-33.02,3,2]], // Friedhofweg 20
+ 1441679:[[415.78,-20.81,8,2],[416.73,-25.38,7,2],[404.58,-28.34,4,2],
+   [401.44,-30.22,4,2],[410.12,-23.04,4,2]] // Friedhofweg 24
+}
+function moduleRow(box,u,v,tilt,d){
+ const c=Math.cos(tilt),s=Math.sin(tilt)
+ box(u,.078*c-v*s,.078*s+v*c,1.044,.097,d,0x9da7a8,0,tilt)
+ box(u,.14*c-v*s,.14*s+v*c,.988,.029,d-.053,0x263643,0,tilt)
+ box(u,.158*c-v*s,.158*s+v*c,.98,.012,.024,0x586a72,0,tilt)
+}
+function solarRoof(kit,house){
+ if(house.id===9017370){
+   // Flache Reihen auf dem Flachdach der Hofmattstrasse 4.
+   const box=basis(kit,118.42,22.55,-107.07,-.381)
+   for(let i=0;i<11;i++)for(let j=0;j<2;j++){
+     const u=.65+1.08*i,v=.80+j*1.34
+     moduleRow(box,u,v,0,1.27)
+   }
+   return
+ }
+ const occupied=[]
+ const lights=quarters[house.id]?.fenster??[]
+ for(let i=0;i<lights.length;i+=2)occupied.push([lights[i],lights[i+1],.83,1.18])
+ for(const [x,z,n,m] of solar[house.id]??[]){
+   const face=surface(house.roofs,x,z)
+   if(!face)continue
+   const {slope,yaw}=face,c=Math.cos(yaw),s=Math.sin(yaw)
+   const tilt=Math.atan(slope),len=1.276,proj=Math.cos(tilt)
+   const box=basis(kit,x,face.y,z,yaw)
+   const fits=(u,v)=>{
+     const q=surface(house.roofs,x+c*u+s*v*proj,z-s*u+c*v*proj)
+     return q&&Math.abs(q.y-(face.y-v*Math.sin(tilt)))<.061
+   }
+   for(let i=0;i<n;i++)for(let j=0;j<m;j++){
+     const u=(i-(n-1)/2)*1.071,v=(j-(m-1)/2)*len
+     if(![-1,1].every(a=>[-1,1].every(b=>fits(u+.52*a,v+len*.49*b))))continue
+     const px=x+c*u+s*v*proj,pz=z-s*u+c*v*proj
+     if(occupied.some(([a,b,w,d])=>Math.abs((a-px)*c-(b-pz)*s)<(1.05+w)/2&&
+       Math.abs((a-px)*s+(b-pz)*c)<(1.26+d)*proj/2))continue
+     occupied.push([px,pz,1.044,len-.025])
+     moduleRow(box,u,v,tilt,len-.025)
+   }
+ }
+}
+
 export function roofDetails({kit,buildings}){
  for(const house of buildings){
-   const data=details[house.id]
+   if(solar[house.id]||house.id===9017370)solarRoof(kit,house)
+   const data=details[house.id]??quarters[house.id]
    if(!data)continue
-   trim(kit,house,data.ton)
+   const tone=data.ton??surveyRoof(house.id)??0x885e46
+   trim(kit,house,tone)
    for(const kind of ['giebel','gross','schlepp','fenster','kamin']){
      const points=data[kind]
      if(!points)continue
@@ -257,7 +357,7 @@ export function roofDetails({kit,buildings}){
        const box=basis(kit,x,face.y,z,face.yaw)
        if(kind==='kamin')chimney(box,face.slope)
        else if(kind==='fenster')skylight(box,face.slope)
-       else dormer(box,face.slope,kind,data.ton)
+       else if(data.ton||face.slope>=.415)dormer(box,face.slope,kind,tone)
      }
    }
  }

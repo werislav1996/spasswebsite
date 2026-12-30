@@ -3,7 +3,7 @@
 import {loadLandscape,layers,makeSurfaceIndex} from './landscape.js'
 export {sidewalks} from './sidewalks.js'
 const palette = {
-  garden:'#79a052', field:'#93a55b', crop:'#ab9a5b', grove:'#507445', yard:'#a3937a',
+  garden:'#79a052', field:'#93a55b', crop:'#ab9a5b', grove:'#507445', yard:'#a3937a', patio:'#c2ad92',
   forest:'#456448', water:'#518f9a', paved:'#928b7d', parking:'#67696a', bus:'#4f555a',
   rail:'#806c5b', path:'#a89974', road:'#414851', walk:'#aaa595',
   island:'#d4c9a8', platform:'#a69b88'
@@ -113,6 +113,7 @@ function paint(records,ox,oz,pixels) {
         stroke(path,.12,'#393c3b')
         ctx.restore()
       }
+      if(type==='patio')stroke(path,.13,'#816a51')
       if(type==='yard'||type==='parking')stroke(path,.085,'#c6b899')
       if (type==='walk' || type==='island') stroke(path,.13,'#dad2bc')
       if (type==='platform') {
@@ -133,6 +134,8 @@ function paint(records,ox,oz,pixels) {
 const land = `
   c=texture2D(wayPrint,(world.xz-wayOrigin)/${span}.).rgb;
   if(c.b>c.r+.17) mode=0.;
+  else if(distance(c,vec3(.761,.678,.573))<.019) mode=39.;
+  else if(distance(c,vec3(.639,.576,.478))<.019) mode=40.;
   else if(c.g>c.r+.08 && c.g>c.b && c.r>.38) mode=38.;
   else if(c.g>c.r+.009 && c.g>c.b) mode=23.;
   else if(c.b>c.r+.01 || c.r<.55) mode=4.;

@@ -1,11 +1,13 @@
 // Gleiche LV95-Koordinaten wie die Gelände-, Gebäude- und Vermessungsdaten.
 // Die Wegpunkte sind Einstiege für den Rundgang. Sie begrenzen das Areal nicht.
 export const places = [
- {name:'Bahnhof',x:-343.5,z:-214.9,yaw:-.63},
- {name:'Bahnhofstrasse',x:-128,z:-186.86,yaw:1.54},
- {name:'Marktgasse',x:134,z:-174.5,yaw:1.88},
- {name:'Brunnenplatz',x:199.1,z:-126.2,yaw:.45},
- {name:'Kirche',x:215.9,z:-151.1,yaw:-.26}
+ {name:'Bahnhof',x:-343.5,z:-214.9,yaw:-.63,pitch:.16},
+ {name:'Bahnhofstrasse',x:-128,z:-186.86,yaw:1.54,pitch:.058},
+ {name:'Marktgasse',x:134,z:-174.5,yaw:1.88,pitch:.13},
+ {name:'Brunnenplatz',x:199.1,z:-126.2,yaw:.45,pitch:.26},
+ {name:'Kirche',x:215.9,z:-151.1,yaw:-.26,pitch:.47},
+ {name:'Staldenstrasse',label:'Balkone',target:'Staldenstrasse 3',x:279.96,z:-189.1,yaw:2.864,pitch:.21},
+ {name:'Eriswilstrasse',label:'Terrasse',target:'Rückseite der Luzernstrasse 14',x:375,z:-93,yaw:-.545,pitch:.018}
 ]
 
 export function contains(r,x,z,radius=0){

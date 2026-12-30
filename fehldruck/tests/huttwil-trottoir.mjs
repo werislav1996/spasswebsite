@@ -5,6 +5,7 @@ import {loadTerrain} from '../huttwil/terrain.js'
 import {loadWays,sidewalks} from '../huttwil/ways.js'
 import {ground} from '../huttwil/ground.js'
 import {churchPoint,hotelPoint,hotelFloor,cornerPoint} from '../huttwil/sidewalks.js'
+import {bridgeRails} from '../huttwil/crossings.js'
 
 const fetchBefore=globalThis.fetch
 globalThis.fetch=async url=>new Response(await readFile(url))
@@ -16,11 +17,12 @@ const root=new THREE.Group()
 const material=()=>new THREE.MeshBasicMaterial({side:THREE.DoubleSide})
 const update=walk.draw({root,material,THREE})
 const vertical=new THREE.Vector3(0,-1,0)
-function check(x,z){
+function check(x,z,tolerance=.025){
   const ray=new THREE.Raycaster(new THREE.Vector3(x,100,z),vertical)
   const hit=ray.intersectObjects(root.children,true)[0]
   assert(hit,'Fehlende Oberfläche bei '+x+'/'+z)
-  assert(Math.abs(hit.point.y-walk.height(x,z))<.025,'Gehhöhe ungleich 3D-Fläche bei '+x+'/'+z)
+  assert(Math.abs(hit.point.y-walk.height(x,z))<tolerance,'Gehhöhe ungleich 3D-Fläche bei '+x+'/'+z)
+  return hit.object.name
 }
 
 update(-345,-217)
@@ -113,6 +115,55 @@ for(const u of [1.25,26.42]){
 }
 for(const group of root.children)for(const mesh of group.children)
   assert(mesh.geometry.attributes.position.array.every(Number.isFinite))
+
+// Oberdorfstrasse, Hofmattstrasse und ihre Zufahrten. Die Gehprobe
+// trifft auch zwischen zwei Rasterpunkten die Neigung der Absenkung.
+update(195,-42)
+// Von der Friedhofweg-Einfahrt Richtung Schule. Die höhere Hausparzelle
+// schlug hier mit bis zu 47 cm Höhenunterschied quer zum Trottoir durch.
+for(let i=1;i<23;i++){
+  const x=236.96-17.41*i/24,z=-77.51+16.16*i/24
+  const profile=t=>walk.base(x+.6803*t,z+.7329*t)
+  assert(Math.abs(profile(1.42)-profile(0))<.055,'Quergefälle Oberdorfstrasse')
+  if(i%6===0)check(x+.68,z+.733,.0001)
+}
+assert(lift(195,-42.7)<.025&&lift(195,-42.7)>.01)
+assert(lift(196.68,15.27)>.08)
+check(196.68,15.27,.0001)
+update(52,-93)
+assert.equal(ways.cover(52.08,-94.12),'yard')
+assert(lift(51.84,-92.54)>.025&&lift(51.84,-92.54)<.045)
+assert(lift(52.02,-93.75)>.01&&lift(52.02,-93.75)<.03)
+for(const [x,z] of [[51.84,-92.54],[51.92,-93.06],[51.98,-93.45],[52.02,-93.75]])check(x,z,.0001)
+
+// Bei diesen gemeinsamen Flächenkanten weicht der separate Linienexport
+// um 1 cm ab. Der fehlende Randstein hinterliess früher lange Lücken.
+for(const [x,z] of [[-261.66,-122.42],[-623.38,-94.52],[670.79,-134.52]]){
+  update(x,z)
+  assert.equal(ways.cover(x,z),'walk')
+  assert.equal(check(x,z),'Trottoir walk lip')
+}
+
+// Auf den Brücken stimmen Fahrbahn und Gehweg mit dem Längsprofil der
+// Oberflächenpunkte überein. Kein Sprung bis auf die Bachsohle.
+for(const [x,z,dx,dz,y] of [
+  [291.2,-201,.0642,-.9979,.74],[-36.5,-338.1,-.1956,.9807,-6.45],
+  [-722.7,-505.2,.4234,-.9059,-18.56],[704.7,7.8,-.5092,.8607,7.36],
+  [-1436.6,-1138.1,-.6411,-.7674,-38.40],[-1678.9,505.7,.52,.8541,2.01]
+]){
+  assert(Math.abs(walk.base(x,z)-y)<.05)
+  const profile=t=>walk.base(x+dx*t,z+dz*t)
+  for(let t=-10;t<10;t+=.25)assert(Math.abs(profile(t)-profile(t+.25))<.055)
+}
+update(-33,-338)
+assert(lift(-33,-338)>.09)
+check(-33,-338,.0001)
+const kit={wire(...args){assert(args.slice(0,7).every(Number.isFinite))}}
+bridgeRails({kit,ground:floor},walk.base)
+assert(floor.occupied(288.1,-200)&&floor.occupied(294.9,-200))
+const bridge={x:291.4,z:-207}
+floor.walk(bridge,0,12)
+assert(Math.abs(bridge.z+195)<.001,'Fahrbahn der Staldenbrücke frei')
 update(-3150,-2350)
 assert.equal(root.children.length,0,'Nicht mehr benötigte Trottoirgruppen entfernt')
 console.log('Huttwil · Trottoirs, Absenkungen, Stadthaus-Stufen und Gehhöhen OK')

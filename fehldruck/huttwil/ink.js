@@ -198,7 +198,13 @@ void main(){
    vec2 q=world.xz;
    float strip=dot(q,vec2(.798,.301))+.14*belag(q*.34);
    c*=.86+.12*belag(q*.089)+.055*belag(q*1.2)+.052*smoothstep(-.17,.17,sin(strip*3.14));
-   c*=1.+.155*(grain-.5)*fade-.14*rule((q.x+.37*q.y)*12.,.08)*fade;
+   c*=1.+.15*(grain-.5)*fade-.058*rule((q.x+.37*q.y)*12.,.073)*fade;
+ }else if(mode==39.||mode==40.){
+   // Versetzte Gartenplatten bzw. kleinteiliges Pflaster für die Vorplätze.
+   vec2 q=world.xz*(mode==39.?vec2(2.22,2.86):vec2(3.8,6.1));
+   q.x+=.5*mod(floor(q.y),2.);
+   c*=.94+(.104*hash(floor(q))+.063*(grain-.5))*fade;
+   c*=1.-.185*max(rule(q.x,.016),rule(q.y,.02))*fade;
  }else if(mode==23.){
    vec2 q=world.xz;
    c*=.89+.16*belag(q*.054)+.075*belag(q*.58)+.086*(grain-.5)*fade;

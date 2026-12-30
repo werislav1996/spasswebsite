@@ -1,5 +1,6 @@
+import {gardenSeats} from './courts.js'
 import {streets,streetSigns,streetWalk} from './streets.js'
-import {drawGardens,addWalls} from "./gardens.js"
+import {drawGardens,addWalls,prepareGardens} from "./gardens.js"
 import {streetLife} from './streetlife.js'
 import {shopWalk} from './shopwalk.js'
 import {loadTerrain,drawTerrain} from './terrain.js'
@@ -45,13 +46,15 @@ async function start(){
  landmarks(model)
  streetLife(model)
  addWalls(model)
+ gardenSeats(model)
+ prepareGardens(model)
  const guide=streets(ways,floor,height)
  streetSigns(model,guide.list)
  const updateGardens=drawGardens(model)
  const updateTrees=drawTrees(model)
  kit.finish()
  detail.traverse(o=>o.layers.enable(2))
- const player={...places[0],pitch:.16,air:false}
+ const player={...places[0],air:false}
  let lastTime=0,frame=0,dirty=true
  let eyeBase=height(player.x,player.z)
  const held=new Set(),axis={x:0,y:0}
@@ -171,7 +174,7 @@ async function start(){
    if(player.air)aerial(false)
    const place=places.find(p=>p.x===x&&p.z===z)
    eyeBase=height(x,z)
-   Object.assign(player,view??{x,z,yaw:place?.yaw??player.yaw,pitch:place===places[0] ? .16 : place===places[2] ? .13 : place===places[3] ? .26 : place===places[4] ? .47 : .058})
+   Object.assign(player,view??{x,z,yaw:place?.yaw??player.yaw,pitch:place?.pitch??.058})
    focusWorld()
  }
  const plan=createPlan($('#paper'),{ways,buildings,places,move})
@@ -186,7 +189,9 @@ async function start(){
  $('#center').onclick=plan.center
  for(const p of places){
    const b=document.createElement('button')
-   b.textContent=p.name;b.onclick=()=>move(p.x,p.z)
+   b.textContent=p.label??p.name
+   if(p.target)b.title=p.target
+   b.onclick=()=>move(p.x,p.z)
    $('#places').append(b)
  }
  for(const d of [atlas,menu]){

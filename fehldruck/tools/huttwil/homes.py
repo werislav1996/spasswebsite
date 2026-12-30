@@ -1,4 +1,4 @@
-"""Amtliche Wohngebäudeeingänge in 1 km Umkreis des Zentrums.
+"""Amtliche Wohngebäudeeingänge in der gesamten Gemeinde Huttwil.
 
 Gleicher Download wie bei entrances.py. Nur die EGID und lokale Koordinaten
 der Eingänge werden exportiert. Mehrere Eingänge eines Hauses bleiben erhalten.
@@ -25,7 +25,7 @@ def generate(cache, out):
                 continue
             x = round(float(row['ADR_EASTING']) - 2631000, 2)
             z = round(1218000 - float(row['ADR_NORTHING']), 2)
-            if (x - 85)**2 + (z + 155)**2 <= 1000**2:
+            if -3200 <= x <= 2800 and -2400 <= z <= 2800:
                 points[int(row['BDG_EGID'])].append((x, z))
     if not points:
         raise ValueError('Keine Wohngebäude gefunden')
