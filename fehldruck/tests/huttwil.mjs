@@ -3,9 +3,11 @@ import {readFile} from 'node:fs/promises'
 import './swiss-three.mjs'
 import {loadTerrain,terrainStep} from '../huttwil/terrain.js'
 import {decodeBuildings,loadBuildings} from '../huttwil/buildings.js'
-import {loadWays} from '../huttwil/ways.js'
+import {loadWays,sidewalks} from '../huttwil/ways.js'
 import {contains,places,ground} from '../huttwil/ground.js'
 import {drawMarkings} from '../huttwil/markings.js'
+import {churchPoint,hotelPoint} from '../huttwil/sidewalks.js'
+import {fronts} from '../huttwil/fronts.js'
 const {druckbogen}=await import('../druckbogen.js')
 const {landmarks}=await import('../huttwil/landmarks.js')
 const {drawHouses}=await import('../huttwil/houses.js')
@@ -34,8 +36,9 @@ for(const z of [-600,600])for(let x=-800;x<=800;x+=4)
 const pen=new Proxy({measureText:t=>({width:t.length*24})},{get:(o,k)=>o[k]??(()=>pen)})
 globalThis.document={createElement:()=>({getContext:()=>pen})}
 const root=new THREE.Group(),kit=druckbogen(root,()=>'')
-const floor=ground(buildings,height)
-const model={root,kit,ground:floor,material:()=>new THREE.MeshBasicMaterial(),height,buildings,THREE}
+const paths=sidewalks(ways,height)
+const floor=ground(buildings,paths.height)
+const model={root,kit,ground:floor,material:()=>new THREE.MeshBasicMaterial(),height:paths.height,buildings,THREE}
 drawHouses(model)
 drawMarkings(model)
 landmarks(model)
@@ -73,3 +76,50 @@ assert.equal(places[3].name,'Brunnenplatz')
 assert(Math.hypot(player.x-places[3].x,player.z-places[3].z)<.01)
 assert(distance>550&&distance<600)
 console.log('Huttwil · '+buildings.length+' Bauobjekte · Bahnhof bis Brunnenplatz '+distance.toFixed(1)+' m frei')
+
+// Vom Fussgängerstreifen bis vor beide Schiebetüren des Bahnhofs.
+const angle=1.38818894
+const door=(u,v)=>[-349.46+u*Math.cos(angle)+v*Math.sin(angle),-229.42-u*Math.sin(angle)+v*Math.cos(angle)]
+for(const distance of [3.41,12.51]){
+ const p={...places[0]}
+ for(const [x,z] of [[-349.83,-220.48],[-349,-223.43],[-348.66,-226.63],door(-.12,1.83),door(distance,1.83),door(distance,.531)]){
+   floor.walk(p,x-p.x,z-p.z)
+   assert(Math.hypot(p.x-x,p.z-z)<.1,'Weg zur Schiebetür versperrt')
+ }
+}
+
+// Auf der Strasse bleiben, beide seitlichen Zugänge zum Kirchhof nehmen
+// und zur Strasse zurückkehren. Den Geländerabschnitt nicht durchqueren.
+for(const u of [1.25,26.42,7.78]){
+ const [x,z]=churchPoint(u,-.78),[X,Z]=churchPoint(u,3.13)
+ const p={x,z}
+ floor.walk(p,X-x,Z-z)
+ if(u===7.78){
+   assert(Math.hypot(p.x-X,p.z-Z)>3)
+   continue
+ }
+ assert(Math.hypot(p.x-X,p.z-Z)<.01,'Zugang zum Kirchhof blockiert')
+ floor.walk(p,x-X,z-Z)
+ assert(Math.hypot(p.x-x,p.z-z)<.01)
+}
+// Jede einzeln ausgearbeitete Strassenfront folgt ihrem importierten Grundriss.
+const profiles=buildings.flatMap(b=>fronts(b.id)??[])
+assert.equal(profiles.length,25)
+for(const f of profiles){
+ for(const t of [.05,.3,.5,.7,.95]){
+   const x=f.x+f.dx*f.len*t,z=f.z+f.dz*f.len*t
+   const rings=buildings.find(b=>b.id===f.id).rings
+   assert(rings.some(r=>contains(r,x+.13*f.dz,z-.13*f.dx)),String(f.id))
+   assert(!rings.some(r=>contains(r,x-.36*f.dz,z+.36*f.dx)),String(f.id))
+ }
+}
+console.log('Huttwil · 25 Fassaden, beide Bahnhofstüren und beide Kirchhoftreppen OK')
+
+// Auf dem Podest vom Treppenende zur Hoteltür und wieder hinunter.
+const [startX,startZ]=hotelPoint(2.51,3.17)
+const guest={x:startX,z:startZ}
+for(const [u,v] of [[2.51,.89],[5.8,.89],[2.51,.89],[2.51,3.17]]){
+ const [x,z]=hotelPoint(u,v)
+ floor.walk(guest,x-guest.x,z-guest.z)
+ assert(Math.hypot(guest.x-x,guest.z-z)<.01,'Absatz am Hoteleingang')
+}

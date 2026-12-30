@@ -1,5 +1,6 @@
 // Amtliche Vermessung vereinfacht © Amt für Geoinformation des Kantons Bern.
 // Die gleichen Umrisse dienen dem Ortsplan und der begehbaren 3D-Welt.
+export {sidewalks} from './sidewalks.js'
 const palette = {
   garden:'#849860', forest:'#456448', water:'#518f9a', paved:'#908b80',
   rail:'#806c5b', path:'#a89974', road:'#4c5158', walk:'#b1ab9a',
@@ -157,15 +158,14 @@ function segments(ways) {
     if (!cells.has(key)) cells.set(key,{ox,oz,items:[],group:null})
     cells.get(key).items.push({kind,x,z,dx,dz})
   }
-  function path(line,rail) {
+  function path(line) {
     let tie=.31
     for (let i=2;i<line.length;i+=2) {
       const x=line[i-2], z=line[i-1]
       const dx=line[i]-x, dz=line[i+1]-z, length=Math.hypot(dx,dz)
       if (length<.001) continue
       const n=Math.ceil(length)
-      for (let j=0;j<n;j++) segment(rail?'rail':'curb',x+dx*j/n,z+dz*j/n,dx/n,dz/n)
-      if (!rail) continue
+      for (let j=0;j<n;j++) segment('rail',x+dx*j/n,z+dz*j/n,dx/n,dz/n)
       const u=dx/length, v=dz/length
       for (;tie<length;tie+=.64) {
         segment('tie',x+u*tie-v*1.28,z+v*tie+u*1.28,v*2.56,-u*2.56)
@@ -173,14 +173,13 @@ function segments(ways) {
       tie-=length
     }
   }
-  for (const line of ways.tracks) path(line,true)
-  for (const line of ways.curbs) path(line,false)
+  for (const line of ways.tracks) path(line)
   return [...cells.values()]
 }
 
 function details(THREE,cell,height,material) {
   const group=new THREE.Group()
-  const items={tie:[],rail:[],curb:[]}
+  const items={tie:[],rail:[]}
   // Oberseite und beide Längsseiten des Profils folgen dem Boden.
   function beam(out,{x,z,dx,dz},offset,w,bottom,top) {
     const scale=1/Math.hypot(dx,dz)
@@ -197,10 +196,9 @@ function details(THREE,cell,height,material) {
   for (const s of cell.items) {
     if (s.kind==='rail') {
       for (const side of [-1,1]) beam(items.rail,s,side*.755,.0375,.012,.146)
-    } else if (s.kind==='tie') beam(items.tie,s,0,.117,-.045,.065)
-    else beam(items.curb,s,0,.069,-.035,.038)
+    } else beam(items.tie,s,0,.117,-.045,.065)
   }
-  for (const [key,colour,style] of [['rail',0xa9aca9,6],['tie',0x55473d,19],['curb',0xd7cdb6,5]]) {
+  for (const [key,colour,style] of [['rail',0xa9aca9,6],['tie',0x55473d,19]]) {
     if (!items[key].length) continue
     const g=new THREE.BufferGeometry()
     g.setAttribute('position',new THREE.Float32BufferAttribute(items[key],3))

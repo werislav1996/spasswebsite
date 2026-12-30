@@ -37,15 +37,21 @@ Das 6 × 5,2 km grosse Rechteck reicht von E 2 627 800 bis 2 633 800 und N 1 215
 
 ## Detailstand
 
-Der erste ausgearbeitete Abschnitt führt über Bahnhofplatz, Bahnhofstrasse und Marktgasse zum Brunnenplatz und zur Kirche. Perronstützen, Fahrleitungen, Turmhelm, Uhren, Brunnen, Markierungen und einzelne Auslagen wurden für die Spielgrafik ergänzt. Die geometrischen Daten stammen aus verschiedenen Erfassungsjahren. Fenster, Läden, Farben, Fahrzeuge und Einrichtung sind gestalterische Annäherungen. Die Karte enthält keine Bilder oder Geometrie von Google Maps oder Street View.
+Am Bahnhof sind alle vier Seiten des Empfangsgebäudes, die Eckverglasung, die beiden Schiebetüren, das Vordach und die Zugänge zum Trottoir einzeln modelliert. Im Städtli folgen 25 ausgearbeitete Fronten an 20 Gebäuden den amtlichen Grundrissen. Beispiele sind die Rundbogenfenster des Stadthauses, das Kirchgemeindehaus, der Gasthof gegenüber und die Eckhäuser am Brunnenplatz. Die Dachaufbauten an 46 Gebäuden zwischen Bahnhof und Städtli orientieren sich an SWISSIMAGE und an der Neigung der jeweiligen Dachfläche.
 
-Die Begehung nutzt eine Geländeebene. Unterführungen, überlagerte Verkehrswege und Treppen sind noch nicht als eigene begehbare Ebenen modelliert. An steilen Hängen kann das Gelände Teile einer Fassade verschneiden. Im Vordergrund stehen die Aussenräume. Es gibt keine Innenräume, Missionsziele oder Verkehrssimulation.
+Die Trottoirs liegen auf eigenen Flächen über der Fahrbahn. Die modellierten Randsteine sind in der Marktgasse etwa 9 cm und an der Bahnhofstrasse etwa 11 cm hoch. An ausgewählten Übergängen fallen sie bis auf rund 1,4 cm ab. Granitrinnen, Vorplätze, der Hoteleingang mit Podest, der gestufte Aufgang am Stadthaus und beide Treppen am Kirchhof lassen sich zu Fuss erkunden. Die Laufhöhe berücksichtigt die Absätze. Unter den erhöhten Vorplätzen ist das Gelände lokal an die Fahrbahn angepasst, damit keine Böschung über den Belag ragt.
+
+Als Bildreferenzen dienten unter anderem [das Bahnhofsprojekt von :mlzd](https://mlzd.ch/de/architektur/bahu-bahnhof-huttwil-ausbau), [die Modernisierung durch die BLS](https://www.bls.ch/de/unternehmen/projekte-und-hintergruende/bauprojekte/abgeschlossene-bauprojekte/modernisierung-bahnhof-huttwil), [Aufnahmen der Ortsdurchfahrt von extrā](https://www.extra-ag.ch/projekte/ortsdurchfahrt-huttwil) und [die Ortsbilder der Gemeinde](https://www.huttwil.ch/freizeit/sehenswuerdigkeiten.html/135). Die 3D-Details, Schriftzüge und Auslagen sind eigene Gestaltungen für FEHLDRUCK. Die Karte enthält keine fremden Fotos und keine Bilder oder Geometrie von Google Maps oder Street View.
+
+### Grenzen der Darstellung
+
+Der Massstab bezieht sich auf die Geodaten. Die Erfassungsjahre unterscheiden sich. Stockwerkhöhen, Schaufenster, Farben, aktuelle Ladennutzung, Dachaufbauten, Abstufungen und Ausstattung sind angenähert. Ausserhalb des detaillierten Abschnitts entstehen die meisten Fassaden aus den jeweiligen Wandmassen. An steilen Hängen kann das Gelände Teile einer Fassade verschneiden. Unterführungen und überlagerte Verkehrswege haben noch keine eigenen begehbaren Ebenen. Es gibt keine Innenräume, Missionsziele oder Verkehrssimulation.
 
 ## Lokal testen
 
 Die für das Spiel aufbereiteten Daten liegen in `huttwil/data/`. Zur Laufzeit ist kein Kartenserver nötig. Aus dem Stammverzeichnis des Repositories mit `python3 -m http.server 8000` starten und [die Karte](http://localhost:8000/fehldruck/huttwil/) in einem aktuellen Browser mit WebGL 2 öffnen.
 
-Mit Node.js 22 oder neuer prüft `node fehldruck/tests/huttwil.mjs` die komprimierten Daten, Geländenähte, Baukörper, Sprungziele und die 584,9 m lange Teststrecke bis zum Brunnenplatz. Der Test verwendet die Bewegung des Spiels einschliesslich der Kollisionen mit der Ausstattung.
+Mit Node.js 22 oder neuer prüft `node fehldruck/tests/huttwil.mjs` die komprimierten Daten, Geländenähte, Baukörper, Sprungziele und die 584,9 m lange Teststrecke bis zum Brunnenplatz. Er prüft ausserdem die Fassadenfluchten, die Wege zu beiden Bahnhofstüren und die seitlichen Treppen am Kirchhof. Mit `node fehldruck/tests/huttwil-trottoir.mjs` lässt sich die Laufhöhe mit den tatsächlichen Schnittpunkten der 3D-Flächen vergleichen.
 
 ## Daten neu importieren
 

@@ -103,7 +103,9 @@ void main(){
  }else if(mode==6.){
    c*=1.-.31*rule(uv.y*5.,.025);
  }else if(mode==8.){
-   alpha=.19+.15*rule((uv.x-.3*uv.y)*.5,.056);
+   float glare=rule((uv.x-.3*uv.y)*.5,.056);
+   alpha=.17+.15*glare+.15*pow(1.-abs(dot(normalize(world-cameraPosition),n)),2.);
+   c+=.17*glare;
  }else if(mode==19.){
    c*=.91+.12*hash(floor(uv*vec2(.14,7.)))*fade;
    c*=1.-.47*rule(uv.y*7.,.027);
@@ -114,15 +116,45 @@ void main(){
  }else if(mode==30.){
    c=haus(c,printUV,d);
  }else if(mode==31.){
-   vec2 q=vec2(world.x+world.z*.27,world.y*1.42)*3.82;
+   // Waagerechte Ziegelreihen laufen in Richtung der örtlichen Traufe.
+   vec2 q=a.y>.995?world.xz:vec2(dot(world.xz,normalize(vec2(n.z,-n.x))),world.y/max(.38,length(n.xz)));
+   q*=vec2(4.25,3.84);
    q.x+=.5*mod(floor(q.y),2.);
    c*=.93+.1*hash(floor(q))*fade;
    if(a.y<.995)c*=1.-.37*max(rule(q.x,.035),rule(q.y,.055));
  }else if(mode==33.){
-   vec2 q=uv*vec2(4.4,8.4);
+   // Gerundete Biberschwanzziegel am Bahnhof, vom Sockel bis zur Traufe.
+   float lateral=dot(world.xz,normalize(vec2(n.z,-n.x)+vec2(.00001)));
+   vec2 q=vec2(lateral*5.3,world.y*6.55/max(.37,length(n.xz)));
    q.x+=.5*mod(floor(q.y),2.);
-   c*=.9+.16*hash(floor(q))*fade;
-   c*=1.-.54*max(rule(q.y,.042),rule(q.x,.025));
+   float edge=abs(fract(q.x)-.5);
+   float scallop=.247*(1.-sqrt(max(0.,1.-edge*edge*4.)));
+   c*=.91+.16*hash(floor(q))*fade;
+   c*=1.-.44*max(rule(q.y-scallop,.031),rule(q.x,.018));
+   c+=.048*rule(q.y-scallop-.097,.034);
+ }else if(mode==34.||mode==36.){
+   vec3 r=reflect(normalize(world-cameraPosition),n);
+   float horizon=.25+.15*sin(7.*r.x+4.*r.z);
+   c=mix(c*.58,c*1.14+vec3(.116,.138,.147),smoothstep(-.36,horizon,r.y));
+   c+=.093*step(.815,fract(.94*(rim.x-rim.y*.32)+.3*r.x+.14));
+   vec2 edge=min(rim,1.-rim);
+   if(mode==36.){
+     float bar=max(1.-smoothstep(.018,.033,abs(rim.x-.5)),1.-smoothstep(.009,.019,abs(rim.y-.65)));
+     bar=max(bar,1.-smoothstep(.026,.042,min(edge.x,edge.y*1.5)));
+     c=mix(c,vec3(.895,.846,.742),bar);
+     c+=.18*rule((rim.y-.65)*3.,.008)*fade;
+   }else c*=.64+.36*smoothstep(.005,.04,min(edge.x,edge.y));
+ }else if(mode==35.){
+   vec2 edge=min(rim,1.-rim);
+   if(edge.x>.15&&edge.y>.065&&abs(rim.y-.48)>.027){
+     c*=1.-.5*rule(rim.y*23.,.055);
+     c*=.84+.22*fract(rim.y*23.);
+   }else c*=1.13;
+ }else if(mode==37.){
+   vec2 q=uv*vec2(.83,1.69);
+   q.x+=.5*mod(floor(q.y),2.);
+   c*=.925+.084*hash(floor(q))+.075*(grain-.5)*fade;
+   c*=1.-.195*max(rule(q.x,.004),rule(q.y,.009));
  }else if(mode==32.){
    c*=.92+.13*hash(floor(uv*1.4))*fade;
  }
@@ -130,6 +162,7 @@ void main(){
  else{
    if(d<161. && key>.12)light*=1.-.28*shadow(n);
    float hatch=clamp((1.08-light)*1.8,0.,1.)*fade;
+   if(a.y>.87)hatch*=.64;
    c*=1.-.42*hatch*rule((uv.x+uv.y)*12.5,.089)-.27*hatch*hatch*rule((uv.x-uv.y)*15.3,.045);
    c+=vec3(.029)*(grain-.47)*fade;
    if(mode<8.||mode==19.||mode==17.){

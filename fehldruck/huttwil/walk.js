@@ -1,5 +1,5 @@
 import {loadTerrain,drawTerrain} from './terrain.js'
-import {loadWays,drawWays} from './ways.js'
+import {loadWays,drawWays,sidewalks} from './ways.js'
 import {drawMarkings} from './markings.js'
 import {loadBuildings} from './buildings.js'
 import {drawHouses} from './houses.js'
@@ -24,16 +24,18 @@ async function start(){
  sky(scene)
  const {material,kit,shade}=printWorld(renderer,scene,detail)
  const done=v=>{$('#progress').value++;return v}
- const [buildings,{height},ways,trees]=await Promise.all([
+ const [buildings,{height:terrain},ways,trees]=await Promise.all([
    loadBuildings(),loadTerrain(),loadWays(),
    fetch(new URL('./data/trees.json',import.meta.url)).then(r=>{if(!r.ok)throw Error('Baumdaten fehlen');return r.json()})
  ].map(p=>p.then(done)))
  $('#status').textContent='Häuser und Strassen aufbauen …'
  await nextPaint()
+ const paths=sidewalks(ways,terrain),height=paths.height
  const floor=ground(buildings,height)
  const model={THREE,root,kit,material,buildings,ways,trees,height,ground:floor}
- const updateWays=drawWays(model)
- const updateTerrain=drawTerrain({...model,surface:updateWays.surface})
+ const updateWays=drawWays({...model,height:paths.base})
+ const updatePaths=paths.draw(model)
+ const updateTerrain=drawTerrain({...model,height:paths.base,surface:updateWays.surface})
  const updateHouses=drawHouses(model)
  drawMarkings(model)
  landmarks(model)
@@ -42,6 +44,7 @@ async function start(){
  detail.traverse(o=>o.layers.enable(2))
  const player={...places[0],pitch:.16,air:false}
  let lastTime=0,frame=0,dirty=true
+ let eyeBase=height(player.x,player.z)
  const held=new Set(),axis={x:0,y:0}
  function resize(){
    const w=innerWidth,h=innerHeight
@@ -61,6 +64,7 @@ async function start(){
    const {x,z,yaw,pitch,air}=player,y=height(x,z)
    updateTerrain(x,z)
    updateWays(x,z)
+   updatePaths(x,z)
    updateHouses(x,z)
    updateTrees(x,z)
    for(const mesh of detail.children){
@@ -69,7 +73,7 @@ async function start(){
      const p=sphere.center
      mesh.visible=(p.x-x)**2+(p.z-z)**2<(sphere.radius+255)**2
    }
-   camera.position.set(x,y+(air?108:1.68),z)
+   camera.position.set(x,air?y+108:eyeBase+1.68,z)
    camera.rotation.set(pitch,-yaw,0,'YXZ')
    shade(x,y,z)
    renderer.render(scene,camera)
@@ -99,9 +103,15 @@ async function start(){
         if(floor.inside(player.x+dx,player.z+dz)){player.x+=dx;player.z+=dz}
      }else floor.walk(player,dx,dz)
    }
-   if(dirty||moving)render()
+   // Kurze Federung über die gemessene Laufhöhe. Nach einem Bordstein
+   // oder Tritt bleibt der Blick auch beim Loslassen der Taste in Bewegung.
+   const floorY=height(player.x,player.z),delta=floorY-eyeBase
+   const settle=Math.abs(delta)>.001
+   if(!settle||player.air||Math.abs(delta)>.52)eyeBase=floorY
+   else eyeBase+=delta*(1-Math.exp(-dt*19))
+   if(dirty||moving||settle)render()
    dirty=false
-   if(moving&&!frame)frame=requestAnimationFrame(draw)
+   if((moving||settle)&&!frame)frame=requestAnimationFrame(draw)
  }
  function focusWorld(){canvas.focus({preventScroll:true});lastTime=performance.now();refresh()}
  const stick=$('#stick'),knob=$('#stick i')
@@ -131,6 +141,7 @@ async function start(){
    if(on)prior={x:player.x,z:player.z}
    else if(!floor.valid(player.x,player.z))Object.assign(player,prior)
    player.air=on
+   eyeBase=height(player.x,player.z)
    player.pitch=on?-1.12:0
    $('#air').setAttribute('aria-pressed',String(on))
    $('#air span').textContent=on?'Zu Fuss':'Vogelblick'
@@ -145,7 +156,8 @@ async function start(){
    if(menu.open)menu.close()
    if(player.air)aerial(false)
    const place=places.find(p=>p.x===x&&p.z===z)
-   Object.assign(player,{x,z,yaw:place?.yaw??player.yaw,pitch:place===places[0] ? .16 : place===places[3] ? .26 : place===places[4] ? .47 : .058})
+   eyeBase=height(x,z)
+   Object.assign(player,{x,z,yaw:place?.yaw??player.yaw,pitch:place===places[0] ? .16 : place===places[2] ? .13 : place===places[3] ? .26 : place===places[4] ? .47 : .058})
    focusWorld()
  }
  const plan=createPlan($('#paper'),{ways,buildings,places,move})

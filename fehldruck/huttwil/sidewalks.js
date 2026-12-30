@@ -1,0 +1,336 @@
+// Trottoirs und Inseln der amtlichen Vermessung vereinfacht
+// © Amt für Geoinformation des Kantons Bern. Der Belag, die Höhen und
+// die Ausrundungen an den Fussgängerstreifen sind für das Spiel modelliert.
+import {contains} from './ground.js'
+
+const clamp=t=>Math.max(0,Math.min(1,t))
+const smooth=t=>clamp(t)**2*(3-2*clamp(t))
+const edge=(x,z,u,v)=>[x,z,u,v].join('/')
+const key=(x,z)=>Math.floor(x/32)*1024+Math.floor(z/32)
+const limits=r=>{
+  let l=Infinity,t=Infinity,b=-Infinity,h=-Infinity
+  for(let i=0;i<r.length;i+=2){
+    l=Math.min(l,r[i]);b=Math.max(b,r[i]);t=Math.min(t,r[i+1]);h=Math.max(h,r[i+1])
+  }
+  return [l,t,b,h]
+}
+
+// Die Höhendaten verschleifen die Stützmauer des Stadthauses mit der
+// Fahrbahn. Den Fuss der Mauer aus der Längsneigung der Marktgasse bilden.
+// Die Auftrittsflächen oben erhalten weiter unten eigene Höhen.
+function streetLevel(height){
+  const x0=120,z0=-184,w=113,h=48,patch=new Float32Array(w*h)
+  for(let i=0;i<w*h;i++){
+    const x=x0+i%w,z=z0+Math.floor(i/w)
+    const v=z+176.8-(x-130.5)*.366
+    const u=(x-133.49)*.94+(z+170.92)*.342
+    const mix=smooth(v+.45)*smooth(6-v)*smooth(u+3)*smooth((51-u)/3)
+    const grade=height(x,-177.34+(x-130.5)*.366)+.025*(v+.54)
+    let y=height(x,z)
+    y+=mix*(Math.min(y,grade)-y)
+    if(u> -4&&u<24&&v>1&&v<24){
+      const top=6.32
+      y+=smooth(u+4)*smooth(24-u)*smooth(v-1)*smooth(24-v)*(Math.min(y,top)-y)
+    }
+    // Vor dem Hotel erfasst das Höhenraster die Vorstufe als Böschung.
+    // Den Gehweg am Längsprofil der Fahrbahn ausrichten, mit leichtem
+    // Quergefälle zur Granitrinne. Das Podest folgt separat weiter unten.
+    if(x>124&&x<190){
+      const a=(x-154.46)*.9413+(z+178.79)*.3376
+      const b=-(x-154.46)*.3376+(z+178.79)*.9413
+      const weight=smooth((a+26)/6)*smooth((36-a)/4)*smooth((b+1.6)/1.65)*smooth((5.5-b)/1.7)
+      const pavement=6.008+.0325*a+.024*(4.35-b)
+      y+=(pavement-y)*weight
+    }
+    // An der Kirche modelliert swissALTI den Absatz vor der Mauer als
+    // Böschung bis auf die Fahrbahn. Strasse und Kirchhof getrennt aufbauen.
+    if(x>=191&&x<229){
+      const a=(x-196.75)*.9397+(z+161.26)*.342
+      const b=(x-196.75)*.342-(z+161.26)*.9397
+      const blend=smooth((a+4)/3)*smooth((31-a)/3)*smooth((b+5)/2)*smooth((10-b)/3)
+      const road=7.303+.0128*a+.018*b
+      y+=blend*(Math.min(y,road+1.25*smooth((b-3.11)/3.8))-y)
+    }
+    patch[i]=y
+  }
+  return (x,z)=>{
+    const dx=x-x0,dz=z-z0
+    if(dx<0||dz<0||dx>=w-1||dz>=h-1)return height(x,z)
+    const j=Math.floor(dx),k=Math.floor(dz),i=j+k*w,a=dx-j,b=dz-k
+    return a>b?patch[i]*(1-a)+patch[i+1]*(a-b)+patch[i+w+1]*b
+      :patch[i]*(1-b)+patch[i+w]*(b-a)+patch[i+w+1]*a
+  }
+}
+
+// Achsen der gleichen Fussgängerstreifen wie in markings.js sowie
+// abgesenkte Anschlüsse an Einmündungen, Vorplätze und Bushaltestellen.
+const ramps=[
+  [-443.88,-247.5,-448,-235.9],[-349,-223.4,-351.1,-216.6],
+  [-404,-207.6,-396.1,-204.5],[-414.12,-163.38,-418.88,-155.88],
+  [259.89,-135,258.44,-131.22],[-312,-215,-313,-208],
+  [-232,-201,-234,-191],[-189,-191,-190,-185],[-18,-192,-17,-186],
+  [93,-196,97,-189],[117,-188,114,-180],[195,-159,193,-153],
+  [224,-149,221,-143],[205,-155,204,-148]
+]
+const crossings=new Map()
+for(const line of ramps){
+  const [a,b,u,v]=line
+  for(let i=Math.floor((Math.min(a,u)-4)/32);i<=Math.floor((Math.max(a,u)+4)/32);i++)
+    for(let j=Math.floor((Math.min(b,v)-4)/32);j<=Math.floor((Math.max(b,v)+4)/32);j++){
+      const id=i*1024+j
+      if(!crossings.has(id))crossings.set(id,[])
+      crossings.get(id).push(line)
+    }
+}
+function rise(x,z){
+  const near=crossings.get(key(x,z))
+  const high=.11-.02*smooth((x-75)/30)
+  if(!near)return high
+  let scale=1
+  for(const [a,b,u,v] of near){
+    if(x<Math.min(a,u)-4||x>Math.max(a,u)+4||z<Math.min(b,v)-4||z>Math.max(b,v)+4)continue
+    const dx=u-a,dz=v-b,t=clamp(((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz))
+    scale=Math.min(scale,smooth((Math.hypot(x-a-dx*t,z-b-dz*t)-1.68)/1.72))
+  }
+  return .014+scale*(high-.014)
+}
+
+// Die Hausvorplätze gehören in der Vermessung zum Umschwung. Der Asphalt
+// verläuft im Städtli bis an die Vorstufen, auf der Nordseite bis zur Mauer.
+// Nur die hintere Kante ergänzen. Die Strassenkante bleibt unverändert.
+function apron(ring){
+  const r=ring.slice()
+  const extend=(from,to,points)=>{
+    const locate=([x,z])=>r.findIndex((a,i)=>!(i%2)&&a===x&&r[i+1]===z)
+    const first=locate(from),last=locate(to)
+    if(first>=0&&last>first)r.splice(first+2,last-first-2,...points)
+  }
+  extend([257.03,-139.34],[109.24,-193.18],[251,-144,224,-154,222,-162,201,-165,194,-165,181,-169,154,-180,127,-190,110,-195])
+  extend([155.37,-165.15],[191.65,-151.96],[154.8,-162.9,177.5,-154.7,190.8,-149.7])
+  extend([220.84,-141.27],[264.01,-125.62],[220,-139,261.4,-124.5])
+  // Gepflästerte Vorzonen und Eingänge an der Bahnhofstrasse nach
+  // SWISSIMAGE. Die privaten Grüninseln bei den Einfahrten bleiben offen.
+  extend([-66.53,-191.01],[-192.36,-195.17],[-79.8,-191.1,-79.7,-193.3,-100.2,-192.8,
+    -100.1,-191.14,-109,-190.89,-109.6,-192.3,-120,-192,-121,-194.5,
+    -129,-194.5,-129.4,-189.2,-143.7,-191.5,-162.3,-193.54,-185.4,-196.86])
+  extend([-91.04,-176.68],[-20.46,-181.99],[-88.4,-175.8,-72.1,-175.7,-58.9,-175.74,
+    -38.1,-175.81,-21.43,-175.9])
+  extend([-129.11,-177.26],[-108.01,-177.88],[-126.5,-177.4,-126.34,-171.81,-111.96,-172.44])
+  extend([8.93,-184.21],[84,-188.41],[20,-184.9,20.5,-182.7,41.3,-182.1,59,-181,68,-185.33,
+    79,-185.24,82,-185.5])
+  return r
+}
+
+// Vorplatz am Reisezentrum. Die Lücke zwischen den beiden Abschnitten
+// lässt die Kurzzeitparkfelder auf Fahrbahnhöhe.
+const station=[
+  [[-382.26,-230.57,-381.44,-230.09,-380.58,-229.69,-379.7,-229.36,-378.79,-229.1,
+    -377.23,-228.79,-375.67,-228.53,-374.1,-228.31,-371.52,-228.05,-368.95,-227.76,
+    -366.39,-227.43,-366,-231,-365,-233.5,-371.8,-235,-382.5,-234],10],
+  [[-353.45,-225.16,-346,-223.67,-345.45,-229.66,-349,-232,-352.8,-232.4],1]
+]
+
+// Die beiden Fassaden teilen die Eckplatte. Die Stufen führen von Westen
+// hinauf zur Galerie. Positive v weisen vom Stadthaus zur Marktgasse.
+function gallery(add){
+  const p=(u,v)=>[133.49+.9397*u+.342*v,-170.92+.342*u-.9397*v]
+  function slab(l,r,b,t,y){
+    add([...p(l,b),...p(l,t),...p(r,t),...p(r,b)],'stone',()=>y)
+  }
+  slab(-1.86,22.11,-.32,2.14,6.47)
+  slab(-1.86,.16,-15.6,-.32,6.47)
+  for(let i=0;i<4;i++)slab(-3.38+i*.38,-3+i*.38,-.57,2.14,5.83+i*.16)
+  for(let i=0;i<3;i++)slab(-3+i*.38,-2.62+i*.38,-10.5,-7.7,5.99+i*.16)
+}
+
+// Gemeinsame Höhe des Hotelvorplatzes und der Türschwelle.
+export const hotelFloor=7.015
+export const hotelPoint=(u,v)=>[154.46+.9413*u-.3376*v,-178.79+.3376*u+.9413*v]
+function entrance(add){
+  const p=hotelPoint
+  const place=(l,r,b,t,h)=>add([...p(l,b),...p(l,t),...p(r,t),...p(r,b)],'terrace',()=>h)
+  place(.05,23.03,-.08,1.31,hotelFloor)
+  for(let j=0;j<4;j++)place(.95,4.07,1.31+j*.29,1.60+j*.29,hotelFloor-(j+1)*.158)
+}
+
+// Die Kante zum Kirchhof läuft parallel zur amtlich vermessenen
+// Trottoirhinterkante. Die beiden seitlichen Zugänge folgen SWISSIMAGE.
+export const churchPoint=(u,v)=>[196.75+.9397*u+.342*v,-161.26+.342*u-.9397*v]
+function churchyard(add){
+  const p=churchPoint
+  function slab(l,r,b,t,y){
+    add([...p(l,b),...p(r,b),...p(r,t),...p(l,t)],'stone',()=>y)
+  }
+  slab(2.53,25,0,2.76,8.84)
+  slab(0,27.94,2.76,9.5,8.84)
+  for(let i=0;i<8;i++){
+    slab(0,2.53,i*.345,(i+1)*.345,8.84-(8-i)*.161)
+    slab(25,27.94,i*.345,(i+1)*.345,8.84-(8-i)*.122)
+  }
+}
+
+// An den X-, Z- und Diagonallinien der ALTI-Dreiecke schneiden. So bleiben
+// die Beläge in Steigungen auf dem Boden und folgen auch kurzen Absenkungen.
+function tile(poly,out,level,a=0){
+  for(;a<3;a++){
+    const axis=a===0?p=>p[0]:a===1?p=>p[1]:p=>p[0]-p[1]
+    const values=poly.map(axis),lo=Math.floor(Math.min(...values)+1e-7)+1,hi=Math.ceil(Math.max(...values)-1e-7)-1
+    if(lo>hi)continue
+    const cut=Math.floor((lo+hi)/2),left=[],right=[]
+    for(let i=0;i<poly.length;i++){
+      const j=(i+1)%poly.length,u=values[i]-cut,v=values[j]-cut,p=poly[i],q=poly[j]
+      if(u<=0)left.push(p)
+      if(u>=0)right.push(p)
+      if(u*v<0){
+        const t=u/(u-v),r=[p[0]+t*(q[0]-p[0]),p[1]+t*(q[1]-p[1])]
+        left.push(r);right.push(r)
+      }
+    }
+    tile(left,out,level,a);tile(right,out,level,a)
+    return
+  }
+  if(poly.length<3)return
+  const p=poly[0]
+  for(let i=2;i<poly.length;i++){
+    const b=poly[i-1],c=poly[i]
+    if(Math.abs((b[0]-p[0])*(c[1]-p[1])-(c[0]-p[0])*(b[1]-p[1]))<1e-8)continue
+    for(const [x,z] of [p,b,c])out.push(x,level(x,z),z)
+  }
+}
+
+function quad(out,a,b,c,d){out.push(...a,...b,...d,...b,...c,...d)}
+
+// Das Profil besteht aus der geschlossenen Stirnfläche, dem behauenen
+// Randstein mit Fase und einer hellen, flacheren Rinne auf der Strassenseite.
+function profile(out,base,level,a,b,front,start,end,step){
+  const dx=b.x-a.x,dz=b.y-a.y,l=Math.hypot(dx,dz)
+  if(l<.002)return
+  const n=front ? Math.ceil(l)*2 : Math.ceil(l)
+  function section(t){
+    const x=a.x+t*dx,z=a.y+t*dz,y=level(x,z)
+    // Gemeinsamer Gehrungsschnitt an Kurven und Ecken.
+    const [u,v]=(t===0&&start)||(t===1&&end)||[dz/l,-dx/l]
+    const p=(d,h)=>[x+d*u,h,z+d*v]
+    if(step)return [p(0,y),p(.018,y-.012),p(.018,y-.064),p(0,y-.064),p(0,base(x,z)-.04)]
+    if(!front)return [p(0,y),p(0,Math.min(y-.02,base(x,z)-.04))]
+    const h=(d)=>base(x+d*u,z+d*v)
+    return [p(-.205,h(-.205)+.008),p(-.035,h(-.035)+.012),
+      p(-.033,base(x,z)-.022),p(-.033,y-.012),p(-.015,y+.008),
+      p(.105,level(x+.105*u,z+.105*v)+.008)]
+  }
+  let p=section(0)
+  for(let j=1;j<=n;j++){
+    const q=section(j/n)
+    if(front){
+      quad(out.gutter,p[0],q[0],q[1],p[1])
+      quad(out.side,p[2],q[2],q[3],p[3])
+      quad(out.lip,p[3],q[3],q[4],p[4])
+      quad(out.lip,p[4],q[4],q[5],p[5])
+      // Schmale Fugen quer zur Rinne, ungefähr alle Meter.
+      if(j%2===0&&l/n>.14){
+        const seam=(i,d)=>[q[i][0]+d*dx/l,q[i][1]+.003,q[i][2]+d*dz/l]
+        for(const [a,b] of [[0,1],[4,5]])
+          quad(out.side,seam(a,-.012),seam(a,0),seam(b,0),seam(b,-.012))
+      }
+    }else if(step){
+      quad(out.gutter,p[0],q[0],q[1],p[1])
+      quad(out.gutter,p[1],q[1],q[2],p[2])
+      quad(out.side,p[2],q[2],q[3],p[3])
+      quad(out.side,p[3],q[3],q[4],p[4])
+    }else quad(out.side,p[0],q[0],q[1],p[1])
+    p=q
+  }
+}
+
+function meshes(model,base,part){
+  const {THREE,material}=model,{r,kind,level,front}=part
+  const out={side:[],gutter:[],lip:[],top:[]},pts=[]
+  for(let i=0;i<r.length;i+=2)pts.push(new THREE.Vector2(r[i],r[i+1]))
+  for(const face of THREE.ShapeUtils.triangulateShape(pts,[])){
+    const tri=face.map(i=>[pts[i].x,pts[i].y])
+    if(kind==='stone'||kind==='terrace')for(const [x,z] of tri)out.top.push(x,level(x,z),z)
+    else tile(tri,out.top,level)
+  }
+  const cuts=pts.map((b,i)=>{
+    const prev=(i+pts.length-1)%pts.length
+    if(kind!=='stone'&&kind!=='terrace'&&(!front[prev]||!front[i]))return null
+    const a=pts[prev],c=pts[(i+1)%pts.length]
+    const u=b.clone().sub(a).normalize(),v=c.clone().sub(b).normalize()
+    const scale=1+u.dot(v)
+    return scale<.45?null:[(u.y+v.y)/scale,-(u.x+v.x)/scale]
+  })
+  for(let i=0;i<pts.length;i++){
+    const j=(i+1)%pts.length
+    profile(out,base,level,pts[i],pts[j],front[i],cuts[i],cuts[j],kind==='stone'||kind==='terrace')
+  }
+  const group=new THREE.Group()
+  const finishes={terrace:[0x9e7962,5],stone:[0xb8aa98,5],island:[0xbab3a2,3],walk:[0x797876,4],station:[0x9d998f,5]}
+  for(const [k,...ink] of [['top',...finishes[kind]],['side',0x8a8173,0],['lip',0xe6e1d1,0],['gutter',0xbfbdb4,0]]){
+    if(!out[k].length)continue
+    const g=new THREE.BufferGeometry()
+    g.setAttribute('position',new THREE.Float32BufferAttribute(out[k],3))
+    g.computeVertexNormals()
+    const m=new THREE.Mesh(g,material(...ink))
+    m.name='Trottoir '+kind+' '+k
+    group.add(m)
+  }
+  return group
+}
+
+export function sidewalks(ways,height){
+  const base=streetLevel(height),cells=new Map(),parts=[]
+  const level=(x,z)=>base(x,z)+rise(x,z)
+  const edges=new Set()
+  for(const line of ways.curbs)for(let i=2;i<line.length;i+=2)
+    edges.add(edge(line[i],line[i+1],line[i-2],line[i-1]))
+  function add(r,kind,surface=level,count=0){
+    const bounds=limits(r),[l,t,b,h]=bounds,front=[]
+    for(let i=0;i<r.length;i+=2){
+      const j=(i+2)%r.length
+      front.push(i<count*2||edges.has(edge(r[i],r[i+1],r[j],r[j+1])))
+    }
+    const item={r,kind,bounds,front,level:surface}
+    parts.push(item)
+    for(let x=Math.floor(l/32);x<=Math.floor(b/32);x++)
+      for(let z=Math.floor(t/32);z<=Math.floor(h/32);z++){
+        const id=x*1024+z
+        if(!cells.has(id))cells.set(id,[])
+        cells.get(id).push(item)
+      }
+  }
+  for(const {type,rings} of ways.areas){
+    if(type!=='walk'&&type!=='island')continue
+    if(type==='island'&&contains(rings[0],-396.1,-225.7))continue // Kreisel in markings.js
+    add(apron(rings[0]),type)
+  }
+  for(const [r,count] of station)add(r,'station',level,count)
+  gallery(add)
+  entrance(add)
+  churchyard(add)
+  function standing(x,z){
+    let y=base(x,z)
+    const area=cells.get(key(x,z))
+    if(area)for(const {r,level} of area)if(contains(r,x,z))y=Math.max(y,level(x,z))
+    return y
+  }
+  function draw(model){
+    let lastX=Infinity,lastZ=Infinity
+    return (x,z)=>{
+      if(Math.abs(lastX-x)+Math.abs(lastZ-z)<6)return
+      lastX=x;lastZ=z
+      for(const part of parts){
+        const [l,t,b,h]=part.bounds
+        const dx=Math.max(0,l-x,x-b),dz=Math.max(0,t-z,z-h),d=dx*dx+dz*dz
+        if(d<90*90&&!part.group){
+          part.group=meshes(model,base,part)
+          model.root.add(part.group)
+        }else if(d>114*114&&part.group){
+          model.root.remove(part.group)
+          for(const m of part.group.children)m.geometry.dispose()
+          part.group=null
+        }
+      }
+    }
+  }
+  return {base,height:standing,draw}
+}

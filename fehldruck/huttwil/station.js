@@ -1,0 +1,220 @@
+// Bahnhof Huttwil, EGID 191613311. Die Eckpunkte der vier Wandfluchten kommen
+// aus swissBUILDINGS3D, die Fensterachsen und Dachaufbauten aus SWISSIMAGE 2024
+// ©swisstopo. Gerahmte Öffnungen nach den Aussenansichten von BLS und :mlzd.
+// Schaufensterausstattung und die Schrift sind eigene FEHLDRUCK-Zeichnungen.
+import {black,charcoal,slate,steel,white,paper} from '../druckbogen.js'
+
+const frame=0x382e2a, aluminium=0x536069, lining=0x302a26, sky=0x456171
+const corners=[[-372.82,-233.73],[-349.46,-229.42],[-346.57,-245.07],[-372.53,-245.7]]
+const fronts=[
+  // Achsen der Fenster und Lage der unteren und oberen Dachkante relativ zur Fassade.
+  {axes:[14.18,17.24,20.31],eave:0,ridge:-4.02},
+  {axes:[4.65,8.12,11.56],eave:0,ridge:-4.06},
+  {axes:[5.76,8.98,12.2,15.42,18.64,21.86],eave:.077,ridge:-4.07},
+  {axes:[4.08,7.99],eave:.166,ridge:-4.15}
+]
+
+function windows({box},side){
+ const a=Math.atan2(side.ridge-side.eave,12.44-5.57)
+ for(const u of side.axes){
+   // Die beiden Scheiben liegen in derselben Achse, die obere in der Dachneigung.
+   box(u,3.997,.034,1.79,1.82,.11,lining)
+   box(u,3.997,.097,1.51,1.57,.04,sky,34)
+   for(const j of [-1,1]){
+     box(u+j*.817,4,.101,.108,1.77,.157,frame)
+     box(u+j*.766,4,.135,.036,1.59,.053,slate)
+   }
+   box(u,3.16,.152,1.79,.105,.255,aluminium)
+   box(u,3.26,.137,1.58,.044,.105,frame)
+   box(u,4.877,.101,1.835,.083,.18,charcoal)
+   const t=2.05
+   function slope(d,offset,w,h,depth,c,style=0){
+     box(u,5.57+(t+d)*Math.cos(a)-offset*Math.sin(a),
+       side.eave+(t+d)*Math.sin(a)+offset*Math.cos(a),w,h,depth,c,style,a)
+   }
+   slope(0,.015,1.86,2.01,.26,frame)
+   slope(0,.159,1.59,1.76,.039,0x678695,34)
+   slope(.955,.16,1.99,.114,.188,frame)
+   slope(-.923,.16,1.81,.102,.097,aluminium)
+ }
+}
+
+// Die Brüstung schliesst an die örtliche Höhe an, auch wenn das Terrain leicht fällt.
+// Die Schwellen und Rahmen verdecken ihre Fuge. Der Zugang bleibt ebenerdig.
+function glazing(f,lo,hi,n,doors,shop){
+ const {box,base}=f
+ const w=(hi-lo)/n
+ for(let i=0;i<n;i++){
+   const x=lo+(i+.5)*w
+   const y=base(x),door=doors.includes(i)
+   const glass=door?0x263e42:i%2?0x3b565d:0x39535c
+   box(x,(2.13+y)/2,.056,w+.005,2.13-y,.13,glass,34)
+   box(x,y+.012,.11,w,.22,.192,charcoal)
+   box(x,y+.091,.143,w,.065,.11,aluminium)
+   // Gestaffelte Auslagen bleiben auch aus schrägen Blickwinkeln erkennbar.
+   if(shop.includes(i)){
+     for(let row=0;row<3;row++){
+        const shelf=y+.36+row*.39
+        box(x,shelf,.145,w-.1,.049,.116,frame)
+        for(let j=0;j<9;j++){
+          const c=[0xd6a959,0x9c663d,0x608c61,0xb99459,0xd4c1a2,0x945440][(j+row+i)%6]
+          const h=.137+.053*((row+j*i)%4)
+          box(x+(j-4)*(w-.18)/9,shelf+.025+h/2,.15,(w-.36)/9,h,.051,c)
+        }
+     }
+   }
+   box(x,(2.01+y)/2,.204,w-.046,1.87-y,.016,0x86c1d1,8)
+   if(door){
+     // Einlaufrost der Schiebetür. Quer zum Rahmen passt sich das
+     // Metallprofil über kurze Abschnitte dem örtlichen Gefälle an.
+     for(let j=0;j<4;j++){
+       const u=x+(j-1.5)*w/4
+       const baseY=base(u,.368)
+       box(u,baseY-.018,.319,w/4,.09,.34,aluminium)
+       for(let d=0;d<5;d++)box(u,baseY+.027,.31+d*.032,w/4,.009,.014,black)
+     }
+     box(x,y+2.58,.229,w,.147,.11,black)
+     box(x,y+1.32,.236,.048,2.54,.073,charcoal)
+     for(const sign of [-1,1])box(x+sign*.115,y+1.27,.29,.032,.69,.056,steel)
+   }
+   box(x,y+1.069,.224,w-.08,.032,.012,0xc6dbbb)
+   box(x,y+1.133,.224,w-.08,.017,.012,0x82aa75)
+ }
+ for(let i=0;i<=n;i++){
+   const x=lo+i*w,y=base(x)
+   box(x,(2.1+y)/2,.18,.067,2.28-y,.137,black)
+ }
+ const x=(lo+hi)/2
+ box(x,2.053,.162,hi-lo,.178,.207,charcoal)
+}
+
+function serviceDoor(f,x,w){
+ const {box,base}=f
+ const y=base(x)
+ box(x,y+1.37,.083,w,2.86,.185,black)
+ box(x,y+1.35,.183,w-.18,2.7,.035,frame)
+ box(x+w*.33,y+1.14,.219,.045,.32,.068,steel)
+ box(x,y+.035,.178,w,.1,.313,aluminium)
+}
+
+function board(k,height,ground,x,z,a,front){
+ const {box,sign}=front(k,x,z,a)
+ const y=height(x,z)
+ ground.post(x,z,.37)
+ for(const i of [-1,1])box(i*.34,y+.608,0,.041,1.37,.074,steel)
+ box(0,y+.724,0,.725,1.091,.083,paper)
+ box(0,y+1.131,.051,.66,.221,.023,0x3b787b)
+ sign('Ausflüge',0,y+1.133,.068,.624,.15,paper,null)
+ // Eigene stilisierte Landschaftsgrafik auf dem Aufsteller.
+ const print=k.stamp('Station – Berge',.94,(ctx,w,h)=>{
+   ctx.fillStyle='#92c6d6';ctx.fillRect(0,0,w,h)
+   for(const [i,col] of ['#faf0d6','#4594a4','#295266','#778c47'].entries()){
+     ctx.fillStyle=col
+     ctx.beginPath();ctx.moveTo(0,h)
+     for(let j=0;j<=6;j++)ctx.lineTo(j*w/6,h*(.12+i*.19+.23*Math.abs(Math.sin(j*1.74+i))))
+     ctx.lineTo(w,h);ctx.fill()
+   }
+ },133)
+ k.poster(print,x+Math.sin(a)*.054,y+.637,z+Math.cos(a)*.054,.665,.701,a)
+}
+
+export function reception(k,height,ground,front){
+ const [south,east,north,west]=fronts.map((side,i)=>{
+   const [x,z]=corners[i],[nx,nz]=corners[(i+1)%4]
+   const a=Math.atan2(z-nz,nx-x),len=Math.hypot(nx-x,nz-z)
+   const wall=front(k,x,z,a),{p,box}=wall
+   wall.base=(u,v=.24)=>{const [x,,z]=p(u,0,v);return height(x,z)}
+   windows(wall,side)
+   box(len/2,5.483,side.eave+.014,len+.08,.14,.207,0x50392b)
+   box(len/2,5.536,side.eave+.053,len+.08,.048,.179,0x997368)
+   // Der Sockel wird in kurze, im Belag eingelassene Segmente geteilt.
+   const n=Math.ceil(len/1.17),w=len/n
+   for(let j=0;j<n;j++){
+     const u=(j+.5)*w
+     box(u,wall.base(u)-.033,.007,w+.005,.438,.114,0xb4ada0)
+   }
+   return wall
+ })
+ glazing(south,12.57,23.77,5,[],[2,3,4])
+ glazing(east,.011,15.92,7,[1,5],[3,6])
+ glazing(north,.015,5.96,3,[1],[])
+ // Westlich reicht das schmale Fenster nur bis zum Sturz der Nebentür.
+ const base=west.base(8.77)
+ west.box(8.77,base+1.37,.087,1.69,2.86,.185,black)
+ west.box(8.77,base+1.38,.179,1.53,2.61,.035,0x385158,34)
+ west.box(8.77,base+1.24,.207,1.52,.07,.05,aluminium)
+ west.box(8.77,base+.016,.12,1.59,.13,.285,steel)
+ serviceDoor(south,10.48,1.34)
+ serviceDoor(west,5.32,1.35)
+ serviceDoor(west,10.43,1.59)
+ serviceDoor(north,7.82,1.21)
+ serviceDoor(north,15.4,1.36)
+ south.sign('BLS',4.478,3.879,.059,3.57,1.21,charcoal,null)
+ south.sign('BLS',4.43,3.92,.129,3.57,1.21,white,null)
+ south.sign('migrolino',4.461,2.236,.059,3.84,.661,charcoal,null)
+ south.sign('migrolino',4.43,2.26,.129,3.84,.661,0xff952c,null)
+ south.box(4.43,.019,.073,1.49,2.33,.115,paper)
+ south.sign('migrolino',4.43,.47,.142,1.49,.314,0xe66422,null)
+ south.sign('Reisezentrum  BLS',14.993,1.604,.266,4.79,.504,white,null)
+ east.sign('Reisezentrum  BLS',2.72,1.604,.266,4.79,.504,white,null)
+ east.sign('migrolino',11.9,1.604,.266,3.28,.58,0xff9a38,null)
+ // Aushang und die beiden gerahmten Fahrplantafeln neben den Türen.
+ for(const u of [1.73,10.1]){
+   const y=east.base(u)+1.64
+   east.box(u,y,.239,.625,.824,.039,aluminium)
+   east.box(u,y,.268,.564,.747,.028,paper)
+   east.sign(u<3?'Reisezentrum':'Shop',u,y+.298,.291,.568,.124,white,0x225066)
+   for(let i=0;i<7;i++){
+     east.box(u,y+.147-i*.069,.293,.46,.017,.009,i%3?steel:charcoal)
+   }
+ }
+ north.sign('Huttwil',17.68,1.48,.18,4.12,.724,paper,0x153455)
+ north.sign('migrolino',10.9,.48,.16,3.24,.58,0xff9a38,null)
+ // Die äussere Kante folgt dem vermessenen Vordach auf 642,42 m ü. M.
+ // Die Längsseite erstreckt sich bis zum Hausperron.
+ south.box(19.69,2.236,1.037,14.27,.39,.126,aluminium)
+ south.box(12.57,2.236,.545,.126,.39,1.12,aluminium)
+ south.box(18.17,2.236,.506,11.19,.299,1.017,0x847661,19)
+ east.box(6.141,2.236,3.048,14.394,.39,.126,aluminium)
+ east.box(7.43,2.236,1.512,16.91,.299,3.063,0x847661,19)
+ north.box(11.63,2.239,2.84,28.67,.381,.14,aluminium)
+ north.box(13.16,2.232,1.407,25.6,.292,2.849,0x847661,19)
+ for(const u of [1.37,5.21,9.05,12.89]){
+   east.box(u,2.074,1.37,1.49,.039,.09,white,12)
+ }
+ for(const u of [1.1,8.53,19.7,25.3])north.box(u,2.074,1.37,1.49,.039,.09,white,12)
+ // Parkplatzschild zwischen Tür und Kurzzeitparkfeldern.
+ const [px,,pz]=south.p(11.82,0,1.679),py=height(px,pz)
+ ground.post(px,pz,.049)
+ k.cyl(px,py+1.427,pz,.073,2.892,.073,steel)
+ south.box(11.82,py+2.46,1.695,.689,.918,.058,white)
+ south.sign('P',11.82,py+2.543,1.733,.612,.686,white,0x1b5491)
+ const [x,,z]=east.p(1.005,0,.948)
+ board(k,height,ground,x,z,1.07,front)
+ // Stirnseitige Stahlstützen und Poller am Übergang zum Bahnhofplatz.
+ for(const u of [1.24,8.24,13.01]){
+   const [x,,z]=east.p(u,0,2.635),y=height(x,z)
+   east.box(u,(y+2.15)/2,2.635,.134,2.31-y,.134,slate)
+   ground.post(x,z,.084)
+ }
+ for(const [x,z] of [[-373.56,-228.92],[-372.28,-228.65],[-370.83,-228.41],
+     [-369.41,-228.18],[-367.96,-227.89],[-365.74,-227.46],[-357.4,-227.16],
+     [-343.92,-226.53],[-342.58,-228.09]]){
+   const y=height(x,z)
+   k.cyl(x,y+.298,z,.119,.686,.119,charcoal)
+   k.cyl(x,y+.543,z,.129,.04,.129,steel)
+   ground.post(x,z,.061)
+ }
+ // Dachabschluss, Lichtkuppel und Lüftung auf der begrünten Dachfläche.
+ const top=[[-368.58,-237.06],[-352.73,-234.09],[-351.41,-241.14],[-368.49,-241.5]]
+ for(let i=0;i<top.length;i++){
+   const [x,z]=top[i],[u,v]=top[(i+1)%top.length]
+   k.wire(x,12.536,z,u,12.536,v,.228,aluminium,'box')
+   const [a,b]=corners[i]
+   k.wire(a,5.57,b,x,12.456,z,.145,0x885840,'box')
+ }
+ k.cyl(-358.36,12.616,-236.42,1.61,.39,1.61,steel)
+ k.ell(-358.36,12.793,-236.42,1.52,.419,1.52,paper)
+ k.box(-360.94,12.812,-239.52,3.46,.795,1.43,0xd2cfc6,6,0,-.026)
+ for(const x of [-361.92,-360.94,-359.96])k.cyl(x,13.222,-239.52,.762,.071,.762,charcoal)
+}

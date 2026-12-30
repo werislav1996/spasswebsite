@@ -1,3 +1,5 @@
+import {fronts,dress,dressed,streetLights} from './fronts.js'
+import {roofDetails,roofColour} from './roofs.js'
 // Die Originaldreiecke bleiben erhalten. Nur die Fensterachsen werden aus
 // den kollinearen Strecken der Umrisse und der Traufhöhe berechnet.
 const wallTones=[0xebdbb8,0xe1d1b3,0xcbab87,0xe4d8bf,0xd8b090,0xe6cf9b,0xdedbc6,0xb9bda7,0xd7c9b5]
@@ -29,8 +31,9 @@ function nearest(x,z,sides){
  }
  return face
 }
-function shopFront(k,f,id){
- const {x,z,dx,dz,len,h}=f
+function shopFront(k,f,id,height,ground){
+ const {x,z,dx,dz,len}=f
+ let h=f.h
  const angle=Math.atan2(-dz,dx)
  const xyz=(u,y,v)=>[x+u*dx-v*dz,h+y,z+u*dz+v*dx]
  const box=(u,y,v,w,H,d,c,m=0)=>k.box(...xyz(u,y,v),w,H,d,c,m,0,angle)
@@ -39,14 +42,22 @@ function shopFront(k,f,id){
  for(let i=0;i<bays;i++){
    const width=len/bays-.62,u=(i+.5)*len/bays
    const left=u-width/2,right=left+width
+   const pavement=t=>height(x+t*dx-.41*dz,z+t*dz+.41*dx)
+   const doorLevel=pavement(right-.8)
+   const minY=Math.min(pavement(left),doorLevel,pavement(u),pavement(right))-.24
+   h=doorLevel
+   const base=h+.31
+   box(u,(minY+base)/2-h,.12,width,base-minY,.274,0x897e70,37)
+   ground?.block([[left,0],[right,0],[right,.39],[left,.39]].flatMap(([t,v])=>
+      [x+t*dx-v*dz,z+t*dz+v*dx]))
    box(u,1.37,.075,width,2.95,.15,trim)
    box(u,.22,.18,width,.56,.28,0x939080,5)
    box(u,2.86,.23,width+.15,.2,.46,trim)
    const door=right-.8,front=(left+right-1.5)/2,w=width-1.85
    box(door,1.22,.19,1.16,2.43,.14,0x332c22,19)
-   box(door,1.49,.274,.9,1.67,.04,0x405459)
+   box(door,1.49,.274,.9,1.67,.04,0x405459,34)
    box(door+.39,1.07,.33,.05,.45,.064,0xd4af6a)
-   box(door,.025,.28,1.34,.10,.47,0x939383,5)
+   box(door,-.053,.28,1.34,.235,.47,0x939383,5)
    box(front,1.52,.144,w,2.02,.05,0x282d2e)
    for(let j=0;j<2;++j){
      box(front,.56+j*.68,.242,w,.05,.23,0xb5946c)
@@ -79,29 +90,48 @@ function streetFront(f,id){
  const offset=middle-z
  return offset*dx>0&&Math.abs(offset)>3&&Math.abs(offset)<(x>112?11.8:15.2)
 }
-export function drawHouses({THREE,root,kit,material,buildings,height}){
+export function drawHouses(model){
+ const {THREE,root,kit,material,buildings,height}=model
+ roofDetails(model)
+ streetLights(model)
  const cells=new Map()
  for(const {id,walls,roofs,rings} of buildings){
    const key=Math.floor(roofs[0]/128)*1024+Math.floor(roofs[2]/128)
    if(!cells.has(key))cells.set(key,{xyz:[],color:[],panels:[]})
    const b=cells.get(key)
    const faces=rings.flatMap(r=>sides(r,height))
+   const custom=fronts(id)
+   if(custom)for(const front of custom)dress(model,front)
    let low=Infinity,high=-Infinity
    for(let j=1;j<roofs.length;j+=3){low=Math.min(low,roofs[j]);high=Math.max(high,roofs[j])}
    const flat=high-low<.88
    const seed=Math.abs(Math.imul(id,1597334677))
-   const plaster=id===church?0xf5ecd4:id===station?0xbf8150:flat?0xb6b3a9:wallTones[seed%wallTones.length]
-   const top=flat?0x736e64:roofTones[seed%roofTones.length]
+   const plaster=id===church?0xf5ecd4:id===station?0xb3755a:custom?.[0].tint??(flat?0xb6b3a9:wallTones[seed%wallTones.length])
+   const top=roofColour(id)??(flat?0x736e64:roofTones[seed%roofTones.length])
    const colors=color(plaster,id===station?33:30),tiles=color(top,31)
-   const canopy=color(0x65707a,6), brick=color(0xad6947,33)
-   for(const f of faces){
-     const h=low-f.h
-     f.pitch=h>2.2&&f.len>1.7&&!special.has(id)?f.len/Math.max(1,Math.round(f.len/2.79)):0
-     f.floor=Math.max(2.6,Math.min(3.75,h/Math.max(1,Math.round(h/3.14))))
-     if(h>3.1 && !special.has(id) && streetFront(f,id))shopFront(kit,f,id)
-   }
+   const canopy=color(0x65707a,6), brick=color(0xaf7359,33),green=color(0x748259,23)
+   // Die Traufe der eigenen Wand bestimmt die Anzahl Geschosse. Ein
+   // tiefer Anbau darf die Fenster sämtlicher anderer Fassaden nicht löschen.
+   const wallFaces=[]
    for(let i=0;i<walls.length;i+=9){
      const f=nearest((walls[i]+walls[i+3]+walls[i+6])/3,(walls[i+2]+walls[i+5]+walls[i+8])/3,faces)
+     wallFaces.push(f)
+     if(f)f.top=Math.max(f.top??-Infinity,walls[i+1],walls[i+4],walls[i+7])
+   }
+   for(const f of faces){
+     if(dressed(custom,f)){
+       f.pitch=0;f.floor=0
+       continue
+     }
+     const sample=t=>height(f.x+t*f.dx-.26*f.dz,f.z+t*f.dz+.26*f.dx)
+     f.h=Math.max(f.h,sample(.24),sample(f.len-.24),sample(.5*f.len))
+     const h=(f.top??low)-f.h
+     f.pitch=h>2.2&&f.len>1.7&&!special.has(id)?f.len/Math.max(1,Math.round(f.len/2.79)):0
+     f.floor=Math.max(2.6,Math.min(3.75,h/Math.max(1,Math.round(h/3.14))))
+     if(h>3.1 && !special.has(id) && !custom && streetFront(f,id))shopFront(kit,f,id,height,model.ground)
+   }
+   for(let i=0;i<walls.length;i+=9){
+     const f=wallFaces[i/9]
      for(let j=i;j<i+9;j+=3){
        const x=walls[j],y=walls[j+1],z=walls[j+2]
        b.xyz.push(x,y,z)
@@ -115,7 +145,7 @@ export function drawHouses({THREE,root,kit,material,buildings,height}){
      // Die Originaldaten bleiben im Paket, hier ersetzt ihn das Detailmodell.
      const ridge=Math.max(roofs[i+1],roofs[i+4],roofs[i+7])
      if(id===church&&ridge>40)continue
-     const finish=id===station?(ridge<3?canopy:brick):id===-9842944?canopy:tiles
+     const finish=id===station?(ridge<3?canopy:Math.min(roofs[i+1],roofs[i+4],roofs[i+7])>12.39?green:brick):id===-9842944?canopy:tiles
      for(let j=i;j<i+9;j+=3){
        b.xyz.push(roofs[j],roofs[j+1],roofs[j+2])
        b.color.push(...finish)

@@ -2,8 +2,8 @@
 // Die Wegpunkte sind Einstiege für den Rundgang. Sie begrenzen das Areal nicht.
 export const places = [
  {name:'Bahnhof',x:-343.5,z:-214.9,yaw:-.63},
- {name:'Bahnhofstrasse',x:-129,z:-187.5,yaw:1.51},
- {name:'Marktgasse',x:116,z:-189.5,yaw:1.97},
+ {name:'Bahnhofstrasse',x:-128,z:-186.86,yaw:1.54},
+ {name:'Marktgasse',x:134,z:-174.5,yaw:1.88},
  {name:'Brunnenplatz',x:199.1,z:-126.2,yaw:.45},
  {name:'Kirche',x:215.9,z:-151.1,yaw:-.26}
 ]

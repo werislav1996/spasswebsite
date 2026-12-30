@@ -1,5 +1,8 @@
+import {blooms} from './fronts.js'
+import {churchPoint} from './sidewalks.js'
+import {reception} from './station.js'
 import {black,charcoal,slate,steel,white,paper,red} from '../druckbogen.js'
-const blue=0x153455,brass=0xe7b961,stone=0xbfb5a0,wood=0xaa7946,glass=0x304657
+const blue=0x153455,brass=0xe7b961,stone=0xbfb5a0,wood=0xaa7946
 const pi=Math.PI
 
 // u entlang der Hausfront, v in den Strassenraum. Winkel in der XZ-Ebene.
@@ -35,48 +38,7 @@ function clock(k,x,y,z,a,r,classic=false){
 }
 
 function station(k,height,ground){
- // Das Empfangsgebäude und die beiden langen Perrondächer sind Originalflächen.
- // Eigene Glasfronten, Stahlstützen und Uhren geben den Flächen Tiefe.
- const fronts=[[-372.82,-233.73,-.18245,23.72],[-349.46,-229.42,1.3882,15.88],
-   [-346.57,-245.07,pi-.024,25.96],[-372.53,-245.70,-1.595,11.95]]
- for(const [x,z,a,w] of fronts){
-   const {box,sign}=front(k,x,z,a)
-   const n=Math.round(w/3.1)
-   for(let j=0;j<n;++j){
-     const u=(j+.5)*w/n
-     box(u,4.16,.056,1.54,1.72,.13,0x482b25)
-     box(u,4.16,.127,1.32,1.53,.042,glass)
-     box(u,3.369,.129,1.6,.078,.25,slate)
-   }
-   const start=x===-372.82?12.5:.28,end=w-.18
-   box((start+end)/2,.28,.079,end-start,3.59,.19,glass)
-   for(let i=0;i<=7;++i){
-     const u=start+(end-start)*i/7
-     box(u,.29,.19,.077,3.62,.12,black)
-     if(i<7)box(u+(end-start)/14,.6,.187,(end-start)/7-.07,2.09,.024,0x85c6d2,8)
-   }
-   box((start+end)/2,2.04,.22,end-start,.2,.16,charcoal)
-   box(w/2,5.55,.05,w,.18,.17,slate)
-   if(a===-.18245 || a===1.3882){
-     const slope=a===-.18245?.536:.531
-     for(let i=0;i<3;i++){
-       const u=(a===-.18245?w-9.67:3.78)+i*2.96
-       box(u,7.94,-1.26,1.66,1.91,.18,charcoal,0,-slope)
-       box(u,8.019,-1.159,1.37,1.63,.045,0x588498,0,-slope)
-     }
-     for(let i=0;i<=7;++i){
-       const u=start+(end-start)*i/7
-       if(i===2||i===3)box(u,.16,.28,.057,1.0,.089,steel)
-       if(i<7)box(u+(end-start)/14,-.38,.21,(end-start)/7-.08,.063,.01,0x91af87,12)
-     }
-   }
-   if(a===-.18245){
-     sign('Reisezentrum',start+3.47,1.66,.23,5.48,.52,white,charcoal)
-     box(6.5,.05,.099,1.43,3.02,.2,charcoal)
-     box(6.6,.16,.21,1.2,2.79,.02,0x766b59,19)
-     sign('Huttwil',6.6,2.9,.18,5.1,.87)
-   }else sign('Huttwil',w*.5,1.58,.25,4.24,.66)
- }
+ reception(k,height,ground,front)
  const rows=[[-385.5,-260.22,104.8],[-343.8,-245.0,62.98]]
  for(const [x,z,w] of rows){
    const {box,p,sign}=front(k,x,z,-.0244)
@@ -125,31 +87,44 @@ function church(k,height,ground){
  const a=.081,cx=213.736,cz=-161.187
  const {box}=front(k,cx,cz,a)
  const zinc=0x66645d
- // Sockel, Seitenportal und die niedrige Stützmauer vor dem Kirchenschiff.
- box(-6.34,8.06,1.32,13.03,1.2,2.94,stone,5)
- box(5.42,8.06,1.34,5.88,1.26,2.95,stone,5)
- for(const u of [-8.32,5.81]){
-   box(u,10.0,-.28,1.88,3.1,.57,zinc)
-   box(u,9.97,.054,1.59,2.78,.15,0x704733,19)
-   box(u,11.62,.24,2.33,.156,1.04,zinc)
+ // Der Kirchhof über der Marktgasse schliesst an die beiden Treppen an.
+ // Die Mauer läuft der Strassenkante entlang. Die Kirche steht schräg dazu.
+ const [mx,mz]=churchPoint(0,0),wall=front(k,mx,mz,-.3491)
+ wall.box(13.765,8.094,-.064,22.47,1.49,.246,0x978c7e,37)
+ wall.box(13.765,8.86,-.024,22.61,.145,.346,0xd9ceb4)
+ wall.box(13.765,9.625,0,22.49,.062,.065,0x273438)
+ for(let i=0;i<=111;i++)wall.box(2.53+i*22.47/111,9.26,0,i%6?.031:.067,.75,.04,charcoal)
+ ground.block([churchPoint(2.53,-.16),churchPoint(25,-.16),churchPoint(25,.12),churchPoint(2.53,.12)].flat())
+ // Rundbogenfenster aus Sandstein und dunklem Sprossenglas.
+ const stain=k.stamp('Kirchenschiff',.395,(c,w,h)=>{
+   const half=w/2,cy=w*.52
+   for(const [t,col] of [[.48,'#897761'],[.41,'#b3a48a'],[.38,'#1c2426'],[.35,'#38434a']]){
+     c.beginPath();c.moveTo(half-w*t,h)
+     c.arc(half,cy,w*t,pi,2*pi);c.lineTo(half+w*t,h);c.closePath()
+     c.fillStyle=col;c.fill()
+   }
+   c.clip();c.fillStyle='#929185'
+   for(let i=1;i<9;i++)c.fillRect(w*i/9,0,2,h)
+   for(let i=1;i<16;i++)c.fillRect(0,i*h/16,w,i===3||i===9?5:2)
+ },368)
+ const nave=front(k,cx,cz,a)
+ for(const u of [-10.66,-5.02,5.84]){
+   const shift=u>0?-.48:-.88
+   k.poster(stain,...nave.p(u,13.54,shift),1.94,4.86,a)
+   box(u,11.12,shift,1.89,.174,.49,stone)
+   box(u,15.0,shift,2.02,.128,.33,stone)
  }
- for(const [u,w] of [[-8.04,10.35],[5.5,5.3]]){
-    box(u,7.989,2.92,w,1.07,.34,stone,17)
-    box(u,8.605,2.92,w+.16,.18,.46,0xd9ceb4,5)
-    box(u,9.367,2.98,w,.064,.074,0x2a3d30)
-    for(let j=.14;j<w;j+=.245)box(u-w/2+j,8.99,2.979,.034,.779,.052,charcoal)
-    const rail=front(k,cx,cz,a)
-    ground.block([[u-w/2,2.73],[u+w/2,2.73],[u+w/2,3.08],[u-w/2,3.08]].flatMap(([t,v])=>{
-       const [x,,z]=rail.p(t,0,v);return [x,z]
-    }))
+ for(const u of [-7.8,7.96]){
+   box(u,10.025,-.94,1.87,2.73,1.17,zinc)
+   box(u,10.09,-.322,1.61,2.503,.09,0x704733,19)
+   box(u,11.38,-.22,2.31,.183,.86,0xcdb99d)
+   box(u,10.12,-.26,.052,2.49,.06,0x453527)
+   box(u+.215,9.95,-.23,.042,.314,.142,brass)
  }
- // Südfassade der reformierten Kirche, nach ihrem eigenen schrägen Grundriss.
- for(const u of [-10.2,-6.42,5.99,8.16]){
-   box(u,13.41,-.31,1.43,4.16,.18,0x675f52)
-   box(u,13.42,-.2,1.21,4.06,.07,0x24343d)
-   for(let j=0;j<5;j++)box(u,11.52+j*.82,-.131,1.21,.052,.08,steel)
-   box(u,13.53,-.123,.063,4.27,.06,steel)
-   box(u,11.38,-.2,1.56,.15,.36,stone)
+ for(const [u,w] of [[-7.67,10.72],[5.17,5.25]]){
+    box(u,16.34,-.68,w,.24,.78,stone)
+    box(u,16.58,-.486,w,.16,1.14,0xada08b)
+    box(u,9.165,-.96,w,.604,1.11,stone,37)
  }
  for(let i=0;i<4;i++){
    const angle=a+i*pi/2,{box:B,p}=front(k,cx,cz,angle)
@@ -174,10 +149,28 @@ function church(k,height,ground){
  },210)
  const face=front(k,cx,cz,a)
  k.poster(dial,...face.p(0,17.63,2.68),3.27,4.62,a)
- box(0,10.72,2.59,1.88,3.76,.16,zinc)
- box(0,10.67,2.71,1.58,3.52,.11,0x457169)
- box(0,10.63,2.787,.06,3.61,.07,charcoal)
- for(let j=0;j<8;j++)box(0,8.78-.177*j,3.04+.48*j,4.74,.24,.55,stone,5)
+ const relief=k.stamp('Turmnische',.69,(c,w,h)=>{
+   const r=w*.45
+   c.fillStyle='#786956';c.beginPath()
+   c.moveTo(.05*w,h);c.arc(w*.5,h*.39,r,pi,2*pi)
+   c.lineTo(.95*w,h);c.fill();c.clip()
+   c.fillStyle='#ac9e85';c.fillRect(.09*w,.12*h,.82*w,.88*h)
+   for(const [x,y,size] of [[.28,.47,.81],[.51,.34,1.04],[.71,.5,.73]]){
+     c.save();c.translate(x*w,y*h);c.scale(size,size)
+     c.fillStyle='#d7c8ab';c.strokeStyle='#675844';c.lineWidth=3
+     c.beginPath();c.arc(0,0,w*.083,0,pi*2);c.fill();c.stroke()
+     c.beginPath();c.moveTo(-w*.091,h*.08);c.lineTo(-w*.14,h*.545)
+     c.lineTo(w*.151,h*.545);c.lineTo(w*.069,h*.061);c.closePath();c.fill();c.stroke()
+     c.beginPath();c.moveTo(-w*.098,h*.15);c.lineTo(w*.071,h*.317);c.stroke();c.restore()
+   }
+ },268)
+ k.poster(relief,...face.p(0,10.66,2.721),2.3,3.16,a)
+ for(const u of [-1.48,1.48]){
+   box(u,10.43,2.644,.31,2.92,.363,stone,37)
+   box(u,11.47,2.649,.52,.196,.449,0xc7bba2)
+ }
+ box(0,12.33,2.63,3.75,.23,.47,stone)
+ box(0,9.38,2.718,3.36,.77,.465,0xb3a589,37)
  // Profil zwischen dem gemessenen Dachansatz und der Spitze (46,11 m).
  const profile=[[33.04,3.85],[33.46,3.42],[34.1,3.12],[35.2,2.52],[36.15,2.17],
     [36.4,2.34],[36.65,2.03],[37.45,2.28],[38.65,2.78],[39.4,2.73],
@@ -203,14 +196,24 @@ function church(k,height,ground){
    edge.box(0,y+.825,2,1.9,.145,.43,0xe2d5bd)
  }
  k.cyl(x,y+.665,z,3.94,.12,3.94,0x47807c)
- k.cyl(x,y+1.18,z,.46,1.1,.46,stone,17)
- k.cyl(x,y+1.82,z,.69,.23,.69,stone)
- k.ell(x,y+2.09,z,.46,.46,.46,0x697960)
- for(let j=0;j<4;++j){
-   const side=front(k,x,z,j*pi/2)
-   side.box(0,y+1.42,.49,.06,.067,.62,brass)
-   side.box(0,y+1.073,.81,.028,.73,.028,0x9cc9cb,12)
+ // Polygonaler Brunnenschaft, Messingrohre, Wasserspiegel und Blumenkorb.
+ k.cyl(x,y+2.13,z,.642,2.97,.642,0xb2a692,37)
+ k.cyl(x,y+3.53,z,.87,.175,.87,stone)
+ k.cyl(x,y+3.77,z,.673,.34,.673,0xad9f8a)
+ k.ell(x,y+4.052,z,.453,.46,.453,0x7f8987)
+ k.cyl(x,y+4.55,z,.057,1.29,.057,0x514a40)
+ k.box(x,y+4.96,z,.794,.057,.057,0x5b5244)
+ for(let j=0;j<8;++j){
+   const angle=j*pi/4,side=front(k,x,z,angle)
+   side.box(0,y+1.037,.814,.72,.235,.269,0x694a37,19)
+   k.poster(blooms(k,j%3===0),...side.p(0,y+1.24,.946),.86,.416,angle)
+   if(j%2===0){
+     k.cyl(...side.p(0,y+1.84,.38),.192,.134,.192,brass,0,pi/2,angle)
+     k.cyl(...side.p(0,y+1.84,.812),.06,.981,.06,brass,0,pi/2,angle)
+     side.box(0,y+1.255,1.294,.024,1.142,.029,0xa5d0d4,12)
+   }
  }
+
 }
 
 // Geparkte Fahrzeuge stehen auf den markierten Feldern. Lackierung und
@@ -268,7 +271,7 @@ function furniture(k,height,ground){
    sign(name,0,y+2.88,.044,1.96,.31)
    k.sign(name,x-.046*Math.sin(a),y+2.88,z-.046*Math.cos(a),1.96,.31,a+pi,paper,blue)
  }
- for(const [x,z,a] of [[-320,-229,-.22],[-336,-244,-.026],[-312,-244,-.026],[203,-160,-.12],[126,-153,-.32]]){
+ for(const [x,z,a] of [[-320,-229,-.22],[-336,-244,-.026],[-312,-244,-.026],[204.8,-160,-.3491],[126,-153,-.32]]){
    const y=height(x,z),{box,p}=front(k,x,z,a)
    for(let j=-2;j<=2;j++)box(0,y+.49,j*.118,2.16,.064,.10,wood,19)
    for(let j=0;j<3;j++)box(0,y+.71+.13*j,-.289,2.16,.107,.066,wood,19)
