@@ -1,3 +1,4 @@
+import {display} from './displays.js'
 // Bahnhof Huttwil, EGID 191613311. Die Eckpunkte der vier Wandfluchten kommen
 // aus swissBUILDINGS3D, die Fensterachsen und Dachaufbauten aus SWISSIMAGE 2024
 // ©swisstopo. Gerahmte Öffnungen nach den Aussenansichten von BLS und :mlzd.
@@ -51,17 +52,13 @@ function glazing(f,lo,hi,n,doors,shop){
    box(x,(2.13+y)/2,.056,w+.005,2.13-y,.13,glass,34)
    box(x,y+.012,.11,w,.22,.192,charcoal)
    box(x,y+.091,.143,w,.065,.11,aluminium)
-   // Gestaffelte Auslagen bleiben auch aus schrägen Blickwinkeln erkennbar.
    if(shop.includes(i)){
-     for(let row=0;row<3;row++){
-        const shelf=y+.36+row*.39
-        box(x,shelf,.145,w-.1,.049,.116,frame)
-        for(let j=0;j<9;j++){
-          const c=[0xd6a959,0x9c663d,0x608c61,0xb99459,0xd4c1a2,0x945440][(j+row+i)%6]
-          const h=.137+.053*((row+j*i)%4)
-          box(x+(j-4)*(w-.18)/9,shelf+.025+h/2,.15,(w-.36)/9,h,.051,c)
-        }
-     }
+     // Schmalere Glasprofile am Bahnhof. Das Holzregal bleibt zwischen
+     // dem inneren Falz und der Scheibe, auch im Blick über Eck.
+     const rack={k:f.k,
+       box:(u,y,v,b,h,d,...args)=>box(u,y,.125+.19*v,b,h,.19*d,...args),
+       poster:(stamp,u,y,v,b,h)=>f.k.poster(stamp,...f.p(u,y,.125+.19*v),b,h,f.a)}
+     display(rack,i%2?'produce':'food',x,w-.114,y+.143,1.42,i,0x9b7049)
    }
    box(x,(2.01+y)/2,.204,w-.046,1.87-y,.016,0x86c1d1,8)
    if(door){
@@ -123,6 +120,7 @@ export function reception(k,height,ground,front){
    const [x,z]=corners[i],[nx,nz]=corners[(i+1)%4]
    const a=Math.atan2(z-nz,nx-x),len=Math.hypot(nx-x,nz-z)
    const wall=front(k,x,z,a),{p,box}=wall
+   wall.k=k;wall.a=a
    wall.base=(u,v=.24)=>{const [x,,z]=p(u,0,v);return height(x,z)}
    windows(wall,side)
    box(len/2,5.483,side.eave+.014,len+.08,.14,.207,0x50392b)
@@ -135,9 +133,9 @@ export function reception(k,height,ground,front){
    }
    return wall
  })
- glazing(south,12.57,23.77,5,[],[2,3,4])
- glazing(east,.011,15.92,7,[1,5],[3,6])
- glazing(north,.015,5.96,3,[1],[])
+ glazing(south,12.57,23.77,5,[],[])
+ glazing(east,.011,15.92,7,[1,5],[3,4,6])
+ glazing(north,.015,5.96,3,[1],[0,2])
  // Westlich reicht das schmale Fenster nur bis zum Sturz der Nebentür.
  const base=west.base(8.77)
  west.box(8.77,base+1.37,.087,1.69,2.86,.185,black)
@@ -151,13 +149,18 @@ export function reception(k,height,ground,front){
  serviceDoor(north,15.4,1.36)
  south.sign('BLS',4.478,3.879,.059,3.57,1.21,charcoal,null)
  south.sign('BLS',4.43,3.92,.129,3.57,1.21,white,null)
- south.sign('migrolino',4.461,2.236,.059,3.84,.661,charcoal,null)
- south.sign('migrolino',4.43,2.26,.129,3.84,.661,0xff952c,null)
+ south.sign('FRISCHPUNKT',4.461,2.236,.059,3.84,.661,charcoal,null)
+ south.sign('FRISCHPUNKT',4.43,2.26,.129,3.84,.661,0xb1d558,null)
  south.box(4.43,.019,.073,1.49,2.33,.115,paper)
- south.sign('migrolino',4.43,.47,.142,1.49,.314,0xe66422,null)
+ south.sign('FRISCHPUNKT',4.43,.71,.142,1.46,.231,0x38633b,null)
+ south.sign('BIO   ·   REGIONAL',4.43,.43,.142,1.27,.134,0x465839,null)
+ for(let row=0;row<4;row++)for(let j=0;j<5;j++){
+   const x=3.98+j*.224,y=.12-row*.244
+   k.ell(...south.p(x,y,.154),.206,.199,.022,[0x5e863f,0xd8902b,0x914033][(row+j)%3])
+ }
  south.sign('Reisezentrum  BLS',14.993,1.604,.266,4.79,.504,white,null)
  east.sign('Reisezentrum  BLS',2.72,1.604,.266,4.79,.504,white,null)
- east.sign('migrolino',11.9,1.604,.266,3.28,.58,0xff9a38,null)
+ east.sign('FRISCHPUNKT',11.9,1.604,.266,3.28,.58,0xcfe87c,null)
  // Aushang und die beiden gerahmten Fahrplantafeln neben den Türen.
  for(const u of [1.73,10.1]){
    const y=east.base(u)+1.64
@@ -169,7 +172,7 @@ export function reception(k,height,ground,front){
    }
  }
  north.sign('Huttwil',17.68,1.48,.18,4.12,.724,paper,0x153455)
- north.sign('migrolino',10.9,.48,.16,3.24,.58,0xff9a38,null)
+ north.sign('FRISCHPUNKT',10.9,.48,.16,3.24,.58,0xcfe87c,null)
  // Die äussere Kante folgt dem vermessenen Vordach auf 642,42 m ü. M.
  // Die Längsseite erstreckt sich bis zum Hausperron.
  south.box(19.69,2.236,1.037,14.27,.39,.126,aluminium)

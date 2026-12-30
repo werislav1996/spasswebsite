@@ -8,6 +8,9 @@ import {contains,places,ground} from '../huttwil/ground.js'
 import {drawMarkings} from '../huttwil/markings.js'
 import {churchPoint,hotelPoint} from '../huttwil/sidewalks.js'
 import {fronts} from '../huttwil/fronts.js'
+import {entrances} from '../huttwil/entrances.js'
+import {shops,panes,matchingShop} from '../huttwil/shops.js'
+import {visits,approach,streetView} from '../huttwil/shopwalk.js'
 const {druckbogen}=await import('../druckbogen.js')
 const {landmarks}=await import('../huttwil/landmarks.js')
 const {drawHouses}=await import('../huttwil/houses.js')
@@ -104,7 +107,7 @@ for(const u of [1.25,26.42,7.78]){
 }
 // Jede einzeln ausgearbeitete Strassenfront folgt ihrem importierten Grundriss.
 const profiles=buildings.flatMap(b=>fronts(b.id)??[])
-assert.equal(profiles.length,25)
+assert.equal(profiles.length,33)
 for(const f of profiles){
  for(const t of [.05,.3,.5,.7,.95]){
    const x=f.x+f.dx*f.len*t,z=f.z+f.dz*f.len*t
@@ -113,7 +116,64 @@ for(const f of profiles){
    assert(!rings.some(r=>contains(r,x-.36*f.dz,z+.36*f.dx)),String(f.id))
  }
 }
-console.log('Huttwil · 25 Fassaden, beide Bahnhofstüren und beide Kirchhoftreppen OK')
+console.log('Huttwil · 33 Fassaden, beide Bahnhofstüren und beide Kirchhoftreppen OK')
+
+// Die Schaufenster teilen sich teilweise eine Wand. Den Grundriss und
+// die Kollisionskörper samt Ständern und Bänken am tatsächlichen Ort prüfen.
+let windows=0,doors=0
+const used=new Map()
+for(const shop of shops){
+ const {id,address,from=0,to=1,wall:[x,z,X,Z]}=shop
+ const len=Math.hypot(X-x,Z-z),dx=(X-x)/len,dz=(Z-z)/len
+ const pt=(u,v)=>[x+dx*u-dz*v,z+dz*u+dx*v]
+ const rings=buildings.find(b=>b.id===id).rings
+ assert(entrances[id]&&matchingShop(id,{x,z,len,dx,dz}),address)
+ assert(shop.ref.startsWith('https://')&&from>=0&&from<to&&to<=1,address)
+ const wall=shop.wall.join('/')
+ const segments=used.get(wall)??[]
+ assert(segments.every(([start,end])=>to<=start||from>=end),address+' doppelt belegt')
+ segments.push([from,to])
+ used.set(wall,segments)
+ for(const t of [.03,.25,.5,.75,.97]){
+   const u=len*(from+(to-from)*t)
+   assert(rings.some(r=>contains(r,...pt(u,-.13))),address+' ohne Rückwand')
+   assert(!rings.some(r=>contains(r,...pt(u,.48))),address+' verdeckt')
+ }
+ for(const {u,type,w} of panes(shop)){
+   assert(w>.085&&u-w/2>=len*from&&u+w/2<=len*to,address)
+   if(type>0){windows++;continue}
+   if(type<0)continue
+   assert(type==='D'||type==='DD',address)
+   doors++
+   const [a,b]=pt(u,.85),[c,d]=pt(u,2)
+   const p={x:c,z:d}
+   assert(floor.valid(c,d)&&floor.valid(a,b),address+' Eingang versperrt')
+   floor.walk(p,a-c,b-d)
+   assert(Math.hypot(p.x-a,p.z-b)<.01,address+' Weg zur Tür')
+   floor.walk(p,c-a,d-b)
+   assert(Math.hypot(p.x-c,p.z-d)<.01,address+' Rückweg')
+ }
+}
+assert.deepEqual([shops.length,new Set(shops.map(s=>s.id)).size,windows,doors],[70,57,259,77])
+assert.equal(visits.length,75)
+for(const shop of visits){
+ const {wall:[x,z,X,Z],from=0,to=1,address}=shop
+ const t=(from+to)/2
+ for(const portrait of [true,false]){
+   const spot=approach(shop,floor,portrait)
+   assert(spot&&floor.valid(spot.x,spot.z),address+' Kamerastandort')
+   const a=x+(X-x)*t-spot.x,b=z+(Z-z)*t-spot.z
+   assert((a*Math.sin(spot.yaw)-b*Math.cos(spot.yaw))/Math.hypot(a,b)>.999,address+' Blickrichtung')
+ }
+ const url=new URL(streetView(shop))
+ assert.equal(url.origin,'https://www.google.com')
+ assert.equal(url.searchParams.get('map_action'),'pano')
+ const [lat,lon]=url.searchParams.get('viewpoint').split(',').map(Number)
+ assert(lat>47.112&&lat<47.115&&lon>7.841&&lon<7.852,address)
+ const bearing=Number(url.searchParams.get('heading'))*Math.PI/180
+ assert(((X-x)*Math.cos(bearing)+(Z-z)*Math.sin(bearing))/Math.hypot(X-x,Z-z)>.999,address)
+}
+console.log('Huttwil · '+windows+' Fensterfelder, '+doors+' Türöffnungen, '+visits.length+' Blickpunkte OK')
 
 // Auf dem Podest vom Treppenende zur Hoteltür und wieder hinunter.
 const [startX,startZ]=hotelPoint(2.51,3.17)

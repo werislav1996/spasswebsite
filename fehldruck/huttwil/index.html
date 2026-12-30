@@ -46,7 +46,7 @@
   <p>WASD zum Gehen, Shift zum Rennen. Ziehe zum Umsehen oder nutze die Pfeiltasten. Ein Klick ins Bild aktiviert die Maussteuerung. Esc gibt die Maus frei.</p>
   <p>Auf dem Touchscreen links bewegen und rechts umsehen. Mit F wechselst du in den Vogelblick, mit M zum Ortsplan. Dort kannst du direkt an einen anderen Ort springen.</p>
   <small>Geodaten</small>
-  <p>swissALTI3D, swissBUILDINGS3D 3.0 Beta, SWISSIMAGE, swissSURFACE3D und amtliches Strassenverzeichnis ©swisstopo. Bodenbedeckung und Verkehr aus der amtlichen Vermessung des Kantons Bern. Fenster, Auslagen und Ausstattung sind stilisiert.</p>
+  <p>swissALTI3D, swissBUILDINGS3D 3.0 Beta, SWISSIMAGE, swissSURFACE3D sowie amtliche Strassen- und Gebäudeadressverzeichnisse ©swisstopo. Bodenbedeckung und Verkehr aus der amtlichen Vermessung des Kantons Bern. Die Ladenfronten folgen Ortsfotos verschiedener Jahre und Adressen. Auslagen und viele Fensteraufteilungen sind geschätzt. Der Link im Ortsplan öffnet Google Street View separat, sofern in der Nähe ein Panorama verfügbar ist.</p>
  </dialog>
  <dialog id="atlas">
   <div class="toolbar"><strong>Huttwil <small>Ortsplan</small></strong><button data-close>Zurück ×</button></div>
@@ -56,6 +56,13 @@
   </div>
   <p id="tip" role="status">Tippe auf eine freie Stelle im Plan oder wähle einen Ort.</p>
   <div id="places"></div>
+  <div id="shopwalk">
+   <label for="shop">Ladenfronten</label>
+   <select id="shop" aria-describedby="accuracy"></select>
+   <output id="accuracy" for="shop"></output>
+   <button type="button">Zum Laden</button>
+   <a target="_blank" rel="noopener noreferrer" title="In Google Maps öffnen">Street View<svg width="13" height="13" aria-hidden="true" viewBox="0 0 16 16"><path d="M3 13 13 3M4 3h9v9" fill="none" stroke="currentColor" stroke-width="2"/></svg></a>
+  </div>
  </dialog>
  <script src="../../assets/cast/three.min.js"></script>
  <script type="module" src="./walk.js"></script>

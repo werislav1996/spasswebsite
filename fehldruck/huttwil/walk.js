@@ -1,3 +1,4 @@
+import {shopWalk} from './shopwalk.js'
 import {loadTerrain,drawTerrain} from './terrain.js'
 import {loadWays,drawWays,sidewalks} from './ways.js'
 import {drawMarkings} from './markings.js'
@@ -147,7 +148,7 @@ async function start(){
    $('#air span').textContent=on?'Zu Fuss':'Vogelblick'
    focusWorld()
  }
- function move(x,z){
+ function move(x,z,view){
    if(!floor.valid(x,z)){
      $('#tip').textContent='Dieser Punkt ist versperrt. Wähle eine Strasse oder einen freien Platz.'
      return
@@ -157,10 +158,11 @@ async function start(){
    if(player.air)aerial(false)
    const place=places.find(p=>p.x===x&&p.z===z)
    eyeBase=height(x,z)
-   Object.assign(player,{x,z,yaw:place?.yaw??player.yaw,pitch:place===places[0] ? .16 : place===places[2] ? .13 : place===places[3] ? .26 : place===places[4] ? .47 : .058})
+   Object.assign(player,view??{x,z,yaw:place?.yaw??player.yaw,pitch:place===places[0] ? .16 : place===places[2] ? .13 : place===places[3] ? .26 : place===places[4] ? .47 : .058})
    focusWorld()
  }
  const plan=createPlan($('#paper'),{ways,buildings,places,move})
+ shopWalk($('#shopwalk'),floor,move,plan.showFront)
  $('#plan').onclick=$('#showMap').onclick=openPlan
  $('#pause').onclick=pause
  $('#air').onclick=()=>aerial(!player.air)
@@ -183,7 +185,7 @@ async function start(){
  addEventListener('keydown',e=>{
    if(e.ctrlKey||e.metaKey||e.altKey)return
    if(atlas.open||menu.open){
-     if(atlas.open&&e.code==='KeyM'&&!e.repeat)atlas.close()
+     if(atlas.open&&e.code==='KeyM'&&!e.repeat&&e.target!==$('#shop'))atlas.close()
      return
    }
    if(e.code==='Escape'&&!e.repeat){e.preventDefault();pause();return}

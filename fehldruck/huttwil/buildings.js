@@ -5,7 +5,9 @@ export async function loadBuildings() {
  const response = await fetch(url)
  if (!response.ok) throw Error('Huttwil · Gebäudedaten fehlen (' + response.status + ')')
  const raw = response.body.pipeThrough(new DecompressionStream('gzip'))
- return decodeBuildings(await new Response(raw).arrayBuffer())
+ const buildings=decodeBuildings(await new Response(raw).arrayBuffer())
+ completeArcade(buildings)
+ return buildings
 }
 
 export function decodeBuildings(buffer) {
@@ -61,4 +63,23 @@ export function decodeBuildings(buffer) {
  }
  if (offset !== view.byteLength) throw invalid()
  return houses
+}
+
+// Marktgasse 7b. Im CityGML fehlt der strassenseitige Gebäudeteil unter dem
+// vorhandenen Dach. Die Bodenbedeckung BBF 0 der Berner Vermessung schliesst
+// hier an Nr. 7a an. Die Kontur dient zugleich dem Plan und den Kollisionen.
+function completeArcade(buildings){
+ const h=buildings.find(b=>b.id===502116807)
+ const r=h?.rings[0]
+ // Eine spätere, vollständige Lieferung nicht ein zweites Mal ergänzen.
+ if(!r||r[0]!==186.66||r[1]!==-174.69||r[4]!==195.26||r[5]!==-171.61)return
+ const wall=Array.from(h.walls),foot=.45
+ const points=[[186.66,-174.69,17.56],[184.24,-168.06,17.58],
+   [192.96,-164.90,17.74],[195.26,-171.61,17.01]]
+ for(let i=1;i<points.length;i++){
+   const [x,z,h]=points[i-1],[u,v,t]=points[i]
+   wall.push(x,foot,z,u,foot,v,x,h,z,x,h,z,u,foot,v,u,t,v)
+ }
+ r.splice(2,2,184.24,-168.06,192.96,-164.90)
+ h.walls=new Float32Array(wall)
 }

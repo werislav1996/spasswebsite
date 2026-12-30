@@ -42,7 +42,7 @@ dialog small{color:var(--red)}
 h1{font:clamp(60px,9vh,82px)/1 Block;margin:6px 0 14px;border-block:3px solid}
 .actions{display:grid;gap:4px}.actions>*{text-align:left}.actions b{float:right}
 dialog p{font:14px/1.36 Text,Arial}
-#atlas[open]{width:min(1100px,94vw);height:min(850px,92dvh);display:grid;grid-template-rows:auto 1fr auto auto;gap:9px;padding:14px;overflow:hidden}
+#atlas[open]{width:min(1100px,94vw);height:min(850px,92dvh);display:grid;grid-template-rows:auto minmax(0,1fr) auto auto auto;gap:9px;padding:14px;overflow:hidden}
 .toolbar,#places{display:flex;justify-content:space-between;align-items:center;gap:4px}
 .toolbar small{margin-left:8px}
 .viewport{position:relative;overflow:hidden;border:2px solid}
@@ -62,3 +62,31 @@ dialog p{font:14px/1.36 Text,Arial}
  #tip{font-size:11px}.tools button{height:34px;width:34px}#places button{padding:.42em}
 }
 @media(max-width:410px){.district strong{font-size:17px}.district{padding:5px}.district div{gap:3px}.district small{display:none}nav button{font-size:14px;padding:.55em .38em}}
+
+#shopwalk{min-width:0;display:flex;align-items:center;gap:9px;padding-top:8px;border-top:2px solid}
+#shopwalk label{font:21px/1 Block,sans-serif;text-transform:uppercase}
+#shopwalk select{font:600 15px/1.2 Text,Arial,sans-serif;background:#fffdf4;border:1px solid var(--ink);color:inherit;min-width:0;flex:1;padding:9px 5px}
+#shopwalk output,#shopwalk a{font:700 12px/1.1 Text,sans-serif}
+#shopwalk output{color:#695546}
+#shopwalk a{color:inherit;text-underline-offset:3px;padding:10px 3px;white-space:nowrap}
+#shopwalk svg{vertical-align:middle;margin-left:3px}
+#shopwalk button{background:var(--red);color:white}
+#shopwalk button:hover{box-shadow:inset 0 0 0 2px var(--ink)}
+#shopwalk select:focus-visible,#shopwalk a:focus-visible{outline:2px solid var(--red)}
+@media(max-width:840px){
+ #shopwalk{gap:5px;flex-wrap:wrap;padding-top:5px}
+ #shopwalk select{font-size:14px;flex:1 0 61%;padding:6px 3px}
+ #shopwalk output{margin-right:auto}
+ #shopwalk label{font-size:17px}
+}
+@media(max-width:640px) and (min-height:511px){
+ #shopwalk output{order:1;margin:0 0 0 auto}
+ #shopwalk select{order:2;flex:1 0 100%;width:100%;font-size:clamp(12px,3.6vw,15px)}
+ #shopwalk button{order:3;flex:1}
+ #shopwalk a{order:4;padding:10px}
+}
+@media(max-height:510px){
+ #shopwalk label,#shopwalk output,#tip{display:none}
+ #shopwalk select{flex:1 1 0}
+ #shopwalk{flex-wrap:nowrap}
+}

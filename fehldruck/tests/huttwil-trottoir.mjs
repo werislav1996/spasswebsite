@@ -4,7 +4,7 @@ import './swiss-three.mjs'
 import {loadTerrain} from '../huttwil/terrain.js'
 import {loadWays,sidewalks} from '../huttwil/ways.js'
 import {ground} from '../huttwil/ground.js'
-import {churchPoint,hotelPoint,hotelFloor} from '../huttwil/sidewalks.js'
+import {churchPoint,hotelPoint,hotelFloor,cornerPoint} from '../huttwil/sidewalks.js'
 
 const fetchBefore=globalThis.fetch
 globalThis.fetch=async url=>new Response(await readFile(url))
@@ -73,6 +73,23 @@ for(let j=0;j<5;j++){
  check(x,z)
 }
 update(210,-158)
+for(const [v,y] of [[1.5,7.419],[1.95,7.271],[2.25,7.124]]){
+  const point=hotelPoint(27,v)
+  assert.equal(walk.height(...point),y)
+  check(...point)
+}
+for(const v of [1.9,2.23])check(133.49+.9397*30+.342*v,-170.92+.342*30-.9397*v)
+for(let i=0;i<4;i++){
+  const d=-1.595-.35*i
+  for(const point of [cornerPoint(d,4),cornerPoint(4.52,d)]){
+    assert(Math.abs(walk.height(...point)-(8.365-.153*(i+1)))<.002,'Ecktreppe Marktgasse 12')
+    check(...point)
+  }
+}
+for(const point of [cornerPoint(-.92,4),cornerPoint(4.52,-.91)]){
+  assert.equal(walk.height(...point),8.365)
+  check(...point)
+}
 for(const u of [1.25,26.42]){
   let y=walk.height(...churchPoint(u,-.17))
   for(let i=0;i<=8;i++){

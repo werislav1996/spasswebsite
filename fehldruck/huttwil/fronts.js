@@ -1,3 +1,4 @@
+import {shopsByHouse,shopWindow,matchingShop} from './shops.js'
 import {hotelFloor} from './sidewalks.js'
 // Die Eckpunkte liegen auf den Wänden der jeweiligen EGID. Entlang der
 // Kante wächst u nach rechts, v steht senkrecht vor der Wand. y ist absolut.
@@ -14,8 +15,8 @@ const rows=[
  [1441598,129.77,-187.64,154.46,-178.79,16.29,13,0xeee7d9,0,'gemeinde'],
  [1441598,133.38,-203.21,128.52,-189.63,16.29,6,0xeee7d9,0,'giebel'],
  [1441599,154.46,-178.79,176.21,-170.99,16.28,9,0xe3bd82,0x824238,'hotel'],
- [9017436,176.21,-170.99,184.25,-168.06,16.28,3,0xe8dfc5,fir,'gaststube'],
- [502116807,186.66,-174.69,195.26,-171.61,16.29,3,0xe4dbc4,fir,'wohnen'],
+ [9017436,176.21,-170.99,184.25,-168.06,17.58,4,0xe7e5d9,0x36514e,'gaststube'],
+ [502116807,184.24,-168.06,192.96,-164.90,17.66,5,0xe7e5d9,0x36514e,'wohnen'],
  [9017434,162.72,-160.27,154.29,-163.32,17.29,4,0xd6c3a4,0,'laden'],
  [1441602,170.59,-157.42,162.72,-160.27,17.96,4,0xe5d9ba,0,'laden'],
  [1441544,178.89,-154.39,170.59,-157.42,15.67,3,0xe8d3ad,fir,'laden'],
@@ -24,15 +25,23 @@ const rows=[
  [1441550,221.80,-138.84,216.56,-124.48,16.12,5,0xe7ddcb,blue,'laden'],
  [1441550,230.41,-135.80,221.80,-138.84,16.12,3,0xe7ddcb,blue,'laden'],
  [1441548,242.99,-131.14,230.49,-135.71,19.78,5,0xded0b9,0x884841,'laden'],
- [1441554,263.51,-123.64,242.99,-131.14,17.83,8,0xdcd2bb,fir,'laden'],
+ [1441554,263.51,-123.64,242.99,-131.14,17.83,9,0xdcd2bb,fir,'laden'],
  [1441600,232.45,-167.67,226.96,-152.52,16.29,6,0xf1dfbc,fir,'wohnen'],
  [1441600,226.96,-152.52,235.11,-149.54,16.29,3,0xf1dfbc,fir,'optik'],
  [1441601,235.11,-149.54,245.15,-145.85,16.29,4,0xe9d0ae,0xb56040,'laden'],
- [1441603,245.15,-145.85,254.67,-142.36,16.29,3,0xeddec6,fir,'laden'],
- [1441546,178.73,-122.72,170.59,-125.67,15.92,3,0xced0b8,0x334b42,'laden'],
- [9017315,188.24,-119.21,178.73,-122.72,15.92,4,0xeacb99,0x764436,'bäckerei'],
- [1441549,193.15,-117.4,188.24,-119.21,15.92,2,0xd4d7cd,0x545c56,'blumen'],
- [1441547,203.82,-113.59,193.15,-117.4,15.92,4,0xe1bd85,fir,'laden'],
+ [1441603,245.15,-145.85,254.67,-142.36,16.29,5,0xeddec6,fir,'laden'],
+ [1441546,178.73,-122.72,170.59,-125.67,17.49,4,0xe0bfac,0x334b42,'laden'],
+ [9017315,188.24,-119.21,178.73,-122.72,17.49,5,0xe6c499,0x24544c,'boutique'],
+ [1441549,193.15,-117.4,188.24,-119.21,17.49,3,0xc4c6ac,0,'gemüse'],
+ [1441547,203.82,-113.59,193.15,-117.4,17.49,6,0xf5ca8a,0,'bäckerei'],
+ [1441551,212.02,-110.6,203.82,-113.59,17.49,4,0xc7d2c1,0x325446,'post'],
+ [1441552,220.6,-107.44,212.02,-110.6,17.49,4,0xd8c5ae,0x6c3932,'laden'],
+ [3071677,227.86,-104.91,220.6,-107.44,17.57,3,0xe2d1b2,0x425854,'laden'],
+ [1441604,260.95,-140.09,271.07,-136.52,14.05,4,0xe5d2ad,0x5f3a32,'rössli'],
+ [1441526,-75.93,-176.27,-88.51,-176.25,14.69,5,0xe8e3d9,0x323f38,'bank'],
+ [1441575,-50.55,-197.49,-36.82,-196.72,10.49,6,0xeee8d9,0x34503a,'krone'],
+ [1441579,65.11,-201.48,77.08,-200.96,16.52,4,0xe3c6a4,0x714736,'altepost'],
+ [191751391,-350.07,-206.18,-382.72,-213.04,9.8,12,0xa4a39d,0,'zentrum'],
  [1441556,110.92,-194.52,119.38,-191.49,11.23,3,0xead4b7,0x6e3e38,'klein']
 ]
 const table=new Map()
@@ -77,7 +86,7 @@ function plane(model,f){
    },95)
    poster(stamp,u,y,v,w,h)
  }
- return {...f,k,a,p,at,box,poster,block,slab,label,len}
+ return {...f,k,a,p,at,box,poster,block,post:ground.post,slab,label,len}
 }
 
 export function blooms(k,purple){
@@ -108,7 +117,7 @@ function windowBay(s,u,y,w,h,shutter,flowers=false){
  // Der mittlere Teil der Apotheke springt 25 cm in den Platz vor.
  const inset=s.type==='apotheke'&&Math.abs(u-s.len/2)<1.96?.249:0
  const box=(x,y,v,...args)=>s.box(x,y,v+inset,...args)
- box(u,y,.055,w+.175,h+.18,.16,0x948977)
+ box(u,y,.055,w+.175,h+.18,.16,s.type==='bäckerei'?0x993d2c:0x948977)
  box(u,y,.135,w+.052,h+.064,.046,0x564c43)
  box(u,y,.162,w,h,.024,0x314959,36)
  box(u,y-h/2-.09,.143,w+.26,.114,.35,limestone)
@@ -171,6 +180,7 @@ function stadthaus(s){
    windowBay(s,u,top-1.9,dist*.325,2.45,0)
  }
  label(west?'R E S T A U R A N T':'R E S T A U R A N T    S T A D T H A U S',w/2,10.39,.073,w*.57,.425,0x594232)
+ if(west)label('Da Luca',w/2,9.57,.205,1.54,.38,paper)
  if(west)label('S T A D T H A U S',w/2,13.64,.046,6.8,.54,0x9d8566)
 }
 
@@ -196,6 +206,9 @@ function kirchgemeinde(s){
      box(u,8.22,.212,1.03,.79,.045,0x41515a,34)
      box(u+.49,y+1.06,.26,.045,.42,.09,brass)
      slab(u,1.94,y+.06,.47,limestone,5)
+     box(u-1.18,y+1.56,.125,.683,.535,.15,0x244039)
+     s.label('Bibliothek',u-1.18,y+1.59,.21,.6,.129,paper)
+     s.label('HUTTWIL',u-1.18,y+1.43,.21,.42,.064,paper)
    }else windowBay(s,u,7.72,1.16,1.65,0)
  }
  // Steinsockel der senkrechten Lisene zum Eingang
@@ -254,7 +267,8 @@ function hotel(s){
    box(u,9.58,1.2,w/6-.028,.16,.079,0xb4855b)
    if(i>1)boxFlowers(s,u,hotelFloor,1.86,false,1.077)
  }
- label('Hotel   Restaurant   Mohren',w*.29,10.193,.077,w*.54,.58,0x4c382c)
+ label('Hotel   Restaurant   guter Hirte',w*.36,10.193,.077,w*.64,.58,0x4c382c)
+ label('H I R T E S T U B E',w*.52,9.38,.351,3.4,.278,paper)
  for(const [u,blue] of [[3.4,true],[11.96,false],[19.4,true]])swissFlag(s,u,10.31,blue)
  // Aushängeschild mit vergoldetem Ring und schmiedeeisernen Streben.
  k.wire(...p(7.51,11.15,.07),...p(7.51,11.15,2.18),.057,dark)
@@ -263,7 +277,7 @@ function hotel(s){
  const disk=k.stamp('Hotelring',1,(g,W,H)=>{
    g.translate(W/2,H/2);g.fillStyle='#302a27'
    g.beginPath();g.arc(0,0,W*.495,0,pi*2);g.fill()
-   g.textAlign='center';g.fillStyle='#e9c27c';g.font='bold 72px Georgia';g.fillText('M',0,14)
+   g.textAlign='center';g.fillStyle='#e9c27c';g.font='bold 72px Georgia';g.fillText('H',0,14)
    g.font='bold 23px Georgia';g.fillText('HOTEL',0,41)
  },156)
  for(const i of [-1,1])k.poster(disk,...p(7.51+.078*i,10.49,1.51),1.14,1.14,a+i*pi/2)
@@ -273,77 +287,63 @@ function hotel(s){
  }
 }
 
-// Glas liegt vor einer echten, flachen Auslage. Bei Gefälle bekommt jeder
-// Eingang ein eigenes, an beiden Enden in den Boden eingelassenes Podest.
-function store(s,u,w,header,left,kind){
- const {box,slab,at,block,id}=s
- const metal=[0x384541,0x373b3c,0x654130,0x63625e,0x526063][Math.abs(id)%5]
- const edge=l=>u+l*w/2
- const door=u+(left?-1:1)*(w/2-.83),display=u+(left?.77:-.77)
- const y=at(door,.49)+.067,bottom=at(display,.32)+.33
- const cap=Math.max(y+2.26,header-.4),glass=w-1.99
- const doorH=cap-y,showH=cap-bottom
- if(showH<1||glass<.6)return
- slab(u,w,cap,.128,metal,0,-.12)
- slab(display,glass+.25,bottom,.346,0xaca18e,37)
- box(display,(cap+bottom)/2,.14,glass,showH,.05,0x293032)
- const divs=Math.ceil(glass/1.69)
- const colors=[0xdacfac,0x8e5844,0x386559,0xba9061,0x94413a,0x628492]
- for(let j=0;j<2;j++){
-   const plinth=bottom+.07+j*.578
-   box(display,plinth,.247,glass,.053,.228,0x947046)
-   const count=Math.max(1,Math.floor(glass/.45))
-   for(let i=0;i<count;i++){
-     const seed=(Math.abs(id)+i*13+j*17)%6
-     const x=display+glass*((i+.5)/count-.5),h=.156+.048*seed
-     if(kind==='blumen')boxFlowers(s,x,plinth,.29,i%2===0,.237)
-     else if(kind==='bäckerei')s.k.ell(...s.p(x,plinth+.102,.246),.38,.171,.162,0xd6a05d,0,0,s.a)
-     else if(kind==='optik'){
-        for(const side of [-1,1])s.k.halo(...s.p(x+side*.073,plinth+.10,.30),.138,.109,.13,0xe4bf78,0,0,s.a)
-     }else{
-       box(x,plinth+.024+h/2,.252,.285,h,.132,colors[seed])
-       box(x,plinth+.018+h*.6,.323,.222,.04,.015,0xe0d4bd)
-     }
+// Auch an Häusern mit den normalen Obergeschossen wird die Ladenfront
+// genau einmal gezeichnet, unabhängig von der Anzahl der Wanddreiecke.
+export function dressShops(model,id){
+ for(const shop of shopsByHouse.get(id)??[]){
+   const [x,z,X,Z]=shop.wall,len=Math.hypot(X-x,Z-z)
+   const s=plane(model,{id,x,z,len,dx:(X-x)/len,dz:(Z-z)/len})
+   shopWindow(s,shop)
+ }
+}
+
+// Flache Brüstungen, abwechselnd geschlossene und offene Storen und
+// die drei Fahnen vor der durchgehenden Verglasung des Einkaufszentrums.
+function centre(s){
+ const {k,p,box,len:w,top,at}=s
+ const base=at(w*.5,.58)+3.82
+ box(w/2,base+.056,.095,w,.168,.27,0x29292a)
+ for(const [i,u] of [2.06,4.52,7.28,10.1,12.72,15.49,18.57,21.19,23.89,26.5,28.95,31.51].entries()){
+   const wide=i%3===0,ww=wide?2.04:1.58
+   for(let j=0;j<2;j++){
+     const y=base+(j+.5)*(top-base)/2
+     box(u,y,.047,ww+.182,2.516,.134,0xcac6bb)
+     box(u,y,.127,ww,2.36,.058,0x374755,34)
+     const span=[7,10,11].includes(i+j)?1.014:2.348
+     box(u,y+1.18-span/2,.168,ww-.036,span,.043,0x754c4c,6)
    }
  }
- box(display,bottom+showH*.5,.374,glass,showH,.027,0x80aec1,8)
- for(let j=0;j<=divs;++j)box(display+(j/divs-.5)*glass,bottom+showH*.5,.365,.055,showH,.071,metal)
- box(display,cap-.35,.36,glass,.049,.098,metal)
- box(display,cap-.08,.24,glass-.16,.033,.057,0xffe3a0,12)
- box(door,y+doorH*.5,.176,1.28,doorH,.146,metal)
- box(door,y+doorH*.554,.261,1.097,doorH*.793,.046,0x334654,34)
- box(door,y+doorH-.335,.31,1.14,.059,.069,metal)
- box(door+(left?.446:-.446),y+1.071,.334,.042,.591,.069,brass)
- slab(door,1.45,y,.535,granite,5)
- for(const side of [-1,1])box(edge(side)-side*.058,(y+cap)/2,.18,.109,cap-y+.19,.421,limestone)
- box(u,cap+.19,.208,w+.02,.425,.445,s.tint)
- box(u,cap+.428,.222,w+.07,.076,.52,granite)
- block(u,w,.39)
- const sign=({apotheke:'Apotheke',blumen:'BLUMEN',optik:'OPTIK',bäckerei:'Bäckerei'})[kind]
- if(sign)s.label(sign,u,cap+.19,.443,Math.min(w*.8,3.61),.359,kind==='apotheke'?0x843527:0x372d26)
- if((id%3===2||kind==='bäckerei')&&w>4.8){
-    const stripes=Math.ceil(glass/.214)
-    for(let j=0;j<stripes;j++){
-       const sw=glass/stripes,x=display+sw*(j+.5-stripes*.5),fabric=j%2?metal:0xe7dbbd
-       box(x,cap-.132,.84,sw+.002,.055,1.083,fabric,0,.274)
-       box(x,cap-.346,1.349,sw+.003,.147,.054,fabric)
-    }
+ for(const [i,u] of [11.92,15.92,19.92].entries()){
+   const y=at(u,3.03),pharmacy=i===1
+   const [x,,z]=p(u,y,3.03)
+   s.post(x,z,.059)
+   k.cyl(x,y+3.48,z,.075,7.06,.075,0xb7b8b3)
+   k.wire(...p(u,y+6.97,3.03),...p(u+1.04,y+6.97,3.03),.055,granite)
+   box(u+.54,y+4.535,3.03,.936,4.77,.025,paper)
+   const flag=k.stamp('Coop Fahne '+pharmacy,4.01,(g,W,H)=>{
+     g.font='bold '+Math.round(H*1.1)+'px Arial';g.textBaseline='middle';g.textAlign='center'
+     for(const [n,c] of [...'coop'].entries()){
+       g.fillStyle=pharmacy?'#51a37e':['#ce4628','#df6720','#f18e1c','#f5af13'][n]
+       g.fillText(c,W*(n+.5)/4,H*.422)
+     }
+   },95)
+   for(const side of [-1,1])k.poster(flag,...p(u+.54,y+4.52,3.03+side*.024),3.63,.84,s.a+(side<0?pi:0),pi/2)
  }
 }
 
 function townhouse(s){
  const {len:w,n,top,type,shutter,box,at,slab}=s
  const base=at(w/2,.55)
- const stores=!['gaststube','wohnen'].includes(type)
- const floors=type==='klein'?1:top-base>11.2?3:2
- const line=base+(type==='klein'?2.91:3.08)
+ const stores=matchingShop(s.id,s)
+ const floors=['klein','krone','rössli'].includes(type)?1:top-base>12.2?3:2
+ const line=base+(stores?.height??(type==='klein'?2.91:3.08))
  const pitch=(top-line)/floors,spacing=(w-.48)/n
  slab(w/2,w,base+.475,.075,granite,37)
  box(w/2,line,.091,w,.12,.216,limestone)
  for(let i=0;i<n;i++){
     const u=.24+(i+.5)*spacing
     for(let j=0;j<floors;j++)windowBay(s,u,line+pitch*(j+.49),Math.min(1.14,spacing*.55),
-     Math.min(1.69,pitch*.603),shutter,s.id%3===0&&j===0)
+     Math.min(1.69,pitch*.603),shutter,type==='bäckerei'||type==='boutique'||type==='post'||s.id%3===0&&j===0&&s.id!==9017436&&s.id!==502116807)
     if(!stores){
       const y=at(u,.356)
       if(i===1){
@@ -355,9 +355,25 @@ function townhouse(s){
       }else windowBay(s,u,line-1.36,1.17,1.52,shutter,true)
     }
  }
- if(stores){
-    const count=Math.max(1,Math.round(w/8.9))
-    for(let i=0;i<count;i++)store(s,w*(i+.5)/count,w/count-.49,line,(s.id+i)%2===0,i===0?type:'laden')
+ if(type==='bäckerei'){
+   const burgundy=0x702820
+   for(const [i,word] of ['Bäckerei','Lienhart','Confiserie'].entries())
+     s.label(word,w*(i+.5)/3,line+pitch,.085,2.29,.434,burgundy)
+   box(w*.5,line+.01,.14,w,.21,.28,burgundy)
+   for(const u of [.1,w-.1])box(u,(line+top)/2,.066,.15,top-line,.14,burgundy)
+ }
+ if(type==='bank'){
+   // Dunkle Balken und Eingangsvordach am ehemaligen Seilereigebäude.
+   for(const u of [.074,w*.2,w*.601,w-.074])box(u,(top+line)*.5,.084,.119,top-line,.154,0x664f45)
+   box(w/2,line+pitch,.108,w,.14,.211,0x695047)
+   box(w/2,line-.64,.561,w,.12,1.16,0x564a42)
+ }
+ if(type==='post')s.label('Restaurant  zur  Post',w*.5,line+pitch,.072,5.44,.421,0x29483d)
+ if(s.id===9017436||s.id===502116807){
+   const side=s.id===9017436?1:-1,u=side>0?w-.61:.61
+   box(u,line+.06,.58,1.25,.162,1.16,limestone)
+   for(let i=0;i<10;i++)box(u-.55+i*.123,line+.6,1.091,.031,.99,.031,dark)
+   box(u,line+1.095,1.091,1.2,.063,.073,dark)
  }
  if(type==='apotheke'){
    // Der schmale Eisenbalkon am Brunnenplatz steht auf Konsolen.
@@ -367,18 +383,20 @@ function townhouse(s){
    box(x,line+1.106,1.04,4.85,.074,.066,dark)
    for(const side of [-1,1])box(x+side*2.38,line+1.106,.59,.053,.07,.93,dark)
  }
- if(s.id===1441550&&s.x===221.8){
-    swissFlag(s,3.15,line+1.84);swissFlag(s,7.91,line+1.84,true)
+ if(s.id===1441600&&s.x===226.96){
+    swissFlag(s,5.24,line+1.84);swissFlag(s,7.91,line+1.84,true)
  }
 }
 
 export function dress(model,f){
  const s=plane(model,f),w=f.len,{type,at,box,top}=s
- if(type==='stadthaus'||type==='saal')stadthaus(s)
+ if(type==='zentrum')centre(s)
+ else if(type==='stadthaus'||type==='saal')stadthaus(s)
  else if(type==='gemeinde'||type==='giebel')kirchgemeinde(s)
  else if(type==='hotel')hotel(s)
  else townhouse(s)
  // Hohlkehle unter der Traufe, Regenrohr und einzelne Schellen.
+ if(type==='zentrum')return
  box(w/2,top-.205,.109,w,.174,.254,sand)
  box(w/2,top-.073,.184,w,.108,.37,granite)
  const u=.163,foot=at(u,.283)

@@ -8,6 +8,7 @@ Im FEHLDRUCK-Hauptmenü **Huttwil → Frei erkunden** auswählen. Der [Rundgang]
 | Umsehen | Maus ziehen, ins Bild klicken oder Pfeiltasten benutzen |
 | Vogelblick und zurück | F |
 | Ortsplan | M, dann den Plan verschieben, zoomen oder auf eine freie Stelle tippen |
+| Einzelne Ladenfront anschauen | Im Ortsplan unter **Ladenfronten** eine Adresse wählen. Auf die türkisfarbene Markierung oder auf **Zum Laden** tippen. |
 | Pause und zurück zum Bahnhof | Menü oben rechts oder Esc nach Freigabe der Maus |
 | Touchscreen | Links den Stick bewegen, rechts über das Bild streichen |
 
@@ -31,17 +32,38 @@ Das 6 × 5,2 km grosse Rechteck reicht von E 2 627 800 bis 2 633 800 und N 1 215
 | swissBUILDINGS3D 3.0 Beta ©swisstopo | Sechs CityGML-Kacheln von 2021 und 2024, 2 973 Bauobjekte einschliesslich 54 offener Dächer. Wände und Dächer in 3D, Grundrisse für Kollisionen. Bahnhof EGID 191613311, Kirche EGID 191069470. |
 | [MOPUBE](https://www.agi.dij.be.ch/de/start/geoportal/geodaten/detail.html?type=geoproduct&code=MOPUBE) | Amtliche Vermessung vereinfacht © Amt für Geoinformation des Kantons Bern. 2 321 Flächen, darunter Strassen, Trottoirs, Perrons, Verkehrsinseln, Wald und Gewässer. 68 Gleislinien mit zusammen 13,64 km Länge. |
 | Amtliches Strassenverzeichnis ©swisstopo | 90 Strassennamen für Huttwil, entlang der Strassenachsen gesetzt. |
+| [Amtliches Verzeichnis der Gebäudeadressen](https://data.geo.admin.ch/ch.swisstopo.amtliches-gebaeudeadressverzeichnis/amtliches-gebaeudeadressverzeichnis_ch/amtliches-gebaeudeadressverzeichnis_ch_2056.csv.zip) ©swisstopo | 67 Eingänge entlang der Route, abgerufen am 30.12.2026. Die Gebäudeidentifikatoren (EGID) verbinden Adresspunkte und Baukörper. |
 | SWISSIMAGE 2024 und swissSURFACE3D Raster 2023 ©swisstopo | Orientierung für Fahrbahnmarkierungen und die Vorplätze im Städtli. Geschätzte Baumkronen im zentralen Quadrat von 2 × 2 km. Weiter aussen stehen generierte Bäume in vermessenen Waldflächen. |
 
 [Hinweise zur Nutzung der Geodaten von swisstopo](https://www.swisstopo.admin.ch/de/nutzungsbedingungen-kostenlose-geodaten-und-geodienste)
 
 ## Detailstand
 
-Am Bahnhof sind alle vier Seiten des Empfangsgebäudes, die Eckverglasung, die beiden Schiebetüren, das Vordach und die Zugänge zum Trottoir einzeln modelliert. Im Städtli folgen 25 ausgearbeitete Fronten an 20 Gebäuden den amtlichen Grundrissen. Beispiele sind die Rundbogenfenster des Stadthauses, das Kirchgemeindehaus, der Gasthof gegenüber und die Eckhäuser am Brunnenplatz. Die Dachaufbauten an 46 Gebäuden zwischen Bahnhof und Städtli orientieren sich an SWISSIMAGE und an der Neigung der jeweiligen Dachfläche.
+Am Bahnhof sind alle vier Seiten des Empfangsgebäudes, die Eckverglasung, die beiden Schiebetüren, das Vordach und die Zugänge zum Trottoir einzeln modelliert. Zwischen Bahnhof und Städtli folgen 33 ausgearbeitete Fronten an 28 Gebäuden den amtlichen Grundrissen. Beispiele sind die Rundbogenfenster des Stadthauses, das Kirchgemeindehaus, der Gasthof gegenüber und die Eckhäuser am Brunnenplatz. Die Dachaufbauten an 46 Gebäuden zwischen Bahnhof und Städtli orientieren sich an SWISSIMAGE und an der Neigung der jeweiligen Dachfläche.
 
 Die Trottoirs liegen auf eigenen Flächen über der Fahrbahn. Die modellierten Randsteine sind in der Marktgasse etwa 9 cm und an der Bahnhofstrasse etwa 11 cm hoch. An ausgewählten Übergängen fallen sie bis auf rund 1,4 cm ab. Granitrinnen, Vorplätze, der Hoteleingang mit Podest, der gestufte Aufgang am Stadthaus und beide Treppen am Kirchhof lassen sich zu Fuss erkunden. Die Laufhöhe berücksichtigt die Absätze. Unter den erhöhten Vorplätzen ist das Gelände lokal an die Fahrbahn angepasst, damit keine Böschung über den Belag ragt.
 
 Als Bildreferenzen dienten unter anderem [das Bahnhofsprojekt von :mlzd](https://mlzd.ch/de/architektur/bahu-bahnhof-huttwil-ausbau), [die Modernisierung durch die BLS](https://www.bls.ch/de/unternehmen/projekte-und-hintergruende/bauprojekte/abgeschlossene-bauprojekte/modernisierung-bahnhof-huttwil), [Aufnahmen der Ortsdurchfahrt von extrā](https://www.extra-ag.ch/projekte/ortsdurchfahrt-huttwil) und [die Ortsbilder der Gemeinde](https://www.huttwil.ch/freizeit/sehenswuerdigkeiten.html/135). Die 3D-Details, Schriftzüge und Auslagen sind eigene Gestaltungen für FEHLDRUCK. Die Karte enthält keine fremden Fotos und keine Bilder oder Geometrie von Google Maps oder Street View.
+
+### Ladenfronten vom Bahnhof bis zum Brunnenplatz
+
+Der Ortsplan bietet 75 Blickpunkte. Die Auswahl folgt der Bahnhofstrasse in absteigender Hausnummernfolge, dann der Marktgasse und dem Brunnenplatz. Mehrere Läden können unter einer Adresse liegen. Eckhäuser können mehrere Blickrichtungen haben. Die farbige Linie markiert genau den gewählten Wandabschnitt.
+
+| Abschnitt | Ladenfronten | Gebäude | Davon Abschnitte mit Bildbeleg |
+| --- | ---: | ---: | ---: |
+| [Bahnhofstrasse](./huttwil/bahnhofshops.js) | 45 | 36 | 14 |
+| [Marktgasse](./huttwil/marktshops.js) | 18 | 14 | 13 |
+| [Brunnenplatz](./huttwil/brunnenshops.js) | 7 | 7 | 4 |
+
+Die 70 Abschnitte enthalten 259 Fensterfelder und 77 Türöffnungen. Dazu kommen fünf separat gestaltete Ansichten bei [Frischpunkt](https://www.frischpunkt.ch/frischpunkt-huttwil/), BLS, [Stadthaus](https://stadthaus-daluca.ch/), [Bibliothek](https://www.b-oa.ch/kontakt/huttwil/) und [Hirtestube](https://hirtestube.ch/). Vier dieser fünf Ansichten haben ebenfalls Bildbelege. Sechs Fronten an der Bahnhofstrasse bleiben ohne Geschäftsbezeichnung. Das sagt nichts über einen Leerstand aus.
+
+- **Mit Bildbeleg** bedeutet, dass Orts- oder Geschäftsfotos einzelne Details zeigen. Einige Bilder zeigen nur einen Teil der Front oder den Blick von innen. Fensterbreiten, Auslagen und Farben bleiben Schätzungen.
+- **Angenähert** bezeichnet die Aufteilung nach Gebäudekanten und Adressen. Eine EGID kann zu mehreren Geschäften und einem Treppenhaus gehören. Der Registerpunkt verschiebt nur eine nahe, eindeutig zugeordnete Tür ohne Bildbeleg. Beim Postzäntrum ist insbesondere der Eingang zu Denner an der Nr. 3a geschätzt.
+- **Historisch** weist auf frühere Ansichten oder Bezeichnungen hin, etwa bei Niederhauser, der Rössli-Metzg und der Aufschrift «Früchte und Gemüse». Diese Kennzeichnung hat Vorrang vor dem Bildbeleg.
+
+Die Felder `ref` und `image` in den drei Dateien nennen die jeweiligen Quellen, darunter die [Marktgasse](https://commons.wikimedia.org/wiki/File:Marktgasse_in_Huttwil_BE.jpg) und die [Häuserzeile am Brunnenplatz](https://www.nau.ch/ort/herzogenbuchsee/die-7-huttwiler-berufsausstellung-lockt-schon-im-september-66821717). Die bestehenden Dächer und die kantonale Vermessung begrenzen die ergänzte Front an der [Marktgasse 7b](https://www.denkmalpflege.apps.be.ch/de/collection/item/17350/). Der neu modellierte Aufgang an der [Marktgasse 12](https://www.denkmalpflege.apps.be.ch/de/collection/item/18423/) folgt dem Beschrieb im Bauinventar. Die Stufenmasse sind geschätzt.
+
+**Street View** öffnet Google Maps erst auf Klick. Der [Link](https://developers.google.com/maps/documentation/urls/get-started#street-view-action) verwendet einen aus der jeweiligen Wand berechneten Standort und Blickwinkel. Die Auswahl des verfügbaren Panoramas und des Aufnahmejahrs liegt bei Google. Der Rundgang benötigt keine Verbindung zu Google. Er verwendet keine aus Street View gewonnenen Modelldaten. Siehe die [Google-Richtlinien](https://about.google/brand-resource-center/products-and-services/geo-guidelines/#streetview).
 
 ### Grenzen der Darstellung
 
@@ -51,7 +73,7 @@ Der Massstab bezieht sich auf die Geodaten. Die Erfassungsjahre unterscheiden si
 
 Die für das Spiel aufbereiteten Daten liegen in `huttwil/data/`. Zur Laufzeit ist kein Kartenserver nötig. Aus dem Stammverzeichnis des Repositories mit `python3 -m http.server 8000` starten und [die Karte](http://localhost:8000/fehldruck/huttwil/) in einem aktuellen Browser mit WebGL 2 öffnen.
 
-Mit Node.js 22 oder neuer prüft `node fehldruck/tests/huttwil.mjs` die komprimierten Daten, Geländenähte, Baukörper, Sprungziele und die 584,9 m lange Teststrecke bis zum Brunnenplatz. Er prüft ausserdem die Fassadenfluchten, die Wege zu beiden Bahnhofstüren und die seitlichen Treppen am Kirchhof. Mit `node fehldruck/tests/huttwil-trottoir.mjs` lässt sich die Laufhöhe mit den tatsächlichen Schnittpunkten der 3D-Flächen vergleichen.
+Mit Node.js 22 oder neuer prüft `node fehldruck/tests/huttwil.mjs` die komprimierten Daten, Geländenähte, Baukörper, Sprungziele und die 584,9 m lange Teststrecke bis zum Brunnenplatz. Zusätzlich prüft der Test die Fassadenfluchten, alle 77 Türzugänge in beiden Richtungen, die 75 Blickpunkte im Hoch- und Querformat, die beiden Bahnhofstüren und die seitlichen Treppen am Kirchhof. Mit `node fehldruck/tests/huttwil-trottoir.mjs` lässt sich die Laufhöhe mit den tatsächlichen Schnittpunkten der 3D-Flächen vergleichen.
 
 ## Daten neu importieren
 
@@ -62,11 +84,11 @@ python3 -m venv "$HOME/.venvs/fehldruck-geo"
 . "$HOME/.venvs/fehldruck-geo/bin/activate"
 python3 -m pip install numpy scipy Pillow rasterio 'shapely>=2' 'pyarrow>=14' fiona lxml
 cache="$HOME/.cache/fehldruck/huttwil"
-for layer in terrain buildings ways labels trees
+for layer in terrain buildings ways labels trees entrances
 do
     python3 "fehldruck/tools/huttwil/$layer.py" --cache "$cache" || break
 done
 node fehldruck/tests/huttwil.mjs
 ```
 
-Bei einer neuen Ausgabe der amtlichen Vermessung oder des Strassenverzeichnisses können sich die Objektzahlen ändern. Vor einer Übernahme die Abweichungen, Beschriftungen und Anschlüsse der von Hand gesetzten Details prüfen.
+Bei einer neuen Ausgabe der amtlichen Vermessung oder der Verzeichnisse können sich die Objektzahlen ändern. Vor einer Übernahme die Abweichungen, Beschriftungen und Anschlüsse der von Hand gesetzten Details prüfen.

@@ -37,7 +37,7 @@ function prepare(ways,buildings){
 
 export function createPlan(canvas,{ways,buildings,places,move}){
  const ctx=canvas.getContext('2d',{alpha:false}), fingers=new Map()
- let names=[]
+ let names=[],front=null
  // Die kleine, lokale Schriftdatei darf das Öffnen der Karte nicht blockieren.
  fetch(new URL('./data/labels.json',import.meta.url))
   .then(r=>{if(!r.ok)throw Error(String(r.status));return r.json()})
@@ -79,6 +79,7 @@ export function createPlan(canvas,{ways,buildings,places,move}){
  }
  function close(){
   player=null
+  front=null
   fingers.clear()
   canvas.style.cursor='crosshair'
   cancelAnimationFrame(frame);frame=0
@@ -95,6 +96,35 @@ export function createPlan(canvas,{ways,buildings,places,move}){
   cz+=(y-h/2)*(1/k-1/next)
   k=next
   request()
+ }
+ function showFront(axis,label,visit){
+  if(!player)return
+  front={...axis,label,visit}
+  cx=axis.x;cz=axis.z
+  k=clamp(Math.min(w/99,h/67),min,10)
+  request()
+ }
+ // Auf dem Grundriss dieselbe Wandspanne hervorheben, nach der sich
+ // die Kamera ausrichtet. Die Beschriftung ist ebenfalls ein Sprungziel.
+ function markFront(used){
+  const {x,z,dx,dz,width,label,visit}=front
+  const u=px(x),v=py(z),r=k*width/2
+  if(u<0||u>w||v<0||v>h)return
+  const half=Math.min(w*.35,ctx.measureText(label).width*.5+9)
+  const tx=clamp(u,half+4,w-half-4),ty=v<53?v+34:v-34
+  const box=[tx-half,ty-12,tx+half,ty+12]
+  ctx.save()
+  ctx.lineCap='round'
+  ctx.strokeStyle=ink;ctx.lineWidth=3
+  ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(u,v);ctx.stroke()
+  ctx.beginPath();ctx.moveTo(u-r*dx,v-r*dz);ctx.lineTo(u+r*dx,v+r*dz)
+  ctx.lineWidth=9;ctx.stroke();ctx.lineWidth=5;ctx.strokeStyle=mint;ctx.stroke()
+  ctx.fillStyle=ink;ctx.fillRect(tx-half-2,ty-14,2*half+4,28)
+  ctx.fillStyle=mint;ctx.fillRect(tx-half,ty-12,2*half,24)
+  ctx.fillStyle=ink;ctx.fillText(label,tx,ty+5,2*half-6)
+  ctx.restore()
+  used.push(box,[u-r-6,v-8,u+r+6,v+8])
+  targets.unshift({x:u,y:v,box,visit})
  }
 
  function geography(){
@@ -165,6 +195,7 @@ export function createPlan(canvas,{ways,buildings,places,move}){
   ctx.save()
   ctx.lineJoin='round';ctx.textAlign='center'
   ctx.font=(small?15:18)+'px Block, sans-serif'
+  if(front)markFront(used)
   const visible=places.map(p=>({p,x:px(p.x),y:py(p.z)})).filter(a=>a.x>0&&a.x<w&&a.y>0&&a.y<h)
   visible.sort((a,b)=>w<540?b.x-a.x:a.y-b.y)
   const labelled=new Set()
@@ -281,10 +312,11 @@ export function createPlan(canvas,{ways,buildings,places,move}){
     if(d<dist){hit=t;dist=d}
    }
   }
+  if(hit?.visit)return hit.visit()
   if(hit)return move(hit.p.x,hit.p.z)
   const X=cx+(x-w/2)/k,Z=cz+(y-h/2)/k
   if(X>=west&&X<=east&&Z>=north&&Z<=south)move(X,Z)
  }
  for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,release)
- return {open,close,zoom,center}
+ return {open,close,zoom,center,showFront}
 }

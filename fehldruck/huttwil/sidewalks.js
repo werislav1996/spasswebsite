@@ -19,12 +19,12 @@ const limits=r=>{
 // Fahrbahn. Den Fuss der Mauer aus der Längsneigung der Marktgasse bilden.
 // Die Auftrittsflächen oben erhalten weiter unten eigene Höhen.
 function streetLevel(height){
-  const x0=120,z0=-184,w=113,h=48,patch=new Float32Array(w*h)
+  const x0=56,z0=-196,w=180,h=105,patch=new Float32Array(w*h)
   for(let i=0;i<w*h;i++){
     const x=x0+i%w,z=z0+Math.floor(i/w)
     const v=z+176.8-(x-130.5)*.366
     const u=(x-133.49)*.94+(z+170.92)*.342
-    const mix=smooth(v+.45)*smooth(6-v)*smooth(u+3)*smooth((51-u)/3)
+    const mix=smooth(v+.45)*smooth(6-v)*smooth(u+3)*smooth((60-u)/3)
     const grade=height(x,-177.34+(x-130.5)*.366)+.025*(v+.54)
     let y=height(x,z)
     y+=mix*(Math.min(y,grade)-y)
@@ -50,6 +50,26 @@ function streetLevel(height){
       const blend=smooth((a+4)/3)*smooth((31-a)/3)*smooth((b+5)/2)*smooth((10-b)/3)
       const road=7.303+.0128*a+.018*b
       y+=blend*(Math.min(y,road+1.25*smooth((b-3.11)/3.8))-y)
+    }
+    // Im ALTI-Raster ist bei Bahnhofstrasse 3a ein tiefer Einschnitt
+    // unter dem Haus. Bis zum Glasvorbau die Vorplatzhöhe weiterführen.
+    if(x>62&&x<85&&z> -191&&z< -179){
+      const weight=smooth((x-62)/8)*smooth((85-x)/3)*smooth((z+191)/3)*smooth((-179-z)/5)
+      y+=(4.935+.007*(x-73)-y)*weight
+    }
+    // Sockel am Abzweig zur Hofmattstrasse. Die seitliche Rampe bleibt frei.
+    if(x>87&&x<104&&z> -190&&z< -180){
+      const a=(x-100.51)*(-.9413)+(z+186.35)*.3376
+      const b=-(x-100.51)*.3376-(z+186.35)*.9413
+      const weight=smooth((a+2)/2)*smooth((13.1-a)/2)*smooth(b+1.2)*smooth((3.4-b)/1.8)
+      y+=(5.343+.013*a-.036*b-y)*weight
+    }
+    // Am Brunnenplatz die Erhebung entlang der Sockel vom Belag trennen.
+    if(x>164&&z> -134){
+      const u=-(x-203.82)*.941-(z+113.59)*.339
+      const v=(x-203.82)*.339-(z+113.59)*.941
+      const weight=smooth((u+27)/3)*smooth((37-u)/3)*smooth(v+1.2)*smooth((3.2-v)/1.85)
+      y+=(7.54-.0065*u-.019*v-y)*weight
     }
     patch[i]=y
   }
@@ -139,6 +159,15 @@ function gallery(add){
   }
   slab(-1.86,22.11,-.32,2.14,6.47)
   slab(-1.86,.16,-15.6,-.32,6.47)
+  // Die zwei Natursteinabsätze vor Nr. 4 bis 10 folgen dem Gefälle.
+  // Gegen die Apotheke läuft der untere am Fussgängerstreifen aus.
+  function parade(l,r,b,t,offset){
+    add([...p(l,b),...p(l,t),...p(r,t),...p(r,b)],'stone',
+      (x,z)=>6.74+offset+.021*((x-133.49)*.9397+(z+170.92)*.342-22.11))
+  }
+  parade(22.11,58.96,-.18,2.07,0)
+  parade(22.11,54.1,2.07,2.44,-.137)
+  slab(21.71,22.11,.12,2.11,6.605)
   for(let i=0;i<4;i++)slab(-3.38+i*.38,-3+i*.38,-.57,2.14,5.83+i*.16)
   for(let i=0;i<3;i++)slab(-3+i*.38,-2.62+i*.38,-10.5,-7.7,5.99+i*.16)
 }
@@ -150,7 +179,31 @@ function entrance(add){
   const p=hotelPoint
   const place=(l,r,b,t,h)=>add([...p(l,b),...p(l,t),...p(r,t),...p(r,b)],'terrace',()=>h)
   place(.05,23.03,-.08,1.31,hotelFloor)
+  // Durchgehende Schaufenstergalerie von 7a und 7b. Der östliche
+  // Abschluss trifft das steigende Trottoir in Richtung Kirchhof.
+  place(23.16,40.86,-.055,1.78,7.419)
+  place(23.16,36.28,1.78,2.11,7.271)
+  place(23.16,31.95,2.11,2.44,7.124)
   for(let j=0;j<4;j++)place(.95,4.07,1.31+j*.29,1.60+j*.29,hotelFloor-(j+1)*.158)
+}
+
+// Marktgasse 12 am Brunnen. Die Stufen laufen auf der Westseite
+// durch. Auf der Marktgassenseite liegen sie nur vor dem Eingang.
+export function cornerPoint(u,v){
+  return [221.8+.9394*u-.3428*v,-138.84+.3428*u+.9394*v]
+}
+function corner(add){
+  const p=cornerPoint
+  function slab(l,r,b,t,y){
+    add([...p(l,b),...p(l,t),...p(r,t),...p(r,b)],'stone',()=>y)
+  }
+  slab(-1.42,9.04,-1.42,.06,8.365)
+  slab(-1.42,.09,.06,15.21,8.365)
+  for(let i=0;i<4;i++){
+    const a=1.42+.35*i,y=8.365-.153*(i+1)
+    slab(-a-.35,-a,-1.42,15.21,y)
+    slab(3.19,5.94,-a-.35,-a,y)
+  }
 }
 
 // Die Kante zum Kirchhof läuft parallel zur amtlich vermessenen
@@ -306,6 +359,7 @@ export function sidewalks(ways,height){
   for(const [r,count] of station)add(r,'station',level,count)
   gallery(add)
   entrance(add)
+  corner(add)
   churchyard(add)
   function standing(x,z){
     let y=base(x,z)
