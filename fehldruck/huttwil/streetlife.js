@@ -1,3 +1,4 @@
+import {bio,pondGardens} from './werkhof.js'
 import {oberdorf} from './oberdorf.js'
 // Ergänzungen im Umkreis des Städtlis. Lage der Plätze und Abstellflächen
 // nach der amtlichen Vermessung und SWISSIMAGE 2024 © swisstopo. Velos,
@@ -304,7 +305,10 @@ function timber(model,x,z,a,rows){
 }
 
 export function streetLife(model){
+ pondGardens(model)
  model.oberdorf=oberdorf(model)
+ car(model.kit,model.height,model.ground,...bio(6.73,-12.54),1.004,0xe2e0cf,true)
+ for(const u of [21.7,22.61,23.45])velo(model,...bio(u,-2.86),.982,u===21.7?pine:ox,1)
  const {kit,height,ground}=model
  for(const args of [
    [-335.3,-172.5,-.15,0x455864],[-337.15,-160.1,-.15,0xe7dfce,true],

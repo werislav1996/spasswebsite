@@ -22,10 +22,12 @@ OUT = Path(__file__).resolve().parents[2] / "huttwil" / "data"
 E, N, H = 2631000, 1218000, 640
 REGION = (-3200, -2400, 2800, 2800, 4)
 CENTRE = (-1200, -1000, 1200, 800, 1)
-# Die Ergänzungen verlassen das feinere Modell nur auf der Ostseite
-# und längs der Hangstrasse. Das bisherige Höhenpaket bleibt identisch.
-EAST = (1200, -1000, 1400, 800, 1)
-NORTH = (200, -2400, 1400, -1000, 1)
+# Die Randstreifen verwenden die gleichen Zentimeterwerte an den Nähten.
+EAST = (1200, -1000, 1800, 800, 1)
+NORTH = (200, -2400, 1800, -1000, 1)
+WEST = (-1400, -1000, -1200, 800, 1)
+NORTHWEST = (-1400, -1400, 200, -1000, 1)
+TILES = [(1, CENTRE), ('east', EAST), ('north', NORTH), ('west', WEST), ('northwest', NORTHWEST)]
 
 
 def download(url, dest, checksum=None):
@@ -123,7 +125,7 @@ def main():
     args.cache.mkdir(exist_ok=True, parents=True)
     args.out.mkdir(exist_ok=True, parents=True)
     files = geotiffs(args.cache)
-    for label, bounds in [(4, REGION), (1, CENTRE), ('east', EAST), ('north', NORTH)]:
+    for label, bounds in [(4, REGION), *TILES]:
         encode(grid(files, bounds), label, args.out)
 
 

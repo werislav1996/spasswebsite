@@ -119,6 +119,11 @@ export function streetSigns({ground,kit:k,height,ways},list){
 // Wo die Eingangstür auf der Bergseite liegt, die Terrassen von der
 // Talseite zeigen. Bei Sitzplätzen am Pool vom Garten her blicken.
 const views=new Map([
+ ['Ziegelbachstrasse 4',[1357.87,110.92,2.81,.202]],
+ ['Kammernwaldstrasse 2',[1380.5,10,2.176,.221]],
+ ['Fiechtenstrasse 13c',[-870,-233,-.65,.135]],
+ ['Weierhausstrasse 11',[1133,-484,.67,-.35]],
+ ['Weierhaus 52',[1333,-1757,-.58,.323]],
  ['Ahornweg 4',[852,-495,.39,.32]],
  ['Ahornweg 5',[887.4,-518,-.10,.34]],
  ['Eichenweg 3',[875.2,101,.61,.24]],

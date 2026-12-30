@@ -10,7 +10,7 @@ const zones=[
  {word:[1046.98,166.37],number:[1048.74,167.61],band:[[1051.19,173.42],[1054.06,169.66]],post:[1054.68,168.73]}
 ]
 
-export function zoneSigns({kit:k,height,ground,ways}){
+export function zoneSigns({kit:k,height,ground,ways},additional=[]){
  if(!k?.stamp)return
  function face(end){
    return k.stamp(end?'Ende Tempo-30-Zone':'Tempo-30-Zone',.69,(g,w,h)=>{
@@ -41,9 +41,9 @@ export function zoneSigns({kit:k,height,ground,ways}){
    },164)
  }
  const entry=face(false),exit=face(true)
- for(const {word,number,post:[x,z]} of zones){
+ for(const {word,towards=word,number,post:[x,z]} of [...zones,...additional]){
    if(ways?.cover(x,z)==='road'||ground?.occupied(x,z,.19))continue
-   const y=height(x,z),a=Math.atan2(number[0]-word[0],number[1]-word[1])
+   const y=height(x,z),a=Math.atan2(number[0]-towards[0],number[1]-towards[1])
    k.cyl(x,y+.068,z,.226,.224,.226,0x86837b)
    k.cyl(x,y+1.035,z,.079,2.056,.079,0x777d7a)
    k.cyl(x,y+1.96,z,.117,.105,.117,0x494f52)

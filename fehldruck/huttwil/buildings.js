@@ -9,7 +9,9 @@ export async function loadBuildings() {
  const buildings=decodeBuildings(await new Response(raw).arrayBuffer())
  // Hohlenstrasse 12, 14 und 16 waren im CityGML noch im Bau. Die
  // Grundrisse in MOPUBE haben jetzt je eine eindeutige EGID.
- const completed=new Map([[-104944613,191674026],[-47559601,191674027],[-23833526,191674028]])
+ const completed=new Map([[-104944613,191674026],[-47559601,191674027],[-23833526,191674028],
+   // Drei Silos Weierhaus 52f–h. Umrisse in der AV deckungsgleich.
+   [-163786772,192088716],[-259901894,192088715],[-113662153,192088714]])
  const ids=new Set(buildings.map(b=>b.id))
  for(const b of buildings){
    const id=completed.get(b.id)

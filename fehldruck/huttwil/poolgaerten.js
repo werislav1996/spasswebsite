@@ -7,12 +7,14 @@ const pools=[
  [912.53,-521.09,922.15,-520.97,1.55,0x9e9287,0xf0e1bb,4.63],
  [950.03,150.89,957.39,146.64,1.61,0xa78b6c,0x44615c,4.50],
  [1138,-485.14,1141.77,-493.34,1.42,0xccc5ac,0x5072a2,4.21],
- [1098.79,-559.47,1105.37,-553.78,1.14,0xb1a693,0x607480,4.20]
-].map(([x,z,u,v,d,stone,fabric,width],i)=>{
+ [1098.79,-559.47,1105.37,-553.78,1.14,0xb1a693,0x607480,4.20],
+ // Die Haube überspannt auch die beiden abgerundeten Stirnseiten.
+ [1225.98,-554.58,1232.31,-561.85,1.17,0xcbc6b2,0x829899,4.67,1227.64,-556.49]
+].map(([x,z,u,v,d,stone,fabric,width,x0=x,z0=z],i)=>{
  const len=Math.hypot(u-x,v-z),dx=(u-x)/len,dz=(v-z)/len
  const p=(s,t)=>[x+dx*s-dz*t,z+dz*s+dx*t]
  const strip=(l,r,b,e)=>[...p(l,b),...p(r,b),...p(r,e),...p(l,e)]
- return {x,z,i,d,stone,fabric,p,strip,len,width,dx,dz}
+ return {x0,z0,i,d,stone,fabric,p,strip,len,width,dx,dz}
 })
 
 export function poolSurfaces(){
@@ -23,7 +25,12 @@ export function poolSurfaces(){
 }
 
 export function poolDeck(model,r,top){
- const site=pools.find(({x,z})=>r.some((q,i)=>!(i%2)&&Math.hypot(q-x,r[i+1]-z)<.02))
+ const touches=(x,z)=>r.some((q,i)=>!(i%2)&&Math.hypot(q-x,r[i+1]-z)<.02)
+ if(touches(1225.23,-512.79)){
+   roundSteps(model,top)
+   return
+ }
+ const site=pools.find(({x0,z0})=>touches(x0,z0))
  if(!site)return
  const {kit:k,ground,ways,height}=model,{p,strip,dx,dz,len,d,stone,fabric,width,i}=site
  const a=-Math.atan2(dz,dx),ink=0x585652
@@ -49,11 +56,15 @@ export function poolDeck(model,r,top){
    bay.panels++
  }
  const available=(u,t,w,b)=>[u-w/2,u,u+w/2].every(s=>[t-b/2,t,t+b/2].every(q=>fit(s,q)))
- if(i===4){
-   // Teilweise zusammengeschobene Überdachung. Drei transparente
+ if(i===4||i===5){
+   // Teilweise zusammengeschobene Überdachung. Transparente
    // Segmente liegen auf zwei Schienen über dem Beckenrand.
-   for(const t of [.109,-width-.109])box(len/2,.093,t,len,.078,.057,ink)
-   for(let j=0;j<3;j++){
+   for(const t of [.109,-width-.109]){
+     if(i===5)box(len/2,-.249,t,len,.582,.275,stone,37)
+     box(len/2,.093,t,len,.078,.057,ink)
+   }
+   const spans=i===4?3:6
+   for(let j=0;j<spans;j++){
      const s=.41+j*.756
      for(let side=-1;side<=1;side+=2){
        const t=-width/2+side*(width/4+.05)
@@ -62,7 +73,7 @@ export function poolDeck(model,r,top){
        box(s,.26,-width/2+side*(width/2+.116),.765,.393,.061,0xa8c3bd,8)
      }
    }
-   for(let q=0;q<=3;q++){
+   for(let q=0;q<=spans;q++){
      const s=.034+q*.756
      for(const side of [-1,1]){
        const t=-width/2+side*(width/2+.116)
@@ -80,7 +91,7 @@ export function poolDeck(model,r,top){
    k.wire(x,top+.38,z,X,top+.38,Z,.336,fabric)
    items.push('Rolle')
  }
- if(i===4)return
+ if(i===4||i===5)return
  for(const t of i===0?[1.05,2.04]:[.926]){
    const u=i===2?len*.37:len*.61
    if(!available(u,t,2.06,.77))continue
@@ -94,4 +105,29 @@ export function poolDeck(model,r,top){
    ground.block(ring)
    items.push('Liege')
  }
+}
+
+// Aussenleiter an der Ostseite des Rundbeckens. Jede Stütze beginnt
+// am tatsächlichen Rasen, die innere Leiter endet unter dem Wasserspiegel.
+function roundSteps({kit:k,ground,height},top){
+ const x=1228.465,z=-513.82
+ const point=(u,v,h)=>[x+v,top+h,z+u]
+ const bar=(a,b)=>k.wire(...a,...b,.055,0xd5d6c8)
+ for(const s of [-.28,.28]){
+   const low=height(x+4.17,z+s)-top-.08
+   let a=point(s,4.17,low)
+   for(let j=0;j<=10;j++){
+     const phi=j*Math.PI/10
+     const b=point(s,3.425+.347*Math.cos(phi),.62+.32*Math.sin(phi))
+     bar(a,b);a=b
+   }
+   bar(a,point(s,3.06,-.87))
+ }
+ for(let i=0;i<4;i++){
+   const v=4.063-i*.111
+   const h=height(x+4.17,z)-top
+   k.box(...point(0,v,h+(i+1)*(.28-h)/4),.21,.062,.625,0xb2b9b0,6)
+   bar(point(-.28,3.06,-.72+.245*i),point(.28,3.06,-.72+.245*i))
+ }
+ ground.post(x+3.871,z,.365)
 }

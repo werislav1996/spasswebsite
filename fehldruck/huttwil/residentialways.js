@@ -15,7 +15,11 @@ const outer=new Set([
   'Haldenstrasse','Bernstrasse','Langenthalstrasse','Lindenstrasse','Bubenbergstrasse',
   'Ettishäusern','Rainweg','Rüttistaldenstrasse','Dählenweg','Nelkenweg','Eichenweg',
   'Lerchenweg','Ahornweg','Hirschmattstrasse','Weierackerweg','Birkenweg',
-  'Signalstrasse','Burgstrasse','Rosenweg','Hübeliwaldweg','Friloweg'
+  'Signalstrasse','Burgstrasse','Rosenweg','Hübeliwaldweg','Friloweg',
+  'Weierhausstrasse','Fiechtenstrasse','Industriestrasse','Ibachstrasse',
+  'Feldstrasse','Brückenstrasse','Alte Rohrbachstrasse','Ziegelbachstrasse',
+  'Gartenstrasse','Kammernwaldstrasse','Thülboden','Hubweg',
+  'Roggenweg','Weierhaus','Kornstrasse','Ringstrasse'
 ])
 const clip=t=>Math.max(0,Math.min(1,t))
 const key=(x,z)=>Math.floor(x/16)*1024+Math.floor(z/16)
@@ -41,7 +45,7 @@ function axes({land}){
     }
   }
   return (x,z)=>{
-    if(x< -1188||x>1388||z< -2388||z>788||(z< -988&&x<212))return
+    if(x< -1388||x>1788||z< -2388||z>788||(z< -1388&&x<212))return
     const cell=cells.get(key(x,z))
     if(!cell)return
     let best=49,chosen
@@ -138,7 +142,7 @@ export function shapeRoads(ways,height,margins){
       changes.set(id,{a,b,weight,target,score})
     }
   }
-  if(ways.cover)trailGrade(changes,height,ways.cover)
+  if(ways.cover)trailGrade(changes,height,ways.cover,margins)
   return changes
 }
 

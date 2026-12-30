@@ -17,6 +17,10 @@ from ways import E, N, parts, source
 # EGID: Unterkante Sockel, Traufe, First und Richtung des Firsts in Grad.
 # Die kleinen Bauten sind Garagen oder Schöpfe, keine Wohngebäude.
 HOUSES = {
+    191744471: (-13, -6.22, -5.65, -26.57),  # Fiechtenstrasse 13a
+    191744472: (-13, -6.22, -5.65, -28.08),  # Fiechtenstrasse 13b
+    191744473: (-12, -6.22, -5.65, -25.85),  # Fiechtenstrasse 13c
+    191744474: (-12, -6.22, -5.65, -28.22),  # Fiechtenstrasse 13d
     192094875: (49, 62.62, 64.85, 8.2),  # Ahornweg 4, schmaler Hangbau
     191751631: (29, 37.35, 40.35, -3.76),  # Blumenweg 1
     191751712: (29, 37.43, 40.38, -3.77),  # 3a
@@ -40,6 +44,42 @@ HOUSES = {
     191984126: (70, 80.78, 82.35, 32.83),
 }
 SHEDS = {
+    502117201: (-17, -11.85, -11.38, -80.73),  # Alte Rohrbachstrasse 22a
+    502117200: (-17, -11.96, -11.60, -80.63),  # Alte Rohrbachstrasse 24a
+    502117194: (-18, -12.23, -12.23, 0),  # Alte Rohrbachstrasse 38a
+    192005121: (20, 34.89, 34.89, 0),  # Brückenstrasse 11
+    502117136: (21, 26.07, 27.02, -63.98),  # Brückenstrasse 8b
+    191996591: (20, 34.89, 34.89, 0),  # Brückenstrasse 9
+    192088718: (20, 34.65, 34.65, 0),  # Brückenstrasse 9a
+    502117073: (-12, -7.14, -6.69, -9.15),  # Feldstrasse 3a
+    502117072: (-11, -6.41, -5.89, 62.6),  # Feldstrasse 6a
+    502117070: (-10, -5.14, -4.59, -23.9),  # Feldstrasse 9c
+    502117069: (-12, -7.54, -7.11, -9.13),  # Fiechtenstrasse 11a
+    502117068: (-12, -7.04, -7.04, 0),  # Fiechtenstrasse 11b
+    502117061: (-16, -10.74, -10.41, 62.79),  # Fiechtenstrasse 24c
+    502117021: (-15, -8.60, -8.60, 0),  # Gartenstrasse 15a
+    502117020: (-12, -7.61, -7.00, 65.62),  # Gartenstrasse 3a
+    191968990: (-13, -4.48, -4.48, 0),  # Gartenstrasse 6
+    502117019: (-15, -9.74, -9.74, 0),  # Gartenstrasse 8a
+    502116948: (-15, -8.71, -7.37, -4.68),  # Hubweg 4a
+    191722633: (22, 26.45, 26.45, 0),  # Ibachstrasse 15a
+    502116905: (27, 32.12, 32.12, 0),  # Industriestrasse 1d
+    502116904: (28, 32.87, 33.48, 28.37),  # Industriestrasse 1e
+    502116898: (32, 36.88, 36.88, 0),  # Industriestrasse 7b
+    192002585: (36, 45.53, 45.53, 0),  # Industriestrasse 9c
+    191968325: (33, 45.18, 45.18, 0),  # Kammernwaldstrasse 2
+    191968328: (31, 44.67, 44.67, 0),  # Kammernwaldstrasse 2a
+    502116700: (-21, -15.73, -15.73, 0),  # Ringstrasse 14a
+    502116699: (-22, -16.85, -15.90, 3.26),  # Ringstrasse 15a
+    502116698: (-16, -10.97, -10.01, -29.44),  # Ringstrasse 5a
+    502116697: (-16, -11.01, -11.01, 0),  # Ringstrasse 5b
+    502116696: (-17, -12.48, -12.10, 68.7),  # Ringstrasse 9a
+    502116591: (22, 26.54, 27.14, -3.28),  # Thülboden 9a
+    502116518: (11, 16.54, 17.04, 2.96),  # Weierhaus 40c
+    502116504: (26, 31.27, 31.76, -75.91),  # Weierhaus 52d
+    502116503: (27, 32.45, 33.41, 28.52),  # Weierhausstrasse 17a
+    502116502: (25, 29.40, 29.40, 0),  # Weierhausstrasse 18a
+    191990499: (35, 57.85, 57.85, 0),  # Ziegelbachstrasse 4
     502116866: (29, 34.37, 34.37, 80.32),    # Lerchenweg 6a
     502117082: (63, 68.22, 68.94, -25.72),   # Ettishäusern 8b
     502117088: (59, 62.84, 63.14, -49.80),   # 12a
@@ -57,12 +97,34 @@ SHEDS = {
     502116872: (-21, -14.43, -14.43, 0),  # Langenthalstrasse 39a
     191947468: (-4, 2.9, 2.9, 0),         # Bernstrasse 38a
 }
-COMPLETED = {-104944613: 191674026, -47559601: 191674027, -23833526: 191674028}
+# Die drei Silos Weierhaus 52f–h tragen im 3D-Modell nur interne IDs.
+COMPLETED = {
+    -104944613: 191674026, -47559601: 191674027, -23833526: 191674028,
+    -163786772: 192088716, -259901894: 192088715, -113662153: 192088714,
+}
 
 
-def mesh(egid, polygon):
-    bottom, eave, ridge, angle = (HOUSES | SHEDS)[egid]
+def mesh(egid, polygon, profile=None):
+    bottom, eave, ridge, angle = profile or (HOUSES | SHEDS)[egid]
+    cm = lambda pts: np.rint(np.array(pts).ravel()*100).astype(int).tolist()
     ring = np.asarray(orient(polygon, sign=-1).exterior.coords)[:-1, :2]
+    if egid == 191990499 and profile is None:
+        # Ziegelbachstrasse 4. Eine Adresse, ein Umriss, drei Dachhöhen.
+        # Der niedrigere Holzbau endet am Rücksprung vor dem Hochlager.
+        origin = np.array([1358.19, 138.38])
+        u = np.array([24.87, 15.83])
+        u /= np.linalg.norm(u)
+        v = np.array([-u[1], u[0]])
+        mask = geo.Polygon([origin+u*i+v*j for i, j in
+                           [(-20, -20), (40, -20), (40, 27.2), (-20, 27.2)]])
+        dock = geo.Polygon([origin+u*i+v*j for i, j in
+                           [(-20, 5), (.06, 5), (.06, 30), (-20, 30)]])
+        body = polygon.intersection(mask)
+        front = mesh(egid, body.difference(dock), (bottom, 54.3, 54.3, 0))
+        ramp = mesh(egid, body.intersection(dock), (bottom, 50.2, 50.2, 0))
+        rear = mesh(egid, polygon.difference(mask), (bottom, eave, ridge, angle))
+        return [egid, False, cm(ring), front[3]+ramp[3]+rear[3],
+                front[4]+ramp[4]+rear[4]]
     a = np.radians(angle)
     along = np.array([np.cos(a), np.sin(a)])
     across = np.array([-np.sin(a), np.cos(a)])
@@ -104,7 +166,6 @@ def mesh(egid, polygon):
         for p in parts(cover.intersection(strip), 'Polygon'):
             for tri in geo.get_parts(geo.constrained_delaunay_triangles(p)):
                 roofs.extend(point(v) for v in np.asarray(orient(tri, -1).exterior.coords)[:3])
-    cm = lambda pts: np.rint(np.array(pts).ravel()*100).astype(int).tolist()
     return [egid, egid in HOUSES, cm(ring), cm(walls), cm(roofs)]
 
 

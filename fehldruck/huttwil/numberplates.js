@@ -1,3 +1,4 @@
+import {valleyDoors} from './valleyBuildings.js'
 // Hausnummern aus dem amtlichen Gebäudeadressverzeichnis ©swisstopo.
 // Gestaltung und Befestigung der Schilder sind eigene FEHLDRUCK-Motive.
 function enamel(k,nr){
@@ -17,15 +18,26 @@ function enamel(k,nr){
  },52)
 }
 
+export function plateRange(id){
+ if(id===191968325)return 7
+ if(id===3071728)return 3.52
+ return valleyDoors[id]?.[2]??2.52
+}
+
 // Bei Mehrfamilienhäusern die tatsächlich zugehörige Türe suchen. Eine
 // Adresse darf nicht an zwei Fassaden oder am Nachbarhaus auftauchen.
-export function setNumber(s,id,u,y,w,wallBox=false){
+export function setNumber(s,id,u,y,w,wallBox=false,depth=.124){
  const {f,model,box,poster}=s,addresses=model.ways?.land?.addresses?.get(id)
  if(!addresses?.length)return
  const used=model.numbers??=new Map()
  const [x,,z]=s.p(u,y,0)
  // Am Pappelweg 16 liegt der Adresspunkt am Vorbau vor der Ostwand.
- let nearest=id===3071728?3.52:2.52,entry
+ // Kammernwaldstrasse 2 liegt 6.67 m innerhalb der Halle. Nur hier
+ // die senkrechte Projektion auf die Hofwand als Haustür zulassen.
+ const court=id===191968325&&Math.abs(u-17.309)<.04&&Math.abs(f.x-1399.78)<.1
+ const site=valleyDoors[id]
+ const fitted=site&&Math.hypot(x-site[0],z-site[1])<.04
+ let nearest=court||fitted||id===3071728?plateRange(id):2.52,entry
  for(const e of addresses){
    const d=Math.hypot(x-e.x,z-e.z)
    if(d<nearest){entry=e;nearest=d}
@@ -36,7 +48,7 @@ export function setNumber(s,id,u,y,w,wallBox=false){
  let m=[u+start,u-start].find(v=>v>b/2+.041&&v<f.len-b/2-.041&&s.free(v,.32,.119))
  if(m===undefined)return
  const high=y+1.744
- box(m,high,.124,b+.019,h+.017,.072,0xe1d6bc)
- poster(enamel(s.k,entry.nr),m,high,.162,b,h)
+ box(m,high,depth,b+.019,h+.017,.072,0xe1d6bc)
+ poster(enamel(s.k,entry.nr),m,high,depth+.038,b,h)
  used.set(entry,{id,x,z,dx:f.dx,dz:f.dz,wallBox})
 }

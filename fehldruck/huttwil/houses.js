@@ -1,3 +1,5 @@
+import {glasshouses} from './valleyBuildings.js'
+import {estate,estateHue} from './werkhallen.js'
 import {friloHouse} from './frilopark.js'
 import {outbuilding} from './outbuilding.js'
 import {headroom,windowTable} from './openings.js'
@@ -78,9 +80,9 @@ export function drawHouses(model){
    const type=quarterType(id)??(!primary&&(flat||longest>23||longest<10)?4:flat?3:seed%4)
    const spacing=[2.78,3.17,2.63,3.39,4.85][type]+((seed>>5)%7-3)*.079
    const farmTone=id===192088709||id===192088708?0xd0cbb9:id===191776774?0x866b50:undefined
-   const plaster=farmTone??(id===church?0xf5ecd4:id===station?0xb3755a:custom?.[0].tint??quarterPaint(id)??(flat?[0xd3cbbd,0xb0b3a2,0xbcae9c,0xd9d7c6,0xada8a0][seed%5]:wallTones[seed%wallTones.length]))
+   const plaster=estateHue(id)??farmTone??(id===church?0xf5ecd4:id===station?0xb3755a:custom?.[0].tint??quarterPaint(id)??(flat?[0xd3cbbd,0xb0b3a2,0xbcae9c,0xd9d7c6,0xada8a0][seed%5]:wallTones[seed%wallTones.length]))
    const top=roofColour(id)??surveyRoof(surveyId??id)??(infill&&!flat?[0x54515a,0x5b5758,0x404651][seed%3]:flat?0x736e64:roofTones[seed%roofTones.length])
-   const colors=color(plaster,id===station?33:30),tiles=color(top,31)
+   const colors=color(plaster,id===station?33:30),tiles=color(top,glasshouses.has(id)?0:31)
    thickenRoof(b,roofs,tiles,id)
    const canopy=color(0x65707a,6), brick=color(0xaf7359,33),green=color(0x748259,23)
    const planted=plantedTops.has(id)
@@ -109,11 +111,13 @@ export function drawHouses(model){
      f.pitch=h>2.2&&f.len>1.7&&!special.has(id)?f.len/Math.max(1,Math.round(f.len/spacing)):0
      f.floor=Math.max(2.6,Math.min(3.75,h/Math.max(1,Math.round(h/3.14))))
    }
-   if(infill==='shed')outbuilding(model,id,faces)
-   else if(!custom&&!special.has(id)){
-     const individual=dressQuarter(model,id,faces,walls)
-     dressHome(model,id,faces,individual)
-     dressShopHouse(model,id,faces)
+   if(!estate(model,id,faces)){
+     if(infill==='shed')outbuilding(model,id,faces)
+     else if(!custom&&!special.has(id)){
+       const individual=dressQuarter(model,id,faces,walls)
+       dressHome(model,id,faces,individual)
+       dressShopHouse(model,id,faces)
+     }
    }
    for(const f of faces)f.offset=windows.record(f)
    for(let i=0;i<walls.length;i+=9){

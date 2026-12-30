@@ -15,7 +15,10 @@ export const places = [
  {name:'Gartenpool',x:-828.38,z:-608.44,yaw:-.576,pitch:-.331},
  {name:'Perronuhr',target:'Bahnhof Huttwil',x:-341.71,z:-242.63,yaw:.61,pitch:.52},
  {name:'Silos',target:'Rüttistaldenstrasse 8g und 8h',x:909,z:331,yaw:.69,pitch:.235},
- {name:'Frilopark',target:'Friloweg 7',x:-793,z:-380,yaw:-.58,pitch:.29}
+ {name:'Frilopark',target:'Friloweg 7',x:-793,z:-380,yaw:-.58,pitch:.29},
+ {name:'Bahnsteg',target:'Brückenstrasse, Steg über die Bahn',x:1192.66,z:-236.6,yaw:-.293,pitch:-.06},
+ {name:'Biofarm',target:'Ziegelbachstrasse 4',x:1357.87,z:110.92,yaw:2.81,pitch:.202},
+ {name:'Holzlager',target:'Kammernwaldstrasse, Waldweg',x:1725,z:152,yaw:.09,pitch:-.123}
 ]
 
 export function contains(r,x,z,radius=0){

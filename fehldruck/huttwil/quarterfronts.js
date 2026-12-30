@@ -1,3 +1,5 @@
+import {valleyFronts} from './valleyFronts.js'
+import {valleyLoggias,valleyDoors,glasshouses,greenhouseWall,shedWall} from './valleyBuildings.js'
 import {outerFronts} from './outerFronts.js'
 import {outerLoggias,barn,steppedHomes,checkFrame} from './outerBuildings.js'
 import {oldGym} from './oldGym.js'
@@ -16,6 +18,8 @@ import {homepoints} from './homepoints.js'
 // EGID: Fensterprofil, Putz, Holz/Metall und Fassaden. Je Fassade
 // Wandanfang X/Z, Achsen, Geschosse und ggf. eine besondere Bauform.
 // Die Wandlänge und Traufe kommen stets aus dem originalen Gebäudenetz.
+const checkRoof=id=>!!(outerFronts[id]||valleyFronts[id])
+const fittedBalconies=id=>!!(outerLoggias[id]||valleyLoggias[id])
 const scheme={
  ...districtFronts,
  // Viehmarktstrasse 6. Zur Strasse verputzte Front, rückseitige Laube.
@@ -138,6 +142,7 @@ const galleries={
 // Eine Hausseite kann mehrere getrennte Achsen tragen.
 const loggias={
  ...outerLoggias,
+ ...valleyLoggias,
  // Alpenstrasse 5a und 5b. Talseitig je eine 1,2 m tiefe Laube.
  3071666:[[146.68,.10,7.75,1.20,[22.94],'holz']],
  3071667:[[133.11,.10,7.75,1.20,[22.99],'holz']],
@@ -247,7 +252,7 @@ function gallery(s,info,id){
        box(x,y-.312,reach*.5-.025,.134,.205,reach,edge)
      }
    }
-   if(outerLoggias[id]&&d>2&&type!=='dach'){
+   if(fittedBalconies(id)&&d>2&&type!=='dach'){
      // Die tiefen Vorbauten stehen auf Pfosten. Auf den oberen
      // Geschossen schliesst der Anschluss an die vorige Platte an.
      for(const x of [l+.14,r-.14]){
@@ -302,7 +307,7 @@ function shelter(s,l,r,d,y){
 function door(s,u,y,w,trim,kind,key){
  const {box}=s
  const publicDoor=kind==='portal'||kind==='schule'||kind==='halle'
- const lintel=outerFronts[key]?s.clear(u,w/2+(publicDoor?.30:.14)):s.eave(u,w/2+.13)
+ const lintel=checkRoof(key)?s.clear(u,w/2+(publicDoor?.30:.14)):s.eave(u,w/2+.13)
  const h=Math.min(lintel-y-(publicDoor?.38:.14),publicDoor?2.61:2.30)
  if(h<1.99)return
  setNumber(s,key,u,y,w)
@@ -519,17 +524,26 @@ function front(s,id,info,profile,trim,decks){
  const {box,f,eave,at,free}=s,{len}=f
  const [x,z,cols,rows,kind]=info
  const pitch=len/cols,mid=len/2
+ if(kind==='schopf'){
+   const door=shedWall(s)
+   if(door)setNumber(s,id,...door,false,.218)
+   return true
+ }
  const portal=kind==='portal',strip=kind==='band'||kind==='halle',school=kind==='schule'
  const footing=id===1441718&&balcony?6.42:at(mid,.265)
  const ceiling=Math.min(eave(mid),eave(.18),eave(len-.18))
- if(!Number.isFinite(ceiling)||ceiling-footing<2.14)return false
+ // Weierhaus 38a hat ein hohes Giebeltor zwischen sehr tiefen Traufen.
+ if(!Number.isFinite(ceiling)||ceiling-footing<(id===502116521?1.82:2.14))return false
  const h=Math.min((ceiling-footing)/rows,kind==='halle'?8:school||portal?4.54:3.79)
- const address=entries[id]??homepoints[id]
+ // Auch für Werkstätten ohne Wohnung den amtlichen Zugang verwenden.
+ const site=valleyFronts[id]&&s.model.ways?.land?.addresses?.get(id)?.[0]
+ const address=entries[id]??valleyDoors[id]??homepoints[id]??(site&&[site.x,site.z])
  let entry
  if(address){
    const dx=address[0]-x,dz=address[1]-z
    const u=dx*f.dx+dz*f.dz
-   if(Math.abs(dx*f.dz-dz*f.dx)<1.22&&u>.52&&u<len-.52)entry=Math.max(.96,Math.min(len-.96,u))
+   const tolerance=valleyDoors[id] ? .04 : 1.22
+   if(Math.abs(dx*f.dz-dz*f.dx)<tolerance&&u>.52&&u<len-.52)entry=Math.max(.96,Math.min(len-.96,u))
  }
  const foot=u=>at(u,.231)
  // Der Sockel folgt in kurzen Segmenten den geneigten Trottoirs.
@@ -553,10 +567,23 @@ function front(s,id,info,profile,trim,decks){
  }
  if(entry!==undefined){
    const y=foot(entry)
-   if(eave(entry,.80)>y+2.22){
+   if(eave(entry,.80)>y+2.22&&(!valleyFronts[id]||free(entry,.39,.183))){
      door(s,entry,y,Math.min(len-1.02,portal||school?1.76:1.24),trim,kind,id)
      if((strip||kind==='atelier')&&s.clear(entry,.97)>y+2.67)shelter(s,entry-.97,entry+.97,.921,y+2.56)
    }
+ }
+ if(kind==='stall'){
+   // Die niedrigen Ökonomiegebäude haben querliegende Stallfenster
+   // mit Brüstungen und senkrechten Stäben unter den Traufbrettern.
+   for(let i=0;i<cols;i++){
+     const u=(i+.5)*pitch,w=Math.min(1.46,pitch-.54),y=foot(u)
+     if(!free(u,.35)||entry!==undefined&&Math.abs(entry-u)<w/2+1.04)continue
+     const top=Math.min(y+2.04,s.clear(u,w/2+.18)-.25)
+     if(top-y<1.25)continue
+     opening(s,u,top-.337,w,.674,trim,2,'laube',pitch,id+i,false)
+     for(const side of [-1,0,1])box(u+w*side*.274,top-.337,.187,.043,.695,.044,steel)
+   }
+   return true
  }
  if(kind==='tenn'){
    barn(s,id,cols)
@@ -566,19 +593,20 @@ function front(s,id,info,profile,trim,decks){
    workshop(s,id,cols,entry,ceiling,trim)
    return true
  }
- const served=outerLoggias[id]?new Set():null
+ const served=fittedBalconies(id)?new Map(decks.map(d=>[d,new Set()])):null
  for(let j=0;j<rows;j++){
    const y0=footing+h*j
    // Die Tür steht auf der passenden Platte, auch bei versetzten
    // Balkonen, Laubengängen und mehreren Zugängen auf derselben Höhe.
    const accesses=new Map()
-   for(const [,left,right,,levels] of decks){
+   for(const deck of decks){
+     const [,left,right,,levels]=deck
      const y=levels.find(v=>Math.max(0,Math.min(rows-1,Math.round((v-footing)/h)))===j)
      if(y===undefined)continue
      const first=Math.floor((left+right)/(2*pitch))
      if(right-left>13){
-       for(let i=first%2;i<cols;i+=2)accesses.set(i,{y,left,right})
-     }else accesses.set(first,{y,left,right})
+       for(let i=first%2;i<cols;i+=2)accesses.set(i,{y,left,right,deck})
+     }else accesses.set(first,{y,left,right,deck})
    }
    for(let i=0;i<cols;i++){
      const access=accesses.get(i)
@@ -592,10 +620,11 @@ function front(s,id,info,profile,trim,decks){
      // Die breiteste Sturzplatte reicht bis 17 cm über die Glaskante.
      // Unter schrägen Dachrändern darf nur die ganze Öffnung niedriger werden.
      const half=w/2+.174
-     // Am Birkenweg 2 liefert das Lot auf die 32.89 m hohe
-     // Terrassenplatte selbst den unteren Dachtreffer. Die Tür
-     // darüber bleibt durch die obere Giebelkontur begrenzt.
-     let limit=bay&&id===190162299?eave(u,half)-.25:s.clear(u,half)
+     // Am Birkenweg 2 und an der Fiechtenstrasse 21a trifft das
+     // Lot zuerst auf den flachen Anbau unter der Terrassentür.
+     // Darüber bleibt die Öffnung durch die Giebelkontur begrenzt.
+     const onRoof=bay&&(id===190162299||id===3071757)&&access.deck[5]==='dach'
+     let limit=onRoof?eave(u,half)-.25:s.clear(u,half)
      // Die nächste Balkonplatte ist eine zweite Obergrenze. Auch
      // die Stürze der Nachbarfenster bleiben unter der Unterseite.
      if(served)for(const [,l,r,,levels,type] of decks){
@@ -607,14 +636,14 @@ function front(s,id,info,profile,trim,decks){
      if(wh<.93||bay&&wh<1.97)continue
      const y=bay?access.y+wh*.5+.105:axis
      if(y-wh*.5<Math.max(foot(u),foot(u-half),foot(u+half))+.164)continue
-     if(bay&&served)served.add(access.y)
+     if(bay&&served)served.get(access.deck).add(access.y)
      opening(s,u,y,w,wh,trim,profile,kind,pitch,id+Math.round(171*f.x+317*f.z)+i*37+j*59,bay)
    }
  }
  for(const deck of decks){
    if(!served)gallery(s,deck,id)
    else{
-     const levels=deck[4].filter(y=>served.has(y))
+     const levels=deck[4].filter(y=>served.get(deck).has(y))
      if(levels.length)gallery(s,[...deck.slice(0,4),levels,deck[5]],id)
    }
  }
@@ -655,11 +684,30 @@ function front(s,id,info,profile,trim,decks){
 // Alle bearbeiteten Seiten haben eine eigene Fensterteilung. Unter
 // den erhabenen Rahmen daher das allgemeine Raster dieser Wand auslassen.
 export function dressQuarter(model,id,faces,mesh){
+ if(glasshouses.has(id)||id===502116515){
+   // Der niedrige Schuppen Weierhaus 43c hat an den Längsseiten
+   // nur 1,5 m Traufhöhe. Das Tor passt ausschliesslich zum Giebel.
+   const roofs=model.buildings.find(b=>b.id===id).roofs
+   for(const f of faces){
+     f.pitch=0
+     if(f.len<.76)continue
+     const body=facade(model,f,mesh)
+     checkFrame(body,roofs)
+     if(glasshouses.has(id)){
+       const door=greenhouseWall(body,id)
+       if(door)setNumber(body,id,...door,false,.207)
+     }else if(Math.abs(f.x-1033.85)<.035){
+       const door=shedWall(body)
+       if(door)setNumber(body,id,...door,false,.218)
+     }else barn(body,id,f.len>10?3:1)
+   }
+   return true
+ }
  if(id===502116719){oldGym(model,faces,mesh,entries[id]);return true}
  const choice=scheme[id]
  if(!choice)return false
  const [profile,,trim,items]=choice
- const roofs=outerFronts[id]?model.buildings.find(b=>b.id===id)?.roofs:null
+ const roofs=checkRoof(id)?model.buildings.find(b=>b.id===id)?.roofs:null
  for(const item of items){
    const f=faces.find(v=>Math.hypot(v.x-item[0],v.z-item[1])<.035)
    if(!f)continue

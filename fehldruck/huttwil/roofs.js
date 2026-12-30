@@ -1,3 +1,4 @@
+import {glasshouses,greenhouseRoof} from './valleyBuildings.js'
 import {neighbourhoodRoofs,pitchedSolar} from './neighbourhoodRoofs.js'
 import {surveyRoof} from './roofsurvey.js'
 // Bahnhofstrasse, Marktgasse und Brunnenplatz. Lokale X/Z-Paare aus
@@ -149,7 +150,7 @@ const quarters={
  1441245:{},
 }
 
-export function roofColour(id){return details[id]?.ton}
+export function roofColour(id){return details[id]?.ton??glasshouses.get(id)}
 
 const zinc=0x6f7774, metal=0x36393b, wood=0x71523d, frame=0xf1ead7
 const glass=0x365160, pale=0xd9ccaf
@@ -372,6 +373,8 @@ function solarRoof(kit,house){
 // beim Gierwinkel entspricht der nach Süden laufenden Z-Achse.
 // Je Feld: Mitte, Yaw, Anzahl Spalten und Reihen, Modulabstand.
 const banks={
+ 1441422:[[-904.01,-100.72,-.215,7,17,1.30],[-897.56,-105.88,-.215,10,5,1.28],
+          [-895.41,-91.9,-.215,5,5,1.28]], // Roggenweg 8
  191124814:[[-101.18,12.18,-.152,2,4,1.63],[-97.88,12.67,-.152,2,4,1.63],
             [-83.19,14.91,-.152,6,4,1.64]], // Weidweg 4
  1441009:[[-94.84,-497.88,-.297,4,6,1.34],[-87.18,-498.38,-.297,6,3,1.36]], // Mühlerain 6
@@ -477,6 +480,46 @@ function stepEdges(kit,{id,roofs}){
  }
 }
 
+// Industriestrasse 1 bis 10. Sichtbare Dachlichter nach SWISSIMAGE
+// 2024. Mitte X/Z, Gierwinkel, Zahl und Achsabstände, Breite und Tiefe.
+// Bei Nr. 3a bleiben die höheren Dachfelder über dem Mittelgang frei.
+const factoryLights={
+ 9010562:[[1341.35,-122.96,-.493,14,1,3.25,0,1.01,1.93]],
+ 502116906:[[1387.43,-103.12,-.495,5,2,5.97,5.42,1.19,2.13]],
+ 502116903:[[1329.39,-70.85,-.494,7,1,4.83,0,1.82,31.42],
+            [1363.36,-52.53,-.494,3,1,4.83,0,1.82,31.42]],
+ 9010563:[[1284.41,19.54,-.556,6,6,8.62,8.64,2.38,1.37]],
+ 502116900:[[1334.03,-25.83,-.558,4,1,4.16,0,2.99,1.59]],
+ 502116909:[[1129.21,104.87,-.626,7,1,5.39,0,1.52,2.23],
+            [1117.38,114.24,-.626,4,1,5.39,0,1.52,2.23]]
+}
+
+function factoryRoof(kit,{id,roofs}){
+ for(const [x,z,yaw,n,m,du,dv,w,d] of factoryLights[id]){
+   const c=Math.cos(yaw),s=Math.sin(yaw)
+   for(let i=0;i<n;i++)for(let j=0;j<m;j++){
+     const a=du*(i-(n-1)/2),b=dv*(j-(m-1)/2)
+     const X=x+c*a+s*b,Z=z-s*a+c*b
+     const at=(u,v)=>roofHeight(roofs,X+c*u+s*v,Z-s*u+c*v)
+     const y=at(0,0),slope=(at(0,-d/2)-at(0,d/2))/d
+     // Jedes Lichtband sitzt auf einer zusammenhängenden Dachfläche.
+     // Einen First, eine Stufe oder einen freien Rand nie überbrücken.
+     if(!Number.isFinite(y+slope)||Math.abs(slope)>.41)continue
+     const fits=u=>[-d/2,0,d/2].every(v=>Math.abs(at(u,v)-y+slope*v)<.065)
+     if(!fits(-w/2)||!fits(w/2))continue
+     const box=basis(kit,X,y,Z,yaw),pitch=Math.atan(slope)
+     const length=d*Math.hypot(1,slope)
+     box(0,.091,0,w,.232,length,0x7c8682,0,pitch)
+     box(0,.218,0,w-.142,.119,length-.135,0xb2c3c7,34,pitch)
+     const count=Math.ceil(d/2.95)
+     for(let k=1;k<count;k++){
+       const v=d*(k/count-.5)
+       box(0,.294-slope*v,v,w-.073,.063,.084,0xe1dfce,0,pitch)
+     }
+   }
+ }
+}
+
 // Rüttistaldenstrasse 24. Zwölf Lichtbänder und die unterbrochenen
 // Solarfelder auf beiden Hallenteilen nach SWISSIMAGE 2024. Ortsbasis
 // an der südwestlichen Gebäudeecke, entlang der 90.6 m langen Wand.
@@ -518,8 +561,10 @@ function hallRoof(kit,house){
 
 export function roofDetails({kit,buildings}){
  for(const house of buildings){
+   if(glasshouses.has(house.id))greenhouseRoof(kit,house)
    if(stepped[house.id])stepEdges(kit,house)
    if(house.id===9017481)hallRoof(kit,house)
+   if(factoryLights[house.id])factoryRoof(kit,house)
    if(banks[house.id])flatSolar(kit,house)
    if(solar[house.id]||house.id===9017370)solarRoof(kit,house)
    const data=details[house.id]??quarters[house.id]

@@ -58,6 +58,65 @@ const banks=ettis.map(([x,z,w],i)=>{
   }
 })
 
+// Sechs schmale Verbindungen über die Felder und durch die Waldstücke
+// beim Weierhaus. Die Mittellinien aus MOPUBE bleiben vollständig
+// innerhalb des bereits vorhandenen, rund 1,1 m breiten Weges.
+const paths=[
+  [ // 187890
+    [1427.71,-1563.14],[1426.93,-1564.27],[1383.42,-1606.84],[1368.99,-1628.23],
+    [1354.3,-1649.43],[1331.79,-1680.91],[1317.75,-1692.89],[1315.54,-1694.32],
+    [1313.88,-1694.92],[1311.27,-1695.26],[1308.65,-1694.89],[1307.01,-1694.27],
+    [1304.81,-1692.81],[1300.67,-1688.98],[1296.98,-1685.97],[1293.11,-1683.2],
+    [1289.07,-1680.68],[1284.89,-1678.41],[1280.57,-1676.4],[1276.13,-1674.67],
+    [1271.6,-1673.21],[1262.43,-1671.2],[1256.25,-1670.2],[1250.02,-1669.48],
+    [1240.65,-1668.93],[1231.25,-1669.02],[1189.53,-1671.31],[1169.77,-1673.86],
+    [1108.05,-1703.6]
+  ],
+  [ // 187946
+    [1087.28,-1038.57],[1085.7,-1049.32],[1085.27,-1056.59],[1085.34,-1061.46],
+    [1085.69,-1066.3],[1086.73,-1073.52],[1087.68,-1082.14],[1088.28,-1093.85],
+    [1088.57,-1105.57],[1088.55,-1117.3],[1088.21,-1129.01],[1087.34,-1133.78],
+    [1086.77,-1138.59],[1086.51,-1143.42],[1086.56,-1148.26],[1087.22,-1155.49],
+    [1092.94,-1197.22],[1093.54,-1199.6],[1094.4,-1201.9],[1096.18,-1205.13],
+    [1097.65,-1207.09],[1099.34,-1208.88],[1120.83,-1229.72],[1146.65,-1268.03],
+    [1159.38,-1286.23],[1160.43,-1287.45],[1162.38,-1288.89],[1164.63,-1289.78],
+    [1167.03,-1290.05],[1184.61,-1289.31],[1246.02,-1283.66]
+  ],
+  [ // 170660
+    [1499.33,-1328.54],[1497.32,-1311.89],[1498.49,-1299.06],[1502.63,-1283.9],
+    [1503.95,-1280.39]
+  ],
+  [ // 170658
+    [1530.04,-1332.84],[1508.51,-1330.36],[1464.04,-1321.56],[1436.69,-1312.76],
+    [1405.58,-1303.02],[1373.68,-1292.02],[1360.64,-1286.05]
+  ],
+  [ // 170659
+    [1225.39,-1412.82],[1247.81,-1407.18],[1279.42,-1401.18],[1322.65,-1388.47],
+    [1367.76,-1385.42],[1386.67,-1388.96],[1399.27,-1393.89],[1418.77,-1405.8],
+    [1449.0,-1412.3],[1503.85,-1410.13],[1548.75,-1432.68],[1572.29,-1454.95]
+  ],
+  [ // 170657
+    [1661.07,-1390.66],[1648.42,-1375.42],[1619.41,-1362.94],[1589.59,-1346.73],
+    [1576.95,-1341.22],[1547.78,-1334.08],[1534.39,-1333.24]
+  ]
+].map(line=>{
+  const X=line.map(p=>p[0]),Z=line.map(p=>p[1])
+  return {line,l:Math.min(...X)-1,r:Math.max(...X)+1,t:Math.min(...Z)-1,b:Math.max(...Z)+1}
+})
+
+// Kammernwald. Im Luftbild geht die schmale Asphaltstrasse zunächst in
+// Splitt, dann in einen breiteren geschotterten Holzabfuhrweg über.
+// Der Zwickel zwischen beiden Ästen wird von den AV-Kanten begrenzt.
+const fork=[
+  [1667.48,169.5],[1690.21,166.43],[1709.4,162.47],[1720.72,159.69],
+  [1728.27,157.32],[1737.07,157.01],[1764.2,155.91],[1784.62,156.72],
+  [1785.01,153.74],[1764.18,152.91],[1736.94,154.02],[1730.94,153.1],
+  [1726.9,151.16],[1719.77,146.19],[1712.21,140.92],[1706.88,138.86],
+  [1703.05,137.38],[1702.58,140.4],[1710.45,143.35],[1717.97,148.82],
+  [1721.88,153.19],[1721.52,155.46],[1718.99,157.23],[1708.79,159.54],
+  [1689.73,163.46],[1666.9,166.55],[1655,169.61],[1655,172.66]
+]
+
 export function paintTrails(ctx,x,z,span){
   const stroke=(line,w,colour)=>{
     ctx.beginPath()
@@ -66,6 +125,29 @@ export function paintTrails(ctx,x,z,span){
     ctx.strokeStyle=colour
     ctx.lineWidth=w
     ctx.stroke()
+  }
+  if(x<=1788&&x+span>=1653&&z<=174&&z+span>=124){
+    const approach=[[1660.86,127.03],[1680.48,132.58],[1690.1,135.3],[1702.8,138.89],[1711.33,142.14]]
+    stroke(approach,3.04,'#98917f')
+    stroke(approach.slice(1),2.92,'#a89c80')
+    stroke(approach.slice(2),2.78,'#b3a382')
+    ctx.beginPath()
+    ctx.moveTo(...fork[0])
+    for(let i=1;i<fork.length;i++)ctx.lineTo(...fork[i])
+    ctx.fillStyle='#bcab87'
+    ctx.fill()
+    const road=[[1656,170.76],[1667.19,168.02],[1689.97,164.94],[1709.1,161.01],
+      [1719.82,158.45],[1727.95,155.8],[1736.98,155.52],[1764.19,154.41],[1784,155.2]]
+    const join=[[1703.11,138.94],[1711.6,142.27],[1718.7,147.49],[1724.86,152.73],[1730.3,155.09],[1738,155.45]]
+    for(const line of [road,join]){
+      stroke(line,2.31,'#c2b18d')
+      stroke(line,1.37,'#a99979')
+      stroke(line,.94,'#b5a582')
+    }
+  }
+  for(const {line,l,r,t,b} of paths)if(x<=r&&x+span>=l&&z<=b&&z+span>=t){
+    stroke(line,.74,'#998d6e')
+    stroke(line,.493,'#bcad8e')
   }
   if(x<=1198&&x+span>=1123&&z<=-2062&&z+span>=-2164)stroke(woods,.48,'#b8a889')
   if(x<=1136&&x+span>=643&&z<=-1703&&z+span>=-2063){
@@ -96,7 +178,8 @@ export function paintTrails(ctx,x,z,span){
 // Am unteren Ende der Fluhstrasse steigt ein einzelnes ALTI-Dreieck
 // um 1,4 m pro Meter an. Den Anstieg über die Länge des Pfads verteilen,
 // die beiden Strassen und den seitlich ansteigenden Hang erhalten.
-export function trailGrade(edits,height,cover){
+export function trailGrade(edits,height,cover,margins){
+  hillGrade(edits,height,cover,margins)
   let distance=0
   const local=new Map()
   for(let j=1;j<fluh.length;j++){
@@ -118,5 +201,68 @@ export function trailGrade(edits,height,cover){
   for(const [id,{a,b,d,s,target}] of local){
     const weight=Math.min(1,(2.54-d)/1.58,s/1.35,(distance-s)/1.3)
     if(weight>0)edits.set(id,{a,b,target:target+(terminal-(30.579+.164*(distance-17)))*s/distance,weight})
+  }
+}
+
+// Beim Weierhaus durchqueren die schmalen Pfade steile Böschungen.
+// An der Alten Rohrbachstrasse laufen zwei Hoframpen bis 2,5 m tiefer
+// als die Fahrbahn. An den Spitzen der Grasinsel teilen sie sich einige
+// Rasterpunkte mit der Strasse. Das Quergefälle der eng benachbarten
+// Wege gemeinsam ausgleichen und dabei die Längsprofile erhalten.
+function hillGrade(edits,height,cover,margins){
+  const nodes=new Map(),rows=[]
+  function point(a,b){
+    const id=a*8192+b
+    if(nodes.has(id))return nodes.get(id)
+    const original=height(a,b),old=edits.get(id)
+    const y=old?original+(old.target-original)*old.weight:original
+    const p={a,b,y,original:y,id,fixed:cover(a,b)==='water'}
+    nodes.set(id,p)
+    return p
+  }
+  function profile(x,z,u,v,limit){
+    const terms=new Map()
+    // Dieselben Dreiecke wie der Renderer. Gemeinsam benutzte Ecken
+    // für die Höhendifferenz nur mit ihrem Nettogewicht einrechnen.
+    function sample(x,z,sign){
+      const a=Math.floor(x),b=Math.floor(z),s=x-a,t=z-b
+      function add(p,c){terms.set(p,(terms.get(p)??0)+sign*c)}
+      add(point(a,b),1-Math.max(s,t))
+      add(point(a+1,b+1),Math.min(s,t))
+      add(s>t?point(a+1,b):point(a,b+1),Math.abs(s-t))
+    }
+    sample(x,z,1)
+    sample(u,v,-1)
+    let denom=0
+    for(const [p,w] of terms)if(!p.fixed)denom+=w*w
+    if(denom>.18)rows.push({terms,denom,limit})
+  }
+  for(const {name,x,z,u,v} of margins){
+    if(!(name==='Alte Rohrbachstrasse'&&x> -1077&&x< -1048&&z> -746&&z< -704)&&
+       !(name==='Weierhaus'&&x>1478&&x<1490&&z> -1539&&z< -1529))continue
+    const len=Math.hypot(u-x,v-z),dx=(u-x)/len,dz=(v-z)/len
+    for(const a of [.23,.5,.77]){
+      const X=x+(u-x)*a,Z=z+(v-z)*a
+      profile(X,Z,X+dz*1.28,Z-dx*1.28,.097)
+    }
+  }
+  for(const {line} of paths)for(let i=1;i<line.length;i++){
+    const [x,z]=line[i-1],[u,v]=line[i],len=Math.hypot(u-x,v-z)
+    const dx=(u-x)/len,dz=(v-z)/len
+    for(let s=0;s<len;s+=.71){
+      const a=x+dx*s,b=z+dz*s
+      if(cover(a,b)!=='path')continue
+      profile(a+.44*dz,b-.44*dx,a-.44*dz,b+.44*dx,.064)
+    }
+  }
+  for(let i=0;i<5;i++)for(const {terms,denom,limit} of rows){
+    let d=0
+    for(const [p,w] of terms)d+=p.y*w
+    if(Math.abs(d)<=limit)continue
+    const adjustment=(d-Math.sign(d)*limit)*.78/denom
+    for(const [p,w] of terms)if(!p.fixed)p.y-=adjustment*w
+  }
+  for(const {a,b,id,y,original} of nodes.values()){
+    if(Math.abs(y-original)>.003)edits.set(id,{a,b,target:y,weight:1})
   }
 }

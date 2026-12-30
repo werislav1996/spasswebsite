@@ -3,9 +3,8 @@
 // Armaturen, Leiterkörbe und Stallfronten sind nachgebildet.
 const iron=0x485357,zinc=0x909894,light=0xc2c4b7
 
-function silo({kit:k,height,ground},west){
-  const [x,z,r]=west?[915.74,319.86,1.77]:[919.84,320.68,1.76]
-  const top=25.52
+export function silo({kit:k,height,ground},west,site,angle){
+  const [x,z,r,top]=site??(west?[915.74,319.86,1.77,25.52]:[919.84,320.68,1.76,25.52])
   // Die 16-seitige Manschette muss auch zwischen ihren Eckpunkten
   // über die 31-seitige Silowand hinausragen.
   const diameter=2*(r+.018)/Math.cos(Math.PI/16)
@@ -35,7 +34,7 @@ function silo({kit:k,height,ground},west){
   cap(top+.83,.94,.09,light)
   k.ell(x,top+.89,z,.95,.24,.95,0xb9bdb3,6)
 
-  const ladder=radial(west ? .72 : -.26),pipe=radial(west ? -.14 : .60)
+  const ladder=radial(angle??(west ? .72 : -.26)),pipe=radial(site?angle+.76:west ? -.14 : .60)
   const foot=(point,v,radius)=>{
     const [a,,b]=point(0,0,v)
     ground.post(a,b,radius)

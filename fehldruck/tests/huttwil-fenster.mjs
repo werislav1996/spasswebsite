@@ -9,6 +9,8 @@ import {ground} from '../huttwil/ground.js'
 import {headroom} from '../huttwil/openings.js'
 import {thickenRoof} from '../huttwil/eaves.js'
 import {dressQuarter} from '../huttwil/quarterfronts.js'
+import {valleyFronts} from '../huttwil/valleyFronts.js'
+import {glasshouses,greenhouseRoof,valleyLoggias} from '../huttwil/valleyBuildings.js'
 import {outerFronts} from '../huttwil/outerFronts.js'
 
 const before=globalThis.fetch
@@ -80,8 +82,10 @@ function hit(frame,glass,xyz){
 
 const lookup=new Map(buildings.map(b=>[b.id,b]))
 const noop=()=>{}
-let count=0,fronts=0
-for(const [key,[,,,items]] of Object.entries(outerFronts)){
+const checked={...outerFronts,...valleyFronts}
+for(const id of glasshouses.keys())checked[id]=[0,0,0,[]]
+let count=0,fronts=0,added=0,landings=0
+for(const [key,[,,,items]] of Object.entries(checked)){
  const id=Number(key),house=lookup.get(id)
  assert.ok(house,'Fehlender Gebäudekörper für EGID '+id)
  const {walls,roofs,rings}=house,faces=rings.flatMap(sides)
@@ -93,20 +97,48 @@ for(const [key,[,,,items]] of Object.entries(outerFronts)){
  const boxes=[]
  model.kit={poster:noop,stamp:noop,ell:noop,cyl:noop,shaft:noop,
    box(x,y,z,w,h,d,colour,mode=0,tilt=0,yaw=0){
-     assert.ok([x,y,z,w,h,d,yaw].every(Number.isFinite)&&Math.min(w,h,d)>0,
+     assert.ok([x,y,z,w,h,d,tilt,yaw].every(Number.isFinite)&&Math.min(w,h,d)>0,
        'Ungültiger Fassadenquader für EGID '+id+' bei '+[x,y,z]+' mit Massen '+[w,h,d])
      boxes.push({x,y,z,w,h,d,mode,yaw})
    }
  }
  dressQuarter(model,id,faces,walls)
+ if(glasshouses.has(id)){
+   assert.ok(faces.every(f=>f.pitch===0),'Wohnfenster am Gewächshaus '+id)
+   const n=boxes.length
+   greenhouseRoof(model.kit,house)
+   assert.ok(boxes.length>n,'Fehlendes Dachraster an EGID '+id)
+   fronts+=faces.length
+ }
  for(const [x,z] of items){
    assert.ok(faces.some(f=>f.pitch===0&&Math.hypot(f.x-x,f.z-z)<.035),
      'Keine ausgearbeitete Wand für EGID '+id+' ab X/Z '+[x,z])
    fronts++
  }
+ // Auch bei zwei Auskragungen auf gleicher Höhe muss jede ihren
+ // eigenen Zugang haben. Jedes Türglas beginnt knapp über der Platte.
+ for(const [x,l,r,d,levels,type] of valleyLoggias[id]??[]){
+   const f=faces.find(face=>Math.abs(face.x-x)<.035)
+   assert.ok(f,'Wand für Laube fehlt an EGID '+id)
+   for(const y of levels){
+     const access=boxes.some(b=>{
+       if(Math.floor(b.mode)!==36||b.h<1.97||Math.abs(b.y-b.h/2-y-.105)>.005)return false
+       const u=(b.x-f.x)*f.dx+(b.z-f.z)*f.dz
+       const v=(b.z-f.z)*f.dx-(b.x-f.x)*f.dz
+       return u-b.w/2>l&&u+b.w/2<r&&v>0&&v<.24
+     })
+     assert.ok(access,'Laube ohne Tür an EGID '+id+' auf Höhe '+y)
+     if(type!=='dach'){
+       const slab=boxes.some(b=>Math.abs(b.y+b.h/2-y)<.006&&b.h>.2&&
+         Math.abs(b.w-(r-l+.09))<.01&&Math.abs(b.d-(d+.046))<.01)
+       assert.ok(slab,'Balkonplatte fehlt an EGID '+id+' auf Höhe '+y)
+     }
+     landings++
+   }
+ }
  const start=count
  for(const [i,pane] of boxes.entries()){
-   if(Math.floor(pane.mode)!==36)continue // paneMode aus windowstyles.js
+   if(Math.floor(pane.mode)!==(glasshouses.has(id)?34:36))continue
    // Rahmen, Falz und Glas sind konzentrisch. Die höher liegende
    // Verglasung der Haustür wird separat durch den Türsturz begrenzt.
    const frame=boxes.slice(Math.max(0,i-2),i).find(b=>
@@ -124,10 +156,13 @@ for(const [key,[,,,items]] of Object.entries(outerFronts)){
      ', X/Y/Z '+at+', Fenster '+pane.w.toFixed(2)+' × '+pane.h.toFixed(2)+' m, Dreieck '+triangle)
    count++
  }
+ if(valleyFronts[id]||glasshouses.has(id))added+=count-start
  assert.ok(count>start,'Keine Fensterrahmen für EGID '+id+' erkannt')
  if([3071684,3071685,9010570].includes(id)){
    assert.ok(count-start>=21,'Eichenweg EGID '+id+' hat zu wenige Öffnungen auf den Terrassenstufen')
  }
 }
-assert.ok(count>=2100,'Zu geringe Testabdeckung mit '+count+' geprüften Öffnungen')
-console.log('Huttwil · '+Object.keys(outerFronts).length+' Gebäude, '+fronts+' Fassaden, '+count+' Rahmen ohne Dachschnitt')
+assert.ok(added>=3900,'Zu wenige Rahmen ab Weierhausstrasse')
+assert.ok(landings>=54,'Zu wenige überprüfte Balkonzugänge')
+assert.ok(count-added>=2100,'Zu geringe Testabdeckung mit '+count+' geprüften Öffnungen')
+console.log('Huttwil · '+Object.keys(checked).length+' Gebäude, '+fronts+' Fassaden, '+count+' Rahmen ohne Dachschnitt, '+landings+' Balkonzugänge')

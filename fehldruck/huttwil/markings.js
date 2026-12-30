@@ -1,5 +1,6 @@
 import {paintOuterRoads} from './roadpaint.js'
 import {zoneSigns} from './outskirtpaint.js'
+import {entranceSigns,prioritySigns} from './fiechtenpaint.js'
 import {pitches} from './pitches.js'
 
 // Bodenmarkierungen Huttwil. Lage aus SWISSIMAGE 2024 ©swisstopo,
@@ -49,7 +50,7 @@ const glyphs = {
   B: '63012543 45876', U: '0367852', S: '210345876',
   T: '012 147', O: '012587630', P: '63012543', Z: '012678',
   N: '6082', E: '2103678 345',
-  C: '2103678', H: '036 258 345', L: '03678'
+  C: '2103678', H: '036 258 345', L: '03678', K: '036 238', W: '06482'
 }
 
 // Die länglichen Tempo-30-Schablonen haben runde Köpfe und eine
@@ -174,7 +175,8 @@ function clipPaint(points,colour,cover,height) {
 
 export function drawMarkings(model) {
   const {THREE,root,material,height,ground,ways}=model
-  zoneSigns(model)
+  zoneSigns(model,entranceSigns)
+  prioritySigns(model)
   pitches(model,project)
   island(THREE, root, material, height, ground)
   const inks = new Map([[weiss, []], [gelb, []], [blau, []], [rot, []], [dunkel, []]])
@@ -192,8 +194,8 @@ export function drawMarkings(model) {
     const len=length(a,b)
     for (let d=0; d<len; d+=dash+gap) stroke(mix(a,b,d/len),mix(a,b,Math.min(1,(d+dash)/len)),width,colour)
   }
-  function zebra(a,b,count) {
-    const len = length(a,b), dx = (b[1]-a[1])/len*1.5, dz = (a[0]-b[0])/len*1.5
+  function zebra(a,b,count,span=3) {
+    const len = length(a,b), dx = (b[1]-a[1])/len*span*.5, dz = (a[0]-b[0])/len*span*.5
     for (let i=0; i<count; ++i) {
       const [x,z]=mix(a,b,i/(count-1))
       stroke([x-dx,z-dz],[x+dx,z+dz],.5,gelb)

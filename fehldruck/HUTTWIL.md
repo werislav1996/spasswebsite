@@ -1,6 +1,6 @@
 # Huttwil frei erkunden
 
-Im FEHLDRUCK-Hauptmenü **Huttwil → Frei erkunden** auswählen. Der [Rundgang](./huttwil/) startet auf dem Bahnhofplatz. Er hat eigene Eingaben und verändert keine Spielstände. Die 13 festen Sprungziele, der Strassenrundgang und die Ladenfronten führen in dieselbe zusammenhängende Aussenwelt.
+Im FEHLDRUCK-Hauptmenü **Huttwil → Frei erkunden** auswählen. Der [Rundgang](./huttwil/) startet auf dem Bahnhofplatz. Er hat eigene Eingaben und verändert keine Spielstände. Die 18 festen Sprungziele, der Strassenrundgang und die Ladenfronten führen in dieselbe zusammenhängende Aussenwelt.
 
 | Aktion | Steuerung |
 | --- | --- |
@@ -10,7 +10,8 @@ Im FEHLDRUCK-Hauptmenü **Huttwil → Frei erkunden** auswählen. Der [Rundgang]
 | Ortsplan | M, dann den Plan verschieben, zoomen oder auf eine freie Stelle tippen |
 | Strasse besuchen | Im Ortsplan unter **Strassen** eine der 90 Strassen auswählen. Die türkise Linie zeigt den Verlauf. **Zur Strasse** springt an den markierten Ort. |
 | Balkone und Terrasse | Im Ortsplan führt **Balkone** zur Staldenstrasse 3. **Terrasse** zeigt die Rückseite der Luzernstrasse 14 von der Eriswilstrasse aus. |
-| Hausnummer besuchen | Bei den Strassen 11 bis 58 im Ortsplan das Feld **Nr.** öffnen, eine Nummer wählen und **Zum Haus** drücken. Ohne Nummer bleibt **Zur Strasse** aktiv. |
+| Hausnummer besuchen | Bei den Strassen 11 bis 74 im Ortsplan das Feld **Nr.** öffnen, eine Nummer wählen und **Zum Haus** drücken. Ohne Nummer bleibt **Zur Strasse** aktiv. |
+| Gewerbe und Wald | **Bahnsteg** führt über die Gleise an der Brückenstrasse. **Biofarm** zeigt die Ziegelbachstrasse 4 und **Holzlager** die Beigen an der Kammernwaldstrasse. |
 | Neue Quartiere | **Silos** zeigt den Hof an der Rüttistaldenstrasse 8. **Frilopark** führt zum Innenhof am Friloweg. |
 | Perronuhr | **M → Perronuhr** führt unter das Perrondach. Mit A und D den Blickwinkel auf das Gehäuse verändern. |
 | Oberdorf | **Oberdorf** zeigt die südliche Parkplatzeinfahrt. **Turnhalle** führt an die Betonblöcke neben dem Pausenplatz. |
@@ -37,12 +38,12 @@ Das 6 × 5,2 km grosse Rechteck reicht von E 2 627 800 bis 2 633 800 und N 1 215
 
 | Quelle | Übernahme |
 | --- | --- |
-| swissALTI3D ©swisstopo | 56 Höhendateien, davon eine am Ostrand aus 2022 und die übrigen aus 2025. 1 m Gitterweite auf 2 600 × 1 800 m im Zentrum und zusätzlich auf 1 200 × 1 400 m im Norden entlang Ettishäusern. Sonst 4 m. Das Laufmodell verwendet die Dreiecke des Bodens. |
+| swissALTI3D ©swisstopo | 56 Höhendateien, davon eine am Ostrand aus 2022 und die übrigen aus 2025. 1 m Gitterweite auf 3 200 × 2 200 m im Zentrum und zusätzlich auf 1 600 × 1 000 m im Norden entlang Ettishäusern und Weierhaus. Sonst 4 m. Das Laufmodell verwendet die Dreiecke des Bodens. |
 | swissBUILDINGS3D 3.0 Beta ©swisstopo | Sechs CityGML-Kacheln von 2021 und 2024, 2 973 Bauobjekte einschliesslich 54 offener Dächer. Wände und Dächer in 3D, Grundrisse für Kollisionen. Bahnhof EGID 191613311, Kirche EGID 191069470. |
-| [MOPUBE](https://www.agi.dij.be.ch/de/start/geoportal/geodaten/detail.html?type=geoproduct&code=MOPUBE) | Amtliche Vermessung vereinfacht © Amt für Geoinformation des Kantons Bern. 33 ergänzende Gebäudegrundrisse und 2 321 Flächen, darunter Strassen, Trottoirs, Perrons, Verkehrsinseln, Wald und Gewässer. 68 Gleislinien mit zusammen 13,64 km Länge. |
+| [MOPUBE](https://www.agi.dij.be.ch/de/start/geoportal/geodaten/detail.html?type=geoproduct&code=MOPUBE) | Amtliche Vermessung vereinfacht © Amt für Geoinformation des Kantons Bern. 73 ergänzende Gebäudegrundrisse und 2 321 Flächen, darunter Strassen, Trottoirs, Perrons, Verkehrsinseln, Wald und Gewässer. 68 Gleislinien mit zusammen 13,64 km Länge. |
 | Eidgenössisches Gebäude- und Wohnungsregister, BFS | Stand 30.12.2026. Ein Gebäude am Ahornweg und drei am Friloweg sind nach Registerangaben rekonstruiert. |
 | Amtliches Strassenverzeichnis ©swisstopo | 90 Strassennamen und ihre Achsen mit allen Teilstücken im Kartenausschnitt. |
-| [Amtliches Verzeichnis der Gebäudeadressen](https://data.geo.admin.ch/ch.swisstopo.amtliches-gebaeudeadressverzeichnis/amtliches-gebaeudeadressverzeichnis_ch/amtliches-gebaeudeadressverzeichnis_ch_2056.csv.zip) ©swisstopo | 67 Eingänge entlang der Route sowie 1 297 Adresspunkte für 1 290 Wohngebäude im Gemeindegebiet. Die Gebäudeidentifikatoren (EGID) verbinden Adresspunkte und Baukörper. |
+| [Amtliches Verzeichnis der Gebäudeadressen](https://data.geo.admin.ch/ch.swisstopo.amtliches-gebaeudeadressverzeichnis/amtliches-gebaeudeadressverzeichnis_ch/amtliches-gebaeudeadressverzeichnis_ch_2056.csv.zip) ©swisstopo | 67 Eingänge entlang der Route sowie 1 304 Adresspunkte für 1 297 Wohngebäude im Gemeindegebiet. Die Gebäudeidentifikatoren (EGID) verbinden Adresspunkte und Baukörper. |
 | SWISSIMAGE 2024 und swissSURFACE3D Raster 2023 ©swisstopo | Orientierung für Fahrbahnmarkierungen und Vorplätze. Auf 29 Kacheln von je einem Quadratkilometer dienen Luftbild und Höhe über dem Gelände zur Erkennung von Dachfarben, Baumkronen, Hecken und befestigten Teilen von Gärten. Die Kacheln am Kartenrand reichen teils über den Spielbereich hinaus. Weiter aussen stehen generierte Bäume in vermessenen Waldflächen. |
 
 [Hinweise zur Nutzung der Geodaten von swisstopo](https://www.swisstopo.admin.ch/de/nutzungsbedingungen-kostenlose-geodaten-und-geodienste)
@@ -124,6 +125,25 @@ Die vier Doppelhaushälften am Dählenweg sind im Luftbild noch im Bau. Ihre Dä
 
 Fünf vermessene Gartenbecken in und bei den Quartieren haben eigene Randbeläge, Liegen oder teilweise geöffnete Abdeckungen erhalten. Die Darstellung zeigt einen angenommenen Sommertag. Als Grundlage für die neuen Strassen dienten SWISSIMAGE, die Höhenmodelle, Adressdaten und die kantonale Vermessung. Es gab keinen flächendeckenden Abgleich der Fassaden mit Street View.
 
+### Strassen 59 bis 74 von der Weierhausstrasse bis zur Ringstrasse
+
+| Abschnitt | Strassen | Beispiele im Rundgang |
+| --- | --- | --- |
+| 59–62 | Weierhausstrasse, Fiechtenstrasse, Industriestrasse, Ibachstrasse | Gartenpool bei Weierhausstrasse 11, Gärtnerei, Holzhäuser 13a–13d, Werkhallen und Balkone an den Giebelseiten |
+| 63–66 | Feldstrasse, Brückenstrasse, Alte Rohrbachstrasse, Ziegelbachstrasse | Vorgärten, 21,55 m langer Fussgängersteg über die Bahn, Wartehaus, Holzbau mit Laderampen |
+| 67–70 | Gartenstrasse, Kammernwaldstrasse, Thülboden, Hubweg | Gewerbehöfe 2 und 2a, Holzlager am Waldrand, Kieswege und Vortrittstafeln |
+| 71–74 | Roggenweg, Weierhaus, Kornstrasse, Ringstrasse | Parkfelder neben der Bahn, Hof bei Nr. 52 mit drei Silos, schmale Zufahrten und Fussgängerstreifen |
+
+Die 16 Strassen ergänzen 306 Adresspunkte und 227 auswählbare Hausansichten. Insgesamt sind an den Strassen 11–74 jetzt 1 196 Adressen mit 1 189 EGID und 807 Hausansichten hinterlegt. Das Verzeichnis enthält auch Silos und Nebengebäude. Die Auswahl bietet nur Ziele mit freiem Kamerastand. Bei Fiechtenstrasse 5c liegt der Registerpunkt weit vom freien Giebel der Gärtnerei entfernt. Das Tor bleibt ohne separates Nummernschild. Bei der Kammernwaldstrasse 2 steht die Tür auf der senkrechten Projektion des innenliegenden Registerpunkts an die Hofwand.
+
+[Die neuen Gebäudeprofile](./huttwil/valleyFronts.js) ergänzen die Fassaden von 215 Gebäuden. Dazu gehören fünf Gewächshäuser mit Sparren und Glasflächen. Balkone und Terrassen erhalten eigene Zugänge. 40 weitere Baukörper folgen den Grundrissen der Berner Vermessung. Damit enthält der Ausschnitt 3 050 Bauobjekte. Die drei Silos am Weierhaus 52 waren als unbenannte Körper vorhanden und haben nun eine Zuordnung zu den Registereinträgen, obere Abschlüsse, Leitern und Rohre.
+
+Für die [Werkhallen](./huttwil/werkhallen.js) dienen die vermessenen Kanten als Bezug. An der Ziegelbachstrasse 4 zeigt SWISSIMAGE 2024 erst die Baugrube. Die Aufnahmen von [Dubach Holzbau](https://dubachholzbau.ch/portfolio-items/neubau-gewerbegebaeude/), [Schwegler Architektur](https://schwegler-architektur.ch/news/neubau-biofarm-genossenschaft-huttwil/) und [Biofarm](https://biofarm.ch/de/neubau) dienen als Referenz für die Aufteilung in Holzbau, Anbau und Lager, die Lage der Anlieferung, die Solarfelder und die zwei begrünten Wassermulden. Die Beschriftung an der Kammernwaldstrasse folgt dem [Gewerbeverzeichnis der Gemeinde](https://www.huttwil.ch/wirtschaft/gewerbe.html/121/company/273). Keine dieser Fotografien ist im Spiel enthalten.
+
+Die zusätzlichen Fahrbahnränder messen über beide Strassenseiten rund 14,95 km, davon 2,86 km an befestigten Zufahrten, 8,62 km an Kies- und Feldrändern und 3,47 km entlang der Gärten. Hinzu kommen 20 Absenkungen, sechs schmale Wegverbindungen beim Weierhaus, vier Bachdurchlässe, 61 Parkfelder, 25 Tempo-30-Aufschriften, sechs beidseitige Zonenschilder und drei Vortrittstafeln. Wald- und Feldwege bleiben ohne erfundene Fahrbahnlinien.
+
+Grundrisse und Strassenachsen sind im Metermassstab übernommen. Fensterteilung, Balkonaufbau, Brüstungen, Bepflanzung, Gartenmöbel, Abdeckungen, Schildstandorte, Fahrzeugbelegung und die Höhen neuerer Bauten sind teilweise rekonstruiert. Die beiden Wassermulden haben einen angenommenen Wasserstand. Die 84 vermessenen Becken bleiben separat gezählt.
+
 ### Oberdorfparkplatz und alte Turnhalle
 
 An der südlichen Einfahrt liegen fünf Vortrittsdreiecke, kurze Leitstriche, ein Entwässerungsrost und ein abgerundeter Randstein. Die Aufschrift «SCHULE» und das Warnsymbol folgen der Fahrbahn. An 395 gemeinsamen Kanten der Fahrbahnflächen entfällt der künstliche Querstreifen, auch hier beim Abzweig vom Dornackerweg. Am nördlichen Aufgang überwindet eine Treppe mit 18 Stufen den Geländesprung. Zum Pausenplatz hin stehen zwölf einzelne Betonblöcke mit Lücken. Die Lage folgt der sichtbaren Kante. Die Höhe von 39 bis 74 cm und die Abstände unter den Bäumen sind nach Ortsbeschreibung geschätzt. Am südlichen Grünstreifen folgt die Mauer abschnittsweise dem Gefälle.
@@ -172,7 +192,9 @@ Die für das Spiel aufbereiteten Daten liegen in `huttwil/data/`. Zur Laufzeit i
 
 Mit Node.js 22 oder neuer prüft `node fehldruck/tests/huttwil.mjs` die komprimierten Daten, Geländenähte, Baukörper, Sprungziele und die 584,9 m lange Teststrecke bis zum Brunnenplatz. Zusätzlich prüft der Test die 90 Strassenziele, die Hausnummern, die Spielfeldlinien und die Toröffnungen, die Lage der Markierungen, Gärten, Balkone, Fenster und Fassadenfluchten, alle 77 Türzugänge in beiden Richtungen, die 75 Blickpunkte im Hoch- und Querformat, die beiden Bahnhofstüren und die seitlichen Treppen am Kirchhof. Mit `node fehldruck/tests/huttwil-trottoir.mjs` lässt sich die Laufhöhe mit den tatsächlichen Schnittpunkten der 3D-Flächen vergleichen.
 
-Der Test `node fehldruck/tests/huttwil-fenster.mjs` prüft die Rahmen der überarbeiteten Gebäude der Strassen 43–58 gegen die tatsächlichen Dachflächen, Untersichten und Stirnblenden. Die Prüfung umfasst aktuell 2 172 Rahmen an 145 Gebäuden. Sie bezieht sich auf die erfassten Fassaden und Terrassenwände.
+Der Test `node fehldruck/tests/huttwil-fenster.mjs` prüft die Rahmen der überarbeiteten Gebäude der Strassen 43–74 gegen die tatsächlichen Dachflächen, Untersichten und Stirnblenden. Die Prüfung umfasst aktuell 6 186 Rahmen an 359 Gebäuden. Sie bezieht sich auf die erfassten Fassaden und Terrassenwände.
+
+Mit `node fehldruck/tests/huttwil-linien.mjs` lassen sich die Lage der Parkfelder, die Zonentafeln, der Abstand der Linien vom Fahrbelag und die Flächen der fünf gelben Streifen an der Fiechtenstrasse prüfen.
 
 ## Daten neu importieren
 

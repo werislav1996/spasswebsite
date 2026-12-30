@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import './swiss-three.mjs'
+import {plateRange} from '../huttwil/numberplates.js'
 import {waterways} from '../huttwil/water.js'
 import {thickenRoof,roofLimit} from '../huttwil/eaves.js'
 import {headroom,windowTable} from '../huttwil/openings.js'
@@ -33,7 +34,7 @@ globalThis.fetch=async url=>new Response(await readFile(url))
 const [{height},buildings,ways]=await Promise.all([loadTerrain(),loadBuildings(),loadWays()])
 globalThis.fetch=fetchBefore
 assert.throws(()=>decodeBuildings(new ArrayBuffer(8)),/beschädigt/)
-assert.equal(buildings.length,3010)
+assert.equal(buildings.length,3050)
 assert.equal(buildings.filter(b=>!b.rings.length).length,54)
 assert.equal(ways.areas.length,2321)
 assert.equal(ways.tracks.length,68)
@@ -56,14 +57,14 @@ for(const street of ['Bahnhofstrasse','Marktgasse'])assert(labels.some(l=>l[0]==
 assert.equal(terrainStep(-343,-215,-400,-400),1)
 assert.equal(terrainStep(-3000,2300,-3000,2200),4)
 assert.equal(terrainStep(992,-845,800,-1000),1)
-assert.equal(buildings.filter(b=>b.infill==='home').length,18)
-assert.equal(buildings.filter(b=>b.infill==='shed').length,16)
+assert.equal(buildings.filter(b=>b.infill==='home').length,22)
+assert.equal(buildings.filter(b=>b.infill==='shed').length,52)
 assert.equal(terrainStep(1300,140,1200,0),1)
 assert.equal(terrainStep(770,-1710,600,-1800),1)
 assert.equal(buildings.filter(b=>b.project).length,3)
-for(const x of [-1200,200,1200,1400])for(let z=-2400;z<=800;z+=4)
+for(const x of [-1400,-1200,200,1200,1800])for(let z=-2400;z<=800;z+=4)
  assert(Math.abs(height(x-.001,z)-height(x+.001,z))<.01,'Naht am Geländerand')
-for(const z of [-1000,800])for(let x=-1200;x<=1400;x+=4)
+for(const z of [-1400,-1000,800])for(let x=-1400;x<=1800;x+=4)
  assert(Math.abs(height(x,z-.001)-height(x,z+.001))<.01,'Naht am Geländerand')
 
 // Die realen Fassaden, Stützen, Bänke, Autos und der Brunnen werden mitgebaut.
@@ -160,12 +161,12 @@ const wallCount=addWalls(model)
 const seats=gardenSeats(model)
 const edges=prepareGardens(model)
 assert.equal(ways.land.tiles.length,29)
-assert.equal(Object.keys(homepoints).length,1290)
-assert.equal(Object.values(homepoints).flat().length,1297*2)
+assert.equal(Object.keys(homepoints).length,1297)
+assert.equal(Object.values(homepoints).flat().length,1304*2)
 assert(buildings.filter(b=>surveyRoof(b.id)!==undefined).length>2450)
 assert(buildings.filter(b=>quarterType(b.id)!==undefined).length>=244)
-assert.equal(ways.land.addresses.size,883)
-assert.equal([...ways.land.addresses.values()].flat().length,890)
+assert.equal(ways.land.addresses.size,1189)
+assert.equal([...ways.land.addresses.values()].flat().length,1196)
 assert.deepEqual([...floor.garages.values()].map(a=>a.length),[3,9,8])
 for(const row of floor.garages.values())for(const {y,top,door} of row){
  assert(door>=2.07&&top-y-door>.32,'Sturz vor der Gartendecke am Eichenweg')
@@ -182,14 +183,24 @@ for(const {id,loggias,deck,terraces,clear} of model.frilo){
    assert(Math.abs(paths.height(X,Z)-paths.height(X+dz*.2,Z-dx*.2))<.19)
  }
 }
-assert.equal(model.poolDecks.length,5)
+// Die beiden rekonstruierten Senken gehören zum Betriebsgelände und
+// ändern die Zahl der amtlichen Gewässerkonturen nicht.
+const retention=root.children.filter(m=>m.name==='Huttwil · Retentionsmulde')
+assert.equal(retention.length,2)
+for(const pond of retention){
+ const pos=pond.geometry.attributes.position
+ const [x,y,z]=pos.array
+ assert(floor.occupied(x,z,.28)&&paths.height(x,z)<y-.1)
+ for(let i=1;i<pos.count;i++)assert.equal(pos.getY(i),y)
+}
+assert.equal(model.poolDecks.length,6)
 assert(model.poolDecks.every(b=>b.panels>=4&&b.items.length))
-assert.equal(model.poolDecks.filter(b=>b.items.includes('Schiebehaube')).length,1)
+assert.equal(model.poolDecks.filter(b=>b.items.includes('Schiebehaube')).length,2)
 const homeViews=homeVisits(model)
-assert.equal(homeViews.size,48)
-assert(model.numbers.size>=565)
+assert.equal(homeViews.size,64)
+assert(model.numbers.size>=790)
 const destinations=[...homeViews.values()].flat()
-assert(destinations.length>=580)
+assert(destinations.length>=807)
 for(const name of ['Dählenweg 3','Dählenweg 10','Dählenweg 14a','Dählenweg 14b','Dählenweg 16a','Dählenweg 16b',
                    'Eichenweg 3','Eichenweg 5','Eichenweg 7','Friloweg 7','Friloweg 9','Friloweg 11','Ahornweg 4','Ahornweg 5'])
  assert(destinations.some(e=>e.name===name),name)
@@ -202,7 +213,7 @@ for(const n of ['Mühleweg 13a','Mühleweg 13b','Mühleweg 13c','Pappelweg 16'])
 }
 for(const [e,{x,z,id}] of model.numbers){
  assert(ways.land.addresses.get(id).includes(e))
- assert(Math.hypot(e.x-x,e.z-z)<(id===3071728?3.52:2.52))
+ assert(Math.hypot(e.x-x,e.z-z)<plateRange(id))
 }
 for(const [street,nr] of [['Allmendstrasse','22'],['Mühleweg','9'],['Floraweg','5']])
  assert(ways.aprons.some(p=>p.street===street&&p.nr===nr))
@@ -231,6 +242,12 @@ for(const {x,z,id} of seats){
 assert(edges.reduce((sum,e)=>sum+e.len,0)>25000)
 for(const {x,z,dx,dz,len} of edges)
  assert.equal(ways.cover(x+dx*len/2-dz*.19,z+dz*len/2+dx*.19),'garden')
+// Ringstrasse 2. Zwischen den Zufahrten muss die Stützmauer ohne die
+// früheren Aussetzer an den Teilstückgrenzen durchgehen.
+for(let i=1;i<40;i++){
+ const x=-1006.66-2.71*i/40+.173,z=-242.59-5.69*i/40-.083
+ assert(floor.occupied(x,z,.035),'Lücke in der Stützmauer Ringstrasse 2 bei '+i)
+}
 const decks=new Set()
 console.log('Balkone',model.balconies.length,'an',new Set(model.balconies.map(b=>b.id)).size,'Gebäuden')
 assert(model.balconies.length>=130&&new Set(model.balconies.map(b=>b.id)).size>=85)
@@ -252,7 +269,30 @@ const guide=streets(ways,floor,paths.height)
 const signs=streetSigns(model,guide.list)
 assert(!signs.some(p=>p.name==='Dornackerweg'))
 assert(signs.filter(p=>p.gate&&Math.hypot(p.gate.x-p.x,p.gate.z-p.z)<15).length>=80)
-assert.equal(places.length,15)
+assert.equal(places.length,18)
+const nextBatch=guide.list.slice(58,74).map(p=>p.name)
+assert.deepEqual([nextBatch[0],nextBatch.at(-1)],['Weierhausstrasse','Ringstrasse'])
+assert(nextBatch.every(s=>homeViews.get(s)?.length))
+const nextViews=nextBatch.flatMap(name=>homeViews.get(name))
+console.log('Hausansichten',destinations.length,'davon neu',nextViews.length,'Hausnummern',model.numbers.size)
+assert(nextViews.length>=227)
+assert.equal([...ways.land.addresses.values()].flat().filter(e=>nextBatch.includes(e.street)).length,306)
+for(const {x,z,name} of places)assert(floor.valid(x,z),name)
+for(const name of ['Ziegelbachstrasse 4','Kammernwaldstrasse 2','Kammernwaldstrasse 2a',
+   'Brückenstrasse 9','Brückenstrasse 11','Weierhaus 52','Fiechtenstrasse 13a',
+   'Fiechtenstrasse 13b','Fiechtenstrasse 13c','Fiechtenstrasse 13d','Industriestrasse 9c'])
+ assert(nextViews.some(v=>v.name===name),name)
+const works=model.worksOpenings
+assert(new Set(works.map(w=>w.id)).size===13&&works.length>=260)
+for(const {id,ceiling,top} of works)assert(Number.isFinite(top)&&top<ceiling-.12,String(id))
+{
+ const entry=ways.land.addresses.get(191968325)[0]
+ const {x,z,dx,dz}=model.numbers.get(entry)
+ assert(Math.abs((entry.x-x)*dx+(entry.z-z)*dz)<.02,'Lot auf die Hofwand der Kammernwaldstrasse 2')
+ const bio=buildings.find(b=>b.id===191990499)
+ const tops=new Set(Array.from(bio.roofs).filter((_,i)=>i%3===1).map(v=>v.toFixed(2)))
+ assert.deepEqual(tops,new Set(['50.20','54.30','57.85']))
+}
 const batchNames=guide.list.slice(42,58).map(p=>p.name)
 assert.deepEqual([batchNames[0],batchNames.at(-1)],['Ettishäusern','Friloweg'])
 assert.equal(batchNames.flatMap(name=>homeViews.get(name)).length,127)
@@ -273,7 +313,7 @@ for(const n of ['Weidweg 4','Fluhstrasse 11','Blumenweg 3a','Hohlenstrasse 22'])
  assert(destinations.some(q=>q.name===n),n)
 kit.finish()
 assert.equal(guide.list.length,90)
-assert.deepEqual(new Set(guide.list.slice(10,58).map(s=>s.name)),new Set(homeViews.keys()))
+assert.deepEqual(new Set(guide.list.slice(10,74).map(s=>s.name)),new Set(homeViews.keys()))
 assert.deepEqual(new Set(guide.list.map(s=>s.name)),new Set(labels.map(l=>l[0])))
 assert(wallCount>100 && signs.length>40)
 for(const [i,{site:{x,z,yaw,pitch},name,distance}] of guide.list.entries()){

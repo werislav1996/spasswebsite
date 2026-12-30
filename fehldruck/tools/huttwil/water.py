@@ -10,10 +10,10 @@ from pathlib import Path
 import numpy as np
 from scipy.spatial import cKDTree
 import shapely as geo
-from terrain import CENTRE, EAST, NORTH, REGION
-
-FINE = (CENTRE[0], NORTH[1], EAST[2], CENTRE[3], 1)
+from terrain import CENTRE, EAST, NORTH, WEST, REGION, TILES
 from ways import features, OUT, parts
+
+FINE = (WEST[0], NORTH[1], EAST[2], CENTRE[3], 1)
 
 # Gerundete Schwerpunkte der im Luftbild erkennbaren Gartenbecken. Die
 # BBF-Klasse Wasserbecken enthält auch Klär-, Speicher- und Güllebecken.
@@ -63,7 +63,7 @@ def generate(cache,out):
     outer = load_grid(out,REGION)
     l,t,r,b,_ = FINE
     dem = np.full((b-t+1,r-l+1), np.nan)
-    for extent,key in [(CENTRE,1),(EAST,'east'),(NORTH,'north')]:
+    for key,extent in TILES:
         x,z,u,v,_ = extent
         dem[z-t:v-t+1,x-l:u-l+1] = load_grid(out,extent,key)
     def at(x,z):

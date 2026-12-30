@@ -7,6 +7,8 @@ import {ground} from '../huttwil/ground.js'
 import {churchPoint,hotelPoint,hotelFloor,cornerPoint} from '../huttwil/sidewalks.js'
 import {ahornRails,atAhorn} from '../huttwil/ahorn.js'
 import {bridgeRails} from '../huttwil/crossings.js'
+import {holzplatz,atHolzplatz,durchlaesse,siloballen} from '../huttwil/waldwege.js'
+import {ostRails,atOststeg} from '../huttwil/oststeg.js'
 import {footrails} from '../huttwil/footbridges.js'
 import {underpass,trackLevel} from '../huttwil/langenthal.js'
 import {parkRails,stairPoint} from '../huttwil/oberdorfwege.js'
@@ -214,7 +216,12 @@ for(const [x,z] of [
   [-1389.03,510.24],[708.38,-592.27],[827.49,-497.62],[996.42,-407.61],
   [789.55,251.89],[961.56,-197.29],[971.17,-199.35],[1008.19,-408.08],
   [1041.57,-384.48],[1011.78,-405.48],[1046.27,-381.31],[1017.13,157.31],
-  [801.86,-528.30]
+  [801.86,-528.30],
+  [1299.91,-449.63],[1319.23,-496.78],[1193.75,-556.49],[1146.14,-439.02],
+  [-933.23,-411.15],[-727.04,-289.78],[-1117.96,-92.75],[-1004.03,-211.82],
+  [-992.33,-215.51],[-866.52,-257.46],[-755.26,-276.66],[-1046.48,-15.63],
+  [-1061.38,-19.32],[-1110.64,-90.43],[1145.12,-436.56],[1152.92,-304.94],
+  [1101.58,-344.10],[1296.74,-442.13],[-853.73,-259.01],[-758.37,-276.09]
 ]){
   update(x,z)
   assert(Math.abs(lift(x,z)-.014)<.001,'Anschluss an der Einmündung')
@@ -223,7 +230,11 @@ for(const [x,z] of [
 
 // Unter der Bahn bleiben die Platten begehbar. Auf den drei
 // Querungen der Gleise liegen die Schienen im Belag.
-const structures={kit:{...kit,box(...args){assert(args.slice(0,7).every(Number.isFinite))}},ground:floor}
+function solid(...args){
+  assert(args.slice(0,7).every(Number.isFinite))
+  assert(args.slice(3,6).every(d=>d>0),'Volumen ohne Dicke')
+}
+const structures={kit:{...kit,box:solid,cyl:solid,ell:solid},ground:floor}
 underpass(structures)
 parkRails(structures)
 ahornRails(structures,walk.base)
@@ -239,6 +250,54 @@ function traverse([x,z],[u,v],limit){
     last=y
   }
 }
+// Zwischen der Brückenstrasse und dem Gewerbequartier liegt der
+// Fussgängersteg deutlich über der eigentlichen Bahnebene.
+ostRails(structures)
+update(1189,-249)
+{
+  const p=(u,v)=>[1185.93+.289093*u-.957301*v,-258.95+.957301*u+.289093*v]
+  for(const v of [-.8,0,.8]){
+    traverse(p(-2,v),p(24.54,v),.062)
+    traverse(p(24.54,v),p(-2,v),.062)
+    for(const u of [1,6,10.8,15,20]){
+      assert.equal(check(...p(u,v)),'Trottoir deck top')
+      assert(atOststeg(...p(u,v)))
+    }
+  }
+  assert(lift(...p(10.77,0))>6)
+  for(const v of [-1.44,1.44])assert(floor.occupied(...p(10.77,v)))
+  // Wartebereich, Bank und Einstieg am Busperron
+  assert.equal(check(1174,-292.87),'Trottoir concrete top')
+  assert(floor.occupied(1174,-293.78))
+  assert(atOststeg(1174,-293.78))
+  traverse([1174,-288],[1174,-293.09],.175)
+}
+// Die Rohrmündungen stehen an den Ufern, abseits der Fahrspur.
+durchlaesse(structures,walk.base)
+for(const [x,z] of [
+  [1470.86,-1543.32],[1473.23,-1536.71],[1568.96,-1474.49],[1581.22,-1466.98],
+  [1452.64,-1189.9],[1468.36,-1198.5],[1730.85,165.27],[1737.49,164.57]
+])assert(floor.occupied(x,z))
+traverse([1460.72,-1199.92],[1460.04,-1188.07],.095)
+traverse([1466.95,-1539.10],[1475.87,-1539.48],.093)
+traverse([1568.72,-1479.93],[1583.46,-1468.95],.125)
+holzplatz(structures,walk.base)
+assert(floor.occupied(1725,144.21)&&atHolzplatz(1725,144.21))
+assert(!atHolzplatz(1725,152.76))
+traverse([1712.01,142.72],[1723.66,152.14],.079)
+traverse([1723.66,152.14],[1730.32,155.28],.079)
+traverse([1730.32,155.28],[1768.4,154.81],.079)
+siloballen(structures,walk.base)
+assert(floor.occupied(1106.31,-1614.43))
+assert(floor.occupied(1130.81,-1614.04))
+assert.equal(ways.cover(1122,-1612),'yard')
+traverse([1122,-1629.7],[1122,-1603.61],.074)
+
+// Auf der Nord- und Südrampe des tiefer gelegenen Hofs bleibt ein
+// stetiger Anstieg. Die Hauptstrasse dazwischen behält ihr Niveau.
+traverse([-1061.66,-744],[-1053.44,-707],.055)
+traverse([-1066.16,-723.14],[-1054.12,-707.34],.055)
+assert(walk.height(-1057.43,-724)-walk.height(-1068.14,-724)>2.1)
 // Die zwei Geländer der Brücke an der Rüttistaldenstrasse bleiben
 // neben den Fahrspuren. Auch der Übergang auf beiden Seiten ist stetig.
 const ruetti=(s,d)=>[889.3+.916*s+.401*d,254.6-.401*s+.916*d]
@@ -335,9 +394,35 @@ for(const [x,z,dx,dz] of [
   for(const point of forest.slice(1,-1))assert.equal(ways.cover(...point),'path')
 }
 
+// Die schmalen Feld- und Waldwege bleiben im AV-Streifen. Höhen
+// und Querprofil auch auf der Böschung zwischen den Verzweigungen.
+{
+  const lines=[]
+  let line
+  paintTrails({
+    beginPath(){line=[]},moveTo(x,z){line.push([x,z])},lineTo(x,z){line.push([x,z])},
+    fill(){},stroke(){if(this.lineWidth<.55)lines.push(line)}
+  },1080,-1710,704)
+  assert.equal(lines.length,6)
+  let distance=0
+  for(const line of lines)for(let j=1;j<line.length;j++){
+    const [x,z]=line[j-1],[u,v]=line[j],length=Math.hypot(u-x,v-z)
+    const dx=(u-x)/length,dz=(v-z)/length
+    distance+=length
+    traverse([x,z],[u,v],.068)
+    for(let s=.6;s<length-.55;s+=.4){
+      const a=x+dx*s,b=z+dz*s
+      assert.equal(ways.cover(a,b),'path','Weierhaus bei '+a+'/'+b)
+      const y=t=>walk.base(a+t*dz,b-t*dx)
+      assert(Math.abs(y(.43)-y(-.43))<.22,'Pfad am Hang')
+    }
+  }
+  assert(distance>1490)
+}
+
 // Niedrige Einfassungen an Gärten und flache Rinnen vor Hofeinfahrten.
 const margins=roadMargins(ways)
-assert.equal(new Set(margins.map(m=>m.name)).size,48)
+assert.equal(new Set(margins.map(m=>m.name)).size,64)
 let length=0,driveways=0,steep=0,shoulder=0
 const samples=new Set()
 for(const {x,z,u,v,drive,verge,name} of margins){
@@ -354,8 +439,8 @@ for(const {x,z,u,v,drive,verge,name} of margins){
   assert.equal(check(a,b),'Trottoir Rinne gutter')
   samples.add(name)
 }
-assert(length-shoulder>18000&&driveways>8300&&shoulder>9700)
-assert.equal(samples.size,48)
+assert(length-shoulder>24000&&driveways>11300&&shoulder>18000)
+assert.equal(samples.size,64)
 assert(steep<50,'Quergefälle an Quartierstrassen')
 update(-3150,-2350)
 assert.equal(root.children.length,0,'Nicht mehr benötigte Trottoirgruppen entfernt')

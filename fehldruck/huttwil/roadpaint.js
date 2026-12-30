@@ -1,5 +1,7 @@
 import {paintDistricts} from './quarterpaint.js'
 import {paintOutskirts} from './outskirtpaint.js'
+import {paintFiechten,lindenZones} from './fiechtenpaint.js'
+import {paintYards} from './werkhof.js'
 
 // SWISSIMAGE 2024 ©swisstopo, 10 cm. Die lokalen Achsen folgen dem LV95-
 // Raster um E 2 631 000, N 1 218 000. Nach Süden nimmt z zu.
@@ -36,14 +38,16 @@ const crossings=[
  [-1274.17,377.14,-1272.71,378.72,3],
  [-1342.41,458.36,-1338.45,462.17,6],
  // Fiechtenstrasse unmittelbar südlich der Langenthalstrasse
- [-720.47,-294.83,-712.22,-291.39,8]
+ [-720.47,-294.83,-712.22,-291.39,8],
+ // Westlich der Ringstrasse sind die fünf Streifen nur 2.5 m lang.
+ [-1020.86,-208.25,-1018.65,-204.79,5,2.5]
 ]
 export const zebraAxes=crossings.map(([x,z,u,v])=>[x,z,u,v])
 
 // Markierungsfarbe und Projektion auf das Gelände kommen aus markings.js.
 export function paintOuterRoads(tools){
  const {stroke,path,dashed,zebra,yieldLine,arrow,parking,text,warning,weiss,gelb,blau}=tools
- for(const [x,z,u,v,n] of crossings)zebra([x,z],[u,v],n)
+ for(const [x,z,u,v,...args] of crossings)zebra([x,z],[u,v],...args)
 
  // Aneinandergereihte Leitlinien bei Einmündungen mit Rechtsvortritt.
  function guides(...lines){
@@ -52,6 +56,8 @@ export function paintOuterRoads(tools){
 
  paintDistricts(tools,guides,rhythm)
  paintOutskirts(tools,guides,rhythm)
+ paintFiechten(tools,guides,rhythm)
+ paintYards(tools)
 
  // Viehmarktstrasse und Übergang zum Brunnenplatz
  yieldLine([185.5,-61.45],[176.2,-64.9],14)
@@ -510,10 +516,11 @@ export function paintOuterRoads(tools){
  stroke([1194.15,-283.39],[1194.53,-288.59],.94,blau)
  path([[1171.29,-289.9],[1171.06,-287.84],[1174.04,-289.66],[1176.16,-287.52],
        [1179.17,-289.37],[1182.31,-286.88],[1182.57,-288.94]],.137,gelb)
- text('ZONE',[1159.95,-289.86],[1157.74,-291.1],1.15)
- text('30',[1161.91,-288.94],[1159.95,-289.86],1.78)
- text('ZONE',[1204.38,-284.12],[1206.68,-284.01],1.15)
- text('30',[1202.53,-284.28],[1204.38,-284.12],1.82)
+ const [linden,bruecken]=lindenZones
+ text('ZONE',linden.word,[1157.74,-291.1],1.15)
+ text('30',linden.number,linden.word,1.78)
+ text('ZONE',bruecken.word,[1206.68,-284.01],1.15)
+ text('30',bruecken.number,bruecken.word,1.82)
  guides(
   [[1138.6,-299.46],[1142.39,-297.41],[1147.64,-294.63],[1156.94,-289.96]],
   [[1142.39,-297.41],[1146.86,-297.05],[1149.44,-297.79],[1154.92,-301.49]],

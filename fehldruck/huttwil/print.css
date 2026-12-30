@@ -50,12 +50,12 @@ dialog p{font:14px/1.36 Text,Arial}
 .tools{flex-direction:column;position:absolute;top:10px;right:10px}
 .tools button{padding:0;font:bold 25px/1 Arial;width:42px;height:42px}
 #tip{margin:0;font-size:12px}
-#places{display:grid;grid-template-columns:repeat(8,minmax(0,1fr))}
-#places button:nth-child(2){grid-column:span 2}
+#places{display:grid;grid-template-columns:repeat(9,minmax(0,1fr))}
+#places button:nth-child(2){font-size:clamp(9px,1.27vw,15px);align-self:stretch}
 #places button{font-size:clamp(12px,1.65vw,17px);padding:.4em .05em}
 @media(max-width:660px) and (min-height:511px){
  #places{grid-template-columns:repeat(3,minmax(0,1fr))}
- #places button:nth-child(2){grid-column:auto}
+ #places button:nth-child(2){font-size:clamp(11px,3.34vw,16px)}
  #places button{font-size:clamp(12px,3.5vw,16px)}
 }
 #stick{display:none;position:absolute;bottom:max(57px,10vh);left:7vw;width:100px;height:100px;border-radius:50%;border:2px solid #fcf3dbbf;background:#2021204a;align-items:center;justify-content:center;pointer-events:auto;touch-action:none}

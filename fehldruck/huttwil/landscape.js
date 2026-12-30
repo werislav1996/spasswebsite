@@ -1,3 +1,4 @@
+import {worksGround} from './werkhof.js'
 import {plantedYards} from './neubaugaerten.js'
 import {poolSurfaces} from './poolgaerten.js'
 import {garageSurfaces} from './eichenweg.js'
@@ -149,6 +150,15 @@ const corrections=[
 
 // Der Kieshof und die Betonplatte am Silopaar Rüttistaldenstrasse 8.
 const farmyard=[
+ // Ballenlager am Weierhaus. Zwei getrennte Einfahrten, Grasinsel am
+ // Obstbaum und ein freier Gang durch die Stapel (SWISSIMAGE 2024).
+ {type:"yard",surface:"gravel",rings:[[
+   1100.7,-1635,1105.9,-1633,1104.2,-1629.6,1104,-1623.4,1107.8,-1622.8,
+   1113.5,-1625.8,1118.4,-1625.4,1118,-1629,1136,-1622.5,1135.9,-1618.8,
+   1139,-1615.8,1135.7,-1603.3,1135.3,-1599.1,1125.3,-1599.2,
+   1124.8,-1602.6,1118.3,-1601.7,1112.4,-1601,1103.7,-1602.4,
+   1102.7,-1600.6,1097.3,-1600.9,1097.3,-1604.6,1100.7,-1605.7,1102.7,-1609.2,1101.2,-1618.4,1100.8,-1626.4
+ ]]},
  {type:"yard",surface:"gravel",rings:[[905,298,910,298,909,328,924,330,925,344,908,345,908,351,905,353,904,346,896,343,896,337,901,331,901,320]]},
  {type:"yard",surface:"slabs",rings:[[913.8,316.4,923.9,318.2,924,330.8,911.52,328.06]]}
 ]
@@ -161,7 +171,7 @@ export function layers(ways){
  return [...(ways.land?.areas.filter(a=>a.type==='field'||a.type==='crop')??[]),...before,
   ...(ways.land?.areas.filter(a=>['yard','grove','garden'].includes(a.type))??[]),
   ...(ways.aprons??[]),...(ways.land?.areas.filter(a=>a.type==='patio')??[]),corrections[0],
-  ...after.filter(a=>a.type==='paved'),...friloSurfaces(),...garageSurfaces(),...poolSurfaces(),...farmyard,...sportsAreas,...last.filter(a=>a.type==='parking'),
+  ...after.filter(a=>a.type==='paved'),...friloSurfaces(),...garageSurfaces(),...poolSurfaces(),...farmyard,...worksGround(),...sportsAreas,...last.filter(a=>a.type==='parking'),
   ...after.filter(a=>a.type!=='paved'&&a.type!=='walk'&&a.type!=='island'),
   ...last.filter(a=>a.type==='bus'),...after.filter(a=>a.type==='walk'||a.type==='island'),
   ...parkingSurfaces()]

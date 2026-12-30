@@ -1,3 +1,4 @@
+import {worksGrade} from './werkhof.js'
 import {daehlenGrade} from './neubaugaerten.js'
 import {garageGrade} from './eichenweg.js'
 import {friloGrade} from './frilopark.js'
@@ -9,6 +10,8 @@ import {bays,nearby,onBay,segments,carve,cutEdges} from './bays.js'
 // die Ausrundungen an den Fussgängerstreifen sind für das Spiel modelliert.
 import {bridgeLevel,bridgeRails,kerbHeight,sideGrade} from './crossings.js'
 import {footpaths,footrails,stairBase} from './footbridges.js'
+import {ostDeck,ostRails} from './oststeg.js'
+import {holzplatz,durchlaesse,siloballen} from './waldwege.js'
 import {roadMargins,shapeRoads,marginTiles,drawMargins} from './residentialways.js'
 import {cutUnderpass,underpassFloor,underpass} from './langenthal.js'
 import {stairBed,parkAccess,parkRails} from './oberdorfwege.js'
@@ -336,7 +339,10 @@ function meshes(model,base,part){
   const {THREE}=model,{r,kind,level,front,lots}=part
   const step=kind==='stone'||kind==='terrace'
   const slab=kind==='deck'||kind==='asphalt'||kind==='concrete'
-  const underside=slab?(x,z)=>level(x,z)-.145:base
+  // Eine auf der Böschung liegende Betonplatte muss mit ihrer
+  // Stirnseite auch auf der tieferen Seite in den Boden reichen.
+  const thickness=kind==='concrete'?.24:.145
+  const underside=slab?(x,z)=>level(x,z)-thickness:base
   const out={side:[],gutter:[],lip:[],top:[],drain:[]},pts=[]
   for(let i=0;i<r.length;i+=2)pts.push(new THREE.Vector2(r[i],r[i+1]))
   for(const face of THREE.ShapeUtils.triangulateShape(pts,[])){
@@ -423,6 +429,7 @@ export function sidewalks(ways,height){
   const terrain=streetLevel(busLevel(bridgeLevel(height,sampler)))
   const margins=roadMargins(ways)
   const changes=shapeRoads(ways,terrain,margins)
+  worksGrade(changes,ways.cover)
   cutUnderpass(changes)
   stairBed(changes,terrain)
   ahornGrade(changes,terrain)
@@ -436,6 +443,7 @@ export function sidewalks(ways,height){
   corner(add)
   churchyard(add)
   footpaths(add)
+  ostDeck(add)
   underpassFloor(add)
   parkAccess(add,base)
   ahornSteps(add)
@@ -450,6 +458,10 @@ export function sidewalks(ways,height){
     if(model.kit&&model.ground){
       bridgeRails(model,base)
       footrails(model)
+      ostRails(model)
+      holzplatz(model,base)
+      durchlaesse(model,base)
+      siloballen(model,base)
       underpass(model)
       parkRails(model)
       ahornRails(model,base)
