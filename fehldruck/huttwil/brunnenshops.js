@@ -19,7 +19,7 @@ export const brunnenshops=[
   bays:[1.56,-.45,'D',-.41,2.06,-.44,'D',-.46,2.72],sill:.42,photo:true,
   ref:'https://www.huttwil.ch/freizeit/sehenswuerdigkeiten.html/135',image:row},
  {id:1441551,wall:[212.02,-110.60,203.82,-113.59],address:'Brunnenplatz 14',
-  name:'Pöstli',kind:'cafe',style:'serif',frame:0xe3e1ce,stone:0x9fa593,sign:0xa3aa98,
+  name:'Pöstli',view:[205,-122.87,.143],kind:'cafe',style:'serif',frame:0xe3e1ce,stone:0x9fa593,sign:0xa3aa98,
   ink:0x254234,bays:['D',-.37,1.53,-.53,1.53,-.53,1.53,-.47],sill:.68,
   photo:true,ref:'https://www.poestlihuttwil.ch/',image:row},
  {id:1441552,wall:[220.60,-107.44,212.02,-110.60],address:'Brunnenplatz 16',

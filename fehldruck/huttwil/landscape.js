@@ -1,3 +1,7 @@
+import {westVorplatz} from './bahnhofwest.js'
+import {ostVorplatz} from './bahnhofost.js'
+import {stadtVorplatz} from './staedtli.js'
+import {tankGround} from './tankstellen.js'
 import {westGround as marktWestGround} from './westplaetze.js'
 import {mitteGround} from './mitteplaetze.js'
 import {ostGround} from './ostplaetze.js'
@@ -196,8 +200,9 @@ export function layers(ways){
   ...(ways.land?.areas.filter(a=>['yard','grove','garden'].includes(a.type))??[]),
   ...(ways.aprons??[]),...(ways.land?.areas.filter(a=>a.type==='patio')??[]),corrections[0],
   ...paved.map((a,i)=>tones?{...a,surface:tones[i]}:a),...patches,
-  ...marktWestGround(),...mitteGround(),...ostGround(),...friedhofGround(),
-  ...friloSurfaces(),...garageSurfaces(),...poolSurfaces(),...farmyard,...worksGround(),...westGround(),...townGround(),...sportsAreas,...last.filter(a=>a.type==='parking'),
+  ...marktWestGround(),...mitteGround(),...stadtVorplatz(),...ostGround(),...friedhofGround(),
+  ...friloSurfaces(),...garageSurfaces(),...poolSurfaces(),...farmyard,...worksGround(),...westGround(),...townGround(),...sportsAreas,
+  ...westVorplatz(),...ostVorplatz(),...tankGround(),...last.filter(a=>a.type==='parking'),
   ...after.filter(a=>a.type!=='paved'&&a.type!=='walk'&&a.type!=='island'),
   ...last.filter(a=>a.type==='bus'),...after.filter(a=>a.type==='walk'||a.type==='island'),
   ...parkingSurfaces()]

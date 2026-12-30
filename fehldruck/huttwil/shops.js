@@ -289,28 +289,6 @@ function benches(s,parts){
  }
 }
 
-function ladybirds(s,mid,y){
- const {k,p}=s
- const cloth=k.stamp('Stöckli Marienkäfer',.779,(g,W,H)=>{
-   g.scale(W/100,H/130)
-   const circle=(x,y,r,c)=>{
-     g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill()
-   }
-   g.fillStyle='#d45551';g.fillRect(0,0,100,130)
-   g.fillStyle='#251f28';g.fillRect(0,0,100,41)
-   g.fillRect(49,39,3,91)
-   for(const i of [-1,1]){
-     circle(50+i*15,26,9,'#f7ebcf');circle(50+i*14,28,6,'#241f26')
-     for(const j of [0,1,2])circle(50+i*(j===1?34:21),59+j*29,12,'#251f28')
-   }
- },144)
- for(let i=-1;i<=1;i++){
-   const u=mid+i*.935
-   k.wire(...p(u,y+.38,.11),...p(u,y+.65,.98),.042,shadow)
-   k.poster(cloth,...p(u,y+.034,.889),.813,1.184,s.a,-i*.242,.127)
- }
-}
-
 export function shopWindow(s,shop){
  const {box,slab,at,block}=s,{id,frame,from=0,to=1}=shop
  const w=s.len*(to-from)-.222,mid=s.len*(to+from)/2
@@ -340,7 +318,6 @@ export function shopWindow(s,shop){
  signboard(s,shop,mid,w,line)
  if(id===1441538)veranda(s,parts,mid,w,cap,level+shop.sill,frame)
  if(id===1441547)benches(s,parts)
- if(id===1441602)ladybirds(s,mid-.84,cap+1.153)
  if(shop.awning)awning(s,shop,mid,w,cap)
  if(id===9017436||id===502116807){
    const u=mid+(id===9017436?1:-1)*.99

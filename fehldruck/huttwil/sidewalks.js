@@ -1,3 +1,5 @@
+import {bahnhofStufen} from './bahnhofwest.js'
+import {ostStufen} from './bahnhofost.js'
 import {terraceGround} from './westgaerten.js'
 import {worksGrade} from './werkhof.js'
 import {daehlenGrade} from './neubaugaerten.js'
@@ -445,6 +447,7 @@ export function sidewalks(ways,height){
   const base=floraweg(stairBase(sideGrade(terrain,parts,ways.cover,sampler,changes),sampler))
   for(const [r,count] of station)add(r,'station',level,count)
   gallery(add)
+  bahnhofStufen(add)
   entrance(add)
   corner(add)
   churchyard(add)
@@ -454,6 +457,7 @@ export function sidewalks(ways,height){
   underpassFloor(add)
   parkAccess(add,base)
   ahornSteps(add)
+  ostStufen(add)
   parts.push(...marginTiles(margins))
   function standing(x,z){
     let y=base(x,z)

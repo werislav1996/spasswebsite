@@ -131,7 +131,9 @@ dialog p{font:14px/1.36 Text,Arial}
  #streetwalk label{display:none}
  #shopwalk button,#streetwalk button[data-visit]{font-size:14px}
  #places button{font-size:clamp(10px,1.8vw,14px)}
- #places{gap:3px}
+ #places{gap:3px;max-height:clamp(48px,calc(95dvh - 287px),119px);overflow-y:auto;scrollbar-width:thin}
+ .tools{top:4px;right:4px;gap:3px}
+ .tools button{width:29px;height:29px;font-size:21px}
 }
 @media(max-width:480px){
  #places button{padding:.61em 0}

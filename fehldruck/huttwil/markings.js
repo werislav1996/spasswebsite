@@ -1,3 +1,6 @@
+import {bahnhofMarken} from './bahnhofwest.js'
+import {stadtPaint} from './staedtli.js'
+import {tankPaint} from './tankstellen.js'
 import {paintOuterRoads} from './roadpaint.js'
 import {zoneSigns} from './outskirtpaint.js'
 import {entranceSigns,prioritySigns} from './fiechtenpaint.js'
@@ -518,5 +521,8 @@ function layout({stroke,path,dashed,zebra,yieldLine,arrow,parking,text,warning})
   yieldLine([326,-118.44],[336.44,-119.78],14)
   path([[326,-118.44],[326.78,-115.44],[328.78,-112.89],[331.44,-110.89],[334.89,-109.67]])
 
+  bahnhofMarken({parking})
+  stadtPaint({stroke,blau})
+  tankPaint({stroke,dashed,gelb})
   paintOuterRoads({stroke,path,dashed,zebra,yieldLine,arrow,parking,text,warning,weiss,gelb,blau})
 }

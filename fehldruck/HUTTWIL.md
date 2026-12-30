@@ -1,6 +1,6 @@
 # Huttwil frei erkunden
 
-Im FEHLDRUCK-Hauptmenü **Huttwil → Frei erkunden** auswählen. Der [Rundgang](./huttwil/) startet auf dem Bahnhofplatz. Er hat eigene Eingaben und verändert keine Spielstände. Die 32 festen Sprungziele, der Strassenrundgang und die Ladenfronten führen in dieselbe zusammenhängende Aussenwelt.
+Im FEHLDRUCK-Hauptmenü **Huttwil → Frei erkunden** auswählen. Der [Rundgang](./huttwil/) startet auf dem Bahnhofplatz. Er hat eigene Eingaben und verändert keine Spielstände. Die 40 festen Sprungziele, der Strassenrundgang und die Ladenfronten führen in dieselbe zusammenhängende Aussenwelt.
 
 | Aktion | Steuerung |
 | --- | --- |
@@ -13,6 +13,8 @@ Im FEHLDRUCK-Hauptmenü **Huttwil → Frei erkunden** auswählen. Der [Rundgang]
 | Hausnummer besuchen | Bei den Strassen 11 bis 90 im Ortsplan das Feld **Nr.** öffnen, eine Nummer wählen und **Zum Haus** drücken. Ohne Nummer bleibt **Zur Strasse** aktiv. |
 | Plätze und Freizeit | Mit **M** den Ortsplan öffnen und **OTTO’S**, **Ribimatte**, **Spielplatz** oder **Badi** wählen. |
 | Parkplätze und Werkhöfe | **Campus**, **Posthof**, **Sägerei**, **Friedhof**, **FLYER**, **LANDI** und **P Badi** öffnen die neuen Ansichten. **P Badi** führt zur Einfahrt am Krummackerweg, **Badi** ins Bad. |
+| Bahnhofstrasse und Marktgasse | **Coop**, **Rupli**, **Zäntrum** und **Stöckli** liegen auf dem Weg vom Bahnhof zum Brunnenplatz. Im Feld **Ladenfronten** sind auch die Schrägansichten beim Schultheissenbad, an der Marktgasse 7a und beim Pöstli zu finden. |
+| Tankstellen | **Rupli** an der Bahnhofstrasse, **Grädel** und **AGROLA** an der Bernstrasse, **Pronto** und **Fredy’s** an der Luzernstrasse. Vom jeweiligen Ziel aus zu Fuss weitergehen. |
 | Westliche Quartiere | **Attika** zeigt die Silostrasse 9, **Mühlengarten** den Anbau an der Fiechtenmühle 6d und **Waldbrücke** die Bahnquerung im Huttwilwald. |
 | Gewerbe und Wald | **Bahnsteg** führt über die Gleise an der Brückenstrasse. **Biofarm** zeigt die Ziegelbachstrasse 4 und **Holzlager** die Beigen an der Kammernwaldstrasse. |
 | Neue Quartiere | **Silos** zeigt den Hof an der Rüttistaldenstrasse 8. **Frilopark** führt zum Innenhof am Friloweg. |
@@ -200,7 +202,7 @@ Alle Ortsbilder dienen nur der Orientierung. Der Rundgang lädt weder Panoramen 
 
 ### Oberdorfparkplatz und alte Turnhalle
 
-An der südlichen Einfahrt liegen fünf Vortrittsdreiecke, kurze Leitstriche, ein Entwässerungsrost und ein abgerundeter Randstein. Die Aufschrift «SCHULE» und das Warnsymbol folgen der Fahrbahn. An 395 gemeinsamen Kanten der Fahrbahnflächen entfällt der künstliche Querstreifen, auch hier beim Abzweig vom Dornackerweg. Am nördlichen Aufgang überwindet eine Treppe mit 18 Stufen den Geländesprung. Zum Pausenplatz hin stehen zwölf einzelne Betonblöcke mit Lücken. Die Lage folgt der sichtbaren Kante. Die Höhe von 39 bis 74 cm und die Abstände unter den Bäumen sind nach Ortsbeschreibung geschätzt. Am südlichen Grünstreifen folgt die Mauer abschnittsweise dem Gefälle.
+An der südlichen Einfahrt liegen fünf Vortrittsdreiecke, kurze Leitstriche, ein Entwässerungsrost und ein abgerundeter Randstein. Die Aufschrift «SCHULE» und das Warnsymbol folgen der Fahrbahn. An 426 gemeinsamen Kanten der Fahrbahnflächen entfällt der künstliche Querstreifen, auch hier beim Abzweig vom Dornackerweg. Am nördlichen Aufgang überwindet eine Treppe mit 18 Stufen den Geländesprung. Zum Pausenplatz hin stehen zwölf einzelne Betonblöcke mit Lücken. Die Lage folgt der sichtbaren Kante. Die Höhe von 39 bis 74 cm und die Abstände unter den Bäumen sind nach Ortsbeschreibung geschätzt. Am südlichen Grünstreifen folgt die Mauer abschnittsweise dem Gefälle.
 
 An der alten Turnhalle sind Dachform, Eingangsbereich und Kamin ausgearbeitet. Hof und Körbe haben eigene Markierungen und Abmessungen. Fassadeneinteilung, Fensterrahmen, Farben und Ausstattung sind teilweise rekonstruiert.
 
@@ -216,17 +218,37 @@ Alle acht Perronuhren sind beidseitig ablesbar. Gehäuse, umlaufender Rand, Zeig
 
 Die 84 vermessenen Wasserbecken umfassen nach Sichtung der Luftbilder 27 Gartenpools, drei Becken des Freibads, 17 abgedeckte Speicher und 37 weitere Becken. Die Zuordnung ist eine Interpretation des Bildstands. Beckenränder und Wasserspiegel folgen der Grundfläche. Die Darstellung zeigt einen angenommenen Sommerzustand mit Platten, Lichtbrechung und Einstiegsbügeln. Wassertiefe, Ausstattung und heutiger Betriebszustand sind nicht vermessen.
 
+### Vom Bahnhof ins Städtli
+
+Die Sprungziele folgen dem Strassenverlauf. Ein Klick auf einen der folgenden Vergleiche öffnet ein separates Panorama. Aufnahmedaten beziehen sich auf die gesichteten Ansichten. Google kann bei einem späteren Aufruf eine andere Aufnahme anbieten.
+
+| Abschnitt | Sichtbare Details und Umsetzung |
+| --- | --- |
+| [Bahnhofstrasse 44–26](./huttwil/bahnhofwest.js) | Strassenbilder vom Juni 2023 am [Bahnhof](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=47.1143118,7.8421255&heading=64), beim [Coop](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=47.1142658,7.8424150&heading=189), an der [Rampe bei Nr. 42](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=47.1141369,7.8432442&heading=18) und bei der [DROPA](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=47.1141098,7.8434906&heading=164&pitch=23). Blumenverkauf und Wagen, Stoffbahnen, Storen, Velobügel, Glasvorbauten und Schachtdeckel. Der [Bancomat an Nr. 39](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=47.1141369,7.8432442&heading=192) hat eine eigene Ansicht. Aufteilung bei Nr. 29a und am Ostteil der Nr. 39 teilweise geschätzt. |
+| [Bahnhofstrasse 24–1](./huttwil/bahnhofost.js) | Die Ansichten vom Juni 2023 zeigen den [Kiesplatz](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=47.113939,7.8462265&heading=21), den [Brunnen bei der Krone](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=47.1139553,7.8464886&heading=0), das [Schultheissenbad](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=47.1139962,7.8474056&heading=345) und die [Glasüberdachung des Post Zäntrums](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=47.1140097,7.8477989&heading=183). Seitenzugang der Post nach Ansicht vom September 2013. Bei Nr. 11 passt nur der untere Balkon unter das vermessene Dach. Stufen und Podeste liefern ihre Oberkanten auch für die Gehprobe. |
+| [Marktgasse und Brunnenplatz](./huttwil/staedtli.js) | [Fahnen bei Stöckli](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=47.1137889,7.8492748&heading=200), Auslagen und Kugelbäume nach Ansichten vom Oktober und November 2022. [Brunnenplatz](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=47.1134336,7.8495398&heading=155) vom Juni 2023 sowie vier ergänzende 360°-Ansichten zwischen 2019 und 2024. Am Südrand liegen 16 Schrägfelder auf der Pflästerung. Die Tür des Guter Hirte ist auf die Treppe ausgerichtet. Bei der heutigen Nutzung einzelner Läden bleiben Lücken. |
+
+### Fünf Tankstellen
+
+[Zapfinseln, Unterdecken, Leuchten, Schläuche, Automaten und Beschriftungen](./huttwil/tankstellen.js) sind eigene Modelle. Die Dachkonturen stammen aus den Gebäudedaten. Zapfsäulen, Pflanzen, Fahrzeuge und Schilder sind nach den sichtbaren Proportionen angenähert. Die angezeigten Preise sind feste Dekoration der Spielwelt.
+
+- **Rupli** an der Bahnhofstrasse 25. [Strassenbild vom Juni 2023](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=47.1139229,7.8452717&heading=180) mit zwei Säulen, Automat, Trägern, Hydrant und Rinne zwischen Vorplatz und Trottoir.
+- **Grädel-Oil** bei der [Centralgarage](https://www.huttwil.ch/wirtschaft/gewerbe.html/121/company/125). [Ansicht vom Juni 2023](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=47.1135056,7.8411707&heading=142) mit gelben Stützen, Schaufenstern und Fahnen auf der anderen Strassenseite. Der Gebäudeeingang trägt im Adressdatensatz die Nr. 7a.
+- **AGROLA** beim [TopShop](https://www.topshop.ch/standorte-oeffnungszeiten/detail/topshop-schwarzenbach-huttwil/) an der Bernstrasse 62. Am Vorplatz zeigt Street View kein direktes Panorama. Die Dachfläche, vorhandene Standortansichten und das Luftbild bestimmen den Aufbau. Insbesondere die Anordnung der Pumpen ist geschätzt.
+- **[Coop Pronto](https://www.coop-pronto.ch/de/standorte/huttwil)** an der Luzernstrasse 24b. [Ansicht von Osten](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=47.1135247,7.8535170&heading=220) vom November 2022 und [Front](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=47.1135347,7.8532272&heading=171) vom Mai 2023. Vier Zapfinseln, ein seitlicher AdBlue-Behälter und eine bepflanzte Trennung mit Hydrant. Der bisher geschlossene Dachumriss ist im Ortsplan und für Kollisionen auf die vier eigentlichen Shopwände zurückgenommen.
+- **[Fredy’s](https://heizoel-fredy.ch/tankstellen/huttwil/)** bei der Touring-Garage. [Ansicht vom Juni 2023](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=47.1148664,7.8654125&heading=217) mit roter Blende, kurzer Hecke und Steinband. Die Nr. 76a bezeichnet den kleinen Bau unter dem Dach. Die flache, beidseitig gestrichelt abgegrenzte Strassenmitte und die gelben Radstreifen folgen Street View 2023 und SWISSIMAGE 2024. Die Vermessung führt die Mitte separat als Insel. Spätere Änderungen sind nicht bildlich bestätigt.
+
 ### Ladenfronten vom Bahnhof bis zum Brunnenplatz
 
-Der Ortsplan bietet 75 Blickpunkte. Die Auswahl folgt der Bahnhofstrasse in absteigender Hausnummernfolge, dann der Marktgasse und dem Brunnenplatz. Mehrere Läden können unter einer Adresse liegen. Eckhäuser können mehrere Blickrichtungen haben. Die farbige Linie markiert genau den gewählten Wandabschnitt.
+Der Ortsplan bietet 76 Blickpunkte für Ladenfronten. Die Auswahl folgt der Bahnhofstrasse in absteigender Hausnummernfolge, dann der Marktgasse und dem Brunnenplatz. Mehrere Läden können unter einer Adresse liegen. Eckhäuser können mehrere Blickrichtungen haben. Die farbige Linie markiert genau den gewählten Wandabschnitt.
 
 | Abschnitt | Ladenfronten | Gebäude | Davon Abschnitte mit Bildbeleg |
 | --- | ---: | ---: | ---: |
-| [Bahnhofstrasse](./huttwil/bahnhofshops.js) | 45 | 36 | 14 |
-| [Marktgasse](./huttwil/marktshops.js) | 18 | 14 | 13 |
+| [Bahnhofstrasse](./huttwil/bahnhofshops.js) | 46 | 36 | 31 |
+| [Marktgasse](./huttwil/marktshops.js) | 18 | 14 | 15 |
 | [Brunnenplatz](./huttwil/brunnenshops.js) | 7 | 7 | 4 |
 
-Die 70 Abschnitte enthalten 259 Fensterfelder und 77 Türöffnungen. Dazu kommen fünf separat gestaltete Ansichten bei [Frischpunkt](https://www.frischpunkt.ch/frischpunkt-huttwil/), BLS, [Stadthaus](https://stadthaus-daluca.ch/), [Bibliothek](https://www.b-oa.ch/kontakt/huttwil/) und [Hirtestube](https://hirtestube.ch/). Vier dieser fünf Ansichten haben ebenfalls Bildbelege. Sechs Fronten an der Bahnhofstrasse bleiben ohne Geschäftsbezeichnung. Das sagt nichts über einen Leerstand aus.
+Die 71 Abschnitte enthalten 259 Fensterfelder und 78 Türöffnungen. Dazu kommen fünf separat gestaltete Ansichten bei [Frischpunkt](https://www.frischpunkt.ch/frischpunkt-huttwil/), BLS, [Stadthaus](https://stadthaus-daluca.ch/), [Bibliothek](https://www.b-oa.ch/kontakt/huttwil/) und [Hirtestube](https://hirtestube.ch/). Vier dieser fünf Ansichten haben ebenfalls Bildbelege. Sechs Fronten an der Bahnhofstrasse bleiben ohne Geschäftsbezeichnung. Das sagt nichts über einen Leerstand aus.
 
 - **Mit Bildbeleg** bedeutet, dass Orts- oder Geschäftsfotos einzelne Details zeigen. Einige Bilder zeigen nur einen Teil der Front oder den Blick von innen. Fensterbreiten, Auslagen und Farben bleiben Schätzungen.
 - **Angenähert** bezeichnet die Aufteilung nach Gebäudekanten und Adressen. Eine EGID kann zu mehreren Geschäften und einem Treppenhaus gehören. Der Registerpunkt verschiebt nur eine nahe, eindeutig zugeordnete Tür ohne Bildbeleg. Beim Postzäntrum ist insbesondere der Eingang zu Denner an der Nr. 3a geschätzt.
@@ -244,9 +266,9 @@ Der Massstab bezieht sich auf die Geodaten. Die Erfassungsjahre unterscheiden si
 
 Die für das Spiel aufbereiteten Daten liegen in `huttwil/data/`. Zur Laufzeit ist kein Kartenserver nötig. Aus dem Stammverzeichnis des Repositories mit `python3 -m http.server 8000` starten und [die Karte](http://localhost:8000/fehldruck/huttwil/) in einem aktuellen Browser mit WebGL 2 öffnen.
 
-Mit Node.js 22 oder neuer prüft `node fehldruck/tests/huttwil.mjs` die komprimierten Daten, Geländenähte, Baukörper, Sprungziele und die 584,9 m lange Teststrecke bis zum Brunnenplatz. Zusätzlich prüft der Test die 90 Strassenziele, die Hausnummern, die Spielfeldlinien und die Toröffnungen, die Lage der Markierungen, Gärten, Balkone, Fenster und Fassadenfluchten, alle 77 Türzugänge in beiden Richtungen, die 75 Blickpunkte im Hoch- und Querformat, die beiden Bahnhofstüren und die seitlichen Treppen am Kirchhof. Mit `node fehldruck/tests/huttwil-trottoir.mjs` lässt sich die Laufhöhe mit den tatsächlichen Schnittpunkten der 3D-Flächen vergleichen.
+Mit Node.js 22 oder neuer prüft `node fehldruck/tests/huttwil.mjs` die komprimierten Daten, Geländenähte, Baukörper, Sprungziele und die 584,9 m lange Teststrecke bis zum Brunnenplatz. Zusätzlich prüft der Test die 90 Strassenziele, die Hausnummern, die Spielfeldlinien und die Toröffnungen, die Lage der Markierungen, Gärten, Balkone, Fenster und Fassadenfluchten, alle 78 Türzugänge in beiden Richtungen, die 76 Blickpunkte im Hoch- und Querformat, die beiden Bahnhofstüren und die seitlichen Treppen am Kirchhof. Mit `node fehldruck/tests/huttwil-trottoir.mjs` lässt sich die Laufhöhe mit den tatsächlichen Schnittpunkten der 3D-Flächen vergleichen.
 
-Der Test `node fehldruck/tests/huttwil-fenster.mjs` prüft die Rahmen der überarbeiteten Gebäude der Strassen 43–90 gegen die tatsächlichen Dachflächen, Untersichten und Stirnblenden. Die Prüfung umfasst aktuell 8 635 Rahmen an 502 Gebäuden. Sie bezieht sich auf die erfassten Fassaden und Terrassenwände.
+Der Test `node fehldruck/tests/huttwil-fenster.mjs` prüft die Rahmen der überarbeiteten Gebäude der Strassen 43–90 gegen die tatsächlichen Dachflächen, Untersichten und Stirnblenden. Die Prüfung umfasst aktuell 8 634 Rahmen an 502 Gebäuden. Sie bezieht sich auf die erfassten Fassaden und Terrassenwände.
 
 Mit `node fehldruck/tests/huttwil-linien.mjs` lassen sich die Lage der Parkfelder, die Zonentafeln, der Abstand der Linien vom Fahrbelag und die Flächen der fünf gelben Streifen an der Fiechtenstrasse prüfen. Der Haupttest prüft auch die Durchgänge zwischen den Tennisfeldern, den Boden unter den Terrassen und die Erreichbarkeit der Hausansichten.
 

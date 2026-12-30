@@ -541,7 +541,13 @@ export function dressShopHouse(model,id,faces){
    if(!f.pitch||f.len<2.38)continue
    const s=facade(model,f,mesh.walls),{at,free,box,eave}=s
    const shop=matchingShop(id,f)
-   if(terrace&&shop){f.pitch=0;continue}
+   // Die kurze Wand rechts der Bank trägt den Bancomaten und die
+   // Anschrift. Hier bleiben die automatischen Fenster und Kästen aus.
+   if(id===1441450&&Math.abs(f.x+302.42)<.08&&Math.abs(f.z+199.68)<.08){
+     f.pitch=0;f.floor=0;continue
+   }
+   // Nr. 37 hat eigene Fenster mit Storen in bahnhofwest.js.
+   if(shop&&(terrace||id===1441449)){f.pitch=0;continue}
    const west=id===1441451&&f.dz>.94
    const inn=id===1441456&&f.dz<-.94&&f.len>12
    const mid=f.len/2

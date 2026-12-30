@@ -51,7 +51,11 @@ assert.equal(ways.tracks.length,68)
    count++
  }
  assert.deepEqual(joins,[76.13,76.13],'Asphalt an der Einfahrt Oberdorf')
- assert.equal(count,790)
+ // Der Abbiegestreifen bei Fredy teilt 31 Randsegmente mit der Strasse.
+ const median=ways.areas.find(a=>a.type==='road'&&a.rings.length===1&&contains(a.rings[0],1369.5,-286.8))
+ assert(median)
+ assert.equal(seams.get(median.rings[0]).size,31)
+ assert.equal(count,852)
 }
 const labels=JSON.parse(await readFile(new URL('../huttwil/data/labels.json',import.meta.url)))
 assert.equal(new Set(labels.map(l=>l[0])).size,90)
@@ -279,7 +283,33 @@ const guide=streets(ways,floor,paths.height)
 const signs=streetSigns(model,guide.list)
 assert(!signs.some(p=>p.name==='Dornackerweg'))
 assert(signs.filter(p=>p.gate&&Math.hypot(p.gate.x-p.x,p.gate.z-p.z)<15).length>=80)
-assert.equal(places.length,32)
+assert.equal(places.length,40)
+{
+ const labels=places.map(p=>p.label??p.name)
+ assert.equal(new Set(labels).size,places.length)
+ for(const label of ['Coop','Rupli','Zäntrum','Stöckli','Grädel','AGROLA','Pronto','Fredy’s'])
+   assert(labels.includes(label),label)
+ // Die Zapfinseln sind Hindernisse, das freie Feld unter dem Dach nicht.
+ // Pro Station mindestens eine Gasse über die ganze Tiefe begehen.
+ for(const [name,x,z,a,u,v,l,start,end] of [
+   ['Rupli',-138.11,-176.50,Math.PI,0,-3.27,4.12,2,-5.68],
+   ['Grädel',-446.4,-135.74,Math.PI+.748,4.27,-3.31,7.77,.614,-5.69],
+   ['Pronto',470.11,-132.73,Math.PI-.1409,5.66,-3.38,2.87,-.26,-14.95],
+   ['Fredy',1374.72,-278.74,Math.PI+.566,4.118,-4.967,.37,-.1,-9.14],
+   ['AGROLA',-1212.55,295.94,.593,9.61,-6.3,6.47,0,-20.47]
+ ]){
+   const c=Math.cos(a),s=Math.sin(a)
+   const p=(i,j)=>[x+c*i+s*j,z-s*i+c*j]
+   assert(floor.occupied(...p(u,v),.05),name+' Zapfinsel')
+   const [X,Z]=p(l,start),[A,B]=p(l,end),visitor={x:X,z:Z}
+   assert(floor.valid(X,Z),name+' Einfahrt')
+   floor.walk(visitor,A-X,B-Z)
+   assert(Math.hypot(visitor.x-A,visitor.z-B)<.01,name+' Gasse unter dem Dach')
+ }
+ assert(floor.occupied(471,-111),'Pronto-Shop')
+ assert.equal(ways.cover(1369.5,-286.8),'road')
+ assert(Math.abs(paths.height(1369.5,-286.8)-paths.base(1369.5,-286.8))<.002)
+}
 {
  const {tones,patches}=ways.land
  assert.equal(tones.length,ways.areas.filter(a=>a.type==='paved').length)
@@ -661,8 +691,8 @@ for(const shop of shops){
    assert(Math.hypot(p.x-c,p.z-d)<.01,address+' Rückweg')
  }
 }
-assert.deepEqual([shops.length,new Set(shops.map(s=>s.id)).size,windows,doors],[70,57,259,77])
-assert.equal(visits.length,75)
+assert.deepEqual([shops.length,new Set(shops.map(s=>s.id)).size,windows,doors],[71,57,259,78])
+assert.equal(visits.length,76)
 for(const shop of visits){
  const {wall:[x,z,X,Z],from=0,to=1,address}=shop
  const t=(from+to)/2

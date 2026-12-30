@@ -215,6 +215,10 @@ export function kerbHeight(cover){
       }
   }
   for(const [a,b,u,v] of ramps)lower(a,b,u,v)
+  // Die durchlaufenden Gehwege vor den Tankstellen sind an beiden
+  // Kanten abgesenkt. Bei der Garage bleibt der Belag als Band erhalten.
+  lower(-146.93,-178.99,-130.53,-178.66,.018,1.85,1.18)
+  lower(-457.83,-126.16,-434.18,-150.44,.017,1.49,1.37)
   function driveways(r,front){
     if(!cover)return
     let first,last,length=0,depth=0

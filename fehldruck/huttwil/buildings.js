@@ -32,6 +32,11 @@ export async function loadBuildings() {
      infill:residential?'home':'shed'})
    ids.add(id)
  }
+ // Beim Coop Pronto umfasst der Dachumriss auch die offenen
+ // Zapfinseln. Nur die vier bis zum Boden reichenden Shopwände sind
+ // ein Hindernis. Das Vordach selbst bleibt in den Dach- und Wanddaten.
+ const pronto=buildings.find(b=>b.id===160012328)
+ if(pronto)pronto.rings=[[462.2,-117.84,460.85,-108.46,481.49,-105.54,482.81,-114.87]]
  completeArcade(buildings)
  projectHouses(buildings)
  return buildings

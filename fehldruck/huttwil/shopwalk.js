@@ -28,6 +28,12 @@ function axis(shop){
 // weder den Standort noch den Blick zur Mitte der Front versperren.
 export function approach(shop,ground,portrait=false){
  const {x,z,dx,dz,width}=axis(shop)
+ // Im Querformat auch die Vorzone und die Nachbarhäuser zeigen.
+ // Hochformat und versperrte Standorte verwenden die freie Sichtlinie.
+ if(shop.view&&!portrait){
+   const [X,Z,pitch]=shop.view
+   if(ground.valid(X,Z))return {x:X,z:Z,yaw:Math.atan2(x-X,Z-z),pitch}
+ }
  const distance=Math.min(portrait?10:8.8,Math.max(4.5,width*(portrait?.9:.627)))
  let fallback
  for(const scale of [1,.85,.72,1.2,.59,.46,.34]){

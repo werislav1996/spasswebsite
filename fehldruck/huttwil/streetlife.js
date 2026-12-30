@@ -1,3 +1,7 @@
+import {bahnhofOst} from './bahnhofost.js'
+import {bahnhofWest} from './bahnhofwest.js'
+import {staedtli} from './staedtli.js'
+import {tankstellen} from './tankstellen.js'
 import {westLife} from './westplaetze.js'
 import {mitteLife} from './mitteplaetze.js'
 import {ostLife} from './ostplaetze.js'
@@ -317,7 +321,7 @@ export function streetLife(model){
    [-187.4,-137.25,-.133,0x2c383b],[-85.85,-129.8,1.43,0x92352c],
    [217.2,23.15,.07,0xd6ccc1],[217.5,27.7,pi+.07,0x35444c],[215.7,3.3,.07,0x24405e],
    [87.2,-92.55,-.175,0xc6bfae],[156.55,-117.2,.124,0xf0ead7],
-   [486.2,-119.72,-.175,0xe7e0d0,true]
+   [487.14,-115.39,-.175,0xe7e0d0,true]
  ])car(kit,height,ground,...args)
 
  // Beim Viehmarkt, entlang der Hofmatt und am Weg zum Schulareal.
@@ -359,6 +363,10 @@ export function streetLife(model){
    [493.17,-107.6,-.072,5],[499.88,-106.92,-.144,4],[506.53,-105.57,-.311,4],
    [514.01,-103.29,1.12,5],[520.86,-100.04,-.455,3]
  ])timber(model,...pile)
+ bahnhofWest(model)
+ bahnhofOst(model,{bistro,bench})
+ staedtli(model)
+ tankstellen(model)
  model.forecourts={west:westLife(model),mitte:mitteLife(model),ost:ostLife(model),
    friedhof:friedhofLife(model,{bench,velo,litter})}
 }

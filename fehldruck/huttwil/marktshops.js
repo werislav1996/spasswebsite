@@ -23,7 +23,7 @@ const caspar={
 }
 const pizza={
  name:'PIZZA KEBAB HAUS',kind:'pizza',frame:0x8b8781,stone:0xc6bbab,sign:0xddd0b4,
- ink:0x98291b,sill:.42,height:3.13,ref:'https://www.huttwil.ch/wirtschaft/gewerbe.html/121/company/209'
+ ink:0x98291b,sill:.42,height:3.13,photo:true,ref:'https://www.huttwil.ch/wirtschaft/gewerbe.html/121/company/209'
 }
 
 export const marktshops=[
@@ -32,29 +32,30 @@ export const marktshops=[
   bays:[-.54,2.3,-.32,'D',-.32,2.3,-.54],sill:.62,height:2.89,
   ref:'https://regio-huttwil.ch/home/oeffnungszeiten'},
 
- // In der Stadthauszeile liegen die Haus- und Ladentüren überwiegend
- // rechts neben der Auslage. Bei Nr. 8 ist das linke Fenster durchgehend.
+ // Street View November 2022. Nr. 4 mit leicht nach rechts versetzter
+ // Mitteltür, Nr. 6 mit drei Rundbogenfeldern und Tür rechts aussen.
+ // Bei Nr. 8 ist das linke Fenster durchgehend.
  {id:9017434,address:'Marktgasse 4',wall:[162.72,-160.27,154.29,-163.32],
   name:'AXA',kind:'office',frame:0x7c766c,sign:0xeee7d5,ink:0x24296f,
-  bays:[2.9,-.17,3,-.45,'D'],sill:.24,blade:true,stone:0xb2a793,photo:true,
+  bays:[3.51,-.17,'D',-.17,2.83],sill:.24,blade:true,stone:0xbfb8aa,photo:true,
   ref:'https://www.axa.ch/de/ueber-axa/standorte/agenturen/huttwil_50002451.html',image:stadthausZeile},
  {id:1441602,address:'Marktgasse 6',wall:[170.59,-157.42,162.72,-160.27],
   name:'STÖCKLI',sub:'Kunsthandwerk',kind:'gifts',style:'serif',
   frame:0x203d33,sign:0x26493e,ink:0xd4b279,stone:0xd9b27c,
-  bays:[2.2,-.15,1.36,-.15,2.2,-.35,'D'],sill:.43,ref:stadthausZeile,photo:true},
+  bays:[-.44,1.91,-.29,1.47,-.31,1.91,-.78,'D'],sill:.43,ref:stadthausZeile,photo:true},
 
  // Die beiden Haushälften haben getrennte Markisen. Der gemeinsame
  // Eingang liegt unter dem geteilten Balkon. Historische Ladenansicht
  // vor dem Ende des Modeverkaufs (https://www.niederhauser-mode.ch/).
- {...niederhauser,id:9017436,address:'Marktgasse 7a',wall:[176.21,-170.99,184.25,-168.06],
+ {...niederhauser,id:9017436,view:[189.5,-158,.197],address:'Marktgasse 7a',wall:[176.21,-170.99,184.25,-168.06],
   bays:['D',2.12,-.77,3.21,-.42,'D']},
  {...niederhauser,id:502116807,address:'Marktgasse 7b',wall:[184.24,-168.06,192.96,-164.9],
   sub:'Trachten',bays:[-.86,3.31,-.77,2.46,'D']},
 
  {id:1441544,address:'Marktgasse 8',wall:[178.89,-154.39,170.59,-157.42],
   name:'Prima',sub:'BECK  Birrer',kind:'bakery',style:'script',
-  frame:0x948b7c,sign:0x749631,ink:0xffffde,
-  bays:[5.03,-.44,'DD'],sill:.39,blade:true,stone:0xb4a491,photo:true,
+  frame:0x948b7c,sign:0x92b73f,ink:0xffffde,
+  bays:[4.65,-.61,'DD',-.49],sill:.39,blade:true,stone:0xb4a491,photo:true,
   ref:'https://www.huttwil.ch/wirtschaft/gewerbe.html/121/company/34',image:stadthausZeile},
  {...apotheke,id:1441545,address:'Marktgasse 10',wall:[188.88,-150.81,178.89,-154.39],
   name:'BENU Apotheke',ink:0x2e2897,blade:true,

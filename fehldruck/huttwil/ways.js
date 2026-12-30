@@ -1,3 +1,4 @@
+import {contains} from './ground.js'
 // Amtliche Vermessung vereinfacht © Amt für Geoinformation des Kantons Bern.
 // Die gleichen Umrisse dienen dem Ortsplan und der begehbaren 3D-Welt.
 import {loadWater,joinWater,printWater} from './water.js'
@@ -48,7 +49,13 @@ export function decodeWays(data) {
   }
   const areas = data.areas.map(([type,...rings]) => {
     if (!Object.hasOwn(palette,type) || !rings.length || rings.some(r=>r.length<6)) throw invalid()
-    return {type,rings:rings.map(line)}
+    const shapes=rings.map(line)
+    // Luzernstrasse 76a. Zwischen zwei gestrichelten Linien liegt im
+    // Luftbild 2024 und im Strassenbild 2023 ebener Asphalt. Den
+    // vermessenen Ring als Fahrbahn behandeln, damit er im Ortsplan,
+    // beim Zeichnen und beim Gehen dieselbe Fläche bildet.
+    if(type==='island'&&contains(shapes[0],1369.5,-286.8))type='road'
+    return {type,rings:shapes}
   })
   return {source:data.source, areas, tracks:data.tracks.map(line), curbs:data.curbs.map(line)}
 }

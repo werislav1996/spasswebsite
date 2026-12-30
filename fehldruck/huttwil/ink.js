@@ -125,7 +125,10 @@ ${waterInk}
 vec3 haus(vec3 base,vec4 f,float d){
  vec2 p=f.xy;
  vec3 farbe=base*(.985+.024*hash(floor(p*9.)));
- float profile=floor(rim.x/1024.),id=fract(rim.x/1024.);
+ // Die drei Eckpunkte tragen denselben ganzzahligen Fassadencode.
+ // Interpolationsfehler würden sonst je Pixel andere Läden und Vorhänge wählen.
+ float code=floor(rim.x+.5)/1024.;
+ float profile=floor(code),id=fract(code);
  float sockel=1.-smoothstep(.31,.43,p.y);
  farbe=mix(farbe,farbe*.69,sockel);
  if(f.z<.1||f.w<.01||d>215.)return farbe;

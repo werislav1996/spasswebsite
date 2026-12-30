@@ -263,33 +263,6 @@ function campus(model){
    model.ground.post(x,z,.17)
  }
 }
-// Das vermessene Tankstellendach ist als eigenständige Dachfläche ohne
-// Wände vorhanden. Stützen und Blende schliessen unter der Traufe an.
-function forecourt(model){
- const at=axis(-1212.55,295.94,.593)
- for(const v of [-6.3,-16.2]){
-   const {pt,k,box,block}=site(model,...at(9.61,v),.593)
-   const h=3.04-pt(0,0,0)[1]
-   box(0,.042,0,2.06,.185,4.36,0xafada5,37)
-   box(0,h/2,0,.39,h,.39,metal,6)
-   for(const side of [-1,1]){
-     box(0,.86,1.23*side,1.19,1.46,.73,cream)
-     box(0,.49,1.23*side,1.21,.717,.761,0x42834a)
-     box(0,1.599,1.23*side,1.24,.229,.811,yellow)
-     for(const d of [-1,1])box(.595*d,1.196,1.23*side,.058,.36,.49,dark)
-   }
-   block(0,0,2,4.28)
- }
- for(const [u,v,a,w] of [[7.93,-.016,.593,15.91],[15.91,-11.08,.593+pi/2,22.24]]){
-   const {box,k,pt}=site(model,...at(u,v),a)
-   const h=3.012-pt(0,0,0)[1]
-   box(0,h,0,w,.58,.22,0xe5ce42)
-   box(0,h-.309,0,w,.088,.238,leaf)
-   k.sign('AGROLA',...pt(0,h,.174),4.18,.48,a,0x175c37,0xe5ce42)
- }
- panel(model,-1194.9,303.1,.593,'LANDI',1.61,5.24,cream,0x267648)
- parkingSign(model,-1180.99,294.35,.59)
-}
 function stock(model,x,z,a,n){
  const {box,block,rise}=site(model,x,z,a)
  for(let i=0;i<n;i++){
@@ -352,7 +325,8 @@ export function westLife(model){
  edgeYards(model)
  islands.forEach((q,i)=>planting(model,q,i))
  campus(model)
- forecourt(model)
+ panel(model,-1194.9,303.1,.593,'LANDI',1.61,5.24,cream,0x267648)
+ parkingSign(model,-1180.99,294.35,.59)
  // Leere Ausleger vor den Occasionswagen. An der Kiesgrenze der Garage
  // stehen die roten Leitpfosten auf schwarzen tragbaren Sockeln.
  const frontage=axis(-881.17,75.84,.819)

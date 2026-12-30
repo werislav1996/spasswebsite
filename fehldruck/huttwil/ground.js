@@ -32,7 +32,15 @@ export const places = [
  {name:'Friedhof',target:'Tor am Friedhofweg',x:561,z:70.83,yaw:.84,pitch:.059},
  {name:'FLYER',target:'Schwende 1',x:1483,z:-427,yaw:1.4,pitch:.112},
  {name:'LANDI',target:'Bernstrasse 62',x:-1188.7,z:297,yaw:-.97,pitch:.036},
- {name:'Badi-Parkplatz',label:'P Badi',target:'Parkplatz am Krummackerweg',x:725,z:-87,yaw:-1.78,pitch:.02}
+ {name:'Badi-Parkplatz',label:'P Badi',target:'Parkplatz am Krummackerweg',x:725,z:-87,yaw:-1.78,pitch:.02},
+ {name:'Coop',target:'Einkaufszentrum, Bahnhofstrasse 43',x:-346.24,z:-220.4,yaw:-2.454,pitch:.114},
+ {name:'Rupli',target:'Garage und Tankstelle, Bahnhofstrasse 25',x:-134.74,z:-183.4,yaw:-2.88,pitch:.144},
+ {name:'Post Zäntrum',label:'Zäntrum',target:'Bahnhofstrasse 5',x:49,z:-193.3,yaw:2.544,pitch:.125},
+ {name:'Stöckli',target:'Marktgasse 6',x:166,z:-166.7,yaw:2.842,pitch:.215},
+ {name:'Grädel-Oil',label:'Grädel',target:'Centralgarage, Bernstrasse 7a',x:-450.58,z:-140.68,yaw:2.81,pitch:.144},
+ {name:'AGROLA',target:'Tankstelle bei der LANDI, Bernstrasse 62',x:-1195.8,z:283.4,yaw:-1.28,pitch:.131},
+ {name:'Coop Pronto',label:'Pronto',target:'Luzernstrasse 24b',x:485,z:-142,yaw:-2.458,pitch:.097},
+ {name:'Fredy’s',target:'Tankstelle, Luzernstrasse 76a',x:1385,z:-293.85,yaw:-2.65,pitch:.095}
 ]
 
 export function contains(r,x,z,radius=0){

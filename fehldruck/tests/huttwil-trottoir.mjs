@@ -58,6 +58,13 @@ for(const [x,z] of [[-198,-194],[-195,-193.3],[-192,-193]]){
  assert.equal(ways.cover(x,z),'parking')
  assert.equal(lift(x,z),0)
 }
+// Ein- und Ausfahrt der Garage und der Centralgarage ohne hohe Bordkante.
+for(const [x,z] of [[-142,-179],[-134,-179],[-448.27,-134.82],[-451.96,-131.44]]){
+ update(x,z)
+ assert.equal(ways.cover(x,z),'walk','Trottoirkante bei '+x+' / '+z)
+ assert(lift(x,z)>.008&&lift(x,z)<.04,'Absenkung bei '+x+' / '+z)
+ check(x,z)
+}
 update(-130,-190)
 // Vom Laden bis zum Trottoir an der Bahnhofstrasse muss derselbe Belag
 // erhalten bleiben. Früher lag dort ein Grünstreifen vor der Auslage.
