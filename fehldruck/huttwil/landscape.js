@@ -1,3 +1,4 @@
+import {westGround} from './westgaerten.js'
 import {worksGround} from './werkhof.js'
 import {plantedYards} from './neubaugaerten.js'
 import {poolSurfaces} from './poolgaerten.js'
@@ -171,7 +172,7 @@ export function layers(ways){
  return [...(ways.land?.areas.filter(a=>a.type==='field'||a.type==='crop')??[]),...before,
   ...(ways.land?.areas.filter(a=>['yard','grove','garden'].includes(a.type))??[]),
   ...(ways.aprons??[]),...(ways.land?.areas.filter(a=>a.type==='patio')??[]),corrections[0],
-  ...after.filter(a=>a.type==='paved'),...friloSurfaces(),...garageSurfaces(),...poolSurfaces(),...farmyard,...worksGround(),...sportsAreas,...last.filter(a=>a.type==='parking'),
+  ...after.filter(a=>a.type==='paved'),...friloSurfaces(),...garageSurfaces(),...poolSurfaces(),...farmyard,...worksGround(),...westGround(),...sportsAreas,...last.filter(a=>a.type==='parking'),
   ...after.filter(a=>a.type!=='paved'&&a.type!=='walk'&&a.type!=='island'),
   ...last.filter(a=>a.type==='bus'),...after.filter(a=>a.type==='walk'||a.type==='island'),
   ...parkingSurfaces()]

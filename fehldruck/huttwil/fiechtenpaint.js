@@ -20,10 +20,10 @@ export const lindenZones=[
 const weier={number:[1206.24,-578.53],towards:[1205.19,-575.72],post:[1208.9,-594.88]}
 export const entranceSigns=[...fiechtenZones,...lindenZones,weier]
 
-// An den drei Wartelinien zeigt die Vorderseite zum ankommenden
+// An den Wartelinien zeigt die Vorderseite zum ankommenden
 // Verkehr. Standorte und Masse der Tafeln sind rekonstruiert. Die
 // abgerundete Metalltafel sitzt vor dem Mast und hat 4 cm Tiefe.
-export function prioritySigns({kit:k,height,ground,ways,root,THREE,material}){
+export function prioritySigns({kit:k,height,ground,ways,root,THREE,material},additional=[]){
  if(!k?.stamp)return
  const triangle=new THREE.Shape()
  triangle.moveTo(-.39,.25)
@@ -37,7 +37,8 @@ export function prioritySigns({kit:k,height,ground,ways,root,THREE,material}){
  for(const [x,z,dx,dz] of [
    [-703.54,-292.63,-.68,.73],  // Fiechtenstrasse
    [-932.55,-411.83,-.53,.85],  // Hubweg
-   [-864.96,-564.77,.24,-.97]   // Alte Rohrbachstrasse
+   [-864.96,-564.77,.24,-.97],   // Alte Rohrbachstrasse
+   ...additional
  ]){
    if(ways?.cover(x,z)==='road'||ground?.occupied(x,z,.19))continue
    const y=height(x,z),angle=Math.atan2(dx,dz)

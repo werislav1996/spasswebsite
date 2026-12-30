@@ -8,6 +8,9 @@ import {churchPoint,hotelPoint,hotelFloor,cornerPoint} from '../huttwil/sidewalk
 import {ahornRails,atAhorn} from '../huttwil/ahorn.js'
 import {bridgeRails} from '../huttwil/crossings.js'
 import {holzplatz,atHolzplatz,durchlaesse,siloballen} from '../huttwil/waldwege.js'
+import {lochwehr} from '../huttwil/lochwehr.js'
+import {atWestbruecke,westRails} from '../huttwil/westbruecken.js'
+import {atBaechPark,paintBaechPark} from '../huttwil/baechpark.js'
 import {ostRails,atOststeg} from '../huttwil/oststeg.js'
 import {footrails} from '../huttwil/footbridges.js'
 import {underpass,trackLevel} from '../huttwil/langenthal.js'
@@ -159,10 +162,11 @@ for(const [x,z,dx,dz,y] of [
   [889.3,254.6,.916,-.401,14.13],
   [291.2,-201,.0642,-.9979,.74],[-36.5,-338.1,-.1956,.9807,-6.45],
   [-722.7,-505.2,.4234,-.9059,-18.56],[704.7,7.8,-.5092,.8607,7.36],
-  [-1436.6,-1138.1,-.6411,-.7674,-38.40],[-1678.9,505.7,.52,.8541,2.01]
+  [-1436.6,-1138.1,-.6411,-.7674,-38.53],[-1678.9,505.7,.52,.8541,2.01]
 ]){
-  assert(Math.abs(walk.base(x,z)-y)<.05)
-  const profile=t=>walk.base(x+dx*t,z+dz*t)
+  const deck=atWestbruecke(x,z)?walk.height:walk.base
+  assert(Math.abs(deck(x,z)-y)<.05)
+  const profile=t=>deck(x+dx*t,z+dz*t)
   for(let t=-10;t<10;t+=.25)assert(Math.abs(profile(t)-profile(t+.25))<.055)
 }
 update(-33,-338)
@@ -221,7 +225,10 @@ for(const [x,z] of [
   [-933.23,-411.15],[-727.04,-289.78],[-1117.96,-92.75],[-1004.03,-211.82],
   [-992.33,-215.51],[-866.52,-257.46],[-755.26,-276.66],[-1046.48,-15.63],
   [-1061.38,-19.32],[-1110.64,-90.43],[1145.12,-436.56],[1152.92,-304.94],
-  [1101.58,-344.10],[1296.74,-442.13],[-853.73,-259.01],[-758.37,-276.09]
+  [1101.58,-344.10],[1296.74,-442.13],[-853.73,-259.01],[-758.37,-276.09],
+  [-1292.87,304.81],[-1309.84,266.71],[-1091.12,-42.45],
+  [-1075.53,-23.08],[-1301.83,295.48],[-1004.02,170.08],
+  [-1047.34,-1.05],[-1042.54,12.05],[-1047.88,25.58]
 ]){
   update(x,z)
   assert(Math.abs(lift(x,z)-.014)<.001,'Anschluss an der Einmündung')
@@ -272,6 +279,38 @@ update(1189,-249)
   assert(atOststeg(1174,-293.78))
   traverse([1174,-288],[1174,-293.09],.175)
 }
+// Bäch und Huttwilwald liegen über der Bahn, die übrigen sechs
+// Brücken über den Bächen. Die Fahrbahn
+// folgt der Oberflächenmessung, das Gerinne bleibt unter dem Bauwerk.
+westRails(structures)
+for(const [x,z,u,v,l,r,half,level,gap,path] of [
+  [-1348.69,174.71,-1341.68,193.22,-1.8,21.37,1.903,-3.20,5.5],
+  [-1685.24,495.395,-1678.57,506.51,-8.75,15.82,2.237,2.15,5.5],
+  [-1437.205,-1138.47,-1432.575,-1133.55,-2.4,13.44,2.019,-38.56,4],
+  [-1236.275,-288.585,-1230.735,-283.81,-1.88,9.68,2.744,-26.98,2.5],
+  [-1364.97,-733.655,-1359.545,-733.745,-2.41,7.48,2.211,-35.50,3,true],
+  [-1581.53,-17.88,-1577.61,-18.245,-2.93,7.46,2.06,-19.65,1.8],
+  [-1478.63,-99.375,-1477.045,-104.415,-1.76,7.03,1.697,-22.10,2.45],
+  [-1695.58,104.92,-1691.745,105.505,-1.52,5.19,2.035,-18.89,.9,true]
+]){
+  const d=Math.hypot(u-x,v-z),dx=(u-x)/d,dz=(v-z)/d
+  const p=(s,t)=>[x+dx*s-dz*t,z+dz*s+dx*t]
+  const mid=p(d*.5,0)
+  update(...mid)
+  assert(atWestbruecke(...mid))
+  assert(Math.abs(walk.height(...mid)-level)<.045)
+  assert(lift(...mid)>gap,'Freiraum unter Brückendeck')
+  assert.equal(check(...mid),path?'Trottoir forestpath top':'Trottoir asphalt top')
+  for(const side of [-1,1])assert(floor.occupied(...p(d*.5,side*(half-.13))))
+  for(const t of [-1.05,-.82,0,.82,1.05]){
+    traverse(p(l-1,t),p(r+1,t),.045)
+    traverse(p(r+1,t),p(l-1,t),.045)
+  }
+}
+assert.equal(embedded(-1580.404,369.575),1)
+assert.equal(embedded(-1584.53,374.05),0)
+traverse([-1581.43,367.45],[-1579.34,371.78],.055)
+
 // Die Rohrmündungen stehen an den Ufern, abseits der Fahrspur.
 durchlaesse(structures,walk.base)
 for(const [x,z] of [
@@ -284,6 +323,10 @@ traverse([1568.72,-1479.93],[1583.46,-1468.95],.125)
 holzplatz(structures,walk.base)
 assert(floor.occupied(1725,144.21)&&atHolzplatz(1725,144.21))
 assert(!atHolzplatz(1725,152.76))
+assert(floor.occupied(-1658,222.5)&&atHolzplatz(-1658,222.5))
+assert(!atHolzplatz(-1652.5,222.5))
+traverse([-1649.96,210.05],[-1651,217.84],.07)
+traverse([-1651,217.84],[-1655.07,230.84],.07)
 traverse([1712.01,142.72],[1723.66,152.14],.079)
 traverse([1723.66,152.14],[1730.32,155.28],.079)
 traverse([1730.32,155.28],[1768.4,154.81],.079)
@@ -420,9 +463,70 @@ for(const [x,z,dx,dz] of [
   assert(distance>1490)
 }
 
+// Die vier Verbindungen Richtung Widisberg, Fiechtenberg und Wald.
+// Hier wird auch abseits der Hauptstrasse die ganze Linie begangen.
+{
+  const paths=[]
+  let line
+  const canvas={
+    beginPath(){line=[]},moveTo(x,z){line.push([x,z])},lineTo(x,z){line.push([x,z])},
+    fill(){},stroke(){if(this.lineWidth<.55)paths.push(line)}
+  }
+  for(const [x,z] of [[-1889,-760],[-1610,565],[-1810,159],[-2185,212]]){
+    paintTrails(canvas,x,z,71)
+  }
+  assert.equal(paths.length,4)
+  let distance=0
+  for(const path of paths)for(let i=1;i<path.length;i++){
+    const [x,z]=path[i-1],[u,v]=path[i]
+    distance+=Math.hypot(u-x,v-z)
+    assert.equal(ways.cover((x+u)*.5,(z+v)*.5),'path')
+    traverse([x,z],[u,v],.081)
+  }
+  assert(distance>1295)
+  let grass
+  paintTrails({...canvas,fill(){grass=line}},-1530,-830,44)
+  assert(grass.length>40)
+  for(let j=0;j<grass.length/2;j++){
+    const [x,z]=grass[j],[u,v]=grass.at(-1-j)
+    assert.equal(ways.cover((x+u)*.5,(z+v)*.5),'road')
+  }
+}
+
+// Bäch. Die begrünten Stellplätze befinden sich beidseitig neben
+// dem Strassenbelag. Der Unterbruch in der Wiese bleibt erhalten.
+{
+  let groups=0,angle,x,z
+  paintBaechPark({
+    save(){},restore(){},translate(a,b){x=a;z=b},rotate(r){angle=r},
+    fillRect(u,t,w,h){
+      if(w<3||h<3)return
+      const a=x+(u+w/2)*Math.cos(angle)-(t+h/2)*Math.sin(angle)
+      const b=z+(u+w/2)*Math.sin(angle)+(t+h/2)*Math.cos(angle)
+      assert.notEqual(ways.cover(a,b),'road')
+      assert(atBaechPark(a,b))
+      groups++
+    }
+  },-1400,75,95)
+  assert.equal(groups,5)
+  assert(!atBaechPark(-1375.26,115.17))
+}
+
+// Die Schwelle am Lochmühleweg trennt Oberwasser und Kolk. Der
+// stufenförmige Seitenkanal bleibt jenseits der Betonwand erhalten.
+lochwehr(structures,walk.base)
+{
+  const p=(u,t)=>[-1284.86+.35136*u-.93624*t,-645.46+.93624*u+.35136*t]
+  assert(walk.base(...p(23,2))-walk.base(...p(16,2))>2.5)
+  assert(walk.base(...p(10,0))-walk.base(...p(10,3))>1.6)
+  assert(floor.occupied(...p(10,-2)))
+  assert(!walk.passable(...p(16,2)))
+  assert(floor.valid(-1274.04,-632.44))
+}
+
 // Niedrige Einfassungen an Gärten und flache Rinnen vor Hofeinfahrten.
 const margins=roadMargins(ways)
-assert.equal(new Set(margins.map(m=>m.name)).size,64)
+assert.equal(new Set(margins.map(m=>m.name)).size,80)
 let length=0,driveways=0,steep=0,shoulder=0
 const samples=new Set()
 for(const {x,z,u,v,drive,verge,name} of margins){
@@ -439,8 +543,8 @@ for(const {x,z,u,v,drive,verge,name} of margins){
   assert.equal(check(a,b),'Trottoir Rinne gutter')
   samples.add(name)
 }
-assert(length-shoulder>24000&&driveways>11300&&shoulder>18000)
-assert.equal(samples.size,64)
+assert(length-shoulder>28600&&driveways>13200&&shoulder>29500)
+assert.equal(samples.size,80)
 assert(steep<50,'Quergefälle an Quartierstrassen')
 update(-3150,-2350)
 assert.equal(root.children.length,0,'Nicht mehr benötigte Trottoirgruppen entfernt')

@@ -1,9 +1,12 @@
+import {westGarden} from './westgaerten.js'
+import {atBaechPark} from './baechpark.js'
+import {atWestbruecke} from './westbruecken.js'
 import {daehlenWalls} from './neubaugaerten.js'
 import {garagen,byGarage} from './eichenweg.js'
 import {atAhorn} from './ahorn.js'
 import {atOststeg} from './oststeg.js'
 import {atHolzplatz} from './waldwege.js'
-const keepClear=(x,z,r)=>atAhorn(x,z,r)||atOststeg(x,z,r)||atHolzplatz(x,z,r)
+const keepClear=(x,z,r)=>westGarden(x,z,r)||atAhorn(x,z,r)||atOststeg(x,z,r)||atHolzplatz(x,z,r)||atWestbruecke(x,z,r)||atBaechPark(x,z,r)
 // Niedrige Hecken, Gras und Blüten folgen den Grünflächen aus dem
 // Flächenimport. Das Laub ist im Stil der Druckgrafiken facettiert.
 import {porches,connections} from './porches.js'

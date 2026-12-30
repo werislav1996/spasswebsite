@@ -1,3 +1,6 @@
+import {westGarden} from './westgaerten.js'
+import {atBaechPark} from './baechpark.js'
+import {atWestbruecke} from './westbruecken.js'
 import {byGarage} from './eichenweg.js'
 import {atAhorn} from './ahorn.js'
 import {atOststeg} from './oststeg.js'
@@ -44,7 +47,7 @@ function positions(ways,ground,trees) {
     return state/4294967296
   }
   function add(x,z,h,forest) {
-    if(byGarage(x,z,1)||atAhorn(x,z,1)||atOststeg(x,z,2.65)||atHolzplatz(x,z,1.75))return
+    if(westGarden(x,z,1.26)||byGarage(x,z,1)||atAhorn(x,z,1)||atOststeg(x,z,2.65)||atHolzplatz(x,z,1.75)||atWestbruecke(x,z,2.65)||atBaechPark(x,z,1.6))return
     if (ground.occupied(x,z,1)) return
     const ox=Math.floor(x/200)*200, oz=Math.floor(z/200)*200
     const key=ox+'/'+oz

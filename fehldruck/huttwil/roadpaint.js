@@ -1,6 +1,7 @@
 import {paintDistricts} from './quarterpaint.js'
 import {paintOutskirts} from './outskirtpaint.js'
 import {paintFiechten,lindenZones} from './fiechtenpaint.js'
+import {paintSilo} from './silopaint.js'
 import {paintYards} from './werkhof.js'
 
 // SWISSIMAGE 2024 ©swisstopo, 10 cm. Die lokalen Achsen folgen dem LV95-
@@ -40,7 +41,9 @@ const crossings=[
  // Fiechtenstrasse unmittelbar südlich der Langenthalstrasse
  [-720.47,-294.83,-712.22,-291.39,8],
  // Westlich der Ringstrasse sind die fünf Streifen nur 2.5 m lang.
- [-1020.86,-208.25,-1018.65,-204.79,5,2.5]
+ [-1020.86,-208.25,-1018.65,-204.79,5,2.5],
+ // Silostrasse auf Höhe der Einmündung Neuhausstrasse.
+ [-1034.33,29.58,-1030.66,28.18,5,2.5]
 ]
 export const zebraAxes=crossings.map(([x,z,u,v])=>[x,z,u,v])
 
@@ -57,6 +60,7 @@ export function paintOuterRoads(tools){
  paintDistricts(tools,guides,rhythm)
  paintOutskirts(tools,guides,rhythm)
  paintFiechten(tools,guides,rhythm)
+ paintSilo(tools,guides,rhythm)
  paintYards(tools)
 
  // Viehmarktstrasse und Übergang zum Brunnenplatz

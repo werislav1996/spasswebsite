@@ -1,3 +1,5 @@
+import {westGardens} from './westgaerten.js'
+import {schwende,tennis} from './schwende.js'
 import {bio,pondGardens} from './werkhof.js'
 import {oberdorf} from './oberdorf.js'
 // Ergänzungen im Umkreis des Städtlis. Lage der Plätze und Abstellflächen
@@ -305,6 +307,9 @@ function timber(model,x,z,a,rows){
 }
 
 export function streetLife(model){
+ model.schwende=schwende(model)
+ tennis(model)
+ model.westGardens=westGardens(model)
  pondGardens(model)
  model.oberdorf=oberdorf(model)
  car(model.kit,model.height,model.ground,...bio(6.73,-12.54),1.004,0xe2e0cf,true)

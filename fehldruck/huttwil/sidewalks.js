@@ -1,3 +1,4 @@
+import {terraceGround} from './westgaerten.js'
 import {worksGrade} from './werkhof.js'
 import {daehlenGrade} from './neubaugaerten.js'
 import {garageGrade} from './eichenweg.js'
@@ -11,6 +12,8 @@ import {bays,nearby,onBay,segments,carve,cutEdges} from './bays.js'
 import {bridgeLevel,bridgeRails,kerbHeight,sideGrade} from './crossings.js'
 import {footpaths,footrails,stairBase} from './footbridges.js'
 import {ostDeck,ostRails} from './oststeg.js'
+import {westDecks,westRails,westGrade} from './westbruecken.js'
+import {lochwehr,lochGrade} from './lochwehr.js'
 import {holzplatz,durchlaesse,siloballen} from './waldwege.js'
 import {roadMargins,shapeRoads,marginTiles,drawMargins} from './residentialways.js'
 import {cutUnderpass,underpassFloor,underpass} from './langenthal.js'
@@ -338,7 +341,7 @@ function profile(out,base,level,a,b,front,start,end,step){
 function meshes(model,base,part){
   const {THREE}=model,{r,kind,level,front,lots}=part
   const step=kind==='stone'||kind==='terrace'
-  const slab=kind==='deck'||kind==='asphalt'||kind==='concrete'
+  const slab=kind==='deck'||kind==='asphalt'||kind==='concrete'||kind==='bank'||kind==='forestpath'
   // Eine auf der Böschung liegende Betonplatte muss mit ihrer
   // Stirnseite auch auf der tieferen Seite in den Boden reichen.
   const thickness=kind==='concrete'?.24:.145
@@ -370,7 +373,7 @@ function meshes(model,base,part){
   cutEdges(THREE,r,lots,(a,b)=>profile(out,base,level,a,b,true,null,null,false))
   // Vor den Ladenzeilen Platten, in den Wohnstrassen feiner Asphalt.
   const slabs=pts.some(({x,y:z})=>x> -393&&x<285&&z> -239&&z< -168+.36*Math.max(0,x-130))
-  const finishes={edge:[0xc6bb9c,37],asphalt:[0x414851,4],concrete:[0x8f8b82,4],deck:[0xadafa5,3],terrace:[0x9e7962,5],stone:[0xb8aa98,5],island:[0xbab3a2,3],
+  const finishes={bank:[0x75864b,4],forestpath:[0xab9d77,4],edge:[0xc6bb9c,37],asphalt:[0x414851,4],concrete:[0x8f8b82,4],deck:[0xadafa5,3],terrace:[0x9e7962,5],stone:[0xb8aa98,5],island:[0xbab3a2,3],
     walk:slabs?[0xa8a397,5]:[0x90908b,4],station:[0xb7ad96,3]}
   return groupMeshes(model,kind,out,finishes[kind])
 }
@@ -430,6 +433,9 @@ export function sidewalks(ways,height){
   const margins=roadMargins(ways)
   const changes=shapeRoads(ways,terrain,margins)
   worksGrade(changes,ways.cover)
+  terraceGround(changes,ways.cover)
+  westGrade(changes,terrain,ways.cover)
+  lochGrade(changes,ways.cover)
   cutUnderpass(changes)
   stairBed(changes,terrain)
   ahornGrade(changes,terrain)
@@ -444,6 +450,7 @@ export function sidewalks(ways,height){
   churchyard(add)
   footpaths(add)
   ostDeck(add)
+  westDecks(add)
   underpassFloor(add)
   parkAccess(add,base)
   ahornSteps(add)
@@ -459,6 +466,8 @@ export function sidewalks(ways,height){
       bridgeRails(model,base)
       footrails(model)
       ostRails(model)
+      westRails(model)
+      lochwehr(model,base)
       holzplatz(model,base)
       durchlaesse(model,base)
       siloballen(model,base)
@@ -490,7 +499,7 @@ export function sidewalks(ways,height){
   // Bei den Fussgängerstegen ist das Bachbett unter dem Steg vermessen.
   function passable(x,z){
     if(ways.cover(x,z)!=='water')return true
-    return cells.get(key(x,z))?.some(p=>p.kind==='deck'&&contains(p.r,x,z))??false
+    return cells.get(key(x,z))?.some(p=>(p.kind==='deck'||p.kind==='asphalt'||p.kind==='bank'||p.kind==='forestpath')&&contains(p.r,x,z))??false
   }
   return {base,height:standing,draw,passable}
 }

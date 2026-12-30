@@ -1,3 +1,4 @@
+import {ridgeRoofs,ridgeSolar} from './ridgeRoofs.js'
 import {valleyRoofs,valleySolar} from './valleyRoofs.js'
 import {outerRoofs,outerSolar} from './outerRoofs.js'
 // Aufbauten der Wohnquartiere ab Spitalstrasse. Die Positionen folgen
@@ -6,6 +7,7 @@ import {outerRoofs,outerSolar} from './outerRoofs.js'
 export const neighbourhoodRoofs={
  ...outerRoofs,
  ...valleyRoofs,
+ ...ridgeRoofs,
  // Spitalstrasse
  1441560:{schlepp:[64.87,-236.55],kamin:[68.72,-235.33]},
  1441561:{kamin:[49.9,-240.49],fenster:[42.18,-239.55,44.25,-238.04,45.57,-237.85]},
@@ -439,6 +441,7 @@ export const neighbourhoodRoofs={
 export const pitchedSolar={
  ...outerSolar,
  ...valleySolar,
+ ...ridgeSolar,
  // Spitalstrasse
  1441029:[[-60.34,-301.24,2,2]],
  1441061:[[-496.27,-482.44,4,3]],

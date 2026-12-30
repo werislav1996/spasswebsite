@@ -1,3 +1,4 @@
+import {ridgeDoors} from './ridgeBuildings.js'
 import {valleyDoors} from './valleyBuildings.js'
 // Hausnummern aus dem amtlichen Gebäudeadressverzeichnis ©swisstopo.
 // Gestaltung und Befestigung der Schilder sind eigene FEHLDRUCK-Motive.
@@ -21,7 +22,7 @@ function enamel(k,nr){
 export function plateRange(id){
  if(id===191968325)return 7
  if(id===3071728)return 3.52
- return valleyDoors[id]?.[2]??2.52
+ return (valleyDoors[id]??ridgeDoors[id])?.[2]??2.52
 }
 
 // Bei Mehrfamilienhäusern die tatsächlich zugehörige Türe suchen. Eine
@@ -35,7 +36,7 @@ export function setNumber(s,id,u,y,w,wallBox=false,depth=.124){
  // Kammernwaldstrasse 2 liegt 6.67 m innerhalb der Halle. Nur hier
  // die senkrechte Projektion auf die Hofwand als Haustür zulassen.
  const court=id===191968325&&Math.abs(u-17.309)<.04&&Math.abs(f.x-1399.78)<.1
- const site=valleyDoors[id]
+ const site=valleyDoors[id]??ridgeDoors[id]
  const fitted=site&&Math.hypot(x-site[0],z-site[1])<.04
  let nearest=court||fitted||id===3071728?plateRange(id):2.52,entry
  for(const e of addresses){

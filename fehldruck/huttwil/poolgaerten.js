@@ -2,6 +2,7 @@
 // erkennbaren Randflächen werden Platten, Rollabdeckungen und einzelne
 // Möbel ergänzt. Die Möbel und der Öffnungsgrad sind nachempfunden.
 // Jeweils Beginn und Ende der Längsseite mit Platz im Garten davor.
+const ivory=0xe0ded1,silver=0x747d82
 const pools=[
  [914.18,-56.37,918.73,-63.26,2.79,0xc3bca7,0x875440,4.42],
  [912.53,-521.09,922.15,-520.97,1.55,0x9e9287,0xf0e1bb,4.63],
@@ -9,7 +10,12 @@ const pools=[
  [1138,-485.14,1141.77,-493.34,1.42,0xccc5ac,0x5072a2,4.21],
  [1098.79,-559.47,1105.37,-553.78,1.14,0xb1a693,0x607480,4.20],
  // Die Haube überspannt auch die beiden abgerundeten Stirnseiten.
- [1225.98,-554.58,1232.31,-561.85,1.17,0xcbc6b2,0x829899,4.67,1227.64,-556.49]
+ [1225.98,-554.58,1232.31,-561.85,1.17,0xcbc6b2,0x829899,4.67,1227.64,-556.49],
+ // Rotbachweg 11 mit Aussentreppe, Bäch 3 mit ovalen Stirnseiten
+ // und Buchenweg mit seitlichem Zugang vom Sitzplatz.
+ [-1301.17,-489.36,-1303.57,-481.5,1.276,0xc7bca8,0x516b79,4.401],
+ [-1362.91,46.71,-1354.43,41.88,1.483,0xbdb5a2,0x546878,4.76,-1360.83,45.53],
+ [-1091.84,-124.74,-1096.03,-132.86,1.507,0xbaafa0,0x304c7f,5.003]
 ].map(([x,z,u,v,d,stone,fabric,width,x0=x,z0=z],i)=>{
  const len=Math.hypot(u-x,v-z),dx=(u-x)/len,dz=(v-z)/len
  const p=(s,t)=>[x+dx*s-dz*t,z+dz*s+dx*t]
@@ -56,6 +62,38 @@ export function poolDeck(model,r,top){
    bay.panels++
  }
  const available=(u,t,w,b)=>[u-w/2,u,u+w/2].every(s=>[t-b/2,t,t+b/2].every(q=>fit(s,q)))
+ if(i===6||i===7){
+   // Zwei unterschiedliche Weiten. Der obere Rand der eingeschobenen
+   // Schale bleibt unter der nächsten Schale, auch an der Mittellinie.
+   const n=i===6?9:12,step=len/n
+   for(const t of [.196,-width-.196]){
+     box(len/2,-.236,t,len+.419,.562,.376,stone,37)
+     box(len/2,.081,t,len+.419,.064,.139,silver,6)
+   }
+   for(let j=0;j<n;j++){
+     const s=(j+.5)*step,e=Math.floor(j/3)*.048
+     const rise=i===6?.437:.573,side=i===6?.727:1.512
+     const wide=width/2+.119+e
+     for(const sign of [-1,1]){
+       const slope=Math.atan2(rise,wide),at=-width/2+sign*wide
+       box(s,(side+e)/2,at,step-.018,side+e,.052,0x90bac5,8)
+       const [x,z]=p(s,-width/2+sign*wide/2)
+       k.box(x,top+side+e+rise/2,z,step-.016,.046,Math.hypot(wide,rise),0x96bac4,8,sign*slope,a)
+       for(const m of j===n-1?[j,n]:[j]){
+         const [x,z]=p(m*step,at),[u,v]=p(m*step,-width/2)
+         box(m*step,(side+e)/2,at,.077,side+e,.081,ivory,6)
+         k.wire(x,top+side+e,z,u,top+side+rise+e,v,.079,ivory,'box')
+       }
+     }
+     box(s,side+e+rise,-width/2,step+.034,.083,.074,ivory,6)
+   }
+   for(const side of [0,len]){
+     box(side,.381,-width/2,.052,.759,width+.282,0x8eb5bc,8)
+     box(side,.776,-width/2,.081,.069,width+.331,ivory)
+   }
+   items.push('Schiebehaube')
+   return
+ }
  if(i===4||i===5){
    // Teilweise zusammengeschobene Überdachung. Transparente
    // Segmente liegen auf zwei Schienen über dem Beckenrand.

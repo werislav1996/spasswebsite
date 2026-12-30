@@ -1,3 +1,4 @@
+import {ridgeDetails,ridgeTone} from './ridgeRoofWorks.js'
 import {glasshouses,greenhouseRoof} from './valleyBuildings.js'
 import {neighbourhoodRoofs,pitchedSolar} from './neighbourhoodRoofs.js'
 import {surveyRoof} from './roofsurvey.js'
@@ -150,7 +151,7 @@ const quarters={
  1441245:{},
 }
 
-export function roofColour(id){return details[id]?.ton??glasshouses.get(id)}
+export function roofColour(id){return details[id]?.ton??glasshouses.get(id)??ridgeTone[id]}
 
 const zinc=0x6f7774, metal=0x36393b, wood=0x71523d, frame=0xf1ead7
 const glass=0x365160, pale=0xd9ccaf
@@ -561,6 +562,7 @@ function hallRoof(kit,house){
 
 export function roofDetails({kit,buildings}){
  for(const house of buildings){
+   ridgeDetails[house.id]?.(kit,house,roofHeight)
    if(glasshouses.has(house.id))greenhouseRoof(kit,house)
    if(stepped[house.id])stepEdges(kit,house)
    if(house.id===9017481)hallRoof(kit,house)

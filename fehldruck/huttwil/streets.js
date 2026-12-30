@@ -119,6 +119,17 @@ export function streetSigns({ground,kit:k,height,ways},list){
 // Wo die Eingangstür auf der Bergseite liegt, die Terrassen von der
 // Talseite zeigen. Bei Sitzplätzen am Pool vom Garten her blicken.
 const views=new Map([
+ ['Tannenweg 4',[-1152,-489,.487,.195]],
+ ['Silostrasse 9',[-1023,37,.266,.139]],
+ ['Lochmühleweg 10c',[-1092.843,-530.469,.644,.188]],
+ ['Lochmühleweg 15',[-1170.071,-514.524,.278,.181]],
+ ['Widisberg 11a',[-1874.928,-716.023,-.842,.247]],
+ ['Rotbachweg 15',[-1239.972,-547.883,-2.097,.130]],
+ ['Wiesenstrasse 8',[-1087.853,-307.043,-2.629,.122]],
+ ['Neuhausstrasse 3',[-1292.844,353.94,-2.061,.312]],
+ ['Fiechtenmühle 6d',[-1586.65,-30.81,-.437,-.057]],
+ ['Bäch 3',[-1355,50,-.614,.021]],
+ ['Rotbachweg 11',[-1307.43,-478.83,.973,-.121]],
  ['Ziegelbachstrasse 4',[1357.87,110.92,2.81,.202]],
  ['Kammernwaldstrasse 2',[1380.5,10,2.176,.221]],
  ['Fiechtenstrasse 13c',[-870,-233,-.65,.135]],

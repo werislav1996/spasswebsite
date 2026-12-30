@@ -1,3 +1,5 @@
+import {ridgeFronts} from './ridgeFronts.js'
+import {ridgeLoggias,ridgeDoors,storageCells,towerWall,depot,garageRow} from './ridgeBuildings.js'
 import {valleyFronts} from './valleyFronts.js'
 import {valleyLoggias,valleyDoors,glasshouses,greenhouseWall,shedWall} from './valleyBuildings.js'
 import {outerFronts} from './outerFronts.js'
@@ -18,8 +20,10 @@ import {homepoints} from './homepoints.js'
 // EGID: Fensterprofil, Putz, Holz/Metall und Fassaden. Je Fassade
 // Wandanfang X/Z, Achsen, Geschosse und ggf. eine besondere Bauform.
 // Die Wandlänge und Traufe kommen stets aus dem originalen Gebäudenetz.
-const checkRoof=id=>!!(outerFronts[id]||valleyFronts[id])
-const fittedBalconies=id=>!!(outerLoggias[id]||valleyLoggias[id])
+const measuredSite=id=>valleyFronts[id]??ridgeFronts[id]
+const fittedEntry=id=>valleyDoors[id]??ridgeDoors[id]
+const checkRoof=id=>!!(outerFronts[id]||measuredSite(id))
+const fittedBalconies=id=>!!(outerLoggias[id]||valleyLoggias[id]||ridgeLoggias[id])
 const scheme={
  ...districtFronts,
  // Viehmarktstrasse 6. Zur Strasse verputzte Front, rückseitige Laube.
@@ -143,6 +147,7 @@ const galleries={
 const loggias={
  ...outerLoggias,
  ...valleyLoggias,
+ ...ridgeLoggias,
  // Alpenstrasse 5a und 5b. Talseitig je eine 1,2 m tiefe Laube.
  3071666:[[146.68,.10,7.75,1.20,[22.94],'holz']],
  3071667:[[133.11,.10,7.75,1.20,[22.99],'holz']],
@@ -524,6 +529,23 @@ function front(s,id,info,profile,trim,decks){
  const {box,f,eave,at,free}=s,{len}=f
  const [x,z,cols,rows,kind]=info
  const pitch=len/cols,mid=len/2
+ if(kind==='garagen'){
+   const door=garageRow(s,cols)
+   if(door)setNumber(s,id,...door,false,.151)
+   return true
+ }
+ if(kind==='zellen'){
+   storageCells(s,cols)
+   return true
+ }
+ if(kind==='silo'){
+   towerWall(s,id,cols,opening)
+   return true
+ }
+ if(kind==='lager'){
+   depot(s,id,cols,trim,opening)
+   return true
+ }
  if(kind==='schopf'){
    const door=shedWall(s)
    if(door)setNumber(s,id,...door,false,.218)
@@ -536,13 +558,13 @@ function front(s,id,info,profile,trim,decks){
  if(!Number.isFinite(ceiling)||ceiling-footing<(id===502116521?1.82:2.14))return false
  const h=Math.min((ceiling-footing)/rows,kind==='halle'?8:school||portal?4.54:3.79)
  // Auch für Werkstätten ohne Wohnung den amtlichen Zugang verwenden.
- const site=valleyFronts[id]&&s.model.ways?.land?.addresses?.get(id)?.[0]
- const address=entries[id]??valleyDoors[id]??homepoints[id]??(site&&[site.x,site.z])
+ const site=measuredSite(id)&&s.model.ways?.land?.addresses?.get(id)?.[0]
+ const address=entries[id]??fittedEntry(id)??homepoints[id]??(site&&[site.x,site.z])
  let entry
  if(address){
    const dx=address[0]-x,dz=address[1]-z
    const u=dx*f.dx+dz*f.dz
-   const tolerance=valleyDoors[id] ? .04 : 1.22
+   const tolerance=fittedEntry(id) ? .04 : 1.22
    if(Math.abs(dx*f.dz-dz*f.dx)<tolerance&&u>.52&&u<len-.52)entry=Math.max(.96,Math.min(len-.96,u))
  }
  const foot=u=>at(u,.231)
@@ -567,7 +589,7 @@ function front(s,id,info,profile,trim,decks){
  }
  if(entry!==undefined){
    const y=foot(entry)
-   if(eave(entry,.80)>y+2.22&&(!valleyFronts[id]||free(entry,.39,.183))){
+   if(eave(entry,.80)>y+2.22&&(!measuredSite(id)||free(entry,.39,.183))){
      door(s,entry,y,Math.min(len-1.02,portal||school?1.76:1.24),trim,kind,id)
      if((strip||kind==='atelier')&&s.clear(entry,.97)>y+2.67)shelter(s,entry-.97,entry+.97,.921,y+2.56)
    }
@@ -620,10 +642,10 @@ function front(s,id,info,profile,trim,decks){
      // Die breiteste Sturzplatte reicht bis 17 cm über die Glaskante.
      // Unter schrägen Dachrändern darf nur die ganze Öffnung niedriger werden.
      const half=w/2+.174
-     // Am Birkenweg 2 und an der Fiechtenstrasse 21a trifft das
-     // Lot zuerst auf den flachen Anbau unter der Terrassentür.
-     // Darüber bleibt die Öffnung durch die Giebelkontur begrenzt.
-     const onRoof=bay&&(id===190162299||id===3071757)&&access.deck[5]==='dach'
+     // Bei den Terrassentüren auf einem vermessenen Anbau trifft
+     // das Lot zuerst die begehbare Platte. Darüber begrenzt die
+     // Giebelkontur die Höhe des Türrahmens.
+     const onRoof=bay&&fittedBalconies(id)&&access.deck[5]==='dach'
      let limit=onRoof?eave(u,half)-.25:s.clear(u,half)
      // Die nächste Balkonplatte ist eine zweite Obergrenze. Auch
      // die Stürze der Nachbarfenster bleiben unter der Unterseite.
@@ -706,6 +728,8 @@ export function dressQuarter(model,id,faces,mesh){
  if(id===502116719){oldGym(model,faces,mesh,entries[id]);return true}
  const choice=scheme[id]
  if(!choice)return false
+ // Die schmalen Rücksprünge der Silozellen werden nicht befenstert.
+ if(id===9017487)for(const f of faces)f.pitch=0
  const [profile,,trim,items]=choice
  const roofs=checkRoof(id)?model.buildings.find(b=>b.id===id)?.roofs:null
  for(const item of items){

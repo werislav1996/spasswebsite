@@ -1,6 +1,7 @@
 import {paintOuterRoads} from './roadpaint.js'
 import {zoneSigns} from './outskirtpaint.js'
 import {entranceSigns,prioritySigns} from './fiechtenpaint.js'
+import {siloZones,siloPriority,mint} from './silopaint.js'
 import {pitches} from './pitches.js'
 
 // Bodenmarkierungen Huttwil. Lage aus SWISSIMAGE 2024 ©swisstopo,
@@ -175,11 +176,11 @@ function clipPaint(points,colour,cover,height) {
 
 export function drawMarkings(model) {
   const {THREE,root,material,height,ground,ways}=model
-  zoneSigns(model,entranceSigns)
-  prioritySigns(model)
+  zoneSigns(model,[...entranceSigns,...siloZones])
+  prioritySigns(model,siloPriority)
   pitches(model,project)
   island(THREE, root, material, height, ground)
-  const inks = new Map([[weiss, []], [gelb, []], [blau, []], [rot, []], [dunkel, []]])
+  const inks = new Map([[weiss, []], [gelb, []], [blau, []], [rot, []], [dunkel, []], [mint, []]])
   const fill = (points, colour = weiss) => project(points, inks.get(colour), height)
   function stroke(a,b,width=.12,colour=weiss) {
     const len = length(a,b)
@@ -254,12 +255,15 @@ export function drawMarkings(model) {
     for(const r of cut)paint(r,[],dunkel)
   }
   function parking(a,b,c,count,ink=blau,outline='closed') {
+    if(outline==='unmarked')return
     const d=[c[0]+b[0]-a[0],c[1]+b[1]-a[1]]
-    if (outline==='closed') {
+    if (outline==='closed'||outline==='joined') {
       stroke(a,b,.12,ink)
       stroke(c,d,.12,ink)
     }
-    for (let i=0; i<=count; i++) {
+    // Die erste Trennlinie gehört bei benachbarten Feldern zur vorherigen Reihe.
+    const first=outline==='joined'||outline==='adjacent'?1:0
+    for (let i=first; i<=count; i++) {
       const start=mix(a,b,i/count), end=mix(c,d,i/count)
       if (outline!=='corners' && outline!=='front') stroke(start,end,.12,ink)
       else {

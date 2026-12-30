@@ -6,7 +6,10 @@ export async function loadBuildings() {
  const [response,extra] = await Promise.all([fetch(url),fetch(new URL('./data/infill.bin',import.meta.url))])
  if (!response.ok) throw Error('Huttwil · Gebäudedaten fehlen (' + response.status + ')')
  const raw = response.body.pipeThrough(new DecompressionStream('gzip'))
+ // Die beiden Altbauten (GWR 1007) wurden durch Tannenweg 4 und
+ // Silostrasse 9 ersetzt. Die neuen Wände folgen den AV-Umrissen.
  const buildings=decodeBuildings(await new Response(raw).arrayBuffer())
+   .filter(b=>b.id!==1441322&&b.id!==1441479)
  // Hohlenstrasse 12, 14 und 16 waren im CityGML noch im Bau. Die
  // Grundrisse in MOPUBE haben jetzt je eine eindeutige EGID.
  const completed=new Map([[-104944613,191674026],[-47559601,191674027],[-23833526,191674028],

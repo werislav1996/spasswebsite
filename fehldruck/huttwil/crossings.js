@@ -9,9 +9,8 @@ const bridges=[
   [-36.5,-338.1,-.1956,.9807,-5,7,5.65,-6.42,-6.48],  // Sonneggstrasse mit Trottoir
   [-722.7,-505.2,.4234,-.9059,-4,10,3.9,-18.84,-17.86], // Friloweg
   [889.3,254.6,.916,-.401,-5,5,3.28,13.82,14.43],     // Rüttistaldenstrasse
-  [704.7,7.8,-.5092,.8607,-6,4,3,7.32,7.39],          // Krummackerweg
-  [-1436.6,-1138.1,-.6411,-.7674,-15,7,7,-38.65,-38.28,4], // Häbernbadstrasse
-  [-1678.9,505.7,.52,.8541,-17,7,7,2.23,1.92,4]       // Huttwilwald
+  [704.7,7.8,-.5092,.8607,-6,4,3,7.32,7.39]          // Krummackerweg
+  // Die sieben westlichen Brücken haben eigene Decks in westbruecken.js.
 ]
 
 const clamp=t=>Math.max(0,Math.min(1,t))
@@ -172,7 +171,13 @@ const ramps=[
   [-1060.88,-19.12,-1063.73,-19.87],[-1110.54,-90.73,-1112.85,-88.84],
   [1145.02,-436.86,1145.84,-434.86],[1153.32,-304.94,1151.32,-302.72],
   [1101.58,-344.5,1099.99,-341.96],[1297.14,-442.43,1294.64,-441.32],
-  [-854.33,-258.71,-852.07,-260.66],[-758.07,-275.89,-759.5,-277.57]
+  [-854.33,-258.71,-852.07,-260.66],[-758.07,-275.89,-759.5,-277.57],
+  // Gehwegenden Silostrasse und Neuhausstrasse
+  [-1292.67,305.11,-1295.01,303.64],[-1310.04,266.81,-1308.91,269.59],
+  [-1091.12,-42.85,-1089.15,-40.59],[-1075.33,-22.48,-1075.77,-25.29],
+  [-1301.73,295.18,-1300.33,297.83],[-1003.82,169.78,-1003.14,172.7],
+  [-1047.34,-0.65,-1049.31,-2.92],[-1042.44,11.75,-1041.27,14.48],
+  [-1048.08,25.88,-1045.34,24.69]
 ]
 
 // Nur kurze, durchgehend befestigte Streifen hinter einem Trottoir als
@@ -266,8 +271,8 @@ export function sideGrade(height,parts,cover,sampler,edits=new Map()){
       if(!front[i/2])continue
       const j=(i+2)%r.length,x=r[i],z=r[i+1],u=r[j],v=r[j+1]
       const len=Math.hypot(u-x,v-z)
-      if(len<4||Math.min(x,u)< -1394||Math.max(x,u)>1794||Math.min(z,v)< -2394
-        ||Math.min(z,v)< -1394&&Math.min(x,u)<206||Math.max(z,v)>794)continue
+      if(len<4||Math.min(x,u)< -2194||Math.max(x,u)>1794||Math.min(z,v)< -2394
+        ||Math.min(z,v)< -1394&&Math.min(x,u)<206||Math.max(z,v)>1394||Math.max(z,v)>794&&Math.max(x,u)> -1206)continue
       const dx=(u-x)/len,dz=(v-z)/len
       const mx=(x+u)*.5,mz=(z+v)*.5
       // Vorplätze an Bahnhofstrasse und Marktgasse sind einzeln modelliert.

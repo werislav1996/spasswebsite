@@ -4,14 +4,14 @@ const region = [-3200, -2400, 2800, 2800, 4]
 const centre = [-1200, -1000, 1200, 800, 1]
 const east = [1200, -1000, 1800, 800, 1]
 const north = [200, -2400, 1800, -1000, 1]
-const west = [-1400, -1000, -1200, 800, 1]
-const northwest = [-1400, -1400, 200, -1000, 1]
+const west = [-2400, -1000, -1200, 1800, 1]
+const northwest = [-2400, -1400, 200, -1000, 1]
 const size = 200
 
 // Distanz zum äusseren Rand der fünf zusammenhängenden Ausschnitte.
 // Innere Nähte teilen zentimetergenau denselben Höhenwert.
 function boundary(x,z) {
-  return Math.min(x+1400,1800-x,z+2400,800-z,Math.max(x-200,z+1400))
+  return Math.min(x+2400,1800-x,z+2400,1800-z,Math.max(x-200,z+1400),Math.max(-1200-x,800-z))
 }
 
 async function grid([west, north, east, south, step], outside, label=step) {
@@ -69,7 +69,7 @@ export async function loadTerrain() {
   function height(x,z) {
     if(!central(x,z))return outside(x,z)
     if(z < -1000)return x<200?ridge(x,z):fields(x,z)
-    if(x < -1200)return fringe(x,z)
+    if(x <= -1200)return fringe(x,z)
     if(x > 1200)return hillside(x,z)
     return inside(x,z)
   }

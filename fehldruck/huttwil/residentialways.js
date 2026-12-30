@@ -1,6 +1,7 @@
 // Quartierstrassen vom Brunnenplatz nach aussen. Die Mitte kommt aus dem
 // amtlichen Strassenverzeichnis, der genaue Fahrbahnrand aus MOPUBE.
 // Viele der schmalen Strassen haben hier gar kein separates Trottoir.
+import {atWestbruecke} from './westbruecken.js'
 import {trailGrade} from './hangwege.js'
 import {atUnderpass} from './langenthal.js'
 const names=new Set([
@@ -19,7 +20,11 @@ const outer=new Set([
   'Weierhausstrasse','Fiechtenstrasse','Industriestrasse','Ibachstrasse',
   'Feldstrasse','Brückenstrasse','Alte Rohrbachstrasse','Ziegelbachstrasse',
   'Gartenstrasse','Kammernwaldstrasse','Thülboden','Hubweg',
-  'Roggenweg','Weierhaus','Kornstrasse','Ringstrasse'
+  'Roggenweg','Weierhaus','Kornstrasse','Ringstrasse',
+  'Lochmühleweg','Silostrasse','Neuhausstrasse','Wiesenstrasse',
+  'Buchenweg','Schwende','Häbernbadstrasse','Rotbachweg',
+  'Tannenweg','Fiechtenberg','Bäch','Fiechtenmühle',
+  'Heirihüsli','Feldmoos','Widisberg','Huttwilwald'
 ])
 const clip=t=>Math.max(0,Math.min(1,t))
 const key=(x,z)=>Math.floor(x/16)*1024+Math.floor(z/16)
@@ -45,7 +50,7 @@ function axes({land}){
     }
   }
   return (x,z)=>{
-    if(x< -1388||x>1788||z< -2388||z>788||(z< -1388&&x<212))return
+    if(x< -2188||x>1788||z< -2388||z>1388||(z>788&&x> -1212)||(z< -1388&&x<212))return
     const cell=cells.get(key(x,z))
     if(!cell)return
     let best=49,chosen
@@ -76,7 +81,7 @@ export function roadMargins(ways){
       for(let k=0;k<n;k++){
         const x=a+(k+.5)*X/n,z=b+(k+.5)*Z/n
         const axis=nearest(x,z)
-        if(atUnderpass(x,z))continue
+        if(atUnderpass(x,z)||atWestbruecke(x,z,.91))continue
         // Die AV führt den Fussdurchgang am Friloweg als Teil der
         // Strasse. In der Unterführung liegen bereits Betonplatten.
         if(x> -821&&x< -811&&z> -370&&z< -358){

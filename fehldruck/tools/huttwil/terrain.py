@@ -25,8 +25,8 @@ CENTRE = (-1200, -1000, 1200, 800, 1)
 # Die Randstreifen verwenden die gleichen Zentimeterwerte an den Nähten.
 EAST = (1200, -1000, 1800, 800, 1)
 NORTH = (200, -2400, 1800, -1000, 1)
-WEST = (-1400, -1000, -1200, 800, 1)
-NORTHWEST = (-1400, -1400, 200, -1000, 1)
+WEST = (-2400, -1000, -1200, 1800, 1)
+NORTHWEST = (-2400, -1400, 200, -1000, 1)
 TILES = [(1, CENTRE), ('east', EAST), ('north', NORTH), ('west', WEST), ('northwest', NORTHWEST)]
 
 
@@ -64,7 +64,9 @@ def geotiffs(cache):
     for i in range(2627, 2634):
         for j in range(1215, 1221):
             year = 2022 if (i, j) == (2633, 1218) else 2025
-            fine = (2629 <= i <= 2632 and 1217 <= j <= 1219) or (2631 <= i <= 2632 and j == 1220)
+            fine = ((2628 <= i <= 2632 and 1217 <= j <= 1219)
+                    or (2628 <= i <= 2629 and j == 1216)
+                    or (2631 <= i <= 2632 and j == 1220))
             for step in ([2, 0.5] if fine else [2]):
                 name = f"swissalti3d_{year}_{i}-{j}_{step}_2056_5728.tif"
                 asset = assets[name]

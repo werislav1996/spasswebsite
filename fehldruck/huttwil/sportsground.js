@@ -1,8 +1,10 @@
+import {clay,drawClay,tennisGround} from './tennisplatz.js'
 // Sportanlage am Dornackerweg. Belagsgrenzen, Anläufe und Spielmarkierungen
 // im lokalen Meternetz aus SWISSIMAGE 2024 ©swisstopo. Die Ausstattung
 // entspricht dem sichtbaren Standort, Masse und Materialien sind angenähert.
 const sports=(type,ring)=>({type,rings:[ring]})
 export const sportsAreas=[
+ ...clay,
  sports('turf',[263.5,81.6,270.2,76.6,346.4,70.9,354.8,72,357.6,85.3,360.4,120.1,363.4,121.7,
     361.7,125.7,269.6,140.2,267.5,132.5]),
  sports('turf',[388.3,83.7,392,79.4,477.3,123.8,480.1,125.1,491.5,136.3,490.3,182.1,
@@ -24,6 +26,7 @@ const white='#f1edd7',gold='#e9b951'
 // Die Linien sind ebenso wie der Belag in der Bodenkarte verankert. Die
 // Transformation berücksichtigt den schrägen Verlauf zum Höhenraster.
 export function paintSports(ctx,ox,oz,size){
+ drawClay(ctx,ox,oz,size)
  if(ox>375||ox+size<230||oz>151||oz+size<70)return
  function line(x,z,X,Z,c=white,w=.115){
    ctx.strokeStyle=c;ctx.lineWidth=w
@@ -129,6 +132,7 @@ function shelter({kit:k,ground,height},x,z){
 }
 
 export function athletics(model){
+ tennisGround(model)
  const {kit:k,height,ground}=model
  for(const side of [0,1])handball(model,side)
  for(const [x,z] of [[425.16,96.86],[442.51,106.02]])shelter(model,x,z)

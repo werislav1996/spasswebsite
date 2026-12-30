@@ -1,7 +1,10 @@
+import {westGarden} from './westgaerten.js'
+import {atBaechPark} from './baechpark.js'
+import {atWestbruecke} from './westbruecken.js'
 import {atAhorn} from './ahorn.js'
 import {atOststeg} from './oststeg.js'
 import {atHolzplatz} from './waldwege.js'
-const keepClear=(x,z,r)=>atAhorn(x,z,r)||atOststeg(x,z,r)||atHolzplatz(x,z,r)
+const keepClear=(x,z,r)=>westGarden(x,z,r)||atAhorn(x,z,r)||atOststeg(x,z,r)||atHolzplatz(x,z,r)||atWestbruecke(x,z,r)||atBaechPark(x,z,r)
 // Seitliche Abschlüsse dort, wo ein erkennbarer Zugang durch einen
 // Vorgarten führt. Briefkasten, Pfosten und Leuchten sind freie Details.
 // Keine Stütze darf auf einem Weg oder vor einem Eingang stehen.

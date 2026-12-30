@@ -17,6 +17,8 @@ from ways import E, N, parts, source
 # EGID: Unterkante Sockel, Traufe, First und Richtung des Firsts in Grad.
 # Die kleinen Bauten sind Garagen oder Schöpfe, keine Wohngebäude.
 HOUSES = {
+    192031574: (-26, -16.56, -14.04, 19.66),  # Tannenweg 4, Ersatzbau 2024
+    191982542: (-13, -2.31, -2.31, 0),  # Silostrasse 9, Attika separat
     191744471: (-13, -6.22, -5.65, -26.57),  # Fiechtenstrasse 13a
     191744472: (-13, -6.22, -5.65, -28.08),  # Fiechtenstrasse 13b
     191744473: (-12, -6.22, -5.65, -25.85),  # Fiechtenstrasse 13c
@@ -44,6 +46,28 @@ HOUSES = {
     191984126: (70, 80.78, 82.35, 32.83),
 }
 SHEDS = {
+    502116454: (-27, -22.45, -21.91, -37.4),  # Buchenweg 18a
+    192090902: (-17, -11.86, -11.86, 0),  # Buchenweg 19a
+    502116427: (-19, -14.04, -14.04, 0),  # Fiechtenmühle 5a
+    502116426: (-19, -13.87, -12.76, 53.37),  # Fiechtenmühle 5b
+    502116425: (-18, -13.24, -12.85, 54.11),  # Fiechtenmühle 5c
+    502116421: (-25, -19.48, -18.84, -86.34),  # Fiechtenmühle 6c
+    502116420: (-24, -18.98, -18.42, -83.85),  # Fiechtenmühle 6d
+    502116995: (-24, -18.73, -18.05, 83.52),  # Heirihüsli 4a
+    502116392: (-20, -14.96, -14.11, -14.72),  # Huttwilwald 7a
+    502116391: (34, 39.13, 39.96, -58.01),  # Huttwilwald 9a
+    502116941: (-31, -25.33, -24.69, 55.24),  # Häbernbadstrasse 14a
+    502116938: (-28, -21.38, -19.65, -79.64),  # Häbernbadstrasse 15b
+    502116930: (-31, -24.96, -24.65, -63.95),  # Häbernbadstrasse 30d
+    502116929: (-32, -26.07, -25.04, 23.93),  # Häbernbadstrasse 30e
+    502116860: (-26, -18.94, -18.94, 0),  # Lochmühleweg 2a
+    502116690: (-29, -23.04, -22.12, -69.34),  # Rotbachweg 11c
+    191946375: (-11, 0.39, 3.16, -30.26),  # Silostrasse 8a
+    190768609: (-19, -13.56, -11.72, 63.43),  # Wiesenstrasse 11b
+    502116495: (-20, -14.86, -14.86, 0),  # Wiesenstrasse 16a
+    502116494: (-23, -18.43, -17.91, -87.47),  # Wiesenstrasse 17a
+    502116492: (-25, -20.12, -20.12, 0),  # Wiesenstrasse 21a
+    502116491: (-16, -11.06, -11.06, 0),  # Wiesenstrasse 4a
     502117201: (-17, -11.85, -11.38, -80.73),  # Alte Rohrbachstrasse 22a
     502117200: (-17, -11.96, -11.60, -80.63),  # Alte Rohrbachstrasse 24a
     502117194: (-18, -12.23, -12.23, 0),  # Alte Rohrbachstrasse 38a
@@ -170,6 +194,9 @@ def mesh(egid, polygon, profile=None):
 
 
 def add(cache, out, bodies):
+    # Im GWR als abgebrochen vermerkt, neue AV-Konturen statt Altbestand.
+    for old in (1441322, 1441479):
+        bodies.pop(old, None)
     for old, new in COMPLETED.items():
         if old in bodies and new not in bodies:
             bodies[new] = bodies.pop(old)

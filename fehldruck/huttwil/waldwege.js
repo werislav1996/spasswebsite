@@ -1,4 +1,4 @@
-// Holzlager am oberen Ende der Kammernwaldstrasse. Die dem Fahrweg
+// Holzlager an der Kammernwaldstrasse und im Huttwilwald. Die dem Fahrweg
 // zugewandten Stirnseiten und die Längen der Beigen folgen SWISSIMAGE
 // 2024. Die einzelnen Stämme und der Aufbau sind modelliert.
 const piles=[
@@ -9,15 +9,21 @@ const piles=[
   [1729.95,149.32,1734.35,151.02,4.83,4],
   [1734.91,151.21,1740.36,151.57,4.96,3],
   [1766.01,151.33,1772.29,151.68,3.64,3],
-  [1772.85,151.47,1775.47,151.68,5.33,1]
-].map(([x,z,u,v,depth,rows])=>{
+  [1772.85,151.47,1775.47,151.68,5.33,1],
+  // Die beiden längeren Beigen sind im Luftbild hell abgedeckt.
+  [-1657.64,227.99,-1656.26,221.73,5.39,5,true],
+  [-1656.14,221.14,-1654.87,215.58,5.11,4,true],
+  [-1654.72,215.04,-1653.53,209.42,4.82,3],
+  [-1653.48,209.08,-1653.13,205.42,3.27,2]
+].map(([x,z,u,v,depth,rows,covered])=>{
   const len=Math.hypot(u-x,v-z),dx=(u-x)/len,dz=(v-z)/len
   const point=(s,t)=>[x+s*dx+t*dz,z+s*dz-t*dx]
-  return {point,x,z,dx,dz,len,depth,rows}
+  return {point,x,z,dx,dz,len,depth,rows,covered}
 })
 
 export function atHolzplatz(x,z,pad=0){
-  if(x<1667-pad||x>1777+pad||z<134-pad||z>166+pad)return false
+  if((x<1667-pad||x>1777+pad||z<134-pad||z>166+pad)&&
+     (x< -1665-pad||x> -1651+pad||z<201-pad||z>230+pad))return false
   for(const p of piles){
     const s=(x-p.x)*p.dx+(z-p.z)*p.dz,t=(x-p.x)*p.dz-(z-p.z)*p.dx
     if(s>=-pad-.59&&s<=p.len+pad+.59&&t>=-pad-.72&&t<=p.depth+pad+.77)return true
@@ -30,7 +36,7 @@ export function holzplatz({kit:k,ground},height){
   const wood=[0xc49a62,0xdcad72,0xb98b58,0xce9955]
   let seed=102
   const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
-  for(const {point:p,len,depth,rows} of piles){
+  for(const {point:p,len,depth,rows,covered,dx,dz} of piles){
     ground.block([...p(-.1,-.32),...p(len+.1,-.32),...p(len+.1,depth),...p(-.1,depth)])
     const n=Math.round(len/.394)
     let previous=[]
@@ -57,6 +63,20 @@ export function holzplatz({kit:k,ground},height){
         if(i===rows-1)k.wire(...shift(.994),...shift(1.004),width*.88,0xc4925d)
       }
       previous=current
+    }
+    if(covered){
+      // Überlappende Bahnen folgen dem Höhenunterschied zwischen
+      // den beiden Enden der obersten Stammreihe.
+      for(let i=0;i<previous.length;i+=2){
+        const [a,b,r]=previous[i],s=(i+rows*.5)*len/n
+        const [x,z]=p(s,depth*.5)
+        k.box(x,(a+b)*.5+r,z,len/n*2.16,.059,Math.hypot(depth+.18,b-a),
+          i%4?0xc4c3b2:0xd9d7c5,0,Math.atan2(b-a,depth),-Math.atan2(dz,dx))
+        if(i%4===0){
+          const [X,Z]=p(s,-.104),[U,V]=p(s,depth+.104)
+          k.wire(X,a+r+.055,Z,U,b+r+.055,V,.034,0x625e51)
+        }
+      }
     }
   }
 }

@@ -23,7 +23,7 @@ export function estateHue(id){
  return colours.get(id)
 }
 
-function surface(model,id,f){
+export function surface(model,id,f){
  const {kit:k,height,ground}=model
  const {x,z,dx,dz,len}=f,yaw=-Math.atan2(dz,dx)
  const p=(u,h,v)=>[x+dx*u-dz*v,h,z+dz*u+dx*v]
@@ -42,18 +42,19 @@ function surface(model,id,f){
    obstructions.push([u,w/2,y])
    return top-y
  }
- function panes(u,w,y,span,n,colour=glass,v=.091){
+ function panes(u,w,y,span,n,colour=glass,v=.091,glazing=null){
    const h=opening(u,w,y,span)
    if(!h)return
    box(u,y+h/2,v,w,h,.116,ink)
    for(let j=0;j<n;j++){
      const mid=u-w/2+(j+.5)*w/n
      box(mid,y+h/2,v+.058,w/n-.089,h-.145,.035,
-       (id+j)%5===0?0x758383:colour,3)
+       (id+j)%5===0?0x758383:colour,glazing?.(mid,y)??3)
      if((id+j)%4===1&&h>1.18)
        box(mid,y+h*.756,v+.089,w/n-.053,.048,.041,ink)
    }
    box(u,y-.025,v+.031,w+.078,.07,.232,tin,6)
+   return h
  }
  function door(u,w=1.28,c=ink,deck=.07){
    const y=Math.max(base(u-w/2),base(u),base(u+w/2))+deck

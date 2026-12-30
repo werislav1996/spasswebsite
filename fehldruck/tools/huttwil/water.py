@@ -10,10 +10,10 @@ from pathlib import Path
 import numpy as np
 from scipy.spatial import cKDTree
 import shapely as geo
-from terrain import CENTRE, EAST, NORTH, WEST, REGION, TILES
+from terrain import EAST, NORTH, WEST, REGION, TILES
 from ways import features, OUT, parts
 
-FINE = (WEST[0], NORTH[1], EAST[2], CENTRE[3], 1)
+FINE = (WEST[0], NORTH[1], EAST[2], WEST[3], 1)
 
 # Gerundete Schwerpunkte der im Luftbild erkennbaren Gartenbecken. Die
 # BBF-Klasse Wasserbecken enthält auch Klär-, Speicher- und Güllebecken.

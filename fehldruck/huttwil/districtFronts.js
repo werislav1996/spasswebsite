@@ -1,3 +1,4 @@
+import {ridgeFronts} from './ridgeFronts.js'
 import {valleyFronts} from './valleyFronts.js'
 import {outerFronts} from './outerFronts.js'
 // Auswahl der Strassenseiten und Gartenfronten ab Spitalstrasse.
@@ -7,6 +8,7 @@ import {outerFronts} from './outerFronts.js'
 export const districtFronts={
  ...outerFronts,
  ...valleyFronts,
+ ...ridgeFronts,
  // Spitalstrasse
  1441557:[1,0xe4d5bb,0x365445,[[102.58,-199.1,2,3,'atelier'],[95.43,-202.94,2,3],[107.73,-196.34,4,4]]],
  1441559:[1,0xd9c5a6,0x743736,[[81.43,-217.32,5,2,'atelier'],[92.01,-208.82,4,2],[87.6,-233.64,3,2]]],

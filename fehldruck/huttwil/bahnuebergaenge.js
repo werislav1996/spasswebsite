@@ -9,7 +9,9 @@ const panels=[
   [731.40,-118.79,741.02,-120.22,1.92],
   [-500.8,-240.9,-493.2,-243.3,1.84],
   [-493.2,-243.3,-485.5,-245.4,1.84],
-  [-485.5,-245.4,-470.79,-248.52,1.84]
+  [-485.5,-245.4,-470.79,-248.52,1.84],
+  // Huttwilwald, schmaler Weg 187927 über das Gleis 170745.
+  [-1581.27,370.52,-1579.53,368.64,2.28]
 ]
 
 // Quer zur Bahn sind die Platten mit dem Asphalt bündig. Die Schienen
@@ -36,7 +38,15 @@ export function paintPanels(ctx,x,z,span){
 // Faktor 1 auf den Gummiplatten, danach kurzer Auslauf im Schotter.
 // Die Langenthalstrasse quert zudem ein schräg auslaufendes Abstellgleis.
 export function embedded(x,z){
-  if(x< -518||x>744||z< -264||z> -115||x> -440&&x<729)return 0
+  if(x< -518){
+    if(Math.abs(x+1580.4)>3.4||Math.abs(z-369.57)>3.4)return 0
+    // Der Waldweg quert das Gleis schräg. Die Enden der Einlagen
+    // quer zur Schiene bestimmen, nicht entlang der Kartenachse.
+    const u=x+1580.404,v=z-369.575
+    if(Math.abs(.734*u+.679*v)>1.21)return 0
+    return Math.max(0,Math.min(1,(3.17-Math.abs(.679*u-.734*v))/1.25))
+  }
+  if(x>744||z< -264||z> -115||x> -440&&x<729)return 0
   let weight=0
   for(const [l,a,r,b] of panels){
     if(x<l-2||x>r+2||Math.abs(z-a-(b-a)*(x-l)/(r-l))>1.21)continue

@@ -7,6 +7,7 @@ import {loadBuildings} from '../huttwil/buildings.js'
 import {ground} from '../huttwil/ground.js'
 import {makeSurfaceIndex} from '../huttwil/landscape.js'
 import {entranceSigns} from '../huttwil/fiechtenpaint.js'
+import {siloZones,siloPriority,schwendeRows,mint} from '../huttwil/silopaint.js'
 import {zebraAxes} from '../huttwil/roadpaint.js'
 import {kerbHeight} from '../huttwil/crossings.js'
 import {drawMarkings,parkingSurfaces} from '../huttwil/markings.js'
@@ -25,7 +26,10 @@ const areas=parkingSurfaces()
 const anchors=[
  [1175.44,67.61,1],[1326.11,-533.21,5],[-1026.24,-37.06,4],[-1027.53,-17.69,4],[-972.29,-42.29,3],
  [-993.92,-201.67,2],[-989.75,-193.21,2],[-1060.68,-454.68,2],
- [1416,19.48,18],[1402,6.02,6],[1366.16,-13.79,5],[1368.12,132.56,4],[1380.23,140.27,5]
+ [1416,19.48,18],[1402,6.02,6],[1366.16,-13.79,5],[1368.12,132.56,4],[1380.23,140.27,5],
+ [-1064.21,.79,2],[-1256.83,-499.03,3],[-1242.88,-548.48,2],[-1354.41,9.14,7],
+ [1527.63,-413.25,6],[1537.31,-408.2,6],[1545.52,-404.01,18],[1551.33,-408.42,2],
+ [1591.75,-388.33,16],[1593.91,-353.38,13],[1505.83,-433.5,8],[1537.66,-396.6,19]
 ]
 for(const [x,z,count] of anchors){
  const row=areas.find(({rings:[p]})=>p.some((u,i)=>!(i%2)&&Math.hypot(u-x,p[i+1]-z)<.75))
@@ -44,7 +48,7 @@ for(const [x,z,count] of anchors){
 const faces=[],root=new THREE.Group()
 const kit={box(){},cyl(){},wire(){},stamp:name=>name,poster:(...p)=>faces.push(p)}
 drawMarkings({THREE,root,ways,height,ground:floor,kit,material:color=>new THREE.MeshBasicMaterial({color})})
-for(const {number,word,towards=word,post:[x,z]} of entranceSigns){
+for(const {number,word,towards=word,post:[x,z]} of [...entranceSigns,...siloZones]){
  const pair=faces.filter(([,u,,v])=>Math.hypot(x-u,z-v)<.05)
  assert.equal(pair.length,2,'Tafel '+x+'/'+z)
  const [[,,,,,,back],[name,,,,,,front]]=pair
@@ -55,7 +59,11 @@ for(const {number,word,towards=word,post:[x,z]} of entranceSigns){
  assert(floor.occupied(x,z,.01)&&ways.cover(x,z)!=='road')
 }
 const signals=root.children.filter(m=>m.name==='Kein Vortritt'&&m.scale.z>=.04)
-assert.equal(signals.length,3)
+assert.equal(signals.length,8)
+for(const [x,z,dx,dz] of siloPriority){
+ const m=signals.find(({position:p})=>Math.hypot(p.x-x,p.z-z)<.1)
+ assert(m&&Math.sin(m.rotation.y)*dx+Math.cos(m.rotation.y)*dz>.9,'Signalrichtung '+x+'/'+z)
+}
 for(const m of signals){
  const {x,z}=m.position
  assert(floor.occupied(x,z,.01)&&ways.cover(x,z)!=='road')
@@ -63,25 +71,65 @@ for(const m of signals){
 
 // Höhe der fertig projizierten Farbe prüfen. Flächenbilanz am
 // Fussgängerstreifen erkennt sowohl abgeschnittene als auch doppelte Striche.
-const [x,z,u,v]=zebraAxes.find(([x,z])=>Math.hypot(x+1020.86,z+208.25)<.05)
 const {rise}=kerbHeight()
-assert(rise(x,z)<.02&&rise(u,v)<.02)
-const d=Math.hypot(u-x,v-z),c=(u-x)/d,s=(v-z)/d
-const yellow=[0,0,0,0,0]
+const stripes=[[-1020.86,-208.25],[-1034.33,29.58]].map(([a,b])=>{
+ const [x,z,u,v]=zebraAxes.find(([x,z])=>Math.hypot(x-a,z-b)<.05)
+ assert(rise(x,z)<.02&&rise(u,v)<.02)
+ const d=Math.hypot(u-x,v-z)
+ return {x,z,d,c:(u-x)/d,s:(v-z)/d,yellow:[0,0,0,0,0]}
+})
+
+// Eigene Messfenster innerhalb der Parkplätze. Die Striche entlang
+// der Ränder dürfen die Flächenmessung der Symbole nicht beeinflussen.
+const symbols=[]
+for(const [index,count,ink] of [[3,2,mint],[4,10,0xf4c636]]){
+ const [[x,z],[u,v],[p,q],n]=schwendeRows[index]
+ const f=.98/Math.hypot(p-x,q-z)
+ for(let i=0;i<count;i++){
+   const k=(i+.5)/n
+   symbols.push({x:x+(u-x)*k+(p-x)*f,z:z+(v-z)*k+(q-z)*f,ink,area:0})
+ }
+}
+let schoolArea=0,yieldArea=0
 for(const m of root.children.filter(m=>m.name==='Strassenmarkierung')){
- const p=m.geometry.attributes.position.array
+ const p=m.geometry.attributes.position.array,ink=m.material.color.getHex()
  for(let i=0;i<p.length;i+=9){
    const X=(p[i]+p[i+3]+p[i+6])/3,Z=(p[i+2]+p[i+5]+p[i+8])/3
    const Y=(p[i+1]+p[i+4]+p[i+7])/3
    assert(Math.abs(Y-height(X,Z)-.027)<.0161,'Farbabstand '+X+'/'+Z)
-   const t=(X-x)*c+(Z-z)*s,offset=(X-x)*s-(Z-z)*c
-   if(Math.abs(offset)>1.251||t<-.251||t>d+.251)continue
-   assert.equal(ways.cover(X,Z),'road')
-   assert.equal(m.material.color.getHex(),0xf4c636)
-   const k=Math.round(4*t/d)
-   assert(Math.abs(k*d/4-t)<.251)
-   yellow[k]+=Math.abs((p[i+3]-p[i])*(p[i+8]-p[i+2])-(p[i+6]-p[i])*(p[i+5]-p[i+2]))/2
+   const area=Math.abs((p[i+3]-p[i])*(p[i+8]-p[i+2])-(p[i+6]-p[i])*(p[i+5]-p[i+2]))/2
+   for(const {x,z,d,c,s,yellow} of stripes){
+     const t=(X-x)*c+(Z-z)*s,offset=(X-x)*s-(Z-z)*c
+     if(Math.abs(offset)>1.251||t<-.251||t>d+.251)continue
+     assert.equal(ways.cover(X,Z),'road')
+     assert.equal(ink,0xf4c636)
+     const k=Math.round(4*t/d)
+     assert(Math.abs(k*d/4-t)<.251)
+     yellow[k]+=area
+   }
+   if(X>1549&&X<1580&&Z< -393){
+     for(const symbol of symbols){
+       if(Math.hypot(X-symbol.x,Z-symbol.z)>.89)continue
+       assert.equal(ways.cover(X,Z),'parking')
+       assert.equal(ink,symbol.ink)
+       symbol.area+=area
+     }
+   }
+   if(X>1494.4&&X<1497.65&&Z> -441.8&&Z< -433.61){
+     assert.equal(ways.cover(X,Z),'road')
+     assert.equal(ink,0xeae6ce)
+     yieldArea+=area
+   }
+   if(X> -1252&&X< -1245.7&&Z>135.64&&Z<140.1&&ink===0xc56454){
+     assert.equal(ways.cover(X,Z),'road')
+     schoolArea+=area
+   }
  }
 }
-for(const area of yellow)assert(Math.abs(area-1.25)<.002,'Gelbe Fläche '+area+' m²')
-console.log('Huttwil · Parkflächen, Signale, Bodenabstand und Fiechtenstrasse OK')
+for(const {yellow} of stripes)for(const area of yellow)
+ assert(Math.abs(area-1.25)<.002,'Gelbe Fläche '+area+' m²')
+for(const {area} of symbols)assert(area>.34&&area<.46,'Fahrzeugschablone '+area+' m²')
+assert(Math.abs(yieldArea-12*.5*.64/2)<.002,'Wartelinie Schwende '+yieldArea+' m²')
+const outer=(1.57*4.07+2*4)/2
+assert(Math.abs(schoolArea-outer*(1-.776**2))<.002,'Warndreieck Neuhausstrasse '+schoolArea+' m²')
+console.log('Huttwil · Parkflächen, Schablonen, Signale, Bodenabstand und Querungen OK')

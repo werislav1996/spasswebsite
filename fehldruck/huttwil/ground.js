@@ -18,7 +18,10 @@ export const places = [
  {name:'Frilopark',target:'Friloweg 7',x:-793,z:-380,yaw:-.58,pitch:.29},
  {name:'Bahnsteg',target:'Brückenstrasse, Steg über die Bahn',x:1192.66,z:-236.6,yaw:-.293,pitch:-.06},
  {name:'Biofarm',target:'Ziegelbachstrasse 4',x:1357.87,z:110.92,yaw:2.81,pitch:.202},
- {name:'Holzlager',target:'Kammernwaldstrasse, Waldweg',x:1725,z:152,yaw:.09,pitch:-.123}
+ {name:'Holzlager',target:'Kammernwaldstrasse, Waldweg',x:1725,z:152,yaw:.09,pitch:-.123},
+ {name:'Attika',target:'Silostrasse 9',x:-1005,z:37,yaw:-.49,pitch:.128},
+ {name:'Mühlengarten',target:'Fiechtenmühle 6d',x:-1586.65,z:-30.81,yaw:-.437,pitch:-.057},
+ {name:'Waldbrücke',target:'Huttwilwald, Brücke über die Bahn',x:-1690.58,z:486.4,yaw:2.60,pitch:-.052}
 ]
 
 export function contains(r,x,z,radius=0){

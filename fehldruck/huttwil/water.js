@@ -183,7 +183,7 @@ export function waterways(model){
      if(len<.01)continue
      const dx=(r[i]-x)/len,dz=(r[i+1]-z)/len
      for(let t=0;t<=len;t+=8)active.add(key(Math.floor((x+dx*t)/16),Math.floor((z+dz*t)/16)))
-     if(!['stream','pond'].includes(w.kind)||x>1800||x< -1400||z< -1400&&x<200||z>1040)continue
+     if(!['stream','pond'].includes(w.kind)||x>1800||x< -2400||z< -1400&&x<200||z>1800||z>1040&&x> -1200)continue
      for(;next<len;next+=1.78+rnd()*5.3){
        const X=x+next*dx,Z=z+next*dz
        if(ground.occupied(X,Z,.44))continue

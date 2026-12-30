@@ -34,7 +34,7 @@ globalThis.fetch=async url=>new Response(await readFile(url))
 const [{height},buildings,ways]=await Promise.all([loadTerrain(),loadBuildings(),loadWays()])
 globalThis.fetch=fetchBefore
 assert.throws(()=>decodeBuildings(new ArrayBuffer(8)),/beschädigt/)
-assert.equal(buildings.length,3050)
+assert.equal(buildings.length,3072)
 assert.equal(buildings.filter(b=>!b.rings.length).length,54)
 assert.equal(ways.areas.length,2321)
 assert.equal(ways.tracks.length,68)
@@ -57,14 +57,21 @@ for(const street of ['Bahnhofstrasse','Marktgasse'])assert(labels.some(l=>l[0]==
 assert.equal(terrainStep(-343,-215,-400,-400),1)
 assert.equal(terrainStep(-3000,2300,-3000,2200),4)
 assert.equal(terrainStep(992,-845,800,-1000),1)
-assert.equal(buildings.filter(b=>b.infill==='home').length,22)
-assert.equal(buildings.filter(b=>b.infill==='shed').length,52)
+assert.equal(buildings.filter(b=>b.infill==='home').length,24)
+assert.equal(buildings.filter(b=>b.infill==='shed').length,74)
 assert.equal(terrainStep(1300,140,1200,0),1)
 assert.equal(terrainStep(770,-1710,600,-1800),1)
+assert.equal(terrainStep(-1612,-1245,-1800,-1400),1)
+assert.equal(terrainStep(-2239,512,-2400,400),1)
+assert.equal(terrainStep(-1968,1705,-2000,1600),1)
+for(const id of [1441322,1441479]){
+ assert(!buildings.some(b=>b.id===id),'Rückbau noch sichtbar '+id)
+ assert(!ways.land.addresses.has(id)&&!homepoints[id])
+}
 assert.equal(buildings.filter(b=>b.project).length,3)
-for(const x of [-1400,-1200,200,1200,1800])for(let z=-2400;z<=800;z+=4)
+for(const x of [-2400,-1200,200,1200,1800])for(let z=-2400;z<=1800;z+=4)
  assert(Math.abs(height(x-.001,z)-height(x+.001,z))<.01,'Naht am Geländerand')
-for(const z of [-1400,-1000,800])for(let x=-1400;x<=1800;x+=4)
+for(const z of [-1400,-1000,800,1800])for(let x=-2400;x<=1800;x+=4)
  assert(Math.abs(height(x,z-.001)-height(x,z+.001))<.01,'Naht am Geländerand')
 
 // Die realen Fassaden, Stützen, Bänke, Autos und der Brunnen werden mitgebaut.
@@ -161,12 +168,12 @@ const wallCount=addWalls(model)
 const seats=gardenSeats(model)
 const edges=prepareGardens(model)
 assert.equal(ways.land.tiles.length,29)
-assert.equal(Object.keys(homepoints).length,1297)
-assert.equal(Object.values(homepoints).flat().length,1304*2)
+assert.equal(Object.keys(homepoints).length,1304)
+assert.equal(Object.values(homepoints).flat().length,1311*2)
 assert(buildings.filter(b=>surveyRoof(b.id)!==undefined).length>2450)
 assert(buildings.filter(b=>quarterType(b.id)!==undefined).length>=244)
-assert.equal(ways.land.addresses.size,1189)
-assert.equal([...ways.land.addresses.values()].flat().length,1196)
+assert.equal(ways.land.addresses.size,1412)
+assert.equal([...ways.land.addresses.values()].flat().length,1419)
 assert.deepEqual([...floor.garages.values()].map(a=>a.length),[3,9,8])
 for(const row of floor.garages.values())for(const {y,top,door} of row){
  assert(door>=2.07&&top-y-door>.32,'Sturz vor der Gartendecke am Eichenweg')
@@ -193,14 +200,14 @@ for(const pond of retention){
  assert(floor.occupied(x,z,.28)&&paths.height(x,z)<y-.1)
  for(let i=1;i<pos.count;i++)assert.equal(pos.getY(i),y)
 }
-assert.equal(model.poolDecks.length,6)
+assert.equal(model.poolDecks.length,9)
 assert(model.poolDecks.every(b=>b.panels>=4&&b.items.length))
-assert.equal(model.poolDecks.filter(b=>b.items.includes('Schiebehaube')).length,2)
+assert.equal(model.poolDecks.filter(b=>b.items.includes('Schiebehaube')).length,4)
 const homeViews=homeVisits(model)
-assert.equal(homeViews.size,64)
+assert.equal(homeViews.size,80)
 assert(model.numbers.size>=790)
 const destinations=[...homeViews.values()].flat()
-assert(destinations.length>=807)
+assert(destinations.length>=958)
 for(const name of ['Dählenweg 3','Dählenweg 10','Dählenweg 14a','Dählenweg 14b','Dählenweg 16a','Dählenweg 16b',
                    'Eichenweg 3','Eichenweg 5','Eichenweg 7','Friloweg 7','Friloweg 9','Friloweg 11','Ahornweg 4','Ahornweg 5'])
  assert(destinations.some(e=>e.name===name),name)
@@ -269,12 +276,12 @@ const guide=streets(ways,floor,paths.height)
 const signs=streetSigns(model,guide.list)
 assert(!signs.some(p=>p.name==='Dornackerweg'))
 assert(signs.filter(p=>p.gate&&Math.hypot(p.gate.x-p.x,p.gate.z-p.z)<15).length>=80)
-assert.equal(places.length,18)
+assert.equal(places.length,21)
 const nextBatch=guide.list.slice(58,74).map(p=>p.name)
 assert.deepEqual([nextBatch[0],nextBatch.at(-1)],['Weierhausstrasse','Ringstrasse'])
 assert(nextBatch.every(s=>homeViews.get(s)?.length))
 const nextViews=nextBatch.flatMap(name=>homeViews.get(name))
-console.log('Hausansichten',destinations.length,'davon neu',nextViews.length,'Hausnummern',model.numbers.size)
+console.log('Hausansichten',destinations.length,'davon 59–74',nextViews.length,'Hausnummern',model.numbers.size)
 assert(nextViews.length>=227)
 assert.equal([...ways.land.addresses.values()].flat().filter(e=>nextBatch.includes(e.street)).length,306)
 for(const {x,z,name} of places)assert(floor.valid(x,z),name)
@@ -282,8 +289,41 @@ for(const name of ['Ziegelbachstrasse 4','Kammernwaldstrasse 2','Kammernwaldstra
    'Brückenstrasse 9','Brückenstrasse 11','Weierhaus 52','Fiechtenstrasse 13a',
    'Fiechtenstrasse 13b','Fiechtenstrasse 13c','Fiechtenstrasse 13d','Industriestrasse 9c'])
  assert(nextViews.some(v=>v.name===name),name)
+// Letzte 16 Strassen. Amtliche Punkte umfassen auch Schöpfe und
+// Nebengebäude ohne einsehbaren oder begehbaren Hauseingang.
+const outer=guide.list.slice(74).map(s=>s.name)
+assert.deepEqual([outer[0],outer.at(-1)],['Lochmühleweg','Huttwilwald'])
+assert.equal([...ways.land.addresses.values()].flat().filter(e=>outer.includes(e.street)).length,223)
+const outerViews=outer.flatMap(s=>homeViews.get(s))
+assert(outer.every(s=>homeViews.get(s)?.length)&&outerViews.length>=151)
+for(const name of ['Huttwilwald 9a','Silostrasse 8a','Silostrasse 9','Schwende 1','Schwende 9','Tannenweg 4',
+                   'Bäch 3','Rotbachweg 11','Heirihüsli 4','Fiechtenmühle 6d','Huttwilwald 5'])
+ assert(outerViews.some(h=>h.name===name),name)
+for(const [id,street,nr] of [[192031574,'Tannenweg','4'],[191982542,'Silostrasse','9']]){
+ const entry=ways.land.addresses.get(id)[0]
+ assert(entry.street===street&&entry.nr===nr&&model.numbers.has(entry))
+ const {x,z,dx,dz}=model.numbers.get(entry)
+ for(let v=.516;v<2.63;v+=.171)assert(floor.valid(x-dz*v,z+dx*v),'Hauszugang '+street+' '+nr)
+}
+const {deck,roof,clearance,slab,balconies}=model.siloHome
+assert(roof-deck>2.94&&clearance>.17&&slab>.24&&balconies===2)
+for(const [x,z,dx,dz,y] of [[-1150.77,-498.89,.9415,.3371,-21.94],[-1022.49,26.31,.8756,-.483,-8.325]]){
+ for(const u of [1.486,4.519,6.176])for(const v of [.48,1.181,2.072]){
+   const h=paths.height(x+dx*u-dz*v,z+dz*u+dx*v)
+   assert(h<y&&y-h<.085,'Boden unter der Terrassenplatte '+x)
+ }
+}
+assert.equal(model.westGardens.beds,9)
+assert.equal(model.schwende.chargers.length,6)
+assert.equal(model.schwende.cars.length,24)
+for(const {x,z} of model.schwende.cars){
+ assert(floor.occupied(x,z,.1),'Kollision Personenwagen')
+ assert.equal(ways.cover(x,z),'parking')
+}
+for(const {x,z} of model.schwende.chargers)assert(floor.occupied(x,z,.09),'Ladesäule')
+console.log('Strassen 75–90',outerViews.length,'Hausansichten,',model.schwende.chargers.length*2,'Ladeplätze')
 const works=model.worksOpenings
-assert(new Set(works.map(w=>w.id)).size===13&&works.length>=260)
+assert(new Set(works.map(w=>w.id)).size===22&&works.length>=380)
 for(const {id,ceiling,top} of works)assert(Number.isFinite(top)&&top<ceiling-.12,String(id))
 {
  const entry=ways.land.addresses.get(191968325)[0]
@@ -313,7 +353,7 @@ for(const n of ['Weidweg 4','Fluhstrasse 11','Blumenweg 3a','Hohlenstrasse 22'])
  assert(destinations.some(q=>q.name===n),n)
 kit.finish()
 assert.equal(guide.list.length,90)
-assert.deepEqual(new Set(guide.list.slice(10,74).map(s=>s.name)),new Set(homeViews.keys()))
+assert.deepEqual(new Set(guide.list.slice(10,90).map(s=>s.name)),new Set(homeViews.keys()))
 assert.deepEqual(new Set(guide.list.map(s=>s.name)),new Set(labels.map(l=>l[0])))
 assert(wallCount>100 && signs.length>40)
 for(const [i,{site:{x,z,yaw,pitch},name,distance}] of guide.list.entries()){
@@ -353,6 +393,23 @@ for(const [x,z,u,v] of [[381.356,104.531,377.910,111.102],[465.258,148.532,461.8
                          [271.594,109.808,272.396,114.844],[340.694,98.808,341.496,103.844]]){
  assert(floor.occupied(x,z,.09)&&floor.occupied(u,v,.09))
  assert(floor.valid((x+u)/2,(z+v)/2),'Toröffnung')
+}
+// Bäch. Mit derselben Lage der Linien und Netze wie in SWISSIMAGE.
+// Die drei eingezäunten Felder müssen erreichbar bleiben.
+{
+ const c=Math.cos(-.5237),s=Math.sin(-.5237)
+ const at=(u,v)=>[-1365.51+c*u-s*v,-39.14+s*u+c*v]
+ for(const [u,v] of [[8.79,18.32],[24.36,18.28],[42.842,39.44]]){
+   for(const dx of [-5.485,0,5.485])for(const dz of [-11.885,0,11.885])
+     assert.equal(ways.cover(...at(u+dx,v+dz)),'court')
+   assert(floor.occupied(...at(u,v),.038),'Tennisnetz')
+ }
+ for(const [u,v] of [[15.956,36.51],[33.65,31.037],[33.65,36.992]]){
+   for(const d of [-.24,0,.24])for(let t=-.8;t<=.8;t+=.1){
+     const pos=u<20?at(u+d,v+t):at(u+t,v+d)
+     assert(floor.valid(...pos),'Durchgang am Tennisplatz '+u+' / '+v)
+   }
+ }
 }
 assert.equal(ways.cover(249,121),'court')
 assert.equal(ways.cover(317,136),'trackred')
