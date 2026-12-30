@@ -54,7 +54,7 @@ export function streets(ways,floor,height){
      site={x,z,yaw:Math.atan2(c.dx,-c.dz),pitch:.046+Math.max(-.16,Math.min(.16,slope))}
      break
    }
-   if(site)list.push({name,lines,site,distance,candidates})
+   if(site)list.push({name,lines,site,distance,candidates,chain})
  }
  list.sort((a,b)=>a.distance-b.distance||a.name.localeCompare(b.name,'de-CH'))
  // Nächster Strassenname auch zwischen zwei Sprungpunkten.
@@ -71,11 +71,23 @@ export function streets(ways,floor,height){
 }
 
 export function streetSigns({ground,kit:k,height,ways},list){
- const posts=[]
- for(const {name,candidates,site} of list){
-   if(['Brunnenplatz','Bahnhofstrasse','Marktgasse'].includes(name))continue
+ const posts=[],axes=list.flatMap(s=>s.chain)
+ // An der ersten Einmündung vom Brunnenplatz her. Die Kameraposition
+ // bleibt unabhängig vom Standort der Tafel in der freien Sichtachse.
+ for(const {name,lines,candidates,site} of list){
+   if(['Brunnenplatz','Bahnhofstrasse','Marktgasse','Dornackerweg'].includes(name))continue
+   let gate,closest=Infinity
+   for(const line of lines)for(const i of [0,line.length-2]){
+     const x=line[i],z=line[i+1],d=length(x,z)
+     if(d>=closest||!axes.some(e=>e.name!==name&&Math.abs(e.x-x)<e.len+5&&
+         Math.abs(e.z-z)<e.len+5&&project(e,x,z)<5))continue
+     closest=d
+     gate={x,z}
+   }
+   const score=c=>Math.abs(6.25-Math.hypot(c.x-gate.x,c.z-gate.z))
+   const ordered=gate?[...candidates].sort((a,b)=>score(a)-score(b)):candidates
    let found=false
-   for(const c of candidates){
+   for(const c of ordered){
      if(found)break
      const {x,z,dx,dz}=c
      if(ways.cover(x,z)!=='road')continue
@@ -93,7 +105,7 @@ export function streetSigns({ground,kit:k,height,ways},list){
          k.box(X,y+2.48,Z,w,.334,.085,0xf9f4d9,0,0,a)
          for(const sign of [-1,1])k.sign(name,X-sign*.05*dz,y+2.48,Z+sign*.05*dx,
            w-.045,.292,a+(sign<0?Math.PI:0),0xfff6e4,0x203e5d)
-         posts.push({x:X,z:Z})
+         posts.push({name,x:X,z:Z,gate})
          ground.post(X,Z,.075)
          found=true;break
        }
@@ -107,6 +119,9 @@ export function streetSigns({ground,kit:k,height,ways},list){
 // Die drei Dachterrassen und die vier Gartenbalkone sind von der
 // Eingangstür aus nicht sichtbar. Für sie die freie Gegenseite zeigen.
 const views=new Map([
+ ['Bergstrasse 8a',[799.47,-167.2,-.085,.2]],
+ ['Weidweg 4',[-95,32,.155,.24]],
+ ['Blumenweg 3a',[191,247,0,.17]],
  ['Pappelweg 16',[119.13,-374.21,.678,.231]],
  ['Mühleweg 13a',[77.31,-286.60,.541,.321]],
  ['Mühleweg 13b',[77.57,-287.9,-.096,.321]],
@@ -175,6 +190,38 @@ export function homeVisits(model){
    if(!site)continue
    if(!homes.has(street))homes.set(street,[])
    homes.get(street).push({nr,name,site,axis:{...door,width:1.57}})
+ }
+ // Der Registerpunkt der sieben Terrassenhäuser liegt im Hausinneren.
+ // Für den Rundgang die freie Sicht auf die Talseite suchen. Der
+ // Registerpunkt bleibt unangetastet, es entsteht keine zweite Tür.
+ for(const {id,rings} of model.buildings){
+   if(id<191674026||id>191674032||rings[0]?.length!==8)continue
+   const entry=model.ways.land.addresses.get(id)?.[0]
+   if(!entry)continue
+   const {street,nr}=entry,name=street+' '+nr
+   if(homes.get(street)?.some(h=>h.name===name))continue
+   const [x,z,a,b]=rings[0],width=Math.hypot(a-x,b-z),dx=(a-x)/width,dz=(b-z)/width
+   const axis={x:(x+a)/2,z:(z+b)/2,dx,dz,width}
+   let site
+   for(const v of [14,12,10,8,6]){
+     for(const u of [0,-3,3,-6,6,-8,8]){
+       const X=axis.x+u*dx-v*dz,Z=axis.z+u*dz+v*dx
+       if(!model.ground.valid(X,Z)||leaves(X,Z)>1.12)continue
+       let clear=true
+       for(let t=.054;t<1;t+=.024){
+         const q=axis.x+(X-axis.x)*t,r=axis.z+(Z-axis.z)*t
+         if(model.ground.occupied(q,r,.16)||leaves(q,r)>2.44){clear=false;break}
+       }
+       if(!clear)continue
+       const rise=model.height(axis.x,axis.z)+3.45-model.height(X,Z)
+       site={x:X,z:Z,yaw:Math.atan2(axis.x-X,Z-axis.z),pitch:Math.atan2(rise,Math.hypot(u,v)+3)}
+       break
+     }
+     if(site)break
+   }
+   if(!site)continue
+   if(!homes.has(street))homes.set(street,[])
+   homes.get(street).push({nr,name,site,axis})
  }
  for(const row of homes.values())row.sort((a,b)=>a.nr.localeCompare(b.nr,'de-CH',{numeric:true}))
  return homes

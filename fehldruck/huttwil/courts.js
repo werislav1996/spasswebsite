@@ -42,27 +42,39 @@ function planter(s,u,y,v,w,key){
  s.poster(blooms(s.k,key%3===1),u,y+.258,v+.115,w*1.095,.444)
 }
 
-function balconyDoor(s,axis,centre,span,y,id){
+function balconyDoor(s,axis,centre,span,level,id,lowest){
  const {f,box}=s
  // Ist die Fensterachse sehr nahe am Geländer, rückt der Türflügel
  // nach innen. Ein festes Seitenlicht füllt die bisherige Öffnung.
- const wide=f.treatment>=3072&&Math.abs(axis-centre)+1.02<=span*.5&&s.eave(axis,.96)>y+2.16
- const w=wide?1.65:1.12,reach=(span-w)/2-.171
- const u=centre+Math.max(-reach,Math.min(reach,axis-centre))
- const frame=.5*(u+axis),width=w+.27+Math.abs(u-axis)
- const top=s.eave(frame,width/2)
+ const wide=f.treatment>=3072&&Math.abs(axis-centre)+1.02<=span*.5&&s.clear(axis,.96)>level+2.16
+ // Bei niedrigem Dach zuerst die Achse zur Mitte verlegen. Die Balkonhöhe
+ // ist im Höhenmodell nur geschätzt. Eine Korrektur bis 28 cm bleibt
+ // möglich, wenn auch unter der Platte genügend Raum zum Gehen bleibt.
+ let best
+ for(const [pivot,w] of [[axis,wide?1.65:1.12],[centre,.97],[centre-.37,.97],[centre+.37,.97]]){
+   const reach=(span-w)/2-.171,u=centre+Math.max(-reach,Math.min(reach,pivot-centre))
+   const frame=.5*(u+pivot),width=w+.27+Math.abs(u-pivot)
+   const top=s.clear(frame,width/2)
+   const y=Math.min(level,top-2.126),offset=level-y
+   const cost=offset+Math.abs(pivot-axis)*.07
+   if(offset>.28||y<lowest+2.42||best&&best.cost<=cost)continue
+   best={u,w,frame,width,top,y,cost,pivot}
+   if(!cost)break
+ }
+ if(!best)return
+ const {u,w,frame,width,top,y,pivot}=best
  const tall=Math.min(2.42,.5*f.floor+Math.min(f.floor*.285,.89),top-y-.11)
  if(tall<2.01)return
  box(frame,y+tall*.5,.045,width,tall+.15,.108,trim)
- if(Math.abs(axis-u)>.185){
-   const pane=Math.abs(axis-u)-.067
-   box(frame+Math.sign(axis-u)*(w+.063)/2,y+tall*.5,.119,pane,tall-.055,.052,0x435a62)
+ if(Math.abs(pivot-u)>.185){
+   const pane=Math.abs(pivot-u)-.067
+   box(frame+Math.sign(pivot-u)*(w+.063)/2,y+tall*.5,.119,pane,tall-.055,.052,0x435a62)
  }
  box(u,y+tall*.5,.119,w,tall-.055,.052,0x374d5d,paneMode(id+u*330+y*95,wide?3:2))
  box(u,y+.131,.153,w,.135,.038,trim)
  box(u+w*.09,y+1.076,.177,.061,.221,.059,0x4a443d)
  box(u,y+.062,.193,w+.22,.084,.21,0xada593,5)
- const door={u,y,w,h:tall,offset:u-centre}
+ const door={u,y,w,h:tall,offset:u-centre,lintel:top-y-tall}
  ;(s.balconyDoors??=[]).push(door)
  return door
 }
@@ -82,11 +94,12 @@ export function attachBalconies(model,id,walls){
    const lowest=Math.max(...[-.46,0,.46].flatMap(k=>[at(u+w*k,.35),at(u+w*k,d)]))
    if([-.45,0,.45].some(k=>!free(u+w*k,d-.11,.11)))continue
    for(let j=1;j<=5;j++){
-     const y=f.h+j*f.floor+.032
-     if(y>limit)break
-     if(y<lowest+2.42)continue
-     const door=balconyDoor(s,axis,u,w,y,id)
+     const level=f.h+j*f.floor+.032
+     if(level>limit)break
+     if(level<lowest+2.42)continue
+     const door=balconyDoor(s,axis,u,w,level,id,lowest)
      if(!door)continue
+     const y=door.y
      rails(s,u,y,w,d,id)
      const key=Math.abs(id+j*17)
      if(key%5!==0){
@@ -166,7 +179,7 @@ export function gardenSeats({ground,ways,kit:k,height}){
      }
      ground.post(px,pz,.252)
    }
-   if(!hasBalcony(id)&&id%5===2){
+   if(!hasBalcony(id)&&id%5===2&&![191751631,191751711,191751712].includes(id)){
      const size=Math.min(2.38,d*.8,w*.72)
      k.cyl(X,y+1.62,Z,.049,1.817,.049,metal)
      k.shaft(X,y+2.311,Z,size,.421,size,cloth)

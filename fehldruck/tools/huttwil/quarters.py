@@ -1,10 +1,12 @@
-"""Zugänge und Vorgärten an den Strassen 11 bis 26 des Rundgangs.
+"""Zugänge und Vorgärten an den Strassen 11 bis 42 des Rundgangs.
 
 Amtliches Gebäudeadressverzeichnis, SWISSIMAGE 2024, swissALTI3D 2025
 und swissSURFACE3D 2023 ©swisstopo. Gartenflächen der amtlichen Vermessung
 vereinfacht © Kanton Bern. Auslieferung nur als Umrisse und Stützpunkte.
 """
 import argparse
+import infill
+from homes import VERIFIED
 import csv
 import gzip
 import json
@@ -31,7 +33,10 @@ from ways import OUT, features, parts
 STREETS = ('Spitalstrasse', 'Mühleweg', 'Eriswilstrasse', 'Pappelweg',
            'Allmendstrasse', 'Thomasbodenstrasse', 'Dornackerweg', 'Schultheissenstrasse',
            'Flurweg', 'Heimstrasse', 'Südstrasse', 'Höhenweg', 'Meisenweg',
-           'Sonnhaldenstrasse', 'Floraweg', 'Sonneggstrasse')
+           'Sonnhaldenstrasse', 'Floraweg', 'Sonneggstrasse',
+           'Weidweg', 'Alpenstrasse', 'Blumenweg', 'Mühlerain', 'Moosstrasse', 'Fluhstrasse',
+           'Bergstrasse', 'Krummackerweg', 'Hohlenstrasse', 'Tscharandistrasse', 'Walkestrasse',
+           'Haldenstrasse', 'Bernstrasse', 'Langenthalstrasse', 'Lindenstrasse', 'Bubenbergstrasse')
 
 
 def addresses(cache, ids):
@@ -40,7 +45,7 @@ def addresses(cache, ids):
         for row in csv.DictReader(huttwil(file), delimiter=';'):
             street, nr = row['STN_LABEL'], row['ADR_NUMBER']
             if (street not in STREETS or not nr or row['COM_FOSNR'] != '954'
-                    or row['ADR_STATUS'] != 'real' or row['ADR_OFFICIAL'] != 'true'):
+                    or row['ADR_STATUS'] != 'real' or (row['ADR_OFFICIAL'] != 'true' and int(row['BDG_EGID']) not in VERIFIED)):
                 continue
             i = int(row['BDG_EGID'])
             if i not in ids:
@@ -103,6 +108,7 @@ def generate(cache, out):
     cache.mkdir(parents=True, exist_ok=True)
     out.mkdir(parents=True, exist_ok=True)
     bodies = {n: [geo.Polygon(r).buffer(0) for r in rings] for n, _, rings in buildings() if rings}
+    infill.add(cache, out, bodies)
     entries = addresses(cache, bodies)
     neighbourhood = geo.union_all([p.buffer(15, quad_segs=3)
                                    for i in sorted({r[0] for r in entries}) for p in bodies[i]])

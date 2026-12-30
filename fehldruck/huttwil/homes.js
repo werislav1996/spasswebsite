@@ -16,7 +16,10 @@ const dark=0x26262a,grey=0x787670,metal=0xa79b82,brass=0xd6ae67
 // Bei einem Anbau kann die reale Traufhöhe mitten in einer Wand springen.
 // Senkrechter Schnitt durch die zugehörigen Wanddreiecke begrenzt jede
 // Öffnung einzeln, auch seitlich unter einer schrägen Dachkante.
-function wallTop(f,walls){
+const profiles=new WeakMap()
+export function eaveProfile(f,walls){
+ const cached=profiles.get(f)
+ if(cached)return cached
  const edges=[]
  const horizontal=j=>(walls[j]-f.x)*f.dx+(walls[j+2]-f.z)*f.dz
  const away=j=>Math.abs((walls[j]-f.x)*f.dz-(walls[j+2]-f.z)*f.dx)
@@ -29,11 +32,29 @@ function wallTop(f,walls){
      edges.push([Math.min(u,x)-.002,Math.max(u,x)+.002,walls[a+1]-slope*x,slope])
    }
  }
- return u=>{
+ const top=u=>{
    let top=-Infinity
    for(const e of edges)if(u>=e[0]&&u<=e[1])top=Math.max(top,e[2]+e[3]*u)
    return top
  }
+ // Auch ein kurzer Einschnitt zwischen Fensterachse und Pfosten zählt.
+ // Bei Höhenversätzen beide Seiten der Kante knapp ausserhalb der Toleranz prüfen.
+ let knots
+ const profile=(u,w=0)=>{
+   if(w<=0)return top(u)
+   const left=u-w,right=u+w
+   let y=Math.min(top(left),top(u),top(right))
+   if(!knots){
+     const xs=new Set()
+     for(const e of edges){xs.add(e[0]-.001);xs.add(e[1]+.001)}
+     knots=[]
+     for(const x of xs)if(x>0&&x<f.len)knots.push([x,top(x)])
+   }
+   for(const e of knots)if(e[0]>left&&e[0]<right&&e[1]<y)y=e[1]
+   return y
+ }
+ profiles.set(f,profile)
+ return profile
 }
 
 export function facade(model,f,mesh){
@@ -44,9 +65,9 @@ export function facade(model,f,mesh){
  const free=(u,v,r=.09)=>!ground.occupied(x+dx*u-dz*v,z+dz*u+dx*v,r)
  const box=(u,y,v,w,h,d,c,mode=0,tilt=0)=>k.box(...p(u,y,v),w,h,d,c,mode,tilt,a)
  const poster=(stamp,u,y,v,w,h,turn=0)=>k.poster(stamp,...p(u,y,v),w,h,a+turn)
- const top=wallTop(f,mesh)
- const eave=(u,w=0)=>Math.min(top(u-w),top(u),top(u+w))
- return {f,k,a,p,at,free,box,poster,eave,model}
+ const eave=eaveProfile(f,mesh)
+ const clear=(u,w=0)=>f.clear?f.clear(u,w):eave(u,w)-.25
+ return {f,k,a,p,at,free,box,poster,eave,clear,model}
 }
 
 // Gleiche Achsen wie die Shader-Fenster in ink.js. Nur der Rhythmus
@@ -175,12 +196,19 @@ function windows(s,seed,close,balcony,station){
  }
  for(let i=0,u=start;u<f.len-.86;i++,u+=pitch){
    if(u<.86||i%period!==seed%period||!free(u,.47,.28))continue
+   const half=broad?.958:.752
+   if(u<half||f.len-u<half)continue
+   const limit=s.clear(u,half)
+   const ground=Math.max(at(u,.35),at(u-half,.23),at(u+half,.23))
    for(let j=0;j<rows;j++){
+     // Bei rein gezeichnetem Glas folgt auch das plastische Fensterbrett
+     // der auf derselben Achse gespeicherten Geschosszahl des Shaders.
+     if(!station&&f.windowRows&&j>=(f.windowRows[i]??0))break
      const n=(seed+i*13+j*5)>>>0,cy=f.h+floor*(j+.5)
      if(j===0&&s.doors.some(door=>Math.abs(u-door.u)<1.3))continue
      if(s.balconyDoors?.some(d=>Math.abs(u-d.u)<1.28&&Math.abs(cy-(d.y+1.4))<1.6))continue
      if(j===1&&balcony&&Math.abs(balcony.u-u)<1.25)continue
-     if(cy+h+.21>s.eave(u,Math.min(1.13,pitch*.47))||cy-h<at(u,.35)+.31||!close&&n%3!==0)continue
+     if(cy+h+.13>limit||cy-h<ground+.26||!close&&n%3!==0)continue
      // Das Steinprofil bleibt gross genug, um die flache Ferndarstellung
      // zu verdecken. Innerhalb davon variieren Öffnungen nach Wohnachse.
      const stair=!broad&&station&&(seed+i*7)%5===1
@@ -202,7 +230,7 @@ function windows(s,seed,close,balcony,station){
      const sw=Math.min(1.13,pitch*.47)-.676
      if(!broad&&close&&sw>.24&&Math.min(u,f.len-u)>sw+.71&&(station||n%3===0)){
        if(station&&!stair)shutters(s,u,cy,w,gh,sw,painted,n,flowers)
-       else for(const side of [-1,1])box(u+side*(.675+sw/2),cy,.047,sw+.01,2*h+.036,.11,
+       else if(s.clear(u,sw+.69)>=cy+h+.03)for(const side of [-1,1])box(u+side*(.675+sw/2),cy,.047,sw+.01,2*h+.036,.11,
          painted,35)
      }
    }
@@ -218,7 +246,9 @@ function findBalcony(walls){
    const w=Math.min(4.42,f.len*.54,f.pitch*1.53)
    const step=f.pitch,start=step/2-(f.shift??0)
    const u=start+Math.round((f.len*.5-start)/step)*step
-   if(u<w/2+.25||f.len-u<w/2+.25||s.eave(u,w*.48)-level<2.15||s.eave(u,.76)-level<2.91)continue
+   const frame=f.treatment>=3072?.93:.73
+   const door=f.floor*.5+Math.min(f.floor*.285,.89)
+   if(u<w/2+.25||f.len-u<w/2+.25||s.eave(u,w*.48)-level<2.15||s.clear(u,frame)-level<Math.max(2.66,door+.107))continue
    // Die Balkone gehen bevorzugt nach Süden oder Westen. Die Zufahrt und
    // benachbarte Baukörper müssen auch unter der Platte frei bleiben.
    const value=Math.min(f.len,14)+3.2*f.dx+1.6*f.dz+(s.doors.length?1.8:0)
@@ -255,8 +285,10 @@ function gallery(balcony,seed,close,station){
  box(u,y+door/2,.119,broad?1.645:1.194,door-.051,.059,0x365064,paneMode(u*83+y*347+f.x*1023,f.treatment>>10))
  if(station&&!broad){
    const width=Math.min(1.13,f.pitch*.47)-.676
-   for(const side of [-1,1])box(u+side*(.675+width/2),y+door/2,.047,width+.01,door+.053,.11,
-     trim[(seed>>3)%trim.length],35)
+   if(width>.08&&s.clear(u,.69+width)>y+door+.04){
+     for(const side of [-1,1])box(u+side*(.675+width/2),y+door/2,.047,width+.01,door+.053,.11,
+       trim[(seed>>3)%trim.length],35)
+   }
  }
  const end=w/2-.055
  for(const side of [-1,1]){
@@ -422,6 +454,7 @@ function shutters(s,u,y,w,h,sw,tone,n,keepOpen){
    const shut=!keepOpen&&(n%17===0||n%13===1&&side<0)
    const width=shut?w/2-.008:sw
    const x=u+side*(shut?w*.25:w*.5+.098+sw/2)
+   if(s.clear(x,width/2+.01)<y+h*.5+.03)continue
    const depth=shut?.225:.068
    s.box(x,y,depth,width,h+.034,.079,tone,35)
    if(shut)s.box(x,y+h*.038,depth+.044,width,.067,.021,tone)
@@ -527,7 +560,9 @@ export function dressShopHouse(model,id,faces){
        const w=Math.min(pitch-.62,stair?2.54:type===1?pitch*.742:type===2?1.018:1.213)
        const h=stair?2.06:bar?2.13:type===2?1.71:type===1?1.47:1.62
        const y=j===0?level-1.681:level+floor*(j-.453)-(bar?.18:0)
-       if(y-h*.5<Math.max(at(u,.21)+.29,shop?f.h+.164:-Infinity)||eave(u,w*.5+.16)<y+h*.5+.236)continue
+       const half=w*.5+.182
+       const ground=Math.max(at(u,.21),at(u-half,.21),at(u+half,.21))
+       if(y-h*.5<Math.max(ground+.29,shop?f.h+.164:-Infinity)||s.clear(u,half)<y+h*.5+.15)continue
        const flowers=!stair&&!bar&&((inn&&j===1)||(n%4===0&&j<3))
        shopWindow(s,u,y,w,h,tone,type,pitch,n,flowers,bar)
        dressed=true

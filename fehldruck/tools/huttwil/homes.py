@@ -15,12 +15,18 @@ from entrances import NAME, huttwil, source
 OUT = Path(__file__).resolve().parents[2] / 'huttwil/homepoints.js'
 
 
+# Zusätzliche reale, als nicht offiziell markierte Eingänge. Nur bei
+# bestätigtem Abgleich von EGID, Berner Grundriss und Gebäude im Modell.
+VERIFIED = {191674026, 191674027, 191674028, 191674029, 191674030, 191674031, 191674032,
+            191954336, 191975918, 191988631, 191976828, 191975815, 191979776}
+
+
 def generate(cache, out):
     points = defaultdict(list)
     with ZipFile(source(cache)) as archive, archive.open(NAME) as handle:
         for row in csv.DictReader(huttwil(handle), delimiter=';'):
             if (row['COM_FOSNR'] != '954' or row['ADR_STATUS'] != 'real'
-                    or row['ADR_OFFICIAL'] != 'true'
+                    or (row['ADR_OFFICIAL'] != 'true' and int(row['BDG_EGID']) not in VERIFIED)
                     or row['BDG_CATEGORY'] not in {'residential', 'other_residential', 'partly_residential'}):
                 continue
             x = round(float(row['ADR_EASTING']) - 2631000, 2)

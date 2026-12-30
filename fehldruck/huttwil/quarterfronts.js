@@ -1,3 +1,4 @@
+import {oldGym} from './oldGym.js'
 // Wandfluchten und Eingänge nach swissBUILDINGS3D 3.0 und dem
 // Gebäudeadressverzeichnis ©swisstopo. Die Lage der Vorbauten folgt
 // SWISSIMAGE 2024, swissSURFACE3D 2023 und den Einzelobjekten der
@@ -34,13 +35,11 @@ const scheme={
  1441555:[0,0xe4cfaf,0x714237,[[212.84,-65.44,6,2],[200.40,-69.32,4,2]]],
  1441741:[2,0xd6be96,0x3b534b,[[230.84,-67.25,4,2]]],
  1441740:[1,0xdcc9ba,0x77493a,[[242.50,-61.12,6,3]]],
- 9017463:[0,0xe5d9c5,0x5e473c,[
+ 9017463:[0,0xe2bca8,0x5e473c,[
    [280.74,12.78,5,3,'schule'],[305.42,-12.04,5,3,'schule'],[300.41,8.27,3,3,'schule'],
    [288.95,-16.62,3,3,'schule'],[283.32,3.54,3,3,'schule'],[283.11,-3.79,1,3,'portal'],
    [285.79,-7.54,1,3,'schule'],[283.87,-.63,1,3,'schule']]],
- 502116719:[3,0xd5c7af,0x43535b,[
-   [250.34,24.99,3,1,'atelier'],[267.86,21.03,2,1,'halle'],[274.71,23.27,2,1,'halle'],
-   [261.68,24.09,2,1,'halle'],[275.35,33.83,3,1,'halle']]],
+ 502116719:[3,0xe0bc90,0x765538,[]],
  1441737:[1,0xe1ceaa,0x39534e,[[219.43,-23.59,5,2,'stein']]],
  1441584:[1,0xddcfba,0x73412d,[
    [177.65,2.36,4,2,'laube'],[185.69,16.07,3,2],[187.21,4.62,4,2],[183.50,29.66,4,1,'atelier']]],
@@ -86,6 +85,13 @@ const scheme={
 export const quarterType=id=>scheme[id]?.[0]
 export const quarterPaint=id=>scheme[id]?.[1]
 const entries={
+ // Adressen in Innenhöfen und an steilen Zufahrten der äusseren Quartiere.
+ 1440971:[964.79,-378.45],1441013:[-141.30,-512.89],1441070:[-529.08,-544.10],
+ 1441080:[-613.78,-670.25],1441081:[-589.72,-675.42],1441082:[-574.3,-662.05],
+ 1441115:[-231.25,-478.24],1441125:[-549.79,-635.76],1441340:[-827.48,-347.04],
+ 1441485:[-747.81,-70.33],1441970:[776.79,-113.78],3071759:[827.73,-103.27],
+ 101517155:[126.83,-482.18],190048481:[109.31,-491.77],190197585:[77.21,-508.98],
+ 190673128:[851.63,-254.71],190914069:[-52.20,-450.35],191760782:[-20.63,-565.58],
  // Einzelne amtliche Punkte liegen im Innern des Hauses, in einer
  // Mauerecke oder noch auf der Zufahrt. Auf die nächste zugängliche
  // Wand projiziert. Die Nummer bleibt an die amtliche Lage gebunden.
@@ -127,6 +133,28 @@ const galleries={
 // gegen das Oberflächenmodell und die Höhe der Traufe geprüft.
 // Eine Hausseite kann mehrere getrennte Achsen tragen.
 const loggias={
+ // Alpenstrasse 5a und 5b. Talseitig je eine 1,2 m tiefe Laube.
+ 3071666:[[146.68,.10,7.75,1.20,[22.94],'holz']],
+ 3071667:[[133.11,.10,7.75,1.20,[22.99],'holz']],
+ // Moosstrasse 5. Die zurückgesetzte Abdeckung der Südseite trägt bereits
+ // das Dreiecksnetz. An der Ostwand bleibt der Durchgang darunter frei.
+ 1441511:[[-258.39,2.78,7.83,3.48,[7.98],'glas']],
+ // Bergstrasse 8a, b und c. Die sechs schmalen Auskragungen
+ // der versetzten Flügel sitzen paarweise auf unterschiedlicher Höhe.
+ 1441213:[[787.84,.10,5.23,.84,[20.37,23.26],'eisen'],[802.91,.10,5.22,.86,[21.71,24.60],'eisen']],
+ 1441212:[[819.35,.10,5.23,.85,[22.67,25.61],'eisen'],[834.35,.10,5.19,.84,[24.01,26.95],'eisen']],
+ 1441211:[[851.59,.10,5.17,.86,[24.90,27.84],'eisen'],[866.55,.10,5.21,.86,[26.26,29.20],'eisen']],
+ 1441111:[[-253.76,.10,4.97,2.57,[-4.98],'holz']], // Hohlenstrasse 5
+ 1441112:[[-264.51,.10,4.53,1.80,[-2.86,-.08],'glas']], // Nr. 7
+ 1441109:[[-366.49,.10,4.14,4.38,[25.38],'holz']], // Nr. 21
+ 1441073:[[-412.81,.10,4.08,1.60,[-6.74,-4.08],'holz']], // Haldenstrasse 13
+ 1441070:[[-525.07,7.40,10.71,1.02,[-1.84],'eisen']], // Nr. 26
+ 1441092:[[-753.63,.14,7.32,1.82,[-4.47],'holz']], // Nr. 44
+ 1441469:[[-507.17,4.58,9.40,2.21,[1.32,4.22],'holz']], // Bernstrasse 11
+ 1441472:[[-606.93,.25,5.66,2.41,[4.49],'glas']], // Nr. 19
+ 1441480:[[-850.61,.11,3.40,3.43,[3.76],'eisen']], // Nr. 36
+ 1441490:[[-463.15,.10,2.30,2.36,[.48],'holz']], // Langenthalstrasse 5
+ 1441341:[[-850.47,.11,3.14,3.46,[-10.67],'eisen']], // Nr. 29
  // Spitalstrasse 51 und 53. Drei Laubenreihen zum Garten und ein
  // zurückgesetzter Teil am östlichen Giebel des zweiten Hauses.
  1441054:[[-653.35,.17,27.30,2.51,[-12.33,-8.94,-5.55],'glas']],
@@ -300,6 +328,7 @@ function opening(s,u,y,w,h,trim,profile,kind,pitch,key,bay){
      const shut=key%19===1&&side<0
      const width=shut?w*.5:sw
      const centre=u+side*(shut?w*.25:(w+sw)/2+.123)
+     if(s.clear(centre,width/2+.01)<y+h*.5+.03)continue
      box(centre,y,shut?.219:.067,width,h+.04,.079,trim,35)
    }
    if(key%11===1)plants(s,u,y-h/2-.114,.334,w*.83,key)
@@ -317,7 +346,7 @@ function attic(s,id,ceiling,footing,trim,kind){
  const n=rise>3.61&&f.len>9?2:1
  for(let j=0;j<n;j++){
    const u=mid+(j-(n-1)*.5)*1.83,y=ceiling+1.06
-   if(eave(u,.64)<y+.82||!s.free(u,.29,.12))continue
+   if(s.clear(u,.64)<y+.715||!s.free(u,.29,.12))continue
    const w=n===2?.77:.933
    box(u,y,.048,w+.244,1.364,.121,trim)
    box(u,y,.126,w,1.17,.061,0x405261,paneMode(id+j*27+Math.round(f.x*7),2))
@@ -341,6 +370,39 @@ function terraces(s,id,x){
    box(u,y+h/2,-d+.116,w,h,.068,0x486374,paneMode(id+621,3))
    box(u,y+h/2,-d+.174,.063,h,.058,cream)
    box(u,y+.036,-d+.182,w+.162,.075,.347,stone)
+ }
+ if(id===191124814&&x===-106.84){
+   // Weidweg 4. Auf dem 25 m breiten südlichen Streifen steht die
+   // Attika hinter der Hauptfassade zurück. Der Dachstreifen ist im Netz.
+   const y=18.241
+   rails(s,1.43,26.83,y,3.108,'glas',true)
+   for(const u of [1.48,26.78]){
+     box(u,y+.543,1.57,.05,.98,3.06,0x768f97,8)
+     box(u,y+1.026,1.57,.084,.091,3.12,edge)
+   }
+   for(const u of [7.46,14.23,20.64]){
+     box(u,y+.932,1.384,.117,1.874,3.36,cream)
+     box(u,y+1.88,1.384,.143,.066,3.38,steel)
+   }
+   for(const [j,u] of [4.45,10.93,17.31,23.84].entries()){
+     door(u,y+.169,.845,3.41,2.349)
+     furniture(s,u+.59,y,1.35)
+     plants(s,u-1.23,y+.712,3.08,1.47,id+j)
+     if(j===2)parasol(s,u-1.524,y,1.619,0xd8b679)
+   }
+ }
+ if(id===191147610&&x===-127.06){
+   // Weidweg 6. L-förmiger Vorbau mit tieferem westlichem Feld.
+   const y=15.429
+   rails(s,.066,6.43,y,3.94,'glas',true)
+   rails(s,6.45,12.30,y,1.748,'glas',true)
+   for(const [u,from,to] of [[.081,0,3.94],[6.44,1.75,3.94],[12.29,0,1.75]]){
+     box(u,y+.545,(from+to)/2,.058,.93,to-from,0x768f97,8)
+     box(u,y+1.03,(from+to)/2,.077,.076,to-from,edge)
+   }
+   furniture(s,3.66,y,1.971)
+   parasol(s,1.74,y,2.416,0xece0be)
+   plants(s,9.78,y+.77,1.808,1.435,id)
  }
  if([191133351,191133352,191133353].includes(id)&&[79.30,74.20,68.96].includes(x)){
    // Mühleweg 13a–c. Der niedrige Flachdachstreifen ist rund 2,7 m tief.
@@ -404,6 +466,39 @@ function terraces(s,id,x){
  }
 }
 
+// Grössere Werkstätten, Remisen und Hallen. Ein Sektionaltor setzt
+// eine ausreichend breite, befestigte und freie Zufahrt voraus.
+// Im übrigen Teil hochliegende Lichtbänder statt Wohnungsfenstern.
+function workshop(s,id,cols,entry,ceiling,trim){
+ const {f,at,free,box,model}=s
+ const pitch=f.len/cols
+ const paved=new Set(['paved','parking','yard','road'])
+ let gate=false
+ for(let i=0;i<cols;i++){
+   const u=pitch*(i+.5)
+   if(!free(u,.32,.15)||entry!==undefined&&Math.abs(entry-u)<pitch*.5+1.08)continue
+   const w=Math.min(4.72,pitch-.47)
+   const y=at(u,.24),limit=Math.min(ceiling,s.clear(u,w/2+.145)),high=limit-y
+   if(high<1.49)continue
+   const yard=a=>{
+     const [x,,z]=s.p(u+a,0,2.07)
+     return paved.has(model.ways.cover(x,z))&&free(u+a,1.57,.72)&&Math.abs(y-at(u+a,.3))<.23
+   }
+   if(!gate&&high>3.11&&w>3.1&&[-w*.38,0,w*.38].every(yard)){
+     const h=Math.min(4.49,high-.38)
+     box(u,y+h/2,.091,w+.202,h+.19,.228,edge)
+     box(u,y+h/2,.215,w,h,.062,0xa3a29a,35)
+     for(let j=0;j<4;j++)box(u+w*((j+.5)/4-.5),y+1.66,.269,w*.213,.519,.05,0x334a58,6)
+     box(u,y+.056,.182,w+.17,.108,.442,steel)
+     gate=true
+   }else{
+     const h=Math.min(1.747,high*.329)
+     opening(s,u,limit-.586-h/2,w-.308,h,trim,3,'halle',pitch,id+i*17,false)
+     if(high>4.7)box(u-pitch*.45,y+(high-.22)*.5,.07,.117,high-.22,.19,steel)
+   }
+ }
+}
+
 function front(s,id,info,profile,trim,decks){
  const balcony=decks[0]
  const {box,f,eave,at,free}=s,{len}=f
@@ -428,10 +523,13 @@ function front(s,id,info,profile,trim,decks){
    if(y<footing+.81&&footing-y<2.20)box(u,y+.148,.037,w+.013,.598,.101,0xa29480,37)
  }
  if(ceiling-footing>2.78){
-   box(mid,ceiling-.20,.059,len,.186,.182,strip?steel:stone)
+   const band=Math.min(ceiling-.2,s.clear(mid,mid-.025)-.11)
+   if(band>ceiling-.75)box(mid,band,.059,len,.186,.182,strip?steel:stone)
    if(school||portal||kind==='stein'){
-     box(mid,footing+h+.016,.068,len,.153,.225,0xae9a7e)
-     box(mid,footing+h+.132,.09,len,.083,.257,0xebdcbc)
+     if(footing+h+.29<band){
+       box(mid,footing+h+.016,.068,len,.153,.225,0xae9a7e)
+       box(mid,footing+h+.132,.09,len,.083,.257,0xebdcbc)
+     }
      for(const side of [-1,1]){
        const u=mid+side*(mid-.155)
        if(free(u,.27))box(u,(footing+ceiling)/2,.053,.316,ceiling-footing,.139,0xc7b697)
@@ -444,6 +542,10 @@ function front(s,id,info,profile,trim,decks){
      door(s,entry,y,Math.min(len-1.02,portal||school?1.76:1.24),trim,kind,id)
      if((strip||kind==='atelier')&&ceiling-y>2.70)shelter(s,entry-.97,entry+.97,.921,y+2.56)
    }
+ }
+ if(kind==='werk'){
+   workshop(s,id,cols,entry,ceiling,trim)
+   return true
  }
  for(let j=0;j<rows;j++){
    const y0=footing+h*j
@@ -467,10 +569,14 @@ function front(s,id,info,profile,trim,decks){
      const u=access?Math.max(access.left+w/2+.20,Math.min(access.right-w/2-.20,centre)):centre
      if(!free(u,.32,.145)||j===0&&entry!==undefined&&Math.abs(u-entry)<w/2+1.04)continue
      const bay=access!==undefined
-     const wh=bay?Math.min(2.15,eave(u,w/2+.125)-access.y-.328):Math.min(h*(school?.591:strip?.634:garden?.66:slim?.419:.525),kind==='halle'?4.35:school?2.37:1.886)
-     const y=bay?access.y+wh*.5+.105:y0+h*(kind==='halle'?.572:garden?.464:slim?.59:.537)
+     // Die breiteste Sturzplatte reicht bis 17 cm über die Glaskante.
+     // Unter schrägen Dachrändern darf nur die ganze Öffnung niedriger werden.
+     const half=w/2+.174,limit=s.clear(u,half)
+     const axis=y0+h*(kind==='halle'?.572:garden?.464:slim?.59:.537)
+     const wh=bay?Math.min(2.15,limit-access.y-.297):Math.min(h*(school?.591:strip?.634:garden?.66:slim?.419:.525),kind==='halle'?4.35:school?2.37:1.886,2*(limit-axis-.182))
      if(wh<.93||bay&&wh<1.97)continue
-     if(y-wh*.5<foot(u)+.124||y+wh*.5+.21>eave(u,w/2+.123))continue
+     const y=bay?access.y+wh*.5+.105:axis
+     if(y-wh*.5<Math.max(foot(u),foot(u-half),foot(u+half))+.164)continue
      opening(s,u,y,w,wh,trim,profile,kind,pitch,id+Math.round(171*f.x+317*f.z)+i*37+j*59,bay)
    }
  }
@@ -511,6 +617,7 @@ function front(s,id,info,profile,trim,decks){
 // Alle bearbeiteten Seiten haben eine eigene Fensterteilung. Unter
 // den erhabenen Rahmen daher das allgemeine Raster dieser Wand auslassen.
 export function dressQuarter(model,id,faces,mesh){
+ if(id===502116719){oldGym(model,faces,mesh,entries[id]);return true}
  const choice=scheme[id]
  if(!choice)return false
  const [profile,,trim,items]=choice

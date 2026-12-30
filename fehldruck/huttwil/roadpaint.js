@@ -1,3 +1,5 @@
+import {paintDistricts} from './quarterpaint.js'
+
 // SWISSIMAGE 2024 ©swisstopo, 10 cm. Die lokalen Achsen folgen dem LV95-
 // Raster um E 2 631 000, N 1 218 000. Nach Süden nimmt z zu.
 // Pro Übergang je ein Mittelpunkt des ersten und letzten gelben Streifens.
@@ -46,6 +48,8 @@ export function paintOuterRoads(tools){
  function guides(...lines){
    for(const pts of lines)rhythm(1,1,pts)
  }
+
+ paintDistricts(tools,guides,rhythm)
 
  // Viehmarktstrasse und Übergang zum Brunnenplatz
  yieldLine([185.5,-61.45],[176.2,-64.9],14)
@@ -122,24 +126,47 @@ export function paintOuterRoads(tools){
  path([[229.37,57.88],[229.55,60.35],[234.86,59.97],[234.66,57.48]])
  parking([213.29,2.60],[214.41,17.58],[218.58,2.19],6,weiss)
  parking([214.64,21.98],[216.15,42.46],[219.98,21.56],8,weiss)
+ // Die kurze Westseite schwenkt in zwei Gruppen um die Grünecke.
+ parking([207.56,42.23],[211.94,39.92],[209.98,46.27],2,weiss,'teeth')
+ stroke([209.98,46.27],[214.36,43.96])
+ parking([205.02,45.06],[209.18,60.43],[209.95,47.22],5,weiss,'teeth')
+ stroke([209.95,47.22],[214.11,62.59])
  parking([216.60,46.79],[217.81,61.77],[221.97,46.36],6,weiss)
  parking([242.55,-3.28],[243.47,9.18],[247.52,-3.63],5,weiss)
  parking([244.27,19.67],[244.67,24.64],[249.43,19.27],2,weiss)
  parking([245.61,38.56],[247.10,58.47],[250.66,38.18],8,weiss)
  parking([210.03,88.79],[212.44,103.43],[215.08,87.96],6,weiss)
- stroke([214.37,19.90],[219.94,19.53],.11,gelb)
+ // Die gelben Kreuze bleiben frei von den durchgehenden Strichen.
+ function barred(a,b,r=.405){
+   const dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)
+   const at=(s,t=0)=>[a[0]+(dx*s-dz*t)/l,a[1]+(dz*s+dx*t)/l]
+   stroke(a,at(l/2-r*1.49),.115,gelb)
+   stroke(at(l/2+r*1.49),b,.115,gelb)
+   for(const t of [r,-r])stroke(at(l/2-r,t),at(l/2+r,-t),.125,gelb)
+ }
+ barred([214.68,19.79],[219.88,19.36])
+ barred([242.47,-4.48],[247.39,-4.84])
+ barred([247.51,24.44],[248.03,31.34],.38)
+ barred([248.03,31.34],[248.57,38.23],.38)
  path([[244.03,16.11],[243.47,9.18],[248.73,8.80]],.11,gelb)
  stroke([243.71,12.65],[248.93,12.26],.11,gelb)
  stroke([244.03,16.11],[249.39,15.7],.11,gelb)
- yieldLine([220.6,71.16],[216.43,71.54],6)
- stroke([220.6,71.16],[220.64,69.76])
+ // Ausfahrt Oberdorfparkplatz. Die fünf Zähne zeigen in den Parkplatz,
+ // das Trennstück steht rechts davon auf der Achse der Einfahrt.
+ yieldLine([219.99,71.53],[216.42,71.79],5)
+ stroke([220.53,71.47],[220.64,69.69],.156)
+ // Kurze Leitstriche vor der einfahrenden Spur, bis zur Rasenspitze.
+ for(let i=0;i<4;i++){
+   const x=220.68+i,z=71.746+i*.016
+   stroke([x,z],[x+.488,z+.008],.134)
+ }
  guides(
   [[204.35,65.11],[204.62,71.12],[202.62,75.84],[198.22,78.29],[194.78,78.53]],
-  [[204.62,71.12],[208.04,75.10],[212.36,76.02],[217.02,75.29]],
-  [[212.36,76.02],[207.36,80.31],[205.62,84.33],[206.29,88.87]],
-  [[205.62,84.33],[203.37,80.56],[198.22,78.29]])
- text('30',[204.98,64.86],[204.40,61.94],1.68)
- text('30',[204.52,89.43],[204.98,92.43],1.68)
+  [[205.52,71.97],[207.02,73.82],[209.15,75.13],[211.81,75.87],[214.33,76.09],[218.32,75.42]],
+  [[214.33,76.09],[211.18,76.92],[208.56,78.59],[206.62,80.82],[205.81,83.64],[206.12,87.9]],
+  [[205.81,83.64],[204.29,80.73],[201.48,78.94],[198.22,78.29]])
+ text('30',[204.95,65.01],[204.18,61.94],1.37)
+ text('30',[204.56,89.42],[205.03,92.43],1.37)
  for(let j=0;j<5;j++){
    const x=215.25+j*.49,z=140.24+j*1.92
    stroke([x,z],[x+4.42,z-1.14],.86,blau)
@@ -283,8 +310,7 @@ export function paintOuterRoads(tools){
  // Brunnenplatz, Stadthausstrasse und Viehmarktstrasse. Die blauen
  // Längsparkfelder sind je nach Häuserzeile verschieden lang.
  path([[135.45,-139.93],[133.86,-146.03],[137.1,-144.94]],.112,gelb)
- for(const [x,z] of [[148.05,-140.12],[159.28,-135.76],
-                     [217.2,19.5],[212.46,86.6],[215.64,86.09],[214.62,105.62]]){
+ for(const [x,z] of [[148.05,-140.12],[159.28,-135.76]]){
    stroke([x-.38,z-.46],[x+.38,z+.46],.11,gelb)
    stroke([x-.46,z+.38],[x+.46,z-.38],.11,gelb)
  }
@@ -372,10 +398,13 @@ export function paintOuterRoads(tools){
 
  // Dornackerweg vom Schulparkplatz über den Fussballplatz zum Friedhofweg
  text('30',[225.15,75.74],[222.62,76.09],1.34)
- text('SCHULE',[227.43,73.86],[230.12,73.33],1.11)
- path([[233.8,72.41],[229.16,72.54],[229.45,74.28],[233.8,72.41]],.16)
- path([[241.99,61.51],[248.92,59.21],[249.38,60.79]],.13,gelb)
- path([[213.78,85.13],[213.31,82.81],[217.51,82.06]],.13,gelb)
+ text('SCHULE',[227.43,73.86],[230.12,73.33],1.55,weiss,.93)
+ warning([228.88,72.39],[229.31,74.53],[233.99,72.37],'school')
+ path([[242.74,63.49],[242.09,61.54],[249.28,59.14],[249.87,61.02]],.13,gelb)
+ path([[217.94,84.55],[213.78,85.13],[213.31,82.81],[217.51,82.06]],.13,gelb)
+ barred([210.01,87.19],[214.06,86.55])
+ barred([214.06,86.55],[217.42,86.03])
+ barred([214.23,103.27],[215.03,107.95])
 
  // Zwei Rechtsvortritte, die gestrichelte südliche Randlinie am
  // Werkhof sowie gelbe Kreuze vor den beiden Hallenzufahrten.

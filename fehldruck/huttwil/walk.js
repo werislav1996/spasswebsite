@@ -1,3 +1,4 @@
+import {waterways} from './water.js'
 import {athletics} from './sportsground.js'
 import {gardenSeats} from './courts.js'
 import {streets,streetSigns,streetWalk,homeVisits} from './streets.js'
@@ -37,11 +38,12 @@ async function start(){
  $('#status').textContent='Häuser und Strassen aufbauen …'
  await nextPaint()
  const paths=sidewalks(ways,terrain),height=paths.height
- const floor=ground(buildings,height)
+ const floor=ground(buildings,height,paths.passable)
  const model={THREE,root,kit,material,buildings,ways,trees,height,ground:floor}
  const updateWays=drawWays({...model,height:paths.base})
  const updatePaths=paths.draw(model)
  const updateTerrain=drawTerrain({...model,height:paths.base,surface:updateWays.surface})
+ const water=waterways(model)
  const updateHouses=drawHouses(model)
  drawMarkings(model)
  landmarks(model)
@@ -95,6 +97,7 @@ async function start(){
    camera.position.set(x,air?y+108:eyeBase+1.68,z)
    camera.rotation.set(pitch,-yaw,0,'YXZ')
    shade(x,y,z)
+   kit.uniforms.waterTime.value=performance.now()*.001
    renderer.render(scene,camera)
    $('#north').style.transform='rotate('+(-yaw)+'rad)'
    const near=places.reduce((p,q)=>Math.hypot(x-p.x,z-p.z)<Math.hypot(x-q.x,z-q.z)?p:q)
@@ -103,6 +106,8 @@ async function start(){
    const district=selectedHome?.label??(distance<17?near.name:guide.nearest(x,z)||(distance<76?near.name:'Oberaargau'))
    if($('#location').textContent!==district)$('#location').textContent=district
  }
+ const reduceMotion=matchMedia('(prefers-reduced-motion:reduce)')
+ let rippleTimer=0
  const suspended=()=>menu.open||atlas.open||document.hidden
  function draw(t){
    frame=0
@@ -130,9 +135,13 @@ async function start(){
    const settle=Math.abs(delta)>.001
    if(!settle||player.air||Math.abs(delta)>.52)eyeBase=floorY
    else eyeBase+=delta*(1-Math.exp(-dt*19))
+   const start=performance.now()
    if(dirty||moving||settle)render()
    dirty=false
+   clearTimeout(rippleTimer)
    if((moving||settle)&&!frame)frame=requestAnimationFrame(draw)
+   else if(!player.air&&!reduceMotion.matches&&water.near(player.x,player.z))
+     rippleTimer=setTimeout(refresh,Math.max(68,performance.now()-start))
  }
  function focusWorld(){canvas.focus({preventScroll:true});lastTime=performance.now();refresh()}
  const stick=$('#stick'),knob=$('#stick i')

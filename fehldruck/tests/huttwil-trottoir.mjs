@@ -7,6 +7,9 @@ import {ground} from '../huttwil/ground.js'
 import {churchPoint,hotelPoint,hotelFloor,cornerPoint} from '../huttwil/sidewalks.js'
 import {bridgeRails} from '../huttwil/crossings.js'
 import {footrails} from '../huttwil/footbridges.js'
+import {underpass,trackLevel} from '../huttwil/langenthal.js'
+import {parkRails,stairPoint} from '../huttwil/oberdorfwege.js'
+import {embedded} from '../huttwil/bahnuebergaenge.js'
 import {roadMargins} from '../huttwil/residentialways.js'
 
 const fetchBefore=globalThis.fetch
@@ -32,7 +35,7 @@ assert.equal(lift(-350,-220),0)
 assert(lift(-340,-213)>.09,'Erhöhtes Trottoir')
 assert(lift(-351,-215)>.01&&lift(-351,-215)<.03,'Abgesenkter Fussgängerstreifen')
 for(const [x,z] of [[-351,-215],[-340,-213],[-349.7,-226],[-359,-222.2]])check(x,z)
-const floor=ground([],walk.height)
+const floor=ground([],walk.height,walk.passable)
 const person={x:-351,z:-214.5}
 floor.walk(person,2,-12)
 assert(Math.abs(person.z+226.5)<.001,'Querung am Bahnhof')
@@ -201,33 +204,86 @@ for(const [x,z,u,v,l,r] of [
 // muss die abgesenkte Bordhöhe auch auf der sichtbaren Fläche stimmen.
 for(const [x,z] of [
   [-32.55,-266.30],[-157.47,-278.96],[-294.08,-337.63],[320.97,-111.47],
-  [545.97,-34.73],[215.15,71.68],[-7.56,-468.55],[-206.17,-469.54]
+  [545.97,-34.73],[215.15,71.68],[-7.56,-468.55],[-206.17,-469.54],
+  [-126.36,34.44],[-125.51,29.50],[-238.46,-186.05],[-262.21,-119.57],
+  [.44,-525.69],[-325.13,-583.30],[-351.29,-668.47],[-352.80,-689.84],
+  [-674.34,-513.69],[-449.86,-264.75],[-961.81,-447.63],[-1008.9,184.94],
+  [-1389.03,510.24],[708.38,-592.27],[827.49,-497.62],[996.42,-407.61]
 ]){
   update(x,z)
   assert(Math.abs(lift(x,z)-.014)<.001,'Anschluss an der Einmündung')
   check(x,z)
 }
 
+// Unter der Bahn bleiben die Platten begehbar. Auf den drei
+// Querungen der Gleise liegen die Schienen im Belag.
+const structures={kit:{...kit,box(...args){assert(args.slice(0,7).every(Number.isFinite))}},ground:floor}
+underpass(structures)
+parkRails(structures)
+function traverse([x,z],[u,v],limit){
+  const p={x,z}
+  floor.walk(p,u-x,v-z)
+  assert(Math.hypot(p.x-u,p.z-v)<.001,'Weg versperrt '+x+'/'+z)
+  const n=Math.ceil(Math.hypot(u-x,v-z)/.11)
+  let last=walk.height(x,z)
+  for(let i=1;i<=n;i++){
+    const y=walk.height(x+(u-x)*i/n,z+(v-z)*i/n)
+    assert(Math.abs(y-last)<limit,'Höhenversatz '+x+'/'+z+' → '+u+'/'+v)
+    last=y
+  }
+}
+update(-818,-360)
+const portal=(s,d)=>[-817.98+s*.89778+d*.44046,-360.13+s*.44046-d*.89778]
+for(const w of [-.24,0,.24]){
+  traverse(portal(-26,-1.4+w),portal(w,-1.4+w),.1)
+  traverse(portal(w,-1.4+w),portal(w,12),.1)
+}
+for(const [s,d] of [[-19,-1.35],[-6,-1.4],[.1,2],[0,7.4]]){
+  assert.equal(check(...portal(s,d)),'Trottoir concrete top')
+}
+const crossing=portal(0,2.07)
+assert(trackLevel(walk.base,...crossing)-walk.height(...crossing)>3.45)
+assert(floor.occupied(...portal(-13,-2.53)))
+traverse(portal(-30,-4),portal(4,-4),.075)
+for(const p of [[-456.6,-254.3],[-456.4,-256.7],[-456.7,-250.4],[-456,-261],
+                [-484.5,-245.7],[735,-119.3]])assert.equal(embedded(...p),1)
+for(const p of [[-465,-254.3],[-520,-260],[726,-117]])assert.equal(embedded(...p),0)
+
+// Oberdorf. Weder der Rost an der Parkplatzeinfahrt noch die seitlichen
+// Handläufe dürfen den Durchgang blockieren.
+update(216,14)
+for(let i=0;i<18;i++){
+  const p=stairPoint((i+.5)*.297,0)
+  assert.equal(check(...p),'Trottoir stone top')
+  assert(Math.abs(walk.height(...p)-(15.765+.165*(i+1)))<.0001)
+}
+for(const w of [-.23,0,.23])traverse(stairPoint(-1.4,w),stairPoint(6.95,w),.17)
+for(const x of [217.8,219,220,223])traverse([x,76],[x,64],.023)
+assert.equal(check(220.97,71.47),'Trottoir Rinne drain')
+traverse([-66.61,-532.54],[-65.41,-536.54],.105)
+traverse([-63.5,-537.44],[-56.14,-546.55],.105)
+
 // Niedrige Einfassungen an Gärten und flache Rinnen vor Hofeinfahrten.
 const margins=roadMargins(ways)
-assert.equal(new Set(margins.map(m=>m.name)).size,16)
-let length=0,driveways=0,steep=0
+assert.equal(new Set(margins.map(m=>m.name)).size,32)
+let length=0,driveways=0,steep=0,shoulder=0
 const samples=new Set()
-for(const {x,z,u,v,drive,name} of margins){
+for(const {x,z,u,v,drive,verge,name} of margins){
   const size=Math.hypot(u-x,v-z),dx=(u-x)/size,dz=(v-z)/size
   const profile=t=>walk.base((x+u)/2+t*dz,(z+v)/2-t*dx)
   if(Math.abs(profile(1.32)-profile(0))>.176)steep+=size
   length+=size
+  if(verge){shoulder+=size;continue}
   if(drive)driveways+=size
-  if(samples.has(name)||size<1.15)continue
+  if(samples.has(name)||size<.66)continue
   const a=x+.22*dx+.15*dz,b=z+.22*dz-.15*dx
   if(ways.cover(a,b)!=='road')continue
   update(a,b)
   assert.equal(check(a,b),'Trottoir Rinne gutter')
   samples.add(name)
 }
-assert(length>7000&&driveways>3200)
-assert.equal(samples.size,16)
+assert(length-shoulder>12500&&driveways>5500&&shoulder>5200)
+assert.equal(samples.size,32)
 assert(steep<50,'Quergefälle an Quartierstrassen')
 update(-3150,-2350)
 assert.equal(root.children.length,0,'Nicht mehr benötigte Trottoirgruppen entfernt')

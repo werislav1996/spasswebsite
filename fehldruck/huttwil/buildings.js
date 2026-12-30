@@ -2,10 +2,30 @@
 // erzeugt. Koordinaten in Metern, Ost → X, Höhe → Y und Süd → Z.
 export async function loadBuildings() {
  const url = new URL('./data/buildings.bin', import.meta.url)
- const response = await fetch(url)
+ const [response,extra] = await Promise.all([fetch(url),fetch(new URL('./data/infill.bin',import.meta.url))])
  if (!response.ok) throw Error('Huttwil · Gebäudedaten fehlen (' + response.status + ')')
  const raw = response.body.pipeThrough(new DecompressionStream('gzip'))
  const buildings=decodeBuildings(await new Response(raw).arrayBuffer())
+ // Hohlenstrasse 12, 14 und 16 waren im CityGML noch im Bau. Die
+ // Grundrisse in MOPUBE haben jetzt je eine eindeutige EGID.
+ const completed=new Map([[-104944613,191674026],[-47559601,191674027],[-23833526,191674028]])
+ const ids=new Set(buildings.map(b=>b.id))
+ for(const b of buildings){
+   const id=completed.get(b.id)
+   if(id&&!ids.has(id)){b.surveyId=b.id;b.id=id}
+ }
+ if(!extra.ok)throw Error('Huttwil · Ergänzende Grundrisse fehlen')
+ const {items,version}=await new Response(extra.body.pipeThrough(new DecompressionStream('gzip'))).json()
+ if(version!==1||!Array.isArray(items))throw Error('Huttwil · Ungültige Gebäudeliste')
+ const metres=pts=>Float32Array.from(pts,v=>v/100)
+ for(const [id,residential,r,wall,roof] of items){
+   if(ids.has(id)||!Number.isInteger(id)||!wall.length||!roof.length||wall.length%9||roof.length%9||
+       r.length<6||r.length%2||![...r,...wall,...roof].every(Number.isInteger))
+     throw Error('Huttwil · Ungültiger Gebäudezusatz '+id)
+   buildings.push({id,rings:[r.map(v=>v/100)],walls:metres(wall),roofs:metres(roof),
+     infill:residential?'home':'shed'})
+   ids.add(id)
+ }
  completeArcade(buildings)
  return buildings
 }

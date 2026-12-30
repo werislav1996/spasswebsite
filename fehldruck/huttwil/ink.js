@@ -1,5 +1,6 @@
 // Dieselbe Schraffur, derselbe Stempelatlas und dieselben sRGB-Farben wie im Druckhaus.
 // Für die gemessenen Dreiecke gibt es zusätzlich lokale Fassadenkoordinaten.
+import {waterInk} from './water.js'
 import {druckbogen,raster} from '../druckbogen.js'
 const T=globalThis.THREE
 const vertex=`
@@ -34,6 +35,11 @@ uniform sampler2D sheet;
 uniform sampler2D buildingsDepth;
 uniform mat4 shadowView;
 uniform float sunBias;
+uniform float waterTime;
+#ifdef BAU
+ uniform sampler2D windowLimits;
+ uniform float windowRows;
+#endif
 varying vec3 world,norm;
 varying vec4 dye,printUV;
 varying vec2 rim;
@@ -92,7 +98,7 @@ vec3 workshop(vec3 wall,vec2 p,vec2 dim,float seed){
  vec3 c=wall*(.92+.047*rule(p.x*4.5,.042));
  if(x>.466)c*=.81;
  if(p.y<.32)c*=.71;
- if(p.y<dim.y&&x<.398&&bay<.77&&dim.x>2.6){
+ if(p.y<dim.y*.792&&x<.398&&bay<.77&&dim.x>2.6){
    vec3 door=mix(vec3(.35,.423,.399),vec3(.50,.338,.254),step(.55,seed));
    c=door*(.91+.09*bay);
    c*=1.-.41*rule(p.y*2.55,.022);
@@ -100,7 +106,7 @@ vec3 workshop(vec3 wall,vec2 p,vec2 dim,float seed){
      c=vec3(.155,.226,.27)+.061*bay;
      if(fract(x*dim.x*1.51)<.051)c=wall;
    }
-   if(x>.371||p.y>dim.y-.13||p.y<.05)c=vec3(.178,.163,.145);
+   if(x>.371||p.y>dim.y*.792-.13||p.y<.05)c=vec3(.178,.163,.145);
  }else if(p.y>.45){
    float y=abs(fract(p.y/dim.y)-.61);
    if(y<.153&&x<.368)c=vec3(.13,.165,.179);
@@ -109,6 +115,7 @@ vec3 workshop(vec3 wall,vec2 p,vec2 dim,float seed){
  return c;
 }
 
+${waterInk}
 vec3 haus(vec3 base,vec4 f,float d){
  vec2 p=f.xy;
  vec3 farbe=base*(.985+.024*hash(floor(p*9.)));
@@ -117,16 +124,24 @@ vec3 haus(vec3 base,vec4 f,float d){
  farbe=mix(farbe,farbe*.69,sockel);
  if(f.z<.1||f.w<.01||d>215.)return farbe;
  vec2 grid=vec2(f.z,f.w);
+ vec2 index=floor(p/grid);
+ float span=1.;
+ #ifdef BAU
+   float idCell=floor(rim.y+.5)+index.x;
+   vec2 lookup=(vec2(mod(idCell,512.),floor(idCell/512.))+.5)/vec2(512.,windowRows);
+   vec2 limits=floor(texture2D(windowLimits,lookup).rg*255.+.5);
+   span=limits.g;
+   if(index.y<0.||index.x< -1.||index.x>span+1.||index.y>=limits.r)return farbe;
+ #endif
  if(profile>3.5)return mix(workshop(farbe,p,grid,id),farbe,smoothstep(118.,215.,d));
  if(profile>1.5&&profile<2.5&&p.y>f.w){
    farbe=mix(farbe,vec3(.43,.272,.173),.53+.21*id);
    farbe*=1.-.23*rule(p.x*5.7,.034);
  }
  if(p.y<.42)return farbe;
- vec2 index=floor(p/grid);
  float row=index.y;
  float col=index.x;
- float span=floor(rim.y/grid.x+.5);
+
  float room=hash(vec2(col+id*93.,row+id*55.));
  float axis=hash(vec2(col+7.,id*32.));
  bool stair=span>=5.&&mod(col+floor(id*5.),6.)==2.;
@@ -176,6 +191,9 @@ void main(){
    vec4 ink=texture2D(sheet,printUV.xy);
    if(ink.a<.43) discard;
    c=ink.rgb;
+ }else if(mode>=44.&&mode<=46.){
+   c=waterColour(world.xz,normalize(cameraPosition-world),c,mode,d);
+   light=1.;
  }else if(mode==4.){
    c*=.93+.10*grain*fade+.08*belag(world.xz*vec2(.44,2.6));
    c+=.026*hash(floor(uv*1.9))*fade;
@@ -187,6 +205,9 @@ void main(){
  }else if(mode==6.){
    c*=1.-.31*rule(uv.y*5.,.025);
  }else if(mode==8.){
+   // Scheiben sind geschlossene Körper. Die zweite Grenzfläche soll
+   // dieselbe Auslage nicht ein zweites Mal abdunkeln.
+   if(!gl_FrontFacing)discard;
    float glare=rule((uv.x-.3*uv.y)*.5,.056);
    alpha=.17+.15*glare+.15*pow(1.-abs(dot(normalize(world-cameraPosition),n)),2.);
    c+=.17*glare;
@@ -287,7 +308,7 @@ export function printWorld(renderer,scene,detail){
  const sun=new T.OrthographicCamera(-116,116,116,-116,2,710)
  sun.layers.set(2) // Nur Häuser, Bäume und Ausstattung werfen Schatten.
  const depth=new T.MeshBasicMaterial({side:T.DoubleSide,colorWrite:false})
- const shared={buildingsDepth:{value:shadow.depthTexture},shadowView:{value:matrix},sunBias:{value:1/n}}
+ const shared={waterTime:{value:0},buildingsDepth:{value:shadow.depthTexture},shadowView:{value:matrix},sunBias:{value:1/n}}
  const kit=druckbogen(detail,()=>fragment,[],shared)
  const materials=new Map()
  function material(hex,style=0){

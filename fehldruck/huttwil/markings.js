@@ -3,7 +3,7 @@ import {pitches} from './pitches.js'
 
 // Bodenmarkierungen Huttwil. Lage aus SWISSIMAGE 2024 ©swisstopo,
 // Strichbreiten und Schriftformen für den FEHLDRUCK-Druck in Metern gesetzt.
-const weiss = 0xeae6ce, gelb = 0xf4c636, blau = 0x6599c8, rot = 0xc56454
+const weiss = 0xeae6ce, gelb = 0xf4c636, blau = 0x6599c8, rot = 0xc56454, dunkel = 0x333632
 const mix = ([x,z], [u,v], t) => [x + (u-x)*t, z + (v-z)*t]
 const length = ([x,z], [u,v]) => Math.hypot(u-x, v-z)
 
@@ -175,7 +175,7 @@ export function drawMarkings(model) {
   const {THREE,root,material,height,ground,ways}=model
   pitches(model,project)
   island(THREE, root, material, height, ground)
-  const inks = new Map([[weiss, []], [gelb, []], [blau, []], [rot, []]])
+  const inks = new Map([[weiss, []], [gelb, []], [blau, []], [rot, []], [dunkel, []]])
   const fill = (points, colour = weiss) => project(points, inks.get(colour), height)
   function stroke(a,b,width=.12,colour=weiss) {
     const len = length(a,b)
@@ -213,14 +213,41 @@ export function drawMarkings(model) {
     }
   }
   // Warnzeichen in zwei Druckfarben ohne übereinanderliegende Flächen.
-  function warning(a,b,c) {
+  function warning(a,b,c,kind) {
     const outer=[a,b,c], centre=mix(mix(a,b,.5),c,1/3)
-    const inner=outer.map(p=>mix(centre,p,.63))
+    const inner=outer.map(p=>mix(centre,p,kind==='school'?.776:.63))
     for(let i=0;i<3;i++){
       const j=(i+1)%3
       fill([outer[i],outer[j],inner[j],inner[i]],rot)
     }
-    fill(inner)
+    if(kind!=='school')return fill(inner)
+
+    // Das Kindersignal auf dem Dornackerweg ist in Fahrtrichtung
+    // gestreckt. Die schwarzen Flächen aus dem weissen Dreieck
+    // ausschneiden, damit beim Gehen keine zweite Farbschicht flackert.
+    const at=([u,h])=>new THREE.Vector2(
+      (inner[0][0]+inner[1][0])*(1-h)*.5+(inner[1][0]-inner[0][0])*u*.5+inner[2][0]*h,
+      (inner[0][1]+inner[1][1])*(1-h)*.5+(inner[1][1]-inner[0][1])*u*.5+inner[2][1]*h)
+    const head=(x,y,r)=>Array.from({length:10},(_,i)=>
+      [x+Math.cos(i*Math.PI/5)*r,y+Math.sin(i*Math.PI/5)*r*.28])
+    const cut=[
+      head(-.127,.65,.112),
+      [[-.225,.58],[-.071,.58],[.024,.436],[.115,.385],[.067,.331],[-.054,.386],
+       [-.146,.295],[-.017,.192],[.012,.066],[-.115,.066],[-.146,.165],[-.296,.236],
+       [-.384,.158],[-.627,.061],[-.759,.08],[-.487,.209],[-.352,.368],[-.291,.495],
+       [-.427,.376],[-.491,.419],[-.338,.555]],
+      head(.27,.494,.102),
+      [[.173,.424],[.342,.424],[.424,.341],[.575,.256],[.512,.218],[.382,.303],
+       [.456,.21],[.675,.098],[.559,.078],[.321,.169],[.243,.233],[.19,.166],
+       [.168,.073],[.066,.07],[.08,.191],[.144,.298],[.133,.36]]
+    ].map(r=>r.map(at))
+    const triangle=inner.map(([x,z])=>new THREE.Vector2(x,z))
+    const paint=(ring,holes,ink)=>{
+      const points=[ring,...holes].flat().map(p=>[p.x,p.y])
+      for(const face of THREE.ShapeUtils.triangulateShape(ring,holes))fill(face.map(i=>points[i]),ink)
+    }
+    paint(triangle,cut,weiss)
+    for(const r of cut)paint(r,[],dunkel)
   }
   function parking(a,b,c,count,ink=blau,outline='closed') {
     const d=[c[0]+b[0]-a[0],c[1]+b[1]-a[1]]
@@ -240,7 +267,7 @@ export function drawMarkings(model) {
       }
     }
   }
-  function text(label,[x,z],facing,size,ink=weiss) {
+  function text(label,[x,z],facing,size,ink=weiss,width=size) {
     const len=length([x,z],facing), u=(facing[0]-x)/len, v=(facing[1]-z)/len
     if(label==='30') {
       const place=([r,h])=>[x+(u*h-v*r)*size,z+(v*h+u*r)*size]
@@ -254,11 +281,11 @@ export function drawMarkings(model) {
     }
     for (let i=0; i<label.length; ++i) {
       const point = n => {
-        const right=((i-(label.length-1)/2)*.47+(n%3-1)*.145)*size
+        const right=((i-(label.length-1)/2)*.47+(n%3-1)*.145)*width
         const up=(1-Math.floor(n/3))*.46*size
         return [x-v*right+u*up,z+u*right+v*up]
       }
-      for (const line of glyphs[label[i]].split(' ')) path([...line].map(point),size*.08,ink)
+      for (const line of glyphs[label[i]].split(' ')) path([...line].map(point),Math.min(size,width)*.086,ink)
     }
   }
 

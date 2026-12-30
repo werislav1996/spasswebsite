@@ -105,6 +105,7 @@ const details={
 // Die Dachfarbe stammt hier aus derselben Messung wie das Hauptdach.
 const quarters={
  ...neighbourhoodRoofs,
+ 502116719:{kamin:[262.93,24.92]},
  1441596:{fenster:[143.2,-108.1,146.8,-106.3,150.1,-104.8,143.8,-99.5,137.2,-95.1]},
  502116544:{kamin:[153.5,-83.8]},
  1441595:{giebel:[124.5,-130.2,128.2,-127.3,132.8,-124.0,116.8,-128.7,115.7,-126.6,134.6,-118.6,133.3,-116.8],
@@ -298,6 +299,15 @@ function trim(kit,{roofs,rings},tone){
 // Grate, Dachfenster und benachbarte Modulreihen bleiben frei.
 const solar={
  ...pitchedSolar,
+ 191988631:[[-134.21,-537.55,12,2]], // Fluhstrasse 11
+ 191068630:[[-105.73,53.22,8,4],[-99.15,54.52,8,4]], // Weidweg 5
+ 191147610:[[-120.47,11.98,9,2]], // Weidweg 6
+ 502116884:[[821.73,78.94,39,9]], // Krummackerweg 5a
+ 502117160:[[-464.7,-158.8,28,6]], // Bernstrasse 4
+ 9017401:[[-664.55,-238.13,18,25]], // Langenthalstrasse 15
+ 190649648:[[-681.18,-198.31,35,9],[-683.66,-210.27,35,9]], // Langenthalstrasse 17
+ 190618068:[[-1225.55,-727.57,17,15]], // Langenthalstrasse 51a
+ 190619397:[[-1250.44,309.05,40,22]], // Bernstrasse 62
  191718791:[[242.22,92.03,14,3]], // Dach über der Sporthalle am Dornackerweg
  191791121:[[313.81,41.23,22,5],[316.32,32.20,21,3]], // Dornackerweg 5
  1441202:[[330.71,-350.83,23,8],[314.78,-359.95,6,3]], // Höhenweg 6
@@ -362,6 +372,12 @@ function solarRoof(kit,house){
 // beim Gierwinkel entspricht der nach Süden laufenden Z-Achse.
 // Je Feld: Mitte, Yaw, Anzahl Spalten und Reihen, Modulabstand.
 const banks={
+ 191124814:[[-101.18,12.18,-.152,2,4,1.63],[-97.88,12.67,-.152,2,4,1.63],
+            [-83.19,14.91,-.152,6,4,1.64]], // Weidweg 4
+ 1441009:[[-94.84,-497.88,-.297,4,6,1.34],[-87.18,-498.38,-.297,6,3,1.36]], // Mühlerain 6
+ 190673128:[[848.19,-248.04,.425,14,4,1.27],[857.03,-245.72,.425,6,4,1.33]], // Bergstrasse 16
+ 190959389:[[-162.93,-391.09,-.283,16,1,1.58]], // Hohlenstrasse 4a
+ 9017516:[[-360.42,-337.02,-.391,19,5,1.37],[-367.43,-345.84,-.391,9,6,1.33]], // Walkestrasse 11
  1441229:[[217.23,-398.24,-.051,2,2,1.21]], // Thomasbodenstrasse 19b
  1441098:[[-330.74,-439.82,.046,4,11,1.28],[-324.49,-440.09,.046,4,11,1.28]], // Spitalstrasse 28
  191745903:[[-227.85,-74.87,-.145,14,6,1.41]], // Heimstrasse 16
@@ -399,6 +415,14 @@ function flatSolar(kit,house){
 // ausgewählten Stufen erhalten eine Brüstung. Über der Attika liegen
 // eine helle Einfassung und die aus dem Luftbild abgelesenen Lichtkuppeln.
 const stepped={
+ 191124814:[21.40], // Weidweg 4
+ 1441009:[21.56],1441014:[20.12], // Mühlerain 6 und 12
+ 190673128:[31.92], // Bergstrasse 16
+ 1441099:[.72,-1.36,-309.85,-405.03,-310.24,-402.49,-310.31,-399.55],
+ 1441103:[1.41,-.72,-285.62,-431.66,-285.62,-439.06], // Hohlenstrasse 1 und 3
+ 190959389:[3.40], // Hohlenstrasse 4a
+ 502116535:[2.79],9017516:[2.77], // Walkestrasse 2a und 11
+ 9010555:[7.80,6.81], // Bernstrasse 6
  1441098:[1.02,-1.11], // Spitalstrasse 28
  191133195:[7.47,5.17,133.33,-278.06], // Mühleweg 9
  191133350:[7.06,4.90,108.77,-298.59], // Mühleweg 11

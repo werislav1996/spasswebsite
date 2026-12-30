@@ -1,3 +1,4 @@
+import {oberdorf} from './oberdorf.js'
 // Ergänzungen im Umkreis des Städtlis. Lage der Plätze und Abstellflächen
 // nach der amtlichen Vermessung und SWISSIMAGE 2024 © swisstopo. Velos,
 // Gepäck, Möbel und die Belegung der Parkfelder sind eigene Spielszenen.
@@ -303,6 +304,7 @@ function timber(model,x,z,a,rows){
 }
 
 export function streetLife(model){
+ model.oberdorf=oberdorf(model)
  const {kit,height,ground}=model
  for(const args of [
    [-335.3,-172.5,-.15,0x455864],[-337.15,-160.1,-.15,0xe7dfce,true],

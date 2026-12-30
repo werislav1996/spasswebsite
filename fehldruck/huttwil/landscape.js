@@ -55,6 +55,11 @@ export function decodeLandscape(data,quarters){
  for(const pts of [data.shrubs,data.crowns])for(const [x,z,h] of pts)
    if(!Number.isFinite(x+z+h)||x< -12800||x>11200||z< -9600||z>11200||h<=0||h>170)throw error()
  const {tiles,patios,borders}=data
+ // Blumenweg 1, 3a und 3b. Die Terrassen setzen am südlichen
+ // Hausrand an und enden hinter den überdeckten Sitznischen.
+ for(const [id,x,z] of [[191751631,210.50,234.44],[191751712,192.31,234.94],[191751711,176.42,234.79]]){
+   if(!patios.some(p=>p[0]===id))patios.push([id,x,z,.99782,-.066,6.28,3.52])
+ }
  for(const row of patios){
    const [id,x,z,dx,dz,w,d]=row
    if(row.length!==7||!row.every(Number.isFinite)||!Number.isInteger(id)||
@@ -116,8 +121,16 @@ export function makeSurfaceIndex(areas){
 const corrections=[
  ['paved',[86,-205,111,-197,128,-194,194,-170,215,-163,264,-145,281,-139,276,-114,
    258,-100,214,-119,182,-130,144,-142,118,-154,102,-181,87,-187]],
+ // Der Trichter an der Einfahrt lässt links den Grünkeil zur Strasse frei.
+ ['parking',[215.72,71.99,216.53,70.76,214.12,68.18,218.02,64.42,225.72,64.62,
+    225.14,69.35,224.41,69.75,224.78,71.12,220.41,71.57]],
  // Schrägplätze an der Südstrasse, gleich hinter der Hecke.
  ['parking',[-14.83,-172.66,-9.77,-167.62,-11.47,-165.06,-14.62,-168.21]],
+ // Stichzufahrt an der Bergstrasse mit abgewinkelter gelber Parkreihe.
+ ['parking',[777.61,-205.03,792.64,-216.67,794.15,-219.85,799.21,-222.45,
+   803.13,-214.22,808.82,-215.44,811.86,-208.69,806.04,-205.41,807.25,-203.54,
+   805.52,-202.16,803.24,-204.88,797.14,-204.11,792.11,-203.34,792.08,-199.29,
+   784.28,-198.29,781.68,-201.32,779.27,-200.59]],
  ['parking',[-366.6,-231.22,-353.52,-228.77,-353.88,-225.28,-366.7,-227.3]],
  ['parking',[-346.05,-233.91,-331.52,-231.51,-332.05,-224.13,-346.75,-226.47]],
  ['parking',[-324.43,-223.68,-313.49,-220.65,-314.41,-217.34,-325.41,-220.08]],

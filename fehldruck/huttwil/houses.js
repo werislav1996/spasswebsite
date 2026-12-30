@@ -1,3 +1,8 @@
+import {outbuilding} from './outbuilding.js'
+import {headroom,windowTable} from './openings.js'
+import {thickenRoof} from './eaves.js'
+import {flowerRoofs} from './flowerRoofs.js'
+import {terraceHouse} from './terraceHouses.js'
 import {dressQuarter,quarterType,quarterPaint} from './quarterfronts.js'
 import {surveyRoof} from './roofsurvey.js'
 import {homepoints} from './homepoints.js'
@@ -47,9 +52,12 @@ function nearest(x,z,sides){
 export function drawHouses(model){
  const {THREE,root,material,buildings,height}=model
  roofDetails(model)
+ flowerRoofs(model)
  streetLights(model)
- const cells=new Map()
- for(const {id,walls,roofs,rings} of buildings){
+ const cells=new Map(),windows=windowTable(THREE)
+ model.windowStats=windows.stats
+ for(const {id,walls,roofs,rings,surveyId,infill} of buildings){
+   if(terraceHouse(model,id,rings))continue
    const key=Math.floor(roofs[0]/128)*1024+Math.floor(roofs[2]/128)
    if(!cells.has(key))cells.set(key,{xyz:[],color:[],panels:[],treatment:[]})
    const b=cells.get(key)
@@ -68,8 +76,9 @@ export function drawHouses(model){
    const type=quarterType(id)??(!primary&&(flat||longest>23||longest<10)?4:flat?3:seed%4)
    const spacing=[2.78,3.17,2.63,3.39,4.85][type]+((seed>>5)%7-3)*.079
    const plaster=id===church?0xf5ecd4:id===station?0xb3755a:custom?.[0].tint??quarterPaint(id)??(flat?[0xd3cbbd,0xb0b3a2,0xbcae9c,0xd9d7c6,0xada8a0][seed%5]:wallTones[seed%wallTones.length])
-   const top=roofColour(id)??surveyRoof(id)??(flat?0x736e64:roofTones[seed%roofTones.length])
+   const top=roofColour(id)??surveyRoof(surveyId??id)??(infill&&!flat?[0x54515a,0x5b5758,0x404651][seed%3]:flat?0x736e64:roofTones[seed%roofTones.length])
    const colors=color(plaster,id===station?33:30),tiles=color(top,31)
+   thickenRoof(b,roofs,tiles,id)
    const canopy=color(0x65707a,6), brick=color(0xaf7359,33),green=color(0x748259,23)
    const planted=plantedTops.has(id)
    const slabs=planted?color(0xb9aa93,39):null
@@ -82,6 +91,7 @@ export function drawHouses(model){
      if(f)f.top=Math.max(f.top??-Infinity,walls[i+1],walls[i+4],walls[i+7])
    }
    for(const f of faces){
+     f.clear=headroom(f,walls,roofs)
      f.treatment=type*1024+1+((seed+Math.round(177*f.dx+271*f.dz))&1021)
      if(dressed(custom,f)){
        f.pitch=0;f.floor=0
@@ -96,18 +106,20 @@ export function drawHouses(model){
      f.pitch=h>2.2&&f.len>1.7&&!special.has(id)?f.len/Math.max(1,Math.round(f.len/spacing)):0
      f.floor=Math.max(2.6,Math.min(3.75,h/Math.max(1,Math.round(h/3.14))))
    }
-   if(!custom&&!special.has(id)){
+   if(infill==='shed')outbuilding(model,id,faces)
+   else if(!custom&&!special.has(id)){
      const individual=dressQuarter(model,id,faces,walls)
      dressHome(model,id,faces,individual)
      dressShopHouse(model,id,faces)
    }
+   for(const f of faces)f.offset=windows.record(f)
    for(let i=0;i<walls.length;i+=9){
      const f=wallFaces[i/9]
      for(let j=i;j<i+9;j+=3){
        const x=walls[j],y=walls[j+1],z=walls[j+2]
        b.xyz.push(x,y,z)
        b.color.push(...colors)
-       b.treatment.push(f?.treatment??0,f?.len??0)
+       b.treatment.push(f?.treatment??0,f?.offset??0)
        if(f)b.panels.push((x-f.x)*f.dx+(z-f.z)*f.dz+(f.shift??0),y-f.h,f.pitch,f.floor)
        else b.panels.push(0,0,0,0)
      }
@@ -132,14 +144,15 @@ export function drawHouses(model){
    }
  }
  finishHomes(model)
- const groups=[]
+ const groups=[],shell=material(0xffffff,30)
+ windows.bind(shell)
  for(const data of cells.values()){
    const g=new THREE.BufferGeometry()
    for(const [name,array,count] of [['position',data.xyz,3],['panel',data.panels,4],['pigment',data.color,4],['treatment',data.treatment,2]])
      g.setAttribute(name,new THREE.Float32BufferAttribute(array,count))
    g.computeVertexNormals()
    g.computeBoundingSphere()
-   const mesh=new THREE.Mesh(g,material(0xffffff,30))
+   const mesh=new THREE.Mesh(g,shell)
    mesh.name='Huttwil · Häuser'
    mesh.layers.enable(2)
    root.add(mesh)

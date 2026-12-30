@@ -1,5 +1,9 @@
 // Amtliche Vermessung vereinfacht © Amt für Geoinformation des Kantons Bern.
 // Die gleichen Umrisse dienen dem Ortsplan und der begehbaren 3D-Welt.
+import {loadWater,joinWater,printWater} from './water.js'
+import {embedded,paintPanels} from './bahnuebergaenge.js'
+import {paintTrails} from './hangwege.js'
+import {trackLevel} from './langenthal.js'
 import {paintSports} from './sportsground.js'
 import {loadLandscape,layers,makeSurfaceIndex} from './landscape.js'
 export {sidewalks} from './sidewalks.js'
@@ -13,7 +17,8 @@ const palette = {
 }
 
 export async function loadWays() {
-  const [ways,land]=await Promise.all([survey(),loadLandscape()])
+  const [ways,land,hydro]=await Promise.all([survey(),loadLandscape(),loadWater()])
+  joinWater(ways,hydro)
   ways.land=land
   ways.layers=layers(ways)
   ways.cover=makeSurfaceIndex(ways.layers)
@@ -52,12 +57,42 @@ export function decodeWays(data) {
 // So folgt jede Strassenkante auch beim Wechsel der Terrainauflösung exakt
 // dem Boden. Der Überstand von zwei Metern vermeidet Nähte beim Filtern.
 const size=200, margin=2, span=size+2*margin
+// In der Vermessung endet die Fahrbahnfläche oft an einer Einmündung
+// mitten auf der Strasse. Ein gemeinsames Kantenpaar bekommt Asphalt
+// bis zur Nachbarfläche, ohne eine Rinne quer zur Fahrtrichtung.
+export function roadSeams(areas){
+  const first=new Map(),cuts=new Map()
+  function omit(r,i){
+    if(!cuts.has(r))cuts.set(r,new Set())
+    cuts.get(r).add(i)
+  }
+  for(const {type,rings} of areas)if(type==='road')for(const r of rings){
+    for(let i=0,j=r.length-2;i<r.length;j=i,i+=2){
+      const x=r[j],z=r[j+1],u=r[i],v=r[i+1]
+      if(x===u&&z===v)continue
+      const key=(x<u||x===u&&z<v?[x,z,u,v]:[u,v,x,z]).join('/')
+      const seen=first.get(key)
+      if(!seen)first.set(key,{r,i})
+      else if(seen.r!==r){omit(seen.r,seen.i);omit(r,i)}
+    }
+  }
+  return cuts
+}
 function atlas(ways) {
-  const cells = new Map()
-  function add(type, rings, closed, surface) {
+  const cells = new Map(),cuts=roadSeams(ways.areas)
+  function add(type, rings, closed, surface, water) {
     let x1=Infinity,z1=Infinity,x2=-Infinity,z2=-Infinity
     const path=new Path2D()
+    const border=type==='road'&&rings.some(r=>cuts.has(r))?new Path2D():path
     for (const ring of rings) {
+      if(border!==path){
+        const seams=cuts.get(ring)
+        border.moveTo(ring.at(-2),ring.at(-1))
+        for(let i=0;i<ring.length;i+=2){
+          if(seams?.has(i))border.moveTo(ring[i],ring[i+1])
+          else border.lineTo(ring[i],ring[i+1])
+        }
+      }
       path.moveTo(ring[0],ring[1])
       for (let i=0;i<ring.length;i+=2) {
         const x=ring[i],z=ring[i+1]
@@ -67,7 +102,7 @@ function atlas(ways) {
       }
       if (closed) path.closePath()
     }
-    const record={type,path,surface,variant:Math.abs(Math.round(x1*3.7+z1*13.1))%6}
+    const record={type,path,border,surface,water,variant:Math.abs(Math.round(x1*3.7+z1*13.1))%6}
     for (let x=size*Math.floor((x1-margin)/size);x<=x2+margin;x+=size) {
       for (let z=size*Math.floor((z1-margin)/size);z<=z2+margin;z+=size) {
         const key=x+'/'+z
@@ -76,7 +111,7 @@ function atlas(ways) {
       }
     }
   }
-  for (const {type,rings,surface} of ways.layers??ways.areas) add(type,rings,true,surface)
+  for (const {type,rings,surface,water} of ways.layers??ways.areas) add(type,rings,true,surface,water)
   for (const line of ways.tracks) add('track',[line],false)
   return cells
 }
@@ -98,22 +133,24 @@ function paint(records,ox,oz,pixels) {
   }
   const fields=['#9ca85b','#819651','#a7ac65','#809957','#a4a76b','#8eaa61']
   const lawns=['#81a259','#79a052','#719654','#88a659','#829e57','#789850']
-  for (const {path,type,variant,surface} of records) {
+  for (const {path,border,type,variant,surface,water} of records) {
+    if(water){printWater(ctx,path,water);continue}
     if (type==='track') {
       stroke(path,2.85,'#756453')
       stroke(path,1.58,'#36383b')
       stroke(path,1.25,'#756453')
     } else {
       if(!surface&&(type==='garden'||type==='yard'||type==='road'||type==='parking'||type==='bus')){
-        stroke(path,type==='road'?.34:.21,type==='road'?'#cfc7b0':'#736f5d')
+        if(border!==path)stroke(path,.31,palette.road)
+        stroke(border,type==='road'?.34:.21,type==='road'?'#cfc7b0':'#736f5d')
       }
       ctx.fillStyle=type==='field'?fields[variant]:type==='garden'?lawns[variant]:palette[surface??type]
       ctx.fill(path,'evenodd')
       if(type==='road'||type==='bus'){
         ctx.save()
         ctx.clip(path,'evenodd')
-        stroke(path,.49,'#666967')
-        stroke(path,.12,'#393c3b')
+        stroke(border,.49,'#666967')
+        stroke(border,.12,'#393c3b')
         ctx.restore()
       }
       if(type==='patio')stroke(path,.13,'#816a51')
@@ -130,6 +167,8 @@ function paint(records,ox,oz,pixels) {
       }
     }
   }
+  paintTrails(ctx,ox-margin,oz-margin,span)
+  paintPanels(ctx,ox-margin,oz-margin,span)
   paintSports(ctx,ox-margin,oz-margin,span)
   return canvas
 }
@@ -138,7 +177,10 @@ function paint(records,ox,oz,pixels) {
 // unterscheiden Asphalt, Pflaster, Gras und Wasser auch in niedrigeren Mipmaps.
 const land = `
   c=texture2D(wayPrint,(world.xz-wayOrigin)/${span}.).rgb;
-  if(c.b>c.r+.17) mode=0.;
+  if(c.b>c.r+.269 && c.r<.315) mode=44.;
+  // Am gefilterten Ufersaum die Strömungsdaten nicht als blaue
+  // Asphaltfarbe ausgeben. Feuchter Kies schliesst an den Bewuchs an.
+  else if(c.b>c.r+.087){c=mix(vec3(.376,.398,.321),vec3(.355,.428,.267),smoothstep(.31,.56,c.g));mode=4.;}
   else if(distance(c,vec3(.329,.506,.239))<.018) mode=42.;
   else if(c.r>c.g+.224 && c.g>c.b+.041) mode=43.;
   else if(distance(c,vec3(.659,.620,.545))<.019||distance(c,vec3(.78,.725,.596))<.017) mode=41.;
@@ -218,7 +260,8 @@ function details(THREE,cell,height,material) {
     const u=-dz*scale, v=dx*scale
     const x0=x+u*offset, z0=z+v*offset
     const x1=x0+dx, z1=z0+dz
-    const y0=height(x0,z0), y1=height(x1,z1)
+    const y=(x,z)=>trackLevel(height,x,z)-embedded(x,z)*.132
+    const y0=y(x0,z0),y1=y(x1,z1)
     const a=[x0-u*w,y0+top,z0-v*w], b=[x0+u*w,y0+top,z0+v*w]
     const c=[x1+u*w,y1+top,z1+v*w], d=[x1-u*w,y1+top,z1-v*w]
     const low=([x,y,z])=>[x,y+bottom-top,z]
@@ -227,7 +270,13 @@ function details(THREE,cell,height,material) {
   }
   for (const s of cell.items) {
     if (s.kind==='rail') {
-      for (const side of [-1,1]) beam(items.rail,s,side*.755,.0375,.012,.146)
+      // Enger abtasten, wo die Schiene nur noch 14 mm über dem Belag
+      // liegt. So folgt auch die Querneigung dem Fahrbahnraster.
+      const n=embedded(s.x+s.dx*.5,s.z+s.dz*.5)>0?5:1
+      for(let j=0;j<n;j++){
+        const piece=n===1?s:{x:s.x+s.dx*j/n,z:s.z+s.dz*j/n,dx:s.dx/n,dz:s.dz/n}
+        for(const side of [-1,1])beam(items.rail,piece,side*.755,.0375,.012,.146)
+      }
     } else beam(items.tie,s,0,.117,-.045,.065)
   }
   for (const [key,colour,style] of [['rail',0xa9aca9,6],['tie',0x55473d,19]]) {

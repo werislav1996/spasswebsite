@@ -1,7 +1,7 @@
 // swissALTI3D ©swisstopo. x = E − 2631000, z = 1218000 − N, y = H − 640.
 // Die Raster für Aussenraum und Zentrum werden in tools/huttwil/terrain.py erzeugt.
 const region = [-3200, -2400, 2800, 2800, 4]
-const centre = [-800, -600, 800, 600, 1]
+const centre = [-1200, -1000, 1200, 800, 1]
 const size = 200
 
 async function grid([west, north, east, south, step], outside) {

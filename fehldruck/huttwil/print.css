@@ -50,7 +50,15 @@ dialog p{font:14px/1.36 Text,Arial}
 .tools{flex-direction:column;position:absolute;top:10px;right:10px}
 .tools button{padding:0;font:bold 25px/1 Arial;width:42px;height:42px}
 #tip{margin:0;font-size:12px}
-#places{flex-wrap:wrap}#places button{flex:1 1 auto}
+#places{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+#places button:nth-child(2){grid-column:span 2}
+#places button{font-size:clamp(12px,1.65vw,17px);padding:.4em .05em}
+@media(max-width:660px) and (min-height:511px){
+ #places{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #places button:nth-child(2){grid-column:auto}
+ #places button:last-child{grid-column:1/-1}
+ #places button{font-size:clamp(12px,3.5vw,16px)}
+}
 #stick{display:none;position:absolute;bottom:max(57px,10vh);left:7vw;width:100px;height:100px;border-radius:50%;border:2px solid #fcf3dbbf;background:#2021204a;align-items:center;justify-content:center;pointer-events:auto;touch-action:none}
 #stick i{display:block;width:42px;height:42px;background:var(--paper);border-radius:50%;box-shadow:0 2px 2px #10101090}
 @media(pointer:coarse){#stick{display:flex}#hints,kbd{display:none}nav button{min-height:42px}}
@@ -59,7 +67,7 @@ dialog p{font:14px/1.36 Text,Arial}
  kbd{display:none}button,.actions a{font-size:16px;padding:.55em .47em}
  #pause{width:34px;font-size:20px}#north{top:64px;width:39px;height:39px}#north i{height:15px}
  #hints{font-size:10px}footer{font-size:10px}#atlas[open]{padding:8px;gap:5px;height:95dvh}
- #tip{font-size:11px}.tools button{height:34px;width:34px}#places button{padding:.42em}
+ #tip{font-size:11px}.tools button{height:34px;width:34px}
 }
 @media(max-width:410px){.district strong{font-size:17px}.district{padding:5px}.district div{gap:3px}.district small{display:none}nav button{font-size:14px;padding:.55em .38em}}
 
@@ -122,9 +130,11 @@ dialog p{font:14px/1.36 Text,Arial}
 }
 @media(max-height:510px){
  #streetwalk label{display:none}
- #places button,#shopwalk button,#streetwalk button[data-visit]{font-size:14px}
+ #shopwalk button,#streetwalk button[data-visit]{font-size:14px}
+ #places button{font-size:clamp(10px,1.8vw,14px)}
+ #places{gap:3px}
 }
 @media(max-width:480px){
- #places button:nth-last-child(-n+2){flex-basis:47%}
+ #places button{padding:.46em 0}
  #streetwalk select{font-size:13px;padding-inline:2px}
 }

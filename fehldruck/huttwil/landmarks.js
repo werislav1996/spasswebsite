@@ -14,34 +14,93 @@ function front(k,x,z,a){
  return {box,sign,p}
 }
 
-function clock(k,x,y,z,a,r,classic=false){
- const stamp=k.stamp('Uhr '+classic,1,(ctx,w,h)=>{
+// Das Zifferblatt ist ein Druck auf einer massiven Scheibe. Beide
+// Perronseiten zeigen dieselbe Uhrzeit. Nur die Turmuhr sitzt an der Wand.
+function clockFace(k,x,y,z,a,r,classic){
+ const {box,p}=front(k,x,z,a)
+ const face=classic?0x49201d:paper,ink=classic?brass:black
+ const disk=(u,v,depth,d,thickness,color,mode=0)=>
+   k.cyl(...p(u,y+v,depth),d,thickness,d,color,mode,pi/2,a)
+ const stamp=k.stamp(classic?'Turmuhr':'Perronuhr',1,(ctx,w,h)=>{
    ctx.translate(w/2,h/2)
    ctx.scale(w/2,h/2)
-   const fill=(r,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.arc(0,0,r,0,pi*2);ctx.fill()}
-   fill(1,classic?'#e4cc8c':'#222c32')
-   fill(.95,classic?'#49201d':'#faf7e6')
+   const fill=(radius,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.arc(0,0,radius,0,pi*2);ctx.fill()}
+   fill(1,classic?'#49201d':'#faf7e6')
    if(classic)fill(.68,'#91362d')
    for(let i=0;i<60;++i){
      ctx.fillStyle=classic?'#f1d68d':'#212225'
      const major=i%5===0
-     ctx.fillRect(major?-.039:-.014,-.91,major?.078:.028,major?.216:.082)
+     ctx.fillRect(major?-.039:-.014,-.954,major?.078:.028,major?.216:.082)
      ctx.rotate(pi/30)
    }
-   for(const [angle,l] of [[-.96,.51],[1.14,.74]]){
-     ctx.save();ctx.rotate(angle)
-     ctx.fillRect(-.04,-l,.08,l+.11);ctx.restore()
-   }
-   fill(.07,classic?'#e4cc8c':'#ce3026')
- },classic?320:144)
- k.poster(stamp,x,y,z,2*r,2*r,a)
+ },classic?320:196)
+ // Der umlaufende Falz verdeckt den Spalt zwischen dem runden Druck
+ // und der facettierten Trägerscheibe, auch im seitlichen Blick.
+ disk(0,0,-.026*r,1.964*r,.064*r,charcoal)
+ disk(0,0,.005*r,1.874*r,.038*r,face)
+ k.poster(stamp,...p(0,y,.031*r),1.826*r,1.826*r,a)
+ const count=32,step=2*pi/count,lip=classic?brass:0x343d42
+ const w=2*r*Math.tan(step/2)
+ for(let i=0;i<count;i++){
+   const t=step*i
+   box(r*.954*Math.sin(t),y+r*.954*Math.cos(t),.043*r,w,.094*r,.154*r,lip,0,0,-t)
+   if(!classic&&i%8===4)disk(.953*r*Math.sin(t),.953*r*Math.cos(t),.121*r,.043*r,.016*r,steel)
+ }
+ // Die Zeiger liegen getrennt auf der Achse, die Spitze des Sekunden-
+ // zeigers läuft auf dem inneren Rand der Minutenstriche.
+ const hand=(t,length,tail,width,depth,tint)=>{
+   const offset=(length-tail)*r/2
+   box(offset*Math.sin(t),y+offset*Math.cos(t),depth*r,width*r,(length+tail)*r,.015*r,tint,0,0,-t)
+ }
+ hand(2*pi*(10+11/60)/12,.52,.109,.086,.049,ink)
+ hand(2*pi*11/60,.778,.14,.064,.067,ink)
+ if(!classic){
+   const t=2*pi*23/60
+   hand(t,.703,.189,.022,.083,red)
+   disk(.703*r*Math.sin(t),.703*r*Math.cos(t),.083*r,.139*r,.017*r,red)
+ }
+ disk(0,0,.067*r,.139*r,.092*r,classic?brass:red)
+ disk(0,0,.116*r,.054*r,.011*r,classic?charcoal:steel)
+}
+
+function platformClock(k,x,z,a){
+ const {box,p}=front(k,x,z,a)
+ const y=1.52,r=.451
+ // Zweiteiliges Metallgehäuse, mit einer umlaufenden Fuge im Mittelteil.
+ k.cyl(...p(0,y,0),2*r,.168,2*r,0x717981,0,pi/2,a)
+ k.cyl(...p(0,y,0),2*r+.008,.025,2*r+.008,charcoal,0,pi/2,a)
+ for(const side of [-1,1]){
+   k.cyl(...p(0,y,side*.073),2*r+.004,.023,2*r+.004,slate,0,pi/2,a)
+   clockFace(k,...p(0,y,side*.094),side>0?a:a+pi,r,false)
+ }
+ // Die Anschlussplatte greift in die Schalung. Hals und Schelle
+ // überlappen den Gehäuserand und bilden ein durchgehendes Auflager.
+ box(0,2.155,0,.302,.049,.258,charcoal)
+ box(0,2.049,0,.087,.191,.116,steel)
+ box(0,1.973,0,.159,.069,.149,slate)
+ for(const u of [-.108,.108])for(const v of [-.084,.084])
+   k.cyl(...p(u,2.126,v),.029,.023,.029,steel)
+}
+
+function platformName(k,x,z,a){
+ const {box,p}=front(k,x,z,a)
+ box(0,1.25,0,3.68,.689,.131,slate)
+ for(const side of [-1,1]){
+   box(0,1.25,side*.064,3.627,.638,.032,blue)
+   k.sign('Huttwil',...p(0,1.25,side*.086),3.34,.56,side>0?a:a+pi,paper,blue)
+   box(0,1.25+side*.333,0,3.69,.034,.169,0x979ea0)
+   const u=side*1.108
+   box(u,1.871,0,.071,.607,.087,steel)
+   box(u,1.617,0,.152,.067,.124,charcoal)
+   box(u,2.148,0,.183,.052,.146,slate)
+ }
 }
 
 function station(k,height,ground){
  reception(k,height,ground,front)
  const rows=[[-385.5,-260.22,104.8],[-343.8,-245.0,62.98]]
  for(const [x,z,w] of rows){
-   const {box,p,sign}=front(k,x,z,-.0244)
+   const a=-.0244,{box,p}=front(k,x,z,a)
    box(w/2,2.28,0,w,.24,5.54,0xc19e71,19)
    for(const v of [-2.7,2.7])box(w/2,2.29,v,w,.33,.18,slate)
    const n=Math.floor(w/8)
@@ -50,12 +109,14 @@ function station(k,height,ground){
      k.cyl(X,(y+2.22)/2,Z,.34,2.28-y,.34,steel,6)
      box(u,2.10,0,.3,.23,5.21,charcoal)
      ground.post(X,Z,.17)
-     for(const v of [-1.43,1.43])box(u,2.14,v,3.5,.043,.11,white,12)
+     for(const v of [-1.43,1.43]){
+       box(u,2.111,v,3.58,.109,.183,slate)
+       box(u,2.047,v,3.502,.047,.134,white,12)
+     }
      if(i%3===0){
-       box(u+1.98,1.25,0,3.68,.68,.12,blue)
-       sign('Huttwil',u+1.98,1.25,.071,3.34,.56)
-       box(u+1.98,1.87,0,.1,.56,.12,steel)
-       clock(k,...p(u-.95,1.52,.22),-.0244,.451)
+       const [nx,,nz]=p(u+1.98,0,0),[cx,,cz]=p(u-.95,0,.22)
+       platformName(k,nx,nz,a)
+       platformClock(k,cx,cz,a)
      }
    }
  }
@@ -136,7 +197,10 @@ function church(k,height,ground){
    }
    B(0,29.59,2.57,.82,1.35,.18,0x454543)
    B(0,29,2.63,1.14,.145,.26,stone)
-   clock(k,...p(0,32.52,2.76),angle,1.72,true)
+   // Zwischen Fenstersturz (30,265) und Dachansatz (33,04).
+   const centre=31.65,radius=1.286
+   k.cyl(...p(0,centre,2.526),2*radius,.508,2*radius,zinc,0,pi/2,angle)
+   clockFace(k,...p(0,centre,2.791),angle,radius,true)
    for(const side of [-1,1])B(2.35*side,22,2.54,.135,22.55,.16,stone)
  }
  // Sonnenuhr und Portal sind bewusst als eigene Druckgrafik ausgearbeitet.
@@ -148,7 +212,9 @@ function church(k,height,ground){
    ctx.beginPath();ctx.arc(w*.5,.12*h,w*.117,0,pi*2);ctx.fill();ctx.stroke()
  },210)
  const face=front(k,cx,cz,a)
+ box(0,17.63,2.514,3.38,4.733,.311,0xe4cfaa)
  k.poster(dial,...face.p(0,17.63,2.68),3.27,4.62,a)
+ k.wire(...face.p(0,19.376,2.695),...face.p(.066,18.781,3.478),.043,slate)
  const relief=k.stamp('Turmnische',.69,(c,w,h)=>{
    const r=w*.45
    c.fillStyle='#786956';c.beginPath()
@@ -164,6 +230,7 @@ function church(k,height,ground){
      c.beginPath();c.moveTo(-w*.098,h*.15);c.lineTo(w*.071,h*.317);c.stroke();c.restore()
    }
  },268)
+ box(0,10.66,2.546,2.593,3.16,.316,0xcabb9f)
  k.poster(relief,...face.p(0,10.66,2.721),2.3,3.16,a)
  for(const u of [-1.48,1.48]){
    box(u,10.43,2.644,.31,2.92,.363,stone,37)

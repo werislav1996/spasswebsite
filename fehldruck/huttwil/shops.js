@@ -220,8 +220,9 @@ function bay(s,shop,u,w,cap,sill,seed){
      poster:(stamp,x,y,v,b,h)=>s.poster(stamp,x,y,.26+.33*v,b,h)}
    display(shallow,kind,u,w-.079,sill+.039,cap-.063,seed,frame)
  }else if(id!==1441538)display(s,kind,u,w-.079,sill+.039,cap-.063,seed,frame)
- // Nur eine Glasfläche, ohne zweite transparente Rückwand vor der Auslage.
- s.k.quad(...s.p(u,mid,.38),w-.034,h,1,0x8bc5d6,8,0,s.a)
+ // Die Glaskante verschwindet im Rahmen. Der Shader zeigt jeweils nur
+ // die dem Betrachter zugewandte Aussenseite des Glaskörpers.
+ s.k.box(...s.p(u,mid,.38),w-.034,h,.014,0x8bc5d6,8,0,s.a)
  box(u,cap-.044,.224,w-.086,.034,.075,0xffe8b2,12)
  if(id===1441551||id===1441547||kind==='books'){
    box(u,cap-.342,.39,w,.046,.051,frame)
@@ -262,7 +263,7 @@ function veranda(s,parts,mid,w,cap,sill,frame){
  display(s,'cafe',mid,w-.107,sill+.041,cap-.032,s.id,frame)
  const slope=Math.atan2(.425,.512)
  const length=Math.hypot(.512,.425)
- s.k.quad(...s.p(mid,(cap+high)/2,.217),w,length,1,0x9cbcbe,8,-slope,s.a)
+ s.k.box(...s.p(mid,(cap+high)/2,.217),w,length,.022,0x9cbcbe,8,-slope,s.a)
  for(const {u,w} of parts)for(const side of [-1,1]){
    const x=u+side*(w*.5-.017)
    s.k.wire(...s.p(x,cap,.431),...s.p(x,high,.008),.043,frame)

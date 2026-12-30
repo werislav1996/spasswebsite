@@ -44,11 +44,15 @@ function windows({box},side,index){
    box(u,3.26,.137,1.58,.044,.105,frame)
    box(u,4.877,.101,1.835,.083,.18,charcoal)
    const t=2.05
-   function slope(d,offset,w,h,depth,c,style=0){
-     box(u,5.57+(t+d)*Math.cos(a)-offset*Math.sin(a),
+   function slope(d,offset,w,h,depth,c,style=0,along=0){
+     box(u+along,5.57+(t+d)*Math.cos(a)-offset*Math.sin(a),
        side.eave+(t+d)*Math.sin(a)+offset*Math.cos(a),w,h,depth,c,style,a)
    }
+   // Das Anschlussblech ist bis unter den Dachbelag geführt. Auf der
+   // geneigten Fläche bleibt auch seitlich ein sichtbarer Fensterfalz.
+   slope(0,-.033,1.974,2.112,.184,aluminium)
    slope(0,.015,1.86,2.01,.26,frame)
+   for(const j of [-1,1])slope(0,.159,.087,1.803,.088,frame,0,j*.836)
    slope(0,.159,1.59,1.76,.039,[0x688494,0x5d7c8e,0x73909c,0x668897][room%4],34)
    if(room%4===1)slope(.63,.189,1.57,.48,.017,0xa49d90,6)
    slope(.955,.16,1.99,.114,.188,frame)
@@ -111,13 +115,15 @@ function serviceDoor(f,x,w){
 }
 
 function board(k,height,ground,x,z,a,front){
- const {box,sign}=front(k,x,z,a)
+ const {box,p}=front(k,x,z,a)
  const y=height(x,z)
  ground.post(x,z,.37)
- for(const i of [-1,1])box(i*.34,y+.608,0,.041,1.37,.074,steel)
+ for(const i of [-1,1]){
+   box(i*.365,y+.612,0,.041,1.37,.122,aluminium)
+   box(i*.323,y+.012,0,.133,.066,.458,slate)
+   box(0,y+.722+i*.55,0,.771,.045,.123,aluminium)
+ }
  box(0,y+.724,0,.725,1.091,.083,paper)
- box(0,y+1.131,.051,.66,.221,.023,0x3b787b)
- sign('Ausflüge',0,y+1.133,.068,.624,.15,paper,null)
  // Eigene stilisierte Landschaftsgrafik auf dem Aufsteller.
  const print=k.stamp('Station – Berge',.94,(ctx,w,h)=>{
    ctx.fillStyle='#92c6d6';ctx.fillRect(0,0,w,h)
@@ -128,7 +134,22 @@ function board(k,height,ground,x,z,a,front){
      ctx.lineTo(w,h);ctx.fill()
    }
  },133)
- k.poster(print,x+Math.sin(a)*.054,y+.637,z+Math.cos(a)*.054,.665,.701,a)
+ for(const side of [-1,1]){
+   const yaw=side>0?a:a+Math.PI
+   box(0,y+1.131,side*.051,.66,.221,.023,0x3b787b)
+   k.sign('Ausflüge',...p(0,y+1.133,side*.068),.624,.15,yaw,paper,null)
+   k.poster(print,...p(0,y+.637,side*.047),.665,.701,yaw)
+ }
+}
+
+// Die Schriften sitzen auf geschlossenen Kassetten. Auf dem Mauerwerk
+// liegt die Rückseite im Putz, über dem Eingang auf den Glasprofilen.
+function fascia({box,sign},label,u,y,w,h,fg,bg,onGlass=false){
+ const v=onGlass?.212:0
+ box(u,y,v+.033,w+.112,h+.089,.092,aluminium)
+ box(u,y,v+.083,w+.084,h+.062,.039,bg)
+ box(u,y+h/2+.031,v+.067,w+.129,.036,.129,slate)
+ sign(label,u,y,v+.11,w,h,fg,null)
 }
 
 export function reception(k,height,ground,front){
@@ -163,10 +184,9 @@ export function reception(k,height,ground,front){
  serviceDoor(west,10.43,1.59)
  serviceDoor(north,7.82,1.21)
  serviceDoor(north,15.4,1.36)
- south.sign('BLS',4.478,3.879,.059,3.57,1.21,charcoal,null)
- south.sign('BLS',4.43,3.92,.129,3.57,1.21,white,null)
- south.sign('FRISCHPUNKT',4.461,2.236,.059,3.84,.661,charcoal,null)
- south.sign('FRISCHPUNKT',4.43,2.26,.129,3.84,.661,0xb1d558,null)
+ fascia(south,'BLS',4.43,3.92,3.57,1.21,white,0x493b36)
+ fascia(south,'FRISCHPUNKT',4.43,2.26,3.84,.661,0xb1d558,lining)
+ south.box(4.43,.019,.009,1.561,2.413,.139,aluminium)
  south.box(4.43,.019,.073,1.49,2.33,.115,paper)
  south.sign('FRISCHPUNKT',4.43,.71,.142,1.46,.231,0x38633b,null)
  south.sign('BIO   ·   REGIONAL',4.43,.43,.142,1.27,.134,0x465839,null)
@@ -174,9 +194,9 @@ export function reception(k,height,ground,front){
    const x=3.98+j*.224,y=.12-row*.244
    k.ell(...south.p(x,y,.154),.206,.199,.022,[0x5e863f,0xd8902b,0x914033][(row+j)%3])
  }
- south.sign('Reisezentrum  BLS',14.993,1.604,.266,4.79,.504,white,null)
- east.sign('Reisezentrum  BLS',2.72,1.604,.266,4.79,.504,white,null)
- east.sign('FRISCHPUNKT',11.9,1.604,.266,3.28,.58,0xcfe87c,null)
+ fascia(south,'Reisezentrum  BLS',14.993,1.604,4.79,.504,white,0x2e4147,true)
+ fascia(east,'Reisezentrum  BLS',2.72,1.604,4.79,.504,white,0x2e4147,true)
+ fascia(east,'FRISCHPUNKT',11.9,1.604,3.28,.58,0xcfe87c,0x2e4147,true)
  // Aushang und die beiden gerahmten Fahrplantafeln neben den Türen.
  for(const u of [1.73,10.1]){
    const y=east.base(u)+1.64
@@ -187,8 +207,8 @@ export function reception(k,height,ground,front){
      east.box(u,y+.147-i*.069,.293,.46,.017,.009,i%3?steel:charcoal)
    }
  }
- north.sign('Huttwil',17.68,1.48,.18,4.12,.724,paper,0x153455)
- north.sign('FRISCHPUNKT',10.9,.48,.16,3.24,.58,0xcfe87c,null)
+ fascia(north,'Huttwil',18.354,1.48,4.12,.724,paper,0x153455)
+ fascia(north,'FRISCHPUNKT',10.9,.48,3.24,.58,0xcfe87c,lining)
  // Die äussere Kante folgt dem vermessenen Vordach auf 642,42 m ü. M.
  // Die Längsseite erstreckt sich bis zum Hausperron.
  south.box(19.69,2.236,1.037,14.27,.39,.126,aluminium)
@@ -198,10 +218,12 @@ export function reception(k,height,ground,front){
  east.box(7.43,2.236,1.512,16.91,.299,3.063,0x847661,19)
  north.box(11.63,2.239,2.84,28.67,.381,.14,aluminium)
  north.box(13.16,2.232,1.407,25.6,.292,2.849,0x847661,19)
- for(const u of [1.37,5.21,9.05,12.89]){
-   east.box(u,2.074,1.37,1.49,.039,.09,white,12)
+ for(const [wall,centres] of [[east,[1.37,5.21,9.05,12.89]],[north,[1.1,8.53,19.7,25.3]]]){
+   for(const u of centres){
+     wall.box(u,2.073,1.37,1.563,.073,.147,aluminium)
+     wall.box(u,2.024,1.37,1.49,.039,.09,white,12)
+   }
  }
- for(const u of [1.1,8.53,19.7,25.3])north.box(u,2.074,1.37,1.49,.039,.09,white,12)
  // Parkplatzschild zwischen Tür und Kurzzeitparkfeldern.
  const [px,,pz]=south.p(11.82,0,1.679),py=height(px,pz)
  ground.post(px,pz,.049)

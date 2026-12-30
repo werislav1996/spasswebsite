@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import './swiss-three.mjs'
+import {waterways} from '../huttwil/water.js'
+import {thickenRoof,roofLimit} from '../huttwil/eaves.js'
+import {headroom,windowTable} from '../huttwil/openings.js'
 import {loadTerrain,terrainStep} from '../huttwil/terrain.js'
 import {decodeBuildings,loadBuildings} from '../huttwil/buildings.js'
-import {loadWays,sidewalks} from '../huttwil/ways.js'
+import {loadWays,sidewalks,roadSeams} from '../huttwil/ways.js'
 import {contains,places,ground} from '../huttwil/ground.js'
 import {athletics} from '../huttwil/sportsground.js'
 import {gardenSeats} from '../huttwil/courts.js'
@@ -30,18 +33,34 @@ globalThis.fetch=async url=>new Response(await readFile(url))
 const [{height},buildings,ways]=await Promise.all([loadTerrain(),loadBuildings(),loadWays()])
 globalThis.fetch=fetchBefore
 assert.throws(()=>decodeBuildings(new ArrayBuffer(8)),/beschädigt/)
-assert.equal(buildings.length,2973)
+assert.equal(buildings.length,2990)
 assert.equal(buildings.filter(b=>!b.rings.length).length,54)
 assert.equal(ways.areas.length,2321)
 assert.equal(ways.tracks.length,68)
+{
+ const seams=roadSeams(ways.areas)
+ const joins=[]
+ let count=0
+ for(const [r,cuts] of seams)for(const i of cuts){
+   const j=(i+r.length-2)%r.length
+   if([r[i],r[j]].includes(215.47)&&[r[i],r[j]].includes(212.02))
+     joins.push((r[i+1]+r[j+1])/2)
+   count++
+ }
+ assert.deepEqual(joins,[76.13,76.13],'Asphalt an der Einfahrt Oberdorf')
+ assert.equal(count,790)
+}
 const labels=JSON.parse(await readFile(new URL('../huttwil/data/labels.json',import.meta.url)))
 assert.equal(new Set(labels.map(l=>l[0])).size,90)
 for(const street of ['Bahnhofstrasse','Marktgasse'])assert(labels.some(l=>l[0]===street))
 assert.equal(terrainStep(-343,-215,-400,-400),1)
 assert.equal(terrainStep(-3000,2300,-3000,2200),4)
-for(const x of [-800,800])for(let z=-600;z<=600;z+=4)
+assert.equal(terrainStep(992,-845,800,-1000),1)
+assert.equal(buildings.filter(b=>b.infill==='home').length,11)
+assert.equal(buildings.filter(b=>b.infill==='shed').length,6)
+for(const x of [-1200,1200])for(let z=-1000;z<=800;z+=4)
  assert(Math.abs(height(x-.001,z)-height(x+.001,z))<.01,'Naht am Geländerand')
-for(const z of [-600,600])for(let x=-800;x<=800;x+=4)
+for(const z of [-1000,800])for(let x=-1200;x<=1200;x+=4)
  assert(Math.abs(height(x,z-.001)-height(x,z+.001))<.01,'Naht am Geländerand')
 
 // Die realen Fassaden, Stützen, Bänke, Autos und der Brunnen werden mitgebaut.
@@ -49,29 +68,106 @@ const pen=new Proxy({measureText:t=>({width:t.length*24})},{get:(o,k)=>o[k]??(()
 globalThis.document={createElement:()=>({getContext:()=>pen})}
 const root=new THREE.Group(),kit=druckbogen(root,()=>'')
 const paths=sidewalks(ways,height)
-const floor=ground(buildings,paths.height)
+const floor=ground(buildings,paths.height,paths.passable)
 const model={ways,root,kit,ground:floor,material:()=>new THREE.MeshBasicMaterial(),height:paths.height,buildings,THREE}
 model.trees=JSON.parse(await readFile(new URL('../huttwil/data/trees.json',import.meta.url)))
+const hydro=waterways(model)
+assert(!floor.valid(-157.7,-361),'Bach im Westen')
+assert(floor.valid(-159.4,-362),'Fussgängersteg im Westen')
+const basins=ways.water.filter(a=>a.water.top!==undefined)
+assert.equal(basins.length,84)
+assert.equal(hydro.features.length,basins.length)
+assert.equal(ways.water.filter(a=>a.water.kind==='pool').length,27)
+assert.equal(ways.water.filter(a=>a.water.kind==='bath').length,3)
+for(const [i,{water:w,rings:[r]}] of basins.entries()){
+ const mesh=hydro.features[i].geometry.getAttribute('position')
+ assert(mesh.count>0&&Number.isFinite(w.top))
+ for(let j=0;j<mesh.count;j++)assert(Math.abs(mesh.getY(j)-w.top)<.001)
+ if(w.kind!=='pool')continue
+ const [l,t,u,v]=w.bounds,x=(l+u)/2,z=(t+v)/2
+ assert(contains(r,x,z)&&floor.occupied(x,z)&&hydro.near(x,z))
+ assert(w.top>paths.base(x,z),'Gelände durchdringt den Pool '+x+' '+z)
+}
+for(const {water:w} of ways.water)
+ if(w.kind==='stream'||w.kind==='rill')assert(Math.abs(Math.hypot(w.dx,w.dz)-1)<.001)
+{
+ // Unter dem fallenden Dach passen auf der hohen Seite drei vollständige
+ // Fenster, auf der tiefen nur eines. Keine halbe Reihe im Giebel.
+ const f={x:0,z:0,dx:1,dz:0,len:6,h:0,pitch:2,floor:3,treatment:1}
+ const walls=[0,0,0,6,0,0,6,3.6,0,0,0,0,6,3.6,0,0,12,0]
+ const roof=[0,12,-1,0,12,1,6,3.6,1,0,12,-1,6,3.6,-1,6,3.6,1]
+ f.clear=headroom(f,walls,roof)
+ assert(f.clear(5,.94)<3.59&&f.clear(1,.94)>8.8)
+ const batch={xyz:[],color:[],panels:[],treatment:[]}
+ thickenRoof(batch,roof,[.5,.3,.2,31],1)
+ // Zwei Dreiecke unten und vier Blenden. Keine Blende auf der Diagonale.
+ assert.equal(batch.xyz.length,10*9)
+ assert.equal(batch.color.length,30*4)
+ assert.equal(batch.treatment.length,30*2)
+ const thickness=7.8-roofLimit(roof,3,0)
+ assert(thickness>.13&&thickness<.23)
+ assert.equal(roofLimit(roof,3,2),Infinity)
+ const table=windowTable(THREE)
+ table.record(f)
+ assert.equal(table.stats.open,6)
+}
 drawHouses(model)
+console.log('Fensterachsen',model.windowStats)
+assert(model.windowStats.shortened>100&&model.windowStats.open>8000)
 drawMarkings(model)
-landmarks(model)
+{
+ // Zifferblatt und Träger müssen auf beiden Seiten der Perronuhr sitzen.
+ const markers=new Map(),dials=[],bodies=[]
+ const clockKit={...kit,
+   stamp(name,...args){
+     const uv=kit.stamp(name,...args)
+     if(name==='Perronuhr'||name==='Turmuhr')markers.set(uv,name)
+     return uv
+   },
+   cyl(x,y,z,w,h,d,...args){
+     if(Math.abs(w-.902)<.001&&Math.abs(h-.168)<.001&&w===d)bodies.push({x,y,z})
+     kit.cyl(x,y,z,w,h,d,...args)
+   },
+   poster(uv,x,y,z,w,h,yaw,...args){
+     if(markers.has(uv))dials.push({name:markers.get(uv),x,y,z,yaw})
+     kit.poster(uv,x,y,z,w,h,yaw,...args)
+   }}
+ landmarks({...model,kit:clockKit})
+ assert.equal(dials.filter(q=>q.name==='Turmuhr').length,4)
+ assert.equal(bodies.length,8)
+ for(const {x,y,z} of bodies){
+   const pair=dials.filter(d=>d.name==='Perronuhr'&&Math.hypot(x-d.x,y-d.y,z-d.z)<.14)
+   assert.equal(pair.length,2)
+   assert(Math.cos(pair[0].yaw-pair[1].yaw)<-.999)
+   assert(Math.hypot(pair[0].x-pair[1].x,pair[0].z-pair[1].z)>.185)
+ }
+}
 streetLife(model)
+const stones=model.oberdorf.filter(b=>b.seat)
+assert.equal(stones.length,12)
+assert(new Set(stones.map(b=>b.h)).size>=6)
+for(const {x,z} of stones){
+ assert(Math.abs(x-251.31-.0757*(z+8.5))<.01)
+ assert(floor.occupied(x,z))
+}
+for(let x=218;x<=222;x+=.5)for(let z=64;z<=76;z+=.5)
+ assert(floor.valid(x,z),'Einfahrt Oberdorfparkplatz '+x+' '+z)
 athletics(model)
 const wallCount=addWalls(model)
 const seats=gardenSeats(model)
 const edges=prepareGardens(model)
 assert.equal(ways.land.tiles.length,27)
-assert.equal(Object.keys(homepoints).length,1269)
-assert.equal(Object.values(homepoints).flat().length,1276*2)
+assert.equal(Object.keys(homepoints).length,1282)
+assert.equal(Object.values(homepoints).flat().length,1289*2)
 assert(buildings.filter(b=>surveyRoof(b.id)!==undefined).length>2450)
 assert(buildings.filter(b=>quarterType(b.id)!==undefined).length>=244)
-assert.equal(ways.land.addresses.size,343)
-assert.equal([...ways.land.addresses.values()].flat().length,350)
+assert.equal(ways.land.addresses.size,687)
+assert.equal([...ways.land.addresses.values()].flat().length,694)
 const homeViews=homeVisits(model)
-assert.equal(homeViews.size,16)
-assert(model.numbers.size>=230)
+assert.equal(homeViews.size,32)
+assert(model.numbers.size>=425)
 const destinations=[...homeViews.values()].flat()
-assert(destinations.length>=230)
+assert(destinations.length>=425)
 assert.equal(destinations.length,new Set(destinations.map(q=>q.name)).size)
 for(const {site:{x,z,yaw,pitch},name} of destinations)
  assert(floor.valid(x,z)&&Number.isFinite(x+z+yaw+pitch),name)
@@ -109,13 +205,14 @@ assert(edges.reduce((sum,e)=>sum+e.len,0)>25000)
 for(const {x,z,dx,dz,len} of edges)
  assert.equal(ways.cover(x+dx*len/2-dz*.19,z+dz*len/2+dx*.19),'garden')
 const decks=new Set()
+console.log('Balkone',model.balconies.length,'an',new Set(model.balconies.map(b=>b.id)).size,'Gebäuden')
 assert(model.balconies.length>=130&&new Set(model.balconies.map(b=>b.id)).size>=85)
 for(const {id,x,z,w,d,clear,y,door} of model.balconies){
  const key=[x,z,y].join('/')
  assert(!decks.has(key),'Doppelte Balkonplatte '+id)
  decks.add(key)
  assert(landings.get(id).some(([X,Z,,,width,depth])=>X===x&&Z===z&&w<=width&&d===depth))
- assert(clear>=2.42&&door.y===y&&door.h>=2.,'Höhe Balkon und Tür '+id)
+ assert(clear>=2.42&&door.y===y&&door.h>=2.01&&door.lintel>.105,'Höhe Balkon und Tür '+id)
  assert(Math.abs(door.offset)+door.w/2<=w/2-.15,'Tür zu nahe am Geländer '+id)
 }
 // Die einzeln vermessenen Lauben und Terrassen erhalten keine zweite Platte.
@@ -126,9 +223,14 @@ console.log('Gartenränder',edges.length,Math.round(edges.reduce((sum,e)=>sum+e.
 console.log('Huttwil · '+seats.length+' Gartensitzplätze, '+model.balconies.length+' Balkonplatten')
 const guide=streets(ways,floor,paths.height)
 const signs=streetSigns(model,guide.list)
+assert(!signs.some(p=>p.name==='Dornackerweg'))
+assert(signs.filter(p=>p.gate&&Math.hypot(p.gate.x-p.x,p.gate.z-p.z)<15).length>=80)
+assert.equal(places.length,13)
+for(const n of ['Weidweg 4','Fluhstrasse 11','Blumenweg 3a','Hohlenstrasse 22'])
+ assert(destinations.some(q=>q.name===n),n)
 kit.finish()
 assert.equal(guide.list.length,90)
-assert.deepEqual(new Set(guide.list.slice(10,26).map(s=>s.name)),new Set(homeViews.keys()))
+assert.deepEqual(new Set(guide.list.slice(10,42).map(s=>s.name)),new Set(homeViews.keys()))
 assert.deepEqual(new Set(guide.list.map(s=>s.name)),new Set(labels.map(l=>l[0])))
 assert(wallCount>100 && signs.length>40)
 for(const [i,{site:{x,z,yaw,pitch},name,distance}] of guide.list.entries()){
@@ -155,11 +257,15 @@ for(const mesh of root.children.filter(m=>m.name==='Strassenmarkierung')){
 }
 assert(triangles>30000)
 const field=root.getObjectByName('Spielfeldlinien').geometry.attributes.position.array
-assert(field.length>9*5500)
+let court=0,pitch=0
 for(let i=0;i<field.length;i+=9){
  const x=(field[i]+field[i+3]+field[i+6])/3,z=(field[i+2]+field[i+5]+field[i+8])/3
- assert.equal(ways.cover(x,z),'turf','Abseits der Spielfläche '+x+' / '+z)
+ const school=x>253&&x<290&&z>4&&z<23
+ assert.equal(ways.cover(x,z),school?'paved':'turf','Abseits der Spielfläche '+x+' / '+z)
+ if(school)court++
+ else pitch++
 }
+assert(court>=1100&&pitch>5500)
 for(const [x,z,u,v] of [[381.356,104.531,377.910,111.102],[465.258,148.532,461.812,155.103],
                          [271.594,109.808,272.396,114.844],[340.694,98.808,341.496,103.844]]){
  assert(floor.occupied(x,z,.09)&&floor.occupied(u,v,.09))
@@ -182,7 +288,7 @@ for(let profile=0;profile<=3;profile++){
 // Auch die fertigen Instanzen prüfen. Ein konstanter Materialwert statt
 // paneMode an den Fassaden würde einen reinen Funktionstest bestehen.
 const panesNearStation=new Set(),frames=new Set()
-let countNearStation=0
+let countNearStation=0,glazing=0
 root.updateMatrixWorld(true)
 const panePosition=new THREE.Vector3(),instance=new THREE.Matrix4()
 root.traverse(mesh=>{
@@ -190,6 +296,13 @@ root.traverse(mesh=>{
  const pigment=mesh.geometry.attributes.pigment
  for(let i=0;i<mesh.count;i++){
    const mode=pigment.getW(i)
+   if(mode===8){
+     assert.equal(mesh.geometry.type,'BoxGeometry','Glas ohne Kante')
+     mesh.getMatrixAt(i,instance)
+     const size=new THREE.Vector3().setFromMatrixScale(instance)
+     assert(Math.min(size.x,size.y,size.z)>.005)
+     glazing++
+   }
    if(Math.round(mode)!==36)continue
    mesh.getMatrixAt(i,instance)
    panePosition.setFromMatrixPosition(instance).applyMatrix4(mesh.matrixWorld)
@@ -199,6 +312,7 @@ root.traverse(mesh=>{
    frames.add(Math.floor((mode-36)*8))
  }
 })
+assert(glazing>225,'Schaufenster und Glasbrüstungen')
 assert.equal(frames.size,4,'Rahmenprofile beim Bahnhof')
 assert(countNearStation>1200&&panesNearStation.size>countNearStation*.70,'Fenstervarianten beim Bahnhof')
 console.log('Huttwil · '+panesNearStation.size+' Varianten für '+countNearStation+' Fenster- und Türscheiben beim Bahnhof')

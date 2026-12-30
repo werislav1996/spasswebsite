@@ -1,3 +1,4 @@
+import {basketball} from './basketball.js'
 // Sportanlage Dornackerweg. Ecken und Linien aus SWISSIMAGE 2024
 // ©swisstopo. Die verschiebbaren Tore stehen hier in Spielposition.
 // Pfostenhöhen, Netzmaschen und Höhe des Ballfangs sind angenähert.
@@ -132,6 +133,7 @@ export function pitches(model,project) {
   }
   field(392.7,82.9,83.9,44,56.27,true)
   field(267.9,86.6,69.1,-11,52.1,false)
+  basketball(model,project,points)
   if(model.kit&&model.ground) {
     for(const [start,end] of [[392.3,422.56],[427.78,439.88],[445.16,480.1]])ballStop(model,start,end)
   }

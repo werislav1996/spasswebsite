@@ -72,6 +72,8 @@ export function addWalls({ways,ground,kit,height}){
  for(const [ring] of ways.land.walls){
    if(ring.length<6)continue
    const x=ring[0],z=ring[1]
+   // Wangen der Unterführung werden in langenthal.js einzeln modelliert.
+   if((x===-813.5&&z===-365.8)||(x===-840.7&&z===-370.9))continue
    if(x>70&&x<280&&z> -209&&z< -98)continue
    const h=.49+(Math.floor(Math.abs(x+z))%5)*.098
    for(let i=0,j=ring.length-2;i<ring.length;j=i,i+=2){
@@ -138,6 +140,8 @@ function verge(face,segment,near,height){
 function gardenEdges(model){
  const {ways,ground}=model,segments=[]
  for(const [x,z,u,v,kind,high] of ways.land.borders){
+   // Platz für die Oberdorftreppe und die einzeln gesetzten Betonblöcke.
+   if((x===216.58&&z===-2.13)||(x===225.4&&z===70.35)||(x===245.57&&z===66.1))continue
    const d=Math.hypot(u-x,v-z),dx=(u-x)/d,dz=(v-z)/d
    const length=d/Math.ceil(d/1.29)
    const bed=kind===3||kind===0&&Math.abs(Math.round(x*101+z*7))%5===1

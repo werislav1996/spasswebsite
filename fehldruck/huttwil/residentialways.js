@@ -1,11 +1,18 @@
 // Quartierstrassen vom Brunnenplatz nach aussen. Die Mitte kommt aus dem
 // amtlichen Strassenverzeichnis, der genaue Fahrbahnrand aus MOPUBE.
 // Viele der schmalen Strassen haben hier gar kein separates Trottoir.
+import {trailGrade} from './hangwege.js'
+import {atUnderpass} from './langenthal.js'
 const names=new Set([
   'Spitalstrasse','Mühleweg','Eriswilstrasse','Pappelweg','Allmendstrasse',
   'Thomasbodenstrasse','Dornackerweg','Schultheissenstrasse','Flurweg',
   'Heimstrasse','Südstrasse','Höhenweg','Meisenweg','Sonnhaldenstrasse',
   'Floraweg','Sonneggstrasse'
+])
+const outer=new Set([
+  'Weidweg','Alpenstrasse','Blumenweg','Mühlerain','Moosstrasse','Fluhstrasse',
+  'Bergstrasse','Krummackerweg','Hohlenstrasse','Tscharandistrasse','Walkestrasse',
+  'Haldenstrasse','Bernstrasse','Langenthalstrasse','Lindenstrasse','Bubenbergstrasse'
 ])
 const clip=t=>Math.max(0,Math.min(1,t))
 const key=(x,z)=>Math.floor(x/16)*1024+Math.floor(z/16)
@@ -30,7 +37,7 @@ function axes({land}){
     }
   }
   return (x,z)=>{
-    if(Math.abs(x)>788||Math.abs(z)>588)return
+    if(Math.abs(x)>1188||z< -988||z>788)return
     const cell=cells.get(key(x,z))
     if(!cell)return
     let best=49,chosen
@@ -41,7 +48,7 @@ function axes({land}){
         best=d;chosen={x:a,z:b,dx:e.dx,dz:e.dz,name:e.name}
       }
     }
-    return chosen&&names.has(chosen.name)?chosen:null
+    return chosen&&(names.has(chosen.name)||outer.has(chosen.name))?chosen:null
   }
 }
 
@@ -61,16 +68,22 @@ export function roadMargins(ways){
       for(let k=0;k<n;k++){
         const x=a+(k+.5)*X/n,z=b+(k+.5)*Z/n
         const axis=nearest(x,z)
+        if(atUnderpass(x,z))continue
         if(!axis||Math.abs(dx*axis.dx+dz*axis.dz)<.61)continue
         // Die nördliche Gabelung der Allmendstrasse ist gemäss
         // SWISSIMAGE ein Feldweg mit zwei Fahrspuren, ohne Einfassung.
         if(x>660&&x<690&&z< -194.25+.375*(x-689)&&z> -206&&dx>0)continue
         if(ways.cover(x+dz*.31,z-dx*.31)!=='road')continue
         const outside=ways.cover(x-dz*.24,z+dx*.24),drive=hard.has(outside)
-        if(!drive&&outside!=='garden')continue
-        if(ways.cover(x-dz*.06,z+dx*.06)==='walk')continue
+        // Aussen an der Weide läuft der Asphalt in feinen Splitt aus.
+        // Das Feld oberhalb der Fahrbahn bleibt unbefestigt. Fehlende
+        // Klassierung am Parzellenrand genügt nicht für einen Randstein.
+        const verge=outer.has(axis.name)&&(outside==='field'||outside===undefined)
+        if(!drive&&outside!=='garden'&&!verge)continue
+        const join=ways.cover(x-dz*.06,z+dx*.06)
+        if(join==='walk'||join==='road'||join==='island')continue
         const s=k/n,t=(k+1)/n
-        result.push({x:a+s*X,z:b+s*Z,u:a+t*X,v:b+t*Z,drive,name:axis.name})
+        result.push({x:a+s*X,z:b+s*Z,u:a+t*X,v:b+t*Z,drive,verge,name:axis.name})
       }
     }
   }
@@ -115,6 +128,7 @@ export function shapeRoads(ways,height,margins){
       changes.set(id,{a,b,weight,target,score})
     }
   }
+  if(ways.cover)trailGrade(changes,height,ways.cover)
   return changes
 }
 
@@ -132,15 +146,31 @@ export function marginTiles(margins){
 }
 
 export function drawMargins(margins,base,tile,quad){
-  const out={side:[],gutter:[],lip:[],drain:[]}
-  for(const {x,z,u,v,drive} of margins){
+  const out={side:[],gutter:[],lip:[],drain:[],grit:[]}
+  for(const {x,z,u,v,drive,verge} of margins){
     const dx=u-x,dz=v-z,len=Math.hypot(dx,dz)
     const p=(t,d)=>[x+dx*t+dz*d/len,z+dz*t-dx*d/len]
     const band=(target,l,r,a,b,y)=>{
       tile([p(l,a),p(r,a),p(r,b),p(l,b)],target,(x,z)=>base(x,z)+y)
     }
     const gap=.009/len
-    if(drive){
+    if(verge){
+      // Unregelmässige Breite, jedoch dieselbe Breite auf beiden Seiten
+      // eines gemeinsamen Stützpunktes. Kein erhöhter Abschluss.
+      const width=(a,b)=>.085+.073*Math.abs(Math.cos(a*1.35+b*.912))
+      tile([p(0,-width(x,z)),p(1,-width(u,v)),p(1,.018),p(0,.018)],
+        out.grit,(x,z)=>base(x,z)+.006)
+    }else if(drive&&x>216.91&&x<224.33&&Math.abs(z-70.56-(x-216.91)*1.6/7.41)<.021){
+      // Südliche Einfahrt Oberdorfparkplatz. Die Gitterfuge bleibt
+      // unter der Bodenfarbe der Vortrittslinie. Bauform nachgebildet.
+      band(out.gutter,0,1,-.162,.094,.007)
+      band(out.drain,gap,1-gap,-.112,.042,.012)
+      const bars=Math.ceil(len/.071)
+      for(let j=0;j<bars;j++){
+        const t=(j+.5)/bars
+        band(out.gutter,t-.013/len,t+.013/len,-.1,.032,.016)
+      }
+    }else if(drive){
       // Flach durch die Zufahrt. Die kleine Querfuge teilt die beiden Steine.
       band(out.gutter,gap,.5-gap,.007,.186,.009)
       band(out.gutter,.5+gap,1-gap,.007,.186,.009)

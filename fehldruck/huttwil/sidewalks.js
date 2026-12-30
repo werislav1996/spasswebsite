@@ -1,3 +1,4 @@
+import {channelGrade} from './water.js'
 import {bays,nearby,onBay,segments,carve,cutEdges} from './bays.js'
 // Trottoirs und Inseln der amtlichen Vermessung vereinfacht
 // © Amt für Geoinformation des Kantons Bern. Der Belag, die Höhen und
@@ -5,6 +6,8 @@ import {bays,nearby,onBay,segments,carve,cutEdges} from './bays.js'
 import {bridgeLevel,bridgeRails,kerbHeight,sideGrade} from './crossings.js'
 import {footpaths,footrails,stairBase} from './footbridges.js'
 import {roadMargins,shapeRoads,marginTiles,drawMargins} from './residentialways.js'
+import {cutUnderpass,underpassFloor,underpass} from './langenthal.js'
+import {stairBed,parkAccess,parkRails} from './oberdorfwege.js'
 import {contains} from './ground.js'
 
 const clamp=t=>Math.max(0,Math.min(1,t))
@@ -328,12 +331,13 @@ function profile(out,base,level,a,b,front,start,end,step){
 function meshes(model,base,part){
   const {THREE}=model,{r,kind,level,front,lots}=part
   const step=kind==='stone'||kind==='terrace'
-  const underside=kind==='deck'?(x,z)=>level(x,z)-.145:base
+  const slab=kind==='deck'||kind==='asphalt'||kind==='concrete'
+  const underside=slab?(x,z)=>level(x,z)-.145:base
   const out={side:[],gutter:[],lip:[],top:[],drain:[]},pts=[]
   for(let i=0;i<r.length;i+=2)pts.push(new THREE.Vector2(r[i],r[i+1]))
   for(const face of THREE.ShapeUtils.triangulateShape(pts,[])){
     const tri=face.map(i=>[pts[i].x,pts[i].y])
-    if(step||kind==='deck')for(const [x,z] of tri)out.top.push(x,level(x,z),z)
+    if(step||slab)for(const [x,z] of tri)out.top.push(x,level(x,z),z)
     else for(const piece of carve([tri],lots))tile(piece,out.top,level)
   }
   const cuts=pts.map((b,i)=>{
@@ -356,7 +360,7 @@ function meshes(model,base,part){
   cutEdges(THREE,r,lots,(a,b)=>profile(out,base,level,a,b,true,null,null,false))
   // Vor den Ladenzeilen Platten, in den Wohnstrassen feiner Asphalt.
   const slabs=pts.some(({x,y:z})=>x> -393&&x<285&&z> -239&&z< -168+.36*Math.max(0,x-130))
-  const finishes={deck:[0xadafa5,3],terrace:[0x9e7962,5],stone:[0xb8aa98,5],island:[0xbab3a2,3],
+  const finishes={edge:[0xc6bb9c,37],asphalt:[0x414851,4],concrete:[0x8f8b82,4],deck:[0xadafa5,3],terrace:[0x9e7962,5],stone:[0xb8aa98,5],island:[0xbab3a2,3],
     walk:slabs?[0xa8a397,5]:[0x90908b,4],station:[0xb7ad96,3]}
   return groupMeshes(model,kind,out,finishes[kind])
 }
@@ -364,7 +368,7 @@ function meshes(model,base,part){
 function groupMeshes({THREE,material},kind,out,top){
   const group=new THREE.Group()
   const ink=kind==='Rinne'?
-    [['side',0x77776b,0],['lip',0xb5b1a3,0],['gutter',0x969187,0],['drain',0x3e4140,0]]:
+    [['side',0x77776b,0],['lip',0xb5b1a3,0],['gutter',0x969187,0],['drain',0x3e4140,0],['grit',0x958b76,41]]:
     [['top',...top],['side',0x8a8173,0],['lip',0xe6e1d1,0],['gutter',0xbfbdb4,0],['drain',0x3e4140,0]]
   for(const [k,...colour] of ink){
     if(!out[k].length)continue
@@ -379,6 +383,7 @@ function groupMeshes({THREE,material},kind,out,top){
 }
 
 export function sidewalks(ways,height){
+  height=channelGrade(ways,height)
   const cells=new Map(),parts=[]
   const {rise,driveways}=kerbHeight(ways.cover)
   const level=(x,z)=>base(x,z)+rise(x,z)
@@ -414,6 +419,8 @@ export function sidewalks(ways,height){
   const terrain=streetLevel(busLevel(bridgeLevel(height,sampler)))
   const margins=roadMargins(ways)
   const changes=shapeRoads(ways,terrain,margins)
+  cutUnderpass(changes)
+  stairBed(changes,terrain)
   const base=floraweg(stairBase(sideGrade(terrain,parts,ways.cover,sampler,changes),sampler))
   for(const [r,count] of station)add(r,'station',level,count)
   gallery(add)
@@ -421,6 +428,8 @@ export function sidewalks(ways,height){
   corner(add)
   churchyard(add)
   footpaths(add)
+  underpassFloor(add)
+  parkAccess(add,base)
   parts.push(...marginTiles(margins))
   function standing(x,z){
     let y=base(x,z)
@@ -432,6 +441,8 @@ export function sidewalks(ways,height){
     if(model.kit&&model.ground){
       bridgeRails(model,base)
       footrails(model)
+      underpass(model)
+      parkRails(model)
     }
     let lastX=Infinity,lastZ=Infinity
     return (x,z)=>{
@@ -453,5 +464,11 @@ export function sidewalks(ways,height){
       }
     }
   }
-  return {base,height:standing,draw}
+  // Keine Teleportation in den Bach oder Spaziergänge auf dem Wasser.
+  // Bei den Fussgängerstegen ist das Bachbett unter dem Steg vermessen.
+  function passable(x,z){
+    if(ways.cover(x,z)!=='water')return true
+    return cells.get(key(x,z))?.some(p=>p.kind==='deck'&&contains(p.r,x,z))??false
+  }
+  return {base,height:standing,draw,passable}
 }

@@ -8,7 +8,12 @@ export const places = [
  {name:'Kirche',x:215.9,z:-151.1,yaw:-.26,pitch:.47},
  {name:'Sportplatz',x:362,z:129,yaw:-1.42,pitch:.045},
  {name:'Staldenstrasse',label:'Balkone',target:'Staldenstrasse 3',x:279.96,z:-189.1,yaw:2.864,pitch:.21},
- {name:'Eriswilstrasse',label:'Terrasse',target:'Rückseite der Luzernstrasse 14',x:375,z:-93,yaw:-.545,pitch:.018}
+ {name:'Eriswilstrasse',label:'Terrasse',target:'Rückseite der Luzernstrasse 14',x:375,z:-93,yaw:-.545,pitch:.018},
+ {name:'Oberdorfparkplatz',label:'Oberdorf',x:212.81,z:76.5,yaw:.651,pitch:-.056},
+ {name:'Turnhalle',target:'Pausenplatz Oberdorf',x:249.05,z:-13.15,yaw:2.521,pitch:-.176},
+ {name:'Bach',target:'Aussicht vom Steg',x:143.10,z:-249.25,yaw:-1.05,pitch:-.309},
+ {name:'Gartenpool',x:-828.38,z:-608.44,yaw:-.576,pitch:-.331},
+ {name:'Perronuhr',target:'Bahnhof Huttwil',x:-341.71,z:-242.63,yaw:.61,pitch:.52}
 ]
 
 export function contains(r,x,z,radius=0){
@@ -24,7 +29,7 @@ export function contains(r,x,z,radius=0){
  return hit
 }
 
-export function ground(buildings,height){
+export function ground(buildings,height,passable){
  const cells=new Map()
  const key=(x,z)=>Math.floor(x/12)*1024+Math.floor(z/12)
  function block(r){
@@ -47,7 +52,7 @@ export function ground(buildings,height){
  for(const h of buildings)for(const r of h.rings)block(r)
  const occupied=(x,z,r=.28)=>cells.get(key(x,z))?.some(ring=>contains(ring,x,z,r))||false
  const inside=(x,z)=>x>-3198&&x<2798&&z>-2398&&z<2798
- const valid=(x,z)=>inside(x,z)&&!occupied(x,z)
+ const valid=(x,z)=>inside(x,z)&&!occupied(x,z)&&(!passable||passable(x,z))
  function walk(p,dx,dz){
    // Teilschritte kleiner als der Spielerradius verhindern, dass dünne Kanten
    // übersprungen werden. An schrägen Wänden gleitet man entlang der Fassade.
