@@ -1,3 +1,4 @@
+import {atAhorn} from './ahorn.js'
 // Seitliche Abschlüsse dort, wo ein erkennbarer Zugang durch einen
 // Vorgarten führt. Briefkasten, Pfosten und Leuchten sind freie Details.
 // Keine Stütze darf auf einem Weg oder vor einem Eingang stehen.
@@ -23,6 +24,7 @@ function verge(model,door,side){
    if([-.34,0,.34].some(d=>type(u,v+d)!=='garden'||type(u-.12,v+d)!=='garden'||
       type(width-.25,v+d)!=='yard'||ground.occupied(...p(u,v+d),.384)))continue
    const [X,Z]=p(u,v)
+   if(atAhorn(X,Z,.55))continue
    const y=height(X,Z)
    if(Math.abs(y-height(...p(0,v)))>.24||Math.abs(y-height(...p(u,v-.41)))>.115)continue
    const score=v-Math.abs(width-1.05)*3.1

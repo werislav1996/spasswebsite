@@ -2,10 +2,18 @@
 // Die Raster für Aussenraum und Zentrum werden in tools/huttwil/terrain.py erzeugt.
 const region = [-3200, -2400, 2800, 2800, 4]
 const centre = [-1200, -1000, 1200, 800, 1]
+const east = [1200, -1000, 1400, 800, 1]
+const north = [200, -2400, 1400, -1000, 1]
 const size = 200
 
-async function grid([west, north, east, south, step], outside) {
-  const url = new URL('./data/terrain-' + step + '.bin', import.meta.url)
+// Distanz zum äusseren Rand der drei zusammenhängenden Ausschnitte.
+// Innere Nähte teilen zentimetergenau denselben Höhenwert.
+function boundary(x,z) {
+  return Math.min(x+1200,1400-x,z+2400,800-z,Math.max(x-200,z+1000))
+}
+
+async function grid([west, north, east, south, step], outside, label=step) {
+  const url = new URL('./data/terrain-' + label + '.bin', import.meta.url)
   const resp = await fetch(url)
   if (!resp.ok) throw Error('Gelände fehlt (' + resp.status + '): ' + url.pathname)
   const data = await new Response(resp.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
@@ -26,7 +34,7 @@ async function grid([west, north, east, south, step], outside) {
     // Den Rand des 1-m-Rasters an die gröberen Dreiecke anschliessen.
     for (let row = 0; row < rows; ++row) {
       for (let col = 0; col < cols; ++col) {
-        const edge = Math.min(row, col, rows - 1 - row, cols - 1 - col)
+        const edge = boundary(west+col,north+row)
         if (edge >= 8) continue
         const i = row * cols + col, h = join(west + col * step, north + row * step)
         metres[i] = h + (metres[i] - h) * edge / 8
@@ -47,13 +55,21 @@ async function grid([west, north, east, south, step], outside) {
 }
 
 function central(x, z) {
-  return x >= centre[0] && x <= centre[2] && z >= centre[1] && z <= centre[3]
+  return boundary(x,z) >= 0
 }
 
 export async function loadTerrain() {
   const base = grid(region)
-  const [outside, inside] = await Promise.all([base, grid(centre, base)])
-  return {height: (x, z) => central(x, z) ? inside(x, z) : outside(x, z)}
+  const [outside, inside, hillside, fields] = await Promise.all([
+    base,grid(centre,base),grid(east,base,'east'),grid(north,base,'north')
+  ])
+  function height(x,z) {
+    if(!central(x,z))return outside(x,z)
+    if(z < -1000)return fields(x,z)
+    if(x > 1200)return hillside(x,z)
+    return inside(x,z)
+  }
+  return {height}
 }
 
 // Die Ränder bleiben bei jeder Detailstufe vollständig aufgelöst. Die Dreiecke

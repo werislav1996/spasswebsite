@@ -1,4 +1,5 @@
 import {paintOuterRoads} from './roadpaint.js'
+import {zoneSigns} from './outskirtpaint.js'
 import {pitches} from './pitches.js'
 
 // Bodenmarkierungen Huttwil. Lage aus SWISSIMAGE 2024 ©swisstopo,
@@ -173,6 +174,7 @@ function clipPaint(points,colour,cover,height) {
 
 export function drawMarkings(model) {
   const {THREE,root,material,height,ground,ways}=model
+  zoneSigns(model)
   pitches(model,project)
   island(THREE, root, material, height, ground)
   const inks = new Map([[weiss, []], [gelb, []], [blau, []], [rot, []], [dunkel, []]])
@@ -257,12 +259,13 @@ export function drawMarkings(model) {
     }
     for (let i=0; i<=count; i++) {
       const start=mix(a,b,i/count), end=mix(c,d,i/count)
-      if (outline!=='corners') stroke(start,end,.12,ink)
+      if (outline!=='corners' && outline!=='front') stroke(start,end,.12,ink)
       else {
-        const leg=.41/length(a,b), inward=.35/length(a,c)
+        const leg=(outline==='front'?.51:.41)/length(a,b), inward=.35/length(a,c)
         for(const [from,to,p,q] of [[a,b,start,end],[c,d,end,start]]) {
           stroke(mix(from,to,Math.max(0,i/count-leg)),mix(from,to,Math.min(1,i/count+leg)),.1,ink)
           stroke(p,mix(p,q,inward),.1,ink)
+          if(outline==='front')break
         }
       }
     }
@@ -332,7 +335,7 @@ function layout({stroke,path,dashed,zebra,yieldLine,arrow,parking,text,warning})
   stroke([-510.75,-249.75],[-485.62,-245])
   stroke([-510.75,-249.88],[-511.5,-246.62],.45)
   stroke([-539.38,-251.25],[-540.25,-246.88])
-  dashed([-544.25,-252.38],[-538.88,-251.25])
+  dashed([-544.11,-252.34],[-539.38,-251.25])
   yieldLine([-459.12,-264.38],[-456.75,-270.5],9)
   yieldLine([-456.75,-270.5],[-452,-275.5],9)
   path([[-459.12,-264],[-461,-248.12],[-461.62,-247.38],[-462.5,-246.88],[-464,-246.62],[-467.75,-247.12]],.18)

@@ -22,6 +22,10 @@ OUT = Path(__file__).resolve().parents[2] / "huttwil" / "data"
 E, N, H = 2631000, 1218000, 640
 REGION = (-3200, -2400, 2800, 2800, 4)
 CENTRE = (-1200, -1000, 1200, 800, 1)
+# Die Ergänzungen verlassen das feinere Modell nur auf der Ostseite
+# und längs der Hangstrasse. Das bisherige Höhenpaket bleibt identisch.
+EAST = (1200, -1000, 1400, 800, 1)
+NORTH = (200, -2400, 1400, -1000, 1)
 
 
 def download(url, dest, checksum=None):
@@ -58,7 +62,8 @@ def geotiffs(cache):
     for i in range(2627, 2634):
         for j in range(1215, 1221):
             year = 2022 if (i, j) == (2633, 1218) else 2025
-            for step in ([2, 0.5] if 2629 <= i <= 2632 and 1217 <= j <= 1219 else [2]):
+            fine = (2629 <= i <= 2632 and 1217 <= j <= 1219) or (2631 <= i <= 2632 and j == 1220)
+            for step in ([2, 0.5] if fine else [2]):
                 name = f"swissalti3d_{year}_{i}-{j}_{step}_2056_5728.tif"
                 asset = assets[name]
                 jobs[i, j, step] = asset["href"], cache / name, asset["file:checksum"]
@@ -107,7 +112,7 @@ def encode(cm, step, out):
     delta[:, 1:] -= delta[:, :-1].copy()
     data = gzip.compress(delta.astype("<i2").tobytes(), compresslevel=7, mtime=0)
     (out / f"terrain-{step}.bin").write_bytes(data)
-    print(f"{step} m: {cm.shape}  {H+cm.min()/100:.2f} – {H+cm.max()/100:.2f} m ü. M.  {len(data)} Bytes")
+    print(f"terrain-{step}: {cm.shape}  {H+cm.min()/100:.2f} – {H+cm.max()/100:.2f} m ü. M.  {len(data)} Bytes")
 
 
 def main():
@@ -118,8 +123,8 @@ def main():
     args.cache.mkdir(exist_ok=True, parents=True)
     args.out.mkdir(exist_ok=True, parents=True)
     files = geotiffs(args.cache)
-    for bounds in (REGION, CENTRE):
-        encode(grid(files, bounds), bounds[-1], args.out)
+    for label, bounds in [(4, REGION), (1, CENTRE), ('east', EAST), ('north', NORTH)]:
+        encode(grid(files, bounds), label, args.out)
 
 
 if __name__ == "__main__":

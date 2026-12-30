@@ -13,7 +13,9 @@ export const places = [
  {name:'Turnhalle',target:'Pausenplatz Oberdorf',x:249.05,z:-13.15,yaw:2.521,pitch:-.176},
  {name:'Bach',target:'Aussicht vom Steg',x:143.10,z:-249.25,yaw:-1.05,pitch:-.309},
  {name:'Gartenpool',x:-828.38,z:-608.44,yaw:-.576,pitch:-.331},
- {name:'Perronuhr',target:'Bahnhof Huttwil',x:-341.71,z:-242.63,yaw:.61,pitch:.52}
+ {name:'Perronuhr',target:'Bahnhof Huttwil',x:-341.71,z:-242.63,yaw:.61,pitch:.52},
+ {name:'Silos',target:'Rüttistaldenstrasse 8g und 8h',x:909,z:331,yaw:.69,pitch:.235},
+ {name:'Frilopark',target:'Friloweg 7',x:-793,z:-380,yaw:-.58,pitch:.29}
 ]
 
 export function contains(r,x,z,radius=0){

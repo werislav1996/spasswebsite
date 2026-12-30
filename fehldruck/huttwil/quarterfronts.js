@@ -1,3 +1,5 @@
+import {outerFronts} from './outerFronts.js'
+import {outerLoggias,barn,steppedHomes,checkFrame} from './outerBuildings.js'
 import {oldGym} from './oldGym.js'
 // Wandfluchten und Eingänge nach swissBUILDINGS3D 3.0 und dem
 // Gebäudeadressverzeichnis ©swisstopo. Die Lage der Vorbauten folgt
@@ -85,6 +87,8 @@ const scheme={
 export const quarterType=id=>scheme[id]?.[0]
 export const quarterPaint=id=>scheme[id]?.[1]
 const entries={
+ // Rainweg 1 und Friloweg 33 am Übergang zum tieferen Anbau.
+ 1441975:[880.64,-98.83],1441044:[-727.34,-341.0],
  // Adressen in Innenhöfen und an steilen Zufahrten der äusseren Quartiere.
  1440971:[964.79,-378.45],1441013:[-141.30,-512.89],1441070:[-529.08,-544.10],
  1441080:[-613.78,-670.25],1441081:[-589.72,-675.42],1441082:[-574.3,-662.05],
@@ -133,6 +137,7 @@ const galleries={
 // gegen das Oberflächenmodell und die Höhe der Traufe geprüft.
 // Eine Hausseite kann mehrere getrennte Achsen tragen.
 const loggias={
+ ...outerLoggias,
  // Alpenstrasse 5a und 5b. Talseitig je eine 1,2 m tiefe Laube.
  3071666:[[146.68,.10,7.75,1.20,[22.94],'holz']],
  3071667:[[133.11,.10,7.75,1.20,[22.99],'holz']],
@@ -238,7 +243,16 @@ function gallery(s,info,id){
      box(u,y-.109,d/2,w+.09,.216,d+.046,0xbfb3a1)
      box(u,y-.118,d+.024,w+.135,.176,.06,type==='holz'?timber:steel)
      for(const x of [l+.14,r-.14]){
-       box(x,y-.312,.51,.134,.205,1.07,edge)
+       const reach=Math.min(1.07,d-.06)
+       box(x,y-.312,reach*.5-.025,.134,.205,reach,edge)
+     }
+   }
+   if(outerLoggias[id]&&d>2&&type!=='dach'){
+     // Die tiefen Vorbauten stehen auf Pfosten. Auf den oberen
+     // Geschossen schliesst der Anschluss an die vorige Platte an.
+     for(const x of [l+.14,r-.14]){
+       const base=j?levels[j-1]:at(x,d-.17)-.16
+       if(base<y-.2)box(x,(base+y-.2)/2,d-.17,.135,y-base-.2,.137,type==='holz'?timber:steel)
      }
    }
    if(type==='terrasse'){
@@ -288,7 +302,8 @@ function shelter(s,l,r,d,y){
 function door(s,u,y,w,trim,kind,key){
  const {box}=s
  const publicDoor=kind==='portal'||kind==='schule'||kind==='halle'
- const h=Math.min(s.eave(u,w/2+.13)-y-(publicDoor?.38:.14),publicDoor?2.61:2.30)
+ const lintel=outerFronts[key]?s.clear(u,w/2+(publicDoor?.30:.14)):s.eave(u,w/2+.13)
+ const h=Math.min(lintel-y-(publicDoor?.38:.14),publicDoor?2.61:2.30)
  if(h<1.99)return
  setNumber(s,key,u,y,w)
  box(u,y+h/2,.042,w+.27,h+.19,.17,stone)
@@ -540,13 +555,18 @@ function front(s,id,info,profile,trim,decks){
    const y=foot(entry)
    if(eave(entry,.80)>y+2.22){
      door(s,entry,y,Math.min(len-1.02,portal||school?1.76:1.24),trim,kind,id)
-     if((strip||kind==='atelier')&&ceiling-y>2.70)shelter(s,entry-.97,entry+.97,.921,y+2.56)
+     if((strip||kind==='atelier')&&s.clear(entry,.97)>y+2.67)shelter(s,entry-.97,entry+.97,.921,y+2.56)
    }
+ }
+ if(kind==='tenn'){
+   barn(s,id,cols)
+   return true
  }
  if(kind==='werk'){
    workshop(s,id,cols,entry,ceiling,trim)
    return true
  }
+ const served=outerLoggias[id]?new Set():null
  for(let j=0;j<rows;j++){
    const y0=footing+h*j
    // Die Tür steht auf der passenden Platte, auch bei versetzten
@@ -571,16 +591,34 @@ function front(s,id,info,profile,trim,decks){
      const bay=access!==undefined
      // Die breiteste Sturzplatte reicht bis 17 cm über die Glaskante.
      // Unter schrägen Dachrändern darf nur die ganze Öffnung niedriger werden.
-     const half=w/2+.174,limit=s.clear(u,half)
+     const half=w/2+.174
+     // Am Birkenweg 2 liefert das Lot auf die 32.89 m hohe
+     // Terrassenplatte selbst den unteren Dachtreffer. Die Tür
+     // darüber bleibt durch die obere Giebelkontur begrenzt.
+     let limit=bay&&id===190162299?eave(u,half)-.25:s.clear(u,half)
+     // Die nächste Balkonplatte ist eine zweite Obergrenze. Auch
+     // die Stürze der Nachbarfenster bleiben unter der Unterseite.
+     if(served)for(const [,l,r,,levels,type] of decks){
+       if(type==='dach'||u+half<l||u-half>r)continue
+       for(const v of levels)if(v>y0+h*.7)limit=Math.min(limit,v-.26)
+     }
      const axis=y0+h*(kind==='halle'?.572:garden?.464:slim?.59:.537)
      const wh=bay?Math.min(2.15,limit-access.y-.297):Math.min(h*(school?.591:strip?.634:garden?.66:slim?.419:.525),kind==='halle'?4.35:school?2.37:1.886,2*(limit-axis-.182))
      if(wh<.93||bay&&wh<1.97)continue
      const y=bay?access.y+wh*.5+.105:axis
      if(y-wh*.5<Math.max(foot(u),foot(u-half),foot(u+half))+.164)continue
+     if(bay&&served)served.add(access.y)
      opening(s,u,y,w,wh,trim,profile,kind,pitch,id+Math.round(171*f.x+317*f.z)+i*37+j*59,bay)
    }
  }
- for(const deck of decks)gallery(s,deck,id)
+ for(const deck of decks){
+   if(!served)gallery(s,deck,id)
+   else{
+     const levels=deck[4].filter(y=>served.has(y))
+     if(levels.length)gallery(s,[...deck.slice(0,4),levels,deck[5]],id)
+   }
+ }
+ if(kind==='stufen')steppedHomes(s,id,rails,furniture,parasol)
  if(districtFronts[id])attic(s,id,ceiling,footing,trim,kind)
  if(districtFronts[id])terraces(s,id,x)
  if(id===9017370&&x===123.13)shelter(s,9.27,18.74,2.68,14.38)
@@ -621,11 +659,13 @@ export function dressQuarter(model,id,faces,mesh){
  const choice=scheme[id]
  if(!choice)return false
  const [profile,,trim,items]=choice
+ const roofs=outerFronts[id]?model.buildings.find(b=>b.id===id)?.roofs:null
  for(const item of items){
    const f=faces.find(v=>Math.hypot(v.x-item[0],v.z-item[1])<.035)
    if(!f)continue
    const deck=galleries[id]
    const body=facade(model,f,mesh)
+   if(roofs)checkFrame(body,roofs)
    const decks=deck?.[0]===item[0]?[deck]:(loggias[id]??[]).filter(d=>d[0]===item[0])
    if(!front(body,id,item,profile,trim,decks))continue
    f.pitch=0

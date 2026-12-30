@@ -1,3 +1,5 @@
+import {byGarage} from './eichenweg.js'
+import {atAhorn} from './ahorn.js'
 // Kronenspitzen im zentralen Quadrat aus swissSURFACE3D / swissALTI3D und
 // SWISSIMAGE ©swisstopo. Weitere Bäume nur in vermessenen Waldflächen.
 // Amtliche Vermessung vereinfacht © Amt für Geoinformation des Kantons Bern.
@@ -40,6 +42,7 @@ function positions(ways,ground,trees) {
     return state/4294967296
   }
   function add(x,z,h,forest) {
+    if(byGarage(x,z,1)||atAhorn(x,z,1))return
     if (ground.occupied(x,z,1)) return
     const ox=Math.floor(x/200)*200, oz=Math.floor(z/200)*200
     const key=ox+'/'+oz

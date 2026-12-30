@@ -1,10 +1,14 @@
+import {ruettiFarm} from './ruettihof.js'
+
 // Ergänzte Nebengebäude der amtlichen Vermessung. Eingänge am nächsten
 // erreichbaren Wandstück zum Adresspunkt, ohne Wohnfenster am Schopf.
-export function outbuilding({kit,ways,height,ground},id,faces){
+export function outbuilding(model,id,faces){
+ const {kit,ways,height,ground}=model
+ for(const f of faces)f.pitch=0
+ if(ruettiFarm(model,id,faces))return
  const point=ways.land.addresses.get(id)?.[0]
  let face,cost=Infinity
  for(const f of faces){
-   f.pitch=0
    if(f.len<1.55)continue
    const x=f.midX-f.dz*.67,z=f.midZ+f.dx*.67
    if(ground.occupied(x,z,.23))continue

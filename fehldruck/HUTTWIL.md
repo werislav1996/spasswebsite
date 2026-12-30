@@ -10,7 +10,8 @@ Im FEHLDRUCK-Hauptmenü **Huttwil → Frei erkunden** auswählen. Der [Rundgang]
 | Ortsplan | M, dann den Plan verschieben, zoomen oder auf eine freie Stelle tippen |
 | Strasse besuchen | Im Ortsplan unter **Strassen** eine der 90 Strassen auswählen. Die türkise Linie zeigt den Verlauf. **Zur Strasse** springt an den markierten Ort. |
 | Balkone und Terrasse | Im Ortsplan führt **Balkone** zur Staldenstrasse 3. **Terrasse** zeigt die Rückseite der Luzernstrasse 14 von der Eriswilstrasse aus. |
-| Hausnummer besuchen | Bei den Strassen 11 bis 42 im Ortsplan das Feld **Nr.** öffnen, eine Nummer wählen und **Zum Haus** drücken. Ohne Nummer bleibt **Zur Strasse** aktiv. |
+| Hausnummer besuchen | Bei den Strassen 11 bis 58 im Ortsplan das Feld **Nr.** öffnen, eine Nummer wählen und **Zum Haus** drücken. Ohne Nummer bleibt **Zur Strasse** aktiv. |
+| Neue Quartiere | **Silos** zeigt den Hof an der Rüttistaldenstrasse 8. **Frilopark** führt zum Innenhof am Friloweg. |
 | Perronuhr | **M → Perronuhr** führt unter das Perrondach. Mit A und D den Blickwinkel auf das Gehäuse verändern. |
 | Oberdorf | **Oberdorf** zeigt die südliche Parkplatzeinfahrt. **Turnhalle** führt an die Betonblöcke neben dem Pausenplatz. |
 | Wasser | **Bach** zeigt das Gerinne vom Steg am Mühleweg aus. **Gartenpool** führt an ein privates Becken. |
@@ -36,12 +37,13 @@ Das 6 × 5,2 km grosse Rechteck reicht von E 2 627 800 bis 2 633 800 und N 1 215
 
 | Quelle | Übernahme |
 | --- | --- |
-| swissALTI3D ©swisstopo | 54 Höhendateien, davon eine am Ostrand aus 2022 und die übrigen aus 2025. Im Zentrum 1 m Gitterweite auf 2 400 × 1 800 m, sonst 4 m. Das Laufmodell verwendet die Dreiecke des Bodens. |
+| swissALTI3D ©swisstopo | 56 Höhendateien, davon eine am Ostrand aus 2022 und die übrigen aus 2025. 1 m Gitterweite auf 2 600 × 1 800 m im Zentrum und zusätzlich auf 1 200 × 1 400 m im Norden entlang Ettishäusern. Sonst 4 m. Das Laufmodell verwendet die Dreiecke des Bodens. |
 | swissBUILDINGS3D 3.0 Beta ©swisstopo | Sechs CityGML-Kacheln von 2021 und 2024, 2 973 Bauobjekte einschliesslich 54 offener Dächer. Wände und Dächer in 3D, Grundrisse für Kollisionen. Bahnhof EGID 191613311, Kirche EGID 191069470. |
-| [MOPUBE](https://www.agi.dij.be.ch/de/start/geoportal/geodaten/detail.html?type=geoproduct&code=MOPUBE) | Amtliche Vermessung vereinfacht © Amt für Geoinformation des Kantons Bern. 17 ergänzende Gebäudegrundrisse und 2 321 Flächen, darunter Strassen, Trottoirs, Perrons, Verkehrsinseln, Wald und Gewässer. 68 Gleislinien mit zusammen 13,64 km Länge. |
+| [MOPUBE](https://www.agi.dij.be.ch/de/start/geoportal/geodaten/detail.html?type=geoproduct&code=MOPUBE) | Amtliche Vermessung vereinfacht © Amt für Geoinformation des Kantons Bern. 33 ergänzende Gebäudegrundrisse und 2 321 Flächen, darunter Strassen, Trottoirs, Perrons, Verkehrsinseln, Wald und Gewässer. 68 Gleislinien mit zusammen 13,64 km Länge. |
+| Eidgenössisches Gebäude- und Wohnungsregister, BFS | Stand 30.12.2026. Ein Gebäude am Ahornweg und drei am Friloweg sind nach Registerangaben rekonstruiert. |
 | Amtliches Strassenverzeichnis ©swisstopo | 90 Strassennamen und ihre Achsen mit allen Teilstücken im Kartenausschnitt. |
-| [Amtliches Verzeichnis der Gebäudeadressen](https://data.geo.admin.ch/ch.swisstopo.amtliches-gebaeudeadressverzeichnis/amtliches-gebaeudeadressverzeichnis_ch/amtliches-gebaeudeadressverzeichnis_ch_2056.csv.zip) ©swisstopo | 67 Eingänge entlang der Route sowie 1 289 Adresspunkte für 1 282 Wohngebäude im Gemeindegebiet. Die Gebäudeidentifikatoren (EGID) verbinden Adresspunkte und Baukörper. |
-| SWISSIMAGE 2024 und swissSURFACE3D Raster 2023 ©swisstopo | Orientierung für Fahrbahnmarkierungen und Vorplätze. Auf 27 Kacheln von je einem Quadratkilometer dienen Luftbild und Höhe über dem Gelände zur Erkennung von Dachfarben, Baumkronen, Hecken und befestigten Teilen von Gärten. Die Kacheln am Kartenrand reichen teils über den Spielbereich hinaus. Weiter aussen stehen generierte Bäume in vermessenen Waldflächen. |
+| [Amtliches Verzeichnis der Gebäudeadressen](https://data.geo.admin.ch/ch.swisstopo.amtliches-gebaeudeadressverzeichnis/amtliches-gebaeudeadressverzeichnis_ch/amtliches-gebaeudeadressverzeichnis_ch_2056.csv.zip) ©swisstopo | 67 Eingänge entlang der Route sowie 1 297 Adresspunkte für 1 290 Wohngebäude im Gemeindegebiet. Die Gebäudeidentifikatoren (EGID) verbinden Adresspunkte und Baukörper. |
+| SWISSIMAGE 2024 und swissSURFACE3D Raster 2023 ©swisstopo | Orientierung für Fahrbahnmarkierungen und Vorplätze. Auf 29 Kacheln von je einem Quadratkilometer dienen Luftbild und Höhe über dem Gelände zur Erkennung von Dachfarben, Baumkronen, Hecken und befestigten Teilen von Gärten. Die Kacheln am Kartenrand reichen teils über den Spielbereich hinaus. Weiter aussen stehen generierte Bäume in vermessenen Waldflächen. |
 
 [Hinweise zur Nutzung der Geodaten von swisstopo](https://www.swisstopo.admin.ch/de/nutzungsbedingungen-kostenlose-geodaten-und-geodienste)
 
@@ -65,7 +67,7 @@ An der Stadthaus-, Viehmarkt-, Hofmatt-, Oberdorf-, Luzern-, Eriswil- und Stalde
 
 Für weitere Balkone prüft [plots.py](./tools/huttwil/plots.py) die Lage vermessener Vorbauten, ihre Höhe über Grund und ihre Ausrichtung zur Hauswand. Der Vorbau allein belegt keinen Balkon. [courts.js](./huttwil/courts.js) gleicht die Umrisse mit der Fassade, ihrer Traufe und dem Gelände ab. Die Einteilung in Geschosse, Brüstungen, Türen und Sonnenschutz sind angenähert. Wo vermessene Vorbauten fehlen, gibt es auch frei gestaltete Balkone. Ebenerdige Gartensitzplätze orientieren sich an befestigten, flachen Stellen am Übergang zum Rasen. Hecken, Beete, Einfriedungen und Möblierung sind rekonstruiert.
 
-An sechs Bachquerungen folgt die Strasse einer eigenen Brückenhöhe. Die Geländer an vier dieser Brücken sind modelliert. Die Gehwege erhalten zusätzliche Absenkungen für Einfahrten und Querungen. An der Oberdorfstrasse ist der Anstieg zwischen Randstein und Hauswand begrenzt. Die ergänzten Strassenmarkierungen reichen vom Zentrum bis auf Abschnitte der Ausfallstrassen Richtung Bern, Eriswil, Langenthal und Luzern. Bei verdeckten oder im Bau befindlichen Abschnitten sind Lücken möglich.
+An sieben Bachquerungen folgt die Strasse einer eigenen Brückenhöhe. Die Geländer an fünf dieser Brücken sind modelliert. Die Gehwege erhalten zusätzliche Absenkungen für Einfahrten und Querungen. An der Oberdorfstrasse ist der Anstieg zwischen Randstein und Hauswand begrenzt. Die ergänzten Strassenmarkierungen reichen vom Zentrum bis auf Abschnitte der Ausfallstrassen Richtung Bern, Eriswil, Langenthal und Luzern. Bei verdeckten oder im Bau befindlichen Abschnitten sind Lücken möglich.
 
 ### Von der Spitalstrasse bis zur Sonneggstrasse
 
@@ -95,11 +97,32 @@ Entlang der vermessenen Fahrbahn liegen rund 7,52 km neue Rinnen und Abschlüsse
 | 35–38 | Hohlenstrasse, Tscharandistrasse, Walkestrasse, Haldenstrasse | Sieben gestufte Häuser mit je drei Terrassenebenen an der Hohlenstrasse 12–24, Bahnübergang Walkestrasse |
 | 39–42 | Bernstrasse, Langenthalstrasse, Lindenstrasse, Bubenbergstrasse | Gewerbebauten, Solarfelder, Wohnhaus an der Lindenstrasse 30 und begehbare Unterführung an der Langenthalstrasse |
 
-344 weitere Adressen erhöhen die Zahl für die Strassen 11–42 auf 694 Adressen mit 687 EGID. 13 Punkte sind im Verzeichnis als real, aber noch nicht als offiziell markiert. Hier wurden die EGID mit den Berner Grundrissen abgeglichen. Bei den sieben Terrassenhäusern liegt der Punkt innerhalb des Grundrisses. Der Rundgang zeigt dort die Talseite. Insgesamt stehen 453 geprüfte Hausansichten zur Wahl.
+344 weitere Adressen erhöhen die Zahl für die Strassen 11–42 auf 694 Adressen mit 687 EGID. 13 Punkte sind im Verzeichnis als real, aber noch nicht als offiziell markiert. Hier wurden die EGID mit den Berner Grundrissen abgeglichen. Bei den sieben Terrassenhäusern liegt der Punkt innerhalb des Grundrisses. Der Rundgang zeigt dort die Talseite. Nach Abschnitt 42 waren 453 Hausansichten verfügbar.
 
 251 bestehende Baukörper wurden einzeln bearbeitet. Wo Gebäude im älteren 3D-Modell fehlten, ergänzt [infill.py](./tools/huttwil/infill.py) elf Häuser und sechs Nebengebäude aus der Berner Vermessung. Die Grundrisse sind vermessen. Je nach Datenstand stammen First und Traufe aus dem Oberflächenmodell oder sind aus Luftbild und Nachbarbauten abgeleitet. Die Dachfarbe, einzelne Fenster, Balkone und die Ausstattung der Terrassen sind angenähert.
 
 Die neuen Strassenabschnitte erhalten rund 5,67 km Rinnen und Randabschlüsse, davon 2,62 km flache Übergänge, sowie rund 5,58 km Kiesbankette. 52 Trottoirenden sind abgesenkt. Hinzu kommen rund 3,45 km Linien, 20 Tempo-30-Aufdrucke, drei Zonenaufschriften, fünf Vortrittsreihen und 22 Parkfelder. Die Strassentafeln orientieren sich an der ersten Einmündung vom Zentrum aus. Die Standorte der Pfosten sind rekonstruiert.
+
+### Strassen 43 bis 58 von Ettishäusern bis zum Friloweg
+
+| Abschnitt | Strassen | Beispiele im Rundgang |
+| --- | --- | --- |
+| 43–46 | Ettishäusern, Rainweg, Rüttistaldenstrasse, Dählenweg | Kiesweg mit begrünter Mitte, Brücke, Hof bei Nr. 8 mit zwei Silos und Scheune, sechs ergänzte Wohnhäuser am Dählenweg |
+| 47–50 | Nelkenweg, Eichenweg, Lerchenweg, Ahornweg | 18 abgestufte Dachterrassen über drei Garagenreihen am Eichenweg, vier begehbare Freitreppen am Ahornweg |
+| 51–54 | Hirschmattstrasse, Weierackerweg, Birkenweg, Signalstrasse | Gläserne Balkone und Gartensitzplatz an der Hirschmattstrasse, überdachte Terrasse am Birkenweg 2, Parkreihen an der Signalstrasse |
+| 55–58 | Burgstrasse, Rosenweg, Hübeliwaldweg, Friloweg | Schiebehaube am Pool bei Burgstrasse 15, Sitzplatz am Rosenweg, Innenhof und Loggien am Friloweg |
+
+Mit **M → Silos** gelangt man zum Hof an der Rüttistaldenstrasse, mit **M → Frilopark** zum Friloweg. Für die Aussicht auf den Hang **Eichenweg → 5** wählen. **Ahornweg → 5** führt an den Fuss einer Freitreppe und **Dählenweg → 14a** an die Gartenseite der Doppelhäuser.
+
+Die 16 Abschnitte ergänzen 196 Adresspunkte und 127 auswählbare Hausansichten. Auf den Strassen 11–58 sind damit 890 Adressen mit 883 EGID erfasst. Bei 580 Ansichten ist ein Standplatz für den Rundgang hinterlegt. Nebengebäude und Eingänge ohne freie Sicht sind teilweise nur als Baukörper enthalten.
+
+An 145 Wohn- und Gewerbebauten sind 441 Wandseiten einzeln ausgearbeitet. [infill.py](./tools/huttwil/infill.py) ergänzt in diesem Abschnitt sechs Wohnhäuser und zehn Nebenbauten auf amtlichen Grundrissen. Die höheren Gartenflächen am Eichenweg 3a, 5a und 7a sind über Garagen angelegt. Ihre 20 Tore folgen den Abschnitten der Vermessung. Die Gestaltung der Tore, Treppentritte und Geländer ist angenähert. Abflussrinnen, Absenkungen und Bankette umfassen im neuen Abschnitt rund 9,4 km. Drei Tempo-30-Einfahrten und 88 Parkfelder folgen den im Luftbild sichtbaren Markierungen. Wo Autos die Linien verdecken, sind die Abstände rekonstruiert.
+
+Das [Gebäude- und Wohnungsregister des BFS für Huttwil](https://public.madd.bfs.admin.ch/954.zip) liefert zusätzliche Gebäudepunkte, Grundflächen und Geschosszahlen. Für Ahornweg 4 liegt im verwendeten Stand der Vermessung noch kein Hausumriss vor. Die angenommene Form folgt der registrierten Fläche von 92 m² und dem Gelände. Der seitliche Zugang mit 28 Stufen, die Terrasse und die Solarmodule sind rekonstruiert. Zusätzlich gibt es am Ahornweg vier vermessene Treppenachsen mit insgesamt 97 nachgebildeten Tritten.
+
+Die vier Doppelhaushälften am Dählenweg sind im Luftbild noch im Bau. Ihre Dächer, Balkone und abgestützten Sitzplätze sind aus den Umrissen, dem Hangprofil und Nachbargebäuden abgeleitet. Die Häuser 7, 9 und 11 am Friloweg fehlen im älteren 3D-Modell. [frilopark.js](./huttwil/frilopark.js) orientiert sich an den jeweiligen Eingangs- und Gebäudepunkten, an je 400 m² Grundfläche und an den Grundrissen der Gebäude 3 bis 5 aus der [Projektdokumentation des Friloparks](https://frilopark.ch/unterlagen/Doku_Huttwil.pdf). Die Baukörper mit Eckloggien und zurückgesetzter Attika, die Wege und die Bepflanzung sind eine Annäherung an die erste Etappe. Sie sind keine Bestandsvermessung.
+
+Fünf vermessene Gartenbecken in und bei den Quartieren haben eigene Randbeläge, Liegen oder teilweise geöffnete Abdeckungen erhalten. Die Darstellung zeigt einen angenommenen Sommertag. Als Grundlage für die neuen Strassen dienten SWISSIMAGE, die Höhenmodelle, Adressdaten und die kantonale Vermessung. Es gab keinen flächendeckenden Abgleich der Fassaden mit Street View.
 
 ### Oberdorfparkplatz und alte Turnhalle
 
@@ -149,6 +172,8 @@ Die für das Spiel aufbereiteten Daten liegen in `huttwil/data/`. Zur Laufzeit i
 
 Mit Node.js 22 oder neuer prüft `node fehldruck/tests/huttwil.mjs` die komprimierten Daten, Geländenähte, Baukörper, Sprungziele und die 584,9 m lange Teststrecke bis zum Brunnenplatz. Zusätzlich prüft der Test die 90 Strassenziele, die Hausnummern, die Spielfeldlinien und die Toröffnungen, die Lage der Markierungen, Gärten, Balkone, Fenster und Fassadenfluchten, alle 77 Türzugänge in beiden Richtungen, die 75 Blickpunkte im Hoch- und Querformat, die beiden Bahnhofstüren und die seitlichen Treppen am Kirchhof. Mit `node fehldruck/tests/huttwil-trottoir.mjs` lässt sich die Laufhöhe mit den tatsächlichen Schnittpunkten der 3D-Flächen vergleichen.
 
+Der Test `node fehldruck/tests/huttwil-fenster.mjs` prüft die Rahmen der überarbeiteten Gebäude der Strassen 43–58 gegen die tatsächlichen Dachflächen, Untersichten und Stirnblenden. Die Prüfung umfasst aktuell 2 172 Rahmen an 145 Gebäuden. Sie bezieht sich auf die erfassten Fassaden und Terrassenwände.
+
 ## Daten neu importieren
 
 Nur für eine Aktualisierung erforderlich. Die Skripte brauchen Python 3.10 oder neuer, curl und die folgenden Pakete. Den Cache ausserhalb des Repositories ablegen. Gelände und Baumkronen verwenden dieselben Höhendateien. Der Landschaftsimport liest die zuvor erzeugten Gebäudedaten und Adresspunkte und schreibt sowohl `huttwil/data/landscape.bin` als auch `huttwil/roofsurvey.js`. Danach erzeugt der Quartierimport `huttwil/data/quarters.bin` mit Adressen, Konturen und Pflanzpunkten sowie `huttwil/data/infill.bin` mit ergänzenden Häusern. Dafür sind Shapely ab 2.1 und GEOS ab 3.10 erforderlich. Der Gewässerimport erzeugt `huttwil/data/water.bin` passend zur Reihenfolge in `ways.bin`.
@@ -164,6 +189,7 @@ do
 done
 node fehldruck/tests/huttwil.mjs
 node fehldruck/tests/huttwil-trottoir.mjs
+node fehldruck/tests/huttwil-fenster.mjs
 ```
 
 Bei einer neuen Ausgabe der amtlichen Vermessung oder der Verzeichnisse können sich die Objektzahlen ändern. Vor einer Übernahme die Abweichungen, Beschriftungen und Anschlüsse der von Hand gesetzten Details prüfen.

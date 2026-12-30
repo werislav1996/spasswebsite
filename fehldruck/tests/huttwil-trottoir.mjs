@@ -5,11 +5,13 @@ import {loadTerrain} from '../huttwil/terrain.js'
 import {loadWays,sidewalks} from '../huttwil/ways.js'
 import {ground} from '../huttwil/ground.js'
 import {churchPoint,hotelPoint,hotelFloor,cornerPoint} from '../huttwil/sidewalks.js'
+import {ahornRails,atAhorn} from '../huttwil/ahorn.js'
 import {bridgeRails} from '../huttwil/crossings.js'
 import {footrails} from '../huttwil/footbridges.js'
 import {underpass,trackLevel} from '../huttwil/langenthal.js'
 import {parkRails,stairPoint} from '../huttwil/oberdorfwege.js'
 import {embedded} from '../huttwil/bahnuebergaenge.js'
+import {paintTrails} from '../huttwil/hangwege.js'
 import {roadMargins} from '../huttwil/residentialways.js'
 
 const fetchBefore=globalThis.fetch
@@ -152,6 +154,7 @@ for(const [x,z] of [[-261.66,-122.42],[-623.38,-94.52],[670.79,-134.52]]){
 // Auf den Brücken stimmen Fahrbahn und Gehweg mit dem Längsprofil der
 // Oberflächenpunkte überein. Kein Sprung bis auf die Bachsohle.
 for(const [x,z,dx,dz,y] of [
+  [889.3,254.6,.916,-.401,14.13],
   [291.2,-201,.0642,-.9979,.74],[-36.5,-338.1,-.1956,.9807,-6.45],
   [-722.7,-505.2,.4234,-.9059,-18.56],[704.7,7.8,-.5092,.8607,7.36],
   [-1436.6,-1138.1,-.6411,-.7674,-38.40],[-1678.9,505.7,.52,.8541,2.01]
@@ -208,7 +211,10 @@ for(const [x,z] of [
   [-126.36,34.44],[-125.51,29.50],[-238.46,-186.05],[-262.21,-119.57],
   [.44,-525.69],[-325.13,-583.30],[-351.29,-668.47],[-352.80,-689.84],
   [-674.34,-513.69],[-449.86,-264.75],[-961.81,-447.63],[-1008.9,184.94],
-  [-1389.03,510.24],[708.38,-592.27],[827.49,-497.62],[996.42,-407.61]
+  [-1389.03,510.24],[708.38,-592.27],[827.49,-497.62],[996.42,-407.61],
+  [789.55,251.89],[961.56,-197.29],[971.17,-199.35],[1008.19,-408.08],
+  [1041.57,-384.48],[1011.78,-405.48],[1046.27,-381.31],[1017.13,157.31],
+  [801.86,-528.30]
 ]){
   update(x,z)
   assert(Math.abs(lift(x,z)-.014)<.001,'Anschluss an der Einmündung')
@@ -220,6 +226,7 @@ for(const [x,z] of [
 const structures={kit:{...kit,box(...args){assert(args.slice(0,7).every(Number.isFinite))}},ground:floor}
 underpass(structures)
 parkRails(structures)
+ahornRails(structures,walk.base)
 function traverse([x,z],[u,v],limit){
   const p={x,z}
   floor.walk(p,u-x,v-z)
@@ -231,6 +238,37 @@ function traverse([x,z],[u,v],limit){
     assert(Math.abs(y-last)<limit,'Höhenversatz '+x+'/'+z+' → '+u+'/'+v)
     last=y
   }
+}
+// Die zwei Geländer der Brücke an der Rüttistaldenstrasse bleiben
+// neben den Fahrspuren. Auch der Übergang auf beiden Seiten ist stetig.
+const ruetti=(s,d)=>[889.3+.916*s+.401*d,254.6-.401*s+.916*d]
+for(const d of [-1.8,0,1.8])traverse(ruetti(-8,d),ruetti(8,d),.048)
+assert(floor.occupied(886.54,252.44)&&floor.occupied(891.99,256.96))
+
+// Ahornweg. Von der Fahrbahn bis ins obere Podest sind beide Läufe
+// mit Zwischenpodest auch neben der Mittelachse in beide Richtungen frei.
+update(898,-518)
+for(const [x,z,u,v,count] of [
+  [869.267,-526.846,870.324,-533.592,25],[886.194,-522.760,887.354,-530.368,23],
+  [897.277,-519.600,898.501,-527.438,23],[929.605,-514.625,930.851,-523.269,26],
+  [862.815,-509.60,864.068,-518.30,28]
+]){
+  const length=Math.hypot(u-x,v-z),dx=(u-x)/length,dz=(v-z)/length
+  const p=(s,d)=>[x+s*dx-d*dz,z+s*dz+d*dx]
+  for(const d of [-.12,0,.12]){
+    const start=count===28?-.8:-2
+    traverse(p(start,d),p(length+1.15,d),.18)
+    traverse(p(length+1.15,d),p(start,d),.18)
+  }
+  let steps=0
+  for(let s=0;s<length;s+=.06){
+    assert(atAhorn(...p(s,0),.55))
+    if(walk.height(...p(s,0))-walk.height(...p(s-.06,0))>.14){
+      assert.equal(check(...p(s+.105,0),.0001),'Trottoir stone top')
+      steps++
+    }
+  }
+  assert.equal(steps,count)
 }
 update(-818,-360)
 const portal=(s,d)=>[-817.98+s*.89778+d*.44046,-360.13+s*.44046-d*.89778]
@@ -263,9 +301,43 @@ assert.equal(check(220.97,71.47),'Trottoir Rinne drain')
 traverse([-66.61,-532.54],[-65.41,-536.54],.105)
 traverse([-63.5,-537.44],[-56.14,-546.55],.105)
 
+// Keine Stufen vom Fahrbahnzentrum zur Vorderkante der Tiefgaragen
+// oder durch die Ecke des Wendeplatzes.
+for(const [x,z,dx,dz] of [
+  [866.6,-525.8,.15,-.99],[965.9,-517.1,-.14,-.99],[994.5,-526,-.49,-.87],
+  [1037.4,-559.2,-.64,-.77],[1053.6,-558.8,.62,.79]
+]){
+  assert(Math.abs(walk.base(x,z)-walk.base(x-dx*1.32,z-dz*1.32))<.09)
+}
+
+// Die Grasnarbe in Ettishäusern folgt den AV-Rändern, selbst in der
+// nördlichen Kurve. Der anschliessende Waldweg bleibt schmal.
+{
+  let line,gravel,forest,grass
+  const canvas={
+    beginPath(){line=[]},moveTo(x,z){line.push([x,z])},lineTo(x,z){line.push([x,z])},
+    stroke(){if(this.lineWidth>2.5)gravel=line;else if(this.lineWidth<.6)forest=line},
+    fill(){grass=line}
+  }
+  paintTrails(canvas,600,-2200,640)
+  assert(gravel.length>=48&&forest.length>=8&&grass.length===2*gravel.length)
+  for(let i=0;i<gravel.length;i++){
+    const [x,z]=gravel[i]
+    assert.equal(ways.cover(x,z),'road','AV-Feldweg bei '+x+'/'+z)
+    const [a,b]=grass[i],[u,v]=grass.at(-1-i)
+    assert(Math.hypot(a-u,b-v)<1&&Math.hypot(a+u-2*x,b+v-2*z)<.001)
+  }
+  assert(grassWidth(6)>.45&&grassWidth(20)===0)
+  function grassWidth(i){
+    const [a,b]=grass[i],[u,v]=grass.at(-1-i)
+    return Math.hypot(a-u,b-v)
+  }
+  for(const point of forest.slice(1,-1))assert.equal(ways.cover(...point),'path')
+}
+
 // Niedrige Einfassungen an Gärten und flache Rinnen vor Hofeinfahrten.
 const margins=roadMargins(ways)
-assert.equal(new Set(margins.map(m=>m.name)).size,32)
+assert.equal(new Set(margins.map(m=>m.name)).size,48)
 let length=0,driveways=0,steep=0,shoulder=0
 const samples=new Set()
 for(const {x,z,u,v,drive,verge,name} of margins){
@@ -282,8 +354,8 @@ for(const {x,z,u,v,drive,verge,name} of margins){
   assert.equal(check(a,b),'Trottoir Rinne gutter')
   samples.add(name)
 }
-assert(length-shoulder>12500&&driveways>5500&&shoulder>5200)
-assert.equal(samples.size,32)
+assert(length-shoulder>18000&&driveways>8300&&shoulder>9700)
+assert.equal(samples.size,48)
 assert(steep<50,'Quergefälle an Quartierstrassen')
 update(-3150,-2350)
 assert.equal(root.children.length,0,'Nicht mehr benötigte Trottoirgruppen entfernt')

@@ -1,3 +1,4 @@
+import {projectHouses} from './frilopark.js'
 // swissBUILDINGS3D 3.0 Beta, ©swisstopo. HWB1 wird von tools/huttwil/buildings.py
 // erzeugt. Koordinaten in Metern, Ost → X, Höhe → Y und Süd → Z.
 export async function loadBuildings() {
@@ -27,6 +28,7 @@ export async function loadBuildings() {
    ids.add(id)
  }
  completeArcade(buildings)
+ projectHouses(buildings)
  return buildings
 }
 

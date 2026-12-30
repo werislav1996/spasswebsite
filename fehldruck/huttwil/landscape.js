@@ -1,3 +1,7 @@
+import {plantedYards} from './neubaugaerten.js'
+import {poolSurfaces} from './poolgaerten.js'
+import {garageSurfaces} from './eichenweg.js'
+import {frilopark,friloSurfaces} from './frilopark.js'
 // Regionale Zusatzdaten aus landscape.py. Nur Konturen und Stützpunkte,
 // keine Luftbilder. Die Flächen werden vor den Wegen und Gleisen gezeichnet.
 
@@ -43,6 +47,7 @@ export function decodeLandscape(data,quarters){
    if(!addresses.has(id))addresses.set(id,[])
    addresses.get(id).push({street,nr,x,z})
  }
+ for(const {id,street,nr,x,z} of frilopark)addresses.set(id,[{street,nr,x,z}])
  for(const [x,z,h] of quarters.beds)if(!Number.isFinite(x+z+h)||h<=0||h>1)throw error()
  // Feinere Rasenmaske und Wege über dem älteren Halbmeter-Raster. Die
  // amtlichen Verkehrsflächen und die Sitzplätze behalten Vorrang.
@@ -55,6 +60,7 @@ export function decodeLandscape(data,quarters){
  for(const pts of [data.shrubs,data.crowns])for(const [x,z,h] of pts)
    if(!Number.isFinite(x+z+h)||x< -12800||x>11200||z< -9600||z>11200||h<=0||h>170)throw error()
  const {tiles,patios,borders}=data
+ plantedYards(areas,patios,data.shrubs,quarters.beds,data.crowns)
  // Blumenweg 1, 3a und 3b. Die Terrassen setzen am südlichen
  // Hausrand an und enden hinter den überdeckten Sitznischen.
  for(const [id,x,z] of [[191751631,210.50,234.44],[191751712,192.31,234.94],[191751711,176.42,234.79]]){
@@ -141,6 +147,12 @@ const corrections=[
  ['parking',[-385.88,-246.75,-375.42,-246.42,-375.49,-239.92,-385.96,-240.13]]
 ].map(([type,ring])=>({type,rings:[ring]}))
 
+// Der Kieshof und die Betonplatte am Silopaar Rüttistaldenstrasse 8.
+const farmyard=[
+ {type:"yard",surface:"gravel",rings:[[905,298,910,298,909,328,924,330,925,344,908,345,908,351,905,353,904,346,896,343,896,337,901,331,901,320]]},
+ {type:"yard",surface:"slabs",rings:[[913.8,316.4,923.9,318.2,924,330.8,911.52,328.06]]}
+]
+
 export function layers(ways){
  const before=ways.areas.filter(a=>a.type==='garden')
  const after=ways.areas.filter(a=>a.type!=='garden')
@@ -149,7 +161,7 @@ export function layers(ways){
  return [...(ways.land?.areas.filter(a=>a.type==='field'||a.type==='crop')??[]),...before,
   ...(ways.land?.areas.filter(a=>['yard','grove','garden'].includes(a.type))??[]),
   ...(ways.aprons??[]),...(ways.land?.areas.filter(a=>a.type==='patio')??[]),corrections[0],
-  ...after.filter(a=>a.type==='paved'),...sportsAreas,...last.filter(a=>a.type==='parking'),
+  ...after.filter(a=>a.type==='paved'),...friloSurfaces(),...garageSurfaces(),...poolSurfaces(),...farmyard,...sportsAreas,...last.filter(a=>a.type==='parking'),
   ...after.filter(a=>a.type!=='paved'&&a.type!=='walk'&&a.type!=='island'),
   ...last.filter(a=>a.type==='bus'),...after.filter(a=>a.type==='walk'||a.type==='island'),
   ...parkingSurfaces()]

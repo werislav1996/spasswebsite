@@ -1,3 +1,7 @@
+import {daehlenGrade} from './neubaugaerten.js'
+import {garageGrade} from './eichenweg.js'
+import {friloGrade} from './frilopark.js'
+import {ahornGrade,ahornSteps,ahornRails} from './ahorn.js'
 import {channelGrade} from './water.js'
 import {bays,nearby,onBay,segments,carve,cutEdges} from './bays.js'
 // Trottoirs und Inseln der amtlichen Vermessung vereinfacht
@@ -421,6 +425,10 @@ export function sidewalks(ways,height){
   const changes=shapeRoads(ways,terrain,margins)
   cutUnderpass(changes)
   stairBed(changes,terrain)
+  ahornGrade(changes,terrain)
+  friloGrade(changes,terrain)
+  garageGrade(changes,terrain)
+  daehlenGrade(changes)
   const base=floraweg(stairBase(sideGrade(terrain,parts,ways.cover,sampler,changes),sampler))
   for(const [r,count] of station)add(r,'station',level,count)
   gallery(add)
@@ -430,6 +438,7 @@ export function sidewalks(ways,height){
   footpaths(add)
   underpassFloor(add)
   parkAccess(add,base)
+  ahornSteps(add)
   parts.push(...marginTiles(margins))
   function standing(x,z){
     let y=base(x,z)
@@ -443,6 +452,7 @@ export function sidewalks(ways,height){
       footrails(model)
       underpass(model)
       parkRails(model)
+      ahornRails(model,base)
     }
     let lastX=Infinity,lastZ=Infinity
     return (x,z)=>{

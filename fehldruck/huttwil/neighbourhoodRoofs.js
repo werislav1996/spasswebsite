@@ -1,7 +1,9 @@
+import {outerRoofs,outerSolar} from './outerRoofs.js'
 // Aufbauten der Wohnquartiere ab Spitalstrasse. Die Positionen folgen
 // SWISSIMAGE 2024 ©swisstopo. Alle Punkte in lokalen Metern. Die Form
 // der Gauben und die Modulteilung sind für FEHLDRUCK angenähert.
 export const neighbourhoodRoofs={
+ ...outerRoofs,
  // Spitalstrasse
  1441560:{schlepp:[64.87,-236.55],kamin:[68.72,-235.33]},
  1441561:{kamin:[49.9,-240.49],fenster:[42.18,-239.55,44.25,-238.04,45.57,-237.85]},
@@ -433,6 +435,7 @@ export const neighbourhoodRoofs={
 }
 
 export const pitchedSolar={
+ ...outerSolar,
  // Spitalstrasse
  1441029:[[-60.34,-301.24,2,2]],
  1441061:[[-496.27,-482.44,4,3]],

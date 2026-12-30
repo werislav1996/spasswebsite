@@ -1,4 +1,5 @@
 import {paintDistricts} from './quarterpaint.js'
+import {paintOutskirts} from './outskirtpaint.js'
 
 // SWISSIMAGE 2024 ©swisstopo, 10 cm. Die lokalen Achsen folgen dem LV95-
 // Raster um E 2 631 000, N 1 218 000. Nach Süden nimmt z zu.
@@ -50,6 +51,7 @@ export function paintOuterRoads(tools){
  }
 
  paintDistricts(tools,guides,rhythm)
+ paintOutskirts(tools,guides,rhythm)
 
  // Viehmarktstrasse und Übergang zum Brunnenplatz
  yieldLine([185.5,-61.45],[176.2,-64.9],14)
@@ -304,7 +306,7 @@ export function paintOuterRoads(tools){
  yieldLine([696.41,122.25],[693.12,118.21],7)
  stroke([696.41,122.25],[698.8,120.31],.19)
  stroke([699.32,119.8],[699.96,119.19])
- yieldLine([765.11,244.0],[764.44,239.88],5)
+ yieldLine([765.16,243.87],[764.12,238.65],7)
  stroke([765.05,244.06],[768.12,244.18],.21)
 
  // Brunnenplatz, Stadthausstrasse und Viehmarktstrasse. Die blauen

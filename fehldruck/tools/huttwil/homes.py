@@ -18,7 +18,9 @@ OUT = Path(__file__).resolve().parents[2] / 'huttwil/homepoints.js'
 # Zusätzliche reale, als nicht offiziell markierte Eingänge. Nur bei
 # bestätigtem Abgleich von EGID, Berner Grundriss und Gebäude im Modell.
 VERIFIED = {191674026, 191674027, 191674028, 191674029, 191674030, 191674031, 191674032,
-            191954336, 191975918, 191988631, 191976828, 191975815, 191979776}
+            191954336, 191975918, 191988631, 191976828, 191975815, 191979776,
+            191971162, 191946922, 191984127, 191984128, 191984125, 191984126,
+            1441973, 1440966, 9017481}
 
 
 def generate(cache, out):

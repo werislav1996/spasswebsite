@@ -81,7 +81,8 @@ def scan(cache, east, north, gardens, survey):
         base = dtm.read(1)
         h = dom.read(1) - base
         r, g, b = image.read(out_shape=(3, *h.shape), resampling=Resampling.average).astype('float32')
-    yard = rf.rasterize(plots, out_shape=h.shape, transform=transform, dtype='uint8').astype(bool)
+    yard = (rf.rasterize(plots, out_shape=h.shape, transform=transform, dtype='uint8').astype(bool)
+            if plots else np.zeros(h.shape, bool))
     # Erst den Grünanteil im Bild schätzen. Kleine Flecken auf Wegen und
     # in Baumkronen entfernen. Weder RGB-Pixel noch Orthofotos exportieren.
     green = (2*g-r-b > 9) & (g > .88*r) & (g > b*.96)
@@ -148,12 +149,14 @@ def generate(cache, out):
     tiles = [(e, n) for e in range(2629, 2633) for n in range(1216, 1220)]
     tiles.extend((e, 1215) for e in range(2628, 2634))
     tiles.extend([(2628, 1216), (2628, 1217), (2628, 1218), (2633, 1216), (2633, 1217)])
+    # Das nördliche Ende von Ettishäusern und die anschliessenden Felder.
+    tiles.extend([(2631, 1220), (2632, 1220)])
     data['tiles'] = []
     for east, north in tiles:
         data['tiles'].append([east - 2631, 1217 - north])
         paths, shrubs, crowns = scan(cache, east, north, gardens, survey)
         data['areas'].extend(paths)
-        data['shrubs'].extend(shrubs)
+        data['shrubs'].extend(v for v in shrubs if -3200 <= v[0]/4 <= 2800 and -2400 <= v[1]/4 <= 2800)
         data['crowns'].extend([v for v in crowns if -3200 < v[0]/4 < 2800 and -2400 < v[1]/4 < 2800])
     survey.write(out.parent / 'roofsurvey.js')
     print({k:len(v) for k,v in data.items() if k != 'version'})

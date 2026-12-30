@@ -1,3 +1,6 @@
+import {daehlenWalls} from './neubaugaerten.js'
+import {garagen,byGarage} from './eichenweg.js'
+import {atAhorn} from './ahorn.js'
 // Niedrige Hecken, Gras und Blüten folgen den Grünflächen aus dem
 // Flächenimport. Das Laub ist im Stil der Druckgrafiken facettiert.
 import {porches,connections} from './porches.js'
@@ -68,9 +71,13 @@ function tuft(face,x,y,z,rand,field,bloom){
 // Mauern aus der amtlichen Vermessung erhalten ein Geländerelief und
 // eine abgesetzte Deckplatte. Die tatsächlichen Mauerhöhen sind unbekannt.
 export function addWalls({ways,ground,kit,height}){
+ garagen({ground,kit,height})
+ daehlenWalls({ground,kit})
  let count=0
  for(const [ring] of ways.land.walls){
    if(ring.length<6)continue
+   // Wangen am Ahornweg folgen den einzelnen Stufen.
+   if(ring.some((v,i)=>i%2===0&&atAhorn(v,ring[i+1],.52)))continue
    const x=ring[0],z=ring[1]
    // Wangen der Unterführung werden in langenthal.js einzeln modelliert.
    if((x===-813.5&&z===-365.8)||(x===-840.7&&z===-370.9))continue
@@ -83,6 +90,7 @@ export function addWalls({ways,ground,kit,height}){
      const n=Math.ceil(len/1.56),a=-Math.atan2(v,u),width=len/n
      for(let k=0;k<n;k++){
        const t=(k+.5)/n,X=x0+u*t,Z=z0+v*t
+       if(atAhorn(X,Z,.88)||byGarage(X,Z,.85))continue
        const y=height(X,Z)
        kit.box(X,y+(h-.44)/2,Z,width+.025,h+.44,.145,0x9b8e78,37,0,a)
        kit.box(X,y+h,Z,width+.02,.097,.186,0xc8bca2,5,0,a)
@@ -150,6 +158,7 @@ function gardenEdges(model){
      const X=x+t*dx,Z=z+t*dz
      const inside=(a,b)=>ways.cover(X+dx*a-dz*b,Z+dz*a+dx*b)
      const mid=length/2
+     if(atAhorn(X+dx*mid,Z+dz*mid,1.18)||byGarage(X+dx*mid,Z+dz*mid))continue
      if(!['road','walk','paved','yard','path','parking','bus'].includes(inside(mid,-.43)))continue
      if([.03,mid,length-.03].some(a=>inside(a,.19)!=='garden'||wide&&inside(a,.85)!=='garden'||
          ground.occupied(X+dx*a-dz*.4,Z+dz*a+dx*.4,.34)))continue
@@ -183,12 +192,14 @@ export function drawGardens(model){
    edges.get(id).push(edge)
  }
  for(const [x,z,h] of ways.land.beds){
+   if(atAhorn(x,z,.55)||byGarage(x,z))continue
    const id=key(Math.floor(x/size),Math.floor(z/size))
    if(!beds.has(id))beds.set(id,[])
    beds.get(id).push([x,z,h])
  }
  for(const [e,s,h] of ways.land.shrubs){
    const x=e/4,z=s/4
+   if(atAhorn(x,z,.55)||byGarage(x,z))continue
    const id=key(Math.floor(x/size),Math.floor(z/size))
    if(!shrubs.has(id))shrubs.set(id,[])
    shrubs.get(id).push([x,z,h/10])
@@ -235,7 +246,7 @@ export function drawGardens(model){
        const colour=meadow?(seeds()>.54?0xfff2bc:0xefd34c):blossom[Math.floor(seeds()*blossom.length)]
        for(let q=0;q<count;q++){
          const X=x+(seeds()-.5)*2.8,Z=z+(seeds()-.5)*2.8
-         if(ways.cover(X,Z)!==type||ground.occupied(X,Z,.2))continue
+         if(atAhorn(X,Z,.55)||ways.cover(X,Z)!==type||ground.occupied(X,Z,.2))continue
          const y=height(X,Z)
          if(type==='grove')shrub(face,X,y,Z,.7+seeds()*2.2,.78,seeds,true)
          else tuft(face,X,y,Z,seeds,meadow,seeds()>(meadow?.81:.57)?colour:0)

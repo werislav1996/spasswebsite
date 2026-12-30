@@ -116,9 +116,20 @@ export function streetSigns({ground,kit:k,height,ways},list){
  return posts
 }
 
-// Die drei Dachterrassen und die vier Gartenbalkone sind von der
-// Eingangstür aus nicht sichtbar. Für sie die freie Gegenseite zeigen.
+// Wo die Eingangstür auf der Bergseite liegt, die Terrassen von der
+// Talseite zeigen. Bei Sitzplätzen am Pool vom Garten her blicken.
 const views=new Map([
+ ['Ahornweg 4',[852,-495,.39,.32]],
+ ['Ahornweg 5',[887.4,-518,-.10,.34]],
+ ['Eichenweg 3',[875.2,101,.61,.24]],
+ ['Eichenweg 5',[882.08,120,1.296,.31]],
+ ['Eichenweg 7',[889.5,143.2,1.70,.392]],
+ ['Dählenweg 14a',[766.93,-566.08,.627,.17]],
+ ['Dählenweg 16b',[795.05,-551.44,.58,.21]],
+ ['Burgstrasse 15',[1096,-561,1.93,-.22]],
+ ['Friloweg 7',[-795,-380,-.55,.25]],
+ ['Friloweg 9',[-758,-384,-2.13,.27]],
+ ['Friloweg 11',[-761.36,-361.13,1.148,.307]],
  ['Bergstrasse 8a',[799.47,-167.2,-.085,.2]],
  ['Weidweg 4',[-95,32,.155,.24]],
  ['Blumenweg 3a',[191,247,0,.17]],

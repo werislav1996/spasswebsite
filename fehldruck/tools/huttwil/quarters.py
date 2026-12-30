@@ -1,4 +1,4 @@
-"""Zugänge und Vorgärten an den Strassen 11 bis 42 des Rundgangs.
+"""Zugänge und Vorgärten an den Strassen 11 bis 58 des Rundgangs.
 
 Amtliches Gebäudeadressverzeichnis, SWISSIMAGE 2024, swissALTI3D 2025
 und swissSURFACE3D 2023 ©swisstopo. Gartenflächen der amtlichen Vermessung
@@ -36,7 +36,10 @@ STREETS = ('Spitalstrasse', 'Mühleweg', 'Eriswilstrasse', 'Pappelweg',
            'Sonnhaldenstrasse', 'Floraweg', 'Sonneggstrasse',
            'Weidweg', 'Alpenstrasse', 'Blumenweg', 'Mühlerain', 'Moosstrasse', 'Fluhstrasse',
            'Bergstrasse', 'Krummackerweg', 'Hohlenstrasse', 'Tscharandistrasse', 'Walkestrasse',
-           'Haldenstrasse', 'Bernstrasse', 'Langenthalstrasse', 'Lindenstrasse', 'Bubenbergstrasse')
+           'Haldenstrasse', 'Bernstrasse', 'Langenthalstrasse', 'Lindenstrasse', 'Bubenbergstrasse',
+           'Ettishäusern', 'Rainweg', 'Rüttistaldenstrasse', 'Dählenweg', 'Nelkenweg',
+           'Eichenweg', 'Lerchenweg', 'Ahornweg', 'Hirschmattstrasse', 'Weierackerweg',
+           'Birkenweg', 'Signalstrasse', 'Burgstrasse', 'Rosenweg', 'Hübeliwaldweg', 'Friloweg')
 
 
 def addresses(cache, ids):

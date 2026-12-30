@@ -229,5 +229,4 @@ export function paintDistricts({stroke,path,dashed,yieldLine,parking,text,gelb,b
  yieldLine([-597.96,-258.87],[-595.69,-258.31],4)
  stroke([-597.96,-258.87],[-598.51,-256.12],.19)
  stroke([-598.68,-255.19],[-598.91,-254.13])
- dashed([-542.91,-252.04],[-539.37,-251.27])
 }

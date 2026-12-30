@@ -415,6 +415,8 @@ function flatSolar(kit,house){
 // ausgewählten Stufen erhalten eine Brüstung. Über der Attika liegen
 // eine helle Einfassung und die aus dem Luftbild abgelesenen Lichtkuppeln.
 const stepped={
+ 3071685:[28.75],9010570:[29.79],3071684:[31.28], // Eichenweg 3 bis 7
+ 9010567:[44.74],9017481:[36.04], // Rüttistaldenstrasse 18 und 24
  191124814:[21.40], // Weidweg 4
  1441009:[21.56],1441014:[20.12], // Mühlerain 6 und 12
  190673128:[31.92], // Bergstrasse 16
@@ -475,9 +477,49 @@ function stepEdges(kit,{id,roofs}){
  }
 }
 
+// Rüttistaldenstrasse 24. Zwölf Lichtbänder und die unterbrochenen
+// Solarfelder auf beiden Hallenteilen nach SWISSIMAGE 2024. Ortsbasis
+// an der südwestlichen Gebäudeecke, entlang der 90.6 m langen Wand.
+function hallRoof(kit,house){
+ const x=1146.67,z=-48.78,yaw=-.5445
+ const y=roofHeight(house.roofs,1208.39,-63.94)
+ if(!Number.isFinite(y))return
+ const box=basis(kit,x,y,z,yaw)
+ for(let j=0;j<12;j++){
+   const v=-4.57-j*8.277
+   box(45.38,.128,v,88.56,.281,2.76,0xb7b6af)
+   box(45.38,.291,v,88.38,.084,2.49,0x91a7ad)
+   for(let k=0;k<=22;k++)box(1.22+4.014*k,.342,v,.094,.046,2.55,0xd3d1c4)
+ }
+ // Ein Träger je Feld, mit erhabenen Fugen zwischen den Modulen.
+ function field(l,r,b,t){
+   const u=(l+r)/2,v=-(b+t)/2,w=r-l,d=t-b
+   const n=Math.round(w/1.25),m=Math.round(d/1.68)
+   box(u,.069,v,w,.164,d,0x97958a)
+   box(u,.153,v,w-.096,.062,d-.096,0x273746)
+   for(let i=1;i<n;i++)box(l+w*i/n,.182,v,.032,.029,d-.112,0x65737c)
+   for(let j=1;j<m;j++)box(u,.182,-b-d*j/m,w-.112,.029,.032,0x65737c)
+ }
+ for(const [l,r] of [[2.67,14.55],[15.03,26.21],[44.16,56.12],[56.82,69.02]])field(l,r,99.88,127.08)
+ field(29.46,41.31,99.88,108.49)
+ const rows=[
+   [],[[5.88,29.14]],[[5.88,54.32]],[[5.88,54.32]],
+   [[5.88,54.32]],[[12.49,61.06]],[[12.49,29.84],[35.97,65.84]],[],
+   [[5.88,30.65],[35.90,64.11]],[[5.88,59.48]],[[5.88,54.15]]
+ ]
+ for(const [j,spans] of rows.entries()){
+   const b=6.27+8.277*j
+   for(const [l,r] of spans)field(l,r,b,b+4.83)
+ }
+ box(33.94,.91,-118.51,5.14,1.84,5.43,0x96958d)
+ box(33.94,1.89,-118.51,5.49,.183,5.76,0xc4bcac)
+}
+
+
 export function roofDetails({kit,buildings}){
  for(const house of buildings){
    if(stepped[house.id])stepEdges(kit,house)
+   if(house.id===9017481)hallRoof(kit,house)
    if(banks[house.id])flatSolar(kit,house)
    if(solar[house.id]||house.id===9017370)solarRoof(kit,house)
    const data=details[house.id]??quarters[house.id]

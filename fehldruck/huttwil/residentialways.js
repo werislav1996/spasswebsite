@@ -12,11 +12,15 @@ const names=new Set([
 const outer=new Set([
   'Weidweg','Alpenstrasse','Blumenweg','Mühlerain','Moosstrasse','Fluhstrasse',
   'Bergstrasse','Krummackerweg','Hohlenstrasse','Tscharandistrasse','Walkestrasse',
-  'Haldenstrasse','Bernstrasse','Langenthalstrasse','Lindenstrasse','Bubenbergstrasse'
+  'Haldenstrasse','Bernstrasse','Langenthalstrasse','Lindenstrasse','Bubenbergstrasse',
+  'Ettishäusern','Rainweg','Rüttistaldenstrasse','Dählenweg','Nelkenweg','Eichenweg',
+  'Lerchenweg','Ahornweg','Hirschmattstrasse','Weierackerweg','Birkenweg',
+  'Signalstrasse','Burgstrasse','Rosenweg','Hübeliwaldweg','Friloweg'
 ])
 const clip=t=>Math.max(0,Math.min(1,t))
 const key=(x,z)=>Math.floor(x/16)*1024+Math.floor(z/16)
 const hard=new Set(['paved','yard','parking'])
+const openLand=new Set(['field','crop','grove','forest',undefined])
 
 // Ausgehend vom Achsabschnitt im Zentrum einer Parzellenzufahrt ist die
 // Zuordnung in Kreuzungen mehrdeutig. Darum auch die Nachbarachsen indizieren.
@@ -37,7 +41,7 @@ function axes({land}){
     }
   }
   return (x,z)=>{
-    if(Math.abs(x)>1188||z< -988||z>788)return
+    if(x< -1188||x>1388||z< -2388||z>788||(z< -988&&x<212))return
     const cell=cells.get(key(x,z))
     if(!cell)return
     let best=49,chosen
@@ -69,6 +73,12 @@ export function roadMargins(ways){
         const x=a+(k+.5)*X/n,z=b+(k+.5)*Z/n
         const axis=nearest(x,z)
         if(atUnderpass(x,z))continue
+        // Die AV führt den Fussdurchgang am Friloweg als Teil der
+        // Strasse. In der Unterführung liegen bereits Betonplatten.
+        if(x> -821&&x< -811&&z> -370&&z< -358){
+          const s=x+817.98,d=z+360.13
+          if(Math.abs(s*.89778+d*.44046)<2.65&&s*.44046-d*.89778<8.65)continue
+        }
         if(!axis||Math.abs(dx*axis.dx+dz*axis.dz)<.61)continue
         // Die nördliche Gabelung der Allmendstrasse ist gemäss
         // SWISSIMAGE ein Feldweg mit zwei Fahrspuren, ohne Einfassung.
@@ -78,7 +88,7 @@ export function roadMargins(ways){
         // Aussen an der Weide läuft der Asphalt in feinen Splitt aus.
         // Das Feld oberhalb der Fahrbahn bleibt unbefestigt. Fehlende
         // Klassierung am Parzellenrand genügt nicht für einen Randstein.
-        const verge=outer.has(axis.name)&&(outside==='field'||outside===undefined)
+        const verge=outer.has(axis.name)&&openLand.has(outside)
         if(!drive&&outside!=='garden'&&!verge)continue
         const join=ways.cover(x-dz*.06,z+dx*.06)
         if(join==='walk'||join==='road'||join==='island')continue
@@ -123,7 +133,7 @@ export function shapeRoads(ways,height,margins){
       if(t<0){
         const type=ways.cover(a,b)
         if(t< -.66&&ways.cover(a-dz*.72,b+dx*.72)==='road')continue
-        if(type!=='garden'&&type!=='field'&&!hard.has(type)&&type!==undefined)continue
+        if(type!=='garden'&&!openLand.has(type)&&!hard.has(type))continue
       }
       changes.set(id,{a,b,weight,target,score})
     }
@@ -153,6 +163,19 @@ export function drawMargins(margins,base,tile,quad){
     const band=(target,l,r,a,b,y)=>{
       tile([p(l,a),p(r,a),p(r,b),p(l,b)],target,(x,z)=>base(x,z)+y)
     }
+    // Die Seiten der Steine reichen durch den Belag. So bleibt auch
+    // in der Fuge und bei schrägem Blick aus einem tieferen Hof kein Spalt.
+    const stone=(target,l,r,a,b,y)=>{
+      band(target,l,r,a,b,y)
+      const sections=[[l,a],[r,a],[r,b],[l,b]]
+      let prev
+      for(let j=0;j<=4;j++){
+        const [X,Z]=p(...sections[j%4]),h=base(X,Z)
+        const next=[[X,h+y,Z],[X,h-.045,Z]]
+        if(prev)quad(out.side,prev[0],next[0],next[1],prev[1])
+        prev=next
+      }
+    }
     const gap=.009/len
     if(verge){
       // Unregelmässige Breite, jedoch dieselbe Breite auf beiden Seiten
@@ -172,18 +195,11 @@ export function drawMargins(margins,base,tile,quad){
       }
     }else if(drive){
       // Flach durch die Zufahrt. Die kleine Querfuge teilt die beiden Steine.
-      band(out.gutter,gap,.5-gap,.007,.186,.009)
-      band(out.gutter,.5+gap,1-gap,.007,.186,.009)
+      stone(out.gutter,gap,.5-gap,.007,.186,.009)
+      stone(out.gutter,.5+gap,1-gap,.007,.186,.009)
     }else{
-      band(out.gutter,gap,1-gap,.105,.238,.008)
-      band(out.lip,gap,1-gap,.002,.105,.024)
-      for(const t of [0,.5]){
-        const edge=(s,h)=>{
-          const [X,Z]=p(s,.105)
-          return [X,base(X,Z)+h,Z]
-        }
-        quad(out.side,edge(t,.024),edge(t+.5,.024),edge(t+.5,.003),edge(t,.003))
-      }
+      stone(out.gutter,gap,1-gap,.105,.238,.008)
+      stone(out.lip,gap,1-gap,.002,.105,.024)
       // Vereinzelte modellierte Schlitzroste neben dem Randstein.
       if(len>.82&&Math.abs(Math.round(x*17+z*5))%23===0){
         const a=.246/len
