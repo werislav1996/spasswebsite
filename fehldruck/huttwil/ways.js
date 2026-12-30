@@ -10,7 +10,7 @@ export {sidewalks} from './sidewalks.js'
 const palette = {
   garden:'#79a052', field:'#93a55b', crop:'#ab9a5b', grove:'#507445', yard:'#a3937a', patio:'#c2ad92',
   turf:'#54813d',trackred:'#a45946',court:'#b96a52',runout:'#c7b998',grit:'#a89e8b',
-  splitt:'#8a8981',parkfeld:'#767672',insel:'#73784a',apron:'#bcb2a0',drive:'#827e73', gravel:'#b8aa8c', slabs:'#c7bba6',
+  blaubelag:'#63777a',altbelag:'#8a8981',splitt:'#8a8981',parkfeld:'#767672',insel:'#73784a',apron:'#bcb2a0',drive:'#827e73', gravel:'#b8aa8c', slabs:'#c7bba6',
   forest:'#456448', water:'#518f9a', paved:'#928b7d', parking:'#67696a', bus:'#4f555a',
   rail:'#806c5b', path:'#a89974', road:'#414851', walk:'#aaa595',
   island:'#d4c9a8', platform:'#a69b88'

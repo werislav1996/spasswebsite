@@ -1,6 +1,6 @@
 # Huttwil frei erkunden
 
-Im FEHLDRUCK-Hauptmenü **Huttwil → Frei erkunden** auswählen. Der [Rundgang](./huttwil/) startet auf dem Bahnhofplatz. Er hat eigene Eingaben und verändert keine Spielstände. Die 25 festen Sprungziele, der Strassenrundgang und die Ladenfronten führen in dieselbe zusammenhängende Aussenwelt.
+Im FEHLDRUCK-Hauptmenü **Huttwil → Frei erkunden** auswählen. Der [Rundgang](./huttwil/) startet auf dem Bahnhofplatz. Er hat eigene Eingaben und verändert keine Spielstände. Die 32 festen Sprungziele, der Strassenrundgang und die Ladenfronten führen in dieselbe zusammenhängende Aussenwelt.
 
 | Aktion | Steuerung |
 | --- | --- |
@@ -12,6 +12,7 @@ Im FEHLDRUCK-Hauptmenü **Huttwil → Frei erkunden** auswählen. Der [Rundgang]
 | Balkone und Terrasse | Im Ortsplan führt **Balkone** zur Staldenstrasse 3. **Terrasse** zeigt die Rückseite der Luzernstrasse 14 von der Eriswilstrasse aus. |
 | Hausnummer besuchen | Bei den Strassen 11 bis 90 im Ortsplan das Feld **Nr.** öffnen, eine Nummer wählen und **Zum Haus** drücken. Ohne Nummer bleibt **Zur Strasse** aktiv. |
 | Plätze und Freizeit | Mit **M** den Ortsplan öffnen und **OTTO’S**, **Ribimatte**, **Spielplatz** oder **Badi** wählen. |
+| Parkplätze und Werkhöfe | **Campus**, **Posthof**, **Sägerei**, **Friedhof**, **FLYER**, **LANDI** und **P Badi** öffnen die neuen Ansichten. **P Badi** führt zur Einfahrt am Krummackerweg, **Badi** ins Bad. |
 | Westliche Quartiere | **Attika** zeigt die Silostrasse 9, **Mühlengarten** den Anbau an der Fiechtenmühle 6d und **Waldbrücke** die Bahnquerung im Huttwilwald. |
 | Gewerbe und Wald | **Bahnsteg** führt über die Gleise an der Brückenstrasse. **Biofarm** zeigt die Ziegelbachstrasse 4 und **Holzlager** die Beigen an der Kammernwaldstrasse. |
 | Neue Quartiere | **Silos** zeigt den Hof an der Rüttistaldenstrasse 8. **Frilopark** führt zum Innenhof am Friloweg. |
@@ -100,7 +101,7 @@ Entlang der vermessenen Fahrbahn liegen rund 7,52 km neue Rinnen und Abschlüsse
 | 35–38 | Hohlenstrasse, Tscharandistrasse, Walkestrasse, Haldenstrasse | Sieben gestufte Häuser mit je drei Terrassenebenen an der Hohlenstrasse 12–24, Bahnübergang Walkestrasse |
 | 39–42 | Bernstrasse, Langenthalstrasse, Lindenstrasse, Bubenbergstrasse | Gewerbebauten, Solarfelder, Wohnhaus an der Lindenstrasse 30 und begehbare Unterführung an der Langenthalstrasse |
 
-344 weitere Adressen erhöhen die Zahl für die Strassen 11–42 auf 694 Adressen mit 687 EGID. 13 Punkte sind im Verzeichnis als real, aber noch nicht als offiziell markiert. Hier wurden die EGID mit den Berner Grundrissen abgeglichen. Bei den sieben Terrassenhäusern liegt der Punkt innerhalb des Grundrisses. Der Rundgang zeigt dort die Talseite. Nach Abschnitt 42 waren 453 Hausansichten verfügbar.
+344 weitere Adressen erhöhen die Zahl für die Strassen 11–42 auf 694 Adressen mit 687 EGID. 13 Punkte sind im Verzeichnis als real, aber noch nicht als offiziell markiert. Hier wurden die EGID mit den Berner Grundrissen abgeglichen. Bei den sieben Terrassenhäusern liegt der Punkt innerhalb des Grundrisses. Der Rundgang zeigt dort die Talseite. Bis Abschnitt 42 sind 456 Hausansichten verfügbar.
 
 251 bestehende Baukörper wurden einzeln bearbeitet. Wo Gebäude im älteren 3D-Modell fehlten, ergänzt [infill.py](./tools/huttwil/infill.py) elf Häuser und sechs Nebengebäude aus der Berner Vermessung. Die Grundrisse sind vermessen. Je nach Datenstand stammen First und Traufe aus dem Oberflächenmodell oder sind aus Luftbild und Nachbarbauten abgeleitet. Die Dachfarbe, einzelne Fenster, Balkone und die Ausstattung der Terrassen sind angenähert.
 
@@ -117,7 +118,7 @@ Die neuen Strassenabschnitte erhalten rund 5,67 km Rinnen und Randabschlüsse, d
 
 Mit **M → Silos** gelangt man zum Hof an der Rüttistaldenstrasse, mit **M → Frilopark** zum Friloweg. Für die Aussicht auf den Hang **Eichenweg → 5** wählen. **Ahornweg → 5** führt an den Fuss einer Freitreppe und **Dählenweg → 14a** an die Gartenseite der Doppelhäuser.
 
-Die 16 Abschnitte ergänzen 196 Adresspunkte und 127 auswählbare Hausansichten. Auf den Strassen 11–58 sind damit 890 Adressen mit 883 EGID erfasst. Bei 580 Ansichten ist ein Standplatz für den Rundgang hinterlegt. Nebengebäude und Eingänge ohne freie Sicht sind teilweise nur als Baukörper enthalten.
+Die 16 Abschnitte ergänzen 196 Adresspunkte und 128 auswählbare Hausansichten. Auf den Strassen 11–58 sind damit 890 Adressen mit 883 EGID erfasst. Bei 584 Ansichten ist ein Standplatz für den Rundgang hinterlegt. Nebengebäude und Eingänge ohne freie Sicht sind teilweise nur als Baukörper enthalten.
 
 An 145 Wohn- und Gewerbebauten sind 441 Wandseiten einzeln ausgearbeitet. [infill.py](./tools/huttwil/infill.py) ergänzt in diesem Abschnitt sechs Wohnhäuser und zehn Nebenbauten auf amtlichen Grundrissen. Die höheren Gartenflächen am Eichenweg 3a, 5a und 7a sind über Garagen angelegt. Ihre 20 Tore folgen den Abschnitten der Vermessung. Die Gestaltung der Tore, Treppentritte und Geländer ist angenähert. Abflussrinnen, Absenkungen und Bankette umfassen im neuen Abschnitt rund 9,4 km. Drei Tempo-30-Einfahrten und 88 Parkfelder folgen den im Luftbild sichtbaren Markierungen. Wo Autos die Linien verdecken, sind die Abstände rekonstruiert.
 
@@ -136,7 +137,7 @@ Fünf vermessene Gartenbecken in und bei den Quartieren haben eigene Randbeläge
 | 67–70 | Gartenstrasse, Kammernwaldstrasse, Thülboden, Hubweg | Gewerbehöfe 2 und 2a, Holzlager am Waldrand, Kieswege und Vortrittstafeln |
 | 71–74 | Roggenweg, Weierhaus, Kornstrasse, Ringstrasse | Parkfelder neben der Bahn, Hof bei Nr. 52 mit drei Silos, schmale Zufahrten und Fussgängerstreifen |
 
-Die 16 Strassen ergänzen 306 Adresspunkte und 227 auswählbare Hausansichten. An den Strassen 11–74 sind 1 196 Adressen mit 1 189 EGID und 807 Hausansichten hinterlegt. Das Verzeichnis enthält auch Silos und Nebengebäude. Die Auswahl bietet nur Ziele mit freiem Kamerastand. Bei Fiechtenstrasse 5c liegt der Registerpunkt weit vom freien Giebel der Gärtnerei entfernt. Das Tor bleibt ohne separates Nummernschild. Bei der Kammernwaldstrasse 2 steht die Tür auf der senkrechten Projektion des innenliegenden Registerpunkts an die Hofwand.
+Die 16 Strassen ergänzen 306 Adresspunkte und 227 auswählbare Hausansichten. An den Strassen 11–74 sind 1 196 Adressen mit 1 189 EGID und 811 Hausansichten hinterlegt. Das Verzeichnis enthält auch Silos und Nebengebäude. Die Auswahl bietet nur Ziele mit freiem Kamerastand. Bei Fiechtenstrasse 5c liegt der Registerpunkt weit vom freien Giebel der Gärtnerei entfernt. Das Tor bleibt ohne separates Nummernschild. Bei der Kammernwaldstrasse 2 steht die Tür auf der senkrechten Projektion des innenliegenden Registerpunkts an die Hofwand.
 
 [Die neuen Gebäudeprofile](./huttwil/valleyFronts.js) ergänzen die Fassaden von 215 Gebäuden. Dazu gehören fünf Gewächshäuser mit Sparren und Glasflächen. Balkone und Terrassen erhalten eigene Zugänge. 40 weitere Baukörper folgen den Grundrissen der Berner Vermessung. Die drei Silos am Weierhaus 52 waren als unbenannte Körper vorhanden und haben nun eine Zuordnung zu den Registereinträgen, obere Abschlüsse, Leitern und Rohre.
 
@@ -155,7 +156,7 @@ Grundrisse und Strassenachsen sind im Metermassstab übernommen. Fensterteilung,
 | 83–86 | Tannenweg, Fiechtenberg, Bäch, Fiechtenmühle | Holzterrasse am Tannenweg 4, Hofzufahrten, drei Sandplätze mit Netzen, Rasengitter, Hochbeete und verglaster Anbau |
 | 87–90 | Heirihüsli, Feldmoos, Widisberg, Huttwilwald | Getrennte Fahrspuren mit Gras in der Mitte, Hofgebäude, Waldwege, Holzlager und Brücke über die Bahn |
 
-Auf den letzten 16 Strassen sind 223 Adresspunkte und 151 Hausansichten hinzugekommen. Damit umfasst der Rundgang 90 Strassen. An den Strassen 11–90 sind insgesamt 1 419 Adresspunkte mit 1 412 EGID und 958 auswählbare Hausansichten hinterlegt. Zwischen Bahnhof und Brunnenplatz gibt es zusätzlich den Rundgang zu den Ladenfronten.
+Auf den letzten 16 Strassen sind 223 Adresspunkte und 151 Hausansichten hinzugekommen. Damit umfasst der Rundgang 90 Strassen. An den Strassen 11–90 sind insgesamt 1 419 Adresspunkte mit 1 412 EGID und 962 auswählbare Hausansichten hinterlegt. Zwischen Bahnhof und Brunnenplatz gibt es zusätzlich den Rundgang zu den Ladenfronten.
 
 [Die Fassaden im Westen und in der Schwende](./huttwil/ridgeFronts.js) umfassen 577 Wandabschnitte an 143 Bestandsgebäuden. [Die Balkon- und Terrassentüren](./huttwil/ridgeBuildings.js) ergänzen 17 Zugänge. Die Dächer von 115 Gebäuden haben zusätzliche Einzelheiten, darunter 172 Dachfenster sowie Solarmodule auf 21 geneigten Dächern. Die Hallen an der Silostrasse und in der Schwende haben eigene Oberlichter und Modulfelder.
 
@@ -166,6 +167,23 @@ Die [Gartenwege und Beete](./huttwil/westgaerten.js) folgen der Aufsicht von SWI
 Die bearbeiteten Strassenränder messen über beide Seiten 16,08 km. Davon entfallen 2,27 km auf befestigte Zufahrten, 10,97 km auf Kies und offene Ränder und 2,84 km auf Gartenränder. Neun Anschlüsse sind abgesenkt. Im Wald und zwischen den Höfen folgen vier Wege dem Gelände. [Die acht Brücken](./huttwil/westbruecken.js) umfassen zwei Bahnüberführungen und sechs Bachquerungen. [Am Lochmühleweg](./huttwil/lochwehr.js) teilen Wehr und Trennwand den Bachlauf.
 
 Die [Fahrbahnmarkierungen](./huttwil/silopaint.js) umfassen 95 neue Parkfelder, 14 Aufschriften, zwölf Ladesymbole und einen Fussgängerstreifen. Dazu kommen acht Signale. Der Vorplatz bei den [Tennisfeldern in Bäch](./huttwil/tennisplatz.js) bleibt ohne Stellplatzlinien. Die Belegung der Plätze, Fahrzeuge, Lampen und Maststandorte sind dem Luftbild angenähert.
+
+### Parkplätze, Höfe und Zugänge
+
+Für die 136 befestigten AV-Flächen im Kartenausschnitt schätzt [platzboden.py](./tools/huttwil/platzboden.py) die Grundfarbe aus SWISSIMAGE 2024. Darunter sind 57 Flächen über 1 000 m². Der Vergleich von swissSURFACE3D Raster 2023 und swissALTI3D 2025 hilft, Dächer und Baumkronen auszusparen. Der Durchlauf verwendet auch die vier zusätzlichen Randkacheln 2628-1220, 2629-1220, 2633-1219 und 2633-1220. Die [Belagsdaten](./huttwil/data/platzboden.bin) enthalten pro Fläche eine Farbklasse und insgesamt 498 Teilflächen für Belagwechsel und Grün. Innenringe bleiben frei. Das Material unter Schatten und abgestellten Fahrzeugen ist oft nur aus der Umgebung ableitbar. Nach Änderungen an `ways.bin` die Belagsdaten neu erzeugen.
+
+Die folgenden Strassenansichten ergänzen das Luftbild. Wo der Verlauf abweicht, haben für die Lage der Wege und Gebäude die Vermessung und das neuere Luftbild Vorrang. Die Panoramen sind visuelle Anhaltspunkte für Farben, Gliederung und Ausstattung. Sie werden im Spiel weder eingebunden noch abgerufen.
+
+| Gebiet | Sichtbare Anhaltspunkte und Umsetzung |
+| --- | --- |
+| [Westen](./huttwil/westplaetze.js) | [Campus Schwarzenbach](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=47.1066346,7.8280721&heading=85) mit sieben Grünstreifen zwischen den Fahrgassen, Leuchten und Fahnenmasten. [Langenthalstrasse](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=47.1187098,7.8318066) mit Kiesplatz, Werkstatttoren und Absperrungen. Strassenansichten vom Mai und Juni 2023 auch an der Bernstrasse und am nordwestlichen Kartenrand. Am Spital und direkt vor der LANDI fehlten geeignete Panoramen. Für die Tankstelle halfen der Blick von Bernstrasse 60 und ein Standortfoto. |
+| [Bahnhof und Städtli](./huttwil/mitteplaetze.js) | [Posthof](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=47.1135268,7.8479088&heading=4) mit roten Toren, Parkfeldern und Pflanzmauer sowie [Hofmattstrasse](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=47.1132646,7.8458899&heading=350) mit Kiesstreifen, Zaun und Büschen nach Ansichten vom September 2013. Weitere Vergleiche vom Juni 2023 beim Hotel Bahnhof, am Höhenweg, an der Spitalstrasse und am Waldplatz an der Hohlenstrasse. Der Schulzugang im Oberdorf folgt dem Luftbild. Die Bepflanzung der niedrigen quadratischen Einfassung ist angenommen. |
+| [Luzernstrasse und Friedhofweg](./huttwil/friedhofweg.js) | [Badi-Parkplatz](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=47.1130096,7.8566489&heading=265) mit Bauminsel und fächerförmigen Feldern, Brettstapel an der Eriswilstrasse vom Juni 2023. [Sägerei](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=47.1134137,7.8543594&heading=158) mit Holzschalung, Toren, Holzfigur und Fahnen vom November 2022. [Friedhof](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=47.1116050,7.8545430&heading=40) mit zwei unterschiedlichen Toren und Kiesachsen, Metallbau gegenüber und Holzlager am Krummackerweg und Eichenweg nach älteren Ansichten vom September 2013. Die Tore stehen für den Rundgang offen. |
+| [Osten](./huttwil/ostplaetze.js) | Ansichten aus 2022 und 2023 bei FLYER, Gränicher, an der Industriestrasse, beim Reithof, bei Mathys und an der Brückenstrasse. Das Panorama bei Woodwork stammt von 3D Swiss Media vom Juli 2022. Die Halle bei FLYER hat V-Stützen vor dem geschlossenen Gebäudegrundriss. Am nordöstlichen Kartenrand sind die Tor- und Fensterhöhen aus dem Luftbild und den Wandhöhen angenähert. |
+
+Zusätzliche Adressvergleiche für die [Sägerei an der Luzernstrasse 24](https://www.holz-bois-legno.ch/de/leben-mit-holz/betriebe-anbieter/schuerch-co-ag-saege--und-hobelwerk) und [Lanz am Friedhofweg 40](https://www.huttwil.ch/wirtschaft/gewerbe.html/121/company/1). Verdeckte Gebäudeseiten, Farben, einzelne Pflanzen und die momentane Belegung der Höfe sind rekonstruiert. Die Grabfelder sind ohne Namen gestaltet.
+
+48 neue rechteckige Reihen mit 429 Feldern verwenden für Linien und Boden dieselben Eckpunkte. Der Bogen um die Badi-Insel wird separat aus Paaren von Innen- und Aussenpunkten gebildet. Bei den neuen Fassaden prüfen die Fenster- und Türfunktionen die Traufhöhe über der ganzen Öffnungsbreite. Mit den zusätzlichen Zugängen an der Hohlenstrasse 4b, am Höhenweg 6, an der Langenthalstrasse 17 und an der Rüttistaldenstrasse 24 lassen sich jetzt 962 Hausansichten auswählen.
 
 ### Baumkronen und grosse Plätze
 
@@ -241,7 +259,7 @@ python3 -m venv "$HOME/.venvs/fehldruck-geo"
 . "$HOME/.venvs/fehldruck-geo/bin/activate"
 python3 -m pip install numpy scipy Pillow rasterio 'shapely>=2.1' 'pyarrow>=14' fiona lxml
 cache="$HOME/.cache/fehldruck/huttwil"
-for layer in terrain buildings ways labels trees entrances homes landscape quarters water treeforms
+for layer in terrain buildings ways labels trees entrances homes landscape quarters water treeforms platzboden
 do
     python3 "fehldruck/tools/huttwil/$layer.py" --cache "$cache" || break
 done

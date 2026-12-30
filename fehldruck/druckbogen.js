@@ -1,5 +1,4 @@
 // Gemeinsamer Stempelatlas und Instanzen für den Einsatz und die freie Begehung.
-const T=globalThis.THREE;
 export const black=0x111418, charcoal=0x26282b, slate=0x515457, steel=0x858789, light=0xc0beb5,
   paper=0xf8f3df, white=0xfffdf3, red=0xe22427, ox=0x812124, petrol=0x1cd6c5;
 const VERTEX=`
@@ -36,6 +35,7 @@ float belag(vec2 p){
 }
 `;
 export function druckbogen(scene,fragmentShader,lamps=[],extra={}) {
+  const T=globalThis.THREE;
   let seed=1729;
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const canvas=document.createElement('canvas');

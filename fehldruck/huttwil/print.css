@@ -50,16 +50,13 @@ dialog p{font:14px/1.36 Text,Arial}
 .tools{flex-direction:column;position:absolute;top:10px;right:10px}
 .tools button{padding:0;font:bold 25px/1 Arial;width:42px;height:42px}
 #tip{margin:0;font-size:12px}
-#places{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
-#places button:nth-last-child(-n+3){grid-column:span 2}
+#places{display:grid;grid-template-columns:repeat(8,minmax(0,1fr))}
 #places button:nth-child(2){font-size:clamp(9px,1.27vw,15px);align-self:stretch}
 #places button{font-size:clamp(12px,1.65vw,17px);padding:.4em .05em}
 @media(max-width:660px) and (min-height:511px){
- #places{grid-template-columns:repeat(3,minmax(0,1fr))}
- #places button:nth-last-child(-n+3){grid-column:auto}
- #places button:last-child{grid-column:1/-1}
- #places button:nth-child(2){font-size:clamp(11px,3.34vw,16px)}
- #places button{font-size:clamp(12px,3.5vw,16px)}
+ #places{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #places button:nth-child(2){font-size:clamp(9px,2.59vw,15px)}
+ #places button{font-size:clamp(10px,3.11vw,15px)}
 }
 #stick{display:none;position:absolute;bottom:max(57px,10vh);left:7vw;width:100px;height:100px;border-radius:50%;border:2px solid #fcf3dbbf;background:#2021204a;align-items:center;justify-content:center;pointer-events:auto;touch-action:none}
 #stick i{display:block;width:42px;height:42px;background:var(--paper);border-radius:50%;box-shadow:0 2px 2px #10101090}
@@ -137,12 +134,12 @@ dialog p{font:14px/1.36 Text,Arial}
  #places{gap:3px}
 }
 @media(max-width:480px){
- #places button{padding:.46em 0}
+ #places button{padding:.61em 0}
  #streetwalk select{font-size:13px;padding-inline:2px}
 }
 @media(max-height:510px){
- #places button{font-size:clamp(10px,1.75vw,14px);padding:.29em 0}
- #places button:nth-child(2){font-size:clamp(9px,1.45vw,13px)}
+ #places button{font-size:clamp(9px,1.55vw,14px);padding:.29em 0}
+ #places button:nth-child(2){font-size:clamp(8px,1.28vw,13px)}
 }
 @media(max-width:660px) and (min-height:511px) and (max-height:690px){
  #places{max-height:142px;overflow-y:auto}

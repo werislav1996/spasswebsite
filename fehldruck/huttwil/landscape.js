@@ -1,3 +1,7 @@
+import {westGround as marktWestGround} from './westplaetze.js'
+import {mitteGround} from './mitteplaetze.js'
+import {ostGround} from './ostplaetze.js'
+import {friedhofGround} from './friedhofweg.js'
 import {townGround} from './plaetze.js'
 import {westGround} from './westgaerten.js'
 import {worksGround} from './werkhof.js'
@@ -18,10 +22,10 @@ async function read(file){
 }
 
 export async function loadLandscape(){
- return decodeLandscape(...await Promise.all([read('landscape'),read('quarters'),read('treeforms')]))
+ return decodeLandscape(...await Promise.all([read('landscape'),read('quarters'),read('treeforms'),read('platzboden')]))
 }
 
-export function decodeLandscape(data,quarters,forms){
+export function decodeLandscape(data,quarters,forms,ground){
  const error=()=>Error('Huttwil · Ungültige Landschaftsdaten')
  if(data.version!==2||!data.streets?.length||!data.areas?.length||!data.walls?.length||
     !data.shrubs?.length||!data.crowns?.length||!data.tiles?.length||
@@ -40,6 +44,17 @@ export function decodeLandscape(data,quarters,forms){
  const areas=data.areas.map(([type,...v])=>{
    if(!['yard','field','crop','grove'].includes(type)||!v.length)throw error()
    return {type,rings:rings(v)}
+ })
+ // Die Grundtöne folgen derselben Reihenfolge wie die befestigten
+ // AV-Flächen in ways.bin. Einfahrt, Trottoir und Fahrbahn haben Vorrang.
+ const finishes=['drive','splitt','grit','insel']
+ const valid=i=>Number.isInteger(i)&&i>=0&&i<finishes.length
+ if(ground&&(ground.version!==1||!ground.tones?.length||!ground.tones.every(valid)||
+    !ground.patches?.length))throw error()
+ const tones=ground?.tones.map(i=>finishes[i])
+ const patches=(ground?.patches??[]).map(([i,...v])=>{
+   if(!valid(i)||!v.length)throw error()
+   return {type:'paved',surface:i===1?'altbelag':finishes[i],rings:rings(v)}
  })
  const addresses=new Map()
  if(quarters?.version!==1||!quarters.entries?.length||!quarters.paths?.length||
@@ -83,7 +98,7 @@ export function decodeLandscape(data,quarters,forms){
  for(const row of borders){
    if(row.length!==6||!row.every(Number.isFinite)||![0,1,2,3].includes(row[4]))throw error()
  }
- return {areas,streets,forms,walls:data.walls.map(rings),shrubs:data.shrubs,crowns:data.crowns,tiles,patios,borders,
+ return {areas,streets,forms,tones,patches,walls:data.walls.map(rings),shrubs:data.shrubs,crowns:data.crowns,tiles,patios,borders,
     beds:quarters.beds,addresses}
 }
 
@@ -170,6 +185,9 @@ const farmyard=[
 ]
 
 export function layers(ways){
+ const paved=ways.areas.filter(a=>a.type==='paved')
+ const {tones,patches=[]}=ways.land??{}
+ if(tones&&tones.length!==paved.length)throw Error('Huttwil · Belag und Vermessung passen nicht zusammen')
  const before=ways.areas.filter(a=>a.type==='garden')
  const after=ways.areas.filter(a=>a.type!=='garden')
  // Die Fahrgasse wird innerhalb des Busplatzes separat eingefärbt.
@@ -177,7 +195,9 @@ export function layers(ways){
  return [...(ways.land?.areas.filter(a=>a.type==='field'||a.type==='crop')??[]),...before,
   ...(ways.land?.areas.filter(a=>['yard','grove','garden'].includes(a.type))??[]),
   ...(ways.aprons??[]),...(ways.land?.areas.filter(a=>a.type==='patio')??[]),corrections[0],
-  ...after.filter(a=>a.type==='paved'),...friloSurfaces(),...garageSurfaces(),...poolSurfaces(),...farmyard,...worksGround(),...westGround(),...townGround(),...sportsAreas,...last.filter(a=>a.type==='parking'),
+  ...paved.map((a,i)=>tones?{...a,surface:tones[i]}:a),...patches,
+  ...marktWestGround(),...mitteGround(),...ostGround(),...friedhofGround(),
+  ...friloSurfaces(),...garageSurfaces(),...poolSurfaces(),...farmyard,...worksGround(),...westGround(),...townGround(),...sportsAreas,...last.filter(a=>a.type==='parking'),
   ...after.filter(a=>a.type!=='paved'&&a.type!=='walk'&&a.type!=='island'),
   ...last.filter(a=>a.type==='bus'),...after.filter(a=>a.type==='walk'||a.type==='island'),
   ...parkingSurfaces()]

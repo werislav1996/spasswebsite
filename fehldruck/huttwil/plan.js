@@ -33,7 +33,10 @@ function prepare(ways,buildings){
   if(layers.at(-1)?.[0]!==type)layers.push([type,[]])
   layers.at(-1)[1].push({path,x0,z0,x1,z1})
  }
- for(const a of ways.layers??ways.areas)add(a.type,a.rings)
+ for(const {type,surface,rings} of ways.layers??ways.areas){
+   const finish=surface==='insel'?'garden':surface==='parkfeld'?'parking':surface
+   add(Object.hasOwn(colours,finish)?finish:type,rings)
+ }
  for(const t of ways.tracks)add('track',[t])
  for(const b of buildings)add('house',b.rings)
  return layers

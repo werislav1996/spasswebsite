@@ -1,3 +1,7 @@
+import {westPaint} from './westplaetze.js'
+import {mittePaint} from './mitteplaetze.js'
+import {ostPaint} from './ostplaetze.js'
+import {friedhofPaint} from './friedhofweg.js'
 import {plazaPaint} from './plaetze.js'
 import {paintDistricts} from './quarterpaint.js'
 import {paintOutskirts} from './outskirtpaint.js'
@@ -49,6 +53,13 @@ const crossings=[
 export const zebraAxes=crossings.map(([x,z,u,v])=>[x,z,u,v])
 
 // Markierungsfarbe und Projektion auf das Gelände kommen aus markings.js.
+export function paintForecourts(tools){
+ westPaint(tools)
+ mittePaint(tools)
+ ostPaint(tools)
+ friedhofPaint(tools)
+}
+
 export function paintOuterRoads(tools){
  const {stroke,path,dashed,zebra,yieldLine,arrow,parking,text,warning,weiss,gelb,blau}=tools
  for(const [x,z,u,v,...args] of crossings)zebra([x,z],[u,v],...args)
@@ -58,6 +69,7 @@ export function paintOuterRoads(tools){
    for(const pts of lines)rhythm(1,1,pts)
  }
 
+ paintForecourts(tools)
  paintDistricts(tools,guides,rhythm)
  paintOutskirts(tools,guides,rhythm)
  paintFiechten(tools,guides,rhythm)

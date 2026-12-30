@@ -1,3 +1,7 @@
+import {westLife} from './westplaetze.js'
+import {mitteLife} from './mitteplaetze.js'
+import {ostLife} from './ostplaetze.js'
+import {friedhofLife} from './friedhofweg.js'
 import {swimming} from './badi.js'
 import {site} from './platzmodell.js'
 import {plazaLife} from './platzleben.js'
@@ -355,4 +359,6 @@ export function streetLife(model){
    [493.17,-107.6,-.072,5],[499.88,-106.92,-.144,4],[506.53,-105.57,-.311,4],
    [514.01,-103.29,1.12,5],[520.86,-100.04,-.455,3]
  ])timber(model,...pile)
+ model.forecourts={west:westLife(model),mitte:mitteLife(model),ost:ostLife(model),
+   friedhof:friedhofLife(model,{bench,velo,litter})}
 }

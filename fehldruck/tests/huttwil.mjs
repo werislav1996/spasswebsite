@@ -209,8 +209,9 @@ const homeViews=homeVisits(model)
 assert.equal(homeViews.size,80)
 assert(model.numbers.size>=790)
 const destinations=[...homeViews.values()].flat()
-assert(destinations.length>=958)
-for(const name of ['Dählenweg 3','Dählenweg 10','Dählenweg 14a','Dählenweg 14b','Dählenweg 16a','Dählenweg 16b',
+assert(destinations.length>=962)
+for(const name of ['Hohlenstrasse 4b','Höhenweg 6','Langenthalstrasse 17','Rüttistaldenstrasse 24',
+                   'Dählenweg 3','Dählenweg 10','Dählenweg 14a','Dählenweg 14b','Dählenweg 16a','Dählenweg 16b',
                    'Eichenweg 3','Eichenweg 5','Eichenweg 7','Friloweg 7','Friloweg 9','Friloweg 11','Ahornweg 4','Ahornweg 5'])
  assert(destinations.some(e=>e.name===name),name)
 assert.equal(destinations.length,new Set(destinations.map(q=>q.name)).size)
@@ -278,7 +279,33 @@ const guide=streets(ways,floor,paths.height)
 const signs=streetSigns(model,guide.list)
 assert(!signs.some(p=>p.name==='Dornackerweg'))
 assert(signs.filter(p=>p.gate&&Math.hypot(p.gate.x-p.x,p.gate.z-p.z)<15).length>=80)
-assert.equal(places.length,25)
+assert.equal(places.length,32)
+{
+ const {tones,patches}=ways.land
+ assert.equal(tones.length,ways.areas.filter(a=>a.type==='paved').length)
+ assert.equal(tones.length,136)
+ assert.equal(new Set(tones).size,3)
+ assert(patches.length>400&&patches.every(a=>a.rings.every(r=>r.length>=6&&r.every(Number.isFinite))))
+ assert.equal(ways.cover(700,-89),'garden','Bauminsel auf dem Badi-Parkplatz')
+ assert.equal(ways.cover(-1365,582),'garden','Grünzug beim Campus')
+ assert.equal(ways.cover(-625,-515),'parking','Reihe an der Spitalstrasse')
+ const {west,mitte,ost,friedhof}=model.forecourts
+ const cars=[...west,...mitte,...ost,...friedhof.cars]
+ assert(cars.length>=295&&friedhof.piles>100)
+ for(const [x,z,a,kind] of cars){
+   assert(floor.occupied(x,z,.08)&&Number.isFinite(a)&&[0,1,2,3].includes(kind))
+   assert(['parking','yard','paved'].includes(ways.cover(x,z)),'Fahrzeug auf Gehweg '+x+'/'+z)
+ }
+ // Zwischen den geöffneten Torflügeln und vom Bahnübergang in die
+ // Fahrgasse. Die Prüfung umfasst auch die eigentlichen Schwellen.
+ for(const [x,z,a] of [[567.93,65.21,.84],[599.42,98.21,.749],[726.47,-98.06,.891]]){
+   const p={x:x-5*Math.sin(a),z:z+5*Math.cos(a)}
+   assert(floor.valid(p.x,p.z))
+   floor.walk(p,10*Math.sin(a),-10*Math.cos(a))
+   assert(Math.hypot(p.x-x-5*Math.sin(a),p.z-z+5*Math.cos(a))<.01,'Durchgang '+x+'/'+z)
+ }
+ console.log('Vorplätze',tones.length,'Belagwechsel',patches.length,'Fahrzeuge',cars.length,'Bretterstapel',friedhof.piles)
+}
 {
  const forms=ways.land.forms
  assert.equal(forms.central,model.trees.length)
@@ -375,7 +402,13 @@ for(const {x,z} of model.schwende.cars){
 for(const {x,z} of model.schwende.chargers)assert(floor.occupied(x,z,.09),'Ladesäule')
 console.log('Strassen 75–90',outerViews.length,'Hausansichten,',model.schwende.chargers.length*2,'Ladeplätze')
 const works=model.worksOpenings
-assert(new Set(works.map(w=>w.id)).size===25&&works.length>=412)
+const halls=new Set(works.map(w=>w.id))
+assert(halls.size>=61&&works.length>=1100)
+for(const id of [9010564,9081550,9081551,191973186,502116845,190768609,191744471,191744472,
+ 191744473,191744474,191946375,191968325,191968328,191968990,191982542,191990499,191996591,
+ 192002585,192005121,192031574,502116391,502116420,502116427,502116495,502116995,
+ 1441542,9010556,1441266,9017401,190200846,9017481,1441716,1441729,502116851,502117035])
+ assert(halls.has(id),'Geprüfte Wandöffnungen fehlen an '+id)
 for(const {id,ceiling,top} of works)assert(Number.isFinite(top)&&top<ceiling-.12,String(id))
 {
  const entry=ways.land.addresses.get(191968325)[0]
@@ -387,7 +420,7 @@ for(const {id,ceiling,top} of works)assert(Number.isFinite(top)&&top<ceiling-.12
 }
 const batchNames=guide.list.slice(42,58).map(p=>p.name)
 assert.deepEqual([batchNames[0],batchNames.at(-1)],['Ettishäusern','Friloweg'])
-assert.equal(batchNames.flatMap(name=>homeViews.get(name)).length,127)
+assert.equal(batchNames.flatMap(name=>homeViews.get(name)).length,128)
 for(const id of [192094875,191811800,191811802,191811814]){
  const b=buildings.find(h=>h.id===id)
  assert(b&&b.rings.length===1&&b.roofs.length>=18)

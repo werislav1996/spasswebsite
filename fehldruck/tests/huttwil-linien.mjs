@@ -10,6 +10,7 @@ import {entranceSigns} from '../huttwil/fiechtenpaint.js'
 import {siloZones,siloPriority,schwendeRows,mint} from '../huttwil/silopaint.js'
 import {zebraAxes} from '../huttwil/roadpaint.js'
 import {kerbHeight} from '../huttwil/crossings.js'
+import {paintForecourts} from '../huttwil/roadpaint.js'
 import {drawMarkings,parkingSurfaces} from '../huttwil/markings.js'
 
 const fetchBefore=globalThis.fetch
@@ -23,7 +24,13 @@ const floor=ground(buildings,height,passable)
 // Schienen, Gebäude oder abgeschnittenen Fahrbahnen unter der Parkplatzfarbe.
 const bare=makeSurfaceIndex(ways.layers.filter(a=>!(a.type==='parking'&&a.count)))
 const areas=parkingSurfaces()
+// Auch die 48 Reihen auf den Vorplätzen vollständig abtasten. Die
+// gebogenen Einzelfelder um die Badi-Insel haben keine Rechteckmaske.
+const courts=parkingSurfaces(paintForecourts)
+assert.equal(courts.length,48)
+assert.equal(courts.reduce((sum,r)=>sum+r.count,0),429)
 const anchors=[
+ ...courts.map(({rings:[p],count})=>[p[0],p[1],count]),
  [1175.44,67.61,1],[1326.11,-533.21,5],[-1026.24,-37.06,4],[-1027.53,-17.69,4],[-972.29,-42.29,3],
  [-993.92,-201.67,2],[-989.75,-193.21,2],[-1060.68,-454.68,2],
  [1416,19.48,18],[1402,6.02,6],[1366.16,-13.79,5],[1368.12,132.56,4],[1380.23,140.27,5],

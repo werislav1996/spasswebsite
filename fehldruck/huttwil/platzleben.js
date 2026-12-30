@@ -7,7 +7,7 @@ const paints=[0xbbbdbb,0xf4eee4,0x2c3744,0x9bafa9,0x242a30,0xd14b40,0xdbded6,
 
 // Kleine Limousinen, Kombis, Lieferwagen und Kompakte. Die Radebene
 // folgt der Steigung zwischen Vorder- und Hinterachse.
-function vehicle(model,x,z,a,seed,kind){
+export function vehicle(model,x,z,a,seed,kind){
  const {ground,height,kit:k}=model
  const [l,w,h,tail,nose]=[[4.47,1.81,1.47,1.44,1.09],[4.57,1.82,1.58,1.98,1.13],
    [4.71,1.88,2.17,2.21,1.23],[3.69,1.69,1.51,1.53,1.03]][kind]
@@ -79,7 +79,7 @@ function vehicle(model,x,z,a,seed,kind){
 }
 
 // Elemente mit breitem Betonsockel, geneigter Schulter und schmalem Kopf.
-function barrier(model,x,z,yaw,index){
+export function barrier(model,x,z,yaw,index){
  const {box,rise,block}=site(model,x,z,yaw)
  const w=1.874+.061*(index%3),h=.696+.041*(index%4)
  const lower=Math.min(rise(-w/2,0),rise(w/2,0),0)-.15
@@ -90,7 +90,7 @@ function barrier(model,x,z,yaw,index){
  for(const u of [-.543,.543])box(u,.049,0,.178,.103,.525,slate)
  block(0,0,w,.521)
 }
-function lamp(model,x,z,a,twin){
+export function lamp(model,x,z,a,twin){
  const {k,pt,box,rod}=site(model,x,z,a),h=twin?6.414:5.93
  k.cyl(...pt(0,h/2-.05,0),.114,h+.15,.114,steel)
  k.cyl(...pt(0,.231,0),.202,.577,.202,slate)
@@ -101,7 +101,7 @@ function lamp(model,x,z,a,twin){
  }
  model.ground.post(x,z,.115)
 }
-function parkingSign(model,x,z,yaw){
+export function parkingSign(model,x,z,yaw){
  const {k,pt,box}=site(model,x,z,yaw)
  k.cyl(...pt(0,1.21,0),.076,2.556,.076,steel)
  box(0,2.261,0,.584,.714,.071,light)

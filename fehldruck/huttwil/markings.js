@@ -1,8 +1,7 @@
-import {faded} from './plaetze.js'
 import {paintOuterRoads} from './roadpaint.js'
 import {zoneSigns} from './outskirtpaint.js'
 import {entranceSigns,prioritySigns} from './fiechtenpaint.js'
-import {siloZones,siloPriority,mint} from './silopaint.js'
+import {siloZones,siloPriority} from './silopaint.js'
 import {pitches} from './pitches.js'
 
 // Bodenmarkierungen Huttwil. Lage aus SWISSIMAGE 2024 ©swisstopo,
@@ -181,8 +180,12 @@ export function drawMarkings(model) {
   prioritySigns(model,siloPriority)
   pitches(model,project)
   island(THREE, root, material, height, ground)
-  const inks = new Map([[faded, []], [weiss, []], [gelb, []], [blau, []], [rot, []], [dunkel, []], [mint, []]])
-  const fill = (points, colour = weiss) => project(points, inks.get(colour), height)
+  // Parkplätze, Rinnen und Rasengitter bringen eigene Druckfarben mit.
+  const inks = new Map()
+  function fill(points,colour=weiss) {
+    if (!inks.has(colour)) inks.set(colour,[])
+    project(points,inks.get(colour),height)
+  }
   function stroke(a,b,width=.12,colour=weiss) {
     const len = length(a,b)
     if (len < .001) return
@@ -320,7 +323,7 @@ export function drawMarkings(model) {
 
 // Für die ausgeschnittenen Buchten und ihre Farbe dieselben Ecken verwenden
 // wie für die weissen, blauen und gelben Parkfeldmarkierungen.
-export function parkingSurfaces(){
+export function parkingSurfaces(paint=layout){
  const areas=[]
  const noop=()=>{}
  function parking(a,b,c,count,ink=blau){
@@ -333,7 +336,7 @@ export function parkingSurfaces(){
    if(cross<0)pts.reverse()
    areas.push({type:'parking',rings:[pts.flat()],count,blue:ink===blau})
  }
- layout({stroke:noop,path:noop,dashed:noop,zebra:noop,yieldLine:noop,arrow:noop,parking,text:noop,warning:noop})
+ paint({stroke:noop,path:noop,dashed:noop,zebra:noop,yieldLine:noop,arrow:noop,parking,text:noop,warning:noop,weiss,gelb,blau})
  return areas
 }
 function layout({stroke,path,dashed,zebra,yieldLine,arrow,parking,text,warning}){

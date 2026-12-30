@@ -25,7 +25,14 @@ export const places = [
  {name:'OTTO’S',target:'Hofmattstrasse 37',x:-319.5,z:-145.9,yaw:-3.01,pitch:.289},
  {name:'Ribimatte',target:'Parkplatz an der Spitalstrasse',x:-178.06,z:-300.12,yaw:-1.207,pitch:.015},
  {name:'Spielplatz',target:'Ribimatte beim Rutschenturm',x:-173.6,z:-344,yaw:1.922,pitch:.086},
- {name:'Badi',target:'Schwimmbad Huttwil',x:685.78,z:-42.43,yaw:-.96,pitch:.081}
+ {name:'Badi',target:'Schwimmbad Huttwil',x:685.78,z:-42.43,yaw:-.96,pitch:.081},
+ {name:'Campus',target:'Schwarzenbach Dörfli',x:-1438.4,z:636,yaw:1.51,pitch:.02},
+ {name:'Posthof',target:'Hof bei der Post',x:67,z:-138,yaw:-.34,pitch:.18},
+ {name:'Sägerei',target:'Luzernstrasse 24',x:550,z:-129,yaw:2.71,pitch:.21},
+ {name:'Friedhof',target:'Tor am Friedhofweg',x:561,z:70.83,yaw:.84,pitch:.059},
+ {name:'FLYER',target:'Schwende 1',x:1483,z:-427,yaw:1.4,pitch:.112},
+ {name:'LANDI',target:'Bernstrasse 62',x:-1188.7,z:297,yaw:-.97,pitch:.036},
+ {name:'Badi-Parkplatz',label:'P Badi',target:'Parkplatz am Krummackerweg',x:725,z:-87,yaw:-1.78,pitch:.02}
 ]
 
 export function contains(r,x,z,radius=0){
