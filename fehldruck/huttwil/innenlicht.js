@@ -145,6 +145,24 @@ void main(){
    vec2 f=abs(fract(p*5.)-.5);
    c=mix(c,vec3(.88,.77,.5),.61*fade*(1.-smoothstep(.024,.074,max(f.x,f.y))));
    c*=.96+.07*belag(p*32.);
+ }else if(mode==68.){
+   float lage=uv.y*67.+sin(uv.x*7.)*.66;
+   c*=.949+.098*belag(uv*112.)+.055*fade*cos(lage)*max(0.,1.-fwidth(lage)*.5);
+ }else if(mode>=65.&&mode<=67.){
+   // Versetzte Tapetenbahnen. Blätter und Blüten werden mit wachsendem
+   // Abstand ausgeblendet, damit feine Linien beim Gehen ruhig bleiben.
+   vec2 a=uv*vec2(3.18,2.88);
+   a.x+=.5*mod(floor(a.y),2.);
+   vec2 b=fract(a)-.5;
+   b.x*=mod(floor(a.x),2.)==0.?1.:-1.;
+   float stiel=1.-smoothstep(.013,.039,abs(b.x-.127*sin(b.y*6.283)));
+   float blatt=length(vec2((b.x+.17+b.y*.44)*4.71,(b.y-.054)*9.1));
+   float muster=stiel+.91*(1.-smoothstep(.76,1.,blatt));
+   vec2 knospe=b-vec2(.123,.19);
+   float rand=.126+.049*cos(5.*atan(knospe.y,knospe.x));
+   if(mode==65.)muster+=1.-smoothstep(rand-.02,rand,length(knospe));
+   if(mode==67.)muster=1.-smoothstep(.012,.04,abs(abs(b.x)+abs(b.y)-.42));
+   c=mix(c,vec3(1.,.96,.84),.686-.36*fade*min(1.,muster));
  }else if(mode==63.){
    vec2 q=p*vec2(5.3,.66);
    q.y+=hash(vec2(floor(q.x),3.));

@@ -7,6 +7,7 @@ import {loadWays,sidewalks} from '../huttwil/ways.js'
 import {loadBuildings} from '../huttwil/buildings.js'
 import {ground,contains,places} from '../huttwil/ground.js'
 import {innenraeume} from '../huttwil/innenraeume.js'
+import {galerieziele,zimmertiefe} from '../huttwil/schlafgalerien.js'
 import {portal} from '../huttwil/innenlicht.js'
 import {drawHouses} from '../huttwil/houses.js'
 import {druckbogen} from '../druckbogen.js'
@@ -24,10 +25,12 @@ paths.draw(model)
 drawHouses(model)
 const vorher=places.map(p=>floor.valid(p.x,p.z,p.unten))
 const {raeume,update}=innenraeume(model,root)
-assert.equal(raeume.length,15)
-assert.equal(raeume.reduce((n,r)=>n+r.stock.length,0),17)
+assert.equal(raeume.length,20)
+assert.equal(raeume.reduce((n,r)=>n+r.stock.length,0),23)
 assert.equal(raeume.filter(r=>r.keller).length,1)
 assert.equal(raeume.filter(r=>r.galerie).length,2)
+assert.equal(raeume.flatMap(galerieziele).length,4)
+assert.equal(new Set(raeume.map(r=>r.id)).size,raeume.length)
 assert.deepEqual(places.map(p=>floor.valid(p.x,p.z,p.unten)),vorher)
 for(const r of raeume){
  const {name,lokal,sicht}=r
@@ -103,6 +106,10 @@ for(const r of raeume){
    const anbau=r.foyer&&(d<r.v||r.key==='woodwork'&&x>r.r)
    let h=r.form?.hoehe(x,d)??(anbau&&r.vorhoehe?r.vorhoehe:r.h)
    for(const og of r.stock)if(x>og.l&&x<og.r&&d>og.v&&d<og.t)h=Math.max(h,og.y+og.h)
+   for(const og of r.stock){
+     const g=og.galerien
+     if(g&&x>g.l&&x<g.r&&d>g.v&&d<g.t)h=Math.max(h,og.y+g.hub+g.h)
+   }
    assert(hit&&hit.distance>h+.1,name+' Raumhöhe bei '+[x,d]+' '+hit?.distance+' / '+h)
  }
 
@@ -140,6 +147,19 @@ for(const r of raeume){
    const start=sicht(x,d)
    gehe(start,[...weg,...weg.slice(0,-1).reverse()])
  }
+ // Vom Gang zu jedem Bett und die schmale Treppe wieder herunter.
+ for(const og of r.stock)if(og.galerien){
+   const g=og.galerien,oben=og.y+g.hub
+   for(const [i,{blick}] of galerieziele(r).entries()){
+     const v=g.v+i*zimmertiefe(g),d=v+g.breite/2
+     const weg=[[4.52,10.96,og.y],[4.52,d,og.y],[g.antritt+.15,d,og.y],[-.11,d,oben],[-.11,v+1.66,oben]]
+     gehe(sicht(4.52,10.96,0,0,og.nr),[...weg,...weg.slice(0,-1).reverse()])
+     assert.equal(update(blick),name+' · Schlafgalerie')
+     assert(Math.abs(floor.stand(blick)-r.Y-oben)<1e-6)
+     assert.equal(r.boden(1.49,v+1.86,r.Y+oben),null,name+' Bett oben')
+     assert.equal(r.boden(1.49,v+1.86,r.Y+og.y),r.Y+og.y,name+' Zugang unten')
+   }
+ }
  if(r.galerie){
    const halle=r.key==='campus',hoehe=halle?2.18:2.16
    const galerie=sicht(...r.galerie)
@@ -154,8 +174,8 @@ for(const r of raeume){
  // Der Zugang zum nächsten Treppenarm muss im selben Wegenetz liegen.
  for(const og of [{l:r.links,r:r.rechts,t:r.t,nr:0,y:0,moebel:r.moebel},...r.etagen]){
    const ortsname=name+' '+og.nr,ebene=r.Y+og.y
-   const raster=.1,reihe=1024
-   const offen=new Set(),nr=(x,d)=>Math.round(x/raster)+480+reihe*Math.round(d/raster)
+   const raster=.1,links=2-Math.floor(og.l/raster),reihe=links+Math.ceil(og.r/raster)+2
+   const offen=new Set(),nr=(x,d)=>Math.round(x/raster)+links+reihe*Math.round(d/raster)
    for(let j=1;j*raster<og.t;j++)for(let i=Math.round(og.l/raster);i*raster<=og.r;i++){
      const x=i*raster,d=j*raster
      if(!Number.isFinite(r.boden(x,d,ebene)))continue
@@ -199,7 +219,7 @@ for(const r of raeume){
    let rest=0
    for(const i of offen)if(!seen.has(i)){
      const a=flaeche(i)
-     console.log(ortsname,'Insel',(i%reihe-480)/10,Math.floor(i/reihe)/10,a.toFixed(2))
+     console.log(ortsname,'Insel',(i%reihe-links)/10,Math.floor(i/reihe)/10,a.toFixed(2))
      rest=Math.max(rest,a)
    }
    console.log(ortsname,teile,'Teile,',og.moebel.length,'Hindernisse,',Math.round(m2),'m² verbunden, Stufe',stufe.toFixed(3))

@@ -1,7 +1,20 @@
 // Die Höhe bezieht sich auf den fertigen Erdgeschossboden. Obergeschosse
 // liegen unter der örtlichen Dachhaut, nicht pauschal über der ganzen Halle.
 // Treppe = linke Wange, rechte Wange, Antritt, Podestende.
+import {schlafgalerien} from './schlafgalerien.js'
 export const ausbau={
+ krone:{treppe:[2.02,5.17,11.63,16.85],l:-5.22,r:8.08,v:.29,t:16.95,h:2.44,
+   blicke:[[1.31,7.45,-.58,-.05],[4.63,7.392,-1.56,.039]],
+   hoehen:[2.92,5.64],zuschnitt:[null,{l:-2.41,r:5.32,h:2.29,galerien:schlafgalerien}],
+   titel:['Hotelzimmer','Familienzimmer'],farben:[0xb78b60,0xf4ebd7,0xfff4da,0x765036]},
+ wolle:{treppe:[1.8,5.12,1.54,6.2],l:-5.21,r:5.21,v:.28,t:9.81,h:2.776,
+   blicke:[[-.34,1.26,-.55,-.061]],hoehen:[3.32],titel:['Farbatelier'],farben:[0xe3c496,0xf2e9df,0xeee5d8,0x315b62]},
+ dornacker:{treppe:[-8.99,-5.81,9.44,16.53],l:-34.42,r:-5.69,v:4.56,t:16.69,h:6.87,
+   blicke:[[-9.71,6.48,-1.212,.019]],hoehen:[5.892],titel:['Halle oben'],farben:[0xcd854b,0xf4e8d0,0xc48a55,0x295762],belag:63},
+ werkhof:{treppe:[-1.48,1.83,6.37,11.68],l:-6.65,r:12.44,v:.28,t:11.78,h:2.63,
+   blicke:[[-2.39,8.234,-2.66,-.055]],hoehen:[3.15],titel:['Büro & Rapport'],farben:[0xbf9365,0xf2eade,0xe7e2d6,0x364c51]},
+ bigla:{treppe:[-8.28,-4.95,12.45,17.81],l:-8.46,r:8.46,v:6.16,t:18.02,h:2.4,
+   blicke:[[-2.88,10.61,1.25,-.067]],hoehen:[2.85],titel:['Musteratelier'],farben:[0xcea778,0xf6f5e8,0xfdfced,0x7c2c2a]},
  stadthaus:{treppe:[1.05,4.38,16.32,21.77],l:-7.38,r:7.31,v:.28,t:21.9,h:3.15,
    blicke:[[-3.02,13.3,2.547,-.045],[2.243,12.206,-2.834,.017],[.35,14.92,-2.936,-.067]],
    hoehen:[4.18,7.61,11.98],zuschnitt:[null,{h:4.08},{h:2.56,l:-4.43,r:4.43,v:2.46}],

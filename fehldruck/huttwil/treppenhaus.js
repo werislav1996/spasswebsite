@@ -21,7 +21,7 @@ export function stockhuelle(r,letzte){
  const {l,v,t,h,box,stiege,farben:[boden,wand,decke,rand]}=r
  const b=r.r
  deckenplatte(box,l,b,v,t,-.09,.18,boden,r.nr<0?null:stiege,r.belag??(r.key==='coop'||r.key==='flyer'?61:63))
- deckenplatte(box,l,b,v,t,h+.048,.096,decke,letzte?null:stiege)
+ deckenplatte(box,l,b,v,t,h+.048,.096,decke,r.galerien??(letzte?null:stiege))
  for(const s of [-1,1]){
    const x=s<0?l:b,d=s<0?v:t
    box(x+s*.056,h/2,(t+v)/2,.112,h+.02,t-v+.08,wand)
@@ -35,6 +35,11 @@ export function stockhuelle(r,letzte){
 
 // Handlauf, Trittfläche und Einfassung wechseln mit der Nutzung.
 const profile={
+ krone:[0x6c432a,0xc4925c,0xe8c47a],
+ wolle:[0x24585e,0xc0b9a8,0xedac58],
+ dornacker:[0x255867,0xbdbaae,0xf5b73c],
+ werkhof:[0x942d2a,0xb3b5af,0xf4cf71],
+ bigla:[0x812d29,0xb3b0a8,0xe5aa33],
  stadthaus:[0x684936,0xc9b9a6,0xe5d7b9],
  hirte:[0x56371e,0xab7344,0xe0b77a],
  lanz:[0x1b407d,0xaeafb2,0xffc638],
@@ -55,7 +60,7 @@ export function treppenhaus(r){
  const tief=keller?.y??0,zentrum=(hoch+tief)*.5
  const [griff,stufe,kante]=profile[r.key]
  const stahl=r.key==='coop'?griff:0x595d60,licht=0xfff7d9
- const holz=['brocki','biofarm','schuerch','hirte'].includes(r.key)
+ const holz=['brocki','biofarm','schuerch','hirte','krone'].includes(r.key)
  const w=(b-l)*.5,breite=b-l
  for(const s of [-1,1]){
    const x=m+s*(w-.047)

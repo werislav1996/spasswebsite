@@ -1,3 +1,4 @@
+import {galerieziele} from './schlafgalerien.js'
 import {etagenname} from './geschosse.js'
 import {innenraeume} from './innenraeume.js'
 import {hausgarten} from './hausgarten.js'
@@ -304,6 +305,8 @@ async function start(){
    $('#raumwahl').append(pair)
    for(const og of r.etagen)
      stockziel(r.name+' · '+etagenname(og.nr)+' · '+og.titel,r.sicht(...og.start,og.nr))
+   for(const {name,blick} of galerieziele(r))
+     stockziel(r.name+' · Schlafgalerie · '+name,blick)
    if(r.galerie)stockziel(r.name+' · Galerie',r.sicht(...r.galerie))
  }
  $('#zurEtage').onclick=()=>{

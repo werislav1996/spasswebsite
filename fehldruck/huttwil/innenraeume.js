@@ -20,8 +20,14 @@ import {remise} from './remise.js'
 import {schuerch,lanz} from './werkraum.js'
 import {werkhalle,hallentor} from './hallenform.js'
 
-const einrichten={post,woodwork,coop,brocki,flyer,ottos,migros,landi,campus,biofarm,stadthaus,hirte,remise,schuerch,lanz}
-const obere={stadthaus:stadtsaal,hirte:hotelzimmer,schuerch:holzmuster,lanz:planbuero,brocki:brockiOben,post:postOben,ottos:wohnen,biofarm:bioOben,coop:wohnungen,flyer:velobuero}
+import {krone,kronenzimmer} from './krone.js'
+import {spinnerei,farbatelier} from './spinnerei.js'
+import {dornacker,sportEtage} from './dornackerraum.js'
+import {werkhofraum,hofEtage} from './werkhofraum.js'
+import {biglaraum,biglaEtage} from './biglaraum.js'
+
+const einrichten={krone,wolle:spinnerei,dornacker,werkhof:werkhofraum,bigla:biglaraum,post,woodwork,coop,brocki,flyer,ottos,migros,landi,campus,biofarm,stadthaus,hirte,remise,schuerch,lanz}
+const obere={krone:kronenzimmer,wolle:farbatelier,dornacker:sportEtage,werkhof:hofEtage,bigla:biglaEtage,stadthaus:stadtsaal,hirte:hotelzimmer,schuerch:holzmuster,lanz:planbuero,brocki:brockiOben,post:postOben,ottos:wohnen,biofarm:bioOben,coop:wohnungen,flyer:velobuero}
 const graphit=0x252930,alu=0xacaea7,weiss=0xfff9e5,glas=0x699ca2
 const pi=Math.PI
 
@@ -121,7 +127,7 @@ function eingang(r,k){
      w+.105,.08,Math.hypot(r.anstieg,.65),0xbab4a7,0,0,a)
  }
  if(r.tor)return hallentor(r,k)
- const gasthof=key==='hirte'||key==='stadthaus'
+ const gasthof=key==='krone'||key==='hirte'||key==='stadthaus'
  const metall=gasthof?0xc39b5c:alu
  box(0,-.065,-.248,w+.103,.13,.716,metall)
  box(0,.004,-.148,w,.013,.102,graphit)
@@ -142,7 +148,7 @@ function eingang(r,k){
  box(0,2.261,-.332,w-.114,.027,.076,weiss,12)
  box(0,2.413,-.539,.22,.071,.086,graphit)
  box(0,2.411,-.584,.073,.021,.012,0x5df0ac,12)
- const titel={stadthaus:'Da Luca',hirte:'GUTER  HIRTE',lanz:'EMPFANG',post:'POSTZÄNTRUM',campus:'EISHALLE',landi:'GARTENMARKT',biofarm:'BIOFARM   LADEN'}[key]??'EINGANG'
+ const titel={krone:'KRONE',wolle:'WOLLSPINNEREI',dornacker:'DORNACKER',werkhof:'WERKHOF',bigla:'BIGLA',stadthaus:'Da Luca',hirte:'GUTER  HIRTE',lanz:'EMPFANG',post:'POSTZÄNTRUM',campus:'EISHALLE',landi:'GARTENMARKT',biofarm:'BIOFARM   LADEN'}[key]??'EINGANG'
  sign(titel,0,2.37,-.598,Math.min(w+.08,titel.length*.129),.154,weiss,rahmen)
  // Flache Lichtschranken sitzen geschützt in den seitlichen Profilen.
  for(const side of [-1,1])for(const y of [.334,.817]){
@@ -250,6 +256,8 @@ export function innenraeume({THREE,kit,ground,height},scene){
    for(const {obj,side} of r.fluegel)obj.position.set(...r.p(side*weg,0,0))
    if(d>.2&&Number.isFinite(r.boden(a,d,ebene))){
      const nr=nummer(r.stock,y,r.keller)
+     const og=r.stock[nr-1]
+     if(og?.galerien&&y>og.y+og.galerien.hub-.2)return r.name+' · Schlafgalerie'
      if(r.galerie&&y>2)return r.name+' · Galerie'
      return nr?r.name+' · '+etagenname(nr):r.name
    }

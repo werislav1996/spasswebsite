@@ -1,6 +1,7 @@
 // Lokale Metermasse. x zeigt beim Eintreten nach rechts, d ins Haus.
 // Die Öffnungen folgen den in den Aussenmodellen gesetzten Türmitten.
 // Die Innenaufteilung ist ein Entwurf fürs Spiel, kein Aufmass.
+import {galeriestand} from './schlafgalerien.js'
 import {hallenform} from './hallenform.js'
 import {einrichtung,obereEtagen,untergeschoss,treppenstand,nummer} from './geschosse.js'
 import {shops,panes} from './shops.js'
@@ -56,7 +57,27 @@ const haeuser=[
  {key:'lanz',name:'Lanz Metallbau',id:1441716,front:[607.93,125.52,587.57,108.55,18.62],
   start:[0,1.32,.58,.029],l:-42.55,r:15.12,v:0,t:45.11,h:9.72,vorhoehe:3.23,breite:2.28,
   felder:[[-18.88,7.6,0,14.58,3.23],[-42.55,-18.88,0,45.11,9.72],[-18.88,3.77,14.58,45.11,5.24],[3.77,15.12,25.16,45.11,5.13]],
-  farben:[0xacadac,0xd9e1e1,0xced3d6,0x254e8a,0x699ed2]}
+  farben:[0xacadac,0xd9e1e1,0xced3d6,0x254e8a,0x699ed2]},
+ {key:'krone',name:'Krone',id:1441575,front:laden(1441575,'HOTEL KRONE'),
+  start:[0,1.44,.664,-.045],l:-5.24,r:8.12,v:0,t:16.98,h:2.64,breite:1.36,belag:63,vorplatz:-3.23,
+  farben:[0xb08051,0xfff0d3,0xf7e9d0,0x34524a,0xc49a4f]},
+ {key:'wolle',name:'Spinnerei',id:9017489,front:[-1230.18,33.08,-1235.73,23.62,5.48],
+  start:[0,1.88,-.34,-.044],l:-66.38,r:50.03,v:0,t:49.01,h:5.77,vorhoehe:3.04,breite:2.13,vorplatz:-3.46,
+  felder:[[-5.26,5.26,0,9.86,3.04],[-66.38,-5.26,6.3,9.86,5.77],[5.26,50.03,6.3,9.86,5.77],
+    [-66.38,50.03,9.86,49.01,5.77]],
+  farben:[0xabaaa1,0xe9e4ce,0xe5e2d4,0x2e575b,0xd77c37]},
+ {key:'dornacker',name:'Dornacker',id:191718791,front:[245.53,77.15,218.88,81.52,24.64],
+  start:[0,2.43,-.756,-.039],l:-34.45,r:2.1,v:0,t:18.84,h:5.61,vorhoehe:5.61,breite:1.93,vorplatz:-3.26,
+  felder:[[-5.65,2.1,0,18.84,3.74],[-24.38,-5.65,0,4.54,3.74],[-34.45,-5.65,4.54,16.71,5.61]],
+  farben:[0xb3ad9d,0xf4ead5,0xe5dcc9,0x255867,0xffbb40]},
+ {key:'werkhof',name:'Werkhof',id:160015100,front:[1118.43,184.72,1140.43,201.75,6.9],
+  start:[0,1.86,1.048,-.044],l:-6.66,r:20.65,v:0,t:11.79,h:5.74,vorhoehe:2.87,breite:1.31,vorplatz:-3.18,
+  felder:[[-6.66,12.45,0,11.79,2.87],[12.45,20.65,0,11.79,5.74]],
+  farben:[0xaca89c,0xe6e2d3,0xe0e2de,0xab3632,0xeab542]},
+ {key:'bigla',name:'Bigla',id:9010564,front:[1210.85,65.92,1134.72,169.39,71.09],
+  start:[0,1.88,.15,-.05],l:-95.46,r:57.02,v:0,t:75.42,h:5.26,vorhoehe:2.57,breite:1.81,vorplatz:-3.48,
+  felder:[[-70.58,57.02,0,37.43,5.26],[-40.21,57.02,37.43,75.42,5.26],[-95.46,-40.21,66.78,75.42,5.26],[-95.46,-50.44,56.66,66.78,5.26]],
+  farben:[0x9ea3a1,0xe8e8df,0xd9d8d0,0x822e2d,0xe0a737]}
 ]
 
 function raum(plan,height){
@@ -105,6 +126,10 @@ function raum(plan,height){
      const nr=nummer(stock,rel,keller),og=nr<0?keller:stock[nr-1]
      if(og){
        if(x<=og.l+radius||x>=og.r-radius||d<=og.v+radius||d>=og.t-radius)return null
+       if(og.galerien){
+         const hoch=galeriestand(og.galerien,x,d,rel-og.y,radius)
+         if(hoch!==undefined)return hoch===null?null:Y+og.y+hoch
+       }
        return og.frei(x,d,radius)?Y+og.y:null
      }
    }

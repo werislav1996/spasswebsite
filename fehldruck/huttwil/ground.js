@@ -49,7 +49,7 @@ const nahansichten=[
  {name:'Hangweg',target:'Trockenmauer am Weg',x:-2057.63636,z:571.56308,yaw:-2.28748,pitch:0.14},
  {name:'Bohlen',target:'Waldtreppe nordwestlich des Widisbergs',x:-1851.25254,z:-1126.75968,yaw:-1.45177,pitch:0.27},
  {name:'Woodwork',target:'Holzmuster an der Industriestrasse 8',x:1171.7572,z:63.7322,yaw:0.5718,pitch:0.129},
- {name:'Werkhof',target:'Hallen an der Industriestrasse 9a',x:1124.3039,z:201.9652,yaw:-2.48017,pitch:0.094},
+ {name:'Werkhof',target:'Werkhof an der Industriestrasse 9',x:1124.3039,z:201.9652,yaw:-2.48017,pitch:0.094},
  {name:'Rohre',target:'Lager an der Industriestrasse 9b',x:1168.9013,z:233.1981,yaw:0.63786,pitch:0.068},
  {name:'Bioladen',target:'Regale an der Ziegelbachstrasse 4',x:1368,z:138.2,yaw:2.83,pitch:0.064}
 ].map(p=>({...p,freiraum:.66}))
