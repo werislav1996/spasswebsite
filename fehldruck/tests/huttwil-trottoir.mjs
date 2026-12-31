@@ -3,6 +3,7 @@ import {readFile} from 'node:fs/promises'
 import './swiss-three.mjs'
 import {loadTerrain} from '../huttwil/terrain.js'
 import {loadWays,sidewalks} from '../huttwil/ways.js'
+import {stufen,absenkungen} from '../huttwil/ausfallstrassen.js'
 import {bernStufen} from '../huttwil/bernstrasse.js'
 import {luzernStufen} from '../huttwil/luzernstrasse.js'
 import {luzernOstStufen} from '../huttwil/luzernost.js'
@@ -68,21 +69,41 @@ for(const [x,z] of [[-142,-179],[-134,-179],[-448.27,-134.82],[-451.96,-131.44]]
  assert(lift(x,z)>.008&&lift(x,z)<.04,'Absenkung bei '+x+' / '+z)
  check(x,z)
 }
-// Vorplätze an den beiden Ausfallstrassen. Den Belag auch an den
+// Vorplätze an den vier Ausfallstrassen. Den Belag auch an den
 // Rändern prüfen, damit die Böschung keine halbe Trittstufe verschluckt.
 {
  let slabs=0
- for(const flight of [bernStufen,luzernStufen,luzernOstStufen])flight((p,kind,level)=>{
-   const x=(p[0]+p[4])/2,z=(p[1]+p[5])/2
+ const pruefeStufe=(p,kind,level)=>{
+   // Auch den Sechseck-Grundriss der Ladentreppe an der Nr. 13a
+   // prüfen. Bei den konvexen Tritten liegt der Schwerpunkt im Inneren.
+   let x=0,z=0
+   for(let i=0;i<p.length;i+=2){x+=p[i]*2/p.length;z+=p[i+1]*2/p.length}
    update(x,z)
    assert.equal(check(x,z),'Trottoir stone top')
-   for(const a of [.12,.5,.88])for(const b of [.1,.5,.9]){
-     const u=p[0]+a*(p[2]-p[0])+b*(p[6]-p[0]),v=p[1]+a*(p[3]-p[1])+b*(p[7]-p[1])
+   for(let i=0,j=p.length-2;i<p.length;j=i,i+=2)for(const a of [.12,.5,.88]){
+     const u=x+.8*(p[i]+a*(p[j]-p[i])-x),v=z+.8*(p[i+1]+a*(p[j+1]-p[i+1])-z)
      assert(Math.abs(walk.height(u,v)-level(u,v))<.01,'Verdeckte Stufe bei '+u+' / '+v)
    }
    slabs++
- })
+ }
+ for(const flight of [bernStufen,luzernStufen,luzernOstStufen])flight(pruefeStufe)
  assert.equal(slabs,74)
+ slabs=0
+ stufen(pruefeStufe)
+ assert.equal(slabs,158)
+ // Die Achsen liegen an der Asphaltkante. Das um 75 cm versetzte
+ // Messlot muss auf der tatsächlich abgesenkten Gehwegseite landen.
+ assert.equal(absenkungen.length,27)
+ for(const [a,b,c,d] of absenkungen){
+   const k=.75/Math.hypot(c-a,d-b)
+   const punkt=[-1,1].map(i=>[(a+c)/2-i*k*(d-b),(b+d)/2+i*k*(c-a)])
+     .find(([x,z])=>ways.cover(x,z)==='walk')
+   assert(punkt,'Gehweg fehlt bei '+a+'/'+b)
+   const [x,z]=punkt
+   update(x,z)
+   assert(lift(x,z)>.008&&lift(x,z)<.03,'Bordstein vor der Einfahrt '+a+'/'+b)
+   check(x,z)
+ }
  // An den vier Hanggaragentoren darf keine Böschung vor der Schwelle stehen.
  for(const [x,z,a,w,n] of [[905.98,-191.11,.21,4.013,1],[929.19,-194.74,.227,3.734,3]]){
    for(let i=0;i<n;i++){

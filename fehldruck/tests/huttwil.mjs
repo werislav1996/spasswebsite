@@ -213,13 +213,36 @@ const homeViews=homeVisits(model)
 assert.equal(homeViews.size,80)
 assert(model.numbers.size>=790)
 const destinations=[...homeViews.values()].flat()
-assert(destinations.length>=962)
+assert(destinations.length>=970)
+for(const [street,numbers] of [
+ ['Langenthalstrasse',['3','5','11','13','13a','15','17','19','21','21a','23','25','27','29','29a','31','33','35','39','39b','41','47','49','51','51a','51c','53a']],
+ ['Eriswilstrasse',['6','7','9a','9b','10a','10c','11','14','16','18','20','22','33','35','37a','37b','39','40','41','43','44','46','48a','48b','48c','48d','48m','49','52','58','60','62','80','88a','90']]
+])for(const nr of numbers)assert(homeViews.get(street).some(v=>v.nr===nr),street+' '+nr)
 for(const nr of [46,68,74,77,80])
  assert(destinations.some(e=>e.name==='Bernstrasse '+nr),'Hausziel und Eingang '+nr)
 for(const name of ['Hohlenstrasse 4b','Höhenweg 6','Langenthalstrasse 17','Rüttistaldenstrasse 24',
                    'Dählenweg 3','Dählenweg 10','Dählenweg 14a','Dählenweg 14b','Dählenweg 16a','Dählenweg 16b',
                    'Eichenweg 3','Eichenweg 5','Eichenweg 7','Friloweg 7','Friloweg 9','Friloweg 11','Ahornweg 4','Ahornweg 5'])
  assert(destinations.some(e=>e.name===name),name)
+// Auch nach dem Setzen der Geländer, Büsche und Stützmauern vom
+// Vorplatz bis vor die Tür und wieder zurück gehen.
+for(const [nr,x,z,X,Z] of [
+ [33,652.087,71.573,654.293,69.599],[35,666.755,88.541,669.186,86.369],
+ ['37a',684.083,107.129,686.976,104.574],[40,714.48,155.614,706.687,161.655],
+ [43,725.4,155.832,729.424,152.602],[46,755.251,241.208,753.072,242.189],
+ ['48a',758.09,301.685,755.68,301.715],['48c',757.765,282.876,755.431,282.905],
+ [49,766.399,260.867,768.056,260.765],[52,757.388,356.765,745.619,357.857],
+ [58,748.39,433.826,742.612,431.29],[60,731.511,468.025,725.178,464.685],
+ [62,717.745,491.452,713.738,489.172],[80,363.923,1193.89,353.479,1194.483],
+ ['88a',303.467,2220.681,300.812,2220.654],[90,313.76,2310.369,310.125,2311.25]
+]){
+ const name='Eriswilstrasse '+nr,p={x,z}
+ assert(floor.valid(x,z)&&floor.valid(X,Z),name)
+ floor.walk(p,X-x,Z-z)
+ assert(Math.hypot(p.x-X,p.z-Z)<.01,'Zugang '+name)
+ floor.walk(p,x-X,z-Z)
+ assert(Math.hypot(p.x-x,p.z-z)<.01,'Rückweg '+name)
+}
 assert.equal(destinations.length,new Set(destinations.map(q=>q.name)).size)
 for(const {site:{x,z,yaw,pitch},name} of destinations)
  assert(floor.valid(x,z)&&Number.isFinite(x+z+yaw+pitch),name)
@@ -292,12 +315,13 @@ const guide=streets(ways,floor,paths.height)
 const signs=streetSigns(model,guide.list)
 assert(!signs.some(p=>p.name==='Dornackerweg'))
 assert(signs.filter(p=>p.gate&&Math.hypot(p.gate.x-p.x,p.gate.z-p.z)<15).length>=80)
-assert.equal(places.length,48)
+assert.equal(places.length,56)
 {
  const labels=places.map(p=>p.label??p.name)
  assert.equal(new Set(labels).size,places.length)
  for(const label of ['Coop','Rupli','Zäntrum','Stöckli','Grädel','AGROLA','Pronto','Fredy’s',
-    'Migros','Siedlung','Hof','Weiler','Veloladen','Thai','Ziergiebel','Anytech'])
+    'Migros','Siedlung','Hof','Weiler','Veloladen','Thai','Ziergiebel','Anytech',
+    'Schüpbach','Brocki','Daheim','Ründi','Bögen','Pub','Geländer','Blumen'])
    assert(labels.includes(label),label)
  // Die Zapfinseln sind Hindernisse, das freie Feld unter dem Dach nicht.
  // Pro Station mindestens eine Gasse über die ganze Tiefe begehen.
@@ -702,14 +726,16 @@ for(const shop of shops){
  }
 }
 assert.deepEqual([shops.length,new Set(shops.map(s=>s.id)).size,windows,doors],[71,57,259,78])
-assert.equal(visits.filter(v=>!v.address.match(/^(Bern|Luzern)strasse /)).length,76)
-for(const street of ['Bernstrasse','Luzernstrasse']){
+assert.equal(visits.filter(v=>!v.address.match(/^(Bern|Luzern|Langenthal|Eriswil)strasse /)).length,76)
+for(const [street,count] of [['Bernstrasse',4],['Luzernstrasse',15],['Langenthalstrasse',8],['Eriswilstrasse',4]]){
  const shops=visits.filter(v=>v.address.startsWith(street+' '))
- assert.equal(shops.length,street==='Bernstrasse'?4:15,street+' Ladenfronten')
+ assert.equal(shops.length,count,street+' Ladenfronten')
  assert(shops.every(s=>s.pano?.length===3),street+' Vergleichsstandort')
  const numbers=shops.map(shop=>parseInt(shop.address.split(' ')[1],10))
  assert.deepEqual(numbers,[...numbers].sort((a,b)=>a-b))
 }
+assert.equal(visits.length,107)
+assert(visits.find(v=>v.address==='Eriswilstrasse 49')?.historical)
 for(const shop of visits){
  const {wall:[x,z,X,Z],from=0,to=1,address}=shop
  const t=(from+to)/2

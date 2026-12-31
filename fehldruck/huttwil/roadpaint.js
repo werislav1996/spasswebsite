@@ -1,3 +1,4 @@
+import {markierungen} from './ausfallstrassen.js'
 import {westPaint} from './westplaetze.js'
 import {mittePaint} from './mitteplaetze.js'
 import {ostPaint} from './ostplaetze.js'
@@ -61,6 +62,7 @@ export function paintForecourts(tools){
 }
 
 export function paintOuterRoads(tools){
+ markierungen(tools)
  const {stroke,path,dashed,zebra,yieldLine,arrow,parking,text,warning,weiss,gelb,blau}=tools
  for(const [x,z,u,v,...args] of crossings)zebra([x,z],[u,v],...args)
 

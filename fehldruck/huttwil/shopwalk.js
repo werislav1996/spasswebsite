@@ -1,3 +1,4 @@
+import {ansichten} from './ausfallstrassen.js'
 import {bernViews} from './bernstrasse.js'
 import {dorfViews} from './schwarzenbach.js'
 import {luzernViews} from './luzernstrasse.js'
@@ -16,10 +17,10 @@ const landmarks=[
 // Die Auswahl zeigt Fassaden aus unterschiedlichen Jahren. Ältere
 // Geschäftsbezeichnungen nicht als aktuelle Filialen ausweisen.
 const historical=new Set([1441602,9017436,502116807,1441604,1441549,1441552,1441554,1441577])
-const streets=['Bahnhofstrasse','Marktgasse','Brunnenplatz','Bernstrasse','Luzernstrasse']
+const streets=['Bahnhofstrasse','Marktgasse','Brunnenplatz','Bernstrasse','Luzernstrasse','Langenthalstrasse','Eriswilstrasse']
 const index=shop=>streets.indexOf(shop.address.split(' ')[0])
 const number=shop=>parseInt(shop.address.split(' ')[1],10)
-export const visits=[...landmarks,...shops,...bernViews,...dorfViews,...luzernViews,...luzernOstViews].sort((a,b)=>
+export const visits=[...landmarks,...shops,...bernViews,...dorfViews,...luzernViews,...luzernOstViews,...ansichten].sort((a,b)=>
  index(a)-index(b)||(index(a)===0?-1:1)*(number(a)-number(b)))
 
 function axis(shop){
@@ -93,7 +94,7 @@ export function shopWalk(controls,floor,go,showFront){
  function update(){
    const shop=current()
    link.href=streetView(shop)
-   const old=historical.has(shop.id)
+   const old=shop.historical||historical.has(shop.id)
    note.textContent=old?'Historisch':shop.photo?'Mit Bildbeleg':'Angenähert'
    note.title=old?'Frühere Bezeichnung oder Ansicht, aktuelle Nutzung offen':
      shop.photo?'Einzelne Details nach Orts- oder Geschäftsfotos, Masse geschätzt':

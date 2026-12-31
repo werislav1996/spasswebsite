@@ -1,3 +1,4 @@
+import {stufen,profil} from './ausfallstrassen.js'
 import {bernStufen} from './bernstrasse.js'
 import {luzernStufen} from './luzernstrasse.js'
 import {luzernOstStufen,hanggaragen} from './luzernost.js'
@@ -475,6 +476,7 @@ export function sidewalks(ways,height){
   daehlenGrade(changes)
   stufenbett(changes,terrain)
   hanggaragen(changes,terrain)
+  profil(changes,terrain)
   const base=floraweg(stairBase(sideGrade(terrain,parts,ways.cover,sampler,changes),sampler))
   for(const [r,count] of station)add(r,'station',level,count)
   gallery(add)
@@ -492,6 +494,7 @@ export function sidewalks(ways,height){
   bernStufen(add)
   luzernStufen(add)
   luzernOstStufen(add)
+  stufen(add)
   parts.push(...marginTiles(margins))
   function standing(x,z){
     let y=base(x,z)

@@ -1,3 +1,4 @@
+import {ziele} from './ausfallstrassen.js'
 // Gleiche LV95-Koordinaten wie die Gelände-, Gebäude- und Vermessungsdaten.
 // Die Wegpunkte sind Einstiege für den Rundgang. Sie begrenzen das Areal nicht.
 export const places = [
@@ -48,7 +49,8 @@ export const places = [
  {name:'Veloladen',target:'Luzernstrasse 16',x:390,z:-139,yaw:3.385,pitch:.146},
  {name:'Thai Garden',label:'Thai',target:'Luzernstrasse 29',x:612.11,z:-130.05,yaw:-.62,pitch:.19},
  {name:'Ziergiebel',target:'Luzernstrasse 44',x:789,z:-163.3,yaw:3.29,pitch:.24},
- {name:'Anytech',target:'Luzernstrasse 71',x:1124,z:-252.4,yaw:-.68,pitch:.163}
+ {name:'Anytech',target:'Luzernstrasse 71',x:1124,z:-252.4,yaw:-.68,pitch:.163},
+ ...ziele
 ]
 
 export function contains(r,x,z,radius=0){

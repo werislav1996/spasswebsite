@@ -1,3 +1,4 @@
+import {absenkungen} from './ausfallstrassen.js'
 import {zebraAxes} from './roadpaint.js'
 
 // swissALTI3D enthält unter den Brücken das Bachbett bzw. den Einschnitt.
@@ -85,7 +86,7 @@ export function bridgeRails({kit,ground},base){
 // Achsen der gleichen Fussgängerstreifen wie in markings.js sowie
 // abgesenkte Anschlüsse an Einmündungen, Vorplätze und Bushaltestellen.
 const ramps=[
-  ...zebraAxes,
+  ...zebraAxes,...absenkungen,
   [-443.88,-247.5,-448,-235.9],[-349,-223.4,-351.1,-216.6],
   [-404,-207.6,-396.1,-204.5],[-414.12,-163.38,-418.88,-155.88],
   [259.89,-135,258.44,-131.22],[-312,-215,-313,-208],

@@ -1,3 +1,4 @@
+import {vorplaetze} from './ausfallstrassen.js'
 import {bernVorplatz} from './bernstrasse.js'
 import {dorfBoden} from './schwarzenbach.js'
 import {luzernVorplatz} from './luzernstrasse.js'
@@ -207,7 +208,7 @@ export function layers(ways){
   ...marktWestGround(),...mitteGround(),...stadtVorplatz(),...ostGround(),...friedhofGround(),
   ...friloSurfaces(),...garageSurfaces(),...poolSurfaces(),...farmyard,...worksGround(),...westGround(),...townGround(),...sportsAreas,
   ...westVorplatz(),...ostVorplatz(),...bernVorplatz(),...dorfBoden(),...luzernVorplatz(),...luzernOstGrund(),
-  ...tankGround(),...last.filter(a=>a.type==='parking'),
+  ...vorplaetze(),...tankGround(),...last.filter(a=>a.type==='parking'),
   ...after.filter(a=>a.type!=='paved'&&a.type!=='walk'&&a.type!=='island'),
   ...last.filter(a=>a.type==='bus'),...after.filter(a=>a.type==='walk'||a.type==='island'),
   ...parkingSurfaces()]

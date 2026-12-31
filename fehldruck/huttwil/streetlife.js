@@ -1,3 +1,4 @@
+import {umgebung} from './ausfallstrassen.js'
 import {bernstrasse} from './bernstrasse.js'
 import {schwarzenbach} from './schwarzenbach.js'
 import {luzernstrasse} from './luzernstrasse.js'
@@ -378,4 +379,5 @@ export function streetLife(model){
  tankstellen(model)
  model.forecourts={west:westLife(model),mitte:mitteLife(model),ost:ostLife(model),
    friedhof:friedhofLife(model,{bench,velo,litter})}
+ umgebung(model,helpers)
 }
