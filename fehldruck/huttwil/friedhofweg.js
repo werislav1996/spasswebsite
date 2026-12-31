@@ -1,3 +1,4 @@
+import {stoff} from './wind.js'
 // Vom Schwimmbad über die Sägerei zum Friedhofweg. Geometrie in Metern
 // aus AV, Gebäuderingen und SWISSIMAGE 2024. Strassenansichten 2013,
 // 2022 und 2023 dienen der Gestaltung. Holzvorrat und Belegung variieren.
@@ -207,9 +208,9 @@ function saegerei(model){
  for(let j=0;j<3;j++){
    const [x,z]=rail.xy(2.16+j*1.53,1.13),{k,pt,box}=site(model,x,z,pi-.153)
    k.cyl(...pt(0,3.519,0),.092,7.253,.092,metal,6)
-   box(.565,4.76,0,1.149,4.41,.083,0xe7e5db)
-   box(.535,4.214,.006,.537,3.37,.095,blue)
-   box(.853,5.54,0,.148,1.603,.1,0xe6b53e)
+   box(.565,4.76,0,1.149,4.41,.083,0xe7e5db,stoff(2.205))
+   box(.535,4.214,.006,.537,3.37,.095,blue,stoff(2.751))
+   box(.853,5.54,0,.148,1.603,.1,0xe6b53e,stoff(1.425))
    model.ground.post(x,z,.094)
  }
  // Die geschwungene geschnitzte Holzfigur neben den Fahnen.

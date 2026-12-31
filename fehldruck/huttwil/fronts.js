@@ -1,3 +1,4 @@
+import {stoff} from './wind.js'
 import {postEtage} from './postzaentrum.js'
 import {flagStamp} from './fahnen.js'
 import {paneMode,wohnglas} from "./windowstyles.js"
@@ -241,8 +242,8 @@ function swissFlag(s,u,y,blueField=false){
  const stamp=flagStamp(k,blueField)
  const h=y+1.14*Math.sin(angle)-d*.5*Math.cos(angle)
  const v=.1+1.14*Math.cos(angle)+d*.5*Math.sin(angle)
- box(u,h,v,.024,d,d,blueField?0x347396:0xd4252a,0,-angle)
- for(const i of [-1,1])k.poster(stamp,...p(u+.017*i,h,v),d,d,a+i*pi/2,-i*angle)
+ box(u,h,v,.024,d,d,blueField?0x347396:0xd4252a,stoff(d/2,false,true),-angle)
+ for(const i of [-1,1])k.poster(stamp,...p(u+.017*i,h,v),d,d,a+i*pi/2,-i*angle,0,stoff(d/2,true,true))
 }
 
 function hotel(s){
@@ -338,7 +339,7 @@ function centre(s){
    s.post(x,z,.07)
    k.cyl(x,y+3.48,z,.085,7.06,.085,0xb7b8b3)
    k.wire(...p(u,y+6.97,v),...p(u-1.18,y+6.97,v),.055,granite)
-   box(u-.61,y+4.535,v,1.052,4.77,.027,field)
+   box(u-.61,y+4.535,v,1.052,4.77,.027,field,stoff(2.385))
    const flag=k.stamp('Coop Fahne '+i,4.42,(g,W,H)=>{
      g.textBaseline='middle';g.textAlign='center'
      if(i===0){
@@ -361,7 +362,7 @@ function centre(s){
        }
      }
    },95)
-   for(const side of [-1,1])k.poster(flag,...p(u-.61,y+4.52,v+side*.024),4.53,.986,s.a+(side<0?pi:0),pi/2)
+   for(const side of [-1,1])k.poster(flag,...p(u-.61,y+4.52,v+side*.024),4.53,.986,s.a+(side<0?pi:0),pi/2,0,stoff(2.4,true))
  }
 }
 

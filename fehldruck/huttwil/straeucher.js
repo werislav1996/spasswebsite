@@ -24,7 +24,7 @@ function mischen(a,b,t){
  return mix(16)<<16|mix(8)<<8|mix(0)
 }
 
-export function strauch(face,{height,footEdge,ways},x,z,h,nah){
+export function strauch(dreieck,{height,footEdge,ways},x,z,h,nah){
  // Kein fortlaufender Kachelzufall. Auch wenn ein anderer Busch durch
  // ein Objekt entfällt oder eine Kachel nachlädt, bleibt die Form gleich.
  let s=Math.imul(Math.round(x*4),12191)^Math.imul(Math.round(z*4),64399)
@@ -33,6 +33,7 @@ export function strauch(face,{height,footEdge,ways},x,z,h,nah){
  const typ=(h>1.31+rnd()*.37?gross:klein)[Math.floor(10*rnd())]
  const [name,dunkel,hell,breit,fuss,schulter,kranz,n,bluete]=formen[typ]
  const radius=(.59+.29*rnd())*breit,winkel=tau*rnd(),y=height(x,z)
+ const face=(a,b,c,ton,m=32)=>dreieck(a,b,c,ton,m,y)
  const licht=mischen(dunkel,hell,.59+.41*rnd()),schatten=mischen(dunkel,hell,.25*rnd())
  const zeigt=bluete&&rnd()<(typ===11?.67:.54)
  const kante=footEdge(x,z,radius+.26)

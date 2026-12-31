@@ -1,3 +1,4 @@
+import {stoff} from './wind.js'
 // Bernstrasse bis zur Alterssiedlung. Gebäudekanten aus swissBUILDINGS3D,
 // Vorplätze nach SWISSIMAGE 2024 und den Gehwegen der amtlichen Vermessung.
 // Die räumliche Ausgestaltung der Schaufenster und Gärten ist angenähert.
@@ -436,8 +437,8 @@ function marketLife(model,{velo}){
    const s=site(model,-538.374+2.07*q,-125.41+.47*q,-.215)
    s.k.cyl(...s.pt(0,3.337,0),.087,6.976,.087,tin)
    s.box(.573,6.652,0,1.274,.045,.078,tin)
-   s.box(.609,4.65,0,1.04,3.984,.036,ivory)
-   for(const side of [-1,1])s.k.sign('MIGROS',...s.pt(.606,4.666,.024*side),3.161,.522,s.a+(side===1?0:pi),orange,ivory,pi/2)
+   s.box(.609,4.65,0,1.04,3.984,.036,ivory,stoff(1.992))
+   for(const side of [-1,1])s.k.sign('MIGROS',...s.pt(.606,4.666,.024*side),3.161,.522,s.a+(side===1?0:pi),orange,ivory,pi/2,0,74,stoff(1.976,true))
    ground.post(...s.xy(0,0),.091)
  }
  for(const [x,z,h] of [[-541.25,-133.5,1.532],[-541.29,-131.36,3.392],[-540.37,-129.24,3.799],[-539.26,-127.88,3.456],[-541.92,-151.9,1.293]])bush(model,x,z,1.079,h)

@@ -26,6 +26,7 @@
     <button id="pause" aria-label="Menü und Steuerung" aria-haspopup="dialog">☰</button>
    </nav>
   </header>
+  <button id="wetter" aria-haspopup="dialog" title="Zeit, Wetter und Ton (T)"><kbd>T</kbd><strong id="takt"></strong><span id="lage"></span></button>
   <div id="north"><span>N</span><i></i></div>
   <div id="hints"><b>WASD</b> Gehen &nbsp; <b>Shift</b> Rennen &nbsp; <b>Maus ziehen</b> Umsehen</div>
   <button id="lift" hidden><kbd>E</kbd> <span>Lift zur PU West</span></button>
@@ -35,15 +36,39 @@
    <a href="https://www.agi.dij.be.ch/de/start/geoportal/geodaten/detail.html?type=geoproduct&amp;code=MOPUBE" rel="noopener" target="_blank">Amtliche Vermessung vereinfacht © Amt für Geoinformation des Kantons Bern</a>
   </footer>
  </main>
+ <dialog id="klima" aria-labelledby="zeitTitel">
+  <div class="zeitkopf"><small>FEHLDRUCK &nbsp; / &nbsp; HUTTWIL</small><button id="wetterZurueck" aria-label="Abbrechen">×</button></div>
+  <h2 id="zeitTitel">Zeit und Wetter</h2>
+  <label for="zeitart">Zeitmodus</label>
+  <select id="zeitart">
+   <option value="lauf">Tageslauf · 24 Stunden in 60 Minuten</option>
+   <option value="fest">Uhrzeit festhalten</option>
+   <option value="ch">Schweizer Ortszeit · live</option>
+  </select>
+  <div class="zeile"><label for="stunde">Uhrzeit</label><output id="uhrwert" for="stunde"></output></div>
+  <input id="stunde" type="range" min="0" max="1439" step="1" aria-label="Uhrzeit">
+  <div class="zeitpunkte">
+   <button data-minute="345">Morgen</button><button data-minute="780">Tag</button>
+   <button data-minute="1260">Abend</button><button data-minute="1380">Nacht</button>
+  </div>
+  <div class="klimazeile">
+   <div><label for="wetterart">Wetter</label><select id="wetterart"></select></div>
+   <div><label for="ortston">Umgebung</label><button id="ortston" aria-pressed="false">Ton aus</button></div>
+  </div>
+  <p>Mit dem Regler hältst du die Zeit an. Wähle danach «Tageslauf», damit die Uhr ab dieser Zeit weiterläuft.</p>
+  <button id="uebernehmen">Übernehmen <b>↗</b></button>
+ </dialog>
  <dialog id="options">
   <small>FEHLDRUCK &nbsp; / &nbsp; FREIE BEGEHUNG</small>
   <h1>HUTTWIL</h1>
   <div class="actions">
    <button data-close>Weiterspielen <b>↗</b></button>
+   <button id="zumWetter">Zeit, Wetter und Ton</button>
    <button id="showMap">Ortsplan öffnen</button>
    <button id="reset">Zum Bahnhof</button>
    <a href="../">← Hauptmenü</a>
   </div>
+  <p>Mit T oder einem Klick auf die Uhr wechselst du Tageszeit und Wetter. Der Ton für Wind, Regen, Gewässer, Vögel und Kirchenglocken lässt sich dort zuschalten.</p>
   <p>WASD zum Gehen, Shift zum Rennen. Ziehe zum Umsehen oder nutze die Pfeiltasten. Ein Klick ins Bild aktiviert die Maussteuerung. Esc gibt die Maus frei.</p>
   <p><b>M → Innenräume</b> zeigt 20 begehbare Gebäude. Der Name führt vor die Tür, «Drinnen» ins Erdgeschoss. Die Türen öffnen automatisch. Bei Woodwork geht es nach links. In den Treppenhäusern führt der linke Lauf hinauf, der rechte hinunter. Über «Zur Etage» erreichst du die Obergeschosse, das Metalllager im Untergeschoss und die Galerien direkt. In der Krone hat jedes Familienzimmer eine eigene Treppe zur Schlafgalerie.</p>
   <p>Auf dem Touchscreen links bewegen und rechts umsehen. Mit F wechselst du in den Vogelblick, mit M zum Ortsplan. Im Ortsplan sind die Strassen vom Brunnenplatz nach aussen geordnet. Bei den Quartierstrassen 11 bis 90 kannst du auch eine Hausnummer wählen. Mit N und P springst du direkt zur nächsten oder vorherigen Strasse. R wechselt zwischen Start und Rückweg. Im Ortsplan wählst du den Rückweg im selben Feld wie die Hausnummer. Für einen Rundgang im Zentrum wähle im Ortsplan nacheinander Coop, Rupli, Zäntrum und Stöckli. Grädel, AGROLA, Pronto und Fredy’s zeigen die Tankstellen an der Bern- und Luzernstrasse. Migros bis Weiler zeigen die Bernstrasse, Veloladen bis Anytech die Luzernstrasse. Schüpbach bis Ründi führen über die Langenthalstrasse, Bögen bis Blumen über die Eriswilstrasse. Wähle im Ortsplan «Fusswege» für die acht Einstiege vom Hausweg bis zum Widisberg. Du kannst auch direkt auf eine gestrichelte Weglinie tippen. Unter «Unterführung» führt die blaue Linie über die PU West und den Mittelperron durch die PU Ost bis zur Ribimatte. Am Lift kannst du mit E oder der Schaltfläche zwischen Hausperron und der PU West wechseln. «Gleis 1» bis «Waldboden» führen dich zu den Zügen, zum Bachsteg und zu Details in Gärten, an Strassen und im Wald. Mit «Passage» bis «Stockrosen» besuchst du das Postzäntrum, Hauseingänge und Vorgärten. Ganz unten führen «Bübü» bis «Bioladen» zu Auslagen, Hangtreppen und Werkhöfen. «P Badi» zeigt die Zufahrt mit der Bauminsel, «Badi» die Schwimmbecken.</p>

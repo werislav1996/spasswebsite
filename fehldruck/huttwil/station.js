@@ -1,3 +1,4 @@
+import {stoff} from './wind.js'
 import {display} from './displays.js'
 // Bahnhof Huttwil, EGID 191613311. Die Eckpunkte der vier Wandfluchten kommen
 // aus swissBUILDINGS3D, die Fensterachsen und Dachaufbauten aus SWISSIMAGE 2024
@@ -169,15 +170,15 @@ function marktauslage({k,box,base,p,a},ground){
      const w=.542-.011*i*i
      k.box(...face(w/2,3.135+.058*i,0),w,.061,.024,farbe,0,0,a0)
    }
-   k.box(...face(.272,2.042,0),.544,2.134,.024,farbe,0,0,a0)
-   k.box(...face(.272,1.045,0),.545,.117,.025,schrift,0,0,a0)
+   k.box(...face(.272,2.042,0),.544,2.134,.024,farbe,stoff(1.067),0,a0)
+   k.box(...face(.272,1.045,0),.545,.117,.025,schrift,stoff(2.064),0,a0)
    for(const f of [-1,1]){
      const angle=a0+(f===1?0:Math.PI)
      k.poster(k.stamp('Wimpel '+text,text==='BLS'?1.95:6,(c,W,H)=>{
        c.fillStyle=text==='BLS'?'#304256':'#365532'
        c.font='bold '+Math.round(H*.87)+'px sans-serif'
        c.textAlign='center';c.fillText(text,W/2,H*.79,W*.97)
-     }),...face(.27,2.14,.013*f),text==='BLS'?.64:1.723,.283,angle,Math.PI*.5)
+     }),...face(.27,2.14,.013*f),text==='BLS'?.64:1.723,.283,angle,Math.PI*.5,0,stoff(.969,true))
    }
  }
 }

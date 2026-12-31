@@ -1,3 +1,4 @@
+import {stoff} from './wind.js'
 // Bahnhofstrasse 26–44. Lage nach Vermessung und SWISSIMAGE 2024,
 // Erscheinung der Vorplätze nach Street View, Juni 2023. Die Stufen,
 // Auslagen und Farben sind nach den sichtbaren Proportionen geschätzt.
@@ -477,11 +478,11 @@ function cable(model,x,z,X,Z,top){
  for(const [u,emblem] of [[w*.31,banner(k,2)],[w*.69,flagStamp(k,true)]]){
    const edge=t=>h+.5*Math.abs(2*t/w-1)
    const y=edge(u)-.776
-   box(u,y,0,1.36,1.36,.032,iron)
+   box(u,y,0,1.36,1.36,.032,iron,stoff(.68))
    for(const side of [-1,1]){
      const t=u+.616*side
      rod([t,edge(t),0],[t,y+.676,0],.021,iron)
-     k.poster(emblem,...pt(u,y,.023*side),1.364,1.364,a+(side<0?pi:0))
+     k.poster(emblem,...pt(u,y,.023*side),1.364,1.364,a+(side<0?pi:0),0,0,stoff(.68,true))
    }
  }
 }

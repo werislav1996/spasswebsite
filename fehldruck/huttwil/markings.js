@@ -313,7 +313,9 @@ export function drawMarkings(model) {
     const paint=clipPaint(points,colour,ways?.cover,height)
     g.setAttribute('position', new THREE.Float32BufferAttribute(paint, 3))
     g.computeVertexNormals()
-    const ink = material(colour, 12).clone()
+    const quelle=material(colour,12),ink=quelle.clone()
+    // Geometrieversatz separat, Licht- und Wetterwerte mit dem Ort teilen.
+    ink.uniforms=quelle.uniforms
     ink.polygonOffset = true
     ink.polygonOffsetFactor = -1
     ink.polygonOffsetUnits = -1

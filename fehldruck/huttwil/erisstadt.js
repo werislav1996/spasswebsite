@@ -1,3 +1,4 @@
+import {stoff} from './wind.js'
 // Innere Eriswilstrasse vom Städtli bis zum Schnittholzlager.
 // Gebäuderinge und Hauseingänge ©swisstopo, Trottoirs aus der AV.
 // Strassenansichten Juni 2023. Masse, Einrichtung und verdeckte Partien
@@ -725,10 +726,10 @@ function swissFlag(model){
  const s=site(model,x,z,2.681)
  s.k.cyl(...s.pt(0,3.226,0),.068,6.711,.068,grey,6)
  s.k.ell(...s.pt(0,6.618,0),.128,.171,.128,brass)
- s.box(.593,5.873,.003,1.117,1.098,.042,0xb32f29)
+ s.box(.593,5.873,.003,1.117,1.098,.042,0xb32f29,stoff(.5585,false,false,true))
  for(const v of [-.023,.028]){
-   s.box(.593,5.873,v,.713,.201,.014,cream)
-   s.box(.593,5.873,v,.192,.716,.016,cream)
+   s.box(.593,5.873,v,.713,.201,.014,cream,stoff(.5585,false,false,true))
+   s.box(.593,5.873,v,.192,.716,.016,cream,stoff(.5585,false,false,true))
  }
  model.ground.post(x,z,.069)
 }

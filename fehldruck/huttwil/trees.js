@@ -205,17 +205,24 @@ export function treeForm(x,z,h,forest,profile,kind){
 // Die Dreiecke teilen keine Normalen. Die Facetten bleiben damit auch
 // bei den kleinen Trieben als einzelne Druckflächen lesbar.
 export function treeGeometry(THREE,items,height,lod){
- const xyz=[],col=[]
+ const xyz=[],col=[],biegen=[]
+ let boden=0,hebel=0
+ const biegsam=y=>Math.min(255,Math.round(hebel*Math.max(0,y-boden-.39)**2))
  const near=lod===3,far=lod===1
  function tri(a,b,c,t,m=32){
    xyz.push(...a,...b,...c)
    const r=t>>16,g=t>>8&255,v=t&255
    col.push(r,g,v,m,r,g,v,m,r,g,v,m)
+   biegen.push(biegsam(a[1]),biegsam(b[1]),biegsam(c[1]))
  }
  for(const tree of items){
    const {x,z,h,r,kind,fir,slim,old,forest,tint,bark,phase,aspect,fork,edge,seed,
      age,shoulder,span,base,count,sway}=tree
    const y=height(x,z),rand=zufall(seed^35277),twigs=zufall(seed^22595)
+   // Verjüngte Stämme und Äste verwenden dieselbe Biegelinie wie die
+   // Laubkörper. In allen drei Detailstufen bleibt die Wurzel fest.
+   boden=y
+   hebel=Math.min(255,h*(fir?10:16))/(h*h)
    const birch=kind==='birke',willow=kind==='weide',pine=kind==='foehre'
    const laerche=kind==='laerche',oak=kind==='eiche',beech=kind==='buche'
    const tall=kind==='esche'||birch||slim||kind==='birne'
@@ -379,6 +386,7 @@ export function treeGeometry(THREE,items,height,lod){
  }
  const g=new THREE.BufferGeometry()
  g.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3))
+ g.setAttribute('biegsam',new THREE.BufferAttribute(new Uint8Array(biegen),1,true))
  g.setAttribute('laub',new THREE.BufferAttribute(new Uint8Array(col),4,true))
  g.computeVertexNormals()
  return g

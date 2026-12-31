@@ -70,20 +70,24 @@ function generator(x,z){
 }
 
 function batch({THREE,material}){
- const xyz=[],pigment=[]
- function face(a,b,c,colour,mode=32){
+ const xyz=[],pigment=[],biegung=[]
+ function face(a,b,c,colour,mode=32,boden,hebel=115){
    xyz.push(...a,...b,...c)
    const red=(colour>>16)/255,green=(colour>>8&255)/255,blue=(colour&255)/255
    for(let i=0;i<3;i++)pigment.push(red,green,blue,mode)
+   if(boden===undefined)biegung.push(0,0,0)
+   else for(const p of [a,b,c])biegung.push(Math.min(255,Math.max(0,Math.round((p[1]-boden)*hebel))))
  }
  function finish(name,shadow){
    if(!xyz.length)return null
    const g=new THREE.BufferGeometry()
    g.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3))
    g.setAttribute('pigment',new THREE.Float32BufferAttribute(pigment,4))
-   // Pflanzen benutzen denselben Shader wie Fassaden, aber keine
-   // Fensterkoordinaten. Je Nullkomponente reicht ein Byte.
-   g.setAttribute('panel',new THREE.BufferAttribute(new Uint8Array(pigment.length),4))
+   // Anders als bei Fassaden sind die Fensterkoordinaten hier frei.
+   // Das erste Byte pro Eckpunkt enthält die Biegung über der Wurzel.
+   const panel=new Uint8Array(pigment.length)
+   for(let i=0;i<biegung.length;i++)panel[4*i]=biegung[i]
+   g.setAttribute('panel',new THREE.BufferAttribute(panel,4))
    g.setAttribute('treatment',new THREE.BufferAttribute(new Uint8Array(2*xyz.length/3),2))
    g.computeVertexNormals()
    const mesh=new THREE.Mesh(g,material(0xffffff,30))
@@ -94,7 +98,8 @@ function batch({THREE,material}){
  return {face,finish}
 }
 
-function shrub(face,x,y,z,h,r,rand,near,footEdge,hue){
+function shrub(dreieck,x,y,z,h,r,rand,near,footEdge,hue){
+ const face=(a,b,c,f)=>dreieck(a,b,c,f,32,y)
  const colour=hue??leaves[Math.floor(rand()*leaves.length)]
  const base=[],top=[],cap=[],count=near?7:5,phase=rand()*6
  const spire=h>1&&phase<1.34,wide=phase>4.6
@@ -125,7 +130,8 @@ function shrub(face,x,y,z,h,r,rand,near,footEdge,hue){
  }
 }
 
-function tuft(face,x,y,z,rand,field,bloom){
+function tuft(dreieck,x,y,z,rand,field,bloom){
+ const face=(a,b,c,f)=>dreieck(a,b,c,f,32,y,468)
  const size=(field?.22:.11)*(.47+rand()*.64)
  const hue=wild[Math.floor(rand()*wild.length)]
  for(let i=0;i<4;i++){
@@ -423,12 +429,12 @@ function boeschungen({ways,ground,height,footEdge},size,key){
          const u=x+(rand()-.5)*.33,v=z+(rand()-.5)*.33,h=height(u,v)
          const w=.018+rand()*.014
          const oben=[u+nx*.09+.147*(rand()-.5),h+.113+.229*rand(),v+nz*.09+.164*(rand()-.5)]
-         face([u-w,h-.089,v],[u+w,h-.089,v],oben,ton)
-         face([u,h-.089,v+w],[u,h-.089,v-w],oben,ton)
+         face([u-w,h-.089,v],[u+w,h-.089,v],oben,ton,32,h,440)
+         face([u,h-.089,v+w],[u,h-.089,v-w],oben,ton,32,h,440)
          if(i===0&&rise<.89&&rand()<.213){
            const [X,Y,Z]=oben,farbe=rand()>.54?0xeecb50:0xfff8d8
-           face([X-.06,Y,Z],[X,Y+.028,Z-.066],[X+.062,Y,Z],farbe)
-           face([X-.06,Y,Z],[X+.062,Y,Z],[X,Y+.042,Z+.061],farbe)
+           face([X-.06,Y,Z],[X,Y+.028,Z-.066],[X+.062,Y,Z],farbe,32,h,440)
+           face([X-.06,Y,Z],[X+.062,Y,Z],[X,Y+.042,Z+.061],farbe,32,h,440)
          }
        }
      }

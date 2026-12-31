@@ -43,7 +43,7 @@ function clockFace(k,x,y,z,a,r,classic){
  // und der facettierten Trägerscheibe, auch im seitlichen Blick.
  disk(0,0,-.026*r,1.964*r,.064*r,charcoal)
  disk(0,0,.005*r,1.874*r,.038*r,face)
- k.poster(stamp,...p(0,y,.031*r),1.826*r,1.826*r,a)
+ k.poster(stamp,...p(0,y,.031*r),1.826*r,1.826*r,a,0,0,76)
  const count=32,step=2*pi/count,lip=classic?brass:0x343d42
  const w=2*r*Math.tan(step/2)
  for(let i=0;i<count;i++){
@@ -53,16 +53,16 @@ function clockFace(k,x,y,z,a,r,classic){
  }
  // Die Zeiger liegen getrennt auf der Achse, die Spitze des Sekunden-
  // zeigers läuft auf dem inneren Rand der Minutenstriche.
- const hand=(t,length,tail,width,depth,tint)=>{
-   const offset=(length-tail)*r/2
-   box(offset*Math.sin(t),y+offset*Math.cos(t),depth*r,width*r,(length+tail)*r,.015*r,tint,0,0,-t)
+ // Die Ruheposition ist zwölf Uhr. Der Instanzshader dreht Zeiger
+ // und Sekundenpunkt zusammen um die Nabe der jeweiligen Vorderseite.
+ const hand=(mode,length,tail,width,depth,tint)=>{
+   box(0,y+(length-tail)*r/2,depth*r,width*r,(length+tail)*r,.015*r,tint,mode)
  }
- hand(2*pi*(10+11/60)/12,.52,.109,.086,.049,ink)
- hand(2*pi*11/60,.778,.14,.064,.067,ink)
+ hand(72,.52,.109,.086,.049,ink)
+ hand(73,.778,.14,.064,.067,ink)
  if(!classic){
-   const t=2*pi*23/60
-   hand(t,.703,.189,.022,.083,red)
-   disk(.703*r*Math.sin(t),.703*r*Math.cos(t),.083*r,.139*r,.017*r,red)
+   hand(74,.703,.189,.022,.083,red)
+   disk(0,.703*r,.083*r,.139*r,.017*r,red,75)
  }
  disk(0,0,.067*r,.139*r,.092*r,classic?brass:red)
  disk(0,0,.116*r,.054*r,.011*r,classic?charcoal:steel)

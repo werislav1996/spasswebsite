@@ -3,6 +3,10 @@
 import {durchgang,portal} from './innenlicht.js'
 import {materialtinte} from './baustoffe.js'
 import {zimmereinblick} from './zimmereinblick.js'
+import {lichtwerte,tageslicht,himmelskuppel,uhrwerk} from './atmosphaere.js'
+import {lichtnetz,nachtlicht} from './nachtlicht.js'
+import {niederdruck} from './niederschlag.js'
+import {windGLSL,windWelt,windFarbe,windBogen} from './wind.js'
 import {waterInk} from './water.js'
 import {druckbogen,raster} from '../druckbogen.js'
 const T=globalThis.THREE
@@ -23,6 +27,7 @@ varying vec2 rim;
 #else
  uniform vec4 tint;
 #endif
+${windGLSL}
 void main(){
  vec4 p=modelMatrix*vec4(position,1.);
  world=p.xyz;
@@ -42,6 +47,8 @@ void main(){
    dye=tint;
    printUV=vec4(0.);
  #endif
+ ${windWelt}
+ world=p.xyz;
  gl_Position=projectionMatrix*viewMatrix*p;
 }
 `
@@ -59,13 +66,16 @@ varying vec3 world,norm;
 varying vec4 dye,printUV;
 varying vec2 rim;
 ${raster}
+${lichtwerte}
+${nachtlicht}
+${niederdruck}
 ${durchgang}
 float shadow(vec3 n) {
  vec3 t=(shadowView*vec4(world+n*(sunBias*230.),1.)).xyz*.5+.5;
  vec2 bounds=abs(t.xy-.5);
  if(max(bounds.x,bounds.y)>.499)return 0.;
  float v=0.;
- float bias=sunBias*(.5+.68*(1.-max(dot(n,normalize(vec3(-.48,.75,.45))),0.)));
+ float bias=sunBias*(.5+.68*(1.-max(dot(n,sonnenstrahl),0.)));
  for(int x=0;x<2;x++)for(int y=0;y<2;y++){
   vec2 d=vec2(float(x)-.5,float(y)-.5)*sunBias;
   v+=step(texture2D(buildingsDepth,t.xy+d).r+bias,t.z);
@@ -105,6 +115,7 @@ vec3 pane(vec3 c,vec2 uv,float seed,float profile,float d,bool wohnung,bool pfos
     (profile<1.5&&abs(uv.y-.693)<.014)||
     (profile<.5&&abs(uv.y-.344)<.012)))c=paint;
  if(edge.x<.033||edge.y<.021)c=paint*.91;
+ raumglanz(uv,seed,profile,d,wohnung,pfosten);
  return c;
 }
 
@@ -199,7 +210,7 @@ vec3 haus(vec3 base,vec4 f,float d){
     if(stair)c=mix(c,vec3(.538,.619,.606),.33);
     if(!small&&!broad&&room<.119){
       float side=step(.049,room);
-      if(abs(uv.x-side)<.52)c=shutter*(.81+.19*step(.5,fract(p.y*20.)));
+      if(abs(uv.x-side)<.52){fensterlicht=vec3(0.);c=shutter*(.81+.19*step(.5,fract(p.y*20.)));}
     }
  }else if(!broad&&!small&&e.x>w+.075&&e.x<min(f.z*.467,w+.524)&&e.y<h&&f.z>2.22){
     bool open=room>=.119||(delta.x>0.&&room<.049)||(delta.x<0.&&room>=.049);
@@ -220,7 +231,9 @@ void main(){
  float fade=1.-smoothstep(20.,66.,d);
  float grain=hash(floor(uv*115.));
  float alpha=1.;
- float key=dot(n,vec3(-.48,.75,.45));
+ bool zifferblatt=mode==76.;
+ if(zifferblatt)mode=1.;
+ float key=dot(n,sonnenstrahl);
  float light=key<-.49?.54:key<-.1?.68:key<.3?.81:key<.62?.94:1.;
  if(mode==1.){
    vec4 ink=texture2D(sheet,printUV.xy);
@@ -438,9 +451,11 @@ void main(){
    c+=vec3(.059,.061,.016)*step(.93,leaves)*fade;
    #endif
  }
+ c=witterung(c,world,n,mode,d);
  if(mode==12.||mode==1.)light=1.;
  else{
-   if(d<161. && key>.12&&mode!=51.&&mode!=53.)light*=1.-.28*shadow(n);
+   if(mode<50.||mode>53.)light=mix(.89,light,.27+.73*daemmerung.z);
+   if(daemmerung.z>.001&&d<161.&&key>.12&&mode!=51.&&mode!=53.)light*=1.-.28*shadow(n)*daemmerung.z;
    float hatch=clamp((1.08-light)*1.8,0.,1.)*fade;
    if(a.y>.87)hatch*=.64;
    c*=1.-.42*hatch*rule((uv.x+uv.y)*12.5,.089)-.27*hatch*hatch*rule((uv.x-uv.y)*15.3,.045);
@@ -450,8 +465,19 @@ void main(){
     c*=.45+.55*smoothstep(.0,1.1,min(edge.x,edge.y));
    }
  }
- float fog=.4*smoothstep(45.,485.,d)+.6*smoothstep(300.,1190.,d);
- gl_FragColor=vec4(mix(c*light,vec3(.87,.833,.737),fog),alpha);
+ float nebel=luftlage.y;
+ float weite=d*(1.+2.12*nebel+7.6*nebel*nebel*nebel);
+ float fog=.4*smoothstep(45.,485.,weite)+.6*smoothstep(300.,1190.,weite);
+ vec3 druck=c*light*tagton;
+ // Perron- und Turmuhr haben beleuchtete Ziffern. Farbaufdrucke
+ // verwenden am Tag dieselbe Tinte wie Lampen, strahlen aber nie.
+ float art=mode;
+ #ifdef MARKIERUNG
+   art=77.;
+ #endif
+ druck+=kunstlicht(c,art,n,d,luftlage.z);
+ if(zifferblatt||(mode>=72.&&mode<=75.))druck=mix(druck,c*.9,daemmerung.x*.94);
+ gl_FragColor=vec4(mix(druck,luftfarbe,fog),alpha);
 }
 `
 
@@ -460,8 +486,11 @@ void main(){
 // Nahaufnahme, Kollisionsradius und das Tiefenbild der Sonne verwenden
 // den tatsächlichen Durchmesser. Andere Druckbögen bleiben unbeeinflusst.
 const mastkontur={
- deklaration:'uniform float bildhoehe;',
+ deklaration:'uniform float bildhoehe; uniform vec3 zeiger;'+windGLSL,
+ faerbung:windFarbe,
  projektion:`
+  ${windBogen}
+  ${uhrwerk}
   if(pigment.a==57.){
     float tiefe=max(0.,-(viewMatrix*p).z);
     float breite=length(m[0].xyz);
@@ -470,7 +499,9 @@ const mastkontur={
   }`
 }
 
-export function printWorld(renderer,scene,detail){
+export function printWorld(renderer,scene,detail,fall){
+ const licht=tageslicht(T),lichter=lichtnetz(T)
+ himmelskuppel(T,scene,licht.uniforms)
  const small=matchMedia('(max-width: 850px)').matches
  const n=small?1024:1536
  const shadow=new T.WebGLRenderTarget(n,n)
@@ -479,8 +510,10 @@ export function printWorld(renderer,scene,detail){
  const sun=new T.OrthographicCamera(-116,116,116,-116,2,710)
  sun.layers.set(2) // Nur Häuser, Bäume und Ausstattung werfen Schatten.
  const depth=new T.MeshBasicMaterial({side:T.DoubleSide,colorWrite:false})
- const shared={...portal(T),waterTime:{value:0},buildingsDepth:{value:shadow.depthTexture},shadowView:{value:matrix},sunBias:{value:1/n}}
+ const shared={...portal(T),...licht.uniforms,...lichter.uniforms,...fall.uniforms,
+   luftzug:{value:new T.Vector2()},waterTime:{value:0},buildingsDepth:{value:shadow.depthTexture},shadowView:{value:matrix},sunBias:{value:1/n}}
  const kit=druckbogen(detail,()=>fragment,[],{...shared,bildhoehe:{value:1}},mastkontur)
+ lichter.erfasse(kit)
  const materials=new Map()
  function material(hex,style=0){
    const k=hex+'.'+style
@@ -488,49 +521,37 @@ export function printWorld(renderer,scene,detail){
      const tint=new T.Vector4(((hex>>16)&255)/255,((hex>>8)&255)/255,(hex&255)/255,style)
      const uniforms={...shared,tint:{value:tint},sheet:{value:null}}
      materials.set(k,new T.ShaderMaterial({uniforms,vertexShader:vertex,fragmentShader:fragment,
-       side:T.DoubleSide,transparent:style===55,depthWrite:style!==55,defines:style===54||style===55?{FUHRPARK:1}:style===30?{BAU:1}:style===48?{WALD:1}:{}}))
+       side:T.DoubleSide,transparent:style===55,depthWrite:style!==55,defines:style===54||style===55?{FUHRPARK:1}:style===30?{BAU:1}:style===48?{WALD:1}:style===12?{MARKIERUNG:1}:{}}))
    }
    return materials.get(k)
  }
  // Ein Schattenpass für die Häuser und Bäume der unmittelbaren Umgebung.
  // Auf gleicher Position bleibt das Tiefenbild beim Umschauen erhalten.
- let cx=Infinity,cz=Infinity
- function shade(x,y,z){
+ let cx=Infinity,cz=Infinity,az=Infinity,h=Infinity
+ function shade(x,y,z,s){
    kit.uniforms.bildhoehe.value=renderer.domElement.height
-   if(Math.hypot(cx-x,cz-z)<32)return
-   cx=x;cz=z
-   sun.position.set(x-153.6,y+240,z+144)
+   licht.setze(s)
+   lichter.update(x,z,s.stunde,s.nacht)
+   shared.luftzug.value.set(s.bildzeit,s.ruhig?0:s.wind)
+   shared.waterTime.value=s.bildzeit
+   // Auch im Stand folgt die Schattenkarte dem wechselnden Sonnenstand.
+   if(s.direkt<.001)return
+   const winkel=Math.atan2(s.ost,s.sued)
+   if(Math.hypot(cx-x,cz-z)<32&&Math.abs(az-winkel)<.008&&Math.abs(h-s.hoch)<.004)return
+   cx=x;cz=z;az=winkel;h=s.hoch
+   sun.position.set(x+s.ost*320,y+Math.max(.055,h)*320,z+s.sued*320)
    sun.lookAt(x,y,z)
    sun.updateMatrixWorld()
    matrix.multiplyMatrices(sun.projectionMatrix,sun.matrixWorldInverse)
-   const before=renderer.getRenderTarget()
-   scene.overrideMaterial=depth
-   renderer.setRenderTarget(shadow)
-   renderer.render(scene,sun)
-   renderer.setRenderTarget(before)
-   scene.overrideMaterial=null
+   const before=renderer.getRenderTarget(),original=scene.overrideMaterial
+   try{
+     scene.overrideMaterial=depth
+     renderer.setRenderTarget(shadow)
+     renderer.render(scene,sun)
+   }finally{
+     renderer.setRenderTarget(before)
+     scene.overrideMaterial=original
+   }
  }
  return {kit,material,shade}
-}
-
-export function sky(scene){
- const sky=new T.Mesh(new T.SphereGeometry(1600,24,14),new T.ShaderMaterial({
-  side:T.BackSide,depthWrite:false,
-  vertexShader:`varying vec3 direction;
-   void main(){direction=position;gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+position,1.);}`,
-  fragmentShader:`varying vec3 direction;
-   void main(){
-    vec3 v=normalize(direction);
-    float t=smoothstep(.0,.66,max(0.,v.y));
-    vec3 c=mix(vec3(.87,.833,.737),vec3(.325,.512,.61),sqrt(t));
-    c+=.028*smoothstep(.55,.94,sin(v.y*54.+v.z*7.+sin(v.x*4.)))*t;
-    c+=.16*pow(max(0.,dot(v,normalize(vec3(-.48,.75,.45)))),18.);
-    gl_FragColor=vec4(c,1.);
-   }`
- }))
- sky.frustumCulled=false
- sky.renderOrder=-10
- // Himmel ausschliesslich in der Spielkamera.
- sky.layers.set(1)
- scene.add(sky)
 }

@@ -235,7 +235,7 @@ function lampe({p,a,k,box,stab,strebe,seed},{art}){
  if(alt){
    // Kurze Wohnwege mit runder Mastaufsatzleuchte.
    stab(0,h+.056,0,.188,.201,eisen)
-   stab(0,h+.269,0,.346,.239,glas)
+   stab(0,h+.269,0,.346,.239,glas,12)
    for(const s of [-1,1])box(s*.17,h+.254,0,.024,.283,.03,c)
    stab(0,h+.386,0,.521,.064,c)
    k.ell(...p(0,h+.419,0),.504,.153,.504,c,6,0,a)

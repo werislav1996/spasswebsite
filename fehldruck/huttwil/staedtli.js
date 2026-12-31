@@ -1,3 +1,4 @@
+import {stoff} from './wind.js'
 // Marktgasse und Brunnenplatz. Die Hausachsen kommen aus den Grundrissen,
 // die Platzkante aus der AV und SWISSIMAGE 2024. Die Schaufenster und
 // verschiebbaren Elemente zeigen verschiedene Jahre und sind angenähert.
@@ -129,8 +130,8 @@ function stockli(model){
    rod([u,y,.179],[u,y+1.52*Math.sin(theta),.179+1.52*Math.cos(theta)],.035,steel)
    const h=y+.999*Math.sin(theta)-d*.5*Math.cos(theta)
    const v=.18+.999*Math.cos(theta)+d*.5*Math.sin(theta)
-   box(u,h,v,.024,d,d,[gold,0x385283,ox,red][i],0,-theta)
-   for(const side of [-1,1])k.poster(banner(k,i),...pt(u+.017*side,h,v),d,d,a+side*pi/2,-side*theta)
+   box(u,h,v,.024,d,d,[gold,0x385283,ox,red][i],stoff(d/2,false,true),-theta)
+   for(const side of [-1,1])k.poster(banner(k,i),...pt(u+.017*side,h,v),d,d,a+side*pi/2,-side*theta,0,stoff(d/2,true,true))
  }
  rod([7.653,level+3.153,.082],[7.653,level+3.153,.66],.06)
  lantern(s,7.653,level+2.923,.649)

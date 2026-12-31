@@ -16,6 +16,7 @@ void main() {
   mat3 b=mat3(m);
   norm=normalize(b*(normal/vec3(dot(b[0],b[0]),dot(b[1],b[1]),dot(b[2],b[2]))));
   dye=pigment;
+  ${kontur?.faerbung??''}
   rim=uv;
   printUV=vec4(atlas.xy+uv*atlas.zw,atlas.z,atlas.w);
   gl_Position=projectionMatrix*viewMatrix*p;
@@ -52,6 +53,8 @@ export function druckbogen(scene,fragmentShader,lamps=[],extra={},kontur) {
   const cube=new T.BoxGeometry(), tube=new T.CylinderGeometry(.5,.5,1,16),
     orb=new T.SphereGeometry(.5,10,7), plane=new T.PlaneGeometry(),
     cone=new T.CylinderGeometry(.05,.5,1,24,1,true),ring=new T.TorusGeometry(.44,.06,6,20);
+  // Nur die Stoffbahnen brauchen unterteilte Flächen für den Wind.
+  let stoffKasten,stoffDruck;
   const batches=new Map(),tr=new T.Object3D(),up=new T.Vector3(0,1,0),dir=new T.Vector3();
   let current=scene, origin=new T.Vector3();
   function begin(x=0,y=0,z=0) {
@@ -59,6 +62,10 @@ export function druckbogen(scene,fragmentShader,lamps=[],extra={},kontur) {
   }
   function end(){current=scene;origin.set(0,0,0);}
   function place(g,x,y,z,w,h,d,color,mode=0,rx=0,ry=0,rz=0,uv=null,q=null) {
+    if(kontur?.faerbung&&mode>=168&&mode<174){
+      if(g===cube)g=stoffKasten??=new T.BoxGeometry(1,1,1,4,10,4);
+      if(g===plane)g=stoffDruck??=new T.PlaneGeometry(1,1,10,10);
+    }
     const transparent=[8,9,10,13,15,16].includes(mode);
     const mat=zusatz.get(uv)??(transparent?glaze:ink)
     const id=mat.id+'-'+current.id+'-'+g.id+'-'+transparent+'-'+(current===scene?[Math.floor(x/25),Math.floor(z/23)].join('/'):'');
@@ -125,7 +132,7 @@ export function druckbogen(scene,fragmentShader,lamps=[],extra={},kontur) {
     geaendert.add(seite.uniforms.sheet.value)
     return v;
   }
-  function sign(str,x,y,z,w,h,angle=0,fg=paper,bg=black,roll=0,tilt=0,high=str.length<4?104:74) {
+  function sign(str,x,y,z,w,h,angle=0,fg=paper,bg=black,roll=0,tilt=0,high=str.length<4?104:74,mode=1) {
     const uv=stamp([str,fg,bg].join('/'),w/h,(c,W,H)=>{
       if(bg!==null){c.fillStyle=css(bg);c.fillRect(0,0,W,H);}
       c.fillStyle=css(fg);
@@ -135,10 +142,10 @@ export function druckbogen(scene,fragmentShader,lamps=[],extra={},kontur) {
       c.scale(W*.9/c.measureText(str).width,1);
       c.fillText(str,0,0);
     },high);
-    quad(x,y,z,w,h,1,white,1,tilt,angle,roll,uv);
+    quad(x,y,z,w,h,1,white,mode,tilt,angle,roll,uv);
   }
-  function poster(uv,x,y,z,w,h,angle=0,roll=0,tilt=0) {
-    quad(x,y,z,w,h,1,white,1,tilt,angle,roll,uv);
+  function poster(uv,x,y,z,w,h,angle=0,roll=0,tilt=0,mode=1) {
+    quad(x,y,z,w,h,1,white,mode,tilt,angle,roll,uv);
   }
   function finish() {
     for(const {group,geo,mat,poses,colors,uv} of batches.values()){

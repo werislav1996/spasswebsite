@@ -257,7 +257,7 @@ vec3 waterColour(vec2 p,vec3 view,vec3 code,float style,float d){
  float shine=smoothstep(.75,.89,light)*(.28+.42*f);
  float white=smoothstep(.52,.72,light)*smoothstep(.83,.978,sin(wave+t*.41));
  c+=vec3(.365,.404,.38)*(shine+white*(.35+.43*edge))*(1.-smoothstep(18.,68.,d));
- c+=vec3(.54,.514,.418)*pow(max(dot(ray,vec3(-.48,.75,.45)),0.),71.);
+ c+=daemmerung.z*vec3(.54,.514,.418)*pow(max(dot(ray,sonnenstrahl),0.),71.);
  return c;
 }
 `

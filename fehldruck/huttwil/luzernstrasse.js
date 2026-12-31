@@ -1,3 +1,4 @@
+import {stoff} from './wind.js'
 // Luzernstrasse vom Städtli bis zur Bahnquerung. Die Fassadenachsen sind
 // auf die Aussenringe von swissBUILDINGS3D gelegt. Bodenniveaus in Metern
 // über dem Nullpunkt des Spiels. Auslagen und Geschosshöhen angenähert
@@ -381,9 +382,9 @@ function amAbzweig(model,nr,s,velo){
    box(.338,b+.029,1.294,.754,.052,.093,steel)
    box(.338,b+.031,1.294,.091,.054,.694,steel)
    rod([.338,b,1.294],[.338,b+3.14,1.294],.044,steel)
-   box(.338,b+2.11,1.511,.039,2.043,.482,iron)
+   box(.338,b+2.11,1.511,.039,2.043,.482,iron,stoff(1.0215))
    for(const side of [-1,1])
-     k.sign('feilenhauer',...p(.338+.023*side,b+2.12,1.507),1.871,.332,s.a+side*pi/2,ivory,iron,pi/2)
+     k.sign('feilenhauer',...p(.338+.023*side,b+2.12,1.507),1.871,.332,s.a+side*pi/2,ivory,iron,pi/2,0,74,stoff(1.0115,true))
    block(.338,1.294,.165,.439)
    label('bike STOP  feilenhauer',10.34,2.07,.458,3.172,.302,ivory,red)
    door(6.335,1.3,steel,2.365)

@@ -26,12 +26,16 @@ import {loadBuildings} from './buildings.js'
 import {drawHouses} from './houses.js'
 import {ground,places} from './ground.js'
 import {landmarks} from './landmarks.js'
-import {printWorld,sky} from './ink.js'
+import {spieluhr} from './tageslauf.js'
+import {wetterwahl} from './wetterwahl.js'
+import {ortston} from './ortston.js'
+import {niederschlag} from './niederschlag.js'
+import {printWorld} from './ink.js'
 import {drawTrees} from './trees.js'
 import {createPlan} from './plan.js'
 
 const $=selector=>document.querySelector(selector)
-const canvas=$('#world'),atlas=$('#atlas'),menu=$('#options')
+const canvas=$('#world'),atlas=$('#atlas'),menu=$('#options'),klima=$('#klima')
 const clamp=(v,l,r)=>Math.max(l,Math.min(r,v))
 const nextPaint=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))
 
@@ -42,8 +46,8 @@ async function start(){
  const camera=new THREE.PerspectiveCamera(68,1,.07,1750)
  camera.layers.enable(1)
  scene.add(root,detail)
- sky(scene)
- const {material,kit,shade}=printWorld(renderer,scene,detail)
+ const fall=niederschlag(THREE,renderer,scene)
+ const {material,kit,shade}=printWorld(renderer,scene,detail,fall)
  const done=v=>{$('#progress').value++;return v}
  const [buildings,{height:terrain},ways,trees]=await Promise.all([
    loadBuildings(),loadTerrain(),loadWays(),
@@ -59,6 +63,10 @@ async function start(){
  const updatePaths=paths.draw(model)
  const updateTerrain=drawTerrain({...model,height:paths.base,surface:updateWays.surface})
  const water=waterways(model)
+ fall.strassen(ways,buildings)
+ const ton=ortston(model,water),uhr=spieluhr()
+ const wetter=wetterwahl(klima,uhr,ton)
+ let zuletzt=null,zustand=uhr.tick()
  uferleben(model)
  const updateHouses=drawHouses(model)
  drawMarkings(model)
@@ -118,8 +126,13 @@ async function start(){
    camera.position.set(x,air?y+108:eyeBase+1.68,z)
    camera.rotation.set(pitch,-yaw,0,'YXZ')
    const haus=innen.update(player)
-   shade(x,y,z)
-   kit.uniforms.waterTime.value=performance.now()*.001
+   const jetzt=performance.now()
+   zustand=uhr.tick(zuletzt===null?0:Math.max(0,jetzt-zuletzt)/1000,Date.now(),reduceMotion.matches)
+   zuletzt=jetzt
+   shade(x,y,z,zustand)
+   const dach=fall.update(camera,zustand,player)
+   ton.update(player,zustand,!!haus,dach)
+   wetter.anzeige(zustand)
    renderer.render(scene,camera)
    $('#north').style.transform='rotate('+(-yaw)+'rad)'
    const lift=$('#lift')
@@ -135,7 +148,18 @@ async function start(){
  }
  const reduceMotion=matchMedia('(prefers-reduced-motion:reduce)')
  let rippleTimer=0
- const suspended=()=>menu.open||atlas.open||document.hidden
+ const suspended=()=>menu.open||atlas.open||klima.open||document.hidden
+ function ruhe(){
+   zuletzt=null
+   clearTimeout(rippleTimer)
+   ton.pause(true)
+ }
+ function weiter(){
+   if(suspended())return
+   zuletzt=null
+   ton.pause(false)
+   focusWorld()
+ }
  function draw(t){
    frame=0
    if(suspended())return
@@ -178,8 +202,13 @@ async function start(){
    dirty=false
    clearTimeout(rippleTimer)
    if((moving||settle)&&!frame)frame=requestAnimationFrame(draw)
-   else if(!player.air&&!reduceMotion.matches&&water.near(player.x,player.z))
-     rippleTimer=setTimeout(refresh,Math.max(68,performance.now()-start))
+   else{
+     // Im Stand für den Niederschlag öfter zeichnen. Auch bei ruhigem
+     // Bild laufen die Spieluhr und die Geräuschkulisse weiter.
+     const aktiv=zustand.regen+zustand.schnee>.01||zustand.sturm>.2||zustand.wechsel
+     const ms=reduceMotion.matches?1000:aktiv?44:!player.air&&water.near(player.x,player.z)?68:102
+     rippleTimer=setTimeout(refresh,Math.max(ms,performance.now()-start))
+   }
  }
  function focusWorld(){canvas.focus({preventScroll:true});lastTime=performance.now();refresh()}
  const stick=$('#stick'),knob=$('#stick i')
@@ -206,13 +235,22 @@ async function start(){
    if(atlas.open)return
    unlock()
    if(menu.open)menu.close()
+   ruhe()
    atlas.showModal()
    planTip()
    plan.open(player)
  }
  function pause(){
    unlock()
+   ruhe()
    menu.showModal()
+ }
+ function zeigeWetter(){
+   if(ride||klima.open)return
+   unlock()
+   ruhe()
+   if(menu.open)menu.close()
+   wetter.oeffnen(zustand)
  }
  function aerial(on){
    if(ride)return
@@ -273,6 +311,8 @@ async function start(){
  const stepStreet=streetWalk($('#streetwalk'),guide.list,plan,move,homes)
  $('#plan').onclick=$('#showMap').onclick=openPlan
  $('#pause').onclick=pause
+ $('#wetter').onclick=$('#zumWetter').onclick=zeigeWetter
+ klima.onclose=weiter
  $('#air').onclick=()=>aerial(!player.air)
  $('#reset').onclick=()=>move(places[0].x,places[0].z)
  $('#plus').onclick=()=>plan.zoom(1.6)
@@ -318,19 +358,21 @@ async function start(){
  }
  for(const d of [atlas,menu]){
    d.querySelector('[data-close]').onclick=()=>d.close()
-   d.onclose=()=>{if(d===atlas)plan.close();if(!suspended())focusWorld()}
+   d.onclose=()=>{if(d===atlas)plan.close();weiter()}
  }
  addEventListener('resize',resize)
  addEventListener('blur',release)
- document.addEventListener('visibilitychange',()=>{release();if(!document.hidden)refresh()})
+ document.addEventListener('visibilitychange',()=>{release();if(document.hidden)ruhe();else weiter()})
  addEventListener('keydown',e=>{
    if(e.ctrlKey||e.metaKey||e.altKey)return
+   if(klima.open)return
    if(atlas.open||menu.open){
      if(atlas.open&&e.code==='KeyM'&&!e.repeat&&e.target.tagName!=='SELECT')atlas.close()
      return
    }
    if(e.code==='Escape'&&!e.repeat){e.preventDefault();pause();return}
    if(ride)return
+   if(e.code==='KeyT'&&!e.repeat){e.preventDefault();zeigeWetter();return}
    if(e.code==='KeyE'&&!e.repeat){lift();return}
    if(e.code==='KeyM'&&!e.repeat){openPlan();return}
    if(e.code==='KeyR'&&!e.repeat){e.preventDefault();stepStreet(0);return}

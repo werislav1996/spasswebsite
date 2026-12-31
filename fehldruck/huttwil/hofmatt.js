@@ -1,3 +1,4 @@
+import {stoff} from './wind.js'
 // Hofmattstrasse 37, EGID 9081550. Fensterteilung, Vordach und Fahnen
 // nach der Strassenansicht von 2013, Gebäudevolumen aus swissBUILDINGS3D.
 // Auslagen, Plakate sowie die Seiten und Rückseite sind frei gestaltet.
@@ -119,11 +120,11 @@ export function marketHouse(model,id,faces){
    const v=3.38,b=base(m,v),t=b+6.58+(j%2)*.14
    k.cyl(...p(m,(t+b)/2,v),.074,t-b+.17,.074,grey)
    box(m+.419,t,v,1.064,.046,.052,frame)
-   box(m+.489,t-1.476,v,.824,2.891,.041,red)
-   label(name,m+.49,t-1.119,v+.025,1.976,.617,red,white,Math.PI/2)
-   k.sign(name,...p(m+.49,t-1.119,v-.025),1.976,.617,a+Math.PI,white,red,Math.PI/2)
-   k.poster(logo,...p(m+.489,t-2.51,v+.025),.667,.665,a)
-   k.poster(logo,...p(m+.489,t-2.51,v-.025),.667,.665,a+Math.PI)
+   box(m+.489,t-1.476,v,.824,2.891,.041,red,stoff(1.4455))
+   for(const seite of [-1,1])
+     k.sign(name,...p(m+.49,t-1.119,v+.025*seite),1.976,.617,a+(seite<0?Math.PI:0),white,red,Math.PI/2,0,74,stoff(1.0885,true))
+   k.poster(logo,...p(m+.489,t-2.51,v+.025),.667,.665,a,0,0,stoff(2.4795,true))
+   k.poster(logo,...p(m+.489,t-2.51,v-.025),.667,.665,a+Math.PI,0,0,stoff(2.4795,true))
    post(m,v,.065)
  }
  // Verkaufsständer mit Bügeln, Rollen und farbigem Stoff unter dem Vordach.

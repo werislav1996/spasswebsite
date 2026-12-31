@@ -240,3 +240,40 @@ dialog p{font:14px/1.36 Text,Arial}
 @media(max-height:460px) and (max-width:509px){
  #atlas.innen #raumwahl{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+
+/* Die kleine Zeitmarke sitzt ausserhalb der beiden Steuerflächen. */
+#wetter{position:absolute;right:max(var(--pad),env(safe-area-inset-right));top:calc(max(var(--pad),env(safe-area-inset-top)) + 118px);display:flex;align-items:center;gap:9px;background:var(--ink);color:var(--paper);box-shadow:3px 3px 0 #10121457;padding:7px 10px;transform:rotate(.65deg)}
+#wetter kbd{margin:0}#wetter strong{font:21px/1 Block,sans-serif;font-variant-numeric:tabular-nums}
+#wetter span{border-left:2px solid var(--red);padding-left:9px;font:700 12px/1.2 monospace;letter-spacing:.04em}
+#klima{width:min(435px,94vw);max-width:95vw;max-height:94dvh;overflow-y:auto;padding:clamp(13px,3.4vw,23px)}
+.zeitkopf,.zeile,.klimazeile,.zeitpunkte{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.zeitkopf small{font-size:13px}.zeitkopf button{font:26px/1 Arial,sans-serif;padding:3px 8px;background:var(--red)}
+#klima h2{font:clamp(36px,6.3vh,56px)/1.12 Block,sans-serif;letter-spacing:-.008em;margin:6px 0 15px;border-block:3px solid;text-transform:uppercase}
+#klima label{display:block;font:700 12px/1.2 monospace;letter-spacing:.05em;text-transform:uppercase}
+#klima select{display:block;width:100%;background:#fffdf4;font:600 15px/1.2 Text,sans-serif;color:var(--ink);border:2px solid;padding:9px 5px;border-radius:0;height:42px;margin-top:5px}
+#klima :focus-visible{outline:3px solid #0c736c;outline-offset:2px}
+.zeile{margin:12px 0 0}#uhrwert{font:38px/1 Block,sans-serif;color:var(--red)}
+#stunde{width:100%;cursor:pointer;min-height:27px;margin:3px 0 6px;accent-color:var(--red)}
+.zeitpunkte button{flex:1;padding:10px 0;font-size:18px}
+.klimazeile{border-top:2px solid;margin-top:16px;padding-top:14px;align-items:flex-start;gap:14px}
+.klimazeile div{flex:1;min-width:0}
+#ortston{width:100%;height:42px;margin-top:5px;padding:3px;font-size:18px}
+#ortston[aria-pressed=true]{color:var(--mint)}
+#uebernehmen{width:100%;display:flex;justify-content:space-between;background:var(--red);color:white;font-size:23px;padding:11px 14px}
+@media(max-width:640px),(max-height:520px){
+ #wetter{top:109px;right:10px;gap:6px;padding:6px 8px}
+ #wetter strong{font-size:18px}#wetter span{font-size:11px;padding-left:6px}
+ #klima select{font-size:13px}#klima h2{font-size:36px}
+}
+@media(max-height:390px){
+ #wetter{top:61px;right:58px}
+ #klima{padding:9px 13px}
+ #klima h2{display:none}
+ #klima .zeitkopf{margin-bottom:5px}#klima p{display:none}
+ #klima .zeile{margin:4px 0 0}#klima #uhrwert{font-size:24px}
+ #klima .klimazeile{margin:7px 0;padding:5px 0 0}
+ .zeitpunkte button{padding:5px 0;font-size:14px}
+ #klima select,#ortston{height:31px;padding:4px}
+ #klima #stunde{margin:0;min-height:18px}
+ #uebernehmen{font-size:18px;padding:7px 10px}
+}

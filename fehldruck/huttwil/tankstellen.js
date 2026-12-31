@@ -1,3 +1,4 @@
+import {stoff} from './wind.js'
 // Die Dachränder in swissBUILDINGS3D bestimmen Achse und Höhe. u läuft
 // von links nach rechts, v vom Haus zur Strasse. Höhen beziehen sich
 // auf dieselben 640 m ü. M. wie das Terrain. Beträge sind Kulisse.
@@ -136,7 +137,7 @@ function ceiling(s,level,x,v,width,depth,lights){
  s.box(x,h+.142,v,width,.305,depth,ivory,6)
  for(const [i,j] of lights){
    s.box(i,h-.062,j,.477,.12,.714,steel,6)
-   s.box(i,h-.128,j,.382,.048,.635,white)
+   s.box(i,h-.128,j,.382,.048,.635,white,12)
  }
  return h
 }
@@ -287,9 +288,9 @@ function centralgarage(model){
    const t=site(model,x,z,.531)
    t.k.cyl(...t.pt(0,3.41,0),.082,6.927,.082,alu)
    t.box(.668,6.68,0,1.55,.051,.063,alu)
-   t.box(.738,4.682,0,1.215,3.96,.046,i%2?ivory:ochre)
+   t.box(.738,4.682,0,1.215,3.96,.046,i%2?ivory:ochre,stoff(1.98))
    for(const q of [-1,1])
-     t.k.sign(i%2?'SUZUKI':'OPEL',...t.pt(.738,4.682,.035*q),3.158,.708,t.a+(q<0?pi:0),i%2?blue:black,i%2?ivory:ochre,pi/2)
+     t.k.sign(i%2?'SUZUKI':'OPEL',...t.pt(.738,4.682,.035*q),3.158,.708,t.a+(q<0?pi:0),i%2?blue:black,i%2?ivory:ochre,pi/2,0,74,stoff(1.98,true))
    model.ground.post(x,z,.091)
  }
  vehicle(model,...s.xy(-.48,-3.73),s.a+.107,5,3)

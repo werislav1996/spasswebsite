@@ -15,6 +15,7 @@ Im FEHLDRUCK-Hauptmenü **Huttwil → Frei erkunden** auswählen. Der [Rundgang]
 | Lift bedienen | **M → Unterführung → Lift** wählen oder zur Lifttür am Hausperron gehen. Mit **E** oder der Schaltfläche einsteigen. Unten führt dieselbe Bedienung zurück zu Gleis 1. |
 | Strasse besuchen | Im Ortsplan unter **Strassen** eine der 90 Strassen auswählen. Die türkise Linie zeigt den Verlauf. **Zur Strasse** springt an den markierten Ort. |
 | Balkone und Terrasse | Im Ortsplan führt **Balkone** zur Staldenstrasse 3. **Terrasse** zeigt die Rückseite der Luzernstrasse 14 von der Eriswilstrasse aus. |
+| Zeit, Wetter und Ton | **T** drücken oder die Uhr antippen. Uhrzeit und Wetter mit **Übernehmen** bestätigen. **Ton aus** schaltet die Umgebungsgeräusche ein. |
 | Blickrichtung wechseln | **R** wechselt zwischen Start und [Rückweg](./huttwil/rueckweg.js) der gewählten Strasse. Im Ortsplan lässt sich im Feld **Start** auch **Rückweg** wählen. |
 | Hausnummer besuchen | Bei den Strassen 11 bis 90 im Ortsplan das Feld **Start** öffnen, eine Nummer wählen und **Zum Haus** drücken. Ohne Nummer bleibt **Zur Strasse** aktiv. |
 | Nahansichten | Mit **M** im Ortsplan zu **Passage** bis **Stockrosen** scrollen. **Klappläden** führt zur Spitalstrasse 14, **Podest** zur Aussentreppe am Dornackerweg 16a. |
@@ -222,7 +223,7 @@ An der alten Turnhalle sind Dachform, Eingangsbereich und Kamin ausgearbeitet. H
 
 [eaves.js](./huttwil/eaves.js) ergänzt eine Unterseite und schliesst Traufen und Ortgänge. Die modellierte Stärke von 14 bis 22 cm richtet sich nach der Dachfläche. [openings.js](./huttwil/openings.js) prüft die Höhe für jede Fensterachse einschliesslich des Rahmens. Dafür werden Wandknicke, Dachschrägen und tiefere Vordächer berücksichtigt. Für Balkontüren wird bei Platzmangel zuerst die Tür verschoben oder die geschätzte Geschosshöhe angepasst. Glasflächen haben eine Kante und werfen einen einzelnen Lichtreflex.
 
-Alle acht Perronuhren sind beidseitig ablesbar. Gehäuse, umlaufender Rand, Zeiger und Dachhalter sind räumlich modelliert. Vier Zifferblätter liegen am Kirchturm an. Die Uhrzeit ist fest eingestellt.
+Alle acht Perronuhren sind beidseitig ablesbar. Gehäuse, umlaufender Rand, Zeiger und Dachhalter sind räumlich modelliert. Vier Zifferblätter liegen am Kirchturm an. Die Zeiger der Perronuhren und der Turmuhr folgen der Spieluhr.
 
 ### Bäche, Ufer und Gartenpools
 
@@ -414,6 +415,16 @@ Im Ortsplan führen die letzten 16 Ziele von **Bübü** bis **Bioladen**. Der Ru
 
 **Gewerbe.** Die [16 Werkstatt- und Ladenzugänge](./huttwil/hallenhof.js) an der Industriestrasse und Ziegelbachstrasse verwenden die vermessenen Gebäudeseiten. Die Bilder des [Werkhofs](https://www.neo1.ch/artikel/neuer-werkhof-in-huttwil-eingeweiht) zeigen die rote Rahmentür, Metallverkleidungen und offene Hallenbuchten. Den [Standort](https://www.huttwil.ch/verwaltung/verwaltung/werkhof.html/309) teilen sich Gemeinde und [IBH](https://www.ibhag.ch/kontakt/). Welche Bucht zu welchem Gebäudeteil gehört, ist angenähert. An der Ziegelbachstrasse 4 orientieren sich der gedeckte Verkaufseingang, die Bank und die Holzregale an [Aufnahmen von Biofarm](https://biofarm.ch/de/neubau/neuigkeiten-vom-bau/unser-herzstuck-ist-eroffnet). Die Beschriftungen der Betriebe [KIBAG](https://kibag.ch/unternehmen/standorte/kibag-bauleistungen-huttwil), [AC-Profil](https://ac-profil.ch/kontakt), [Bigla](https://www.huttwil.ch/wirtschaft/gewerbe.html/121/company/202) und [Woodwork](https://woodwork.ch/anfahrt-und-kontakt/) folgen den Adressen. Die Schilder, Holz- und Profilregale, Paletten, Bedienelemente und Torbreiten sind eigene Modelle. Hinter den offenen Toren ist nur die erste Regalreihe zu sehen.
 
+### Tageslauf und Wetter
+
+Eine Stunde im Rundgang entspricht einem ganzen Spieltag. Im Menü **T** lässt sich die [Spieluhr](./huttwil/tageslauf.js) minutengenau anhalten. Die vier Tasten springen zum Morgen, Tag, Abend oder in die Nacht. Wer ab der gewählten Zeit weitergehen will, wählt vor **Übernehmen** wieder **Tageslauf**. Im Ortsplan, im Menü und bei verborgenem Tab pausiert der Rundgang.
+
+**Schweizer Ortszeit** verwendet die Geräteuhr in der Zeitzone Europe/Zurich mit Sommer- und Winterzeit. Die [Beleuchtung](./huttwil/atmosphaere.js) nähert den Sonnenstand in Huttwil für das jeweilige Datum an. Bei frei gewählter Uhrzeit und im beschleunigten Tageslauf entspricht der Sonnenbogen einem Tag Ende Mai. In der Dämmerung gehen [Lichter](./huttwil/nachtlicht.js) an Strassen, Läden, Häusern, Perrons, Vordächern und in Gärten an. Die Verteilung heller Wohnfenster ist gestaltet. Sie sagt nichts über die Nutzung der Gebäude aus.
+
+Die sechs Wetterlagen Sonne, Bewölkung, Nebel, Regen, Gewitter und Schnee lassen sich unabhängig von der Uhrzeit wählen. **Wechselnd** verbindet sie fliessend. Der Rundgang ruft keine Wetterdaten ab. Bei [Niederschlag](./huttwil/niederschlag.js) prüft eine lokale Tiefenkarte, welche Flächen frei liegen. Die Radspuren im Schnee folgen den Strassenachsen. Spiegelungen und Schneedecke sind grafische Annäherungen. Bei reduzierter Bewegung entfallen Blitzlicht und bewegte Partikel.
+
+Der [Wind](./huttwil/wind.js) bewegt Blätter, Gräser und Fahnen. Der [Ortston](./huttwil/ortston.js) wird im Browser erzeugt und ist beim Start ausgeschaltet. Beim Gehen verändern sich Richtung und Lautstärke des Bachs. Unter Dach und in den Innenräumen klingen Wind und Regen gedämpft. Zum vollen Stundenschlag ist im Umkreis der Kirche die Glocke zu hören. Der Ort bleibt menschenleer.
+
 ### Huttwil aus 1,68 m Augenhöhe
 
 **Fenster und Dächer.** Bei 13 482 Wohnfenstern verschiebt sich der [Blick ins Zimmer](./huttwil/zimmereinblick.js) beim Vorbeigehen. Regale, Lampen und Fensterbänke liegen in verschiedenen Tiefen. Die Zimmer sind Kulissen. An den Fassaden sitzen 905 Lamellenstoren, 1 169 Kräutertöpfe und 5 944 [Ladenbänder](./huttwil/fensterbeschlag.js). An 58 Häusern folgen [Rinnen und 71 Fallrohre](./huttwil/spenglerei.js) der Dachkante. Form, Farbe und Ausstattung dieser Details sind für das Spiel entworfen.
@@ -502,12 +513,16 @@ Vierzehn zusätzliche Prüfungen verwenden dieselben Modelle und Kartendaten wie
 | `huttwil-haustueren.mjs` | Türblätter und Vordächer, Gartenzugänge, sechs Adressansichten und der Aufgang am Dornackerweg |
 | `huttwil-hausanschluss.mjs` | Belag vor 964 Türen, 13 neue Zugänge in beiden Richtungen und vier Aussentreppen |
 | `huttwil-schaufenster.mjs` | 42 Auslagen, sechs Sichtschutzfelder am Schultheissenbad und zwei Fenster an der Eriswilstrasse |
+| `huttwil-tageslauf.mjs` | Sonnenstand, Tageswechsel, Schweizer Zeitumstellungen, Uhrzeiger, Wetterwechsel und reduzierte Bewegung |
+| `huttwil-nachtlicht.mjs` | Lage und Verteilung der Lichtquellen bei Strassen, Häusern, Läden, Bahnhof und Gärten |
+| `huttwil-wetter.mjs` | Dachschutz bei allen 20 Innenräumen, beiden Unterführungen und einer Tankinsel, Radspuren und Tiefenkarte |
+| `huttwil-windton.mjs` | Wind an Bäumen und Fahnen, Bachabschnitte, stehende Gewässer und Stundenschlag |
 | `huttwil-wohnfenster.mjs` | Wohnfenster, Storen, Fensterbänke, Ladenbänder und die Lage der Regenrohre |
 | `huttwil-hofkanten.mjs` | Anschlüsse der Einfahrten, Profil der Randsteine und Lage der Rinnen |
 | `huttwil-straeucher.mjs` | Wuchsformen, Befestigung am Boden und Detailstufen der Sträucher |
 | `huttwil-hausgarten.mjs` | Bodenbedeckung aller Beetgeometrien, Abstände zum Gehweg und zu den Eingängen |
 
-Für die Sichtkontrolle lässt sich mit **N** jede Strasse aus Augenhöhe aufrufen. Mit **R** wechselt die Ansicht zum zweiten Standort derselben Strasse. Der Bildvergleich umfasst je eine Aufnahme pro Richtung, insgesamt 180 Spielansichten. Die automatischen Messungen entlang der Achsen ergänzen diesen Rundgang. Die Stichproben belegen keine vollständige Übereinstimmung mit aktuellen Aufnahmen vor Ort.
+Für die Sichtkontrolle lässt sich mit **N** jede Strasse aus Augenhöhe aufrufen. Mit **R** wechselt die Ansicht zum zweiten Standort derselben Strasse. Der Richtungsvergleich umfasst 180 Spielansichten. Für den Wettervergleich in Version 28 gibt es zusätzlich je vier Aufnahmen vom gleichen Startpunkt pro Strasse auf 1,68 m Augenhöhe. Bei Sonne, Regen und Schnee steht die Uhr auf 13 Uhr, bei klarem Nachthimmel auf 22.30 Uhr. Das ergibt 360 vergleichbare Ansichten. Die automatischen Messungen entlang der Achsen ergänzen diesen Rundgang. Die Stichproben belegen keine vollständige Übereinstimmung mit aktuellen Aufnahmen vor Ort.
 
 ## Daten neu importieren
 
@@ -530,6 +545,10 @@ node fehldruck/tests/huttwil-linien.mjs
 node fehldruck/tests/huttwil-hoefe.mjs
 node fehldruck/tests/huttwil-hofkanten.mjs
 node fehldruck/tests/huttwil-straeucher.mjs
+node fehldruck/tests/huttwil-tageslauf.mjs
+node fehldruck/tests/huttwil-nachtlicht.mjs
+node fehldruck/tests/huttwil-wetter.mjs
+node fehldruck/tests/huttwil-windton.mjs
 node fehldruck/tests/huttwil-wohnfenster.mjs
 node fehldruck/tests/huttwil-ufer.mjs
 node fehldruck/tests/huttwil-autos.mjs

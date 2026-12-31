@@ -1,3 +1,4 @@
+import {stoff} from './wind.js'
 // Private Gartennutzung als Spielentwurf. Die Achse folgt einer seitlichen
 // oder rückwärtigen Wand des Wohnhauses, die Aufstellfläche dem AV-Rasen.
 import {homepoints} from './homepoints.js'
@@ -145,10 +146,10 @@ function spinne({pfosten,rohr,box,stab,rnd,seed,farbe}){
      const farbe=waesche[Math.floor(rnd()*waesche.length)]
      const band=farbe===waesche[0]?waesche[(seed>>>2)%5+1]:waesche[0]
      const rand=1.779
-     box(...at(.783,rand-h/2,u),w,h,.038,farbe,0,0,-a-Math.PI/2)
+     box(...at(.783,rand-h/2,u),w,h,.038,farbe,stoff(h/2),0,-a-Math.PI/2)
      for(const s of [-1,1]){
        box(...at(.783,rand-.013,u+s*w*.39),.037,.087,.066,0xc0954c,0,0,-a-Math.PI/2)
-       box(...at(.783,rand-h+.061+s*.024,u),w+.002,.013,.047,band,0,0,-a-Math.PI/2)
+       box(...at(.783,rand-h+.061+s*.024,u),w+.002,.013,.047,band,stoff(h-.061-s*.024),0,-a-Math.PI/2)
      }
    }
  }
