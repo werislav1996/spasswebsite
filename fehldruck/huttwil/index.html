@@ -45,18 +45,20 @@
    <a href="../">← Hauptmenü</a>
   </div>
   <p>WASD zum Gehen, Shift zum Rennen. Ziehe zum Umsehen oder nutze die Pfeiltasten. Ein Klick ins Bild aktiviert die Maussteuerung. Esc gibt die Maus frei.</p>
+  <p><b>M → Innenräume</b> zeigt fünf begehbare Häuser. Wähle einen Namen für den Eingang oder «Drinnen» für einen Start im Gebäude. Die Türen öffnen sich beim Gehen in beide Richtungen. Bei Woodwork führt der Weg im Vorbau nach links.</p>
   <p>Auf dem Touchscreen links bewegen und rechts umsehen. Mit F wechselst du in den Vogelblick, mit M zum Ortsplan. Im Ortsplan sind die Strassen vom Brunnenplatz nach aussen geordnet. Bei den Quartierstrassen 11 bis 90 kannst du auch eine Hausnummer wählen. Mit N und P springst du direkt zur nächsten oder vorherigen Strasse. Für einen Rundgang im Zentrum wähle im Ortsplan nacheinander Coop, Rupli, Zäntrum und Stöckli. Grädel, AGROLA, Pronto und Fredy’s zeigen die Tankstellen an der Bern- und Luzernstrasse. Migros bis Weiler zeigen die Bernstrasse, Veloladen bis Anytech die Luzernstrasse. Schüpbach bis Ründi führen über die Langenthalstrasse, Bögen bis Blumen über die Eriswilstrasse. Wähle im Ortsplan «Fusswege» für die acht Einstiege vom Hausweg bis zum Widisberg. Du kannst auch direkt auf eine gestrichelte Weglinie tippen. Unter «Unterführung» führt die blaue Linie über die PU West und den Mittelperron durch die PU Ost bis zur Ribimatte. Am Lift kannst du mit E oder der Schaltfläche zwischen Hausperron und der PU West wechseln. «Gleis 1» bis «Waldboden» führen dich zu den Zügen, zum Bachsteg und zu Details in Gärten, an Strassen und im Wald. Mit «Passage» bis «Stockrosen» besuchst du das Postzäntrum, Hauseingänge und Vorgärten. Ganz unten führen «Bübü» bis «Bioladen» zu Auslagen, Hangtreppen und Werkhöfen. «P Badi» zeigt die Zufahrt mit der Bauminsel, «Badi» die Schwimmbecken.</p>
   <small>Geodaten</small>
   <p>swissALTI3D, swissBUILDINGS3D 3.0 Beta, SWISSIMAGE, swissSURFACE3D sowie amtliche Strassen- und Gebäudeadressverzeichnisse ©swisstopo. Bodenbedeckung, Vorbauten und Verkehr aus der amtlichen Vermessung des Kantons Bern. Die Ladenfronten folgen Ortsfotos verschiedener Jahre und Adressen. Luftbilder und Höhendaten geben Hinweise auf Gärten, Balkone und Dachterrassen. Wo Angaben fehlen, sind Lage und Form angenähert. Fenster, Auslagen, Geländer und Möblierung sind für FEHLDRUCK gestaltet. Der Link im Ortsplan öffnet Google Street View separat, sofern in der Nähe ein Panorama verfügbar ist.</p>
  </dialog>
  <dialog id="atlas">
-  <div class="toolbar"><strong>Huttwil <small>Ortsplan</small></strong><button id="fusswege" aria-pressed="false" aria-controls="paper places">Fusswege</button><button id="puost" aria-pressed="false" aria-controls="paper places">Unterführung</button><button data-close>Zurück ×</button></div>
+  <div class="toolbar"><strong>Huttwil <small>Ortsplan</small></strong><button id="fusswege" aria-pressed="false" aria-controls="paper places">Fusswege</button><button id="puost" aria-pressed="false" aria-controls="paper places">Unterführung</button><button id="raeume" aria-pressed="false" aria-controls="paper raumwahl">Innenräume</button><button data-close aria-label="Ortsplan schliessen"><span>Zurück </span>×</button></div>
   <div class="viewport">
    <canvas id="paper" aria-label="Ortsplan. Einen freien Standort anklicken oder unten einen Ort wählen."></canvas>
    <div class="tools"><button id="plus" aria-label="Vergrössern">+</button><button id="minus" aria-label="Verkleinern">−</button><button id="center" aria-label="Standort zentrieren">◎</button></div>
   </div>
   <p id="tip" role="status">Tippe auf eine freie Stelle im Plan oder wähle einen Ort.</p>
   <div id="places"></div>
+  <div id="raumwahl"></div>
   <div id="streetwalk">
    <label for="street">Strassen <small>ab Zentrum</small></label>
    <button type="button" data-back aria-label="Vorherige Strasse" title="Vorherige Strasse (P)">‹</button>

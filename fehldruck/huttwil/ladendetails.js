@@ -92,8 +92,11 @@ function post(s,shop,fenster,m,w,cap,level){
    box(x,h,.568,.237,.222,.021,weinrot)
    k.sign('B',...p(x,h,.588),.206,.157,a,creme,null)
  }else{
-   box(m,h,.483,sw,.318,.103,shop.sign)
-   k.sign(shop.name,...p(m,h+.007,.543),sw*.88,.214,a,shop.ink,null)
+   // Das Lichtband der Bäckerei sitzt über der linken Auslage.
+   // Die Tür zur Passage hat einen eigenen Sturz und Sensor.
+   const mitte=shop.kind==='bakery'?m-2.72:m
+   box(mitte,h,.483,sw,.318,.103,shop.sign)
+   k.sign(shop.name,...p(mitte,h+.007,.552),sw*.88,.214,a,shop.ink,null)
  }
  if(post){
    const x=links+.175

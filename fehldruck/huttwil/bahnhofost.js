@@ -144,7 +144,9 @@ function passage(model,bistro){
      if(i===n)continue
      box(u+p/2,h-.324,.27+d/2,p-.032,.027,Math.hypot(d,.64),0x8da5a0,8,m)
      box(u+p/2,h-.743,d+.27,p-.034,.177,.024,0x9cb9bc,8)
-     if(i%2)k.cyl(...pt(u+p/2,h-.913,.86),.344,.13,.344,0xffe4ad,12)
+     // Die beiden mittleren Felder bleiben über dem Türschild frei.
+     const leuchte=j===3&&i<n/2?i%2===0:i%2===1
+     if(leuchte)k.cyl(...pt(u+p/2,h-.913,.86),.344,.13,.344,0xffe4ad,12)
      if(i%3===0)rod([u,h-.873,.34],[u,h-.861,d+.26],.072,rot)
    }
  }

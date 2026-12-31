@@ -91,7 +91,7 @@ export function createPlan(canvas,{ways,buildings,places,move,valid}){
   }else k=k===oldMin?min:clamp(k*w/oldWidth,min,30)
   const start=!player
   player=p
-  if(start&&walking==='passage')fit()
+  if(start&&(walking==='passage'||walking==='raum'))fit()
   limit()
   render()
   document.fonts.ready.then(request)
@@ -203,7 +203,7 @@ export function createPlan(canvas,{ways,buildings,places,move,valid}){
    for(const a of paths){
     if(a.x1<x0||a.x0>x1||a.z1<z0||a.z0>z1)continue
     if(!track)ctx.fill(a.path,'evenodd')
-    if(a.route&&walking!=='passage'&&(walking||k>.46)){
+    if(a.route&&walking!=='passage'&&walking!=='raum'&&(walking||k>.46)){
      ctx.save()
      ctx.lineCap='round'
      ctx.strokeStyle=paper
@@ -275,7 +275,7 @@ export function createPlan(canvas,{ways,buildings,places,move,valid}){
   ctx.lineJoin='round';ctx.textAlign='center'
   ctx.font=(small?15:18)+'px Block, sans-serif'
   if(front)markFront(used)
-  const visible=places.filter(p=>!walking||p[walking]).map(p=>({p,x:px(p.x),y:py(p.z)})).filter(a=>a.x>0&&a.x<w&&a.y>0&&a.y<h)
+  const visible=places.filter(p=>walking?p[walking]:!p.raum).map(p=>({p,x:px(p.x),y:py(p.z)})).filter(a=>a.x>0&&a.x<w&&a.y>0&&a.y<h)
   // Bei niedriger Vergrösserung zuerst den Durchgang beschriften.
   if(walking==='passage')visible.sort((a,b)=>Number(b.p.name.startsWith('PU '))-Number(a.p.name.startsWith('PU ')))
   else visible.sort((a,b)=>w<540?b.x-a.x:a.y-b.y)
@@ -402,7 +402,7 @@ export function createPlan(canvas,{ways,buildings,places,move,valid}){
   if(hit?.visit)return hit.visit()
   if(hit)return move(hit.p.x,hit.p.z)
   const X=cx+(x-w/2)/k,Z=cz+(y-h/2)/k
-  if(walking){
+  if(walking&&walking!=='raum'){
    // Auch auf dem Handy den schmalen Strich treffen. Den Standort auf
    // die Achse projizieren und in Richtung des Weges schauen.
    let best=Math.min(12/k,24),view

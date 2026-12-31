@@ -154,8 +154,16 @@ export function ground(buildings,height,passable){
  for(const h of buildings)for(const r of h.rings)block(r)
  const occupied=(x,z,r=.28)=>cells.get(key(x,z))?.some(ring=>contains(ring,x,z,r))||false
  const inside=(x,z)=>x>-3198&&x<2798&&z>-2398&&z<2798
- const stand=p=>p.unten?westSohle:height(p.x,p.z)
- const valid=(x,z,unten=false)=>unten===true?westUnten(x,z):inside(x,z)&&!occupied(x,z)&&(!passable||passable(x,z))
+ let raeume
+ const connect=check=>{raeume=check}
+ const level=(x,z)=>raeume?.(x,z)??height(x,z)
+ const stand=p=>p.unten?westSohle:level(p.x,p.z)
+ function valid(x,z,unten=false){
+   if(unten===true)return westUnten(x,z)
+   const innen=raeume?.(x,z)
+   if(innen!==undefined)return innen!==null
+   return inside(x,z)&&!occupied(x,z)&&(!passable||passable(x,z))
+ }
  function walk(p,dx,dz){
    // Teilschritte kleiner als der Spielerradius verhindern, dass dünne Kanten
    // übersprungen werden. An schrägen Wänden gleitet man entlang der Fassade.
@@ -169,7 +177,7 @@ export function ground(buildings,height,passable){
          p.unten=true
          return true
        }
-       if(!valid(x,z)||Math.abs(height(x,z)-y)>=.30)return false
+       if(!valid(x,z)||Math.abs(level(x,z)-y)>=.30)return false
        if(p.unten)p.unten=false
        return true
      }
@@ -178,5 +186,5 @@ export function ground(buildings,height,passable){
      else if(dz&&pass(p.x,p.z+dz))p.z+=dz
    }
  }
- return {block,post,valid,occupied,inside,walk,stand}
+ return {block,post,valid,occupied,inside,walk,stand,connect}
 }

@@ -1,5 +1,6 @@
 // Dieselbe Schraffur, derselbe Stempelatlas und dieselben sRGB-Farben wie im Druckhaus.
 // Für die gemessenen Dreiecke gibt es zusätzlich lokale Fassadenkoordinaten.
+import {durchgang,portal} from './innenlicht.js'
 import {materialtinte} from './baustoffe.js'
 import {waterInk} from './water.js'
 import {druckbogen,raster} from '../druckbogen.js'
@@ -57,6 +58,7 @@ varying vec3 world,norm;
 varying vec4 dye,printUV;
 varying vec2 rim;
 ${raster}
+${durchgang}
 float shadow(vec3 n) {
  vec3 t=(shadowView*vec4(world+n*(sunBias*230.),1.)).xyz*.5+.5;
  vec2 bounds=abs(t.xy-.5);
@@ -204,6 +206,7 @@ vec3 haus(vec3 base,vec4 f,float d){
 }
 void main(){
  vec3 c=dye.rgb; float mode=floor(dye.a+.5);
+ if(ausgespart(world))discard;
  // Oberflaechen
  vec3 n=normalize(norm);
  if(!gl_FrontFacing)n=-n;
@@ -443,7 +446,7 @@ export function printWorld(renderer,scene,detail){
  const sun=new T.OrthographicCamera(-116,116,116,-116,2,710)
  sun.layers.set(2) // Nur Häuser, Bäume und Ausstattung werfen Schatten.
  const depth=new T.MeshBasicMaterial({side:T.DoubleSide,colorWrite:false})
- const shared={waterTime:{value:0},buildingsDepth:{value:shadow.depthTexture},shadowView:{value:matrix},sunBias:{value:1/n}}
+ const shared={...portal(T),waterTime:{value:0},buildingsDepth:{value:shadow.depthTexture},shadowView:{value:matrix},sunBias:{value:1/n}}
  const kit=druckbogen(detail,()=>fragment,[],shared)
  const materials=new Map()
  function material(hex,style=0){

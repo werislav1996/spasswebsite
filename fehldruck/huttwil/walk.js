@@ -1,3 +1,4 @@
+import {innenraeume} from './innenraeume.js'
 import {hausgarten} from './hausgarten.js'
 import {strassenleben} from './strassenleben.js'
 import {vorplatzautos} from './vorplatzautos.js'
@@ -78,6 +79,8 @@ async function start(){
  kit.finish()
  detail.traverse(o=>o.layers.enable(2))
  const updateDetails=sichtweite(detail,THREE)
+ const innen=innenraeume(model,scene)
+ const ziele=[...places,...innen.raeume.map(r=>r.ziel)]
  const player={...places[0],air:false}
  let selectedTarget=null,ride=null
  let lastTime=0,frame=0,dirty=true
@@ -109,6 +112,7 @@ async function start(){
    updateDetails(x,z)
    camera.position.set(x,air?y+108:eyeBase+1.68,z)
    camera.rotation.set(pitch,-yaw,0,'YXZ')
+   const haus=innen.update(player)
    shade(x,y,z)
    kit.uniforms.waterTime.value=performance.now()*.001
    renderer.render(scene,camera)
@@ -119,7 +123,9 @@ async function start(){
    const near=places.reduce((p,q)=>Math.hypot(x-p.x,z-p.z)<Math.hypot(x-q.x,z-q.z)?p:q)
    const distance=Math.hypot(x-near.x,z-near.z)
    if(selectedTarget&&Math.hypot(x-selectedTarget.x,z-selectedTarget.z)>4)selectedTarget=null
-   const district=ride?'Lift':player.unten?'PU West':selectedTarget?.label??(distance<17?near.name:guide.nearest(x,z)||(distance<76?near.name:'Oberaargau'))
+   const district=haus??(ride?'Lift':player.unten?'PU West':selectedTarget?.label??(distance<17?near.name:guide.nearest(x,z)||(distance<76?near.name:'Oberaargau')))
+   const region=haus?'Innen':'BE'
+   if($('.district small').textContent!==region)$('.district small').textContent=region
    if($('#location').textContent!==district)$('#location').textContent=district
  }
  const reduceMotion=matchMedia('(prefers-reduced-motion:reduce)')
@@ -219,7 +225,7 @@ async function start(){
    focusWorld()
  }
  function move(x,z,view,label){
-   const place=places.find(p=>p.x===x&&p.z===z)
+   const place=ziele.find(p=>p.x===x&&p.z===z)
    const unten=!!(view??place)?.unten
    if(!floor.valid(x,z,unten)){
      $('#tip').textContent='Dieser Punkt ist versperrt. Wähle eine Strasse oder einen freien Platz.'
@@ -228,21 +234,23 @@ async function start(){
    if(atlas.open)atlas.close()
    if(menu.open)menu.close()
    if(player.air)aerial(false)
-   selectedTarget=label?{x,z,label}:null
+   selectedTarget=label||place?.raum?{x,z,label:label??place.name}:null
    player.unten=unten
    Object.assign(player,view??{x,z,yaw:place?.yaw??player.yaw,pitch:place?.pitch??.058})
    eyeBase=floor.stand(player)
    focusWorld()
  }
- const plan=createPlan($('#paper'),{ways,buildings,places,move,valid:floor.valid})
+ const plan=createPlan($('#paper'),{ways,buildings,places:ziele,move,valid:floor.valid})
  function planTip(){
-   $('#tip').textContent=atlas.classList.contains('bahn')
+   $('#tip').textContent=atlas.classList.contains('innen')
+     ?'Name für den Eingang wählen oder direkt drinnen starten. Die Türen öffnen automatisch.'
+     :atlas.classList.contains('bahn')
      ?'Tippe auf die blaue Linie zwischen Bahnhof und Ribimatte oder wähle einen Einstieg.'
      :atlas.classList.contains('wege')
        ?'Tippe auf eine gestrichelte Linie oder wähle einen der acht Einstiege.'
        :'Tippe auf eine freie Stelle im Plan oder wähle einen Ort.'
  }
- const routen=[['#fusswege','wege','trail'],['#puost','bahn','passage']]
+ const routen=[['#fusswege','wege','trail'],['#puost','bahn','passage'],['#raeume','innen','raum']]
  for(const [id,gruppe,filter] of routen)$(id).onclick=()=>{
    const on=!atlas.classList.contains(gruppe)
    for(const [btn,klasse] of routen){
@@ -271,6 +279,19 @@ async function start(){
    if(p.target)b.title=p.target
    b.onclick=()=>move(p.x,p.z)
    $('#places').append(b)
+ }
+ for(const r of innen.raeume){
+   const pair=document.createElement('div')
+   const front=document.createElement('button'),inside=document.createElement('button')
+   front.textContent=r.name
+   front.title=r.name+' · Zum Eingang'
+   front.onclick=()=>move(r.ziel.x,r.ziel.z)
+   inside.textContent='Drinnen'
+   inside.setAttribute('aria-label',r.name+' · Drinnen starten')
+   const blick=r.sicht(...r.start)
+   inside.onclick=()=>move(blick.x,blick.z,blick)
+   pair.append(front,inside)
+   $('#raumwahl').append(pair)
  }
  for(const d of [atlas,menu]){
    d.querySelector('[data-close]').onclick=()=>d.close()

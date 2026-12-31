@@ -1,6 +1,6 @@
 # Huttwil frei erkunden
 
-Im FEHLDRUCK-Hauptmenü **Huttwil → Frei erkunden** auswählen. Der [Rundgang](./huttwil/) startet auf dem Bahnhofplatz. Er hat eigene Eingaben und verändert keine Spielstände. Die 128 festen Sprungziele, der Strassenrundgang und die Ladenfronten führen in dieselbe zusammenhängende Aussenwelt.
+Im FEHLDRUCK-Hauptmenü **Huttwil → Frei erkunden** auswählen. Der [Rundgang](./huttwil/) startet auf dem Bahnhofplatz. Er hat eigene Eingaben und verändert keine Spielstände. Zu den 128 bisherigen Sprungzielen kommen fünf Eingänge und fünf Startpunkte im Gebäude. Vom Strassenrundgang aus sind alle fünf Häuser direkt zu Fuss erreichbar.
 
 | Aktion | Steuerung |
 | --- | --- |
@@ -8,6 +8,7 @@ Im FEHLDRUCK-Hauptmenü **Huttwil → Frei erkunden** auswählen. Der [Rundgang]
 | Umsehen | Maus ziehen, ins Bild klicken oder Pfeiltasten benutzen |
 | Vogelblick und zurück | F |
 | Ortsplan | M, dann den Plan verschieben, zoomen oder auf eine freie Stelle tippen |
+| Gebäude betreten | **M → Innenräume** öffnen. Der Gebäudename führt vor die Tür, **Drinnen** direkt ins Gebäude. Beim Näherkommen öffnen die Schiebetüren in beide Richtungen. |
 | Schmale Wege | **M → Fusswege** wählen. Eine gestrichelte Linie antippen oder über die acht Ziele von **Hausweg** bis **Widisberg** einsteigen. |
 | Bahnhof und Ribimatte | **M → Unterführung** öffnen. Die blaue Linie verbindet die beiden Unterführungen, den Mittelperron und den Spielplatz. 16 Ansichten stehen zur Wahl. |
 | Lift bedienen | **M → Unterführung → Lift** wählen oder zur Lifttür am Hausperron gehen. Mit **E** oder der Schaltfläche einsteigen. Unten führt dieselbe Bedienung zurück zu Gleis 1. |
@@ -411,6 +412,20 @@ Im Ortsplan führen die letzten 16 Ziele von **Bübü** bis **Bioladen**. Der Ru
 
 **Gewerbe.** Die [16 Werkstatt- und Ladenzugänge](./huttwil/hallenhof.js) an der Industriestrasse und Ziegelbachstrasse verwenden die vermessenen Gebäudeseiten. Die Bilder des [Werkhofs](https://www.neo1.ch/artikel/neuer-werkhof-in-huttwil-eingeweiht) zeigen die rote Rahmentür, Metallverkleidungen und offene Hallenbuchten. Den [Standort](https://www.huttwil.ch/verwaltung/verwaltung/werkhof.html/309) teilen sich Gemeinde und [IBH](https://www.ibhag.ch/kontakt/). Welche Bucht zu welchem Gebäudeteil gehört, ist angenähert. An der Ziegelbachstrasse 4 orientieren sich der gedeckte Verkaufseingang, die Bank und die Holzregale an [Aufnahmen von Biofarm](https://biofarm.ch/de/neubau/neuigkeiten-vom-bau/unser-herzstuck-ist-eroffnet). Die Beschriftungen der Betriebe [KIBAG](https://kibag.ch/unternehmen/standorte/kibag-bauleistungen-huttwil), [AC-Profil](https://ac-profil.ch/kontakt), [Bigla](https://www.huttwil.ch/wirtschaft/gewerbe.html/121/company/202) und [Woodwork](https://woodwork.ch/anfahrt-und-kontakt/) folgen den Adressen. Die Schilder, Holz- und Profilregale, Paletten, Bedienelemente und Torbreiten sind eigene Modelle. Hinter den offenen Toren ist nur die erste Regalreihe zu sehen.
 
+### Fünf begehbare Gebäude
+
+Die Türen liegen in den bestehenden Aussenmodellen. Der Rundgang bleibt beim Eintreten in derselben Szene. Das gilt auch für den Blick durch die Tür zurück auf den Vorplatz. Die Ausstattung und der Zustand der Betriebe beziehen sich auf unterschiedliche Aufnahmejahre. Die Innenaufteilungen sind freie Spielentwürfe, die sich an den jeweiligen Aussenmassen orientieren. Fotos wurden als Gestaltungsvorlage verwendet. Im Spiel sind alle Räume menschenleer.
+
+| Haus | Wo es im Spiel weitergeht | Bild- und Ortsbezüge |
+| --- | --- | --- |
+| [Postzäntrum](./huttwil/postraum.js) | Durch die mittlere Tür neben der Schär-Auslage gelangt man zu den Postfächern und zur Ladenpassage mit Post, Schär, Flückiger, Tiefenbacher und BEKB. | [Vorraum](https://immomax.ch/de/listing/schaufenster-beim-postgebaude-in-huttwil-43dc5d4a4d) mit Lamellen, Fächern und Vitrine. [BEKB](https://unter-emmentaler.ch/news-details/die-neue-bekb-ist-offiziell-eroeffnet.html) mit Holz und Pendelleuchten. |
+| [Woodwork](./huttwil/hallenraum.js) | Im Vorbau nach links abbiegen. In der Ausstellung führen drei Durchgänge zwischen den Glasfeldern zum Hobelwerk, zur Werkstatt und zum Holzlager. | [Ausstellung](https://woodwork.ch/anfahrt-und-kontakt/) und [Holztragwerk](https://www.neueholzbau.ch/referenzen/logistikzentrum-woodwork-hutt) mit schrägen Streben. |
+| [Coop](./huttwil/kaufraum.js) | Am Schaufenster der Bahnhofstrasse 43 zur Frischeabteilung mit Backwaren, Kühlregalen, Warenreihen und Kassen. | [Neueröffnung in Huttwil](https://unter-emmentaler.ch/news-details/der-neue-coop-ist-moderner-und-groesser.html) mit warmem Holz und dunklen Leuchten. |
+| [Brocki](./huttwil/kaufraum.js) | An der Langenthalstrasse die fünf Stufen hoch und auf dem Podest nach rechts. Innen führt die gelbe Linie durch die Möbel- und Kleiderabteilungen. | [Brocki Huttwil](https://www.brocki.ch/de/filialen/huttwil/) und [Lokalbericht](https://unter-emmentaler.ch/news-details/heilsarmee-brocki-ein-ort-fuer-entdeckungen.html) mit Radio, Holzträgern und Polstermöbeln. |
+| [FLYER](./huttwil/hallenraum.js) | Unter dem Vordach zwischen den V-Stützen beginnt der Weg entlang der Montagereihen. Die Bikes hängen in unterschiedlichen Fertigungsstadien über den Werkbänken. | Die [Aufnahme der früheren Produktion](https://www.bike-eu.com/46209/flyer-confirms-drastic-reorganization-but-will-stay-in-switzerland) liefert das Motiv für die Hängeförderer. |
+
+[Raumplan](./huttwil/raumplan.js) beschreibt den Weg ab der jeweiligen Türmitte in Metern. Die Lauffläche und die [Raumhülle](./huttwil/innenraeume.js) verwenden dieselbe örtliche Achse und Bodenhöhe. Beim Brocki schliesst der Boden an das Treppenpodest an. Die vier anderen Türen haben ein geneigtes Übergangsprofil. [Innenlicht](./huttwil/innenlicht.js) spart an der aktiven Tür die Aussenwand aus und zeichnet Schraffur, Licht und Kontaktschatten der Einrichtung. In der Luftansicht bleiben die Dächer geschlossen.
+
 ### Noch mit Aufnahmen abzugleichen
 
 - Bei drei der 107 Ladenansichten fehlen eindeutige Bildbelege. Das betrifft die Kinderbörse Regenbogen, Schär und die Galerie Artdirekt. Bei drei weiteren ist nur die Ausstattung von innen belegt. Zehn Ansichten folgen früheren Nutzungen.
@@ -419,13 +434,15 @@ Im Ortsplan führen die letzten 16 Ziele von **Bübü** bis **Bioladen**. Der Ru
 
 ### Grenzen der Darstellung
 
-Der Massstab bezieht sich auf die Geodaten. Die Erfassungsjahre unterscheiden sich. Stockwerkhöhen, Schaufenster, Farben, aktuelle Ladennutzung, Dachaufbauten, Abstufungen und Ausstattung sind angenähert. Ausserhalb des detaillierten Abschnitts entstehen die meisten Fassaden aus den jeweiligen Wandmassen. An steilen Hängen kann das Gelände Teile einer Fassade verschneiden. Bei überlagerten Verkehrswegen ist im Allgemeinen nur eine Ebene begehbar. An der Langenthalstrasse und in der PU Ost verläuft die begehbare Ebene unter den Schienen. Die PU West unterstützt zwei begehbare Ebenen, verbunden über Treppen, Rampe und Lift. Es gibt keine Innenräume, Missionsziele oder Verkehrssimulation.
+Der Massstab bezieht sich auf die Geodaten. Die Erfassungsjahre unterscheiden sich. Stockwerkhöhen, Schaufenster, Farben, aktuelle Ladennutzung, Dachaufbauten, Abstufungen und Ausstattung sind angenähert. Ausserhalb des detaillierten Abschnitts entstehen die meisten Fassaden aus den jeweiligen Wandmassen. An steilen Hängen kann das Gelände Teile einer Fassade verschneiden. Bei überlagerten Verkehrswegen ist im Allgemeinen nur eine Ebene begehbar. An der Langenthalstrasse und in der PU Ost verläuft die begehbare Ebene unter den Schienen. Die PU West unterstützt zwei begehbare Ebenen, verbunden über Treppen, Rampe und Lift. Die fünf begehbaren Häuser zeigen je ein eingerichtetes Geschoss. Der freie Rundgang enthält keine Missionsziele oder Verkehrssimulation.
 
 ## Lokal testen
 
 Die für das Spiel aufbereiteten Daten liegen in `huttwil/data/`. Zur Laufzeit ist kein Kartenserver nötig. Aus dem Stammverzeichnis des Repositories mit `python3 -m http.server 8000` starten und [die Karte](http://localhost:8000/fehldruck/huttwil/) in einem aktuellen Browser mit WebGL 2 öffnen.
 
 Mit Node.js 22 oder neuer prüft `node fehldruck/tests/huttwil.mjs` die komprimierten Daten, Geländenähte, Baukörper, Sprungziele und die 584,9 m lange Teststrecke bis zum Brunnenplatz. Zusätzlich prüft der Test die 90 Strassenziele, die Hausnummern, die Spielfeldlinien und die Toröffnungen, die Lage der Markierungen, Gärten, Balkone, Fenster und Fassadenfluchten, alle 78 Türzugänge in beiden Richtungen, die 107 Blickpunkte im Hoch- und Querformat, die beiden Bahnhofstüren und die seitlichen Treppen am Kirchhof. Mit `node fehldruck/tests/huttwil-trottoir.mjs` lässt sich die Laufhöhe mit den tatsächlichen Schnittpunkten der 3D-Flächen vergleichen. An der Bernstrasse und Luzernstrasse umfasst der Test 74 Auftritte, Rampen und Podestflächen, 24 Trottoirabsenkungen und die Vorplätze von vier Garagentoren. Für Langenthalstrasse und Eriswilstrasse prüft er 158 Stufen und Podestflächen sowie 27 Trottoirabsenkungen. Der Haupttest geht zusätzlich 16 Zugänge an der äusseren Eriswilstrasse in beiden Richtungen ab.
+
+Der Test `node fehldruck/tests/huttwil-innen.mjs` geht von den Vorplätzen bis in die Räume und auf demselben Weg zurück. Er prüft die Schiebetüren, Schwellen, Startpunkte, Kollisionsflächen und die Geschosshöhen unter dem vorhandenen Dachnetz. Ein Raster mit 10 cm Abstand ermittelt die vom Eingang erreichbaren Positionen des Spielers zwischen den Möbeln.
 
 Der Haupttest läuft die 502 Wegachsen in beiden Richtungen ab. An den zwei Hauswänden und am Beckenrand bleibt der Spielerradius vor dem Hindernis frei. `node fehldruck/tests/huttwil-gruen.mjs` prüft an vier Stellen den Freiraum unter Baumkronen, neben Hecken und an einer Trottoireinfassung.
 
