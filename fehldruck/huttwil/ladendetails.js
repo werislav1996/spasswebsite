@@ -219,11 +219,6 @@ export function ladendetails(s,shop,parts,level,cap){
    // Die Sicht durch das Gerüst reicht nicht für eine exakte Einteilung.
    // Hier bleiben Auslagen und ein gemeinsames Kopfschild angenommen.
    streifen(fenster,cap-.307,frame)
-   for(const [i,{u,w}] of fenster.entries()){
-     for(const side of [-1,1])box(u+side*w*.31,cap-.513,.318,.021,.956,.024,bronze)
-     box(u,cap-.956,.319,w*.71,.046,.103,i%2?0xa73858:0x326888)
-     for(let j=-1;j<=1;j++)box(u+j*.31,cap-.842,.317,.19,.182,.093,[0xd28245,0xe2be50,0x467c94][j+1])
-   }
  }
  if(id===1441568||id===1441569){
    const gross=id===1441568
@@ -307,7 +302,17 @@ export function ladendetails(s,shop,parts,level,cap){
    return true
  }
  if(id===1441577){
-   // Leuchten, Aushänge, Bänke und Blumenschmuck schon in bahnhofost.
+   // Verschlossene Front mit verbleibender Gardinenschiene und
+   // halbhohem Sichtschutz. Vorzone und Lampen schon in bahnhofost.
+   for(const {u,w} of fenster){
+     const y=sill(u)+.743
+     box(u,y,.326,w-.053,.029,.031,bronze)
+     for(let j=0;j<9;j++){
+       const x=u+(j-4)*(w-.093)/9
+       box(x,y-.303,j%2?.292:.307,(w-.093)/9,.599,.025,j%2?0xa8a196:0xded8c5)
+     }
+     box(u,y-.536,.333,w-.093,.036,.016,0x986a59)
+   }
    const x=tuer.u,y=s.at(x,.57)+1.462
    for(const side of [-1,1])for(let i=-1;i<=1;i++){
      const u=x+i*.263
@@ -369,6 +374,16 @@ export function ladendetails(s,shop,parts,level,cap){
    }
  }
  if(id===1441554||id===1441552){
+   // Kleine Holz- und Messingeinlage am Pfeiler der Doppelhaustüre.
+   if(id===1441554){
+     const u=parts[8].u,y=level+1.67
+     k.cyl(...p(u,y,.43),.575,.085,.575,0x674933,0,Math.PI/2,a)
+     k.cyl(...p(u,y,.478),.249,.053,.249,bronze,0,Math.PI/2,a)
+     for(let j=0;j<12;j++){
+       const dx=Math.sin(j*Math.PI/6),dy=Math.cos(j*Math.PI/6)
+       k.wire(...p(u+dx*.152,y+dy*.152,.484),...p(u+dx*.238,y+dy*.238,.484),.03,bronze)
+     }
+   }
    for(const f of fenster){
      kreuz(s,f,sill(f.u),cap,0xdcd4bb,.658)
      box(f.u,sill(f.u)-.051,.418,f.w+.133,.118,.203,0xa89a84,37)

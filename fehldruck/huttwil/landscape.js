@@ -199,7 +199,7 @@ export function layers(ways){
  if(tones&&tones.length!==paved.length)throw Error('Huttwil · Belag und Vermessung passen nicht zusammen')
  // Durch die Gartenpolygone an Bern- und Langenthalstrasse laufen
  // schmale Hauswege. Deren Belag bis zur Schwelle sichtbar lassen.
- const ueberGarten=p=>p.anschluss||p.tritt||p.tor||p.id===1441470||p.id===1441490
+ const ueberGarten=p=>p.einzeln||p.anschluss||p.tritt||p.tor||p.id===1441470||p.id===1441490
  const zufahrten=ways.aprons??[]
  const before=ways.areas.filter(a=>a.type==='garden')
  const after=ways.areas.filter(a=>a.type!=='garden')

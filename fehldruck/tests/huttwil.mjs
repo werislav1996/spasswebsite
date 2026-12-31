@@ -229,7 +229,7 @@ const homeViews=homeVisits(model)
 assert.equal(homeViews.size,80)
 assert(model.numbers.size>=790)
 const destinations=[...homeViews.values()].flat()
-assert(destinations.length>=970)
+assert(destinations.length>=971)
 for(const [street,numbers] of [
  ['Langenthalstrasse',['3','5','11','13','13a','15','17','19','21','21a','23','25','27','29','29a','31','33','35','39','39b','41','47','49','51','51a','51c','53a']],
  ['Eriswilstrasse',['6','7','9a','9b','10a','10c','11','14','16','18','20','22','33','35','37a','37b','39','40','41','43','44','46','48a','48b','48c','48d','48m','49','52','58','60','62','80','88a','90']]
@@ -352,7 +352,7 @@ for(const {x,z,ring} of geraete){
 console.log('Gartenrand',geraete.filter(g=>g.kasten).length,'Verteilkästen,',geraete.filter(g=>!g.kasten).length,'Hydranten')
 assert(!signs.some(p=>p.name==='Dornackerweg'))
 assert(signs.filter(p=>p.gate&&Math.hypot(p.gate.x-p.x,p.gate.z-p.z)<15).length>=80)
-assert.equal(places.length,112)
+assert.equal(places.length,128)
 assert.equal(places.filter(p=>p.trail).length,8)
 assert.equal(places.filter(p=>p.passage).length,16)
 {
@@ -508,7 +508,7 @@ assert.equal(places.filter(p=>p.passage).length,16)
    last=y
  }
  assert.equal(risers,50)
- console.log('Fusswege ·',axes,'Achsen,',Math.round(length),'m,',steep,'von',cross,'Querprofilen über 13 cm,',risers,'Stufen')
+ console.log('Fusswege ·',axes,'Achsen,',Math.round(length),'m,',steep,'von',cross,'Querprofilen über 13 cm,',risers,'Stufen am Flurweg')
 }
 {
  const labels=places.map(p=>p.label??p.name)
@@ -520,7 +520,9 @@ assert.equal(places.filter(p=>p.passage).length,16)
     'Gleis 1','Gleis 3','Signale','Weiche','Remise','Bachsteg','Grill','Trampolin',
     'Wippe','Spiegel','Laterne','Briefkasten','Container','Verteiler','Wiese','Waldboden',
     'Passage','Postomat','BEKB','Schär','Klappläden','Storen','Rundglas','Oberlicht',
-    'Podest','Vordach','Holztor','Garage','Buchs','Hortensien','Lavendel','Stockrosen'])
+    'Podest','Vordach','Holztor','Garage','Buchs','Hortensien','Lavendel','Stockrosen',
+    'Bübü','Flückiger','Markisen','Rössli','Erker','Seitentür','Ibach','Blumenweg',
+    'Glasband','Steinweg','Hangweg','Bohlen','Woodwork','Werkhof','Rohre','Bioladen'])
    assert(labels.includes(label),label)
  // Die Zapfinseln sind Hindernisse, das freie Feld unter dem Dach nicht.
  // Pro Station mindestens eine Gasse über die ganze Tiefe begehen.
@@ -699,6 +701,30 @@ for(const id of [192094875,191811800,191811802,191811814]){
 }
 for(const n of ['Weidweg 4','Fluhstrasse 11','Blumenweg 3a','Hohlenstrasse 22'])
  assert(destinations.some(q=>q.name===n),n)
+// In den Werkhöfen muss der Weg vom Vorplatz zur Tür frei bleiben.
+// Lagergut hat eine Kollisionsfläche und gehört zum befestigten Hof.
+{
+ assert.equal(model.hallen.length,16)
+ const alle=model.hallen.flatMap(h=>h.inventar)
+ assert.deepEqual(new Set(alle.map(a=>a.art)),new Set(['Bank','Kübel','Palette','Holz','Profile','Rohre']))
+ assert.equal(model.hallen.flatMap(h=>h.buchten).length,3)
+ for(const {id,achse:[x,z],vorplatz:[a,b]} of model.hallen){
+   const adresse=ways.land.addresses.get(id)[0],ziel=adresse.street+' '+adresse.nr
+   assert(destinations.some(p=>p.name===ziel),ziel)
+   assert(Math.hypot(adresse.x-x,adresse.z-z)<1,ziel)
+   for(let i=4;i<=16;i++){
+     const X=x+i*(a-x)/11.5,Z=z+i*(b-z)/11.5
+     assert(floor.valid(X,Z),'Werkzugang '+ziel+' bei '+i/10+' m')
+   }
+ }
+ for(const {rand,oben,unten,art} of alle){
+   const x=(rand[0]+rand[4])/2,z=(rand[1]+rand[5])/2
+   assert(oben>=unten&&oben-unten<.124)
+   assert(floor.occupied(x,z,.05),art)
+   assert(['yard','parking','paved'].includes(ways.cover(x,z)),art)
+ }
+ console.log('Gewerbe · 16 Zugänge, 3 offene Hallenbuchten und',alle.length,'Einrichtungen')
+}
 kit.finish()
 assert.equal(guide.list.length,90)
 assert.deepEqual(new Set(guide.list.slice(10,90).map(s=>s.name)),new Set(homeViews.keys()))
@@ -708,6 +734,14 @@ for(const [i,{site:{x,z,yaw,pitch},name,distance}] of guide.list.entries()){
  assert(!i||guide.list[i-1].distance<=distance)
  assert(floor.valid(x,z)&&Number.isFinite(yaw+pitch),name)
  assert.equal(guide.nearest(x,z),name)
+ // Blickrichtung und Bewegung wie beim Sprung mit N und anschliessend W.
+ // Erst fünf Meter in die Strasse, danach denselben Weg zurück.
+ const gast={x,z},dx=Math.sin(yaw),dz=-Math.cos(yaw)
+ for(const d of [5,-5]){
+   floor.walk(gast,dx*d,dz*d)
+   const s=d>0?5:0
+   assert(Math.hypot(gast.x-x-dx*s,gast.z-z-dz*s)<.015,'Freier Fussweg ab '+name)
+ }
 }
 for(const {x,z} of signs)assert(!['road','island'].includes(ways.cover(x,z)))
 console.log('Huttwil · 90 Strassen, '+wallCount+' Mauern und '+signs.length+' Schilder')

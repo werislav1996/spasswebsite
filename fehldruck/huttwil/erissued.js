@@ -10,6 +10,7 @@ export const views=[
  {address:'Eriswilstrasse 48c',name:'Fachwerktor',wall:[755.13,293.79,754.83,270.25],photo:true,
   view:[766.1,284.2,.196],pano:[47.1096614,7.8570808,270]},
  {address:'Eriswilstrasse 49',name:'Rotes Schaufenster',historical:true,wall:[768.1,254.32,768.88,267],photo:true,
+  detail:'Rote Holzrahmen und Vordach nach der Ansicht vom September 2013. Kleine Keramik und Holzarbeiten frei ergänzt, heutige Nutzung offen.',
   view:[758.65,257.1,.167],pano:[47.1098694,7.8570818,90]}
 ]
 export const places=[
@@ -386,10 +387,32 @@ function laden(w){
      box(u+.37,19.976,.419,.047,.369,.083,zinn)
    }else{
      box(u,19.608,.36,b-.092,.158,.279,0xab7656)
-     for(let j=0;j<4;j++){
-       const h=.201+.09*Math.sin(u+j)
-       box(u-.54+.338*j,19.684+h/2,.368,.23,h,.152,[0xc39253,0xe3dbba,0x336057,0xaf5a42][j],19)
+     // Unterschiedliche Auslagen hinter der Front von 2013. Für diese
+     // Adresse ist weder ein aktuelles Geschäft noch ein Sortiment belegt.
+     const a=-Math.atan2(w.f.dz,w.f.dx)
+     box(u,20.253,.358,b-.144,1.115,.065,nuss,19)
+     box(u,20.392,.424,b-.146,.059,.161,holz,19)
+     for(const d of [-1,1]){
+       box(u+d*(b/2-.103),20.4,.409,.074,1.477,.144,rot)
+       box(u+d*.344,21.322,.364,.038,.312,.064,rot)
      }
+     for(let j=0;j<2;j++)for(let n=-1;n<=1;n++){
+       const x=u+n*.399,t=19.687+j*.734
+       const c=[0xb57a45,0x407d76,0xe6d5b4,0xbd6547][1+n+j]
+       if(u<2){
+         const h=.236+(n===0?.124:0)
+         k.ell(...p(x,t+h/2,.433),.279,h,.118,c,0,0,a)
+         k.cyl(...p(x,t+h,.434),.116,.132,.097,c,0,0,a)
+         k.cyl(...p(x,t+h+.078,.434),.146,.036,.118,hell,0,0,a)
+       }else{
+         box(x,t+.127,.432,.279,.254,.118,c,19)
+         box(x,t+.242,.432,.338,.054,.132,hell)
+         box(x,t+.306,.432,.043,.111,.049,nuss)
+         for(const d of [-1,1])box(x+d*.071,t+.153,.496,.061,.095,.023,nuss)
+       }
+     }
+     box(u,20.407,.52,b-.155,1.404,.013,0x8bc5d6,8)
+     box(u,20.393,.533,b-.115,.064,.057,rot)
    }
  }
  box(2.494,21.771,.579,4.98,.179,1.209,rot)

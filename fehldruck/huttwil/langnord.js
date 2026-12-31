@@ -132,9 +132,9 @@ export function grade(edits){
 
 const angle=s=>-Math.atan2(s.f.dz,s.f.dx)
 const brace=(s,a,b,w,col)=>s.k.wire(...s.p(...a),...s.p(...b),w,col,'box')
-function plate(s,u,y,w=.7,d=.209){
+function plate(s,u,y,w=.7,d=.209,zugang){
  const poster=(uv,q,h,v,b,t)=>s.k.poster(uv,...s.p(q,h,v),b,t,angle(s))
- setNumber({...s,poster,free:()=>true},s.id,u,y,w,true,d)
+ setNumber({...s,poster,free:()=>true},s.id,u,y,w,true,d,zugang)
 }
 function opening(s,u,b,w,h,margin=.13){
  const ceiling=s.f.clear(u,w/2+margin)
@@ -336,7 +336,7 @@ function projection(w){
  for(let i=0;i<17;i++)tower.box(.959,y+.644+i*.278,.115,1.932,.044,.039,0xd5d0bf)
  for(const h of [1.21,3.71])light(tower,.735,y+h,.889,.968)
  band(tower,y+2.959,0xdcb661,.138)
- plate(tower,.798,y,.91)
+ plate(tower,.798,y,.91,.209,{f:l.f,mitte:3.484})
  pipe(r,3.136,tin)
 }
 function stoneGarden(w){
@@ -384,8 +384,8 @@ function daheim(w){
  label(s,'Daheim',4.274,y+6.002,1.57,.31,snow,timber)
  light(s,4.274,y+6.45,.92,1.067,green)
  for(const u of [.47,8.076])brace(s,[u,y+5.336,.113],[u,y+5.778,.569],.135,timber)
- plate(s,3.791,y,1.132)
  const end=w(-883.3)
+ plate(s,3.791,y,1.132,.209,{f:end.f,mitte:5.741})
  door(end,5.741,end.base(5.741)+.112,1.203,timber,false)
  canopy(end,5.678,end.base(5.741),2.99,1.41)
  for(const u of [4.274,7.081])end.box(u,y+1.17,1.309,.127,2.824,.119,timber)

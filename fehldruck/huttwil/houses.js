@@ -1,3 +1,4 @@
+import {hallenhof} from './hallenhof.js'
 import {schopftor} from './schopftore.js'
 import {entwurf} from './baustoffe.js'
 import {haus,farbe} from './ausfallstrassen.js'
@@ -152,6 +153,7 @@ export function drawHouses(model){
        dressShopHouse(model,id,faces)
      }
    }
+   hallenhof(model,id,faces)
    for(const f of faces)f.offset=windows.record(f)
    if(!custom&&!special.has(id)&&!shopsByHouse.has(id))hofseiten(model,id,faces)
    for(let i=0;i<walls.length;i+=9){

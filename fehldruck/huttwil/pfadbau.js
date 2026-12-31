@@ -13,15 +13,23 @@ export function hangtritte(add,base){
   const at=(s,t)=>[x+(s*dx-t*dz)/d,z+(s*dz+t*dx)/d]
   const high=s=>Math.max(...[-.52,-.26,0,.26,.52].map(t=>base(...at(s,t))))
   const steps=[]
-  for(let s=.14;s<d-2.1;){
-    const y=high(s)+.018
-    let end=s+.284
-    while(y-high(end)<.173&&end-s<.68)end+=.014
-    const r=[...at(s,-.526),...at(s,.526),...at(end,.526),...at(end,-.526)]
-    add(r,'kiestritt',()=>y)
+  // Die Trittbreite bleibt auch im steilsten Stück grösser als ein
+  // 38-cm-Schritt. Das verhindert Doppelsprünge an zwei Setzstufen.
+  let s=.14
+  for(let i=0;i<50;i++){
+    const end=s+(i<30?.439:.537)
+    let y=-Infinity
+    for(let j=0;j<=8;j++)y=Math.max(y,high(s+(end-s)*j/8)+.014)
     steps.push({s,end,y})
     s=end
   }
+  // Das Kiesbett gleicht örtliche Spitzen des Untergrunds aus.
+  for(let i=steps.length-1;i>0;i--)
+    steps[i-1].y=Math.max(steps[i-1].y,steps[i].y+.081)
+  for(let i=1;i<steps.length;i++)
+    steps[i].y=Math.max(steps[i].y,steps[i-1].y-.189)
+  for(const {s,end,y} of steps)
+    add([...at(s,-.526),...at(s,.526),...at(end,.526),...at(end,-.526)],'kiestritt',()=>y)
   return ({kit:k,ground})=>{
     const yaw=-Math.atan2(dz,dx),end=steps.at(-1).end
     for(const [i,{s,end,y}] of steps.entries()){
@@ -55,7 +63,7 @@ export function hangtritte(add,base){
 
 // Einmal an den vermessenen Weg anbinden. Positive Querabstände liegen
 // rechts in Laufrichtung. So folgen auch die Pfosten den engen Kurven.
-function beside({ways},x,z){
+export function beside({ways},x,z){
   let trail,best=.6,origin
   for(const path of ways.trails.values())for(const p of path.pieces){
     const {dx,dz,len}=p

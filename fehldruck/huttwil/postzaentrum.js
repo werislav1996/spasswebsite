@@ -3,6 +3,7 @@
 // Der Blick von Westen zeigt die roten Profile, Storen und Eckstützen.
 // https://www.myswitzerland.com/de-ch/reiseziele/huttwil/
 // Achszahlen am verdeckten Westende und Masse sind eine Annäherung.
+import {metzg} from './sonderauslage.js'
 import {paneMode} from './windowstyles.js'
 const rot=0x823449,rahmen=0x552835,alu=0xa9aa9e,blech=0x656665,
   braun=0x5e4131,schwarz=0x212529,weiss=0xeeeadd,ocker=0xd8a359,
@@ -188,61 +189,77 @@ function atelier({k,p,box,a},u,w,y,h,rechts){
 // Die Verkaufsräume liegen im Innern der Passage. Auslagen aus
 // dem Filialangebot, ohne Zuordnung zu einem konkreten Schaufenster.
 // https://www.schaer-beck.ch/kontakt und https://flueckigermetzg.ch/
-function theke({box,k,p,a},u,w,y,h,brot,index){
- const holz=0x976840,rahmen=brot?holz:blech
- box(u,y+h/2,.096,w,h,.071,brot?braun:schatten,19)
+function baeckerei({box,k,p,a},u,w,y,h,index){
+ const rahmen=0x976840
+ box(u,y+h/2,.096,w,h,.071,braun,19)
  box(u,y+.226,.215,w,.446,.284,rahmen,6)
  for(const s of seiten)box(u+s*(w*.5-.046),y+h/2,.164,.072,h,.134,rahmen)
  const b=Math.floor(w/.294),d=w/b
- const typ=brot?[0xb66329,0xe2a24e,0xcd843e,0xc49152]:[0x983c37,0xc37767,0x96442d,0xc98542]
+ const typ=[0xb66329,0xe2a24e,0xcd843e,0xc49152]
  for(let i=0;i<3;i++){
    const t=y+.466+i*(h-.921)/3
    box(u,t,.243,w-.07,.046,.247,rahmen)
-   box(u,t-.013,.361,w-.073,.047,.017,brot?ocker:alu)
+   box(u,t-.013,.361,w-.073,.047,.017,ocker)
    for(let j=0;j<b;j++){
      const x=u+(j+.5-b*.5)*d
      const v=(i*11+j*7+index)%4,ton=typ[v]
-     if(brot&&index===1){
+     if(index===1&&(i+j)%3===0){
+       // Runde Törtchen zwischen den Schnitten.
+       k.cyl(...p(x,t+.089,.228),.204,.128,.187,ton,0,0,a)
+       k.cyl(...p(x,t+.158,.228),.198,.027,.185,weiss,0,0,a)
+       for(const seite of seiten)k.ell(...p(x+seite*.047,t+.195,.238),.067,.056,.066,rot)
+     }else if(index===1){
        // Patisserie mit zwei Böden, heller Crème und Frucht.
        for(let o=0;o<3;o++)
          box(x,t+.046+o*.042,.244,d*.681,.042,.178,o===1?weiss:v%2?braun:ton)
        k.ell(...p(x,t+.174,.247),.071,.054,.063,v%2?rot:ocker)
-     }else if(brot&&index===3){
+     }else if(index===3&&i===0){
+       // Kleine Kartons in der untersten Reihe.
+       const breit=d*(j%2?.718:.827)
+       box(x,t+.143,.223,breit,.232,.19,j%2?weiss:ocker)
+       box(x,t+.157,.317,breit*.76,.121,.018,braun)
+       k.ell(...p(x,t+.151,.336),.093,.081,.048,weiss)
+     }else if(index===3){
        for(let o=0;o<3;o++)
          k.ell(...p(x,t+.066+o*.045,.236),d*(.823-o*.165),.084,.165,weiss)
        k.ell(...p(x,t+.204,.231),.081,.053,.086,0xffefcd)
-     }else if(brot&&index===4){
+     }else if(index===4&&i===1){
+       for(const seite of seiten)k.ell(...p(x,t+.122+seite*.049,.211),d*.821,.101,.163,ton)
+       box(x,t+.121,.263,d*.852,.027,.108,0x638144)
+       box(x,t+.14,.264,d*.746,.021,.121,0xce5b44)
+     }else if(index===4){
        k.ell(...p(x,t+.085,.211),d*.691,.127,.141,ton)
        for(const seite of seiten)
          k.ell(...p(x+seite*d*.263,t+.067,.252),.096,.089,.139,ton)
        box(x,t+.105,.282,.026,.051,.015,0xf0c487,0,.266)
-     }else if(brot){
+     }else{
        const hoch=i===2,r=hoch?.341:.146+.022*v
        k.ell(...p(x,t+.027+r*.5,.231),d*(hoch?.52:.85),r,.188,ton)
        for(let o=-1;o<=1;o++)
          box(x+o*d*.156,t+r*.644+.042,.317,.016,r*.364,.014,0xf0c487,0,.266)
-     }else if(i===2){
-       box(x,t+.063,.217,d*.946,.102,.147,holz,19)
-       for(let o=-1;o<=1;o++)k.ell(...p(x+o*d*.235,t+.141,.245),.083,.099,.088,
-         [0x6c813c,0xc54d2d,0xd49735][(v+o+1)%3])
-     }else{
-       box(x,t+.043,.231,d*.93,.039,.193,alu,6)
-       if(v===0)box(x,t+.131,.229,d*.72,.152,.113,0xdcb35e)
-       else for(let o=-1;o<=1;o++)
-         k.ell(...p(x,t+.086+(o+1)*.049,.229),.226,.057,.129,ton)
      }
    }
-   for(const side of seiten)box(u+w*.313*side,t+.061,.343,.117,.074,.012,weiss)
+   for(const side of seiten){
+     const x=u+w*.298*side
+     box(x,t+.066,.348,.016,.139,.023,ocker)
+     box(x,t+.12,.358,.144,.084,.017,weiss)
+     box(x,t+.12,.367,.097,.021,.009,braun)
+   }
  }
- const titel=brot?['BROT','KONDITOREI','','M E R I N G U E S','GIPFELI'][index]:index?'KÄSE  ·  FRÜCHTE':'METZGEREI'
- const f=brot?0xe5b23e:0x8c3532
- box(u,y+h-.491,.231,w-.124,.173,.123,f)
- k.sign(titel,...p(u,y+h-.49,.306),w*.74,.12,a,brot?schwarz:weiss,null)
+ // Kleine gelb-weiss gestreifte Blende nach dem Farbkonzept des
+ // Hauptgeschäfts, nicht als Beleg für die Passage zu verstehen.
+ const streifen=Math.ceil(w/.113)
+ for(let n=0;n<streifen;n++)
+   box(u+w*((n+.5)/streifen-.5),y+.269,.362,w/streifen,.162,.019,n%2?ocker:weiss)
+ const titel=['BROT','KONDITOREI','','M E R I N G U E S','GIPFELI'][index]
+ box(u,y+h-.491,.231,w-.124,.173,.123,0xe5b23e)
+ k.sign(titel,...p(u,y+h-.49,.306),w*.74,.12,a,schwarz,null)
 }
 
 export function passageAuslage(s,shop,u,w,y,cap,index){
  const h=cap-y
  if(shop.kind==='office')faecher(s,u,w,y,h)
  else if(shop.kind==='bank')atelier(s,u,w,y,h,index===2)
- else theke(s,u,w,y,h,shop.kind==='bakery',index)
+ else if(shop.kind==='food')metzg(s,u,w,y,h,index,false)
+ else baeckerei(s,u,w,y,h,index)
 }

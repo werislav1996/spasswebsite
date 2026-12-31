@@ -35,7 +35,23 @@ const nahansichten=[
  {name:'Buchs',target:'Bernstrasse 30',x:-769.3998,z:-30.7808,yaw:-1.4847,pitch:-0.1753},
  {name:'Hortensien',target:'Dornackerweg 19a',x:507.2691,z:120.3008,yaw:1.6023,pitch:-0.2006},
  {name:'Lavendel',target:'Hübeliwaldweg 10',x:1103.941,z:-475.8669,yaw:-0.3317,pitch:-0.2138},
- {name:'Stockrosen',target:'Hübeliwaldweg 14',x:1127.0572,z:-527.9585,yaw:-1.6017,pitch:-0.1262}
+ {name:'Stockrosen',target:'Hübeliwaldweg 14',x:1127.0572,z:-527.9585,yaw:-1.6017,pitch:-0.1262},
+ {name:'Bübü',target:'Auslage an der Bahnhofstrasse 33',x:-223.059,z:-189.526,yaw:-2.452,pitch:0.042},
+ {name:'Flückiger',target:'Metzgerei in der Passage',x:52.129,z:-186.888,yaw:2.359,pitch:0.042},
+ {name:'Markisen',target:'Marktgasse · frühere Ansicht',x:189.5,z:-158,yaw:-0.677,pitch:0.197},
+ {name:'Rössli',target:'Metzgerei · frühere Ansicht',x:260.961,z:-135.314,yaw:0.339,pitch:0.113},
+ {name:'Erker',target:'Langenthalstrasse 27',x:-822.43809,z:-349.23409,yaw:-2.6887,pitch:-0.065},
+ {name:'Seitentür',target:'Langenthalstrasse 33',x:-876.61751,z:-373.76772,yaw:-1.68946,pitch:-0.106},
+ {name:'Ibach',target:'Treppe an der Ibachstrasse 9a',x:1229.2437,z:-455.68383,yaw:-1.18604,pitch:-0.456},
+ {name:'Blumenweg',target:'Zugang zur Nr. 4a',x:187.83901,z:200.2638,yaw:-0.07774,pitch:-0.096},
+ {name:'Glasband',target:'Treppenhaus am Mühleweg 9',x:140,z:-291.56,yaw:-2.68,pitch:0.262},
+ {name:'Steinweg',target:'Fussweg an der Haldenstrasse',x:-423.45021,z:-501.1868,yaw:0.17855,pitch:-0.138},
+ {name:'Hangweg',target:'Trockenmauer am Weg',x:-2057.63636,z:571.56308,yaw:-2.28748,pitch:0.14},
+ {name:'Bohlen',target:'Waldtreppe nordwestlich des Widisbergs',x:-1851.25254,z:-1126.75968,yaw:-1.45177,pitch:0.27},
+ {name:'Woodwork',target:'Holzmuster an der Industriestrasse 8',x:1171.7572,z:63.7322,yaw:0.5718,pitch:0.129},
+ {name:'Werkhof',target:'Hallen an der Industriestrasse 9a',x:1124.3039,z:201.9652,yaw:-2.48017,pitch:0.094},
+ {name:'Rohre',target:'Lager an der Industriestrasse 9b',x:1168.9013,z:233.1981,yaw:0.63786,pitch:0.068},
+ {name:'Bioladen',target:'Regale an der Ziegelbachstrasse 4',x:1368,z:138.2,yaw:2.83,pitch:0.064}
 ].map(p=>({...p,freiraum:.66}))
 
 // Gleiche LV95-Koordinaten wie die Gelände-, Gebäude- und Vermessungsdaten.

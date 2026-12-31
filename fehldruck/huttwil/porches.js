@@ -1,3 +1,4 @@
+import {hausanschluss,bodendetails} from './hausanschluss.js'
 import {westGarden} from './westgaerten.js'
 import {atBaechPark} from './baechpark.js'
 import {atWestbruecke} from './westbruecken.js'
@@ -119,6 +120,7 @@ function fit(model,door,entry,spot,side){
 export function porches(model){
  const sites=[]
  for(const [entry,door] of model.numbers??[]){
+   bodendetails(model,door)
    const right=verge(model,door,1),left=verge(model,door,-1)
    if(right)sites.push(fit(model,door,entry,right,1))
    if(left&&(!right||(!door.wallBox&&door.id%4!==0)))sites.push(fit(model,door,entry,left,-1))
@@ -178,6 +180,11 @@ export function connections(model){
  for(const [{nr,street},{id,x,z,dx,dz}] of numbers??[]){
    const at=(u,v)=>[x+dx*u-dz*v,z+dz*u+dx*v]
    const sample=(u,v)=>ways.cover(...at(u,v))
+   const ort=hausanschluss(id,at,sample)
+   if(ort.length){
+     for(const ring of ort)paths.push({id,street,nr,rings:[ring],einzeln:true})
+     continue
+   }
    if(ground.occupied(...at(0,.65),.41))continue
    if(['road','walk','paved','path','parking','patio'].includes(sample(0,.54)))continue
    const start=at(0,.69),base=height(...start)
@@ -252,5 +259,5 @@ export function connections(model){
    const b=(t.b-.31)*.5
    paths.push({id:t.id,tor:true,rings:[[...at(-b,0),...at(b,0),...at(b,.753),...at(-b,.753)]]})
  }
- return paths.map(p=>({...p,surface:p.tor?'drive':p.anschluss||p.tritt?'slabs':'apron',type:'yard'}))
+ return paths.map(p=>({...p,surface:p.tor||p.id===502116493?'drive':p.einzeln||p.anschluss||p.tritt?'slabs':'apron',type:'yard'}))
 }

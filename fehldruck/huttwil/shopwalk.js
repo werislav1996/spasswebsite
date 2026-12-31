@@ -20,6 +20,12 @@ const landmarks=[
 // Die Auswahl zeigt Fassaden aus unterschiedlichen Jahren. Ältere
 // Geschäftsbezeichnungen nicht als aktuelle Filialen ausweisen.
 const historical=new Set([1441602,9017436,502116807,1441604,1441549,1441552,1441554,1441577])
+// Eine Innenaufnahme belegt die Einrichtung, aber nicht die Fassadenmasse.
+export function beleg(shop){
+ if(shop.historical||historical.has(shop.id))return 'Historisch'
+ if(shop.photo)return 'Mit Bildbeleg'
+ return shop.interior?'Innenfoto':'Angenähert'
+}
 const streets=['Bahnhofstrasse','Marktgasse','Brunnenplatz','Bernstrasse','Luzernstrasse','Langenthalstrasse','Eriswilstrasse']
 const index=shop=>streets.indexOf(shop.address.split(' ')[0])
 const number=shop=>parseInt(shop.address.split(' ')[1],10)
@@ -97,11 +103,9 @@ export function shopWalk(controls,floor,go,showFront){
  function update(){
    const shop=current()
    link.href=streetView(shop)
-   const old=shop.historical||historical.has(shop.id)
-   note.textContent=old?'Historisch':shop.photo?'Mit Bildbeleg':'Angenähert'
-   const description=shop.detail??(shop.address==='Eriswilstrasse 49'?
-     'Rote Fensterläden und Vordächer nach Street View vom September 2013. Heutige Nutzung offen.':
-     old?'Frühere Bezeichnung oder Ansicht, aktuelle Nutzung offen':
+   note.textContent=beleg(shop)
+   const description=shop.detail??(note.textContent==='Historisch'?
+     'Frühere Bezeichnung oder Ansicht, aktuelle Nutzung offen':
      shop.photo?'Einzelne Details nach Orts- oder Geschäftsfotos, Masse geschätzt':
      'Aufteilung der Front anhand der Gebäude- und Adressdaten geschätzt')
    note.title=description

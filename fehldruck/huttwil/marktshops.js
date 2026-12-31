@@ -5,9 +5,9 @@
 const stadthausZeile='https://commons.wikimedia.org/wiki/File:Marktgasse_in_Huttwil_BE.jpg'
 const niederhauser={
  name:'Niederhauser',kind:'fashion',style:'script',frame:0x88857d,
- detail:'Markisen und Schaufenster nach Street View vom November 2022, vor der Schliessung des Modehauses.',
+ detail:'Früheres Modehaus. Getrennte Markisen und helle Lichtschienen nach Street View vom November 2022 und Fotos des Verkaufsobjekts.',
  sign:0xe8e3d7,stone:0xd6cabb,ink:0x156b60,awning:0x298776,sill:.12,height:3.24,
- ref:'https://www.niederhauser-mode.ch/',image:'https://www.immoscout24.ch/kaufen/4002387938',photo:true
+ ref:'https://www.niederhauser-mode.ch/',image:'https://immomax.ch/de/listing/wohn-und-geschaftsliegenschaft-im-stadtkern-44fffec68d',photo:true
 }
 const apotheke={
  kind:'pharmacy',frame:0x96958c,stone:0xb8b4af,sign:0xf4f1eb,sill:.42,height:3.25,
@@ -45,7 +45,7 @@ export const marktshops=[
   name:'STÖCKLI',sub:'Kunsthandwerk',kind:'gifts',style:'serif',
   frame:0x203d33,sign:0x26493e,ink:0xd4b279,stone:0xd9b27c,
   bays:[-.44,1.91,-.29,1.47,-.31,1.91,-.78,'D'],sill:.43,ref:stadthausZeile,photo:true,pano:[47.1137889,7.8492748,178],
-  detail:'Die drei Auslagen mit geschwungenem Abschluss und die rechte Tür entsprechen der Ansicht vom November 2022.'},
+  detail:'Drei geschwungene Fenster und Tür nach der Ansicht vom November 2022. Kunsthandwerk frei ergänzt.'},
 
  // Die beiden Haushälften haben getrennte Markisen. Der gemeinsame
  // Eingang liegt unter dem geteilten Balkon. Historische Ladenansicht
@@ -90,7 +90,7 @@ export const marktshops=[
  {id:1441548,address:'Marktgasse 14',wall:[242.99,-131.14,230.49,-135.71],
   name:'Galerie Artdirekt',kind:'gifts',style:'serif',frame:0x544e45,sign:0xe6decb,
   ink:0x682d29,sill:.65,pano:[47.113567,7.8502333,164],
-  detail:'Bei der Vergleichsaufnahme ist ein anderer Betrieb sichtbar. Zuordnung und Auslagen der Galerie geschätzt.',
+  detail:'Bei der Vergleichsaufnahme ist ein anderer Betrieb sichtbar. Galerie geschätzt, die Landschaftsbilder sind eigene Entwürfe.',
   bays:[-.6,2.05,-.64,2.05,-.58,'D',-.58,2.05,-.64,2.05,-.6],
   ref:'https://www.local.ch/de/d/huttwil/4950/service/galerie-artdirekt-8h5XK8VD2-pblEJOlF6Y_A'},
  {...caspar,id:1441603,address:'Marktgasse 15',wall:[245.15,-145.85,254.67,-142.36],

@@ -23,7 +23,7 @@ function reihe(art,rahmen,eintraege){
 // von 2019. Die Fluhstrasse entstand erst 2022 bis 2024.
 reihe(kalk,0x3c5649,[[1441560,0xe2cba5],[1441561,0xe7d8bd],[1441029,0xd1b595]])
 reihe(band,0x49565d,[[1441098,0xd8d3c3],[160015093,0xddd8c8],
- [191133195,0xd1cbc0],[191133350,0xd8d4c6]])
+ [191133195,0xe6e4da],[191133350,0xeae8df]])
 reihe(giebel,0x78402f,[[1441149,0xe1d4b7],[3071687,0xdabf97],[1441152,0xd3bd9c]])
 reihe(schindeln,0x4b4739,[[1441258,0xd7cfb0]])
 reihe(glatt,0x394b50,[[191632391,0xe1dbce]])

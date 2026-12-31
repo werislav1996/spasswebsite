@@ -55,3 +55,22 @@ for(const lod of [1,2,3]){
  g.dispose()
 }
 console.log('Huttwil · Gehwegprofil an Hecken, Trottoir und Wald frei')
+
+// Die steilen Borde im fertigen Gartenmodell prüfen. Die Anzahl der
+// Eckpunkte erfasst auch kurze Halme auf dem geneigten Wiesland.
+for(const [name,x,z] of [['Höhenweg',302.5,-386.25],['Fluhstrasse',-26.15,-524.05],['Ahornweg',815.675,-526.625]]){
+ plant(x,z)
+ let wuchs=0
+ for(const {geometry} of root.children){
+   const a=geometry.getAttribute('position')
+   for(let i=0;i<a.count;i++){
+     const u=a.getX(i),v=a.getZ(i)
+     if(Math.hypot(u-x,v-z)>15)continue
+     const h=a.getY(i)-height(u,v)
+     if(h<.08||h>1.21)continue
+     if(['garden','field'].includes(ways.cover(u,v)))wuchs++
+   }
+ }
+ assert(wuchs>800,name+' kahles Grasbord')
+ console.log(name,wuchs,'Eckpunkte über Garten oder Wiese')
+}

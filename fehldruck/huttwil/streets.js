@@ -8,6 +8,18 @@ function project({x,z,dx,dz,len},X,Z){
  return Math.hypot(X-x-dx*u,Z-z-dz*u)
 }
 
+// Die ersten Achsabschnitte verlaufen hier teils mehrere hundert
+// Meter über freies Feld. Die Runde setzt bei den ersten Höfen bzw.
+// den ausgearbeiteten Werkhallen ein. Die Sortierung nach Entfernung
+// und die vollständigen Linien im Ortsplan bleiben dabei unverändert.
+const einstieg=new Map([
+ ['Lindenstrasse',[688.5,-597.02,1.91]],
+ ['Ettishäusern',[518.7,-1542.17,.332]],
+ ['Industriestrasse',[1154.78,124.28,.98]],
+ ['Ziegelbachstrasse',[1344.36,105.53,2.45]],
+ ['Weierhaus',[1202.27,-1438.42,-.615]]
+])
+
 export function streets(ways,floor,height){
  const edges=[],list=[]
  for(const {name,lines} of ways.land.streets){
@@ -57,6 +69,16 @@ export function streets(ways,floor,height){
      const slope=height?Math.atan2(height(x+c.dx*12,z+c.dz*12)-height(x,z),12):0
      site={x,z,yaw:Math.atan2(c.dx,-c.dz),pitch:.046+Math.max(-.16,Math.min(.16,slope))}
      break
+   }
+   const blick=einstieg.get(name)
+   if(blick){
+     const [u,v,yaw]=blick
+     const nahe=candidates.find(c=>Math.hypot(c.x-u,c.z-v)<.02&&floor.valid(c.x,c.z))
+     if(nahe){
+       const {x,z,dx,dz}=nahe
+       const pitch=height ? .046+Math.atan2(height(x+dx*9,z+dz*9)-height(x,z),9) : .046
+       site={x,z,yaw,pitch}
+     }
    }
    if(site)list.push({name,lines,site,distance,candidates,chain})
  }
@@ -159,6 +181,21 @@ const views=new Map([
  // Am Hang vom eigenen Podest auf die Tür blicken. Bei 9b endet die
  // Sichtachse innerhalb der überdeckten Zufahrt, vor der Nachbarfassade.
  ['Eriswilstrasse 9b',[418.4307,-105.8871,.0922,-.049]],
+ // Blick von der Zufahrt oder vom Podest in die Nische. Am
+ // Roggenweg vor dem Nachbarbau, in der Wiesenstrasse alle fünf Tore.
+ ['Ibachstrasse 4',[1198.24715,-326.77865,-2.91293,0.081]],
+ ['Ibachstrasse 9a',[1229.2437,-455.68383,-1.18604,-0.456]],
+ ['Haldenstrasse 51',[-870.0049,-592.7915,-3.0115,-.0443]],
+ ['Bubenbergstrasse 10a',[-433.08627,-598.94692,-0.98064,0.119]],
+ ['Rotbachweg 23',[-1222.09497,-631.47297,-2.4264,-0.044]],
+ ['Langenthalstrasse 27',[-822.43809,-349.23409,-2.6887,-0.065]],
+ ['Langenthalstrasse 33',[-876.61751,-373.76772,-1.68946,-0.106]],
+ ['Blumenweg 4a',[187.83901,200.2638,-0.07774,-0.096]],
+ ['Blumenweg 9',[94.34738,226.94036,3.07461,-0.071]],
+ ['Häbernbadstrasse 15',[-1279.98034,-321.01651,-2.42899,-0.077]],
+ ['Silostrasse 7',[-1058.87075,-46.65864,1.08565,-0.429]],
+ ['Roggenweg 6',[-949.90266,-123.36466,1.72966,-0.096]],
+ ['Wiesenstrasse 18a',[-1097.31173,-453.34416,1.27057,-0.106]],
  ['Dornackerweg 16a',[530.6387,197.772,-2.6292,.056]],
  ['Dornackerweg 16b',[513.2502,216.6126,-2.8506,.0502]],
  ['Dornackerweg 16c',[500.4531,239.825,-2.2801,.0957]],

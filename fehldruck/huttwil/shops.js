@@ -1,4 +1,5 @@
 import {passageAuslage} from './postzaentrum.js'
+import {sonderauslage,innendetails} from './sonderauslage.js'
 import {ladendetails} from './ladendetails.js'
 import {bahnhofshops} from './bahnhofshops.js'
 import {marktshops} from './marktshops.js'
@@ -242,7 +243,10 @@ function bay(s,shop,u,w,cap,sill,seed){
      box:(x,y,v,b,h,d,...rest)=>box(x,y,.26+.33*v,b,h,.33*d,...rest),
      poster:(stamp,x,y,v,b,h)=>s.poster(stamp,x,y,.26+.33*v,b,h)}
    display(shallow,kind,u,w-.079,sill+.039,cap-.063,seed,frame)
- }else if(id!==1441538)display(s,kind,u,w-.079,sill+.039,cap-.063,seed,frame)
+ }else if(id!==1441538&&!sonderauslage(s,shop,u,w-.079,sill+.039,cap-.063,seed-id)){
+   display(s,kind,u,w-.079,sill+.039,cap-.063,seed,frame)
+   innendetails(s,shop,u,w-.079,sill+.039,cap-.063,seed-id)
+ }
  // Die Glaskante verschwindet im Rahmen. Der Shader zeigt jeweils nur
  // die dem Betrachter zugewandte Aussenseite des Glaskörpers.
  if(!(shop.passage&&kind==='office'))s.k.box(...s.p(u,mid,.38),w-.034,h,.014,0x8bc5d6,8,0,s.a)
@@ -341,10 +345,14 @@ export function shopWindow(s,shop){
  if(!ladendetails(s,shop,parts,level,cap))signboard(s,shop,mid,w,line)
  if(id===1441538)veranda(s,parts,mid,w,cap,level+shop.sill,frame)
  if(id===1441547)benches(s,parts)
- if(shop.awning)awning(s,shop,mid,w,cap)
  if(id===9017436||id===502116807){
+   // Die Steinpfeiler und das gemeinsame Portal bleiben frei.
+   for(const {u,w,type} of parts)if(type>0){
+     box(u,cap+.022,.443,w+.107,.123,.191,0x544f4d)
+     awning(s,shop,u,w+.037,cap)
+   }
    const u=mid+(id===9017436?1:-1)*.99
    rack(s,u,at(u,.982),.982)
    block(u,1.22,1.26)
- }
+ }else if(shop.awning)awning(s,shop,mid,w,cap)
 }

@@ -1,3 +1,4 @@
+import {aufgangBett,hausaufgaenge,hausgelaender} from './hausaufgaenge.js'
 import {dornacker,dornackerBett} from './dornacker.js'
 import {bahnbett} from './gleisplan.js'
 import {freieDeckel} from './strassenbelag.js'
@@ -8,6 +9,7 @@ import {westBett,westBoden,westBau} from './puwest.js'
 import {puBett,puBoden,puOst} from './puost.js'
 import {ribiBett,ribiBoden} from './ribizugang.js'
 import {hangtritte} from './pfadbau.js'
+import {bergpfade} from './bergpfade.js'
 import {stufen,profil} from './ausfallstrassen.js'
 import {bernStufen} from './bernstrasse.js'
 import {luzernStufen} from './luzernstrasse.js'
@@ -507,6 +509,7 @@ export function sidewalks(ways,height){
   puBett(changes,terrain)
   bahndamm(changes,terrain)
   dornackerBett(changes,terrain)
+  aufgangBett(changes,terrain,ways.cover)
   const base=floraweg(stairBase(sideGrade(terrain,parts,ways.cover,sampler,changes),sampler))
   for(const [r,count] of station)add(r,'station',level,count)
   gallery(add)
@@ -531,7 +534,12 @@ export function sidewalks(ways,height){
   luzernOstStufen(add)
   stufen(add)
   const eingang16a=dornacker(add,base)
+  hausaufgaenge(add)
   const trittbau=hangtritte(add,base)
+  // Ein gemeinsames Mesh je Lauf für die gewundenen Treppen.
+  const waldstufen=bergpfade(ways,add,base,(r,out,farbe)=>{
+    parts.push({bounds:limits(r),stufen:out,farbe})
+  })
   function standing(x,z){
     let y=base(x,z)
     const area=cells.get(key(x,z))
@@ -542,7 +550,9 @@ export function sidewalks(ways,height){
     model.basis=base
     if(model.kit&&model.ground){
       eingang16a(model)
+      hausgelaender(model)
       trittbau(model)
+      model.bergpfade=waldstufen(model)
       bridgeRails(model,base)
       footrails(model)
       westBau(model)
@@ -572,7 +582,7 @@ export function sidewalks(ways,height){
         const [l,t,b,h]=part.bounds
         const dx=Math.max(0,l-x,x-b),dz=Math.max(0,t-z,z-h),d=dx*dx+dz*dz
         if(d<90*90&&!part.group){
-          part.group=part.margins?
+          part.group=part.stufen?groupMeshes(model,'Hangstufen',part.stufen,part.farbe):part.margins?
             groupMeshes(model,'Rinne',drawMargins(part.margins,base,tile,quad)):
             meshes(model,base,part,ways.cover)
           model.root.add(part.group)

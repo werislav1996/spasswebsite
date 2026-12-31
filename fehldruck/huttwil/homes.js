@@ -1,3 +1,4 @@
+import {abschluss,treppenglas,treppenhaus} from './hausabschluss.js'
 import {wohnseite} from './leibungen.js'
 import {haustuer} from './haustueren.js'
 import {hasBalcony,attachBalconies} from './courts.js'
@@ -285,6 +286,7 @@ export function dressHome(model,id,faces,individual=false){
      door.u=axis
    }
    s.doors.push(door)
+   if(treppenhaus(id))s.f.glasschacht=door.u
  }
  const surveyed=hasBalcony(id)
  if(surveyed)attachBalconies(model,id,walls)
@@ -325,7 +327,13 @@ function details({id,walls,roofs,seed,close,station,centre,far,individual}){
  for(const s of visible){
    s.f.belegt=true
    const davor=balcony?.s===s?balcony:null
-   if(s.f.ausbau&&!s.f.ausbau.neben)wohnseite(s,id,roofs,seed,davor)
+   if(s.f.ausbau&&!s.f.ausbau.neben){
+     const frei=s.doors.map(d=>[d.u,1.12])
+     for(const d of s.balconyDoors??[])frei.push([d.u,.88])
+     abschluss(s,id,roofs,frei)
+     treppenglas(s,id,roofs)
+     wohnseite(s,id,roofs,seed,davor)
+   }
    else windows(s,seed,close,davor,station||centre)
  }
 }

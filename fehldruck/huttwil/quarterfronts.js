@@ -612,6 +612,8 @@ function front(s,id,info,profile,trim,decks){
    return true
  }
  if(kind==='werk'){
+   // Hinter der Tür an Nr. 9a liegen die einzeln modellierten Buchten.
+   if(id===502116897&&entry!==undefined)return true
    workshop(s,id,cols,entry,ceiling,trim)
    return true
  }

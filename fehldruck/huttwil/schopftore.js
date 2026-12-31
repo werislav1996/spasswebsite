@@ -1,5 +1,6 @@
 // Zufahrten und Gartentüren für Nebengebäude des ursprünglichen
 // Gebäudenetzes. Die Ergänzungsbauten in outbuilding.js haben eigene Tore.
+import {abschluss} from './hausabschluss.js'
 import {traufgrenze} from './leibungen.js'
 import {facade} from './homes.js'
 const hart=t=>t==='paved'||t==='yard'||t==='parking'||t==='road'
@@ -138,6 +139,7 @@ export function schopftor(model,id,faces,walls,roofs,entwurf){
  s.f.pitch=0
  s.f.belegt=true
  rahmen(best,typ,farbe)
+ abschluss(s,id,roofs,[[u,b*.5+.18]])
  model.fassaden.tore.push({id,typ,farbe,b:b+.31,tiefe:.219,oberkante:hoch+h+.19,
    auto,x:x+s.f.dz*.23,z:z-s.f.dx*.23,dx:s.f.dx,dz:s.f.dz})
 }

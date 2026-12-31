@@ -31,7 +31,7 @@ export function windowTable(T){
    for(let i=-1;i<=span+1;i++){
      const u=(i+.5)*p-shift
      let rows=0
-     if(u-half>.022&&u+half<f.len-.022){
+     if(u-half>.022&&u+half<f.len-.022&&(f.glasschacht===undefined||Math.abs(u-f.glasschacht)>1.18)){
        const available=f.clear(u,half)-f.h
        // Das höchste Element ist der Sturz bzw. das obere Fensterband.
        const crown=shop?h*.80:h*.5+Math.min(.886,h*.285)+.153

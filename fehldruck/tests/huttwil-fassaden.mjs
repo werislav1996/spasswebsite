@@ -33,7 +33,7 @@ paths.draw(model)
 waterways(model)
 uferleben(model)
 drawHouses(model)
-const {haeuser,fenster,tore,bauteile}=model.fassaden
+const {haeuser,fenster,tore,bauteile,glas=[],abschluesse=[]}=model.fassaden
 const roofs=new Map(buildings.map(b=>[b.id,b.roofs]))
 const belegt=new Map(haeuser.map(h=>[h.id,h]))
 const anzahl=(a,feld)=>new Set(a.map(p=>p[feld])).size
@@ -72,7 +72,7 @@ for(const t of tore){
 // Unabhängiges Punktraster über die ganze Öffnung einschliesslich
 // der äusseren Kante. Auch schräg auskragende Dächer berücksichtigen.
 let proben=0
-for(const s of [...fenster,...tore,...bauteile]){
+for(const s of [...fenster,...tore,...bauteile,...glas]){
  const dach=roofs.get(s.id)
  assert(Number.isFinite(s.oberkante+s.x+s.z+s.b+s.tiefe)&&s.b>0&&s.tiefe>0)
  assert(Math.abs(Math.hypot(s.dx,s.dz)-1)<.0001)
@@ -89,3 +89,14 @@ for(const s of [...fenster,...tore,...bauteile]){
 }
 console.log('Huttwil · Fassaden',{haeuser:belegt.size,fenster:fenster.length,
  giebel:bauteile.length,nebengebaeude:tore.length,garagen:garagen.length,proben})
+const sockel=abschluesse.filter(a=>a.anzahl)
+const rinnen=abschluesse.filter(a=>a.rinnen)
+assert(anzahl(sockel,'id')>=260&&rinnen.length>=95)
+console.log('Glasfelder',glas.map(g=>g.n),'Sockel',sockel.length,anzahl(sockel,'id'),'Rinnen',rinnen.length,
+ 'Raffstoren',fenster.filter(f=>f.motiv==='Raffstore').length)
+assert.deepEqual(glas.map(s=>s.id).sort(),[191133195,191133350])
+for(const g of glas){
+ assert(g.n>=4&&g.oberkante-g.unten>6)
+ for(const f of fenster.filter(f=>f.id===g.id))
+   assert(Math.hypot(f.x-g.x,f.z-g.z)>(f.b+g.b)/2,'Blindes Fenster im Treppenhaus')
+}

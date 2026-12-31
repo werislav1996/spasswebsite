@@ -455,17 +455,47 @@ function hillGrade(edits,height,cover,margins,trails){
     return ziel(a,b)*(1-Math.max(s,t))+ziel(a+1,b+1)*Math.min(s,t)+
       (s>t?ziel(a+1,b):ziel(a,b+1))*Math.abs(s-t)
   }
+  // Der Waldpfad nordwestlich des Widisbergs gewinnt über 16 m
+  // Höhe in einer einzigen Kurve. Die beidseitigen Hangkanten dürfen
+  // weder in die Trittspur ragen noch in der Wegmitte einen Grat bilden.
+  // Den Anstieg zwischen den beiden flacheren Stellen entlang der
+  // vermessenen Kurve verteilen und seitlich in den Hang auslaufen lassen.
+  for(const {pieces} of trails?.values()??[]){
+    const start=pieces.find(p=>Math.hypot(p.x+1845.35,p.z+1124.46)<.05)
+    const ende=pieces.find(p=>Math.hypot(p.x+1879.805,p.z+1128.66)<.05)
+    if(!start||!ende)continue
+    const weg=pieces.filter(p=>p.dist>start.dist-8&&p.dist<ende.dist+8)
+    for(let a=-1886;a<=-1838;a++)for(let b=-1132;b<=-1118;b++){
+      let dist=3.4,s
+      for(const p of weg){
+        const x=a-p.x,z=b-p.z,u=Math.max(0,Math.min(p.len,x*p.dx+z*p.dz))
+        const d=Math.hypot(x-p.dx*u,z-p.dz*u)
+        if(d<dist){dist=d;s=p.dist+u}
+      }
+      if(s===undefined)continue
+      const p=point(a,b)
+      if(p.fixed)continue
+      const rand=Math.min(1,(3.4-dist)/1.82,1+(s-start.dist)/4,1+(ende.dist-s)/4)
+      const y=28.79+16.13*(s-start.dist)/(ende.dist-start.dist)
+      if(rand>0)p.y+=(y-p.y)*rand*rand*(3-2*rand)
+    }
+  }
   // Nur bei Restspitzen auch die angrenzenden 4-m-Zellen nacharbeiten.
   // Am Querprofil bleibt Reserve für interpolierte Bodenübergänge.
   const umfeld=new Set(),key=(x,z)=>Math.floor(x/4)*4096+Math.floor(z/4)
   for(const {pieces} of trails?.values()??[])for(const p of pieces){
-    const {x,z,dx,dz}=p,u=.42*dz,v=-.42*dx
-    schnitte(p,u,v,s=>{
-      const a=x+dx*s,b=z+dz*s
-      if(Math.abs(hoehe(a+u,b+v)-hoehe(a-u,b-v))<.105)return
-      const k=key(a,b)
-      for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)umfeld.add(k+i*4096+j)
-    })
+    const {x,z,dx,dz}=p
+    // Ein steiler Hang kann quer zur Achse fast eben sein. Die
+    // Diagonalen für die Schrittlinie liegen an anderen Stellen als
+    // jene für die Wegränder. Beide unabhängig abtasten.
+    for(const [u,v,limit] of [[.42*dz,-.42*dx,.105],[.19*dx,.19*dz,.194]]){
+      schnitte(p,u,v,s=>{
+        const a=x+dx*s,b=z+dz*s
+        if(Math.abs(hoehe(a+u,b+v)-hoehe(a-u,b-v))<limit)return
+        const k=key(a,b)
+        for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)umfeld.add(k+i*4096+j)
+      })
+    }
   }
   for(const {pieces} of trails?.values()??[])for(const p of pieces){
     const {x,z,dx,dz,len}=p
@@ -473,7 +503,7 @@ function hillGrade(edits,height,cover,margins,trails){
     // Quer zur Gehlinie auch Punkte mit kleinem Anteil am Dreieck
     // beachten, wenn der Rest zur unveränderlichen Fahrbahn gehört.
     // Gleichzeitig den Anstieg entlang der Schrittlinie begrenzen.
-    for(const [u,v,limit] of [[.42*dz,-.42*dx,.09],[.19*dx,.19*dz,.192]]){
+    for(const [u,v,limit] of [[.42*dz,-.42*dx,.09],[.19*dx,.19*dz,.188]]){
       schnitte(p,u,v,s=>{
         const a=x+dx*s,b=z+dz*s
         profile(a+u,b+v,a-u,b-v,limit,.003)
@@ -487,7 +517,7 @@ function hillGrade(edits,height,cover,margins,trails){
     p.low=p.y-r
     p.high=p.y+r
   }
-  ausgleichen(48)
+  ausgleichen(96)
   for(const {a,b,id,y,original} of nodes.values()){
     if(Math.abs(y-original)>.003)edits.set(id,{a,b,target:y,weight:1})
   }

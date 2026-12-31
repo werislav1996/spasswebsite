@@ -20,6 +20,9 @@ function enamel(k,nr){
 }
 
 export function plateRange(id){
+ // Langenthalstrasse 33 trägt die Hausnummer am Giebel. Der
+ // gedeckte Eingang liegt an der Seitenwand in der Einfahrt.
+ if(id===1441343)return 4.25
  if(id===191968325)return 7
  if(id===3071728)return 3.52
  return (valleyDoors[id]??ridgeDoors[id])?.[2]??2.52
@@ -27,7 +30,7 @@ export function plateRange(id){
 
 // Bei Mehrfamilienhäusern die tatsächlich zugehörige Türe suchen. Eine
 // Adresse darf nicht an zwei Fassaden oder am Nachbarhaus auftauchen.
-export function setNumber(s,id,u,y,w,wallBox=false,depth=.124){
+export function setNumber(s,id,u,y,w,wallBox=false,depth=.124,zugang){
  const {f,model,box,poster}=s,addresses=model.ways?.land?.addresses?.get(id)
  if(!addresses?.length)return
  const used=model.numbers??=new Map()
@@ -51,5 +54,15 @@ export function setNumber(s,id,u,y,w,wallBox=false,depth=.124){
  const high=y+1.744
  box(m,high,depth,b+.019,h+.017,.072,0xe1d6bc)
  poster(enamel(s.k,entry.nr),m,high,depth+.038,b,h)
- used.set(entry,{id,x,z,dx:f.dx,dz:f.dz,wallBox})
+ // Bei einer versetzten Nummer das Schild auf der Schauseite
+ // belassen. Kamera, Weg und Freihaltebereich folgen der echten Tür.
+ const achse={id,x,z,dx:f.dx,dz:f.dz,wallBox}
+ if(zugang){
+   const {f:wand,mitte}=zugang
+   achse.x=wand.x+wand.dx*mitte
+   achse.z=wand.z+wand.dz*mitte
+   achse.dx=wand.dx
+   achse.dz=wand.dz
+ }
+ used.set(entry,achse)
 }

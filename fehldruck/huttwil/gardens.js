@@ -151,6 +151,10 @@ export function addWalls({ways,ground,kit,height}){
    // Wangen am Ahornweg folgen den einzelnen Stufen.
    if(ring.some((v,i)=>i%2===0&&keepClear(v,ring[i+1],.52)))continue
    const x=ring[0],z=ring[1]
+   // Blumenweg 4a. Der kleine Ring zeichnet die drei Wände der
+   // zurückversetzten Vorhalle nach. Sie stecken bereits im Gebäude.
+   // Seine Schlusskante würde quer vor der Eingangstür stehen.
+   if(x===189.3&&z===197.4&&ring.length===8)continue
    // Die Brüstung über der Eisenbahn folgt der Fahrbahn in luzernbruecke.js.
    if(x===1208&&z===-266.7)continue
    // Die vier Abgänge am Haus- und Mittelperron der PU West.
@@ -348,10 +352,96 @@ export function prepareGardens(model){
  return model.edges
 }
 
+// Steile Grasborde am Höhenweg, an der Fluhstrasse und am Ahornweg.
+// Links und rechts der vermessenen Achse suchen, damit auch der
+// Richtungswechsel einer Linie keinen Bewuchs in die Fahrbahn legt.
+function boeschungen({ways,ground,height,footEdge},size,key){
+ const pflanzen=new Map(),belegt=new Set()
+ const gebiete=new Map([['Höhenweg',[294,-390,32]],['Fluhstrasse',[-58,-532,46]],['Ahornweg',[824,-527,38]]])
+ const gruen=(x,z)=>['field','garden'].includes(ways.cover(x,z))
+ for(const {name,lines} of ways.land.streets){
+   if(!gebiete.has(name))continue
+   const [a,b,r]=gebiete.get(name)
+   for(const line of lines)for(let j=2;j<line.length;j+=2){
+     const l=line[j-2],t=line[j-1],len=Math.hypot(line[j]-l,line[j+1]-t)
+     if(len<.05)continue
+     const dx=(line[j]-l)/len,dz=(line[j+1]-t)/len
+     const rand=generator(Math.round(l*17),Math.round(t*53))
+     const n=Math.ceil(len/.39)
+     for(let i=0;i<n;i++){
+       const m=(i+rand()*.83)*len/n,u=l+dx*m,v=t+dz*m
+       if(Math.hypot(u-a,v-b)>r)continue
+       const h=height(u,v)
+       for(const s of [-1,1]){
+         const x0=u-dz*s*7,z0=v+dx*s*7
+         if(height(x0,z0)-h<1.4)continue
+         for(let d=2+rand()*.48;d<7;d+=.36+rand()*.24){
+           const x=u-dz*s*d,z=v+dx*s*d,y=height(x,z)
+           if(y<h+.34||!gruen(x,z)||!gruen(x+dz*s*.51,z-dx*s*.51))continue
+           const rise=height(x-dz*s*.38,z+dx*s*.38)-height(x+dz*s*.38,z-dx*s*.38)
+           if(rise<.274||ground.occupied(x,z,.299)||footEdge(x,z,.6))continue
+           const id=key(Math.floor(x/size),Math.floor(z/size))
+           const ort=Math.round(x*3)*65536+Math.round(z*3)
+           if(belegt.has(ort))continue
+           belegt.add(ort)
+           if(!pflanzen.has(id))pflanzen.set(id,[])
+           const dicht=Math.sin(.58*x+.27*z)+Math.cos(z*.81-x*.14)+rand()
+           pflanzen.get(id).push({x,y,z,dicht,rise,nx:dz*s,nz:-dx*s})
+         }
+       }
+     }
+   }
+ }
+ function zeichne(id,face,near){
+   for(const {x,y,z,dicht,rise,nx,nz} of pflanzen.get(id)??[]){
+     const rand=generator(Math.round(x*137),Math.round(z*159))
+     if(dicht>1.32&&rand()>.28){
+       // An steilen Stellen bildet die Polsterpflanze einen flachen
+       // Fächer. Sein Rand folgt der Böschung auf der ganzen Breite.
+       const ton=[0x516633,0x73813e,0x505c34,0x748946][Math.floor(rand()*4)]
+       const r=.203+.207*rand(),h=.169+rand()*.26
+       const mitte=[x+nx*.099,y+h,z+nz*.099]
+       const randpunkte=[],kranz=[]
+       for(let j=0;j<8;j++){
+         const t=Math.PI*j*.25,m=(.74+rand()*.26)*r
+         const a=m*Math.cos(t),b=m*Math.sin(t)*Math.min(1,.78/rise)
+         const u=x+a*nz+b*nx,v=z-a*nx+b*nz,k=height(u,v)
+         randpunkte.push([u,k-.074,v])
+         kranz.push([u+nx*.042,k+h*(.34+.35*rand()),v+nz*.042])
+       }
+       for(let i=0,j=7;i<8;j=i++){
+         face(randpunkte[i],randpunkte[j],kranz[i],ton)
+         face(randpunkte[j],kranz[j],kranz[i],ton)
+         face(kranz[i],kranz[j],mitte,ton+0x070706)
+       }
+     }else if(near){
+       // Die Halme fussen einzeln im geneigten Gelände, auch bei über
+       // zwei Metern Höhenunterschied je Meter horizontaler Distanz.
+       const ton=wild[Math.floor(rand()*4)]
+       for(let i=0;i<7;i++){
+         const u=x+(rand()-.5)*.33,v=z+(rand()-.5)*.33,h=height(u,v)
+         const w=.018+rand()*.014
+         const oben=[u+nx*.09+.147*(rand()-.5),h+.113+.229*rand(),v+nz*.09+.164*(rand()-.5)]
+         face([u-w,h-.089,v],[u+w,h-.089,v],oben,ton)
+         face([u,h-.089,v+w],[u,h-.089,v-w],oben,ton)
+         if(i===0&&rise<.89&&rand()<.213){
+           const [X,Y,Z]=oben,farbe=rand()>.54?0xeecb50:0xfff8d8
+           face([X-.06,Y,Z],[X,Y+.028,Z-.066],[X+.062,Y,Z],farbe)
+           face([X-.06,Y,Z],[X+.062,Y,Z],[X,Y+.042,Z+.061],farbe)
+         }
+       }
+     }
+   }
+ }
+ zeichne.hat=id=>pflanzen.has(id)
+ return zeichne
+}
+
 export function drawGardens(model){
  const {ways,root,height,ground,footEdge}=model
  const shrubs=new Map(),beds=new Map(),edges=new Map(),loaded=new Map(),size=32
  const key=(i,j)=>i*512+j
+ const boeschung=boeschungen(model,size,key)
  const saum=wegsaum(model,size,key)
  const natur=naturboden(model,size,(x,z,r)=>!keepClear(x,z,r)&&!byGarage(x,z,r))
  for(const edge of model.edges??[]){
@@ -377,6 +467,7 @@ export function drawGardens(model){
  function plant(i,j,near){
    const {face,finish}=batch(model)
    const rand=generator(i,j)
+   boeschung(key(i,j),face,near)
    for(const edge of edges.get(key(i,j))??[])verge(face,edge,near,height,footEdge)
    if(near)for(const [x,z,h] of beds.get(key(i,j))??[]){
      if(ways.cover(x,z)!=='garden'||ground.occupied(x,z,.36))continue
@@ -436,7 +527,7 @@ export function drawGardens(model){
      for(let j=Math.floor((z-178)/size);j<=Math.floor((z+178)/size);j++){
        const id=key(i,j),d=Math.hypot((i+.5)*size-x,(j+.5)*size-z)
        const old=loaded.get(id),near=d<(old?.near?79:65)
-       if(d>178||(!near&&!shrubs.has(id)&&!edges.has(id)))continue
+       if(d>178||(!near&&!shrubs.has(id)&&!edges.has(id)&&!boeschung.hat(id)))continue
        active.add(id)
        if(old?.near===near)continue
        if(old?.mesh){root.remove(old.mesh);old.mesh.geometry.dispose()}
