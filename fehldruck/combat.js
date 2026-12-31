@@ -1,3 +1,4 @@
+import {kopftreffer,restleben,spielerschaden} from './trefferwert.js'
 import {flugzeit as wurfdauer} from './wurfbogen.js'
 import {helmschutz} from './werkhof-schutz.js'
 import {impuls53} from './impuls53.js'
@@ -201,8 +202,7 @@ export function hurt(s,amount,src,emit){
   const a=s.hof.aufgabe
   if(amount>0&&a?.art==='serie'&&!a.fertig)a.wert=0
  }
- const armor=Math.min(amount,p.armor)
- p.armor-=armor;p.hp=Math.max(0,p.hp-amount+armor);p.hurt=s.t;p.from=face(p,src)
+ spielerschaden(p,amount);p.hurt=s.t;p.from=face(p,src)
  sound(emit,'hurt')
  if(!p.hp){s.mode='dead';s.died=s.t;sound(emit,'death');emit({type:'dead'})}
 }
@@ -233,7 +233,7 @@ export function injure(s,e,amount,at,id,emit,options={}){
  if(druckzone)at=pose[druckzone]
  const height=at.y-e.y+(e.duck||0)
  const zone=druckzone||(options.contact?.zone&&options.contact.zone!=='shield'?options.contact.zone:ort(e,at))
- const head=!druckzone&&!options.thermal&&options.contact?.zone!=='shield'&&!(options.environment&&options.explosive)&&zone==='head'&&!['bar','taser','gl','xm25','gm94','piat','sechser','rocket','werfer'].includes(id)
+ const head=kopftreffer(druckzone,options,zone,id)
  const peace=s.rules?.includes('friedlich')
  const heavy=(options.druck??0)>=35||id==='rivet'&&options.alt||profile[id]?.schwer===true||['werfer','grenade','gl','xm25','gm94','piat','sechser','rocket','chair','roll','bundle'].includes(id)||id==='bar'&&options.alt
  const boss=e.kind==='boss',player=options.owner==='player'
@@ -317,7 +317,7 @@ export function injure(s,e,amount,at,id,emit,options={}){
  // Im Labor bleibt der LP-Stand vor der Betäubung erhalten. Die KI
  // nutzt weiterhin 0 als Kennzeichen für ausser Gefecht.
  if(s.probe53&&options.ko)e.vorKo55=e.hp
- e.hp=options.ko?0:Math.max(0,e.hp-amount*(head?2.6:1)-zusatz)
+ e.hp=restleben(e.hp,amount,head,options.ko,zusatz)
  // Der Treffer bleibt spürbar. Ein einzelner Streifer oder ein an der
  // Platte abgefangener Schuss reisst keine schon laufende Salve ab.
  const belt=direct&&!sanft&&!e.rearm&&!e.impact?.pistol&&duty(e,s)===posts.heavy&&!e.beltBroken&&height>=.85&&height<1.22&&side>.145&&amount>=11

@@ -1777,3 +1777,24 @@ export function cast(scene,images,s,stage=scene){
  }
  return {rigs,update,pose,select}
 }
+
+// Einzelne Dienstfigur für den offenen Einsatz. Die Karte verwaltet den
+// Sichtbereich und den Pool, der Darsteller entspricht der Kampagne.
+export function dienstfigur(stage,e,s,grade){
+ const r=person(joint(stage),e.kind,{},duty(e,s),grade)
+ montiere(r,shape,bake)
+ let order
+ function stellen(e,s,detail,options){
+  if(order!==e.id){
+   grundpose(r,true)
+   ankleiden(r,e,{...s,sw:{n:6}})
+   heldModel(r,r.job)
+   order=e.id
+  }
+  setAppearance(r,profileFor(e,s),detail)
+  if(r.visor)r.visor.visible=e.visor>0
+  pose(r,e,s.t,null,null,null,0,s,options)
+ }
+ return {node:r.root,weapon:r.weapon,stellen,
+  muzzle:()=>r.weapon.localToWorld(new T.Vector3(0,.018,.53))}
+}

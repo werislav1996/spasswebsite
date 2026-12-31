@@ -63,6 +63,7 @@ function auflage(s,p){
 }
 
 export function tritt(s,e,x,z,vorY=e.y){
+ if(s.huttwilBoden)return s.huttwilBoden(e,x,z)
  // Im Kabelkanal ist der Fussboden unter der Strasse ebenfalls
  // begehbar. Für alle bisherigen Karten bleibt die Untergrenze bei null.
  const tief=s.hof?werkhof.tunnelboden:0

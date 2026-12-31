@@ -42,6 +42,10 @@ function frei(s,from,q,r){
  const d=len(from,q)
  if(d<.01)return q
  const v={x:(q.x-from.x)/d,y:(q.y-from.y)/d,z:(q.z-from.z)/d}
+ if(s.huttwilTrace){
+  const distanz=s.huttwilTrace(from,v,d+r)
+  return distanz<d+r?add(from,v,Math.max(0,distanz-r)):q
+ }
  const h=wall(s,from,v,d+r)
  return h.body?add(from,v,Math.max(0,h.d-r)):q
 }

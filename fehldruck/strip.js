@@ -77,7 +77,7 @@ function icon(c,e){
  }
  c.restore()
 }
-function develop(c,e,i,multi,falling,hit,opt){
+export function develop(c,e,i,multi,falling,hit,opt){
  const accent=e.ko||opt.gore==='off'?petrol:red
  const word=e.ko?'Z Z Z':soundWords[e.id]||(e.boss?'SCHLUSS':'PAK')
  if(i===1&&hit&&!e.ko){

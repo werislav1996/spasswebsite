@@ -34,6 +34,7 @@ export function sperre53(s,id){
  return ''
 }
 export function abwurf53(s,p){
+ if(s.schwer142?.abwurf)return s.schwer142.abwurf(p)
  const y=floorAt(p.x,p.z,p.y+.07,s)
  return !p.wagen&&y>=0&&Math.abs(p.y-y)<.2&&stand(s,p.x,y,p.z,.52,1.12)
 }

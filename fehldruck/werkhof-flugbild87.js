@@ -126,6 +126,7 @@ export function flugbild87(c,h,b,w,v,pad,mobil,text,projekt,marken){
    linie(pos.x,pos.y-r*5,pos.x,z);c.strokeRect(pos.x-r*.27,z,r*.54,r*.54)
   }
  }
+ if(h.nurOptik){c.restore();return}
  if(m.dienst&&!eng){
   const auftrag=m.dienst==='trupp'?'Lufttrupp   '+h.soldaten87.filter(e=>e.dienst==='luft').length+' / 6':
    (m.dienst==='bergung'?'+  Verwundete':'↓  Nachschub')+'   /   '+Math.round(windradius87[m.dienst]*reichweite(h,a.art)*10)/10+' m'

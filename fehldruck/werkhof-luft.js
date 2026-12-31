@@ -9,7 +9,8 @@ import {flugspur83,spur83} from './werkhof-effekte83.js'
 import {blastDamage} from './environment.js'
 import {flugtempo,kamerarauch} from './swiss-adlerauge-drohnen.js'
 import {bordmeldung,bordwirkung} from './swiss-trefferbild.js'
-import {anlegen,bordDaten,bordUhren,bordAbzug} from './swiss-bord.js'
+import {bordTakt} from './werkhof-bord.js'
+import {anlegen,bordDaten} from './swiss-bord.js'
 import {len,clear,sound,add,vec,eyes,flightObstacles} from './space.js'
 import {active,injure,aimHit,rememberGuards} from './combat.js'
 import {wagenTreffer} from './werkhof-fahrzeuge.js'
@@ -305,34 +306,10 @@ export function luftSchritt(s,i,dt,emit){
   a.waerme=!a.waerme;sound(emit,'camera')
  }
  if(ac){
-  ac.pull=Math.max(0,ac.pull-3.75*dt)
-  const g=ac.bord.minigun
-  // Den Rest des Schusstakts mitnehmen. Sonst würde 30 ms bei 120 Hz
-  // auf 33,3 ms, bei 144 Hz sogar auf 34,7 ms aufgerundet.
-  const rest=g.takt&&ac.abzug?Math.min(0,g.takt-dt):0
-  bordUhren(ac,dt)
-  bordSchwenk(s,ac,h.luft===ac?i:{})
-  schutzSchritt(h,ac,i,dt,emit)
-  if(h.luft===ac&&bordAbzug(ac,{...i,zoomCycle:i.optik||i.zoomCycle},dt,emit)){
-   abschuss(s,ac,i,emit)
-   const tempo=feuerrate(h,'ac')
-   if(ac.waffe==='minigun'){
-    const intervall=hofLadung.minigun.takt/tempo
-    let takt=intervall+rest
-    // Auch ein langsamer Bildtakt darf zwei reguläre Geschosse enthalten.
-    while(takt<=1e-8&&i.fire&&!g.hot){
-     g.takt=0
-     if(!bordAbzug(ac,{fire:true,aim:i.aim},0,emit))break
-     abschuss(s,ac,i,emit)
-     takt+=intervall
-    }
-    g.takt=Math.max(0,takt)
-   }else{
-    const fach=ac.bord[ac.waffe]
-    fach.takt/=tempo
-    fach.reload/=tempo
-   }
-  }
+  bordTakt(ac,dt,i,h.luft===ac,feuerrate(h,'ac'),emit,()=>{
+   bordSchwenk(s,ac,h.luft===ac?i:{})
+   schutzSchritt(h,ac,i,dt,emit)
+  },()=>abschuss(s,ac,i,emit))
  }
  if(h.luft?.art==='predator')predator(s,a,i,emit)
  if(h.luft?.fach)flugSchritt87(s,a,i,dt,emit,abschuss)

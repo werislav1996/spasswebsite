@@ -496,7 +496,8 @@ export function wall(s,p,v,range=80,previous,durchGlas=false,skipId=null,skipSup
   }
  }
  // Die Werkhof-Unterführung hat eigene Stufen, Boden und Decke.
- if(v.y<0&&-p.y/v.y<limit&&!(s.hof&&(p.y<0||schachtOffen(p.x-p.y*v.x/v.y,p.z-p.y*v.z/v.y)))){
+ // In Huttwil prüft der Geländeadapter auch das Tal unter der Nullhöhe.
+ if(!s.schwer142?.eigenerBoden&&v.y<0&&-p.y/v.y<limit&&!(s.hof&&(p.y<0||schachtOffen(p.x-p.y*v.x/v.y,p.z-p.y*v.z/v.y)))){
   limit=-p.y/v.y
   const material=s.op||s.hof?ground({x:p.x+v.x*limit,y:0,z:p.z+v.z*limit},s):p.z+v.z*limit>66?'wet':'concrete'
   // Die weiche Trefferfläche nutzt dieselbe Faserdekale wie die Papierrollen.

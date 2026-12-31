@@ -143,7 +143,7 @@ export function helikopter(k,o,id){
   }
  }
 }
-function flugzeug(k,o,id){
+export function flugzeug(k,o,id){
  const ac=id==='ac',jet=id==='a10',reaper=id==='reaper'
  const {box,cyl,ell,wire}=k
  const lang=ac?29:jet?16:reaper?10.8:8.2
