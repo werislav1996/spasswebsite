@@ -70,14 +70,22 @@ assert.equal(ctx.state.huttwil.flotte, flight.hof)
 assert.equal(flight.state, a)
 // Exakt denselben Punkt wie am Werkhof vor dem HQ markieren.
 a.z += ref.z
+function optik(winkel, ziel) {
+  const delta = ziel - winkel
+  return Math.abs(delta) < 0.025 ? ziel : winkel + delta * (1 - Math.exp(-dt * 21))
+}
 function step(i = {}) {
+  const alt = a.bildwinkel, original = ref.bildwinkel
   hofEingabe(s, i, dt, emit)
   flight.input(i)
   ctx.time += dt
   flight.update(dt)
   const b = blick(s.hof)
   near(ctx.time, s.hof.zeit)
-  near(b.fov, ctx.camera.fov)
+  // Der Werkhof bleibt bei 5°, Huttwil erreicht mit derselben Optikbewegung 2°.
+  near(ref.bildwinkel, optik(original, [53, 15, 5][ref.stufe]))
+  near(a.bildwinkel, optik(alt, [53, 15, 2][ref.stufe]))
+  near(a.aussen88 ? b.fov : a.bildwinkel, ctx.camera.fov)
   near(local(ctx.camera.position).distanceTo(b), 0)
   near(ctx.camera.getWorldDirection(new T.Vector3()).distanceTo(vec(b.yaw, b.pitch)), 0)
   near(local(a).distanceTo(ref), 0)
@@ -85,7 +93,6 @@ function step(i = {}) {
   for (const key of [
     'waffe',
     'stufe',
-    'bildwinkel',
     'abzug',
     'stoss',
     'sperre',
@@ -141,6 +148,13 @@ function compareHud() {
     ctx.mobile = mobile
     const actual = hud((c, p, t) => flight.draw(c, w, h, p, t))
     const expected = hud((c, p, t) => hofZeichen(s, c, w, h, p, t, null, mobile, ctx.options))
+    if (ref.stufe === 2) {
+      assert.equal(ref.bildwinkel, 5)
+      assert.equal(ctx.camera.fov, 2)
+      for (const line of expected) {
+        if (line[1] === 'IR  5°  /  11.4×') line[1] = 'IR  2°  /  28.6×'
+      }
+    }
     assert.deepEqual(actual, expected)
     assert(actual.some((line) => line[0] === 'fillText' && line[1].includes(ctx.camera.fov + '°')))
   }
@@ -153,7 +167,9 @@ compareHud()
 step({ zoomStep: 1 })
 frames(66)
 compareHud()
-step({ zoomStep: -1, dx: 0.017, dy: -0.008 })
+step({ zoomStep: -1 })
+frames(66)
+step({ dx: 0.017, dy: -0.008 })
 frames(70, { aim: true, x: 1, z: 1 })
 step({ optik: true, dx: 0.052, dy: 0.016, reload: true })
 step({ melee: true })

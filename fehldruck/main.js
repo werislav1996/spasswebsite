@@ -837,8 +837,10 @@ async function boot(){
    options.mobile=controls.mobile()
    const elapsedMs=now-last
    last=now
-   openWorld.frame(now)
+   // setSize leert den WebGL-Puffer. Eine neue Auflösung muss vor der
+   // Ausgabe wirksam sein, sonst erscheint ein Bild lang nur das HUD.
    if(s.mode==='play')regulate(elapsedMs,clamp(elapsedMs*.001,0,.1))
+   openWorld.frame(now)
    return
   }
   // Der Browser kann nach dem Kartenaufbau noch einen Zeitstempel von

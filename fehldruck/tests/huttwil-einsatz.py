@@ -1,10 +1,13 @@
 """Beschleunigter Integrationstest im Browser mit echten Huttwil-Daten.
 
-python3 fehldruck/tests/huttwil-einsatz.py
+python3 fehldruck/tests/huttwil-einsatz.py [--optik-bilder ORDNER]
+Mit --optik-bilder nur die mobile AC-130 mit WebGL auf den Dachposten richten.
 Nur der lokale Testserver ersetzt die Bildschleife. Bewegungen, Absetzen,
 Gegner und Speicherung verwenden denselben Code wie das Spiel. Für die
 Einnahme wird Schaden direkt eingespielt. Keine Messung der Bildrate.
 """
+import argparse
+from base64 import b64encode
 from functools import partial
 from http.server import ThreadingHTTPServer
 from pathlib import Path
@@ -13,11 +16,33 @@ from threading import Thread
 from playwright.sync_api import sync_playwright
 from browser import GAME, Handler
 
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--optik-bilder', type=Path)
+bilder = parser.parse_args().optik_bilder
+
 source = (GAME / 'huttwil/einsatz/spiel.js').read_text(encoding='utf-8')
 hook = '  function frame(now) {'
 assert source.count(hook) == 1
 instrumented = source.replace(hook, """
+  const render3D = renderer.render.bind(renderer)
   renderer.render = () => camera.updateMatrixWorld()
+  let breite = 0, hoehe = 0
+  window.pruefbild = () => {
+    const alt = renderer.render
+    renderer.render = render3D
+    try {
+      draw(0)
+      breite = ctx.canvas.width
+      hoehe = ctx.canvas.height
+      const gl = renderer.getContext()
+      const pixel = new Uint8Array(4)
+      gl.readPixels(gl.drawingBufferWidth >> 1, gl.drawingBufferHeight >> 1, 1, 1,
+                    gl.RGBA, gl.UNSIGNED_BYTE, pixel)
+      return {...renderer.info.render, error:gl.getError(), lost:gl.isContextLost(), rgb:[...pixel.slice(0,3)]}
+    } finally {
+      renderer.render = alt
+    }
+  }
   window.huttwilTest = ctx
   window.advance = (n=1) => {
     for(let i=0;i<n && !ctx.paused;i++)step(.1, performance.now() + 150)
@@ -25,7 +50,11 @@ instrumented = source.replace(hook, """
     return ctx.phase
   }
   draw(0)
-  function frame(now) { return
+  function frame(now) {
+    // Die adaptive Auflösung bleibt aktiv. Nach einer Grössenänderung
+    // wie im Spiel sofort neu zeichnen, ohne die Testuhr weiterzudrehen.
+    if (breite && (ctx.canvas.width !== breite || ctx.canvas.height !== hoehe)) window.pruefbild()
+    return
 """)
 
 class Probe(Handler):
@@ -52,7 +81,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Probe, directory=GAME.parent)
     browser = pw.chromium.launch(
         executable_path=None if Path(pw.chromium.executable_path).exists() else which('chromium'),
         args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-dev-shm-usage'])
-    page = browser.new_page(has_touch=True, is_mobile=True, viewport={'width': 810, 'height': 392})
+    page = browser.new_page(has_touch=True, is_mobile=True, device_scale_factor=2 if bilder else 1,
+                            viewport={'width': 810, 'height': 392})
     page.set_default_timeout(260000)
     errors = []
     page.on('pageerror', lambda e: (print(e.stack[:650]), errors.append(str(e))))
@@ -109,6 +139,65 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Probe, directory=GAME.parent)
     menu = f'http://127.0.0.1:{server.server_port}/fehldruck/'
     page.goto(menu + 'index.html', wait_until='domcontentloaded')
     assert start() == 'ac130'
+    zoom = page.locator('#touch [data-key="swap"]')
+    if bilder:
+        bilder.mkdir(parents=True, exist_ok=True)
+        # Vorhandene Wache auf einem echten Dach wählen, neben das Fadenkreuz
+        # setzen und bei beiden Seitenverhältnissen inklusive HUD rendern.
+        check("""() => {
+          const c = huttwilTest
+          const u = window.wache = c.infantry.units.find(u => u.hp>0 && u.kind==='sniper' && u.layer==='roof')
+          c.flight.focus({x:u.x+2, y:u.y+1, z:u.z})
+          advance(3)
+        }""")
+        for fov in [15, 2]:
+            assert zoom.get_attribute('aria-label') == f'{fov}°'
+            touch('swap')
+            assert check('advance(5);huttwilTest.camera.fov') == fov
+        assert zoom.get_attribute('aria-label') == '53°'
+        for w, h in [(810, 392), (392, 810)]:
+            page.set_viewport_size({'width': w, 'height': h})
+            # Die normale Bildschleife zeichnet während einer Drehung weiter.
+            # Im Einzelbildtest zuerst beide Resize-Handler abwarten.
+            page.wait_for_function('Math.abs(huttwilTest.camera.aspect - innerWidth/innerHeight) < 1e-6')
+            check('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))')
+            check('advance(2)')
+            for ir in [True, False]:
+                if check('huttwilTest.flight.infrared') != ir:
+                    touch('reload')
+                assert check('huttwilTest.camera.fov') == 2
+                assert check('wache.rig?.key') == 'sniper/nah'
+                assert check('!!wache.rig.node.userData.ir') == ir
+                assert check('''() => {
+                  const c=huttwilTest, p={x:wache.x,y:wache.y+1.28,z:wache.z}
+                  const v=c.camera.position.clone().copy(p).project(c.camera)
+                  return Math.abs(v.x)<1 && Math.abs(v.y)<1 && c.visible(c.camera.position,p)
+                }''')
+                bild = check('pruefbild()')
+                assert not bild['lost'] and bild['error'] == 0 and bild['triangles'] > 0, bild
+                assert max(bild['rgb']) > 0, bild
+                alarm = page.locator('#anflug').bounding_box()
+                if alarm and w < h:
+                    assert alarm['y'] > h * 0.29 and alarm['y'] + alarm['height'] < h * 0.45, alarm
+                name = 'Huttwil-28x-' + ('Quer' if w > h else 'Hoch') + ('-IR' if ir else '-Tag')
+                foto = page.screenshot(path=bilder / (name + '.jpg'), quality=96)
+                # WebGL kann schon fertig sein, obwohl der Browser erst das
+                # HUD zeigt. Auch die tatsächlich gespeicherte Aufnahme prüfen.
+                assert check("""async src => {
+                  const img = new Image()
+                  img.src = 'data:image/jpeg;base64,' + src
+                  await img.decode()
+                  const c = new OffscreenCanvas(32,32).getContext('2d')
+                  c.drawImage(img,0,0,32,32)
+                  const p = c.getImageData(0,0,32,32).data
+                  let sichtbar = 0
+                  for (let j=0; j<p.length; j+=4) if(p[j]+p[j+1]+p[j+2]>60) sichtbar++
+                  return sichtbar > 512
+                }""", b64encode(foto).decode('ascii')), name
+                print(name, bild)
+        browser.close()
+        assert not errors, errors
+        raise SystemExit(0)
     page.set_default_timeout(15000)
     assert page.url == menu + 'index.html'
     assert check('huttwilTest.missions.choices().length') == 0
@@ -120,14 +209,27 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Probe, directory=GAME.parent)
     target = check('huttwilTest.flight.state.x')
     gesture('fire', -40)
     assert abs(check('advance();huttwilTest.flight.state.x') - target) > 1
-    page.set_viewport_size({'width': 392, 'height': 810})
-    check('advance()')
-    assert page.locator('#touch [data-key="swap"]').is_visible()
-    for fov in [15, 5, 53]:
-        touch('swap')
-        assert check('advance(4);huttwilTest.camera.fov') == fov
-    page.set_viewport_size({'width': 810, 'height': 392})
-    check('advance()')
+    for w, h in [(392, 810), (810, 392)]:
+        page.set_viewport_size({'width': w, 'height': h})
+        check('advance()')
+        assert zoom.is_visible()
+        for fov in [15, 2, 53]:
+            assert zoom.get_attribute('aria-label') == f'{fov}°'
+            touch('swap')
+            assert check('advance(4);huttwilTest.camera.fov') == fov
+            if fov == 2:
+                touch('reload')
+                assert not check('huttwilTest.flight.infrared')
+                touch('reload')
+                assert check('huttwilTest.flight.infrared')
+                for index in (1, 2, 0):
+                    touch('alt')
+                    assert check('huttwilTest.flight.index') == index
+                target = check('huttwilTest.flight.state.x')
+                gesture('fire', -24)
+                assert abs(check('advance();huttwilTest.flight.state.x') - target) > 0.01
+                assert check('huttwilTest.camera.fov') == 2
+        print('Touch', w, h, '· 53°/15°/2°/53°, Tag, IR, Kaliber, Ziehen auf Feuer')
     for system in ['predator', 'apache', 'a10', 'reaper', 'blackhawk', 'littlebird', 'ac'] * 2:
         print('Luft', system)
         key('o')

@@ -4,7 +4,17 @@ In der Spielebibliothek führt die Suche nach «Huttwil» zu FEHLDRUCK. Dort ste
 
 **Stand** · Der Menüknopf öffnet die Einsatzkarte im laufenden FEHLDRUCK-Client. Hauptmenü, HUD, Einstellungen, Steuerung, Renderer und Bildschleife gehören zum Hauptspiel. Die Karte, ihre Missionsabläufe und der Weltstand bleiben Huttwil-spezifisch.
 
-## AC-130 · Erster Schwenk über neue Gegner
+## AC-130 · Nahoptik für Huttwil
+
+- [x] Die dritte Zoomstufe der Huttwiler AC-130 auf 2° (28,6×) einstellen. Die ersten beiden Stufen bleiben bei 53° und 15°. Werkhof und SWISSMAN behalten 5° als letzte Stufe.
+- [x] [Schwenk, Tasten und Visier](tests/huttwil-luftgleichheit.mjs) mit dem Werkhof abgleichen. Dieselbe Winkelberechnung berücksichtigt den stärkeren Zoom. Die Wechseltaste zeigt auf dem Handy den nächsten Bildwinkel an.
+- [x] [Sechs Rollen](tests/huttwil-fernbild.mjs) beim Laden vorbereiten. In der engsten Stufe bekommen bis zu sechs reguläre Wachen nahe der Bildmitte die beweglichen FEHLDRUCK-Nahfiguren. Die restlichen Wachen bleiben sichtbar. Missionsfiguren und Trefferbilder werden separat berücksichtigt.
+- [x] Bei 2° die Pfeile über den Helmen kleiner und höher zeichnen. Die Sichtprüfung, Zielwahl und Trefferposition bleiben unverändert.
+- [x] [Touch-Test](tests/huttwil-einsatz.py) mit 392 × 810 und 810 × 392 Pixeln in Chromium. Geprüft wurden 53° → 15° → 2° → 53°, Tag, Wärmebild, alle drei Kaliber und Ziehen auf dem Feuerknopf.
+- [x] Im gemeinsamen mobilen AC-130-HUD die Flugwarnung hochkant unter die Zoomanzeige setzen, damit der Munitionsstand lesbar bleibt. In Huttwil die Auflösung vor dem Zeichnen regeln, da eine Grössenänderung den Bildpuffer leert.
+- [x] [Schwenktest](tests/huttwil-schwenk.py) ab Brocki mit 83 erfassten Gegnern. Alle 253 Bilder vor der dritten Stufe stimmen mit `5c05863` bei Zielpunkt und Bildwinkel überein. Bei zwei Läufen mit derselben neuen Optik stimmen alle 304 Bilder überein. Die Nahstufe wurde zusätzlich in beiden Ausrichtungen im WebGL-Bild kontrolliert.
+
+## AC-130 · Erster Schwenk über neue Gegner (Stand `5c05863`)
 
 - [x] [Zielstrahlen](tests/huttwil-sichtlinie.mjs) durch die berührten Dachzellen verfolgen. Geprüfte Strecken und sicher freie Höhen überspringen. Die Sicht auf Dachkanten, Sonderflächen und Innenräume bleibt massgeblich.
 - [x] [Gegner vor dem Bildrand](tests/huttwil-fernbild.mjs) vorbereiten. Gemeinsame Geometrie für Tag und IR verwenden und die sechs Rollen beim Laden bereithalten. Beim Schwenk sofort eine Fernfigur anzeigen. Neue aufwendige Missionsmodelle nach 60 ms ruhigem Sensor einzeln ergänzen.
@@ -41,7 +51,7 @@ In der Spielebibliothek führt die Suche nach «Huttwil» zu FEHLDRUCK. Dort ste
 
 ### Geprüft im gemeinsamen Spiel
 
-- Der Vergleich [AC-130 und Werkhof](tests/huttwil-luftgleichheit.mjs) spielt identische Eingaben mit 120 Schritten pro Sekunde ab. Er prüft Orbit und Blickwinkel, optische Übergänge 53° / 15° / 5°, alle drei Kaliber, den Zeitpunkt der Tonereignisse und die Zeichenbefehle des Visiers. Die Fluggeräte bleiben beim Umschalten in der Welt.
+- Der Vergleich [AC-130 und Werkhof](tests/huttwil-luftgleichheit.mjs) spielt identische Eingaben mit 120 Schritten pro Sekunde ab. Er prüft Orbit und Blickwinkel, optische Übergänge mit 2° in Huttwil und 5° im Werkhof, alle drei Kaliber, den Zeitpunkt der Tonereignisse und die Zeichenbefehle des Visiers. Die Fluggeräte bleiben beim Umschalten in der Welt.
 - Chromium mit WebGL und laufender Bildausgabe. Das alte Lesezeichen `huttwil/?einsatz=1` öffnet den neuen Einstieg `?einsatz=1`. Geprüft wurden der Start, Wärmebild bei 53° und 15°, die Aussenansicht, das Flugpult, Hoch- und Querformat sowie die Rückkehr zum Hauptmenü.
 - Im [Browsertest](tests/huttwil-einsatz.py) wird die Huttwil-Karte im Hauptspiel geladen. Ein festes Zeitraster ersetzt die laufende Bildausgabe. Für die Einnahme und die Sitzwechsel werden Positionen, Schaden und Fahrzeuglieferungen vorgegeben. Der Test misst keine Bildrate.
 - Der Test durchläuft 14 Stationswechsel, Absprung und Landung, zwei Posten, Konvoi und Adlerauge, das Laden des Weltstands, einen Gegenangriff und die Rückkehr ins Hauptmenü.
@@ -136,7 +146,7 @@ Ein Haken bedeutet, dass der Code vorhanden ist. Die separaten Prüfpunkte dokum
 
 ## Nächste Spielprobe
 
-- [ ] Auf einem echten Handy das erste Schwenken von Brocki Richtung Zentrum und den Rückweg vergleichen. Bei 53°, 15° und 5° jeweils auch auf der Feuertaste nachführen und dabei die längsten Einzelbilder prüfen.
+- [ ] Auf einem echten Handy das erste Schwenken von Brocki Richtung Zentrum und den Rückweg vergleichen. Bei 53°, 15° und 2° jeweils auch auf der Feuertaste nachführen und dabei die längsten Einzelbilder prüfen.
 - [ ] Mission 01 ohne Testeingriffe spielen. Sicht auf Schützen, Schwierigkeitsgrad, Landepunkt und Weg zum ersten Gebäude beurteilen.
 - [ ] Auf einem echten Mobilgerät und einem Gaming-PC Ladezeit, Bildrate und Speicherbedarf bei einem grossen Gefecht messen.
 - [ ] Touch-Profile, Gyroskop, gleichzeitiges Zielen und Feuern auf dem Handy sowie den Wechsel zum Controller am Gerät prüfen.

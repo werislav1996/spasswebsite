@@ -564,6 +564,7 @@ export function createInfantry(ctx) {
       }
     }
   }
+  view.vorbereiten(units, ctx.time)
   return {
     posts,
     units,

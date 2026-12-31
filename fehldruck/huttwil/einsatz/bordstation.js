@@ -11,6 +11,9 @@ export function createGunship(ctx, center, world = createAirspace(ctx)) {
   const { camera } = ctx,
     { s, hof, emit } = world
   const a = system('ac', ctx.time)
+  // 28,6× auf der grossen Karte. Der gemeinsame Sensor skaliert den
+  // Schwenk schon mit dem aktuellen Bildwinkel, auch im Zoomübergang.
+  a.nahwinkel = 2
   a.origin = new T.Vector3()
   a.optik = new T.Vector3()
   const ray = new T.Vector3(),

@@ -36,7 +36,7 @@ Auf dem Smartphone steuerst du wie in FEHLDRUCK. Ziehe links über den Ring hina
 
 **Luftunterstützung** steht ohne Kontingent, Kosten oder Wartezeit für einen erneuten Aufruf bereit. AC-130, Predator, Reaper, Apache, A-10, Black Hawk und Little Bird werden als Fernstationen auf der Huttwil-Karte bedient. Jedes Waffensystem hat seine eigene Schussfolge. F kehrt zum Spieler zurück. Die Transportmodi ermöglichen eine Landung, eine Rückkehr zum eigenen Posten oder eine Fahrzeuglieferung. Du spielst allein.
 
-In der Fernsteuerung wählst du mit **1–7** die Station. **B** wechselt Waffe oder Modus. **M** oder das Mausrad durchläuft bei der AC-130 die drei Bildwinkel 53°, 15° und 5°. Auf dem Handy zeigt die Wechseltaste den nächsten Bildwinkel an. **G** wirft Täuschkörper aus, die **Leertaste** zeigt das Flugzeug von aussen. **I** und **K** steuern die Zielbeobachtung. **Tab** oder **L** öffnet während des Flugs die Karte. Unter **Flugpult** erreichst du Aussenansicht, Zielwahl, Autopilot, IR-Polarität und Wartung. Die AC-130 fliegt selbständig um den festgelegten Punkt. Mit «Sensor ausrichten» wählst du ein neues Zentrum. Abgefeuerte Munition bleibt auch nach einem Wechsel unterwegs. Die Bordwaffen kühlen ab und laden nach.
+In der Fernsteuerung wählst du mit **1–7** die Station. **B** wechselt Waffe oder Modus. **M** oder das Mausrad durchläuft bei der AC-130 die drei Bildwinkel 53°, 15° und **2° (28,6×)**. Die letzte Stufe ist in Huttwil stärker als im Werkhof. Beim Schwenken passt sich die Empfindlichkeit automatisch an. Auf dem Handy zeigt die Wechseltaste den nächsten Bildwinkel an. **G** wirft Täuschkörper aus, die **Leertaste** zeigt das Flugzeug von aussen. **I** und **K** steuern die Zielbeobachtung. **Tab** oder **L** öffnet während des Flugs die Karte. Unter **Flugpult** erreichst du Aussenansicht, Zielwahl, Autopilot, IR-Polarität und Wartung. Die AC-130 fliegt selbständig um den festgelegten Punkt. Mit «Sensor ausrichten» wählst du ein neues Zentrum. Abgefeuerte Munition bleibt auch nach einem Wechsel unterwegs. Die Bordwaffen kühlen ab und laden nach.
 
 **Arsenal** bietet 142 Grundmodelle und passende Teile. Die Hinweise im HUD zeigen die Sonderfunktionen der gewählten Waffe. Dazu gehören die Flugkamera der TV-Rakete, Aufklärung und Angriff mit der Hornisse, der Rückruf des Murmeltiers, Billard-Abpraller, die Zielerfassung der Javelin, Alpenblick und der stationäre Steinwächter. Mit **F** verlässt du eine Fernkamera.
 
@@ -114,15 +114,17 @@ Der [Browsertest](tests/huttwil-einsatz.py) benötigt Python, Playwright und Chr
 python3 fehldruck/tests/huttwil-einsatz.py
 ```
 
+Mit `--optik-bilder ORDNER` führt der Test nur die Grafikprüfung der AC-130 durch. Er richtet die Kamera auf eine vorhandene Dachwache und speichert vier WebGL-Bilder in Tagansicht und Wärmebild, jeweils hoch und quer. Der vollständige Durchlauf ohne diese Option prüft die Touch-Bedienung und den weiteren Einsatz mit beschleunigter Spielzeit.
+
 Der [Schwenktest](tests/huttwil-schwenk.py) misst den Rechenaufwand beim ersten Schwenk ab Brocki, dem Rückweg und dem Zoom. Er ersetzt die WebGL-Ausgabe durch die Aktualisierung der Szenenmatrizen. Für einen Vergleich mit dem bisherigen Stand laufen dieselben Eingaben mit beiden JavaScript-Versionen. Dabei bleibt das Arbeitsverzeichnis unverändert.
 
 ```sh
 basis=$(mktemp -d)
-git archive c25d6be:fehldruck -- '*.js' | tar -x -C "$basis"
+git archive 5c05863:fehldruck -- '*.js' | tar -x -C "$basis"
 python3 -B fehldruck/tests/huttwil-schwenk.py --js "$basis" --json "$basis/vorher.json"
 python3 -B fehldruck/tests/huttwil-schwenk.py --vergleich "$basis/vorher.json"
 ```
 
-Der Vergleich prüft in allen 304 Bildern den Zielpunkt auf der Karte und den Bildwinkel. Schon eine Abweichung über der Rundungstoleranz lässt ihn fehlschlagen. Die Anzahl entdeckter Gegner kann je nach Patrouillenweg leicht schwanken.
+Bei identischen Optiken prüft der Vergleich den Zielpunkt und den Bildwinkel in allen 304 Bildern. Gegen die ältere 5°-Version stimmen die ersten 253 Bilder bis zur dritten Stufe überein. Ab dort unterscheidet sich auch der Winkel pro Wischbewegung. Schon eine Abweichung über der Rundungstoleranz lässt ihn fehlschlagen. Die Anzahl entdeckter Gegner kann je nach Patrouillenweg leicht schwanken.
 
 Mit `python3 -B fehldruck/tests/huttwil-schwenk.py --webgl` rendert Chromium nach jeder der fünf Phasen ein vollständiges Bild, zählt die Zeichenaufrufe und prüft den WebGL-Kontext auf Fehler. Für den Zeitvergleich die Messungen ohne `--webgl` und nacheinander laufen lassen.

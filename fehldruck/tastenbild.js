@@ -1,4 +1,5 @@
 import {modus87} from './werkhof-flotte87.js'
+import {bordWinkel} from './swiss-bord.js'
 import {getrennt} from './handwahl.js'
 import {handtaste} from './arsenal100-mechanik.js'
 import {handVorrat} from './arsenal112-mechanik.js'
@@ -128,7 +129,7 @@ export function tastenbild(s,q,mobile){
   }else if(fern&&key==='fire'){
    const q=drohne.angriff,rest=predatorRest(s),frei=q?q.ende===null&&q.losgelassen&&!q.boost:!rest
    a={icon:'fire',text:q?q.boost?'Aktiv':'Boost':frei?'Feuer':Math.ceil(rest)+' s',locked:!frei}
-  }else if(key==='swap'&&v?.kind==='ac')a={icon:'zoom',text:['15°','5°','53°'][v.stufe]}
+  }else if(key==='swap'&&v?.kind==='ac')a={icon:'zoom',text:bordWinkel(v,(v.stufe+1)%3)+'°'}
   else if(key==='swap'&&v?.kind==='tank')a={icon:'zoom',text:['3×','6×','1×'][v.stufe??0]}
   else if(key==='reload'&&(s.boden138&&g.id==='murmeltier'||s.drohne136))a={icon:'reload',text:s.drohne136?(s.drohne136.spion?'Rückruf':'Abbruch'):s.boden138.heim?'Manuell':'Rückruf'}
   else if(key==='reload'&&v?.kind==='tank')a={icon:'thermal',text:v.waerme?'Tag':'Wärme'}

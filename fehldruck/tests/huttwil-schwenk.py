@@ -135,16 +135,25 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Probe, directory=GAME.parent)
     assert result['Hin'][-1]['marked'] > result['Start'][-1]['marked'] + 20
     assert result['Hin'][-1]['x'] - result['Start'][-1]['x'] > 500
     assert abs(result['Zurück'][-1]['x'] - result['Start'][-1]['x']) < 30
-    assert [result[k][-1]['fov'] for k in ('Hin', 'Zurück', 'Halten')] == [53, 53, 5]
+    assert [result[k][-1]['fov'] for k in ('Hin', 'Zurück')] == [53, 53]
+    nah = result['Halten'][-1]['fov']
+    assert nah == 2 or (src != GAME.resolve() and nah == 5), nah
     assert any(r['fov'] == 15 for r in result['Zoom'])
     if vorher is not None:
         assert result.keys() == vorher.keys()
+        # Alte Aufnahmen haben in der dritten Stufe 5°. Ab dem zweiten
+        # Zoomimpuls verändern 2° auch die winkelabhängige Schwenkweite.
+        gleich = vorher['Halten'][-1]['fov'] == nah
+        verglichen = 0
         for name, records in result.items():
             assert len(records) == len(vorher[name]), name
             for i, rec in enumerate(records):
+                if not gleich and (name == 'Halten' or (name == 'Zoom' and i >= 29)):
+                    break
+                verglichen += 1
                 for key in ('x', 'z', 'fov'):
                     alt = vorher[name][i][key]
                     assert abs(rec[key] - alt) < 1e-7, (name, i, key, alt, rec[key])
-        print('Zielpunkt und Bildwinkel stimmen in allen', sum(map(len, result.values())), 'Bildern überein.')
+        print('Zielpunkt und Bildwinkel stimmen in', verglichen, 'vergleichbaren Bildern überein.')
     if args.json:
         args.json.write_text(json.dumps(result), encoding='utf-8')

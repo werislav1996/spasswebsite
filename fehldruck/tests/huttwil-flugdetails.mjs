@@ -104,7 +104,7 @@ const vorher = kachel()
 assert(vorher)
 ac.x = 670
 ac.z = 110
-ac.bildwinkel = 5
+ac.bildwinkel = 2
 assert(luft.planen(ac))
 update(ac.x, ac.z, luft)
 assert.equal(kachel(), vorher)

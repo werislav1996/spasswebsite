@@ -143,6 +143,42 @@ mission[1].stripUntil = time + 0.7
 assert.equal(draw(mission, 10, 830, 5), 2)
 assert.equal(mission[2].rig, rigs[2])
 assert.equal(mission[1].rig, rigs[1])
+// In der 2°-Optik sind gewöhnliche Dach- und Strassentrupps in der
+// Bildmitte dieselben beweglichen Figuren wie im Nahkampf.
+const kamera = new T.PerspectiveCamera(2, 810 / 392, 0.07, 1750)
+kamera.position.set(0, 320, 0)
+kamera.lookAt(0, 0, -100)
+const nah = { ...ctx, camera: kamera, scene: new T.Scene(), flight: { ...ctx.flight, center: { x: 0, z: -100 } } }
+const bild = soldiersView(nah)
+const trupp = arten.map((kind, i) => ({ ...soldier(i - 2, -100), kind, layer: i === 5 ? 'roof' : 'street' }))
+const rand = [soldier(7, -100), soldier(8, -100)]
+const menge = [hidden, ...rand, ...trupp]
+bild.vorbereiten(menge, time)
+const gruppe = nah.scene.getObjectByName('Huttwil · Besatzungen')
+const bereit = gruppe.children.length
+bild.draw(menge, time += 1 / 60)
+assert.equal(gruppe.children.length, bereit)
+assert.equal(menge.filter(u => u.rig).length, 6)
+assert.ok(trupp.every(u => u.rig.key === u.kind + '/nah' && u.rig.weapon && u.rig.node.userData.ir))
+assert.ok(rand.every(u => !u.rig))
+assert.equal(gruppe.getObjectByName('Huttwil · Zoom').children[2].count, 2)
+const schuetze = trupp.at(-1)
+const nahfigur = schuetze.rig
+const muendung = nahfigur.muzzle()
+schuetze.stride += 1
+schuetze.lift = 1
+nah.flight.infrared = false
+bild.draw(menge, time += 1 / 60)
+assert.ok(!nahfigur.node.userData.ir && nahfigur.muzzle().distanceTo(muendung) > 0.001)
+kamera.fov = 15
+kamera.updateProjectionMatrix()
+bild.draw(menge, time += 1 / 60)
+assert.ok(menge.every(u => !u.rig))
+kamera.fov = 2
+kamera.updateProjectionMatrix()
+bild.draw(menge, time += 1 / 60)
+assert.equal(schuetze.rig, nahfigur)
+assert.equal(gruppe.children.length, bereit)
 console.log(
-  'Huttwil · 236 Gegner, 53/15/5°, Schwenk und Rückweg, Rauch, IR, Detailwechsel und sechs Missionsfiguren.',
+  'Huttwil · 236 Gegner, 53/15/2°, Schwenk, 5°-Übergang, Rauch, IR, sechs Rollen und sechs Missionsfiguren.',
 )

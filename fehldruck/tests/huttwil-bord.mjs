@@ -169,17 +169,58 @@ for (const [i, key] of kaliber.entries()) {
   assert.equal(schwer.reload, 0)
 }
 
+// Ein gleich langer Wisch hat die gleiche relative Bildschirmweite.
+// Die Kamera verkleinert den Winkel genau einmal mit der Vergrösserung.
+for (const [stufe, fov] of [53, 15, 2].entries()) {
+  const { air, ctx, run, step } = world(60)
+  for (let i = 0; i < stufe; i++) {
+    air.zoom(1)
+    run(0.5)
+  }
+  const a = air.gun
+  const ursprung = a.origin.clone()
+  const optik = a.optik.clone()
+  const yaw = () => Math.atan2(a.x - optik.x, optik.z - a.z)
+  const alt = yaw()
+  near(ctx.camera.fov, fov)
+  air.input({ dx: 0.012 })
+  step()
+  near(yaw() - alt, 0.012 * Math.tan(fov * Math.PI / 360) / Math.tan(53 * Math.PI / 360))
+  assert.ok(a.origin.equals(ursprung))
+}
+
 {
   const { air, ctx, run, shots } = world(60, true)
   const labels = []
+  assert.deepEqual(optiken, [53, 15, 5])
+  const huttwil = [53, 15, 2]
   pen.fillText = (s) => labels.push(s)
   for (const index of [0, 1, 2, 0]) {
     if (index !== 0 || labels.length) assert(air.command('KeyM'))
+    labels.length = 0
     run(0.5)
     assert.equal(air.gun.stufe, index)
-    near(ctx.camera.fov, optiken[index])
+    near(ctx.camera.fov, huttwil[index])
     air.draw(pen, 1180, 720)
-    assert(labels.some((s) => s.startsWith('IR  ' + optiken[index] + '°')))
+    assert(labels.some((s) => s.startsWith('IR  ' + huttwil[index] + '°')))
+    if (index === 2) assert(labels.includes('IR  2°  /  28.6×'))
+    // Ein projizierter Helm darf unter der Nahmarkierung sichtbar bleiben.
+    // Die ersten beiden Stufen verwenden unverändert den Werkhof-Abstand.
+    const e = { ...ctx.player }
+    ctx.infantry.units.push(e)
+    const verschiebung = [], skalierung = []
+    const stift = Object.create(pen)
+    stift.translate = (x, y) => { if (x === 422.7) verschiebung.push(y) }
+    stift.scale = (x, y) => { if (x === y && x < 1) skalierung.push(x) }
+    air.draw(stift, 810, 392, (p) => ({
+      visible: true, x: 422.7, y: 200 - 25 * (p.y - e.y - 1.28),
+    }))
+    assert.equal(verschiebung.length, 1)
+    near(verschiebung[0], index === 2 ? 171.5 : 190)
+    if (index === 2) near(skalierung[0], 0.68)
+    else assert.equal(skalierung.length, 0)
+    assert(e.spotted > ctx.time)
+    ctx.infantry.units.pop()
   }
   air.zoom(1)
   run(0.5)

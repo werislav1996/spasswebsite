@@ -3,6 +3,8 @@ import {clamp,sound} from './space.js'
 import {panzerFov} from './swiss-strassenantrieb.js'
 export const kaliber=['minigun','spreng','schwer']
 export const optiken=[53,15,5]
+// Nur die letzte Brennweite ist je nach Einsatzgebiet verschieden.
+export const bordWinkel=(v,stufe)=>stufe===2?v.nahwinkel??optiken[2]:optiken[stufe]
 export const bordDaten={
  minigun:['gatling',.045,840,48,2.6],
  spreng:['gl',.18,560,165,5.6],
@@ -73,7 +75,7 @@ function optik(v,i,dt){
  else if(i.zoomCycle)v.stufe=(v.stufe+1)%3
  else if(!!i.aim!==v.zielen)v.stufe=i.aim?1:0
  v.zielen=!!i.aim;v.zoom=v.stufe!==0
- const ziel=optiken[v.stufe],diff=ziel-v.bildwinkel
+ const ziel=bordWinkel(v,v.stufe),diff=ziel-v.bildwinkel
  v.bildwinkel=Math.abs(diff)<.025?ziel:v.bildwinkel+diff*(1-Math.exp(-dt*21))
 }
 export function bordAbzug(v,i,dt,emit){

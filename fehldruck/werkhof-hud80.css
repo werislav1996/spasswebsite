@@ -133,6 +133,11 @@
  #game.hofLuft #anflug{top:150px}
  #game.werkhof.touch #armament,.touch #game.werkhof #armament{top:calc(var(--safe) + 150px)}
 }
+/* Am mobilen AC-130-Pult stehen im Hochformat alle Magazine oben.
+   Die Warnung hat unter der Zoomzeile Platz, auch bei 28,6×. */
+@media(orientation:portrait){
+ #game.hofLuft:has(#touch [data-key="swap"][data-icon="zoom"]:not([hidden])) #anflug{top:30.5dvh}
+}
 @media(max-width:420px),(max-height:350px){
  #game.werkhof #hofGuthaben{font-size:17px}
  .hofStand>div{padding-inline:3px}

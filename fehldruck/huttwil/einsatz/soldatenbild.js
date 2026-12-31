@@ -98,7 +98,40 @@ export function soldiersView(ctx) {
     }
     return r
   }
+  // Die erste Nahfigur jeder vorhandenen Rolle schon beim Laden bauen.
+  // Der Pool ist derselbe wie am Boden. Zusätzliche Figuren bei Gruppen
+  // entstehen weiterhin nur einzeln nach dem Ende eines Schwenks.
+  function vorbereiten(units, t) {
+    for (const kind of Object.keys(jobs)) {
+      const key = kind + '/nah'
+      const u = units.find((e) => e.hp > 0 && e.kind === kind)
+      if (!u || pool.has(key)) continue
+      const rig = detailed(u, t)
+      rig.node.visible = false
+      pool.set(key, [rig])
+    }
+  }
   const rooms = new Map(ctx.innen.raeume.map((r) => [r.key, r.gruppe]))
+  // Die engste Optik zeigt die Dienstfiguren mit beweglichen Armen,
+  // Beinen und Rollenwaffen. Die sechs Plätze folgen der Bildmitte.
+  // Der übrige Trupp bleibt im gemeinsamen Zeichenaufruf sichtbar.
+  const imFokus = new Set()
+  function nahoptik(units, camera) {
+    imFokus.clear()
+    if (!camera || camera.fov > 3) return
+    const ziele = []
+    for (const u of units) {
+      if (u.hp <= 0 || (u.story && camera.position.distanceToSquared(u) <= 1100 ** 2)) continue
+      const r = u.layer === 'room' && rooms.get(u.postId)
+      if (r && (!r.visible || !r.parent.visible)) continue
+      const { x, y, z } = auge.set(u.x, u.y + 0.92 - 0.42 * (u.crouch || 0), u.z).project(camera)
+      if (Math.abs(x) > 1.1 || Math.abs(y) > 1.1 || Math.abs(z) > 1) continue
+      // Ein kleiner Puffer vermeidet Flackern bei zwei fast gleich nahen Zielen.
+      ziele.push({ u, abstand: (x * camera.aspect) ** 2 + y * y - (u.rig ? 0.1 : 0) })
+    }
+    ziele.sort((a, b) => a.abstand - b.abstand)
+    for (let j = 0; j < Math.min(6, ziele.length); j++) imFokus.add(ziele[j].u)
+  }
   // Eine eigene Abzugsfigur pro Rolle verhindert, dass die Rückblende
   // ein gerade für einen anderen Trupp verwendetes Skelett verändert.
   const album = new Map()
@@ -151,6 +184,7 @@ export function soldiersView(ctx) {
     const ir = ctx.vehicleIR || ctx.flight?.infrared || (ctx.phase === 'foot' && ctx.arsenal?.status?.thermal)
     const bord = ctx.flight?.active === 'ac' && ctx.flight.air?.() && ctx.camera?.isPerspectiveCamera
     fern.start(bord ? ctx.camera : null, ctx.canvas?.height || 540)
+    nahoptik(units, bord && ctx.camera)
     let aufbau = !schwenk(bord && ctx.flight.center, ctx.camera?.fov, t)
     for (const u of units) {
       const r = u.layer === 'room' && rooms.get(u.postId)
@@ -175,13 +209,15 @@ export function soldiersView(ctx) {
         continue
       }
       const thermal = ir && !ctx.arsenal?.obscured?.(cam, auge.set(u.x, u.y + 1.4, u.z))
-      if (d2 > range ** 2 && u.hp > 0 && fern.eintragen(u, thermal, px)) {
+      const fokus = fernziel && imFokus.has(u)
+      if (!fokus && d2 > range ** 2 && u.hp > 0 && fern.eintragen(u, thermal, px)) {
         release(u)
         continue
       }
       // Grosse Kameraentfernung und Zoom gemeinsam betrachten. Der
       // Kontaktstreifen erzwingt dieselbe Nahfigur auch bei Lufttreffern.
       let near =
+        fokus ||
         (u.hp <= 0 && d2 < 44 ** 2) ||
         t < u.stripUntil ||
         d2 < (u.rig?.stellen ? 44 : 36) ** 2 ||
@@ -237,5 +273,5 @@ export function soldiersView(ctx) {
     }
     fern.ende()
   }
-  return { draw, release, foto }
+  return { draw, release, foto, vorbereiten }
 }

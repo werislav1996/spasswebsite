@@ -460,6 +460,9 @@ export function hofZeichen(s,c,w,h,project,text,marker,mobile,opt={}){
 function gegnerzeichen(s,c,h,project,klein){
  const u=s.hof,b=blick(u),r=klein?4:5
  if(u.stoerung>u.zeit)return
+ // In Huttwils Nahoptik bleibt die Spitze über dem Helm. Sie hat keinen
+ // Einfluss auf die Sichtprüfung oder auf den Zielpunkt der Waffe.
+ const nah=u.luft?.nahwinkel<5?clamp((5-b.fov)/(5-u.luft.nahwinkel),0,1):0
  c.save()
  for(const e of [...s.enemies,...u.wagen]){
   const raum=s.luftraum,wagen=raum?!!e.h:!!e.box
@@ -470,7 +473,14 @@ function gegnerzeichen(s,c,h,project,klein){
    if(!raum.zeichensicht(b,e,p))continue
    raum.markiert(e)
   }else if(!smokeFree(s,b,p)||!gasClear(s,b,p)||!clear(s,b,p,.05,false,wagen?e.id:null))continue
-  c.save();c.translate(v.x,v.y-(wagen?0:10));c.beginPath()
+  c.save()
+  if(nah&&!wagen){
+   const helm=project({...p,y:p.y+.82})
+   const abstand=helm.visible?Math.max(10,v.y-helm.y+8):10
+   const faktor=1-.32*nah
+   c.translate(v.x,v.y-10-nah*(abstand-10));c.scale(faktor,faktor)
+  }else c.translate(v.x,v.y-(wagen?0:10))
+  c.beginPath()
   if(wagen){
    for(let j=0;j<4;j++){
     c.moveTo(-2*r,-r);c.lineTo(-2*r,-2*r);c.lineTo(-r,-2*r);c.rotate(Math.PI/2)
