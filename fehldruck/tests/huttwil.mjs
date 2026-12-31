@@ -1,3 +1,9 @@
+import {sichtweite} from '../huttwil/sichtweite.js'
+import {strassenrand} from '../huttwil/strassenrand.js'
+import {uferleben} from '../huttwil/uferleben.js'
+import {westPunkt,westUnten,westDeck,westSohle} from '../huttwil/puwest.js'
+import {amLift,liftFahrt} from '../huttwil/westlift.js'
+import {hofdetails} from '../huttwil/hofdetails.js'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import './swiss-three.mjs'
@@ -93,6 +99,7 @@ const model={ways,root,kit,ground:floor,material:()=>new THREE.MeshBasicMaterial
 model.trees=JSON.parse(await readFile(new URL('../huttwil/data/trees.json',import.meta.url)))
 paths.draw(model)
 const hydro=waterways(model)
+uferleben(model)
 assert(!floor.valid(-157.7,-361),'Bach im Westen')
 assert(floor.valid(-159.4,-362),'Fussgängersteg im Westen')
 const basins=ways.water.filter(a=>a.water.top!==undefined)
@@ -177,6 +184,7 @@ athletics(model)
 const wallCount=addWalls(model)
 const seats=gardenSeats(model)
 const edges=prepareGardens(model)
+hofdetails(model)
 assert.equal(ways.land.tiles.length,29)
 assert.equal(Object.keys(homepoints).length,1304)
 assert.equal(Object.values(homepoints).flat().length,1311*2)
@@ -317,37 +325,75 @@ console.log('Gartenränder',edges.length,Math.round(edges.reduce((sum,e)=>sum+e.
 console.log('Huttwil · '+seats.length+' Gartensitzplätze, '+model.balconies.length+' Balkonplatten')
 const guide=streets(ways,floor,paths.height)
 const signs=streetSigns(model,guide.list)
+const geraete=strassenrand(model)
+assert(geraete.length>190&&geraete.length<330)
+for(const {x,z,ring} of geraete){
+ assert(ring.every(([u,v])=>ways.cover(u,v)==='garden'))
+ assert(floor.occupied(x,z)&&!model.footEdge(x,z,.53))
+}
+console.log('Gartenrand',geraete.filter(g=>g.kasten).length,'Verteilkästen,',geraete.filter(g=>!g.kasten).length,'Hydranten')
 assert(!signs.some(p=>p.name==='Dornackerweg'))
 assert(signs.filter(p=>p.gate&&Math.hypot(p.gate.x-p.x,p.gate.z-p.z)<15).length>=80)
-assert.equal(places.length,72)
+assert.equal(places.length,80)
 assert.equal(places.filter(p=>p.trail).length,8)
-assert.equal(places.filter(p=>p.passage).length,8)
+assert.equal(places.filter(p=>p.passage).length,16)
 {
- // Die fünf auf dem Plan gezeichneten Verbindungen im vollen Modell
- // ablaufen. Der Weg zur Ribimatte endet hinter den Parkfeldern.
- function durchgang(line){
-   const [x,z]=line[0],visitor={x,z}
-   assert(floor.valid(x,z))
-   let h=paths.height(x,z)
+ // Alle Abschnitte des Bahnhofwegs bis zum Spielplatz. Die Rampe
+ // endet auf der unteren Ebene, die Treppen verbinden beide Ebenen.
+ function durchgang(line,tief=false){
+   const [x,z]=line[0],visitor={x,z,unten:tief&&westUnten(x,z)}
+   assert(floor.valid(x,z,visitor.unten))
+   let h=floor.stand(visitor)
    for(let i=1;i<line.length;i++){
      const [l,t]=line[i-1],[r,b]=line[i],n=Math.ceil(Math.hypot(r-l,b-t)/.095)
      for(let j=1;j<=n;j++){
-       const u=l+(r-l)*j/n,v=t+(b-t)*j/n,y=paths.height(u,v)
-       assert(Math.abs(h-y)<.18,'Kante an der PU Ost '+[u,v,h,y])
+       const u=l+(r-l)*j/n,v=t+(b-t)*j/n
        floor.walk(visitor,u-visitor.x,v-visitor.z)
+       const y=floor.stand(visitor)
+       assert(Math.abs(h-y)<.18,'Kante am Bahnhof '+[u,v,h,y])
        assert(Math.hypot(visitor.x-u,visitor.z-v)<.001,'Versperrte Verbindung '+[u,v])
        h=y
      }
    }
  }
- assert.equal(bahnhofwege.length,5)
+ assert.equal(bahnhofwege.length,10)
  let distance=0
  for(const route of bahnhofwege){
-   durchgang(route.line)
-   durchgang(route.line.toReversed())
+   durchgang(route.line,route.tief)
+   durchgang(route.line.toReversed(),route.tief)
    distance+=route.distance
  }
- assert(distance>510&&distance<512)
+ assert(Math.abs(distance-839.52)<.1)
+ for(const d of [-.23,0,.23])for(const path of [
+   [[-17,16.17],[0,16.17],[0,0],[15,0],[15,2.22],[123,2.22]],
+   [[-42,0],[0,0],[0,16.17],[-16,16.17]],
+   [[-42,2.22],[0,2.22],[0,-2.22],[16,-2.22],[16,2.22]]
+ ]){
+   const line=path.map(([u,v])=>westPunkt(u+d,v+d))
+   durchgang(line)
+   durchgang(line.toReversed())
+ }
+ const [x,z]=westPunkt(0,.04)
+ assert.equal(floor.stand({x,z}),westDeck)
+ assert.equal(floor.stand({x,z,unten:true}),westSohle)
+ assert(!floor.valid(...westPunkt(.946,.132)))
+ assert(floor.valid(...westPunkt(.946,.132),true))
+ const lift=places.find(p=>p.name==='Lift')
+ assert(amLift(lift))
+ for(const unten of [true,false]){
+   const anfang={...lift,unten}
+   let prev=liftFahrt(anfang,0)
+   for(let i=1;i<=650;i++){
+     const shot=liftFahrt(anfang,i*.01)
+     assert(Math.abs(prev.y-shot.y)<.033)
+     assert(!(shot.low&&shot.high))
+     if(Math.abs(shot.y-prev.y)>.0001)assert(!shot.low&&!shot.high)
+     prev=shot
+   }
+   assert(prev.fertig&&prev.unten!==unten&&amLift(prev))
+   assert(floor.valid(prev.x,prev.z,prev.unten))
+   assert.equal(floor.stand(prev),prev.y)
+ }
  // Seitlich der Mittellinien müssen die Schultern an den Handläufen
  // vorbeikommen. In der Kurve auch das Ende der langen Mauer umrunden.
  for(const d of [-.28,.28])for(const stations of [
@@ -361,11 +407,11 @@ assert.equal(places.filter(p=>p.passage).length,8)
  }
  for(const p of [[2.38,13],[-3.84,8.72],[32,23.15],[-23,20.84]])
    assert(floor.occupied(...puPunkt(...p)),'Fehlende Wange '+p)
- console.log('PU Ost ·',bahnhofwege.length,'Wege,',distance.toFixed(1),'m in beiden Richtungen')
+ console.log('Bahnhof ·',bahnhofwege.length,'Wege,',distance.toFixed(1),'m in beiden Richtungen')
 }
 {
  // Einschliesslich aller Zäune, Mauern und Bahnübergänge der Spielwelt.
- // Die Mittellinien aus den symmetrischen AV-Ringen in beiden Richtungen
+ // Die Mittellinien aus den vermessenen Umrissen in beiden Richtungen
  // ablaufen. Bei den drei Enden an Haus und Becken den Körperabstand wahren.
  assert.equal(ways.trails.size,503)
  let length=0,axes=0,stops=0,cross=0,steep=0
@@ -402,9 +448,15 @@ assert.equal(places.filter(p=>p.passage).length,8)
    traverse(route)
    traverse(route.toReversed())
  }
- assert.equal(axes,485)
+ const enden=[...ways.trails.values()].flatMap(q=>q.enden)
+ assert.equal(enden.length,207)
+ for(const {pts,dx,dz} of enden)for(const {x,z} of pts){
+   assert.equal(ways.cover(x-dx*.01,z-dz*.01),'path')
+   assert.equal(ways.cover(x+dx*.01,z+dz*.01),'road')
+ }
+ assert.equal(axes,502)
  assert.equal(stops,3)
- assert(Math.abs(length-49730)<1)
+ assert(Math.abs(length-50874)<1)
  assert(steep/cross<.006,'Zu viele schräg abfallende Wegstücke')
  // Vom Hintereingang an der Spitalstrasse über den Gleiseinsatz
  // und die Rampe zum Steg sowie längs des tiefer liegenden Ufers.
@@ -540,7 +592,7 @@ const nextViews=nextBatch.flatMap(name=>homeViews.get(name))
 console.log('Hausansichten',destinations.length,'davon 59–74',nextViews.length,'Hausnummern',model.numbers.size)
 assert(nextViews.length>=227)
 assert.equal([...ways.land.addresses.values()].flat().filter(e=>nextBatch.includes(e.street)).length,306)
-for(const {x,z,name} of places)assert(floor.valid(x,z),name)
+for(const {x,z,name,unten} of places)assert(floor.valid(x,z,unten),name)
 for(const name of ['Ziegelbachstrasse 4','Kammernwaldstrasse 2','Kammernwaldstrasse 2a',
    'Brückenstrasse 9','Brückenstrasse 11','Weierhaus 52','Fiechtenstrasse 13a',
    'Fiechtenstrasse 13b','Fiechtenstrasse 13c','Fiechtenstrasse 13d','Industriestrasse 9c'])
@@ -626,6 +678,27 @@ for(const [i,{site:{x,z,yaw,pitch},name,distance}] of guide.list.entries()){
 for(const {x,z} of signs)assert(!['road','island'].includes(ways.cover(x,z)))
 console.log('Huttwil · 90 Strassen, '+wallCount+' Mauern und '+signs.length+' Schilder')
 
+// Vermessene Strassenachsen. Nur Punkte auf Fahrbahnbelag prüfen.
+// Ein benannter Strassenzug kann auch zu Fusswegen und Innenhöfen führen.
+{
+ let count=0
+ for(const {name,chain} of guide.list)for(const {x,z,dx,dz,len} of chain){
+   const n=Math.ceil(len/.85)
+   for(let j=0;j<n;j++){
+     const s=len*(j+.5)/n,X=x+dx*s,Z=z+dz*s
+     if(!floor.inside(X,Z)||ways.cover(X,Z)!=='road')continue
+     const y=paths.height(X,Z),p=t=>paths.height(X+t*dz,Z-t*dx)
+     const where=name+' bei '+X.toFixed(2)+' / '+Z.toFixed(2)
+     assert(!floor.occupied(X,Z,.26),'Fahrbahn blockiert '+where)
+     assert(Math.abs(p(-.85)-p(.85))<=.225,'Quergefälle '+where)
+     assert(Math.abs(paths.height(X+.4*dx,Z+.4*dz)-y)<=.149,'Knick auf der Fahrbahn '+where)
+     count++
+   }
+ }
+ assert(count>=54980)
+ console.log('Huttwil · '+count+' Fahrbahnproben auf 90 Strassen')
+}
+
 // Die eingeschnittenen Buchten und die Strassenfarbe teilen die Belagsmaske.
 let triangles=0
 for(const mesh of root.children.filter(m=>m.name==='Strassenmarkierung')){
@@ -696,6 +769,12 @@ root.updateMatrixWorld(true)
  // Der Strahl darf nur die Unterseite der Brücke, den Wegweiser oder
  // die Beleuchtung treffen. Die Aufstiege bleiben an der Öffnung frei.
  const boxes=root.children.filter(m=>m.isInstancedMesh&&m.geometry.type==='BoxGeometry')
+ for(const u of [-1.48,0,1.78])for(const d of [.08,3.47,5.13,7.2,9.63,12.61,16.14]){
+   const [x,z]=westPunkt(u,d)
+   const beam=new THREE.Raycaster(new THREE.Vector3(x,westSohle+.035,z),new THREE.Vector3(0,1,0),0,4)
+   const hit=beam.intersectObjects(boxes,false)[0]
+   assert(hit&&hit.distance>2.44&&hit.point.y< -3.18,'Westdecke '+[u,d,hit?.distance])
+ }
  for(const u of [-1.46,0,1.46])for(const d of [.16,1.57,4.54,7.67,10.76,15.76,18.25]){
    const [x,z]=puPunkt(u,d),y=paths.height(x,z)
    const beam=new THREE.Raycaster(new THREE.Vector3(x,y+.04,z),new THREE.Vector3(0,1,0),0,5)
@@ -753,7 +832,7 @@ for(const [id,x,z] of [[191613311,-360,-238],[191069470,213,-164]]){
 assert(!floor.valid(203.96,-140.56),'Brunnen')
 assert(!floor.valid(2801,0))
 assert(!floor.valid(0,-2401))
-for(const p of places)assert(floor.valid(p.x,p.z),p.name)
+for(const p of places)assert(floor.valid(p.x,p.z,p.unten),p.name)
 
 // Zusammenhängender Weg durch die begehbare Welt mit derselben Kollisionsprüfung
 // wie bei WASD. Ein Fehler an einer Kurve darf nicht am nächsten Punkt verschwinden.
@@ -896,4 +975,34 @@ for(const [u,v] of [[2.51,.89],[5.8,.89],[2.51,.89],[2.51,3.17]]){
  const [x,z]=hotelPoint(u,v)
  floor.walk(guest,x-guest.x,z-guest.z)
  assert(Math.hypot(guest.x-x,guest.z-z)<.01,'Absatz am Hoteleingang')
+}
+
+// Nach dem Bündeln bleiben alle vorher sichtbaren Chargen in Reichweite,
+// auch bei kleinen Schritten, grossen Kartensprüngen und der Rückkehr.
+{
+ const detail=new THREE.Group()
+ const objekte=root.children.filter(m=>m.isInstancedMesh&&m.boundingSphere)
+ for(const m of objekte)detail.add(m)
+ const lift=new THREE.Group()
+ lift.position.set(-322,-2,-243)
+ detail.add(lift)
+ const cull=sichtweite(detail,THREE)
+ let station
+ for(const [x,z] of [[-343,-242],[-340,-240],[-154,-305],[1216,-258],[-1701,507],[-343,-242]]){
+   cull(x,z)
+   const sichtbar=new Set()
+   detail.traverseVisible(m=>{if(m.isInstancedMesh)sichtbar.add(m)})
+   for(const m of objekte){
+     const {center:p,radius:r}=m.boundingSphere,d=Math.hypot(p.x-x,p.z-z)
+     if(d<255+r)assert(sichtbar.has(m),'Fehlendes Detail am Kachelrand')
+     if(d>263+r)assert(!sichtbar.has(m),'Entferntes Detail noch aktiv')
+   }
+   assert.equal(lift.visible,Math.hypot(x+322,z+243)<305)
+   if(x===-343){
+     station??=sichtbar.size
+     assert.equal(sichtbar.size,station)
+   }
+ }
+ assert(station>0&&station<objekte.length/2)
+ console.log('Sichtweite ·',station,'von',objekte.length,'statischen Gruppen am Bahnhof aktiv')
 }

@@ -1,6 +1,6 @@
 # Huttwil frei erkunden
 
-Im FEHLDRUCK-Hauptmenü **Huttwil → Frei erkunden** auswählen. Der [Rundgang](./huttwil/) startet auf dem Bahnhofplatz. Er hat eigene Eingaben und verändert keine Spielstände. Die 72 festen Sprungziele, der Strassenrundgang und die Ladenfronten führen in dieselbe zusammenhängende Aussenwelt.
+Im FEHLDRUCK-Hauptmenü **Huttwil → Frei erkunden** auswählen. Der [Rundgang](./huttwil/) startet auf dem Bahnhofplatz. Er hat eigene Eingaben und verändert keine Spielstände. Die 80 festen Sprungziele, der Strassenrundgang und die Ladenfronten führen in dieselbe zusammenhängende Aussenwelt.
 
 | Aktion | Steuerung |
 | --- | --- |
@@ -9,7 +9,8 @@ Im FEHLDRUCK-Hauptmenü **Huttwil → Frei erkunden** auswählen. Der [Rundgang]
 | Vogelblick und zurück | F |
 | Ortsplan | M, dann den Plan verschieben, zoomen oder auf eine freie Stelle tippen |
 | Schmale Wege | **M → Fusswege** wählen. Eine gestrichelte Linie antippen oder über die acht Ziele von **Hausweg** bis **Widisberg** einsteigen. |
-| Bahnhof und Ribimatte | **M → Unterführung** öffnen. Die blaue Linie führt unter den Gleisen hindurch. Acht Ansichten zeigen unter anderem den Hausperron, die Stadttreppe und das Nordportal. |
+| Bahnhof und Ribimatte | **M → Unterführung** öffnen. Die blaue Linie verbindet die beiden Unterführungen, den Mittelperron und den Spielplatz. 16 Ansichten stehen zur Wahl. |
+| Lift bedienen | **M → Unterführung → Lift** wählen oder zur Lifttür am Hausperron gehen. Mit **E** oder der Schaltfläche einsteigen. Unten führt dieselbe Bedienung zurück zu Gleis 1. |
 | Strasse besuchen | Im Ortsplan unter **Strassen** eine der 90 Strassen auswählen. Die türkise Linie zeigt den Verlauf. **Zur Strasse** springt an den markierten Ort. |
 | Balkone und Terrasse | Im Ortsplan führt **Balkone** zur Staldenstrasse 3. **Terrasse** zeigt die Rückseite der Luzernstrasse 14 von der Eriswilstrasse aus. |
 | Hausnummer besuchen | Bei den Strassen 11 bis 90 im Ortsplan das Feld **Nr.** öffnen, eine Nummer wählen und **Zum Haus** drücken. Ohne Nummer bleibt **Zur Strasse** aktiv. |
@@ -289,18 +290,24 @@ Die acht Sprungziele von **Schüpbach** bis **Blumen** folgen den beiden Strasse
 | **Waldpfad** | Südlich der Ziegelbachstrasse liegen Stämme zwischen Farn, Steinen und jungen Fichten. |
 | **Widisberg** | Hangweg über die Weide mit Blick ins Tal. |
 
-**Daten und Annahmen.** Der [Import](./tools/huttwil/ways.py) gibt den schmalen Weglinien der vereinfachten amtlichen Vermessung des Kantons Bern eine angenommene Breite von 1,10 m. [Die Wegberechnung](./huttwil/pfade.js) gewinnt aus 485 der 503 Wegflächen rund 49,73 km Mittellinien im Kartenausschnitt zurück. Die übrigen 18 Umrisse erhalten einen Belag mit Saum. Wo die beiden Ränder nicht eindeutig zueinander passen, entfällt die gestrichelte Linie. Die Flächen bleiben an den vermessenen Koordinaten. Der Ausschnitt reicht über die Gemeindegrenze hinaus.
+**Daten und Annahmen.** Der [Import](./tools/huttwil/ways.py) gibt den schmalen Weglinien der vereinfachten amtlichen Vermessung des Kantons Bern eine angenommene Breite von 1,10 m. [Die Wegberechnung](./huttwil/pfade.js) gewinnt aus 502 der 503 Wegflächen rund 50,87 km Mittellinien im Kartenausschnitt zurück. Die 17 zusätzlich rekonstruierten Achsen folgen auch einseitig gekürzten Rändern. Bei der einzigen verbleibenden Fläche liegt die Mittellinie ganz im äusseren, gesperrten Zwei-Meter-Streifen. Sie behält den Belag ohne ein Sprungziel. An 207 direkten Strassenanschlüssen bestimmen fünf Querproben die Asphaltkante. Hier wechselt die Oberfläche auf Splitt oder kleines Pflaster. Die Flächen bleiben an den vermessenen Koordinaten. Der Ausschnitt reicht über die Gemeindegrenze hinaus.
 
 Das Höhenmodell stammt aus swissALTI3D. Bei starker Querneigung wird der Boden entlang der Trittspur lokal geglättet. Am Kartenrand interpoliert das Spiel die vorhandenen 4-m-Daten feiner. Die [Stufen, Zäune und Bänke](./huttwil/pfadbau.js), die [Hauszugänge am Bach](./huttwil/bachweg.js) und der [Bewuchs am Wegrand](./huttwil/wegsaum.js) sind eigene Modelle. Ihre Anordnung, die Wahl der Beläge und die einzelnen Pflanzen sind aus Gelände und Bodenbedeckung abgeleitet. Es gab für diesen Durchgang keinen neuen Street-View-Abgleich.
 
 **Trottoirs.** Die 97 vermessenen Flächen erhalten je nach Nachbarschaft [Randplatten, Pflästerung und bündige Schachtdeckel](./huttwil/trottoirdetails.js). Auch diese Details sind modelliert. An drei direkten Anschlüssen an schmale Wege liegt der Absatz bei rund einem Zentimeter. Tiefes Laub, Stämme und Einfassungen berücksichtigen die tatsächliche Wegkante.
 
-### Vom Hausperron durch die Unterführung Ost zur Ribimatte
+### Vom Bahnhof über die Unterführungen West und Ost zur Ribimatte
 
-Mit **M → Unterführung** siehst du fünf miteinander verbundene Wege. Tippe auf die blaue Linie, um an dieser Stelle weiterzugehen. Die acht Schaltflächen darunter öffnen feste Ansichten. Nochmals **Unterführung** wählen, um zurück zur Übersicht zu kommen.
+Mit **M → Unterführung** öffnest du zehn zusammenhängende Weglinien und 16 Ansichten. Ein Klick auf die blaue Linie versetzt dich auf den Weg und richtet den Blick entlang der Linie aus. Nochmals **Unterführung** wählen, um zurück zur Übersicht zu kommen.
+
+Für den ganzen Rundgang bei **Westtreppe** einsteigen. Unten links in die Passage abbiegen. Am Ende führt rechts die Treppe zum Mittelperron und links die Rampe. Oben nach Osten zu Sektor C laufen. Die Treppe führt hinab zur PU Ost. Von dort geht es durch das Nordportal zur Spitalstrasse, über den Parkplatz zum Spielplatz und zum Tischminigolf. Der Weg zur Ribimatte führt im Modell über die PU Ost. Eine direkte Fortsetzung der PU West unter Gleis 3 ist in den ausgewerteten Unterlagen nicht ausreichend erkennbar.
 
 | Einstieg | Weg im Spiel |
 | --- | --- |
+| **Busplatz** | Beim Regionalbus mit der Zielanzeige 491 Eriswil, Hinterdorf geht es zum Aufnahmegebäude und zu Gleis 1. Der Bus steht am Platz. |
+| **Westtreppe**, **PU West** und **Lift** | Zwei Treppen mit je 26 Stufen verbinden die Passage mit Haus- und Mittelperron. Der Lift am Hausperron fährt mit **E** oder über die Schaltfläche. Bei aktivierter Bewegungsreduktion erfolgt der Wechsel direkt. |
+| **Rampe West** und **Mittelperron** | Gegenüber der Treppe führt eine gut 36 m lange Rampe zurück an die Oberfläche. Der Weg zwischen Gleis 2 und 3 bleibt auch neben der Treppenöffnung begehbar. |
+| **Spieltörli** und **Minigolf** | Das Tor am Parkplatz öffnet den Weg zum Spielbereich, zu den Picknickplätzen und den beiden Tischen beim Fitnessparcours. |
 | **Hausperron** | Vom Windschutz bei den Bänken führt der Leitstreifen auf der Gleisseite ostwärts zu Sektor C. Am Busplatz knickt der Weg um die vorhandene Mauer ab. |
 | **Laubengang** und **Stadttreppe** | Der gedeckte Weg steigt entlang der Schultheissenstrasse an. Über 16 Stufen geht es zum Podest bei Gleis 1 und von dort weiter hinunter in die Passage. |
 | **Rampe** | Am Ostende der langen Stützmauer treffen die gegenläufigen Wege aufeinander. Wer die Treppen umgehen will, kann hier um die Mauer herumgehen. |
@@ -310,9 +317,20 @@ Mit **M → Unterführung** siehst du fünf miteinander verbundene Wege. Tippe a
 
 **Grundlagen.** Die [BLS](https://www.bls.ch/de/unternehmen/projekte-und-hintergruende/bauprojekte/abgeschlossene-bauprojekte/modernisierung-bahnhof-huttwil) beschreibt den Bahnhofumbau. Die [Gemeinde Huttwil](https://www.huttwil.ch/portrait/einwohnergemeinde/aktuelles/aktuelles-detail.html/312/news/927) nennt die Verbindung zwischen Ribimatte, Perrons und Städtli. Die [Wegbeschreibung zur Alten Mühle](https://kellerbistro-huttwil.ch/kontakt/) ordnet den Zugang von beiden Perrons dem Sektor C zu. Ein [Foto der Bahnhofseröffnung](https://www.neo1.ch/artikel/eroeffnung-des-neuen-bahnhofs-huttwil) dient als Anhaltspunkt für die Gestaltung der Perrons.
 
-**Vermessen und ergänzt.** Die Lage der Gleise, sechs Mauerringe und die Belagsgrenzen stammen aus der amtlichen Vermessung. Vier offene Dächer aus swissBUILDINGS3D geben den Umriss und die Höhe an den Zugängen vor. Auch die überstehende Dachfläche der Halle gegenüber hat im Spiel ein Tragwerk erhalten. swissALTI3D liefert die Höhen an den offenen Anschlüssen. Der [Hausperron](./huttwil/perronweg.js), die [Unterführung](./huttwil/puost.js) und der [Nordzugang](./huttwil/ribizugang.js) ergänzen diese Geometrie. Der Tunnelboden ist aus den Anschlusshöhen interpoliert. Treppenteilung unter den Dächern, Stützen, Beleuchtung, Leitsystem, Mobiliar und die beiden Hügellandschaften an der Wand sind eigene Modelle. Die Innenansicht ist in Street View nicht bestätigt.
+**Vermessen und ergänzt.** Die Lage der Gleise, sechs Mauerringe im Osten, vier im Westen und die Belagsgrenzen stammen aus der amtlichen Vermessung. Vier offene Dächer aus swissBUILDINGS3D geben den Umriss und die Höhe an den Zugängen vor. Auch die überstehende Dachfläche der Halle gegenüber hat im Spiel ein Tragwerk erhalten. swissALTI3D liefert die Höhen an den offenen Anschlüssen. Der [Hausperron](./huttwil/perronweg.js), die [Unterführung](./huttwil/puost.js) und der [Nordzugang](./huttwil/ribizugang.js) ergänzen diese Geometrie. Der Tunnelboden ist aus den Anschlusshöhen interpoliert. Treppenteilung unter den Dächern, Stützen, Beleuchtung, Leitsystem, Mobiliar und die beiden Hügellandschaften an der Wand sind eigene Modelle. Die Innenansicht ist in Street View nicht bestätigt.
 
-Die fünf [Weglinien](./huttwil/bahnhofweg.js) sind im Spiel zusammen rund 511 m lang. Der Test geht jeden Abschnitt in beiden Richtungen und kontrolliert auch die seitlichen Spuren an beiden Treppen. Ein weiterer Test misst die lichte Höhe unter der Brücke und die unabhängige Gleishöhe.
+Die [PU West](./huttwil/puwest.js) hat zwei getrennte Gehflächen übereinander. Strassen- und Perronhöhe bleiben beim Gang durch den Tunnel erhalten. Aus den vier Mauerumrissen, den [Unterlagen zum Bahnhofumbau](https://de.dig-ing.ch/wp-content/uploads/1201-0-bls_bhf_huttwil.pdf) und der offenen Rampenlänge sind der Grundriss und 4,34 m Höhenunterschied abgeleitet. Der [Lift](./huttwil/westlift.js) hat einen geschlossenen Kabinenboden und getrennte Türen. [Aufnahmen der BLS](https://www.bls.ch/de/unternehmen/medien/medienmitteilungen/2016/12-01) und der Eröffnung dienten als Vorlage für Stützen, Leitsystem, Bänke und Wetterschutz auf dem [Mittelperron](./huttwil/mittelperron.js). Die 839,5 m der zehn [Weglinien](./huttwil/bahnhofweg.js) ergeben sich aus der Summe aller Äste einschliesslich der Alternativwege. Die Tests gehen alle Äste in beiden Richtungen und prüfen die seitlichen Spuren, die Durchgangshöhen und den Ebenenwechsel.
+
+Der [Busplatz](./huttwil/bushof.js) orientiert sich am [Linienaushang 491](https://www.bls.ch/-/media/bls/pdf/fahrplaene/bus/abfahrtsplakate/sumiswald/491/eriswil/01-huttwil-bahnhof-v3.pdf) und an einem [Fahrzeugfoto auf Seite 5](https://www.lu.ch/-/klu/ris/cdws/document?fileid=4ffa67e7173e4a1790cd037c137a3ebd). Das Busmodell mit Innenausbau ist eine eigene Annäherung. Das [Strassenbild im Juni 2023](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=47.1142798,7.8425918&heading=333&pitch=0&fov=94) zeigt Wimpel, Früchtekisten, Schirm und Aufsteller am [Aufnahmegebäude](./huttwil/station.js).
+
+Die [Ergänzungen an der Ribimatte](./huttwil/ribimatteNord.js) orientieren sich an den [Bildern zum Spielplatz](https://www.huttwil.ch/public/upload/assets/1348/Spielplatz%20Ribimatte%20ist%20in%20Betrieb.pdf?fp=1) und den [Parkplatzangaben der Gemeinde](https://www.huttwil.ch/leben/mobilitaet/parkplaetze.html/129). Einzelne Standorte und Masse der Geräte, der Tische, des Zauns und der Parkuhr sind geschätzt.
+
+### Strassen, Hofseiten und Ufer
+
+- Die [Brücke an der Luzernstrasse](./huttwil/luzernbruecke.js) trennt den südlichen Fussgängersteg und die Fahrbahn vom tieferen Gleis. Auf den [Ansichten aus Westen](https://www.google.com/maps/@?api=1&map_action=pano&pano=fW_u1w3OgFDmvDvACQaUOQ&heading=94&pitch=-11) und [Osten](https://www.google.com/maps/@?api=1&map_action=pano&pano=tei9ik0HFeiTroUgpYEdqQ&heading=247&pitch=-12) vom November 2022 sind Betonbrüstungen, kurze Gitter über der Fahrleitung, die Sperrlinie und der separate Steg zu erkennen. Die Widerlager und Unterzüge sind konstruiert. Die begehbare Ebene verläuft über dem Gleis.
+- An 20 kurzen [Hangabschnitten](./huttwil/fahrprofil.js) läuft die Fahrbahn auf dem lokalen Längsprofil. Die Koppel an der Tscharandistrasse lässt die Kurve frei. Am Brunnenplatz steht der graue Wagen im Längsparkfeld. [Verteilkästen und Hydranten](./huttwil/strassenrand.js) stehen auf freien, ebenen Gartenstreifen. Die Standorte sind generiert.
+- Auf [1 655 bisher wenig gestalteten Gebäudeseiten](./huttwil/hofdetails.js) gibt es zusätzliche Fenster, Tore, 121 Balkone, 59 Fenster mit Brüstung und drei Gartentüren an bereits erfassten Terrassen. Die Verteilung orientiert sich an Dachfreiheit, Gebäudetyp, vorhandenen Öffnungen und Bodenbedeckung. 75 Strassennamen sind direkt über Adressen zugeordnet. Die neuen Balkone und Türen sind keine einzeln bestätigten Bestandsobjekte.
+- An [24 Uferbereichen](./huttwil/uferleben.js) liegen Kies, Steine und unterschiedliche Pflanzengruppen entlang der Vermessungsgrenzen. Zwei Stege erhalten Unterzüge und Widerlager. Beim Krummackerweg folgt eine rund 54 m lange Stützmauer dem Ufer. Die Bauweise und der Bewuchs sind modelliert.
 
 ### Ladenfronten vom Bahnhof bis zum Brunnenplatz
 
@@ -320,23 +338,25 @@ Die ersten 76 Blickpunkte für Ladenfronten folgen der Bahnhofstrasse in absteig
 
 | Abschnitt | Ladenfronten | Gebäude | Davon Abschnitte mit Bildbeleg |
 | --- | ---: | ---: | ---: |
-| [Bahnhofstrasse](./huttwil/bahnhofshops.js) | 46 | 36 | 31 |
-| [Marktgasse](./huttwil/marktshops.js) | 18 | 14 | 15 |
-| [Brunnenplatz](./huttwil/brunnenshops.js) | 7 | 7 | 4 |
+| [Bahnhofstrasse](./huttwil/bahnhofshops.js) | 46 | 36 | 40 |
+| [Marktgasse](./huttwil/marktshops.js) | 18 | 14 | 16 |
+| [Brunnenplatz](./huttwil/brunnenshops.js) | 7 | 7 | 5 |
 
-Die 71 Abschnitte enthalten 259 Fensterfelder und 78 Türöffnungen. Dazu kommen fünf separat gestaltete Ansichten bei [Frischpunkt](https://www.frischpunkt.ch/frischpunkt-huttwil/), BLS, [Stadthaus](https://stadthaus-daluca.ch/), [Bibliothek](https://www.b-oa.ch/kontakt/huttwil/) und [Hirtestube](https://hirtestube.ch/). Vier dieser fünf Ansichten haben ebenfalls Bildbelege. Sechs Fronten an der Bahnhofstrasse bleiben ohne Geschäftsbezeichnung. Das sagt nichts über einen Leerstand aus.
+Die 71 Abschnitte enthalten 259 Fensterfelder und 78 Türöffnungen. Dazu kommen fünf separat gestaltete Ansichten bei [Frischpunkt](https://www.frischpunkt.ch/frischpunkt-huttwil/), BLS, [Stadthaus](https://stadthaus-daluca.ch/), [Bibliothek](https://www.b-oa.ch/kontakt/huttwil/) und [Hirtestube](https://hirtestube.ch/). Für alle fünf sind einzelne Details bildlich belegt. Sechs Fronten an der Bahnhofstrasse bleiben ohne Geschäftsbezeichnung. Das sagt nichts über einen Leerstand aus.
 
 - **Mit Bildbeleg** bedeutet, dass Ortsfotos, Geschäftsaufnahmen oder Strassenpanoramen einzelne Details zeigen. Einige Bilder zeigen nur einen Teil der Front oder den Blick von innen. Fensterbreiten, Auslagen und Farben bleiben Schätzungen.
 - **Angenähert** bezeichnet die Aufteilung nach Gebäudekanten und Adressen. Eine EGID kann zu mehreren Geschäften und einem Treppenhaus gehören. Der Registerpunkt verschiebt nur eine nahe, eindeutig zugeordnete Tür ohne Bildbeleg. Beim Postzäntrum ist insbesondere der Eingang zu Denner an der Nr. 3a geschätzt.
 - **Historisch** weist auf frühere Ansichten oder Bezeichnungen hin, etwa bei Niederhauser, der Rössli-Metzg und der Aufschrift «Früchte und Gemüse». Diese Kennzeichnung hat Vorrang vor dem Bildbeleg.
 
+Für den [Vergleich der Ladenfronten](./huttwil/ladendetails.js) wurden 30 bisher angenäherte oder historische Ansichten nochmals überprüft. 28 davon erhielten zusätzliche Geometrie. Beispiele sind [Compu Life](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=47.1139249,7.8450494&heading=344) und [Pro Regio](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=47.1139451,7.8485296&heading=43). Von insgesamt 107 Ansichten zeigt das Spiel 89 mit Bildbeleg, zehn historische und acht angenäherte. Die letzte Gruppe umfasst Bübü, Kinderbörse Regenbogen, vier Flächen der Postpassage, Galerie Artdirekt und Take Away Städtli. Unter anderem verdecken ein Gerüst und die Lage im Durchgang den genauen Aufbau.
+
 Die Felder `ref` und `image` in den drei Dateien nennen die jeweiligen Quellen, darunter die [Marktgasse](https://commons.wikimedia.org/wiki/File:Marktgasse_in_Huttwil_BE.jpg) und die [Häuserzeile am Brunnenplatz](https://www.nau.ch/ort/herzogenbuchsee/die-7-huttwiler-berufsausstellung-lockt-schon-im-september-66821717). Die bestehenden Dächer und die kantonale Vermessung begrenzen die ergänzte Front an der [Marktgasse 7b](https://www.denkmalpflege.apps.be.ch/de/collection/item/17350/). Der neu modellierte Aufgang an der [Marktgasse 12](https://www.denkmalpflege.apps.be.ch/de/collection/item/18423/) folgt dem Beschrieb im Bauinventar. Die Stufenmasse sind geschätzt.
 
-**Street View** öffnet Google Maps erst auf Klick. Der [Link](https://developers.google.com/maps/documentation/urls/get-started#street-view-action) verwendet an der Bernstrasse, Luzernstrasse, Langenthalstrasse und Eriswilstrasse die einzeln geprüften Standorte und Blickrichtungen. Für die übrigen Ansichten berechnet das Spiel beide Werte aus der jeweiligen Wand. Die Auswahl des verfügbaren Panoramas und des Aufnahmejahrs liegt bei Google. Der Rundgang benötigt keine Verbindung zu Google. Der Bildvergleich erfolgte von Hand. Im Spiel sind weder Google-Bilder noch Panoramen eingebettet. Siehe die [Google-Richtlinien](https://about.google/brand-resource-center/products-and-services/geo-guidelines/#streetview).
+**Street View** öffnet Google Maps erst auf Klick. Der [Link](https://developers.google.com/maps/documentation/urls/get-started#street-view-action) verwendet für 23 der 76 Zentrumsansichten sowie an der Bernstrasse, Luzernstrasse, Langenthalstrasse und Eriswilstrasse die einzeln geprüften Standorte und Blickrichtungen. Für die übrigen Ansichten berechnet das Spiel beide Werte aus der jeweiligen Wand. Die Auswahl des verfügbaren Panoramas und des Aufnahmejahrs liegt bei Google. Der Rundgang benötigt keine Verbindung zu Google. Der Bildvergleich erfolgte von Hand. Im Spiel sind weder Google-Bilder noch Panoramen eingebettet. Siehe die [Google-Richtlinien](https://about.google/brand-resource-center/products-and-services/geo-guidelines/#streetview).
 
 ### Grenzen der Darstellung
 
-Der Massstab bezieht sich auf die Geodaten. Die Erfassungsjahre unterscheiden sich. Stockwerkhöhen, Schaufenster, Farben, aktuelle Ladennutzung, Dachaufbauten, Abstufungen und Ausstattung sind angenähert. Ausserhalb des detaillierten Abschnitts entstehen die meisten Fassaden aus den jeweiligen Wandmassen. An steilen Hängen kann das Gelände Teile einer Fassade verschneiden. Bei überlagerten Verkehrswegen ist im Allgemeinen nur eine Ebene begehbar. An der Langenthalstrasse und in der PU Ost verläuft die begehbare Ebene unter den Schienen. Der westliche Bahnhofstunnel ist noch nicht begehbar. Es gibt keine Innenräume, Missionsziele oder Verkehrssimulation.
+Der Massstab bezieht sich auf die Geodaten. Die Erfassungsjahre unterscheiden sich. Stockwerkhöhen, Schaufenster, Farben, aktuelle Ladennutzung, Dachaufbauten, Abstufungen und Ausstattung sind angenähert. Ausserhalb des detaillierten Abschnitts entstehen die meisten Fassaden aus den jeweiligen Wandmassen. An steilen Hängen kann das Gelände Teile einer Fassade verschneiden. Bei überlagerten Verkehrswegen ist im Allgemeinen nur eine Ebene begehbar. An der Langenthalstrasse und in der PU Ost verläuft die begehbare Ebene unter den Schienen. Die PU West unterstützt zwei begehbare Ebenen, verbunden über Treppen, Rampe und Lift. Es gibt keine Innenräume, Missionsziele oder Verkehrssimulation.
 
 ## Lokal testen
 
@@ -344,11 +364,15 @@ Die für das Spiel aufbereiteten Daten liegen in `huttwil/data/`. Zur Laufzeit i
 
 Mit Node.js 22 oder neuer prüft `node fehldruck/tests/huttwil.mjs` die komprimierten Daten, Geländenähte, Baukörper, Sprungziele und die 584,9 m lange Teststrecke bis zum Brunnenplatz. Zusätzlich prüft der Test die 90 Strassenziele, die Hausnummern, die Spielfeldlinien und die Toröffnungen, die Lage der Markierungen, Gärten, Balkone, Fenster und Fassadenfluchten, alle 78 Türzugänge in beiden Richtungen, die 107 Blickpunkte im Hoch- und Querformat, die beiden Bahnhofstüren und die seitlichen Treppen am Kirchhof. Mit `node fehldruck/tests/huttwil-trottoir.mjs` lässt sich die Laufhöhe mit den tatsächlichen Schnittpunkten der 3D-Flächen vergleichen. An der Bernstrasse und Luzernstrasse umfasst der Test 74 Auftritte, Rampen und Podestflächen, 24 Trottoirabsenkungen und die Vorplätze von vier Garagentoren. Für Langenthalstrasse und Eriswilstrasse prüft er 158 Stufen und Podestflächen sowie 27 Trottoirabsenkungen. Der Haupttest geht zusätzlich 16 Zugänge an der äusseren Eriswilstrasse in beiden Richtungen ab.
 
-Der Haupttest läuft die 485 Wegachsen in beiden Richtungen ab. An den zwei Hauswänden und am Beckenrand bleibt der Spielerradius vor dem Hindernis frei. `node fehldruck/tests/huttwil-gruen.mjs` prüft an vier Stellen den Freiraum unter Baumkronen, neben Hecken und an einer Trottoireinfassung.
+Der Haupttest läuft die 502 Wegachsen in beiden Richtungen ab. An den zwei Hauswänden und am Beckenrand bleibt der Spielerradius vor dem Hindernis frei. `node fehldruck/tests/huttwil-gruen.mjs` prüft an vier Stellen den Freiraum unter Baumkronen, neben Hecken und an einer Trottoireinfassung.
 
 Der Test `node fehldruck/tests/huttwil-fenster.mjs` prüft die Rahmen der überarbeiteten Gebäude der Strassen 43–90 gegen die tatsächlichen Dachflächen, Untersichten und Stirnblenden. Die Prüfung umfasst aktuell 8 634 Rahmen an 502 Gebäuden. Sie bezieht sich auf die erfassten Fassaden und Terrassenwände.
 
 Mit `node fehldruck/tests/huttwil-linien.mjs` lassen sich die Lage der Parkfelder, die Zonentafeln, der Abstand der Linien vom Fahrbelag und die Flächen der fünf gelben Streifen an der Fiechtenstrasse prüfen. Der Haupttest prüft auch die Durchgänge zwischen den Tennisfeldern, den Boden unter den Terrassen und die Erreichbarkeit der Hausansichten.
+
+Der Haupttest prüft 54 985 Fahrbahnpunkte der 90 Strassen auf Hindernisse und abrupte Höhenänderungen. Die Stichproben liegen höchstens 85 cm auseinander, wo die Achse auf der Fahrbahn verläuft. Der Test für die [Sichtweite](./huttwil/sichtweite.js) vergleicht die aktiven Gruppen bei Kartenwechseln mit dem bisherigen Sichtradius. Der Trottoirtest geht über beide Fahrspuren und den Steg an der Luzernstrasse und prüft die Höhe des Gleises darunter.
+
+Mit `node fehldruck/tests/huttwil-hoefe.mjs` lassen sich die neuen Hofseiten, die Zufahrten und sechs Umsteigewege prüfen. `node fehldruck/tests/huttwil-ufer.mjs` kontrolliert die Abstände der Steine und Pflanzen zu den Wegen und sechs Uferabschnitte in beiden Richtungen.
 
 ## Daten neu importieren
 

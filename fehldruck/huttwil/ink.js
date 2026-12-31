@@ -259,6 +259,27 @@ void main(){
    float grit=1.-smoothstep(.12,.28,length(fract(p)-centre));
    c*=.857+.18*humus+(.19*(grain-.5)+.15*(hash(floor(q*39.))-.5))*fade;
    c+=vec3(.28,.29,.275)*(chip-.41)*grit*fade*(1.-smoothstep(4.,16.,d));
+ }else if(mode==52.||mode==53.){
+   vec2 p=world.xz+vec2(326.,258.9);
+   vec2 q=mat2(.999712,-.024,.024,.999712)*p;
+   float stripe=.5+.5*cos(2.005*(q.y-.21));
+   if(mode==52.){
+     vec2 face=a.y>.7?q:vec2(a.x>.7?q.y:q.x,world.y+5.935);
+     vec2 form=face/vec2(2.69,1.197);
+     c*=.94+.11*belag(face*.82)+.09*(grain-.5)*fade;
+     c*=1.-.139*max(rule(form.x,.0023),rule(form.y,.0042));
+     float tie=length((fract(form*vec2(3.,2.))-.5)*vec2(.897,.598));
+     c*=1.-.294*(1.-smoothstep(.009,.026,tie))*fade;
+   }else{
+     vec2 f=q/vec2(.628,.467);
+     c*=.94+.095*hash(floor(f))+.13*(grain-.5)*fade;
+     c*=1.-.22*max(rule(f.x,.0053),rule(f.y,.0075));
+   }
+   if(abs(q.x)<3.23&&q.y> -1.46&&q.y<17.47&&world.y< -3.12){
+     float beam=1.-smoothstep(.0,1.45,abs(abs(q.x-.15)-1.625));
+     float edge=smoothstep(2.,2.69,abs(q.x-.15))*(1.-smoothstep(-5.94,-5.26,world.y));
+     light=.83+.107*stripe+.12*beam-.229*edge;
+   }
  }else if(mode==50.||mode==51.){
    // Ortbeton und Boden im Einschnitt. Das Lichtband an der Decke
    // folgt der lokalen Längsachse der PU Ost.
@@ -339,7 +360,7 @@ void main(){
  }
  if(mode==12.||mode==1.)light=1.;
  else{
-   if(d<161. && key>.12&&mode!=51.)light*=1.-.28*shadow(n);
+   if(d<161. && key>.12&&mode!=51.&&mode!=53.)light*=1.-.28*shadow(n);
    float hatch=clamp((1.08-light)*1.8,0.,1.)*fade;
    if(a.y>.87)hatch*=.64;
    c*=1.-.42*hatch*rule((uv.x+uv.y)*12.5,.089)-.27*hatch*hatch*rule((uv.x-uv.y)*15.3,.045);

@@ -1,3 +1,4 @@
+import {westUnten} from './puwest.js'
 import {bahnhofwege} from './bahnhofweg.js'
 import {zugang} from './pfade.js'
 // Ausschnitt in denselben lokalen Metern wie die begehbare Karte.
@@ -276,7 +277,7 @@ export function createPlan(canvas,{ways,buildings,places,move,valid}){
   if(front)markFront(used)
   const visible=places.filter(p=>!walking||p[walking]).map(p=>({p,x:px(p.x),y:py(p.z)})).filter(a=>a.x>0&&a.x<w&&a.y>0&&a.y<h)
   // Bei niedriger Vergrösserung zuerst den Durchgang beschriften.
-  if(walking==='passage')visible.sort((a,b)=>Number(b.p.name==='PU Ost')-Number(a.p.name==='PU Ost'))
+  if(walking==='passage')visible.sort((a,b)=>Number(b.p.name.startsWith('PU '))-Number(a.p.name.startsWith('PU ')))
   else visible.sort((a,b)=>w<540?b.x-a.x:a.y-b.y)
   const labelled=new Set()
   for(const a of visible)used.push([a.x-9,a.y-9,a.x+9,a.y+9])
@@ -287,7 +288,7 @@ export function createPlan(canvas,{ways,buildings,places,move,valid}){
    const positions=[[shift,-rh-24],[shift,rh+24],[rw+21,0],[-rw-21,0],
     [rw,-rh-22],[-rw,-rh-22],[rw,rh+22],[-rw,rh+22],[shift,-rh-50],[shift,rh+50]]
    if(walking==='passage'){
-     if(a.p.name==='PU Ost'||a.p.name==='Laubengang')positions.unshift([shift,rh+26])
+     if(a.p.name.startsWith('PU ')||a.p.name==='Laubengang')positions.unshift([shift,rh+26])
      if(a.p.name==='Rampe')positions.unshift([rw+24,-rh-22])
      if(a.p.name==='Gleis 2 / 3')positions.unshift([-rw+5,-rh-21])
      if(a.p.name==='Abzweig'||a.p.name==='Nordportal')positions.unshift([rw+27,0],[-rw-27,0])
@@ -406,17 +407,18 @@ export function createPlan(canvas,{ways,buildings,places,move,valid}){
    // die Achse projizieren und in Richtung des Weges schauen.
    let best=Math.min(12/k,24),view
    const lines=walking==='passage'?bahnhofwege:ways.trails.values()
-   for(const {pieces,distance} of lines)for(const p of pieces){
+   for(const {pieces,distance,tief} of lines)for(const p of pieces){
     const {x,z,dx,dz,len}=p
     if(Math.abs(x-X)>len+best||Math.abs(z-Z)>len+best)continue
     const t=clamp((X-x)*dx+(Z-z)*dz,0,len)
     const u=x+t*dx,v=z+t*dz,d=Math.hypot(X-u,Z-v)
     if(d>=best)continue
     const dir=p.dist+t>distance-2?-1:1
-    const [a,b]=zugang(u,v,dx*dir,dz*dir,valid)
-    if(!valid(a,b))continue
+    const unten=!!tief&&westUnten(u,v)
+    const [a,b]=unten?[u,v]:zugang(u,v,dx*dir,dz*dir,valid)
+    if(!valid(a,b,unten))continue
     best=d
-    view={x:a,z:b,yaw:Math.atan2(dx*dir,-dz*dir),pitch:-.156}
+    view={x:a,z:b,unten,yaw:Math.atan2(dx*dir,-dz*dir),pitch:-.156}
    }
    if(view)return move(view.x,view.z,view)
   }

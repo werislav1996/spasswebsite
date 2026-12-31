@@ -319,6 +319,7 @@ export function hofBalkone(model,id,faces,mesh){
  if(!hasBalcony(id))return
  const walls=faces.filter(f=>f.pitch>0&&f.len>2.13&&f.top>f.h+2.31).map(f=>facade(model,f,mesh))
  attachBalconies(model,id,walls)
+ for(const s of walls)if(s.balconyDoors?.length)s.f.belegt=true
 }
 
 export function dressHome(model,id,faces,individual=false){
@@ -366,12 +367,18 @@ export function dressHome(model,id,faces,individual=false){
 
 const clusters=new WeakMap(),wallIndex=new WeakMap()
 function details({id,walls,seed,close,station,centre,far,individual}){
- for(const s of walls)for(const door of s.doors)entrance(door,seed,close,id)
+ for(const s of walls){
+   if(s.doors.length||s.balconyDoors?.length)s.f.belegt=true
+   for(const door of s.doors)entrance(door,seed,close,id)
+ }
  // Entfernte Wohnquartiere haben weiterhin Eingänge, aber nur punktuell
  // einen zweiten, separat ausgearbeiteten Fassadenabschnitt.
  if(far)return
  const balcony=!individual&&(close?seed%4<3:seed%8<2)?findBalcony(walls):null
- if(balcony)gallery(balcony,seed,close,station)
+ if(balcony){
+   balcony.s.f.galerie=true
+   gallery(balcony,seed,close,station)
+ }
  const main=walls.filter(s=>s.f.len>4.2&&s.free(s.f.len/2,.66,.36)).sort((a,b)=>b.f.len-a.f.len)
  const visible=new Set(walls.filter(s=>s.doors.length))
  if(station){
@@ -379,7 +386,10 @@ function details({id,walls,seed,close,station,centre,far,individual}){
  }else if(close&&main.length)visible.add(main[0])
  if(centre&&main.length>1)visible.add(main[1])
  if(balcony)visible.add(balcony.s)
- for(const s of visible)windows(s,seed,close,balcony?.s===s?balcony:null,station||centre)
+ for(const s of visible){
+   s.f.belegt=true
+   windows(s,seed,close,balcony?.s===s?balcony:null,station||centre)
+ }
 }
 
 export function finishHomes(model){

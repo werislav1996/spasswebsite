@@ -1,3 +1,4 @@
+import {westGleis} from './puwest.js'
 import {puGleis} from './puost.js'
 // Langenthalstrasse. MOPUBE © Kanton Bern, Unterführung 130701 und
 // Flügelmauern 129849/129724. Das Portal liegt 3,6 m unter dem Gleis.
@@ -48,6 +49,7 @@ export function cutUnderpass(edits){
 // eigene Kote. Die Gehhöhe im Tunnel bleibt davon unabhängig.
 export function trackLevel(height,x,z){
   if(x> -204)return puGleis(height,x,z)
+  if(x> -336&&x< -316)return westGleis(height,x,z)
   if(x< -845||x> -809||z< -376||z> -351)return height(x,z)
   const s=along(x,z),d=across(x,z)
   if(s< -25||s>5||d<.15||d>4.4)return height(x,z)

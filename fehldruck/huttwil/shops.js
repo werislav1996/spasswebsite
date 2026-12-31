@@ -1,3 +1,4 @@
+import {ladendetails} from './ladendetails.js'
 import {bahnhofshops} from './bahnhofshops.js'
 import {marktshops} from './marktshops.js'
 import {brunnenshops} from './brunnenshops.js'
@@ -315,7 +316,7 @@ export function shopWindow(s,shop){
  }
  for(const side of [-1,1])slab(mid+side*w/2,.132,cap,.439,wall,37)
  block(mid,w+.13,.44)
- signboard(s,shop,mid,w,line)
+ if(!ladendetails(s,shop,parts,level,cap))signboard(s,shop,mid,w,line)
  if(id===1441538)veranda(s,parts,mid,w,cap,level+shop.sill,frame)
  if(id===1441547)benches(s,parts)
  if(shop.awning)awning(s,shop,mid,w,cap)

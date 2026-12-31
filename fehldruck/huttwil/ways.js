@@ -1,3 +1,6 @@
+import {schienenLuecke} from './luzernbruecke.js'
+import {paintBushof} from './bushof.js'
+import {paintBahnNord} from './ribimatteNord.js'
 import {paintPerron} from './perronweg.js'
 import {contains} from './ground.js'
 // Amtliche Vermessung vereinfacht © Amt für Geoinformation des Kantons Bern.
@@ -220,6 +223,8 @@ function paint(records,ox,oz,pixels) {
     }
   }
   paintPerron(ctx,ox-margin,oz-margin,span)
+  paintBushof(ctx,ox-margin,oz-margin,span)
+  paintBahnNord(ctx,ox-margin,oz-margin,span)
   paintTrails(ctx,ox-margin,oz-margin,span)
   paintPanels(ctx,ox-margin,oz-margin,span)
   paintSports(ctx,ox-margin,oz-margin,span)
@@ -305,6 +310,7 @@ function segments(ways) {
     }
   }
   for (const line of ways.tracks) path(line)
+  path(schienenLuecke)
   return [...cells.values()]
 }
 

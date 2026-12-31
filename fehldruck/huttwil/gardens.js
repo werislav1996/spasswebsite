@@ -148,6 +148,11 @@ export function addWalls({ways,ground,kit,height}){
    // Wangen am Ahornweg folgen den einzelnen Stufen.
    if(ring.some((v,i)=>i%2===0&&keepClear(v,ring[i+1],.52)))continue
    const x=ring[0],z=ring[1]
+   // Die Brüstung über der Eisenbahn folgt der Fahrbahn in luzernbruecke.js.
+   if(x===1208&&z===-266.7)continue
+   // Die vier Abgänge am Haus- und Mittelperron der PU West.
+   if((x===-339.8&&z===-244.3)||(x===-323.4&&z===-243.9)||
+      (x===-366.3&&z===-261.2)||(x===-323.1&&z===-257.3))continue
    // Die sechs Wangen am Ostzugang inklusive der Perrontreppe.
    if(x> -215&&x< -130&&z> -270&&z< -236)continue
    // Wangen der Unterführung werden in langenthal.js einzeln modelliert.

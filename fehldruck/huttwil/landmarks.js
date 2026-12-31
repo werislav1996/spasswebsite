@@ -1,4 +1,7 @@
+import {bushof} from './bushof.js'
+import {mittelperron} from './mittelperron.js'
 import {perronweg} from './perronweg.js'
+import {vehicle} from './platzleben.js'
 import {blooms} from './fronts.js'
 import {churchPoint} from './sidewalks.js'
 import {reception} from './station.js'
@@ -107,9 +110,13 @@ function station(k,height,ground){
    const n=Math.floor(w/8)
    for(let i=0;i<n;++i){
      const u=(i+.5)*w/n,[X,,Z]=p(u,0,0),y=height(X,Z)
-     k.cyl(X,(y+2.22)/2,Z,.34,2.28-y,.34,steel,6)
+     // Im Treppenauge und über der Mittelrampe trägt ein Stützenpaar
+     // auf den beiden Wangen den Querträger (mittelperron.js).
+     if(!(x< -360&&((i>=2&&i<=6)||i===8))){
+       k.cyl(X,(y+2.22)/2,Z,.34,2.28-y,.34,steel,6)
+       ground.post(X,Z,.17)
+     }
      box(u,2.10,0,.3,.23,5.21,charcoal)
-     ground.post(X,Z,.17)
      for(const v of [-1.43,1.43]){
        box(u,2.111,v,3.58,.109,.183,slate)
        box(u,2.047,v,3.502,.047,.134,white,12)
@@ -317,7 +324,7 @@ function furniture(k,height,ground){
    [-197.9,-193.7,-.176,0x474845],[-183.95,-191.63,-.16,0x88412f],[-153,-188.46,-.108,0xb5b3ab],
    [-80.5,-180.1,.085,0xdfdbce],[-26.52,-184.26,.06,0x355051],[-2.6,-186.1,.07,0xb34236],
    [138.4,-141.6,-1.31,0x5c6562],[152.6,-136.3,-1.31,0x334455],[189.28,-134.7,-.89,0xa73429],
-   [215.89,-136.73,-.916,0x27313e],[213,-129.35,-.916,0xefe7d4,true],[229,-116.39,-.34,0x444d52]]){
+   [215.89,-136.73,-.916,0x27313e],[213,-129.35,-.916,0xefe7d4,true]]){
    car(k,height,ground,...args)
  }
  // Beleuchtung und Tafeln bleiben einzeln an das Geländemodell gebunden.
@@ -330,7 +337,7 @@ function furniture(k,height,ground){
    k.cyl(x,y+5.46,z,.55,.235,.55,paper,12)
    k.cyl(x,y+5.65,z,.81,.165,.81,charcoal)
  }
- for(const [x,z,a,name] of [[-336.85,-229.6,-.07,'Bahnhofplatz'],[-321,-219.2,-.18,'Bahnhofstrasse'],
+ for(const [x,z,a,name] of [[-335.97,-226.11,-.16,'Bahnhofplatz'],[-321,-219.2,-.18,'Bahnhofstrasse'],
    [113,-181.3,pi-.32,'Marktgasse'],[217.5,-136.1,-.34,'Brunnenplatz']]){
    const y=height(x,z),{box,sign}=front(k,x,z,a)
    k.cyl(x,y+1.47,z,.082,3,.082,slate)
@@ -339,7 +346,7 @@ function furniture(k,height,ground){
    sign(name,0,y+2.88,.044,1.96,.31)
    k.sign(name,x-.046*Math.sin(a),y+2.88,z-.046*Math.cos(a),1.96,.31,a+pi,paper,blue)
  }
- for(const [x,z,a] of [[-320,-229,-.22],[-336,-244,-.026],[-314.4,-243.6,-.0244],[204.8,-160,-.3491],[126,-153,-.32]]){
+ for(const [x,z,a] of [[-318.75,-227.9,-.22],[-306.66,-243.772,-.0244],[-314.4,-243.6,-.0244],[204.8,-160,-.3491],[126,-153,-.32]]){
    const y=height(x,z),{box,p}=front(k,x,z,a)
    for(let j=-2;j<=2;j++)box(0,y+.49,j*.118,2.16,.064,.10,wood,19)
    for(let j=0;j<3;j++)box(0,y+.71+.13*j,-.289,2.16,.107,.066,wood,19)
@@ -357,6 +364,11 @@ export function landmarks(model){
  const {kit,height,ground}=model
  station(kit,height,ground)
  perronweg(model)
+ mittelperron(model)
+ bushof(model)
  church(kit,height,ground)
  furniture(kit,height,ground)
+ // Das letzte Längsparkfeld am Brunnenplatz misst quer nur 1,77 m.
+ // Kompaktwagen parallel zur Markierung, mit Abstand zur AV-Fahrbahn.
+ vehicle(model,228.80,-116.89,-Math.atan2(5.1,14.5),10,3)
 }

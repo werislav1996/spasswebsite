@@ -114,7 +114,75 @@ function serviceDoor(f,x,w){
  box(x,y+.035,.178,w,.1,.313,aluminium)
 }
 
-function board(k,height,ground,x,z,a,front){
+// Bahnhofplatz, Ansicht vom Juni 2023. Eigene Marktware und Werbedrucke,
+// die Laufspur zu beiden Schiebetüren bleibt zwischen Auslage und Stützen.
+function marktauslage({k,box,base,p,a},ground){
+ const gruen=0x426938,hell=0x769944,dunkel=0x203e2d
+ const block=(u,v,w,d)=>ground.block([[-1,-1],[1,-1],[1,1],[-1,1]].flatMap(([s,t])=>{
+   const [x,,z]=p(u+s*w/2,0,v+t*d/2)
+   return [x,z]
+ }))
+ // Gestapelte Harassen mit offenen Griffmulden und drei Sorten Obst.
+ for(const [j,u] of [7.36,8.01,8.66,9.31].entries()){
+   const y=base(u,.73),rows=[3,4,4,3][j]
+   block(u,.73,.621,.613)
+   for(let i=0;i<rows;i++){
+     const h=y+i*.219
+     box(u,h+.084,.73,.599,.186,.569,(i+j)%3?gruen:dunkel)
+     box(u,h+.194,.73,.626,.046,.605,(i+j)%2?hell:gruen)
+     box(u,h+.135,1.017,.164,.044,.022,dunkel)
+     for(const t of [-1,1])box(u+t*.268,h+.082,1.019,.039,.189,.026,hell)
+   }
+   const h=y+rows*.219
+   for(let i=0;i<5;i++)for(let t=0;t<5;t++){
+     const rgb=[0xcb8e31,0x9bb63c,0xb44532,0xe8b954][j]
+     const r=.097+.008*((i+3*t)%3)
+     k.ell(...p(u+(i-2)*.109,h+.012+.036*Math.sin(t*3+i),.516+t*.106),r,r*.95,r,rgb,4)
+   }
+   box(u+.12,h-.114,1.044,.251,.132,.023,paper)
+   box(u+.12,h-.083,1.058,.179,.024,.008,gruen)
+   box(u+.146,h-.139,1.058,.071,.021,.008,black)
+ }
+ // Geschlossener Schirmkörper mit acht Speichen und kleinen Volants.
+ const u=9.58,v=2.69,y=base(u,v)
+ block(u,v,.511,.52)
+ box(u,y+.061,v,.51,.157,.52,slate,3)
+ k.cyl(...p(u,y+1.373,v),.053,2.76,.053,steel,6)
+ k.shaft(...p(u,y+2.558,v),2.365,.322,2.365,white)
+ k.cyl(...p(u,y+2.396,v),2.362,.036,2.362,paper)
+ k.cyl(...p(u,y+2.708,v),.248,.044,.248,paper)
+ k.cyl(...p(u,y+2.741,v),.132,.118,.132,slate)
+ for(let i=0;i<16;i++){
+   const t=i*Math.PI/8,s=Math.sin(t),c=Math.cos(t)
+   k.box(...p(u+1.149*s,y+2.345,v+1.149*c),.462,.142,.03,i%2?paper:white,0,0,a+t)
+   if(i%2)k.wire(...p(u,y+2.137,v),...p(u+1.109*s,y+2.384,v+1.109*c),.026,aluminium)
+ }
+ // Doppelseitig bedruckte Fahnen an zwei eigenen Sockeln.
+ for(const [u,v,farbe,text,schrift] of [[2.03,2.96,0xbcdb3b,'BLS',0x304256],[6.08,2.89,paper,'FRISCHPUNKT',gruen]]){
+   const y=base(u,v),a0=a-.69
+   block(u,v,.406,.406)
+   k.cyl(...p(u,y+.051,v),.433,.144,.433,slate)
+   k.cyl(...p(u,y+1.737,v),.032,3.459,.032,aluminium)
+   const [x,,z]=p(u,0,v)
+   const face=(t,h,d)=>[x+Math.cos(a0)*t+Math.sin(a0)*d,y+h,z-Math.sin(a0)*t+Math.cos(a0)*d]
+   for(let i=0;i<6;i++){
+     const w=.542-.011*i*i
+     k.box(...face(w/2,3.135+.058*i,0),w,.061,.024,farbe,0,0,a0)
+   }
+   k.box(...face(.272,2.042,0),.544,2.134,.024,farbe,0,0,a0)
+   k.box(...face(.272,1.045,0),.545,.117,.025,schrift,0,0,a0)
+   for(const f of [-1,1]){
+     const angle=a0+(f===1?0:Math.PI)
+     k.poster(k.stamp('Wimpel '+text,text==='BLS'?1.95:6,(c,W,H)=>{
+       c.fillStyle=text==='BLS'?'#304256':'#365532'
+       c.font='bold '+Math.round(H*.87)+'px sans-serif'
+       c.textAlign='center';c.fillText(text,W/2,H*.79,W*.97)
+     }),...face(.27,2.14,.013*f),text==='BLS'?.64:1.723,.283,angle,Math.PI*.5)
+   }
+ }
+}
+
+function board(k,height,ground,x,z,a,front,zweit=false){
  const {box,p}=front(k,x,z,a)
  const y=height(x,z)
  ground.post(x,z,.37)
@@ -136,8 +204,8 @@ function board(k,height,ground,x,z,a,front){
  },133)
  for(const side of [-1,1]){
    const yaw=side>0?a:a+Math.PI
-   box(0,y+1.131,side*.051,.66,.221,.023,0x3b787b)
-   k.sign('Ausflüge',...p(0,y+1.133,side*.068),.624,.15,yaw,paper,null)
+   box(0,y+1.131,side*.051,.66,.221,.023,0x568135)
+   k.sign(zweit?'Reisen':'Ausflüge',...p(0,y+1.133,side*.068),.624,.15,yaw,paper,null)
    k.poster(print,...p(0,y+.637,side*.047),.665,.701,yaw)
  }
 }
@@ -230,8 +298,11 @@ export function reception(k,height,ground,front){
  k.cyl(px,py+1.427,pz,.073,2.892,.073,steel)
  south.box(11.82,py+2.46,1.695,.689,.918,.058,white)
  south.sign('P',11.82,py+2.543,1.733,.612,.686,white,0x1b5491)
- const [x,,z]=east.p(1.005,0,.948)
- board(k,height,ground,x,z,1.07,front)
+ for(const u of [1.005,5.712]){
+   const [x,,z]=east.p(u,0,.948)
+   board(k,height,ground,x,z,u>2?1.94:1.07,front,u>2)
+ }
+ marktauslage(east,ground)
  // Stirnseitige Stahlstützen und Poller am Übergang zum Bahnhofplatz.
  for(const u of [1.24,8.24,13.01]){
    const [x,,z]=east.p(u,0,2.635),y=height(x,z)

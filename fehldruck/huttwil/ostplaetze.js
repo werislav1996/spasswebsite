@@ -61,6 +61,13 @@ const rides=[
  [1054.7,-186.3,59.4,24.6,.356],
  [1063.5,-157.4,49.3,29.5,.345]
 ]
+// Die Tscharandistrasse schneidet die Spitze der Weide ab. Den Bogen
+// der Einmündung und die lange Strassenkante mit ca. 75 cm Wiesenbord
+// freihalten. Zaun und kurz gehaltenes Gras folgen derselben Kontur.
+const weide=[
+ [1128.75,-94.12],[1130.81,-94.27],[1134.05,-95.00],[1136.11,-95.79],
+ [1137.93,-96.71],[1177.53,-159.99],[1139.30,-149.30]
+]
 export function ostGround(){
  const areas=[]
  function patch(surface,ring){
@@ -85,6 +92,7 @@ export function ostGround(){
  // Dressurviereck und Springplatz. Der schmale Weg zwischen beiden
  // Sandflächen bindet westlich der Ställe an. Keine Autoparkmarkierung.
  for(const [x,z,w,d,a] of rides)patch('gravel',quad(axis(x,z,a),0,0,w,d))
+ patch('garden',weide.flat())
  patch('slabs',[1110.5,-175.1,1132.7,-188.9,1134.3,-186.1,1111.9,-172.8])
  patch('gravel',[1134.8,-171.3,1180.4,-187.5,1185.4,-177.7,1141.1,-161.1])
  patch('splitt',[1214,-161,1230,-184,1283,-175,1260.3,-134.7])
@@ -154,14 +162,14 @@ export function ostPaint({stroke,parking,weiss}){
 
 // Kurze, höhengeführte Elemente. Bei der grossen Neigung östlich
 // der Bahn kann eine durchgehende waagrechte Kante in der Luft enden.
-function edge(model,x,z,u,v,kind='kerb'){
+function edge(model,x,z,u,v,kind='kerb',sharedEnd=false){
  const {height,ground,kit:k}=model
  const len=Math.hypot(u-x,v-z),a=-Math.atan2(v-z,u-x)
  const n=Math.ceil(len/(kind==='rail'?3.45:3.1)),at=axis(x,z,a),step=len/n
  const point=(s,h)=>{const [X,Z]=at(s,0);return [X,height(X,Z)+h,Z]}
  for(let j=0;j<=n;j++){
    const d=j*step
-   if(kind==='rail'){
+   if(kind==='rail'&&(j<n||!sharedEnd)){
      k.box(...point(d,.58),.109,1.326,.116,0x856348,19,0,a)
      if(j<n)for(const h of [.54,1.052])
        k.wire(...point(d,h),...point(d+step,h),.079,0xb9a681,'box')
@@ -198,9 +206,9 @@ function paddocks(model){
    for(let i=-3;i<=3;i++)for(const y of [h,h-.39])box(i*.504,y,0,.509,.082,.082,i%2?cream:colour)
    block(0,0,3.69,.246)
  }
- edge(model,1124.6,-72.4,1179.7,-160.6,'rail')
- edge(model,1179.7,-160.6,1139.3,-149.3,'rail')
- edge(model,1139.3,-149.3,1124.6,-72.4,'rail')
+ // Der erste Pfosten der nächsten Seite schliesst die vorherige ab.
+ for(let i=0;i<weide.length;i++)
+   edge(model,...weide[i],...weide[(i+1)%weide.length],'rail',true)
 }
 // Gebinde, Wechselmulden und Paletten neben den Hallentoren.
 function store(model,x,z,a,type){

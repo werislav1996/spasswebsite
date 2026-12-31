@@ -1,3 +1,7 @@
+import {luzernAntritt,bahndamm,luzernDeck,luzernBau} from './luzernbruecke.js'
+import {fahrprofil} from './fahrprofil.js'
+import {mitteBett,mitteBoden} from './mittelperron.js'
+import {westBett,westBoden,westBau} from './puwest.js'
 import {puBett,puBoden,puOst} from './puost.js'
 import {ribiBett,ribiBoden} from './ribizugang.js'
 import {hangtritte} from './pfadbau.js'
@@ -352,7 +356,7 @@ function profile(out,base,level,a,b,front,start,end,step){
 function meshes(model,base,part,cover){
   const {THREE}=model,{r,kind,level,front,lots}=part
   const step=kind==='betontritt'||kind==='stone'||kind==='terrace'
-  const slab=kind==='tunnel'||kind==='perron'||kind==='deck'||kind==='asphalt'||kind==='concrete'||kind==='bank'||kind==='forestpath'
+  const slab=kind==='betonsteg'||kind==='tunnel'||kind==='perron'||kind==='deck'||kind==='asphalt'||kind==='concrete'||kind==='bank'||kind==='forestpath'
   // Eine auf der Böschung liegende Betonplatte muss mit ihrer
   // Stirnseite auch auf der tieferen Seite in den Boden reichen.
   const thickness=kind==='concrete'?.24:.145
@@ -389,7 +393,7 @@ function meshes(model,base,part,cover){
     else segments(pts[i],pts[j],lots.map(l=>l.ring),(x,z)=>!onBay(lots,x,z),run)
   }
   cutEdges(THREE,r,lots,(a,b)=>profile(out,base,level,a,b,true,null,null,false))
-  const finishes={tunnel:[0x938f87,51],betontritt:[0xb6b2a7,4],perron:[0x595d5e,47],bank:[0x75864b,4],forestpath:[0xab9d77,4],edge:[0xc6bb9c,37],asphalt:[0x414851,4],concrete:[0x8f8b82,4],deck:[0xadafa5,3],terrace:[0x9e7962,5],stone:[0xb8aa98,5],island:[0xbab3a2,3],
+  const finishes={betonsteg:[0x999c96,4],tunnel:[0x938f87,51],betontritt:[0xb6b2a7,4],perron:[0x595d5e,47],bank:[0x75864b,4],forestpath:[0xab9d77,4],edge:[0xc6bb9c,37],asphalt:[0x414851,4],concrete:[0x8f8b82,4],deck:[0xadafa5,3],terrace:[0x9e7962,5],stone:[0xb8aa98,5],island:[0xbab3a2,3],
     walk:[0x90908b,4],station:[0xb7ad96,3]}
   return groupMeshes(model,kind,out,finishes[kind])
 }
@@ -470,11 +474,12 @@ export function sidewalks(ways,height){
   for(const {type,rings} of ways.areas){
     if(type!=='walk'&&type!=='island')continue
     if(type==='island'&&contains(rings[0],-396.1,-225.7))continue // Kreisel in markings.js
-    add(apron(rings[0]),type)
+    add(apron(luzernAntritt(rings[0])),type)
   }
   const terrain=streetLevel(busLevel(bridgeLevel(height,sampler)))
   const margins=roadMargins(ways)
   const changes=shapeRoads(ways,terrain,margins)
+  fahrprofil(changes,terrain,ways.cover)
   worksGrade(changes,ways.cover)
   terraceGround(changes,ways.cover)
   westGrade(changes,terrain,ways.cover)
@@ -489,7 +494,10 @@ export function sidewalks(ways,height){
   hanggaragen(changes,terrain)
   profil(changes,terrain)
   ribiBett(changes,terrain)
+  mitteBett(changes,terrain)
+  westBett(changes,terrain)
   puBett(changes,terrain)
+  bahndamm(changes,terrain)
   const base=floraweg(stairBase(sideGrade(terrain,parts,ways.cover,sampler,changes),sampler))
   for(const [r,count] of station)add(r,'station',level,count)
   gallery(add)
@@ -499,8 +507,11 @@ export function sidewalks(ways,height){
   churchyard(add)
   footpaths(add)
   ribiBoden(add)
+  mitteBoden(add)
+  westBoden(add,base)
   puBoden(add,base)
   ostDeck(add)
+  luzernDeck(add)
   westDecks(add)
   underpassFloor(add)
   parkAccess(add,base)
@@ -523,8 +534,10 @@ export function sidewalks(ways,height){
       trittbau(model)
       bridgeRails(model,base)
       footrails(model)
+      westBau(model)
       puOst(model)
       ostRails(model)
+      luzernBau(model)
       westRails(model)
       lochwehr(model,base)
       holzplatz(model,base)

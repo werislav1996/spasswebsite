@@ -8,8 +8,11 @@ import {shops} from './shops.js'
 // Diese Betriebe sitzen in den einzeln modellierten Gebäuden in station.js
 // und fronts.js. Die übrigen Blickpunkte folgen direkt den Scheibenachsen.
 const landmarks=[
- {address:'Bahnhofstrasse 44',name:'Frischpunkt',wall:[-348.04,-237.13,-346.57,-245.07]},
- {address:'Bahnhofstrasse 44',name:'Reisezentrum BLS',wall:[-349.46,-229.42,-348.04,-237.13],photo:true},
+ {address:'Bahnhofstrasse 44',name:'Frischpunkt',photo:true,view:[-339.2,-234.29,.043],pano:[47.1142798,7.8425918,336],
+  ref:'https://www.frischpunkt.ch/frischpunkt-huttwil/',
+  detail:'Glasecke, Wimpel und Kisten neben dem Reisezentrum nach Street View vom Juni 2023.',
+  wall:[-348.04,-237.13,-346.57,-245.07]},
+ {address:'Bahnhofstrasse 44',name:'Reisezentrum BLS',pano:[47.1142798,7.8425918,330],wall:[-349.46,-229.42,-348.04,-237.13],photo:true},
  {address:'Marktgasse 2',name:'Stadthaus · Da Luca',wall:[133.49,-170.92,128.19,-156.41],photo:true},
  {address:'Marktgasse 3',name:'Bibliothek',wall:[129.77,-187.64,154.46,-178.79],from:.59,photo:true},
  {address:'Marktgasse 5',name:'Guter Hirte · Hirtestube',wall:[154.46,-178.79,176.21,-170.99],photo:true}
@@ -96,9 +99,13 @@ export function shopWalk(controls,floor,go,showFront){
    link.href=streetView(shop)
    const old=shop.historical||historical.has(shop.id)
    note.textContent=old?'Historisch':shop.photo?'Mit Bildbeleg':'Angenähert'
-   note.title=old?'Frühere Bezeichnung oder Ansicht, aktuelle Nutzung offen':
+   const description=shop.detail??(shop.address==='Eriswilstrasse 49'?
+     'Rote Fensterläden und Vordächer nach Street View vom September 2013. Heutige Nutzung offen.':
+     old?'Frühere Bezeichnung oder Ansicht, aktuelle Nutzung offen':
      shop.photo?'Einzelne Details nach Orts- oder Geschäftsfotos, Masse geschätzt':
-     'Aufteilung der Front anhand der Gebäude- und Adressdaten geschätzt'
+     'Aufteilung der Front anhand der Gebäude- und Adressdaten geschätzt')
+   note.title=description
+   note.setAttribute('aria-label',note.textContent+' · '+description)
  }
  function visit(){
    const shop=current(),spot=approach(shop,floor,innerWidth<innerHeight)

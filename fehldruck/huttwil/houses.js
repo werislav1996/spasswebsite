@@ -17,6 +17,7 @@ import {estate,estateHue} from './werkhallen.js'
 import {friloHouse} from './frilopark.js'
 import {outbuilding} from './outbuilding.js'
 import {headroom,windowTable} from './openings.js'
+import {hofseiten} from './hofdetails.js'
 import {thickenRoof} from './eaves.js'
 import {flowerRoofs} from './flowerRoofs.js'
 import {terraceHouse} from './terraceHouses.js'
@@ -141,6 +142,7 @@ export function drawHouses(model){
      }
    }
    for(const f of faces)f.offset=windows.record(f)
+   if(!custom&&!special.has(id)&&!shopsByHouse.has(id))hofseiten(model,id,faces)
    for(let i=0;i<walls.length;i+=9){
      const f=wallFaces[i/9]
      for(let j=i;j<i+9;j+=3){

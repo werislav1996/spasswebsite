@@ -164,3 +164,6 @@ dialog p{font:14px/1.36 Text,Arial}
 @media(min-width:661px) and (min-height:511px){
  #places{max-height:clamp(92px,calc(92dvh - 410px),275px);overflow-y:auto;scrollbar-width:thin}
 }
+#lift{position:absolute;left:50%;bottom:clamp(54px,13vh,143px);transform:translateX(-50%);white-space:nowrap;padding:.64em .96em;background:var(--ink);color:var(--paper);box-shadow:3px 3px 0 var(--red)}
+#lift kbd{color:var(--mint);border:1px solid;padding:2px 4px}
+@media(pointer:coarse){#lift{bottom:31%}#lift kbd{display:none}}

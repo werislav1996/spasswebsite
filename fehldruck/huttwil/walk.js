@@ -1,3 +1,8 @@
+import {strassenrand} from './strassenrand.js'
+import {sichtweite} from './sichtweite.js'
+import {uferleben} from './uferleben.js'
+import {hofdetails} from './hofdetails.js'
+import {amLift,liftFahrt} from './westlift.js'
 import {waterways} from './water.js'
 import {athletics} from './sportsground.js'
 import {gardenSeats} from './courts.js'
@@ -44,6 +49,7 @@ async function start(){
  const updatePaths=paths.draw(model)
  const updateTerrain=drawTerrain({...model,height:paths.base,surface:updateWays.surface})
  const water=waterways(model)
+ uferleben(model)
  const updateHouses=drawHouses(model)
  drawMarkings(model)
  landmarks(model)
@@ -52,16 +58,19 @@ async function start(){
  addWalls(model)
  gardenSeats(model)
  prepareGardens(model)
+ hofdetails(model)
  const guide=streets(ways,floor,height)
  streetSigns(model,guide.list)
+ strassenrand(model)
  const updateGardens=drawGardens(model)
  const updateTrees=drawTrees(model)
  kit.finish()
  detail.traverse(o=>o.layers.enable(2))
+ const updateDetails=sichtweite(detail,THREE)
  const player={...places[0],air:false}
- let selectedHome=null
+ let selectedHome=null,ride=null
  let lastTime=0,frame=0,dirty=true
- let eyeBase=height(player.x,player.z)
+ let eyeBase=floor.stand(player)
  const held=new Set(),axis={x:0,y:0}
  function resize(){
    const w=innerWidth,h=innerHeight
@@ -78,32 +87,27 @@ async function start(){
    if(!frame)frame=requestAnimationFrame(draw)
  }
  function render(){
-   const {x,z,yaw,pitch,air}=player,y=height(x,z)
+   const {x,z,yaw,pitch,air}=player,y=floor.stand(player)
    updateTerrain(x,z)
    updateWays(x,z)
    updatePaths(x,z)
    updateHouses(x,z)
    updateTrees(x,z)
    updateGardens(x,z)
-   for(const mesh of detail.children){
-     const sphere=mesh.boundingSphere
-     if(!sphere){
-       if(mesh.isGroup)mesh.visible=(x-mesh.position.x)**2+(z-mesh.position.z)**2<305**2
-       continue
-     }
-     const p=sphere.center
-     mesh.visible=(p.x-x)**2+(p.z-z)**2<(sphere.radius+255)**2
-   }
+   updateDetails(x,z)
    camera.position.set(x,air?y+108:eyeBase+1.68,z)
    camera.rotation.set(pitch,-yaw,0,'YXZ')
    shade(x,y,z)
    kit.uniforms.waterTime.value=performance.now()*.001
    renderer.render(scene,camera)
    $('#north').style.transform='rotate('+(-yaw)+'rad)'
+   const lift=$('#lift')
+   lift.hidden=!!ride||!amLift(player)
+   if(!lift.hidden)lift.querySelector('span').textContent=player.unten?'Lift zu Gleis 1':'Lift zur PU West'
    const near=places.reduce((p,q)=>Math.hypot(x-p.x,z-p.z)<Math.hypot(x-q.x,z-q.z)?p:q)
    const distance=Math.hypot(x-near.x,z-near.z)
    if(selectedHome&&Math.hypot(x-selectedHome.x,z-selectedHome.z)>4)selectedHome=null
-   const district=selectedHome?.label??(distance<17?near.name:guide.nearest(x,z)||(distance<76?near.name:'Oberaargau'))
+   const district=ride?'Lift':player.unten?'PU West':selectedHome?.label??(distance<17?near.name:guide.nearest(x,z)||(distance<76?near.name:'Oberaargau'))
    if($('#location').textContent!==district)$('#location').textContent=district
  }
  const reduceMotion=matchMedia('(prefers-reduced-motion:reduce)')
@@ -112,8 +116,19 @@ async function start(){
  function draw(t){
    frame=0
    if(suspended())return
-   const dt=Math.max(0,Math.min((t-lastTime)/1000,.08))
+   const dt=Math.max(0,Math.min((t-lastTime)/1000,ride?.32:.08))
    lastTime=t
+   if(ride){
+     ride.t+=reduceMotion.matches?6.42:dt
+     const shot=liftFahrt(ride.start,ride.t)
+     for(const key of ['x','z','yaw','pitch','unten'])player[key]=shot[key]
+     eyeBase=shot.y
+     model.westLift(shot.y,shot.low,shot.high)
+     if(shot.fertig)ride=null
+     render()
+     if(ride)frame=requestAnimationFrame(draw)
+     return
+   }
    const down=k=>+held.has(k)
    const u=down('KeyD')-down('KeyA')+axis.x,v=down('KeyW')-down('KeyS')-axis.y
    const turn=down('ArrowRight')-down('ArrowLeft'),tilt=down('ArrowUp')-down('ArrowDown')
@@ -131,7 +146,7 @@ async function start(){
    }
    // Kurze Federung über die gemessene Laufhöhe. Nach einem Bordstein
    // oder Tritt bleibt der Blick auch beim Loslassen der Taste in Bewegung.
-   const floorY=height(player.x,player.z),delta=floorY-eyeBase
+   const floorY=floor.stand(player),delta=floorY-eyeBase
    const settle=Math.abs(delta)>.001
    if(!settle||player.air||Math.abs(delta)>.52)eyeBase=floorY
    else eyeBase+=delta*(1-Math.exp(-dt*19))
@@ -155,7 +170,16 @@ async function start(){
    release()
    if(document.pointerLockElement===canvas)document.exitPointerLock()
  }
+ function lift(){
+   if(ride||suspended()||!amLift(player))return
+   release()
+   selectedHome=null
+   ride={start:{...player},t:0}
+   focusWorld()
+ }
+ $('#lift').onclick=lift
  function openPlan(){
+   if(ride)return
    if(atlas.open)return
    unlock()
    if(menu.open)menu.close()
@@ -168,30 +192,34 @@ async function start(){
    menu.showModal()
  }
  function aerial(on){
+   if(ride)return
    if(on){
-     prior={x:player.x,z:player.z}
+     prior={x:player.x,z:player.z,unten:player.unten}
+     player.unten=false
      selectedHome=null
    }
-   else if(!floor.valid(player.x,player.z))Object.assign(player,prior)
+   else if(!floor.valid(player.x,player.z)||(prior.unten&&Math.hypot(player.x-prior.x,player.z-prior.z)<.01))Object.assign(player,prior)
    player.air=on
-   eyeBase=height(player.x,player.z)
+   eyeBase=floor.stand(player)
    player.pitch=on?-1.12:0
    $('#air').setAttribute('aria-pressed',String(on))
    $('#air span').textContent=on?'Zu Fuss':'Vogelblick'
    focusWorld()
  }
  function move(x,z,view,label){
-   if(!floor.valid(x,z)){
+   const place=places.find(p=>p.x===x&&p.z===z)
+   const unten=!!(view??place)?.unten
+   if(!floor.valid(x,z,unten)){
      $('#tip').textContent='Dieser Punkt ist versperrt. Wähle eine Strasse oder einen freien Platz.'
      return
    }
    if(atlas.open)atlas.close()
    if(menu.open)menu.close()
    if(player.air)aerial(false)
-   const place=places.find(p=>p.x===x&&p.z===z)
    selectedHome=label?{x,z,label}:null
-   eyeBase=height(x,z)
+   player.unten=unten
    Object.assign(player,view??{x,z,yaw:place?.yaw??player.yaw,pitch:place?.pitch??.058})
+   eyeBase=floor.stand(player)
    focusWorld()
  }
  const plan=createPlan($('#paper'),{ways,buildings,places,move,valid:floor.valid})
@@ -246,6 +274,8 @@ async function start(){
      return
    }
    if(e.code==='Escape'&&!e.repeat){e.preventDefault();pause();return}
+   if(ride)return
+   if(e.code==='KeyE'&&!e.repeat){lift();return}
    if(e.code==='KeyM'&&!e.repeat){openPlan();return}
    if((e.code==='KeyN'||e.code==='KeyP')&&!e.repeat){
      e.preventDefault()
@@ -260,12 +290,12 @@ async function start(){
  })
  addEventListener('keyup',e=>held.delete(e.code))
  canvas.onpointerdown=e=>{
-   if(drag||suspended())return
+   if(drag||ride||suspended())return
    drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false}
    if(document.pointerLockElement!==canvas)canvas.setPointerCapture(e.pointerId)
  }
  canvas.onpointermove=e=>{
-   if(suspended())return
+   if(ride||suspended())return
    let x=e.movementX,y=e.movementY
    if(document.pointerLockElement!==canvas){
       if(drag?.id!==e.pointerId)return
@@ -286,6 +316,7 @@ async function start(){
  canvas.onpointercancel=()=>{drag=null}
  document.onpointerlockchange=()=>{drag=null}
  function steer(e){
+   if(ride)return
    const r=stick.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2
    const m=Math.max(32,Math.hypot(dx,dy))
    axis.x=dx/m;axis.y=dy/m

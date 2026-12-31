@@ -1,3 +1,4 @@
+import {luzernBau,schienenLuecke} from '../huttwil/luzernbruecke.js'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import './swiss-three.mjs'
@@ -391,6 +392,25 @@ update(1189,-249)
   assert(floor.occupied(1174,-293.78))
   assert(atOststeg(1174,-293.78))
   traverse([1174,-288],[1174,-293.09],.175)
+}
+// Die Luzernstrasse quert die Bahn schräg. Ein getrennter Steg
+// verläuft neben der südlichen Brüstung.
+{
+ luzernBau({...structures,height:walk.height,kit:{...structures.kit,stamp:()=>[],poster(){}}})
+ const p=(x,v)=>[x,-261.1+(x-1189.43)*7.61/51.43+v]
+ for(const v of [-5.7,-3.7,-1.5,.43,.61,.78]){
+   const a=p(1188.6,v),b=p(v>0?1241.6:1263,v)
+   traverse(a,b,.087)
+   traverse(b,a,.087)
+   for(let x=1191;x<1240;x+=1.45)
+     assert.equal(check(...p(x,v)),v>0?'Trottoir betonsteg top':'Trottoir asphalt top')
+ }
+ const [x,z,u,v]=schienenLuecke
+ for(let i=0;i<=30;i++){
+   const a=x+(u-x)*i/30,b=z+(v-z)*i/30
+   assert(walk.height(a,b)-trackLevel(walk.base,a,b)>5.9,'Fahrbahn über dem Gleis')
+ }
+ for(const v of [-7.84,-.155,1.135])assert(floor.occupied(...p(1222,v)))
 }
 // Bäch und Huttwilwald liegen über der Bahn, die übrigen sechs
 // Brücken über den Bächen. Die Fahrbahn

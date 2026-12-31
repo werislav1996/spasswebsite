@@ -45,7 +45,7 @@ export function paintPerron(ctx,x,z,span){
  stroke(offset(.145),.29,'#c7c4b4')
  stroke(offset(.04),.068,'#e5ddc7')
  // Einläufe an der rückwärtigen Rinne bleiben auf Höhe des Belags.
- for(const [u,v] of [[-335.8,-243.08],[-306.5,-242.19],[-282.1,-242.15],
+ for(const [u,v] of [[-340.67,-243.52],[-306.5,-242.19],[-282.1,-242.15],
    [-258.2,-241.54],[-235.1,-241.43]]){
    ctx.fillStyle='#777876'
    ctx.fillRect(u-.304,v-.161,.608,.322)
@@ -192,7 +192,7 @@ function showcase(model){
 // Automat in der roten Nische neben der ersten Bank. Isolierglas,
 // zurückgesetzte Auslage und Rücknahmefach mit getrennten Tiefen.
 function vending(model){
- const {k,box,pt,block}=local(model,10.688,.097)
+ const {k,box,pt,block}=local(model,49.5,.106)
  const red=0xac3833
  box(0,.065,0,1.081,.223,.672,charcoal)
  box(0,1.049,.091,1.157,1.88,.52,red)
@@ -233,7 +233,7 @@ function vending(model){
 // Gelber Kübel und blauer Zeitungskasten an zwei der Dachstützen.
 function boxes(model){
  const yellow=0xd6a526
- const {box,block}=local(model,13.975)
+ const {box,block}=local(model,51.15)
  box(0,.316,0,.148,.743,.16,slate)
  box(0,.672,0,.374,.635,.445,yellow)
  box(0,1.036,0,.338,.126,.412,charcoal)
@@ -262,7 +262,7 @@ export function perronweg(model){
  ribs(model,safety)
  for(const line of branches)ribs(model,line)
  supports(model)
- windscreen(model,7.82,.314)
+ windscreen(model,37.16,.292)
  windscreen(model,29.43,.185)
  showcase(model)
  vending(model)
