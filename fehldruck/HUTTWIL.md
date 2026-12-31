@@ -6,6 +6,9 @@ Im FEHLDRUCK-Hauptmenü **Huttwil → Frei erkunden** auswählen. Der [Rundgang]
 | --- | --- |
 | Gehen oder rennen | WASD, zusätzlich Umschalt zum Rennen |
 | Umsehen | Maus ziehen, ins Bild klicken oder Pfeiltasten benutzen |
+| Mit der Gämse aufs Dach | Eine Dachkante anvisieren. Sobald die türkisfarbenen Ecken und die Entfernung erscheinen, **G** drücken, rechts klicken oder das Hakensymbol antippen. |
+| Auf dem Dach | Mit **WASD** laufen, mit **Shift** rennen. Das nächste Dach anvisieren und erneut **G** drücken. |
+| Seil lösen oder abseilen | **B** oder die Schaltfläche am rechten Rand. Im Flug löst sich das Seil. Auf dem Dach sucht die Gämse zuerst in Blickrichtung nach einem freien Platz am Boden. Bei grossen Hallen dafür näher an den Rand gehen. |
 | Vogelblick und zurück | F |
 | Ortsplan | M, dann den Plan verschieben, zoomen oder auf eine freie Stelle tippen |
 | Gebäude betreten | **M → Innenräume** öffnen. Der Gebäudename führt vor die Tür, **Drinnen** direkt ins Erdgeschoss. Die Türen und Hallentore öffnen sich von beiden Seiten automatisch. |
@@ -40,6 +43,14 @@ Im FEHLDRUCK-Hauptmenü **Huttwil → Frei erkunden** auswählen. Der [Rundgang]
 | Einzelne Ladenfront anschauen | Im Ortsplan unter **Ladenfronten** eine Adresse wählen. Auf die türkisfarbene Markierung oder auf **Zum Laden** tippen. Oben links steht die gewählte Adresse, bis man sich mehr als vier Meter vom Blickpunkt entfernt. |
 | Pause und zurück zum Bahnhof | Menü oben rechts oder Esc nach Freigabe der Maus |
 | Touchscreen | Links den Stick bewegen, rechts über das Bild streichen |
+
+## Vom Bahnhof zum Coop
+
+Vom Startpunkt am Bahnhofplatz aus greift **G** direkt am First des Bahnhofs. Auf dem Dach nach links über den Platz zum Coop drehen und etwas nach unten auf die Dachkante zielen. Das zweite **G** zieht dich über den Platz. Vom Rand aus führt **B** zurück auf den Boden.
+
+Die Gämse nutzt im Rundgang die Schnellwinde, den Weitwurfhaken und den Felszahn aus FEHLDRUCK. Der Haken reicht 44 m vom Auge bis zum Ziel. Die Winde zieht mit 15 m/s entlang einer vor dem Abschuss geprüften Flugbahn. In Innenräumen, im Vogelblick, im Lift und in der Unterführung bleibt die Gämse verstaut.
+
+Die Bewegung folgt den Dreiecken der sichtbaren Dächer und den modellierten Stufen der Terrassenhäuser. Eine freie Landefläche und der Abstand zur Kante verhindern, dass man durch eine Traufe fällt. Glasdächer, zu steile Flächen und gesperrte Aufbauten sind keine Ziele. Kamine, Gauben und die Technik auf dem Bahnhof sind vereinfacht abgebildet. Kleine Zierdetails, Vegetation und Fahrdrähte haben keine eigene Seilkollision.
 
 ## Massstab und Abdeckung
 
@@ -543,6 +554,7 @@ Vierzehn zusätzliche Prüfungen verwenden dieselben Modelle und Kartendaten wie
 | `huttwil-tageslauf.mjs` | Sonnenstand, Tageswechsel, Schweizer Zeitumstellungen, Uhrzeiger, Wetterwechsel und reduzierte Bewegung |
 | `huttwil-nachtlicht.mjs` | Lage und Verteilung der Lichtquellen bei Strassen, Häusern, Läden, Bahnhof und Gärten |
 | `huttwil-wetter.mjs` | Dachschutz bei allen 20 Innenräumen, beiden Unterführungen und einer Tankinsel, Radspuren und Tiefenkarte |
+| `huttwil-greifhaken.mjs` | Bahnhof → Coop → Strasse, 20 Innenräume, Hindernisse, Tempo, Dachkanten und 450 Standorte auf 90 Strassen mit Anschlussflügen, Abseilen und Lösen im Flug |
 | `huttwil-windton.mjs` | Wind an Bäumen und Fahnen, Bachabschnitte, stehende Gewässer und Stundenschlag |
 | `huttwil-standorte.mjs` | 450 getrennte Standorte, 900 Blickrichtungen, begehbare Hin- und Rückwege und Höhe der Mauersockel |
 | `huttwil-kantonsgrenze.mjs` | Vier Anschlüsse am Rand der amtlichen Vermessung und 1 590 Querprofile der Luzernstrasse |

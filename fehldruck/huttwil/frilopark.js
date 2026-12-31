@@ -151,6 +151,8 @@ export function friloHouse(model,id){
    }
    // Zweiteilige Attika mit seitlich versetzten Wandscheiben.
    const h=3*storey,offset=.76
+   model.dachformen?.platte(id,spot(-6.57,h+storey,6.26),spot(8.09,h+storey,6.26),
+     spot(8.09,h+storey,8.385),spot(-6.57,h+storey,8.385))
    slab(offset,h+(storey-deck)/2,7.03,14.04,storey-deck,1.54,colour,30)
    slab(offset,h+storey-deck/2,7.32,14.66,deck,2.13,lime)
    slab(offset,h+storey-.025,7.32,14.73,.071,2.17,trim)
@@ -166,6 +168,10 @@ export function friloHouse(model,id){
  box(0,3.5*storey-.128,0,12.52,storey-deck,12.52,colour,30)
  box(0,4*storey-deck/2,0,12.62,deck,12.62,lime)
  box(0,4*storey+.044,0,12.16,.093,12.16,0x72735c,32)
+ for(const [r,h] of [[10,3*storey],[6.31,4*storey+.09]]){
+   model.dachformen?.platte(id,p(-r,h,-r),p(r,h,-r),p(r,h,r),p(-r,h,r))
+ }
+ model.dachformen?.sperre(...p(1,4*storey+.87,-.72),3.32,3.85,-a)
  box(1,4*storey+.39,-.72,3.17,.69,3.71,concrete,37)
  box(1,4*storey+.79,-.72,3.32,.152,3.85,trim)
  function entrance(){

@@ -209,11 +209,11 @@ export function innenraeume({THREE,kit,ground,height},scene){
  k.finish()
  ground.connect(innenboden(raeume))
 
- function update({x,z,air,ebene}){
+ function update({x,z,air,ebene,dachY}){
    // Coop und OTTO’S liegen so nahe beieinander, dass sich die
    // Sichtbereiche überschneiden. Innerhalb hat das eigene Haus Vorrang.
    let r,beste=Infinity
-   if(!air)for(const plan of raeume){
+   if(!air&&dachY===undefined)for(const plan of raeume){
      const dist=(x-plan.X)**2+(z-plan.Z)**2
      if(dist>plan.reichweite**2)continue
      const [a,d]=plan.lokal(x,z)

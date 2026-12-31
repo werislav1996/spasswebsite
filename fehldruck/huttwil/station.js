@@ -221,7 +221,7 @@ function fascia({box,sign},label,u,y,w,h,fg,bg,onGlass=false){
  sign(label,u,y,v+.11,w,h,fg,null)
 }
 
-export function reception(k,height,ground,front){
+export function reception(k,height,ground,front,dachformen){
  const [south,east,north,west]=fronts.map((side,i)=>{
    const [x,z]=corners[i],[nx,nz]=corners[(i+1)%4]
    const a=Math.atan2(z-nz,nx-x),len=Math.hypot(nx-x,nz-z)
@@ -328,6 +328,8 @@ export function reception(k,height,ground,front){
  }
  k.cyl(-358.36,12.616,-236.42,1.61,.39,1.61,steel)
  k.ell(-358.36,12.793,-236.42,1.52,.419,1.52,paper)
+ dachformen?.sperre(-358.36,13.01,-236.42,1.61,1.61)
  k.box(-360.94,12.812,-239.52,3.46,.795,1.43,0xd2cfc6,6,0,-.026)
+ dachformen?.sperre(-360.94,13.26,-239.52,3.46,1.43,-.026)
  for(const x of [-361.92,-360.94,-359.96])k.cyl(x,13.222,-239.52,.762,.071,.762,charcoal)
 }

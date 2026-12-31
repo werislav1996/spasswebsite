@@ -560,7 +560,7 @@ function hallRoof(kit,house){
 }
 
 
-export function roofDetails({kit,buildings}){
+export function roofDetails({kit,buildings,dachformen}){
  for(const house of buildings){
    ridgeDetails[house.id]?.(kit,house,roofHeight)
    if(glasshouses.has(house.id))greenhouseRoof(kit,house)
@@ -580,9 +580,18 @@ export function roofDetails({kit,buildings}){
        const x=points[i],z=points[i+1],face=surface(house.roofs,x,z)
        if(!face)continue
        const box=basis(kit,x,face.y,z,face.yaw)
-       if(kind==='kamin')chimney(box,face.slope)
+       if(kind==='kamin'){
+         chimney(box,face.slope)
+         dachformen?.sperre(x,face.y+2,z,.84,.84,face.yaw)
+       }
        else if(kind==='fenster')skylight(box,face.slope)
-       else if(data.ton||face.slope>=.415)dormer(box,face.slope,kind,tone)
+       else if(data.ton||face.slope>=.415){
+         dormer(box,face.slope,kind,tone)
+         const h=kind==='gross'?2.66:kind==='schlepp'?1.4:1.85
+         const d=h/face.slope/2
+         dachformen?.sperre(x-Math.sin(face.yaw)*d,face.y+h,z-Math.cos(face.yaw)*d,
+           kind==='gross'?2.7:1.53,2*d+.28,face.yaw)
+       }
      }
    }
  }

@@ -277,3 +277,21 @@ dialog p{font:14px/1.36 Text,Arial}
  #klima #stunde{margin:0;min-height:18px}
  #uebernehmen{font-size:18px;padding:7px 10px}
 }
+
+/* Gämse · der Rahmen sitzt an der Traufe, der Punkt bleibt im Blickzentrum. */
+#korn,#anker{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none}
+#korn{width:4px;height:4px;background:var(--paper);border-radius:50%;box-shadow:0 0 0 1.5px #141418b0}
+#anker{width:24px;height:24px;filter:drop-shadow(1px 1px 0 #121315) drop-shadow(-1px -1px 0 #121315aa)}
+#anker:before,#anker:after{content:"";position:absolute;inset:0;border:3px solid var(--mint);clip-path:polygon(0 0,33% 0,33% 33%,0 33%,0 0,67% 0,100% 0,100% 33%,67% 33%,67% 0)}
+#anker:after{transform:rotate(180deg)}
+#gaemse{position:absolute;right:max(var(--pad),env(safe-area-inset-right));bottom:max(46px,calc(env(safe-area-inset-bottom) + 43px));display:grid;justify-items:end;gap:7px}
+#gaemse button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:44px;box-shadow:3px 3px 0 #08090b8c}
+#gaemse kbd{border:1px solid;padding:2px 5px}
+#schuss svg{width:25px;height:25px}
+#schuss.bereit{background:var(--mint);color:var(--ink)}
+#schuss.bereit kbd{color:inherit}
+@media(pointer:fine){#gaemse kbd{display:inline-block}}
+#seiltext{min-width:2.8em}
+#seilinfo{background:var(--paper);color:var(--ink);padding:6px 9px;border-left:4px solid var(--red);max-width:min(70vw,235px)}
+@media(max-width:860px),(pointer:coarse){#gaemse{bottom:max(85px,13vh)}}
+@media(max-height:480px){#gaemse{bottom:55px;gap:4px}#gaemse button{padding:7px 10px;min-height:39px}}

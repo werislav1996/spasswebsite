@@ -156,7 +156,7 @@ export function ground(buildings,height,passable){
  const inside=(x,z)=>x>-3198&&x<2798&&z>-2398&&z<2798
  let raeume
  const connect=check=>{raeume=check}
- const stand=p=>p.unten?westSohle:raeume?.(p.x,p.z,p.air?undefined:p.ebene)??height(p.x,p.z)
+ const stand=p=>p.dachY??(p.unten?westSohle:raeume?.(p.x,p.z,p.air?undefined:p.ebene)??height(p.x,p.z))
  function valid(x,z,unten=false,ebene){
    if(unten===true)return westUnten(x,z)
    const innen=raeume?.(x,z,ebene)
@@ -191,5 +191,6 @@ export function ground(buildings,height,passable){
      else if(dz&&pass(p.x,p.z+dz))p.z+=dz
    }
  }
- return {block,post,valid,occupied,inside,walk,stand,connect}
+ const frei=(x,z)=>draussen(x,z)&&raeume?.(x,z)===undefined
+ return {block,post,valid,occupied,inside,walk,stand,connect,frei}
 }

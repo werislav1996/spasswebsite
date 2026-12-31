@@ -101,8 +101,8 @@ function platformName(k,x,z,a){
  }
 }
 
-function station(k,height,ground){
- reception(k,height,ground,front)
+function station(k,height,ground,dachformen){
+ reception(k,height,ground,front,dachformen)
  const rows=[[-385.5,-260.22,104.8],[-343.8,-245.0,62.98]]
  for(const [x,z,w] of rows){
    const a=-.0244,{box,p}=front(k,x,z,a)
@@ -328,7 +328,7 @@ function furniture(k,height,ground){
 }
 export function landmarks(model){
  const {kit,height,ground}=model
- station(kit,height,ground)
+ station(kit,height,ground,model.dachformen)
  perronweg(model)
  mittelperron(model)
  bahnanlagen(model)

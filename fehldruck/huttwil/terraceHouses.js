@@ -57,6 +57,8 @@ export function terraceHouse(model,id,rings){
  box(w/2,(base+first)/2,d/2,w,base-first,d,0x979386,37)
  for(let floor=0;floor<4;floor++){
    const y=base+floor*3,v=floor*depth,end=floor===3?top:y+3
+   const hinten=floor===3?d:v+depth
+   model.dachformen?.platte(id,point(0,end,v),point(w,end,v),point(w,end,hinten),point(0,end,hinten))
    box(w/2,(end+y)/2,(d+v)/2,w,end-y,d-v,plaster)
    box(w/2,end-.103,v-.019,w+.06,.202,.119,sill)
    // Zwei getrennte Wohnungen, je eine breite Schiebetür zum Sitzplatz.

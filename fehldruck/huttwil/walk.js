@@ -26,6 +26,9 @@ import {drawMarkings} from './markings.js'
 import {loadBuildings} from './buildings.js'
 import {drawHouses} from './houses.js'
 import {ground,places} from './ground.js'
+import {dachformen} from './dachnetz.js'
+import {greifhaken} from './greifhaken.js'
+import {hakenbild} from './hakenbild.js'
 import {landmarks} from './landmarks.js'
 import {spieluhr} from './tageslauf.js'
 import {wetterwahl} from './wetterwahl.js'
@@ -59,7 +62,7 @@ async function start(){
  const paths=sidewalks(ways,terrain),height=paths.height
  const floor=ground(buildings,height,paths.passable)
  const kontakt=bodenkontakt(THREE,buildings,floor)
- const model={THREE,root,kit,material,buildings,ways,trees,height,ground:floor,kontakt}
+ const model={THREE,root,kit,material,buildings,ways,trees,height,ground:floor,kontakt,dachformen:dachformen()}
  const updateWays=drawWays({...model,height:paths.base})
  const updatePaths=paths.draw(model)
  const updateTerrain=drawTerrain({...model,height:paths.base,surface:updateWays.surface})
@@ -95,6 +98,11 @@ async function start(){
  const innen=innenraeume(model,scene)
  const ziele=[...places,...innen.raeume.map(r=>r.ziel)]
  const player={...places[0],air:false}
+ const haken=greifhaken(model,player)
+ const dachnamen=new Map(innen.raeume.map(r=>[r.id,r.name]))
+ dachnamen.set(191613311,'Bahnhof')
+ dachnamen.set(-9842944,'Gleis 3')
+ const seil=hakenbild(THREE,scene,camera,haken,player)
  let selectedTarget=null,ride=null
  let lastTime=0,frame=0,dirty=true
  let eyeBase=floor.stand(player)
@@ -134,16 +142,17 @@ async function start(){
    const dach=fall.update(camera,zustand,player)
    ton.update(player,zustand,!!haus,dach)
    wetter.anzeige(zustand)
+   seil.zeichnen(!!ride)
    renderer.render(scene,camera)
    $('#north').style.transform='rotate('+(-yaw)+'rad)'
    const lift=$('#lift')
-   lift.hidden=!!ride||!amLift(player)
+   lift.hidden=!!ride||player.dachY!==undefined||!amLift(player)
    if(!lift.hidden)lift.querySelector('span').textContent=player.unten?'Lift zu Gleis 1':'Lift zur PU West'
    const near=places.reduce((p,q)=>Math.hypot(x-p.x,z-p.z)<Math.hypot(x-q.x,z-q.z)?p:q)
    const distance=Math.hypot(x-near.x,z-near.z)
    if(selectedTarget&&Math.hypot(x-selectedTarget.x,z-selectedTarget.z)>4)selectedTarget=null
-   const district=haus??(ride?'Lift':player.unten?'PU West':selectedTarget?.label??(distance<17?near.name:guide.nearest(x,z)||(distance<76?near.name:'Oberaargau')))
-   const region=haus?'Innen':'BE'
+   const district=haus??dachnamen.get(haken.dachId())??(ride?'Lift':player.unten?'PU West':selectedTarget?.label??(distance<17?near.name:guide.nearest(x,z)||(distance<76?near.name:'Oberaargau')))
+   const region=haken.fahrt?'Seil':player.dachY!==undefined?'Dach':haus?'Innen':'BE'
    if($('.district small').textContent!==region)$('.district small').textContent=region
    if($('#location').textContent!==district)$('#location').textContent=district
  }
@@ -180,7 +189,8 @@ async function start(){
    const down=k=>+held.has(k)
    const u=down('KeyD')-down('KeyA')+axis.x,v=down('KeyW')-down('KeyS')-axis.y
    const turn=down('ArrowRight')-down('ArrowLeft'),tilt=down('ArrowUp')-down('ArrowDown')
-   const moving=!!(u||v||turn||tilt)
+   const zug=!!haken.fahrt
+   const moving=!!(u||v||turn||tilt||zug)
    if(moving){
      player.yaw+=turn*dt*1.88
      player.pitch=clamp(player.pitch+tilt*dt*1.32,-1.54,1.52)
@@ -188,15 +198,17 @@ async function start(){
      const fast=held.has('ShiftLeft')||held.has('ShiftRight')
      const step=(player.air?(fast?70:31):(fast?6.2:2.65))*dt/Math.max(1,Math.hypot(u,v))
      const dx=(c*u+s*v)*step,dz=(s*u-c*v)*step
-     if(player.air){
+     if(zug)haken.schritt(dt)
+     else if(player.air){
         if(floor.inside(player.x+dx,player.z+dz)){player.x+=dx;player.z+=dz}
-     }else floor.walk(player,dx,dz)
+     }else if(player.dachY!==undefined)haken.gehen(player,dx,dz)
+     else floor.walk(player,dx,dz)
    }
    // Kurze Federung über die gemessene Laufhöhe. Nach einem Bordstein
    // oder Tritt bleibt der Blick auch beim Loslassen der Taste in Bewegung.
    const floorY=floor.stand(player),delta=floorY-eyeBase
    const settle=Math.abs(delta)>.001
-   if(!settle||player.air||Math.abs(delta)>.52)eyeBase=floorY
+   if(zug||player.dachY!==undefined||!settle||player.air||Math.abs(delta)>.52)eyeBase=floorY
    else eyeBase+=delta*(1-Math.exp(-dt*19))
    const start=performance.now()
    if(dirty||moving||settle)render()
@@ -224,13 +236,20 @@ async function start(){
    if(document.pointerLockElement===canvas)document.exitPointerLock()
  }
  function lift(){
-   if(ride||suspended()||!amLift(player))return
+   if(ride||player.dachY!==undefined||suspended()||!amLift(player))return
    release()
    selectedTarget=null
    ride={start:{...player},t:0}
    focusWorld()
  }
  $('#lift').onclick=lift
+ function seilaktion(ab=false){
+   if(suspended()||ride||player.air||player.unten)return
+   seil.aktion(ab)
+   focusWorld()
+ }
+ $('#schuss').onclick=()=>seilaktion()
+ $('#abstieg').onclick=()=>seilaktion(true)
  function openPlan(){
    if(ride)return
    if(atlas.open)return
@@ -254,14 +273,15 @@ async function start(){
    wetter.oeffnen(zustand)
  }
  function aerial(on){
-   if(ride)return
+   if(ride||haken.fahrt)return
    if(on){
-     prior={x:player.x,z:player.z,unten:player.unten,ebene:player.ebene}
+     prior={x:player.x,z:player.z,unten:player.unten,ebene:player.ebene,dachY:player.dachY}
+     haken.reset()
      player.ebene=undefined
      player.unten=false
      selectedTarget=null
    }
-   else if(!floor.valid(player.x,player.z)||((prior.unten||prior.ebene!==undefined)&&Math.hypot(player.x-prior.x,player.z-prior.z)<.01))Object.assign(player,prior)
+   else if(!floor.valid(player.x,player.z)||((prior.unten||prior.ebene!==undefined||prior.dachY!==undefined)&&Math.hypot(player.x-prior.x,player.z-prior.z)<.01))Object.assign(player,prior)
    player.air=on
    eyeBase=floor.stand(player)
    player.pitch=on?-1.12:0
@@ -279,6 +299,7 @@ async function start(){
    if(atlas.open)atlas.close()
    if(menu.open)menu.close()
    if(player.air)aerial(false)
+   haken.reset()
    selectedTarget=label||place?.raum?{x,z,label:label??place.name}:null
    player.unten=unten
    player.ebene=view?.ebene
@@ -380,6 +401,11 @@ async function start(){
    if(e.code==='Escape'&&!e.repeat){e.preventDefault();pause();return}
    if(ride)return
    if(e.code==='KeyT'&&!e.repeat){e.preventDefault();zeigeWetter();return}
+   if(e.code==='KeyG'||e.code==='KeyB'){
+     e.preventDefault()
+     if(!e.repeat)seilaktion(e.code==='KeyB')
+     return
+   }
    if(e.code==='KeyE'&&!e.repeat){lift();return}
    if(e.code==='KeyM'&&!e.repeat){openPlan();return}
    if(e.code==='KeyR'&&!e.repeat){e.preventDefault();stepStreet(0);return}
@@ -395,7 +421,9 @@ async function start(){
    refresh()
  })
  addEventListener('keyup',e=>held.delete(e.code))
+ canvas.oncontextmenu=e=>e.preventDefault()
  canvas.onpointerdown=e=>{
+   if(e.button===2){e.preventDefault();seilaktion();return}
    if(drag||ride||suspended())return
    drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false}
    if(document.pointerLockElement!==canvas)canvas.setPointerCapture(e.pointerId)
@@ -415,6 +443,7 @@ async function start(){
    refresh()
  }
  canvas.onpointerup=e=>{
+   if(e.button===2)return
    if(e.pointerType==='mouse'&&e.button===0&&drag&&!drag.moved&&!document.pointerLockElement)
      canvas.requestPointerLock?.()?.catch?.(()=>{})
    drag=null
