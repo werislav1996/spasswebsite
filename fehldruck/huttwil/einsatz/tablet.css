@@ -1,0 +1,938 @@
+/* FEHLDRUCK · Einsatzansicht. Die freie Begehung benutzt ausschliesslich print.css. */
+#view,
+#op,
+#opHud,
+#opModal,
+#opGlass,
+#opHeat {
+  position: fixed;
+  inset: 0;
+}
+#view {
+  cursor: crosshair;
+}
+#view.opIR {
+  filter: grayscale(1) contrast(1.22) brightness(0.85);
+}
+.morgenrot #load {
+  z-index: 10;
+}
+#op {
+  --sea: #82e8ce;
+  --glass: #101e29;
+  --orange: #ffaf80;
+  --hair: #a8c6cf33;
+  --fog: #b3c6cf;
+  pointer-events: none;
+  isolation: isolate;
+  font:
+    15px/1.43 Text,
+    Arial,
+    sans-serif;
+}
+#op h1,
+#op h2,
+#op h3,
+#op p {
+  margin: 0;
+}
+#op h1,
+#op h2,
+#op h3,
+#op b {
+  font-family: Block, Arial, sans-serif;
+  font-weight: 400;
+  line-height: 0.98;
+  text-transform: uppercase;
+}
+#op h2 {
+  font-size: clamp(30px, 4.2vw, 52px);
+}
+#op h3 {
+  font-size: 27px;
+}
+#op p {
+  margin: 0.7em 0 1em;
+}
+#op a {
+  color: inherit;
+}
+#op small {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+#op button:not(.ars *),
+#op .opHome {
+  display: inline-block;
+  padding: 10px 15px;
+  color: #eff6f2;
+  line-height: 1.05;
+  font-size: 18px;
+  background: #233947;
+  box-shadow: none;
+  border: 1px solid var(--hair);
+  text-decoration: none;
+  text-transform: uppercase;
+  font-family: Block, sans-serif;
+  cursor: pointer;
+}
+#op button.primary {
+  background: var(--sea);
+  color: #112027;
+  border-color: transparent;
+}
+#op button:hover:not(.ars *),
+#op .opHome:hover {
+  background: #f2efdf;
+  color: #111e23;
+}
+#op button:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: -3px;
+}
+#opModal {
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  background: #07131aa6;
+  overflow: auto;
+  padding: 2.6vh 2.6vw;
+}
+#opModal.opLanding {
+  background: linear-gradient(95deg, #10151dba 0%, #12151c3d 60%, #0001 95%);
+  place-items: center start;
+  padding-left: clamp(24px, 8vw, 160px);
+}
+.opBrief {
+  color: var(--ink);
+  background:
+    radial-gradient(#25292316 0.7px, transparent 0.8px) 0 0 / 4px 4px,
+    var(--paper);
+  width: min(91vw, 485px);
+  padding: clamp(16px, 2.3vw, 30px);
+  box-shadow: 9px 12px 0 #10161caa;
+  transform: rotate(-1.25deg);
+  margin: 8px 0;
+}
+.opStrip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-block: 3px solid;
+  font: bold 12px/1.2 monospace;
+  letter-spacing: 0.08em;
+  padding: 0.44rem 0;
+}
+.opStrip b {
+  font-size: 21px;
+}
+.opPrint {
+  margin-top: 1em;
+}
+#op .opBrief small {
+  font: bold 13px monospace;
+  letter-spacing: 0.13em;
+}
+#op .opBrief h1 {
+  font-size: min(22vw, 116px);
+  line-height: 0.96;
+  letter-spacing: -0.035em;
+  margin: -0.015em 0 0.065em;
+}
+#op .opBrief h2 {
+  font-size: min(9vw, 46px);
+  color: var(--red);
+  border-block: 2px solid var(--ink);
+  padding: 0.115em 0 0.16em;
+}
+.opBrief p {
+  font-size: clamp(16px, 1.6vw, 19px);
+  max-width: 38ch;
+}
+.opSteps {
+  font: bold 11px/1.4 monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.015em;
+  margin: 10px 0;
+}
+#op .opBrief button {
+  display: block;
+  width: 100%;
+  font-size: 23px;
+  background: var(--ink);
+  margin: 5px 0;
+  text-align: left;
+}
+#op .opBrief button.primary {
+  background: var(--red);
+  color: white;
+  font-size: 28px;
+  padding: 13px 16px;
+}
+#op .opBrief button:hover {
+  background: #203642;
+  color: var(--mint);
+}
+#op .opBrief .opTip {
+  font:
+    14px/1.4 Text,
+    sans-serif;
+  margin: 10px 0;
+}
+#op .opBrief .opHome {
+  background: none;
+  border: 0;
+  color: var(--ink);
+  padding: 5px 0;
+  font-size: 16px;
+}
+.opNotice {
+  width: min(480px, 93vw);
+  padding: clamp(20px, 5vw, 42px);
+  background: var(--glass);
+  border-top: 5px solid var(--sea);
+  box-shadow: 0 15px 70px #0008;
+}
+.opNotice small,
+.opCard small,
+#opFocus small {
+  color: var(--sea);
+}
+.opNotice h2 {
+  margin-top: 10px !important;
+}
+.opNotice > button,
+.opNotice > a {
+  margin: 3px;
+}
+.opCredits {
+  position: fixed;
+  bottom: max(3px, env(safe-area-inset-bottom));
+  left: 12px;
+  color: #eee;
+  background: #111a20ab;
+  font:
+    10px/1.1 Text,
+    sans-serif;
+  padding: 1px 4px;
+  max-width: 95vw;
+}
+#opToast {
+  position: absolute;
+  left: 50%;
+  top: 19%;
+  transform: translateX(-50%);
+  z-index: 4;
+  background: #06151df5;
+  color: #e4faf4;
+  font:
+    600 14px Text,
+    sans-serif;
+  text-align: center;
+  border-left: 3px solid var(--sea);
+  padding: 10px 16px;
+  max-width: min(94vw, 570px);
+  width: max-content;
+  box-shadow: 0 3px 20px #0002;
+}
+.opTablet {
+  color: #f3f8f6;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  width: min(1420px, 94vw);
+  height: min(1000px, 92dvh);
+  background: radial-gradient(ellipse at 80% -20%, #203f4c60, transparent 66%), #0e1c27;
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 6px #0a1014,
+    0 18px 64px #0009;
+  border: 1px solid #4a5c60;
+  overflow: hidden;
+  animation: tabletOpen 0.16s ease-out;
+}
+@keyframes tabletOpen {
+  from {
+    transform: translateY(4%) scale(0.97);
+    opacity: 0.4;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .opTablet {
+    animation: none;
+  }
+}
+.opHead,
+.opSection,
+.opTop,
+.opBar,
+.opWeather {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.opHead {
+  padding: 12px 20px;
+  justify-content: space-between;
+  background: #0a151eb8;
+}
+.opHead b {
+  font-size: 29px;
+  letter-spacing: 0.02em;
+}
+.opHead em {
+  font-style: normal;
+  margin: 0 0.14em;
+  color: var(--sea);
+}
+.opHead span,
+.opSection span,
+.opClock,
+#opClock,
+.opListLabel {
+  color: var(--fog);
+  text-transform: uppercase;
+  font: 700 12px/1.2 monospace;
+  letter-spacing: 0.05em;
+}
+.opTabs {
+  display: flex;
+  overflow-x: auto;
+  flex: none;
+  border-bottom: 1px solid var(--hair);
+  scrollbar-width: thin;
+}
+#op .opTabs button {
+  background: none;
+  white-space: nowrap;
+  flex: 1 0 auto;
+  color: #b8cbd3;
+  padding: 13px 19px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  font-size: 20px;
+}
+#op .opTabs button[aria-current],
+#op .opTabs button:hover {
+  color: var(--sea);
+  border-bottom-color: var(--sea);
+  background: #80edcd0b;
+}
+#opContent {
+  overflow: auto;
+  padding: clamp(14px, 2.4vw, 32px);
+  min-height: 0;
+  scrollbar-color: #3b596b transparent;
+}
+#opContent > button,
+#opContent > .opHome,
+#opFocus button {
+  margin: 0 5px 5px 0;
+}
+#opContent[data-tab='map'] {
+  padding: 0;
+  overflow: hidden;
+}
+#opContent[data-tab='arms'] {
+  padding: 14px;
+}
+.opSection {
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+.opSection span {
+  color: var(--sea);
+  text-align: right;
+}
+#opContent > p,
+.opCard p,
+#opFocus p {
+  color: var(--fog);
+  max-width: 87ch;
+}
+.opCards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+.opCard {
+  padding: 20px;
+  display: flex;
+  align-items: start;
+  flex-direction: column;
+  border: 1px solid var(--hair);
+  border-radius: 5px;
+  background: #152632;
+}
+#op .opCard h3,
+#opFocus h3 {
+  margin: 8px 0 3px;
+}
+.opCard p {
+  flex: 1;
+}
+.opCard button + button {
+  margin-top: 5px;
+}
+.opWeather {
+  margin: 1em 0;
+  flex-wrap: wrap;
+}
+.opWeather input,
+.opWeather select {
+  border: 1px solid var(--hair);
+  background: #132635;
+  color: white;
+  padding: 8px 11px;
+  font: inherit;
+  color-scheme: dark;
+}
+.opMap {
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(248px, 27%, 380px);
+}
+.opAtlas {
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  background: #233;
+}
+.opAtlas canvas {
+  position: absolute;
+  inset: 0;
+  cursor: crosshair;
+}
+.opAtlas > b {
+  position: absolute;
+  right: 16px;
+  top: 17px;
+  background: #101e26b0;
+  padding: 6px;
+}
+.opZoom {
+  display: flex;
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  gap: 3px;
+}
+.opList {
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #456474 transparent;
+}
+#opFocus {
+  padding: 18px 16px;
+  background: #172a38;
+  box-shadow: 0 8px 18px #0001;
+}
+#opFocus p {
+  font-size: 14px;
+}
+.opListLabel {
+  padding: 16px;
+}
+#op #opPosts button {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--hair);
+  padding: 11px 16px;
+  text-align: left;
+}
+#op #opPosts button:hover,
+#op #opPosts button.chosen {
+  background: #2b444d;
+  color: #fff;
+}
+#opPosts i {
+  display: block;
+  width: 9px;
+  height: 9px;
+  background: #fe866e;
+  transform: rotate(45deg);
+}
+#opPosts i.own {
+  background: var(--sea);
+}
+#opPosts span {
+  flex: 1;
+}
+#opPosts small {
+  color: var(--fog);
+}
+#opHud {
+  --hud: #0a151ee6;
+  --edge: clamp(12px, 1.8vw, 30px);
+  text-shadow: 0 2px 4px #0007;
+}
+.opGoal,
+.opTop,
+.opBar,
+#opAction,
+#opAlert {
+  position: absolute;
+  background: var(--hud);
+  border-radius: 3px;
+}
+.opGoal {
+  top: var(--edge);
+  left: var(--edge);
+  padding: 12px 17px;
+  border-left: 4px solid var(--sea);
+  max-width: 46vw;
+  display: grid;
+  gap: 4px;
+}
+#opLine,
+#opAlert,
+#opZone,
+#opHealth,
+#opAction span,
+#opAmmo {
+  font: bold 12px/1.25 monospace;
+}
+#opLine {
+  color: var(--sea);
+  letter-spacing: 0.045em;
+}
+#opTitle {
+  font-size: clamp(21px, 2.5vw, 33px);
+}
+#opZone {
+  color: #e1ebeb;
+}
+.opTop {
+  right: var(--edge);
+  top: var(--edge);
+  gap: 3px;
+}
+#opClock {
+  padding: 0 12px;
+}
+#op .opTop button {
+  background: #172730;
+}
+#op .opTop button:hover {
+  color: var(--sea);
+}
+#opAlert {
+  top: var(--edge);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 7px 12px;
+  color: var(--orange);
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+}
+#opAlert:empty {
+  display: none;
+}
+#opReticle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 35px;
+  height: 35px;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 1px 2px #000);
+  color: white;
+}
+#opReticle:before,
+#opReticle:after {
+  content: '';
+  position: absolute;
+  background: linear-gradient(to right, currentColor 28%, transparent 28% 72%, currentColor 72%);
+  height: 2px;
+  width: 100%;
+  left: 0;
+  top: calc(50% - 1px);
+}
+#opReticle:after {
+  transform: rotate(90deg);
+}
+#opReticle i {
+  position: absolute;
+  left: 16px;
+  top: 16px;
+  width: 3px;
+  height: 3px;
+  background: currentColor;
+}
+#opReticle.hit {
+  color: #ff8253;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+#opAction {
+  bottom: 99px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: 90vw;
+  text-align: center;
+  background: none;
+}
+#opAction span {
+  display: block;
+  white-space: pre-wrap;
+  background: var(--hud);
+  padding: 6px 10px;
+  color: #eff6f5;
+}
+#op #opAction button {
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 21px;
+  box-shadow: 0 4px 16px #0004;
+}
+.opBar {
+  left: var(--edge);
+  bottom: 25px;
+  padding: 11px 15px;
+  gap: 18px;
+}
+.opBar > div {
+  display: grid;
+  min-width: 86px;
+  gap: 3px;
+}
+.opBar meter {
+  width: 100%;
+  height: 10px;
+  accent-color: var(--sea);
+}
+.opBar meter::-webkit-meter-optimum-value {
+  background: var(--sea);
+}
+.opBar b {
+  font-size: 23px;
+}
+#opAmmo {
+  color: var(--sea);
+  font-size: 16px;
+}
+#opHeat {
+  box-shadow: inset 0 0 14vh #ff362ad4;
+  opacity: 0;
+  pointer-events: none;
+}
+.opTouch {
+  display: none;
+}
+@media (max-width: 760px), (max-height: 530px) {
+  #opModal {
+    padding: 0;
+  }
+  #opModal.opLanding {
+    padding: 14px;
+    place-items: center;
+  }
+  .opBrief {
+    max-width: 410px;
+    padding: 15px;
+  }
+  #op .opBrief h1 {
+    font-size: min(20vw, 85px);
+  }
+  #op .opBrief h2 {
+    font-size: min(8vw, 36px);
+  }
+  .opBrief p {
+    font-size: 15px;
+  }
+  #op .opBrief button.primary {
+    font-size: 21px;
+  }
+  .opTablet {
+    width: 100vw;
+    height: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
+  .opHead {
+    padding: 7px 10px;
+  }
+  .opHead b {
+    font-size: 23px;
+  }
+  .opHead span {
+    font-size: 10px;
+  }
+  #op .opTabs button {
+    font-size: 17px;
+    padding: 10px 12px;
+  }
+  #op button:not(.ars *) {
+    font-size: 16px;
+    padding: 9px 11px;
+  }
+  #op .opTabs {
+    scrollbar-width: none;
+  }
+  #opContent {
+    padding: 14px 14px 32px;
+  }
+  #opContent[data-tab='arms'] {
+    padding: 8px;
+  }
+  .opAtlas > b {
+    font-size: 12px;
+  }
+  .opCards {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 195px), 1fr));
+  }
+  .opCredits {
+    font-size: 8px;
+    left: 3px;
+  }
+  #opClock {
+    display: none;
+  }
+  #opTitle {
+    font-size: 19px;
+  }
+  #opAlert {
+    left: auto;
+    right: 14px;
+    top: 51px;
+    transform: none;
+    font-size: 10px;
+  }
+  .opGoal {
+    padding: 7px 9px;
+    max-width: 59vw;
+    gap: 2px;
+  }
+  #opLine,
+  #opZone,
+  #opAction span {
+    font-size: 10px;
+  }
+  .opBar {
+    padding: 8px 10px;
+    gap: 10px;
+    max-width: 94vw;
+  }
+  .opBar b {
+    font-size: 17px;
+  }
+  #opAmmo {
+    font-size: 13px;
+  }
+  #op #opAction button {
+    font-size: 17px;
+  }
+  #opAction {
+    bottom: 84px;
+  }
+}
+@media (max-width: 605px) {
+  .opMap {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 53% 47%;
+  }
+  .opHead span {
+    display: none;
+  }
+  #opFocus {
+    padding: 12px 14px;
+  }
+  #opFocus h3 {
+    font-size: 22px;
+  }
+  .opSection span {
+    font-size: 10px;
+  }
+  #opToast {
+    top: 24%;
+  }
+}
+@media (pointer: coarse) {
+  .opTouch {
+    display: block;
+    touch-action: none;
+  }
+  #opPad,
+  .opKeys,
+  .opTrigger {
+    position: absolute;
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    justify-content: center;
+  }
+  #opPad {
+    width: 104px;
+    height: 104px;
+    left: 5vw;
+    bottom: 16%;
+    border: 2px solid #e8f4f47a;
+    background: #13212c70;
+    border-radius: 50%;
+    pointer-events: auto;
+    touch-action: none;
+  }
+  #opPad i {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #eeeae4b3;
+  }
+  #op .opTouch button {
+    background: #0e1c27c9;
+    font-size: 15px;
+    min-height: 39px;
+    touch-action: none;
+  }
+  #op .opTouch button.opFire {
+    background: #aa3429db;
+    border-radius: 50%;
+    height: 65px;
+    width: 65px;
+  }
+  .opTrigger {
+    right: 6vw;
+    bottom: 17%;
+  }
+  .opKeys {
+    right: 4vw;
+    bottom: 30%;
+    max-width: 210px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  #opHud:not([data-mode='walk']) .walk,
+  #opHud:not([data-mode='air']) .air,
+  #opHud:not([data-mode='drive']) .drive,
+  #opHud[data-mode='flight'] .opTrigger {
+    display: none;
+  }
+  #opAction {
+    bottom: 83px;
+  }
+  #opAction span:empty {
+    display: none;
+  }
+}
+@media (pointer: coarse) and (max-height: 560px) {
+  #opPad {
+    bottom: 21%;
+    width: 89px;
+    height: 89px;
+  }
+  #opAction {
+    bottom: 18px;
+    left: 53%;
+  }
+  #opAction span {
+    display: none;
+  }
+  .opTrigger {
+    bottom: 14%;
+    right: 5vw;
+  }
+  .opKeys {
+    max-width: 215px;
+    bottom: 37%;
+  }
+  .opBar {
+    max-width: 36vw;
+    padding: 4px 6px;
+  }
+  .opBar > div {
+    min-width: 47px;
+  }
+  .opBar b {
+    font-size: 14px;
+  }
+  #op .opTouch button {
+    min-height: 31px;
+    padding: 6px 9px;
+  }
+}
+
+.opPause {
+  display: block;
+  width: 11px;
+  height: 17px;
+  margin: 1px 0;
+  border-inline: 4px solid currentColor;
+}
+#opModal.opOverlay:not([hidden]) ~ .opCredits {
+  display: none;
+}
+@media (min-width: 850px) {
+  #opContent[data-tab='jobs'] .opCards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-height: 650px) and (min-width: 651px) {
+  #opModal.opLanding {
+    padding: 15px 6vw 24px;
+    place-items: center start;
+  }
+  .opBrief {
+    padding: 15px 20px;
+    max-width: min(430px, 75vw);
+    margin: 0;
+  }
+  #op .opBrief h1 {
+    font-size: clamp(44px, 15vh, 93px);
+  }
+  #op .opBrief h2 {
+    font-size: clamp(24px, 6.5vh, 37px);
+  }
+  .opBrief p {
+    font-size: 15px;
+    margin: 0.5em 0 !important;
+  }
+  .opBrief .opStrip {
+    padding: 4px 0;
+  }
+  #op .opBrief button.primary {
+    font-size: 21px;
+    padding: 10px 12px;
+  }
+  .opPrint {
+    margin-top: 0.6em;
+  }
+}
+@media (max-height: 450px) and (orientation: landscape) {
+  .opBrief {
+    transform: none;
+  }
+  #op .opBrief h1 {
+    font-size: 43px;
+  }
+  #op .opBrief .opSteps,
+  #op .opBrief .opTip {
+    display: none;
+  }
+  #op .opBrief .opHome {
+    font-size: 14px;
+  }
+}
+
+@media (pointer: coarse) {
+  #op .opTouch button:hover {
+    color: var(--paper);
+    background: #0e1c27dd;
+  }
+  #op .opTouch button.opFire:hover {
+    color: white;
+    background: #aa3429eb;
+  }
+  #op .opTouch button:active {
+    color: var(--ink);
+    background: var(--sea);
+  }
+}

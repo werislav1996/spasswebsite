@@ -1,0 +1,491 @@
+import { world, dist, oben } from './soldatenwelt.js'
+import { soldiersView } from './soldatenbild.js'
+
+const roles = {
+  soldat: { name: 'Schütze', hp: 95, range: 83, speed: 3.5, damage: 6, burst: 3, pause: 2.8 },
+  sturm: { name: 'Sturmsoldat', hp: 130, range: 66, speed: 4.9, damage: 6, burst: 4, pause: 2.4 },
+  mg: { name: 'MG-Schütze', hp: 115, range: 120, speed: 2.8, damage: 5, burst: 6, pause: 3.4 },
+  sani: { name: 'Sanitäter', hp: 90, range: 72, speed: 4, damage: 5, burst: 2, pause: 3 },
+  funker: { name: 'Funker', hp: 90, range: 94, speed: 3.4, damage: 7, burst: 2, pause: 2.6 },
+  sniper: { name: 'Scharfschütze', hp: 90, range: 240, speed: 2.5, damage: 22, burst: 1, pause: 5.4 },
+}
+const T = globalThis.THREE
+const hitboxes = [
+  [0.27, 0.265],
+  [0.68, 0.287],
+  [1.098, 0.335],
+  [1.36, 0.286],
+  [1.57, 0.216],
+]
+const clamp = T.MathUtils.clamp
+const armed = (phase) => phase === 'foot' || phase === 'vehicle' || phase === 'support'
+const turn = (u, angle, dt) => {
+  const diff = angle - u.yaw
+  u.yaw += clamp(Math.atan2(Math.sin(diff), Math.cos(diff)), -dt * 5, dt * 5)
+}
+const toward = (u, p) => Math.atan2(u.x - p.x, u.z - p.z)
+const lerp = (a, b, t) => a + (b - a) * Math.min(1, t)
+
+export function createInfantry(ctx) {
+  const map = world(ctx),
+    { posts, postAt, insideVisible } = map
+  const view = soldiersView(ctx)
+  const units = [],
+    index = new Map()
+  const saved = ctx.saved?.infantry ?? {},
+    dead = new Set(saved.dead)
+  const changes = new Map((saved.units ?? []).map((u) => [u.id, u]))
+  let alarm = 0,
+    quiet = 0,
+    serial = saved.serial ?? 0
+  for (const p of posts) p.captured = saved.posts?.includes(p.id) ?? false
+
+  function add(id, p, kind, opts = {}) {
+    if (index.has(id)) return index.get(id)
+    if (dead.has(id) || (!opts.deployed && map.byId.get(opts.postId)?.captured)) return
+    const data = roles[kind] ?? roles.soldat,
+      s = changes.get(id)
+    const pos = s ?? p
+    const u = {
+      id,
+      kind,
+      role: data.name,
+      maxHp: data.hp,
+      hp: s?.hp ?? data.hp,
+      x: pos.x,
+      y: pos.y,
+      z: pos.z,
+      home: { x: p.x, y: p.y, z: p.z },
+      postId: null,
+      layer: 'street',
+      level: 0,
+      ...opts,
+      yaw: s?.yaw ?? p.yaw ?? units.length * 2.4,
+      pitch: 0,
+      stride: 0,
+      crouch: 0,
+      lift: 0,
+      speed: 0,
+      stunnedUntil: 0,
+      alert: 0,
+      spotted: 0,
+      shot: -10,
+      hurt: -10,
+      next: 0,
+      burst: 0,
+      see: false,
+      think: 0,
+      choose: 0,
+      heal: s?.heal ?? 0,
+      lastHeal: -10,
+      peekUntil: 0,
+      rig: null,
+      target: null,
+    }
+    index.set(id, u)
+    units.push(u)
+    return u
+  }
+  map.populate(add)
+  for (const u of changes.values())
+    if (u.deployed) {
+      add(u.id, u, u.kind, { postId: u.postId, deployed: true })
+    }
+
+  function deploy(x, y, z, postId, kind = 'soldat', sourceId) {
+    const id = 'trupp/' + (sourceId ?? ++serial)
+    if (index.has(id)) return index.get(id)
+    if (dead.has(id)) return
+    kind = Object.hasOwn(roles, kind) ? kind : 'soldat'
+    const p =
+      map.free(
+        x,
+        z,
+        18,
+        0,
+        (p) =>
+          !ctx.vehicles?.contains?.(p.x, p.z) &&
+          !units.some((u) => u.hp > 0 && u.layer === 'street' && dist(p, u) < 1.25),
+      ) ?? map.free(x, z, 35)
+    if (!p) return
+    const u = add(id, p, kind, { postId, deployed: true })
+    u.alert = ctx.time + 10
+    u.next = ctx.time + 1.2
+    u.yaw = toward(u, ctx.player)
+    u.spotted = ctx.time + 3
+    ctx.dirty()
+    return u
+  }
+
+  function enemies(post) {
+    return units.filter(
+      (u) =>
+        u.hp > 0 &&
+        (u.layer === 'street'
+          ? dist(post, u) <= post.radius
+          : u.postId === post.id || (!u.postId && dist(post, u) <= post.radius)),
+    )
+  }
+  function remaining(post) {
+    return enemies(post).length + (ctx.vehicles?.threats(post) ?? 0)
+  }
+
+  function save() {
+    return {
+      posts: posts.filter((p) => p.captured).map((p) => p.id),
+      dead: [...dead],
+      serial,
+      units: units
+        .filter((u) => u.hp > 0 && (u.deployed || u.hp !== u.maxHp || u.heal || dist(u, u.home) > 0.01))
+        .map(({ id, kind, hp, x, y, z, yaw, heal, deployed, postId }) => ({
+          id,
+          kind,
+          hp,
+          x,
+          y,
+          z,
+          yaw,
+          heal,
+          deployed,
+          postId,
+        })),
+    }
+  }
+
+  // Trefferzonen bleiben bei jedem grafischen Detailgrad identisch.
+  function raycast(from, dir, max = 1600) {
+    let distance = max,
+      target = null
+    for (const u of units) {
+      if (u.hp <= 0) continue
+      const dx = u.x - from.x,
+        dz = u.z - from.z,
+        dy = u.y - from.y
+      const xy = dx * dir.x + dz * dir.z,
+        r2 = dx * dx + dz * dz
+      if (r2 > (distance + 1) ** 2) continue
+      const h = 1 - 0.32 * u.crouch
+      for (const [y, r] of hitboxes) {
+        const vertical = dy + y * h
+        const d = xy + vertical * dir.y
+        if (d < 0 || d > distance + r) continue
+        const q = r * r - r2 - vertical * vertical + d * d
+        if (q < 0) continue
+        const hit = Math.max(0.01, d - Math.sqrt(q))
+        if (hit < distance) {
+          target = u
+          distance = hit
+        }
+      }
+    }
+    return target ? { target, distance } : null
+  }
+
+  function alert(u, duration) {
+    const until = ctx.time + duration
+    const radius = u.kind === 'funker' ? 76 : 24
+    for (const ally of units) {
+      if (ally.hp <= 0 || dist(ally, u) > radius || Math.abs(ally.y - u.y) > 15) continue
+      if (ally.alert <= ctx.time) ally.next = Math.max(ally.next, ctx.time + 0.85 + Math.random() * 0.5)
+      ally.alert = Math.max(ally.alert, until)
+    }
+  }
+  function damage(u, amount, point) {
+    if (u.hp <= 0 || !(amount > 0)) return
+    const head = point && point.y > u.y + 1.435 * (1 - 0.32 * u.crouch) && dist(point, u) < 0.25
+    u.hp = Math.max(0, u.hp - amount * (head ? 2.35 : 1))
+    u.hurt = ctx.time
+    u.spotted = ctx.time + 6
+    u.choose = 0
+    alert(u, 10)
+    if (!u.hp) {
+      u.dead = ctx.time
+      u.lift = 0
+      u.speed = 0
+      dead.add(u.id)
+    }
+    ctx.dirty()
+  }
+
+  // Ein Wachsoldat bleibt auf seinem Stockwerk. Eingeflogene Trupps dürfen
+  // sich von ihrem Absetzpunkt auch ausserhalb des Radius zum Posten vorarbeiten.
+  function step(u, x, z, y) {
+    const post = map.byId.get(u.postId)
+    if (u.layer === 'room') {
+      const p = { x, z, ebene: y }
+      if (!ctx.floor.valid(x, z, false, y)) return
+      const floor = ctx.floor.stand(p)
+      if (Math.abs(floor - u.home.y) > 0.09 || map.roomAt({ x, z, y: floor })?.key !== u.postId) return
+      return floor
+    }
+    if (post && dist({ x, z }, post) > Math.max(post.radius - 0.8, dist(u, post))) return
+    if (!post && dist({ x, z }, u.home) > 25) return
+    if (!ctx.floor.frei(x, z)) return
+    const floor = ctx.height(x, z)
+    if (Math.abs(floor - y) < 0.29) return floor
+  }
+
+  // Auch abgestellte Transporter bieten Deckung. Das gerade vom Spieler
+  // benutzte Fahrzeug wird vom Fahrzeug-Raycast eigens ausgenommen.
+  const ray = new T.Vector3()
+  function clearAim(a, b) {
+    if (!ctx.visible(a, b)) return false
+    ray.subVectors(b, a)
+    const distance = ray.length()
+    return !ctx.vehicles?.raycast?.(a, ray.normalize(), distance)
+  }
+
+  function choose(u, t, enemy, range) {
+    const active = u.alert > t,
+      room = u.layer === 'room',
+      post = map.byId.get(u.postId)
+    const approach = post && u.deployed && dist(u, post) > post.radius * 0.78
+    const retreat = u.hp < u.maxHp * 0.45 || t - u.hurt < 1.8
+    const advance = active && !retreat && (!u.see || (u.kind === 'sturm' && range > 8))
+    let best = null,
+      bestScore = 0
+    const length = room ? 2.4 : active || approach ? 7 : 5
+    const start = toward(u, approach ? post : active ? enemy : u.home)
+    const cnt = active ? 8 : 5
+    for (let i = 0; i < cnt; i++) {
+      const a = start + (i * Math.PI * 2) / cnt
+      const v = Math.sin(a) * -0.24,
+        w = Math.cos(a) * -0.24
+      let p = { x: u.x, y: u.y, z: u.z }
+      const n = Math.ceil((length * (0.56 + Math.random() * 0.44)) / 0.24)
+      for (let j = 0; j < n; j++) {
+        const x = p.x + v,
+          z = p.z + w,
+          y = step(u, x, z, p.y)
+        if (y === undefined) break
+        p = { x, y, z }
+      }
+      if (dist(u, p) < 0.9 || dist(enemy, p) < 1.6) continue
+      const offset = dist(u.home, p)
+      if ((room && offset > 3.8) || (!active && !approach && offset > 10)) continue
+      if (units.some((o) => o !== u && o.hp > 0 && Math.abs(o.y - p.y) < 1.8 && dist(p, o.target || o) < 1.1))
+        continue
+      let score = 2 + Math.random()
+      if (approach) score += dist(post, u) - dist(post, p)
+      else if (!active) score -= offset * 0.18
+      else {
+        const line = clearAim(oben(p), enemy)
+        if (line) {
+          // Eine niedrige Mauer lässt sich im Stehen nutzen, im Knien dahinter verschwinden.
+          if (!clearAim(oben(p, 0.79), enemy)) score += 6
+          else score += retreat ? -2 : 1.8
+        } else score += retreat ? 5 : 0
+        if (advance) score += 0.56 * (range - dist(p, enemy))
+      }
+      if (score > bestScore) {
+        best = p
+        bestScore = score
+      }
+    }
+    u.target = best
+    u.choose = t + (best ? (active ? 2.6 : 5) + Math.random() * 2 : 0.85)
+  }
+
+  function walk(u, dt, t, enemy, range) {
+    const combat = u.alert > t
+    const travelling = u.layer !== 'roof' && (u.kind !== 'mg' || !u.see || u.hp < u.maxHp * 0.6)
+    if (travelling && u.choose <= t) choose(u, t, enemy, range)
+    if (!travelling) u.target = null
+    const p = u.target
+    let speed = 0
+    if (p) {
+      const d = dist(p, u),
+        pace = combat ? roles[u.kind].speed : 1.25
+      const len = Math.min(d, pace * dt)
+      if (d < 0.05) u.target = null
+      else {
+        const x = u.x + ((p.x - u.x) * len) / d,
+          z = u.z + ((p.z - u.z) * len) / d
+        const y = step(u, x, z, u.y)
+        if (
+          y === undefined ||
+          (u.layer === 'street' && ctx.vehicles?.contains?.(x, z) && !ctx.vehicles.contains(u.x, u.z))
+        ) {
+          u.target = null
+          u.choose = t + 0.5
+        } else {
+          if (!u.see) turn(u, toward(u, p), dt)
+          u.x = x
+          u.z = z
+          u.y = y
+          u.stride += len * 3.8
+          speed = pace / 4
+        }
+      }
+    }
+    u.speed = lerp(u.speed, speed, dt * 10)
+  }
+
+  function heal(u, t) {
+    if (u.kind !== 'sani' || u.heal >= 2 || t - u.lastHeal < 9 || t - u.hurt < 2) return
+    const wounded = units.find(
+      (a) =>
+        a !== u &&
+        a.hp > 0 &&
+        a.hp < a.maxHp * 0.7 &&
+        Math.abs(u.y - a.y) < 1.4 &&
+        dist(u, a) < 5.5 &&
+        clearAim(oben(u), oben(a)),
+    )
+    if (!wounded) return
+    wounded.hp = Math.min(wounded.maxHp, wounded.hp + 24)
+    u.heal++
+    u.lastHeal = t
+    u.next = Math.max(u.next, t + 1.3)
+    ctx.dirty()
+  }
+
+  function observe(u, t, enemy, range) {
+    const data = roles[u.kind],
+      sniper = u.kind === 'sniper'
+    const near = range < 21,
+      noisy = ctx.fire && range < 57
+    const watching = sniper || Math.cos(toward(u, enemy) - u.yaw) > 0.12
+    const kneeling = (ctx.player.eyeHeight ?? 1.68) < 1.25
+    const detected = u.alert > t || near || noisy || (watching && (!kneeling || range < data.range * 0.67))
+    const was = u.see
+    u.see = detected && range < data.range && clearAim(oben(u, 1.49), enemy)
+    if (u.see) {
+      if (!was) {
+        u.next = Math.max(u.next, t + (sniper ? 1.7 : 0.78) + Math.random() * 0.44)
+        u.burst = 0
+        u.choose = t
+      }
+      if (!was || u.alert < t + 2) alert(u, 8)
+      // Ein Gegner direkt vor dem Spieler ist auch ohne Aufklärung kenntlich.
+      if (range < 24) u.spotted = Math.max(u.spotted, t + 1.6)
+    } else if (noisy) u.alert = t + 5
+    heal(u, t)
+    u.think = t + 0.19 + Math.random() * 0.11
+  }
+
+  function fire(u, t, enemy, range) {
+    const data = roles[u.kind],
+      sniper = u.kind === 'sniper'
+    const from = oben(u, 1.35 - u.crouch * 0.5)
+    if (!clearAim(from, enemy)) {
+      if (u.crouch > 0.25) {
+        u.peekUntil = t + 1.8
+        return
+      }
+      u.see = false
+      return
+    }
+    const chance = (sniper ? 0.61 : 0.53 - (0.29 * range) / data.range) * (u.speed > 0.6 ? 0.56 : 1)
+    const hit = Math.random() < chance
+    const to = enemy.clone()
+    if (!hit) {
+      const drift = 0.74 + Math.random() * Math.min(4, 0.043 * range)
+      to.x += Math.cos(u.yaw) * drift * (Math.random() < 0.5 ? 1 : -1)
+      to.z -= Math.sin(u.yaw) * drift * (Math.random() < 0.5 ? 1 : -1)
+      to.y += Math.random() * 1.2 - 0.5
+    }
+    u.shot = t
+    u.spotted = t + 5
+    ctx.fx(u.rig?.muzzle() ?? from, to, 'enemy')
+    if (hit) ctx.hitPlayer(data.damage, u.role, from)
+    if (++u.burst < data.burst) u.next = t + 0.143
+    else {
+      u.next = t + data.pause * (0.8 + Math.random() * 0.4)
+      u.burst = 0
+    }
+  }
+
+  function update(dt) {
+    const t = ctx.time,
+      player = ctx.player
+    const active = armed(ctx.phase) && player.hp > 0
+    const focus = ctx.flight?.air() ? ctx.flight.center : null
+    const enemy = oben(player, ctx.phase === 'vehicle' ? 1.2 : (player.eyeHeight ?? 1.68) - 0.32)
+    let watching = 0,
+      contact = 0
+    const visible = []
+    for (const u of units) {
+      if (u.hp <= 0) continue
+      const d = dist(u, player)
+      if (d > (u.kind === 'sniper' ? 265 : 148) && (!focus || dist(u, focus) > 160)) {
+        u.see = false
+        u.speed = 0
+        continue
+      }
+      if (u.stunnedUntil > t) {
+        u.lift = 0
+        u.speed = 0
+        u.see = false
+        u.crouch = lerp(u.crouch, 0.8, dt * 7)
+        continue
+      }
+      if (!active) u.see = false
+      else if (t >= u.think) observe(u, t, enemy, d)
+      walk(u, dt, t, enemy, d)
+      const attacking = u.see && active
+      if (attacking) {
+        turn(u, toward(u, enemy), dt)
+        u.pitch = Math.atan2(enemy.y - u.y - 1.33, d)
+        if (t >= u.next && t - u.hurt > 0.26 && u.lift > 0.74 && Math.cos(u.yaw - toward(u, enemy)) > 0.96)
+          visible.push(u)
+        watching++
+      } else if (!u.target) u.yaw += dt * 0.32
+      const duck =
+        u.peekUntil < t && u.alert > t && !u.target && (!attacking || u.kind === 'mg' || t - u.hurt < 0.85)
+      u.crouch = lerp(u.crouch, duck ? 0.89 : 0, dt * 6)
+      u.lift = lerp(u.lift, attacking ? 1 : 0, dt * 6)
+      if (u.alert > t && d < 115) contact++
+    }
+    // Eine begrenzte Zahl gleichzeitiger Salven vermeidet einen sofort tödlichen Kreuzbeschuss.
+    visible.sort((a, b) => a.next - b.next)
+    for (const u of visible) {
+      if (ctx.phase === 'dead' || !player.hp) break
+      if (!u.burst && units.filter((a) => a.hp > 0 && t - a.shot < 1.2 && a !== u).length >= 3) continue
+      fire(u, t, enemy, dist(u, player))
+    }
+    const level = active ? Math.min(5, Math.ceil((contact + 2 * watching) / 4)) : 0
+    if (level >= alarm) {
+      alarm = level
+      quiet = t
+    } else if (t - quiet > 2) {
+      alarm--
+      quiet = t
+    }
+    view.draw(units, t)
+    if (
+      (ctx.phase === 'foot' || ctx.phase === 'vehicle') &&
+      player.hp > 0 &&
+      !ctx.haken?.fahrt &&
+      !ctx.lift
+    ) {
+      const post = postAt()
+      if (post && !post.captured) {
+        const defenders = enemies(post)
+        // Letzte Verteidiger bleiben beim Räumen auch hinter einer Fassade auf der Karte.
+        if (defenders.length <= 3) for (const u of defenders) u.spotted = Math.max(t + 4, u.spotted)
+        if (!defenders.length && !ctx.vehicles?.threats(post)) {
+          post.captured = true
+          ctx.onCapture(post)
+          ctx.dirty()
+        }
+      }
+    }
+  }
+  return {
+    posts,
+    units,
+    save,
+    update,
+    raycast,
+    damage,
+    deploy,
+    postAt,
+    insideVisible,
+    remaining,
+    enemies,
+    get alarm() {
+      return alarm
+    },
+  }
+}

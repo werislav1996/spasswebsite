@@ -44,7 +44,7 @@ function rotor(k,parent,x,y,z,r,n=4,heck=false){
  k.end()
  return fluegel
 }
-function helikopter(k,o,id){
+export function helikopter(k,o,id){
  const klein=id==='littlebird',hawk=id==='blackhawk',kampf=id==='apache'
  const farbe=hawk?0x354440:klein?0x3f4c51:0x5f684e
  const breite=klein?1.53:hawk?2.1:1.45,t=klein?4.44:hawk?8.6:7.2

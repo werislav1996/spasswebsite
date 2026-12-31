@@ -1,5 +1,7 @@
 # FEHLDRUCK · Martin stirbt um fünf
 
+**[Huttwil Open World · Operation Morgenrot](HUTTWIL-EINSATZ.md)** · [Aufgaben und Abnahme](HUTTWIL-AUFGABEN.md)
+
 **[Huttwil frei erkunden](HUTTWIL.md)** · Vom Bahnhof ins Städtli und mit dem Ortsplan durch die Gemeinde.
 
 **[Wege und Ortsdetails](KARTENPFLEGE.md)** · Orientierung, Deckung und alternative Wege in allen 25 Einsätzen und im Werkhof West.

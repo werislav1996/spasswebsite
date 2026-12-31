@@ -197,5 +197,5 @@ export function greifhaken(model,p){
    p.x=x;p.z=z;p.dachY=y
  }
  function reset(){fahrt=cache=undefined;p.dachY=undefined}
- return {ziel,bereit,dachId,schritt,loesen,reset,gehen:netz.gehen,feuern:()=>starten(ziel()),get fahrt(){return fahrt}}
+ return {netz,ziel,bereit,dachId,schritt,loesen,reset,gehen:netz.gehen,feuern:()=>starten(ziel()),get fahrt(){return fahrt}}
 }

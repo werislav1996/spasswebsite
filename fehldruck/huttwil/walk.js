@@ -44,9 +44,24 @@ const clamp=(v,l,r)=>Math.max(l,Math.min(r,v))
 const nextPaint=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))
 
 async function start(){
+ const einsatz=new URLSearchParams(location.search).get('einsatz')==='1'
+ if(einsatz){
+   document.title='Huttwil · Operation Morgenrot – FEHLDRUCK'
+   document.querySelector('#load small').textContent='FEHLDRUCK   /   OPEN WORLD'
+   document.body.classList.add('morgenrot')
+   canvas.id="view"
+   for(const name of ['tablet','arsenal']){
+     const sheet=document.createElement('link')
+     sheet.rel='stylesheet'
+     sheet.href=new URL('./einsatz/'+name+'.css',import.meta.url)
+     document.head.append(sheet)
+   }
+ }
  const THREE=globalThis.THREE
  const scene=new THREE.Scene(),root=new THREE.Group(),detail=new THREE.Group()
- const renderer=new THREE.WebGLRenderer({canvas,antialias:innerWidth>=860,powerPreference:'high-performance'})
+ // Parallel zur Karte laden. Im Rundgang bleiben Kampfmodule und GLBs unberührt.
+ const modul=einsatz?import('./einsatz/spiel.js').catch(error=>({error})):null
+ const renderer=new THREE.WebGLRenderer({canvas,antialias:!einsatz&&innerWidth>=860,powerPreference:'high-performance'})
  const camera=new THREE.PerspectiveCamera(68,1,.07,1750)
  camera.layers.enable(1)
  scene.add(root,detail)
@@ -103,6 +118,29 @@ async function start(){
  dachnamen.set(191613311,'Bahnhof')
  dachnamen.set(-9842944,'Gleis 3')
  const seil=hakenbild(THREE,scene,camera,haken,player)
+ // Gleicher Kartenaufbau, getrennte Eingaben, Simulation und Spielstände.
+ function umgebung(x,z){
+   kontakt.update(x,z)
+   updateTerrain(x,z)
+   updateWays(x,z)
+   updatePaths(x,z)
+   updateHouses(x,z)
+   updateTrees(x,z)
+   updateGardens(x,z)
+   updateAutos(x,z)
+   updateDetails(x,z)
+ }
+ if(einsatz){
+   $('#status').textContent='Einsatz und Ausrüstung vorbereiten …'
+   done()
+   const {startEinsatz,error}=await modul
+   if(error)throw error
+   await startEinsatz({model,scene,camera,renderer,canvas,player,floor,innen,haken,netz:haken.netz,
+     seil,uhr,fall,shade,ton,umgebung,height,klima,wetter})
+   done()
+   $('#load').hidden=true
+   return
+ }
  let selectedTarget=null,ride=null
  let lastTime=0,frame=0,dirty=true
  let eyeBase=floor.stand(player)
@@ -123,15 +161,7 @@ async function start(){
  }
  function render(){
    const {x,z,yaw,pitch,air}=player,y=floor.stand(player)
-   kontakt.update(x,z)
-   updateTerrain(x,z)
-   updateWays(x,z)
-   updatePaths(x,z)
-   updateHouses(x,z)
-   updateTrees(x,z)
-   updateGardens(x,z)
-   updateAutos(x,z)
-   updateDetails(x,z)
+   umgebung(x,z)
    camera.position.set(x,air?y+108:eyeBase+1.68,z)
    camera.rotation.set(pitch,-yaw,0,'YXZ')
    const haus=innen.update(player)

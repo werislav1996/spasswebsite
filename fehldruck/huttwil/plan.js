@@ -16,7 +16,7 @@ const clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
 
 // Pfade nur einmal aufbauen. Beim Verschieben werden nur die sichtbaren
 // Ausschnitte gestempelt. Innenringe sind Aussparungen der jeweiligen Fläche.
-function prepare(ways,buildings){
+export function prepare(ways,buildings){
  // Wie in der 3D-Welt stehen die Parkbuchten nach den Gehwegflächen.
  const layers=[]
  function add(type,rings){

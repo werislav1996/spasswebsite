@@ -22,3 +22,10 @@ export const flotte87={
 }
 export const modus87=a=>flotte87[a.art].modi[a.wahl]
 export const folge87=a=>(a.wahl+1)%flotte87[a.art].modi.length
+
+export const hofLadung={
+ minigun:{kraft:96,radius:3.6,takt:.03},
+ spreng:{kraft:225,radius:10.5},
+ schwer:{kraft:1050,radius:25},
+ predator:{kraft:900,radius:19}
+}

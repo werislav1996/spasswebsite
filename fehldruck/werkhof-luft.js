@@ -3,7 +3,7 @@ import {dach87} from './werkhof-hqbau84.js'
 import {feuerrate,reichweite,wirkung} from './werkhof-upgrades.js'
 import {flugliste88,hintergrund88,rueckflug88,zielhilfe88} from './werkhof-flug88.js'
 import {system87,flugSchritt87} from './werkhof-flug87.js'
-import {flotte87,modus87} from './werkhof-flotte87.js'
+import {flotte87,modus87,hofLadung} from './werkhof-flotte87.js'
 import {zielalarm86} from './werkhof-anflug86.js'
 import {flugspur83,spur83} from './werkhof-effekte83.js'
 import {blastDamage} from './environment.js'
@@ -25,12 +25,7 @@ export {hofFlugwarnung} from './werkhof-abwehr.js'
 export const ladezeit=2
 // Eigene Ladungen für Überleben. Fluggeschwindigkeit, Verschluss und
 // Magazin stammen weiter aus der gemeinsamen Fernstation.
-export const hofLadung={
- minigun:{kraft:96,radius:3.6,takt:.03},
- spreng:{kraft:225,radius:10.5},
- schwer:{kraft:1050,radius:25},
- predator:{kraft:900,radius:19}
-}
+export {hofLadung}
 
 export function system(art,t){
  if(Object.hasOwn(flotte87,art))return system87(art)
