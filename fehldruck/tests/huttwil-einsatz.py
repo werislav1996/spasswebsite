@@ -59,7 +59,10 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
           if(!post.captured || !game.paused)throw Error('Einnahme fehlt')
         }""")
 
-    page.goto(f'http://127.0.0.1:{server.server_port}/fehldruck/huttwil/?einsatz=1', wait_until='domcontentloaded')
+    menu = f'http://127.0.0.1:{server.server_port}/fehldruck/'
+    page.goto(menu + 'index.html', wait_until='domcontentloaded')
+    page.tap('#swissman + button#huttwil')
+    page.wait_for_url(menu + 'huttwil/?einsatz=1')
     assert start() == 'ac130'
     assert check('game.missions.choices().length') == 0
     for key in ['ac', 'predator', 'apache', 'a10', 'reaper', 'blackhawk', 'littlebird'] * 2:

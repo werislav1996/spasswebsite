@@ -1,6 +1,6 @@
 # Huttwil frei erkunden
 
-Im FEHLDRUCK-Hauptmenü **Huttwil → Frei erkunden** auswählen. Der [Rundgang](./huttwil/) startet auf dem Bahnhofplatz. Er hat eigene Eingaben und verändert keine Spielstände. Neben den 128 Zielen der Aussenwelt gibt es 20 Gebäudeeingänge, 20 Startpunkte im Erdgeschoss und 30 weitere Ziele auf anderen Etagen und Galerien. Alle Häuser sind vom Strassenrundgang aus zu Fuss erreichbar.
+Im FEHLDRUCK-Hauptmenü **Huttwil frei erkunden** auswählen. Der [Rundgang](./huttwil/) startet auf dem Bahnhofplatz. Er hat eigene Eingaben und verändert keine Spielstände. Neben den 128 Zielen der Aussenwelt gibt es 20 Gebäudeeingänge, 20 Startpunkte im Erdgeschoss und 30 weitere Ziele auf anderen Etagen und Galerien. Alle Häuser sind vom Strassenrundgang aus zu Fuss erreichbar.
 
 | Aktion | Steuerung |
 | --- | --- |

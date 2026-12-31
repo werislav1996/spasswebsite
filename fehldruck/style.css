@@ -536,10 +536,7 @@ input,select{accent-color:var(--red);font:15px Text}input[type=range]{width:40%;
 #game.touch #abwehr[aria-disabled=true]{background:#12191ee8}
 #game.touch #abwehr.on{color:#101316;background:var(--mint)}
 
-#actions .huttwil{display:flex;align-items:center;justify-content:space-between;border-block:2px solid;padding:.23em 0;font-size:clamp(18px,2.85vh,28px)}
-#actions .huttwil span{color:var(--red);font-size:.82em}
-
-#actions .huttwilAuswahl{display:flex;align-items:stretch;border-block:2px solid var(--ink);gap:3px}
-#actions .einsatzLink{flex:1;border:0;justify-content:start;gap:.42em;padding:.3em .16em;white-space:nowrap}
-#actions .rundgangLink{display:flex;align-items:center;border-left:1px solid #15151842;padding:.29em .12em .29em .6em;font-size:clamp(14px,2.2vh,22px);white-space:nowrap}
-@media(max-width:395px),(max-height:460px){#actions .einsatzLink{font-size:16px}#actions .rundgangLink{font-size:13px}}
+#actions #huttwil{background:#164440;color:var(--paper);box-shadow:inset .19em 0 var(--mint)}
+#actions #huttwil:not(:hover) small{color:#b5f4e7}
+#actions .menuLinks{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#actions .menuLinks>*{background:transparent;color:var(--ink);font-size:clamp(13px,3.85cqw,19px);padding:.45em 0;width:auto}

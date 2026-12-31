@@ -1,6 +1,6 @@
 # Huttwil · Operation Morgenrot
 
-Im [FEHLDRUCK-Hauptmenü](index.html) führt **Huttwil → Open World** zu [Operation Morgenrot](huttwil/?einsatz=1). **Frei erkunden** öffnet weiterhin den [Rundgang](HUTTWIL.md) ohne Gegner. Die beiden Modi nutzen dasselbe Gelände, die Gebäude, das Wetter und den Tageslauf. Der Kampfmodus lädt seine eigenen Module und Modelle.
+Wähle in der [Spielebibliothek](../index.html#spiele) **FEHLDRUCK**. Direkt unter **Kampagne · SWISSMAN** startet **Huttwil Open World** die [Operation Morgenrot](huttwil/?einsatz=1). Unten im Menü öffnet **Huttwil frei erkunden** den [Rundgang](HUTTWIL.md) ohne Gegner. Die beiden Modi nutzen dasselbe Gelände, die Gebäude, das Wetter und den Tageslauf. Der Kampfmodus lädt seine eigenen Module und Modelle.
 
 ## Der erste Posten
 

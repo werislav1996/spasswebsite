@@ -1,6 +1,6 @@
 # Huttwil · Operation Morgenrot
 
-Arbeitsliste für den Branch `codex/fehldruck-huttwil`. Der bisherige Rundgang ist über **Huttwil · Frei erkunden** erreichbar. [Spielablauf, Bedienung und Tests](HUTTWIL-EINSATZ.md)
+In der Spielebibliothek führt die Suche nach «Huttwil» zu FEHLDRUCK. Dort steht **Huttwil Open World** direkt unter **Kampagne · SWISSMAN**. **Huttwil frei erkunden** öffnet den Rundgang. [Spielablauf, Bedienung und Tests](HUTTWIL-EINSATZ.md)
 
 **Stand** · Der erste spielbare Durchgang ist integriert. Nächster Schritt ist eine manuelle Runde auf Zielgeräten vom Absprung bis zum ersten Posten. Automatisierte Tests sind unten separat ausgewiesen.
 
@@ -16,7 +16,7 @@ Arbeitsliste für den Branch `codex/fehldruck-huttwil`. Der bisherige Rundgang i
 Ein Haken bedeutet, dass der Code vorhanden ist. Die separaten Prüfpunkte dokumentieren, was tatsächlich ausprobiert wurde.
 
 - [x] Huttwil 30 und Fahrzeugwerkstatt 3 vergleichen, Abhängigkeiten und gemeinsame Schnittstellen festlegen.
-- [x] Im FEHLDRUCK-Hauptmenü einen separaten Zugang zu Huttwil Open World anlegen.
+- [x] Eigenen Knopf für Huttwil Open World unter Kampagne · SWISSMAN einbauen und den Rundgang separat erhalten.
 - [x] Den vorhandenen Kartenaufbau, Wetter, Tageslauf, Gebäude, Ebenen und die Gämse für beide Modi verwenden.
 - [x] AC-130-Einstieg, Black-Hawk-Flug, Absprung, freier Fall und lenkbarer Fallschirm.
 - [x] Tablet mit Karte, Zielmarken, Arsenal, Unterstützung, Einsätzen, Aufklärung und Fahrzeugen.
@@ -44,6 +44,7 @@ Ein Haken bedeutet, dass der Code vorhanden ist. Die separaten Prüfpunkte dokum
 
 ## Prüfprotokoll
 
+- **Spielebibliothek** · Die Suche nach «Huttwil» führt zu FEHLDRUCK. Der Knopf direkt unter SWISSMAN öffnet den Startbildschirm mit der AC-130. Die Position wurde in 13 Fenstergrössen geprüft.
 - **Regression** · Alle 37 Huttwil-Testdateien unter `tests/huttwil*.mjs`, die drei Tests für Arsenal, Fahrzeuge und Infanterie sowie fünf Werkhof-Tests für Luftsysteme, Fluggeräte und Upgrades liefen mit Node 24 durch.
 - **Karte und KI** · 20 Gebäude, 236 feste Gegner in sechs Rollen, 46 Innenraumwachen, 23 Dachschützen. Der Geometrietest prüft für jede Innen- und Dachwache einen erreichbaren Schusswinkel. Alle Posten lassen sich im Test einnehmen und wieder laden.
 - **Werkstatt** · Die fünf GLBs und die Animationen laufen auf den Huttwiler Fahrspuren. Bei zwei Verstärkungen kamen 24 verschiedene Soldaten am Boden an. Ein Spielstand mitten im Abseilen erzeugte keine Duplikate.

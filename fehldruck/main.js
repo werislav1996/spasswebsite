@@ -368,6 +368,8 @@ async function boot(){
  const werkstatt={arms,audio,options,blatt:null,plan:einsatzplan(()=>s)}
  const showMissions=archive(dialog,begin,launch,issues.refresh,werkstatt)
  const swiss=swissMenue({begin,menu,dialog,state:()=>s})
+ $('huttwil').onclick=()=>location.assign('./huttwil/?einsatz=1')
+ $('rundgang').onclick=()=>location.assign('./huttwil/')
  const sonder=sondermenue(dialog,begin,swiss)
  const shift=secondShift({begin,menu,dialog})
  const einsatz=hofMenue(begin,überleben)

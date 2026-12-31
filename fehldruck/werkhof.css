@@ -39,10 +39,26 @@ dialog#hofShop:not([open]){display:none}
  .hofLeiste span{font-size:10px}
  #hofShop,#gruppen,#erstausgabe{padding:12px;gap:6px}
 }
-@media(orientation:landscape) and (max-height:540px){
- #menu .menuPanel{width:min(57vw,490px);padding:10px 17px}
- #menu h1{font-size:17cqw}#menu .deck{font-size:6.5cqw}
- #actions .einstieg{padding:4px 8px}
+/* Platz für alle vier Einstiege auf der Titelseite. */
+@media(orientation:landscape){
+ #menu .menuPanel{padding-block:1.7vh}
+ #menu .edition{padding-block:.34em}
+ #menu .deck{padding-block:.24rem}
+ #menu #actions{margin:1.2vh 0 .5vh;gap:clamp(3px,.58vh,7px)}
+ #menu #actions .einstieg{padding-block:.27em;row-gap:.06em}
+ #menu #actions .pair button{padding-block:.28em}
+ #menu .menuLinks>*{padding-block:.27em}
+ #menu footer{padding-top:.8vh}
+}
+@media(orientation:landscape) and (max-height:600px){
+ #menu .menuPanel{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:1em;width:min(65vw,490px);padding:1.1vh 2vw}
+ #menu .edition,#menu .deck i{display:none}
+ #menu h1{font-size:clamp(28px,10.5vh,11cqw)}
+ #menu .deck{font-size:4.3cqw;justify-content:center;border-width:2px}
+ #menu #actions,#menu footer{grid-column:1/-1}
+ #menu #actions .einstieg{font-size:18px;padding:3px 8px}
+ #menu #actions #swissman{font-size:20px}
+ #actions #survival small:first-of-type{grid-column:1}
  #actions #survival small:last-child{grid-column:2;grid-row:2;text-align:right}
 }
 
