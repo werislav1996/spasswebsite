@@ -1,3 +1,5 @@
+import {bachweg} from './bachweg.js'
+
 // MOPUBE © Kanton Bern: Brückenflächen 129412, 130528, 130220 und
 // Treppe 130014 mit den einzelnen Stufenkanten 170564–170578.
 // Höhen in lokalen Metern aus swissSURFACE3D / swissALTI3D ©swisstopo.
@@ -10,12 +12,20 @@ function run(x,z,u,v,from,to){
   const along=(a,b)=>(a-x)*dx+(b-z)*dz
   const level=(a,b)=>grade(along(a,b))
   const ring=(l,r,w)=>[...place(l,-w),...place(l,w),...place(r,w),...place(r,-w)]
-  return {length,place,along,grade,level,ring}
+  const across=(a,b)=>(b-z)*dx-(a-x)*dz
+  return {length,place,along,across,grade,level,ring,angle:-Math.atan2(dz,dx)}
 }
 
 // Am Mühleweg (westlich der Staldenstrasse) und im weiteren Verlauf
 // des Uferwegs. Die Treppenwange vor der Bahn folgt der vermessenen Mauer.
 const mill=run(142.315,-247.705,144.32,-251.14,-3.548,-3.571)
+const garden=run(81.01,-221.57,85.34,-228.24,1.96,1.04)
+const bend=run(85.34,-228.24,87.875,-230,1.04,.69)
+const slope=run(126.55,-247.39,139.4,-246.25,-.875,-3.36)
+const river=[
+  run(115.22,-257.23,132.09,-250.94,-4.62,-3.735),
+  run(132.09,-250.94,141.39,-247.47,-3.735,-3.54)
+]
 const bank=run(411.17,-200.74,412.9,-205.04,.094,.247)
 const west=run(-159.05,-358.38,-160.07,-368.965,-9.263,-9.263)
 const ramp=run(-158.52,-365.21,-153.26,-371.56,-9.263,-9.816)
@@ -34,10 +44,54 @@ export function stairBase(height,sampler){
     }
     patch[i]=y
   }
-  return sampler(height,-212,-244,11,8,patch)
+  const stair=sampler(height,-212,-244,11,8,patch)
+  // Am Knick hinter der Spitalstrasse 4 erfasst der Höhenraster auch
+  // den erhöhten Garten. Der Weg unter dem Handlauf bleibt gleichmässig.
+  const yard=new Float32Array(12*14)
+  for(let i=0;i<yard.length;i++){
+    const x=79+i%12,z=-232+Math.floor(i/12)
+    let distance=Infinity,target=0
+    for(const r of [garden,bend]){
+      const t=Math.max(0,Math.min(r.length,r.along(x,z)))
+      const [u,v]=r.place(t,0),d=Math.hypot(x-u,z-v)
+      if(d>=distance)continue
+      distance=d
+      target=r.grade(t)-.016*r.across(x,z)
+    }
+    const y=height(x,z)
+    yard[i]=y+(target-y)*Math.max(0,Math.min(1,(1.88-distance)/.76))
+  }
+  const graded=sampler(stair,79,-232,12,14,yard)
+  // Zwischen Gleis und Steg liegt die Böschung zum Bach im 1-m-Raster
+  // quer auf der Rampe. Nur deren schmales Bett im Längsgefälle führen.
+  // Anschlüsse, tieferer Uferweg, Gleise und Gewässerboden bleiben stehen.
+  const bed=new Float32Array(18*8)
+  for(let i=0;i<bed.length;i++){
+    const x=125+i%18,z=-250+Math.floor(i/18)
+    const t=slope.along(x,z),w=slope.across(x,z)
+    const blend=Math.max(0,Math.min(1,w+2.21,2.4-w,t+1.15,slope.length+1.25-t,
+      river[1].across(x,z)-.67))
+    const y=height(x,z)
+    const top=slope.grade(Math.max(0,Math.min(t,slope.length)))+.017*w
+    bed[i]=y+blend*(top-y)
+  }
+  return sampler(graded,125,-250,18,8,bed)
 }
 
 export function footpaths(add){
+  // Das schmale Uferband braucht auf der Wasserseite einen eigenen
+  // Unterbau, weil das Gerinne direkt an die Vermessungskante reicht.
+  const [upper,lower]=river
+  add(upper.ring(0,upper.length,.603),'concrete',upper.level)
+  // Am schrägen Stoss zum Steg folgt das Plattenende dessen Längskante.
+  const corner=w=>{
+    const p=lower.place(lower.length,w)
+    const edge=mill.across(...p)
+    const advance=(edge+.667)/(edge-mill.across(...lower.place(lower.length+1,w)))
+    return lower.place(lower.length+advance,w)
+  }
+  add([...lower.place(0,-.603),...lower.place(0,.603),
+    ...corner(.603),...corner(-.603)],'concrete',lower.level)
   add(mill.ring(-1.38,4.71,.667),'deck',mill.level)
   // Das nördliche Widerlager liegt knapp fünf Zentimeter tiefer.
   add(mill.ring(4.71,6.19,.667),'deck',(x,z)=>mill.level(x,z)
@@ -62,7 +116,9 @@ export function footpaths(add){
   }
 }
 
-export function footrails({kit,ground}){
+export function footrails(model){
+  const {kit,ground}=model
+  if(model.height)bachweg(model,run,garden,slope,river,mill)
   const frame=0x5d6968,steel=0xadb4ac
   function handrail({place,grade},side,l,r,open=false){
     const at=(t,h)=>{const [x,z]=place(t,side);return [x,grade(t)+h,z]}

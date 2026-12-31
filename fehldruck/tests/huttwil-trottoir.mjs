@@ -51,6 +51,22 @@ const person={x:-351,z:-214.5}
 floor.walk(person,2,-12)
 assert(Math.abs(person.z+226.5)<.001,'Querung am Bahnhof')
 
+// Drei AV-Pfade schliessen direkt an eine Trottoirhinterkante an.
+// Dieselbe Absenkung im gerenderten Profil und beim Gehen in beide Richtungen.
+for(const [x,z,dx,dz] of [[77.868,-216.776,.536,-.844],[-1443.932,1355.897,1,-.25],[-1494.285,932.765,1,.021]]){
+  update(x,z)
+  assert.equal(ways.cover(x,z),'walk')
+  assert.equal(ways.cover(x+.5*dx,z+.5*dz),'path')
+  assert(lift(x,z)>.006&&lift(x,z)<.012,'Zu hohe Kante zum Fussweg bei '+x+' / '+z)
+  check(x,z,.0001)
+  const walker={x:x-.5*dx,z:z-.5*dz}
+  for(const dir of [1,-1]){
+    floor.walk(walker,dir*dx,dir*dz)
+    assert(Math.hypot(walker.x-x-dir*.5*dx,walker.z-z-dir*.5*dz)<.001,'Anschluss an Fussweg')
+  }
+}
+update(-345,-217)
+
 // Der Platz vor Bahnhofstrasse 42 schliesst ohne die frühere Rampe an.
 assert(walk.base(-309,-224)<-.85)
 for(let x=-317;x<-307;x+=.25){

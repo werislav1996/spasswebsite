@@ -248,6 +248,17 @@ void main(){
    float patina=belag(q*.18)+.43*belag(q*2.3);
    c*=.91+.127*patina+(.24*(chips-.5)+.139*(grain-.5))*fade;
    c*=1.-.089*smoothstep(.866,1.09,patina);
+ }else if(mode==49.){
+   // Unregelmässige Sandkörner, feine Spuren und eingewalzte Steinchen.
+   vec2 q=world.xz;
+   float humus=belag(q*.67)+.57*belag(q*3.1);
+   vec2 p=mat2(.8,.6,-.6,.8)*q*vec2(12.,15.);
+   vec2 id=floor(p);
+   float chip=hash(id);
+   vec2 centre=.27+.46*vec2(hash(id+37.),hash(id-22.));
+   float grit=1.-smoothstep(.12,.28,length(fract(p)-centre));
+   c*=.857+.18*humus+(.19*(grain-.5)+.15*(hash(floor(q*39.))-.5))*fade;
+   c+=vec3(.28,.29,.275)*(chip-.41)*grit*fade*(1.-smoothstep(4.,16.,d));
  }else if(mode==41.){
    float stones=hash(floor(world.xz*vec2(19.,24.)));
    c*=.97+.068*belag(world.xz*.8)+.24*(stones-.5)*fade;

@@ -1,3 +1,4 @@
+import {zugang} from './pfade.js'
 // Ausschnitt in denselben lokalen Metern wie die begehbare Karte.
 // Schriftpositionen entlang amtlicher Strassenachsen, ©swisstopo.
 const paper='#f4f0df', ink='#202225', red='#c32523', mint='#84f2e4'
@@ -31,7 +32,14 @@ function prepare(ways,buildings){
    if(type!=='track')path.closePath()
   }
   if(layers.at(-1)?.[0]!==type)layers.push([type,[]])
-  layers.at(-1)[1].push({path,x0,z0,x1,z1})
+  const trail=type==='path'?ways.trails?.get(rings[0]):undefined
+  let route
+  if(trail?.line){
+   route=new Path2D()
+   route.moveTo(...trail.line[0])
+   for(let i=1;i<trail.line.length;i++)route.lineTo(...trail.line[i])
+  }
+  layers.at(-1)[1].push({path,route,x0,z0,x1,z1})
  }
  for(const {type,surface,rings} of ways.layers??ways.areas){
    const finish=surface==='insel'?'garden':surface==='parkfeld'?'parking':surface
@@ -42,9 +50,9 @@ function prepare(ways,buildings){
  return layers
 }
 
-export function createPlan(canvas,{ways,buildings,places,move}){
+export function createPlan(canvas,{ways,buildings,places,move,valid}){
  const ctx=canvas.getContext('2d',{alpha:false}), fingers=new Map()
- let names=[],front=null
+ let names=[],front=null,walking=false
  // Die kleine, lokale Schriftdatei darf das Öffnen der Karte nicht blockieren.
  fetch(new URL('./data/labels.json',import.meta.url))
   .then(r=>{if(!r.ok)throw Error(String(r.status));return r.json()})
@@ -146,6 +154,23 @@ export function createPlan(canvas,{ways,buildings,places,move}){
   targets.unshift({x:u,y:v,box,visit})
  }
 
+ function footways(on){
+  walking=on
+  front=null
+  // Die verkürzte Zielliste gibt dem Plan mehr Höhe.
+  open(player)
+  if(on){
+   // Beim Einschalten alle acht Einstiege zeigen. Nach einem Sprung
+   // öffnet der Plan wieder am Standort und zeigt den weiteren Verlauf.
+   const targets=places.filter(p=>p.trail)
+   const xs=targets.map(p=>p.x),zs=targets.map(p=>p.z)
+   const l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...zs),b=Math.max(...zs)
+   cx=(l+r)/2
+   cz=(t+b)/2
+   k=clamp(Math.min((w-72)/(r-l),(h-70)/(b-t)),min,5)
+   request()
+  }
+ }
  function geography(){
   const x0=cx-w/(2*k),z0=cz-h/(2*k),x1=cx+w/(2*k),z1=cz+h/(2*k)
   ctx.fillStyle='#d7d3c5';ctx.fillRect(0,0,w,h)
@@ -169,6 +194,18 @@ export function createPlan(canvas,{ways,buildings,places,move}){
    for(const a of paths){
     if(a.x1<x0||a.x0>x1||a.z1<z0||a.z0>z1)continue
     if(!track)ctx.fill(a.path,'evenodd')
+    if(a.route&&(walking||k>.46)){
+     ctx.save()
+     ctx.lineCap='round'
+     ctx.strokeStyle=paper
+     ctx.lineWidth=(walking?4:2.6)/k
+     ctx.stroke(a.route)
+     ctx.setLineDash([walking?6/k:3/k,4/k])
+     ctx.strokeStyle=walking?'#af421e':'#765939'
+     ctx.lineWidth=(walking?2.35:1.27)/k
+     ctx.stroke(a.route)
+     ctx.restore()
+    }
     if(track||key==='house'&&k>.5)ctx.stroke(a.path)
    }
   }
@@ -215,7 +252,7 @@ export function createPlan(canvas,{ways,buildings,places,move}){
   ctx.lineJoin='round';ctx.textAlign='center'
   ctx.font=(small?15:18)+'px Block, sans-serif'
   if(front)markFront(used)
-  const visible=places.map(p=>({p,x:px(p.x),y:py(p.z)})).filter(a=>a.x>0&&a.x<w&&a.y>0&&a.y<h)
+  const visible=places.filter(p=>!walking||p.trail).map(p=>({p,x:px(p.x),y:py(p.z)})).filter(a=>a.x>0&&a.x<w&&a.y>0&&a.y<h)
   visible.sort((a,b)=>w<540?b.x-a.x:a.y-b.y)
   const labelled=new Set()
   for(const a of visible)used.push([a.x-9,a.y-9,a.x+9,a.y+9])
@@ -226,12 +263,12 @@ export function createPlan(canvas,{ways,buildings,places,move}){
    const positions=[[shift,-rh-24],[shift,rh+24],[rw+21,0],[-rw-21,0],
     [rw,-rh-22],[-rw,-rh-22],[rw,rh+22],[-rw,rh+22],[shift,-rh-50],[shift,rh+50]]
    // Bei Gesamtansicht nur die beiden Enden des Rundgangs beschriften.
-   const major=k>=.35||a.p.name==='Bahnhof'||a.p.name==='Brunnenplatz'
+   const major=walking||k>=.35||a.p.name==='Bahnhof'||a.p.name==='Brunnenplatz'
    if(major)for(const [dx,dy] of positions){
     const u=a.x+dx,v=a.y+dy,box=[u-rw,v-rh,u+rw,v+rh]
     if(!available(box))continue
     // Der Strich zum Ortsnamen darf nicht über eine Nachbarmarke laufen.
-    if(k>=.35&&visible.some(b=>{
+    if((walking||k>=.35)&&visible.some(b=>{
      if(b===a)return false
      const bx=b.x-a.x,by=b.y-a.y
      const t=clamp((bx*dx+by*dy)/(dx*dx+dy*dy),0,1)
@@ -334,8 +371,26 @@ export function createPlan(canvas,{ways,buildings,places,move}){
   if(hit?.visit)return hit.visit()
   if(hit)return move(hit.p.x,hit.p.z)
   const X=cx+(x-w/2)/k,Z=cz+(y-h/2)/k
+  if(walking){
+   // Auch auf dem Handy den schmalen Strich treffen. Den Standort auf
+   // die Achse projizieren und in Richtung des Weges schauen.
+   let best=Math.min(12/k,24),view
+   for(const {pieces,distance} of ways.trails.values())for(const p of pieces){
+    const {x,z,dx,dz,len}=p
+    if(Math.abs(x-X)>len+best||Math.abs(z-Z)>len+best)continue
+    const t=clamp((X-x)*dx+(Z-z)*dz,0,len)
+    const u=x+t*dx,v=z+t*dz,d=Math.hypot(X-u,Z-v)
+    if(d>=best)continue
+    const dir=p.dist+t>distance-2?-1:1
+    const [a,b]=zugang(u,v,dx*dir,dz*dir,valid)
+    if(!valid(a,b))continue
+    best=d
+    view={x:a,z:b,yaw:Math.atan2(dx*dir,-dz*dir),pitch:-.156}
+   }
+   if(view)return move(view.x,view.z,view)
+  }
   if(X>=west&&X<=east&&Z>=north&&Z<=south)move(X,Z)
  }
  for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,release)
- return {open,close,zoom,center,showFront}
+ return {open,close,zoom,center,showFront,footways}
 }

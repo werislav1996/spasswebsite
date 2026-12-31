@@ -160,7 +160,7 @@ async function start(){
    unlock()
    if(menu.open)menu.close()
    atlas.showModal()
-   $('#tip').textContent='Tippe auf eine freie Stelle im Plan oder wähle einen Ort.'
+   planTip()
    plan.open(player)
  }
  function pause(){
@@ -194,7 +194,19 @@ async function start(){
    Object.assign(player,view??{x,z,yaw:place?.yaw??player.yaw,pitch:place?.pitch??.058})
    focusWorld()
  }
- const plan=createPlan($('#paper'),{ways,buildings,places,move})
+ const plan=createPlan($('#paper'),{ways,buildings,places,move,valid:floor.valid})
+ function planTip(){
+   $('#tip').textContent=atlas.classList.contains('wege')
+     ?'Tippe auf eine gestrichelte Linie oder wähle einen der acht Einstiege.'
+     :'Tippe auf eine freie Stelle im Plan oder wähle einen Ort.'
+ }
+ $('#fusswege').onclick=()=>{
+   const on=atlas.classList.toggle('wege')
+   $('#fusswege').setAttribute('aria-pressed',String(on))
+   planTip()
+   plan.footways(on)
+   $('#places').scrollTop=0
+ }
  shopWalk($('#shopwalk'),floor,move,plan.showFront)
  const stepStreet=streetWalk($('#streetwalk'),guide.list,plan,move,homeVisits(model))
  $('#plan').onclick=$('#showMap').onclick=openPlan
@@ -207,6 +219,7 @@ async function start(){
  for(const p of places){
    const b=document.createElement('button')
    b.textContent=p.label??p.name
+   if(p.trail)b.dataset.trail=""
    if(p.target)b.title=p.target
    b.onclick=()=>move(p.x,p.z)
    $('#places').append(b)

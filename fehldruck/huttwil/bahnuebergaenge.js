@@ -11,7 +11,10 @@ const panels=[
   [-493.2,-243.3,-485.5,-245.4,1.84],
   [-485.5,-245.4,-470.79,-248.52,1.84],
   // Huttwilwald, schmaler Weg 187927 über das Gleis 170745.
-  [-1581.27,370.52,-1579.53,368.64,2.28]
+  [-1581.27,370.52,-1579.53,368.64,2.28],
+  // Am Zugang zum Mühleweg ist nur die schräge Querung vermessen.
+  // Länge und Belag der Einlage sind aus Gehwegbreite und Winkel modelliert.
+  [121.22,-246.15,123.96,-245.13,2.32]
 ]
 
 // Quer zur Bahn sind die Platten mit dem Asphalt bündig. Die Schienen
@@ -46,7 +49,7 @@ export function embedded(x,z){
     if(Math.abs(.734*u+.679*v)>1.21)return 0
     return Math.max(0,Math.min(1,(3.17-Math.abs(.679*u-.734*v))/1.25))
   }
-  if(x>744||z< -264||z> -115||x> -440&&x<729)return 0
+  if(x>744||z< -264||z> -115||x> -440&&x<729&&Math.abs(x-122.59)>3.4)return 0
   let weight=0
   for(const [l,a,r,b] of panels){
     if(x<l-2||x>r+2||Math.abs(z-a-(b-a)*(x-l)/(r-l))>1.21)continue

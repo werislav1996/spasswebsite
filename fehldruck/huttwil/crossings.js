@@ -227,6 +227,11 @@ export function kerbHeight(cover){
       }
   }
   for(const [a,b,u,v] of ramps)lower(a,b,u,v)
+  // Drei AV-Fusswege münden direkt in die Trottoirhinterkante.
+  // Deren Breite übernehmen und die Höhe neben dem Weg auslaufen lassen.
+  lower(77.49,-217.22,78.38,-216.53,.009,.82,1.64)
+  lower(-1443.81,1355.29,-1443.68,1356.4,.009,.82,1.64)
+  lower(-1494.06,932.17,-1494.08,933.29,.009,.82,1.64)
   // Die durchlaufenden Gehwege vor den Tankstellen sind an beiden
   // Kanten abgesenkt. Bei der Garage bleibt der Belag als Band erhalten.
   lower(-146.93,-178.99,-130.53,-178.66,.018,1.85,1.18)

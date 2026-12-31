@@ -39,7 +39,7 @@ function cover(areas, x0, z0, width, depth, step) {
   return (x,z)=>pixels[4*(Math.floor((x-x0)/step)+w*Math.floor((z-z0)/step))]
 }
 
-function positions(ways,ground,trees) {
+function positions(ways,ground,trees,footEdge) {
   const forms=ways.land?.forms
   if(forms&&forms.central!==trees.length)throw Error('Huttwil · Kronenprofile passen nicht zum Baumbestand')
   const groups=new Map()
@@ -59,7 +59,10 @@ function positions(ways,ground,trees) {
       if(x> -175&&x<12&&z>115-.2*x-32&&z<165-.2*x&&h<10.5)kind=(x+z)%5<.82?'bluete':'obst'
       if(Math.hypot(x-630.25,z+66.25)<1.1){h=8.3;kind='weide'}
     }
-    groups.get(key).items.push(treeForm(x,z,h,forest,profile,kind))
+    const tree=treeForm(x,z,h,forest,profile,kind)
+    const edge=footEdge(x,z,Math.min(3,tree.r*1.4))
+    if(edge)tree.edge=edge
+    groups.get(key).items.push(tree)
   }
 
   const inside=cover(ways.areas,-1000,-1000,2000,2000,1)
@@ -164,17 +167,29 @@ export function treeGeometry(THREE,items,height,lod){
      p=A;q=B
    }
  }
- for(const {x,z,h,r,kind,fir,slim,old,tint,bark,phase,aspect,fork} of items){
+ for(const {x,z,h,r,kind,fir,slim,old,tint,bark,phase,aspect,fork,edge} of items){
    const y=height(x,z),near=lod===3,far=lod===1
    const point=(a,v,d)=>[x+r*d*Math.cos(a),y+h*v,z+r*aspect*d*Math.sin(a)]
    const lean=point(phase,.58,.08),root=[x,y-.51,z]
    const w=Math.max(.076,Math.min(.362,h*(slim?.012:old?.021:.016)))
+   // Im 2-m-Raster kann die Basis eines dicken Stamms noch in den
+   // Weg reichen. Nur den Fuss zurücksetzen, die Kronenspitze bleibt.
+   if(edge&&edge.d<w+.11){
+     root[0]+=(w+.11-edge.d)*edge.nx
+     root[2]+=(w+.11-edge.d)*edge.nz
+     root[1]=height(root[0],root[2])-.51
+   }
+   const clearance=edge?height(x-edge.nx*edge.d,z-edge.nz*edge.d)+2.5:0
+   function prune(p){
+     edge.prune(p,Math.max(0,p[1]-clearance)*2)
+   }
    if(!far||!fir)limb(root,lean,w,w*.64,bark,near?7:3)
    // Versetzte, geschlossene Kronen mit dunkler Unterseite und hellerer Spitze.
    function tuft(a,offset,lo,hi,width,t,n,cone=false){
      const [X,,Z]=point(a,0,offset)
      const tip=[X+.115*width*r*Math.cos(a),y+h*hi,Z+.105*width*r*Math.sin(a)]
      const foot=[X,y+h*lo,Z],bottom=colour(t,.838),bright=colour(t,1.074)
+     if(edge)prune(foot)
      const radius=r*width
      let p,q
      for(let j=0;j<=n;j++){
@@ -184,6 +199,10 @@ export function treeGeometry(THREE,items,height,lod){
        const v=.043*Math.sin(a+i*2.61)
        const A=[X+dx,y+h*(lo+(hi-lo)*((cone?.136:.376)+v)),Z+dz]
        const B=cone?A:[X+dx*.81,y+h*(lo+(hi-lo)*(.753-v)),Z+dz*.81]
+       if(edge){
+         prune(A)
+         if(!cone)prune(B)
+       }
        if(j){
          tri(A,foot,p,bottom)
          if(!cone){tri(p,q,A,t);tri(A,q,B,t)}
@@ -229,8 +248,8 @@ export function treeGeometry(THREE,items,height,lod){
  return g
 }
 
-export function drawTrees({THREE,root,material,height,ways,ground,trees}){
- const groups=positions(ways,ground,trees),ink=material(0xffffff,48)
+export function drawTrees({THREE,root,material,height,ways,ground,trees,footEdge}){
+ const groups=positions(ways,ground,trees,footEdge),ink=material(0xffffff,48)
  let lastX=Infinity,lastZ=Infinity
  return function updateTrees(x,z){
    if(Math.abs(x-lastX)+Math.abs(z-lastZ)<12)return

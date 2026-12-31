@@ -1,3 +1,4 @@
+import {wegsaum} from './wegsaum.js'
 import {westGarden} from './westgaerten.js'
 import {atBaechPark} from './baechpark.js'
 import {atWestbruecke} from './westbruecken.js'
@@ -14,6 +15,53 @@ import {layers,makeSurfaceIndex} from './landscape.js'
 const leaves=[0x557041,0x687f32,0x49734f,0x416548,0x74904b,0x587442]
 const blossom=[0xf2cd40,0xfff8d8,0xde6475,0xc84839,0xc68bc4]
 const wild=[0x70873e,0x97a741,0xa8b057,0x566e32]
+
+// Nur Gehwegkanten in Reichweite des Laubs. Der Raster für die
+// Kronen ist gröber als ein Fussweg, deshalb hier auf die tatsächliche
+// AV-Kante projizieren. Die Normale weist von der Kante zur Pflanze.
+function footEdges(areas){
+ const cells=new Map(),cell=x=>Math.floor(x/8),reach=3
+ for(const {type,rings} of areas){
+   if(type!=='path'&&type!=='walk')continue
+   for(const r of rings)for(let i=0,j=r.length-2;i<r.length;j=i,i+=2){
+     const x=r[j],z=r[j+1],u=r[i],v=r[i+1],dx=u-x,dz=v-z
+     const line={x,z,dx,dz,len2:dx*dx+dz*dz}
+     if(!line.len2)continue
+     for(let a=cell(Math.min(x,u)-reach);a<=cell(Math.max(x,u)+reach);a++)
+       for(let b=cell(Math.min(z,v)-reach);b<=cell(Math.max(z,v)+reach);b++){
+         const id=a*1024+b
+         if(!cells.has(id))cells.set(id,[])
+         cells.get(id).push(line)
+       }
+   }
+ }
+ return (x,z,r=reach)=>{
+   const lines=cells.get(cell(x)*1024+cell(z))
+   if(!lines)return
+   let d2=r*r,nx,nz
+   for(const l of lines){
+     const u=x-l.x,v=z-l.z
+     const t=Math.min(1,Math.max(0,(u*l.dx+v*l.dz)/l.len2))
+     const a=u-l.dx*t,b=v-l.dz*t
+     if(a*a+b*b<d2){d2=a*a+b*b;nx=a;nz=b}
+   }
+   if(nx===undefined||d2===0)return
+   const d=Math.sqrt(d2)
+   nx/=d;nz/=d
+   // Nur die wegseitigen Blattspitzen stutzen. Die Rückseite, Höhe
+   // und Lage der Pflanze bleiben erhalten. Oberhalb des freien
+   // Durchgangs dürfen Äste wieder über den Weg wachsen.
+   function prune(p,overhang=0){
+     const excess=(x-p[0])*nx+(z-p[2])*nz-d+.083-overhang
+     if(excess>0){
+       const cut=excess*excess/(excess+.073)
+       p[0]+=cut*nx;p[2]+=cut*nz
+     }
+   }
+   return {d,nx,nz,prune}
+ }
+}
+
 function generator(x,z){
  let seed=(Math.imul(x+3142,20149)^Math.imul(z-4287,175597))>>>0
  return ()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
@@ -42,7 +90,7 @@ function batch({THREE,material}){
  return {face,finish}
 }
 
-function shrub(face,x,y,z,h,r,rand,near,hue){
+function shrub(face,x,y,z,h,r,rand,near,footEdge,hue){
  const colour=hue??leaves[Math.floor(rand()*leaves.length)]
  const base=[],top=[],cap=[],count=near?7:5,phase=rand()*6
  const spire=h>1&&phase<1.34,wide=phase>4.6
@@ -53,6 +101,13 @@ function shrub(face,x,y,z,h,r,rand,near,hue){
    base.push([x+c*.72,y-.18,z+s*.72])
    cap.push([x+c*shoulder,y+h*(.817+rand()*.135),z+s*shoulder])
    top.push([x+c*(.63+rand()*.42),y+h*((spire?.21:.46)+rand()*.31),z+s*(.63+rand()*.42)])
+ }
+ const edge=footEdge(x,z,1.35*r+.09)
+ if(edge){
+   edge.prune(peak)
+   for(const p of base)edge.prune(p)
+   for(const p of cap)edge.prune(p)
+   for(const p of top)edge.prune(p)
  }
  for(let i=0,j=count-1;i<count;j=i++){
    face(base[j],top[j],top[i],colour);face(base[j],top[i],base[i],colour)
@@ -118,7 +173,7 @@ export function addWalls({ways,ground,kit,height}){
 // Beete, geschnittene Hecken und niedrige Stützmauern an der vermessenen
 // Grenze des Hausumschwungs. Die Segmente enden jeweils vor der nächsten
 // befestigten Fläche. Der Kranz wächst zur Gartenseite der Kante.
-function verge(face,segment,near,height){
+function verge(face,segment,near,height,footEdge){
  const {x,z,dx,dz,len,kind,h}=segment
  const rand=generator(Math.round(x*13),Math.round(z*13))
  const y0=height(x,z),y1=height(x+dx*len,z+dz*len)
@@ -137,7 +192,7 @@ function verge(face,segment,near,height){
    const n=near?Math.ceil(len/.42):Math.ceil(len/.86)
    for(let j=0;j<n;j++){
      const [X,Y,Z]=at(len*(j+.5)/n,.47,high*.7)
-     shrub(face,X,Y,Z,high*(.26+.09*rand()),.34+rand()*.098,rand,false,c)
+     shrub(face,X,Y,Z,high*(.26+.09*rand()),.34+rand()*.098,rand,false,footEdge,c)
    }
    if(near)prism(0,len,.06,.2,-.16,.155,0x7c7868,0xa9a08b)
    return
@@ -154,31 +209,42 @@ function verge(face,segment,near,height){
  const colour=blossom[Math.floor(rand()*blossom.length)]
  for(let t=.093;t<len;t+=.20+rand()*.085){
    const [X,Y,Z]=at(t,.27+rand()*.42,.032)
-   if(rand()<.32)shrub(face,X,Y,Z,.214+rand()*.22,.156+rand()*.084,rand,false)
+   if(rand()<.32)shrub(face,X,Y,Z,.214+rand()*.22,.156+rand()*.084,rand,false,footEdge)
    else tuft(face,X,Y,Z,rand,true,rand()>.22?colour:blossom[1])
  }
 }
 
 function gardenEdges(model){
- const {ways,ground}=model,segments=[]
+ const {ways,ground,footEdge}=model,segments=[]
  for(const [x,z,u,v,kind,high] of ways.land.borders){
    // Platz für die Oberdorftreppe und die einzeln gesetzten Betonblöcke.
    if((x===216.58&&z===-2.13)||(x===225.4&&z===70.35)||(x===245.57&&z===66.1))continue
    const d=Math.hypot(u-x,v-z),dx=(u-x)/d,dz=(v-z)/d
    const length=d/Math.ceil(d/1.29)
    const bed=kind===3||kind===0&&Math.abs(Math.round(x*101+z*7))%5===1
+   // Die AV-Kante und das vereinfachte Gartenpolygon können sich
+   // leicht überschneiden. Die ganze Einfassung parallel zurücksetzen,
+   // damit Deckplatte und Kollisionskante gemeinsam im Garten liegen.
+   let setback=0
+   const n=Math.ceil(d/.52)
+   for(let i=0;i<=n;i++){
+     const edge=footEdge(x+dx*d*i/n-dz*.19,z+dz*d*i/n+dx*.19,.17)
+     if(!edge)continue
+     const side=dx*edge.nz-dz*edge.nx
+     if(side>.8)setback=Math.max(setback,(.17-edge.d)/side)
+   }
    // Alle Teilstücke derselben Kante zuerst einpassen. Andernfalls
    // sperrt der Kollisionsradius des Vorgängers jedes zweite Stück.
    const wide=kind===1||bed,blocks=[]
    // Endet ein Beet an einer Auffahrt, bleibt der freie Rest des
    // letzten Abschnitts erhalten. Keine Hecke über den Hauszugang ziehen.
    function trim(t,len){
-     const X=x+t*dx,Z=z+t*dz,mid=len/2
+     const X=x+t*dx-dz*setback,Z=z+t*dz+dx*setback,mid=len/2
      const at=(a,b)=>[X+dx*a-dz*b,Z+dz*a+dx*b]
      const inside=(a,b)=>ways.cover(...at(a,b))
      if(keepClear(...at(mid,0),1.18)||byGarage(...at(mid,0)))return
      const clear=a=>inside(a,.19)==='garden'&&(!wide||inside(a,.85)==='garden')&&
-       !ground.occupied(...at(a,.4),.34)
+       (!setback||!footEdge(...at(a,.19),.15))&&!ground.occupied(...at(a,.4),.34)
      if(!['road','walk','paved','yard','path','parking','bus'].includes(inside(mid,-.43))||
         !clear(.03)||!clear(mid)||!clear(len-.03)){
        if(len>.88){
@@ -204,15 +270,17 @@ export function prepareGardens(model){
  ways.aprons=connections(model)
  ways.layers=layers(ways)
  ways.cover=makeSurfaceIndex(ways.layers)
+ model.footEdge=footEdges(ways.areas)
  model.porches=porches(model)
  model.edges=gardenEdges(model)
  return model.edges
 }
 
 export function drawGardens(model){
- const {ways,root,height,ground}=model
+ const {ways,root,height,ground,footEdge}=model
  const shrubs=new Map(),beds=new Map(),edges=new Map(),loaded=new Map(),size=32
  const key=(i,j)=>i*512+j
+ const saum=wegsaum(model,size,key)
  for(const edge of model.edges??[]){
    const id=key(Math.floor(edge.x/size),Math.floor(edge.z/size))
    if(!edges.has(id))edges.set(id,[])
@@ -236,13 +304,13 @@ export function drawGardens(model){
  function plant(i,j,near){
    const {face,finish}=batch(model)
    const rand=generator(i,j)
-   for(const edge of edges.get(key(i,j))??[])verge(face,edge,near,height)
+   for(const edge of edges.get(key(i,j))??[])verge(face,edge,near,height,footEdge)
    if(near)for(const [x,z,h] of beds.get(key(i,j))??[]){
      if(ways.cover(x,z)!=='garden'||ground.occupied(x,z,.36))continue
      const blossoms=generator(Math.round(x*37),Math.round(z*13))
      const flower=blossom[Math.floor(blossoms()*blossom.length)],rise=Math.min(.55,.112+h*.48)
      const y=height(x,z)
-     shrub(face,x,y,z,rise,.282+blossoms()*.092,blossoms,true,0x4b733a)
+     shrub(face,x,y,z,rise,.282+blossoms()*.092,blossoms,true,footEdge,0x4b733a)
      for(let t=0;t<12;t++){
        const angle=t*2.399,r=.306*Math.sqrt(t/12)
        const X=x+Math.cos(angle)*r,Z=z+Math.sin(angle)*r
@@ -254,17 +322,18 @@ export function drawGardens(model){
      if(x>203&&x<272&&z>5&&z<153||x> -276&&x< -243&&z> -344&&z< -313)continue
      const y=height(x,z),r=.52+rand()*.44
      const hue=leaves[Math.floor(rand()*leaves.length)]
-     shrub(face,x,y,z,h,r,rand,near,hue)
+     shrub(face,x,y,z,h,r,rand,near,footEdge,hue)
      // Ein gemeinsamer Stamm, mehrere leicht versetzte Blattgruppen.
      // Der obere Teil einer hohen Hecke soll keine flache Platte bilden.
      if(near)for(let t=0;t<(h>1.8?3:2);t++){
        const angle=t*2.09+rand(),X=x+Math.cos(angle)*r*.58,Z=z+Math.sin(angle)*r*.58
        if(ways.cover(X,Z)!=='garden'||ground.occupied(X,Z,.253))continue
        const foot=y+h*(.29+.15*rand())
-       shrub(face,X,foot,Z,h*(.45+.24*rand()),r*(.48+.22*rand()),rand,false,t?undefined:hue)
+       shrub(face,X,foot,Z,h*(.45+.24*rand()),r*(.48+.22*rand()),rand,false,footEdge,t?undefined:hue)
      }
    }
    if(near){
+     saum(face,i,j)
      const seeds=generator(i*71,j*67)
      // Kleine freie Inseln bleiben zwischen den Blumen stehen.
      for(let n=0;n<60;n++){
@@ -277,7 +346,7 @@ export function drawGardens(model){
          const X=x+(seeds()-.5)*2.8,Z=z+(seeds()-.5)*2.8
          if(keepClear(X,Z,.55)||ways.cover(X,Z)!==type||ground.occupied(X,Z,.2))continue
          const y=height(X,Z)
-         if(type==='grove')shrub(face,X,y,Z,.7+seeds()*2.2,.78,seeds,true)
+         if(type==='grove')shrub(face,X,y,Z,.7+seeds()*2.2,.78,seeds,true,footEdge)
          else tuft(face,X,y,Z,seeds,meadow,seeds()>(meadow?.81:.57)?colour:0)
        }
      }

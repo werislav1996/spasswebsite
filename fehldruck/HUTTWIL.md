@@ -1,6 +1,6 @@
 # Huttwil frei erkunden
 
-Im FEHLDRUCK-Hauptmenü **Huttwil → Frei erkunden** auswählen. Der [Rundgang](./huttwil/) startet auf dem Bahnhofplatz. Er hat eigene Eingaben und verändert keine Spielstände. Die 56 festen Sprungziele, der Strassenrundgang und die Ladenfronten führen in dieselbe zusammenhängende Aussenwelt.
+Im FEHLDRUCK-Hauptmenü **Huttwil → Frei erkunden** auswählen. Der [Rundgang](./huttwil/) startet auf dem Bahnhofplatz. Er hat eigene Eingaben und verändert keine Spielstände. Die 64 festen Sprungziele, der Strassenrundgang und die Ladenfronten führen in dieselbe zusammenhängende Aussenwelt.
 
 | Aktion | Steuerung |
 | --- | --- |
@@ -8,6 +8,7 @@ Im FEHLDRUCK-Hauptmenü **Huttwil → Frei erkunden** auswählen. Der [Rundgang]
 | Umsehen | Maus ziehen, ins Bild klicken oder Pfeiltasten benutzen |
 | Vogelblick und zurück | F |
 | Ortsplan | M, dann den Plan verschieben, zoomen oder auf eine freie Stelle tippen |
+| Schmale Wege | **M → Fusswege** wählen. Eine gestrichelte Linie antippen oder über die acht Ziele von **Hausweg** bis **Widisberg** einsteigen. |
 | Strasse besuchen | Im Ortsplan unter **Strassen** eine der 90 Strassen auswählen. Die türkise Linie zeigt den Verlauf. **Zur Strasse** springt an den markierten Ort. |
 | Balkone und Terrasse | Im Ortsplan führt **Balkone** zur Staldenstrasse 3. **Terrasse** zeigt die Rückseite der Luzernstrasse 14 von der Eriswilstrasse aus. |
 | Hausnummer besuchen | Bei den Strassen 11 bis 90 im Ortsplan das Feld **Nr.** öffnen, eine Nummer wählen und **Zum Haus** drücken. Ohne Nummer bleibt **Zur Strasse** aktiv. |
@@ -272,6 +273,27 @@ Die letzten acht Sprungziele im Ortsplan folgen den beiden Strassen vom Zentrum 
 
 **Stand der Aufnahmen.** Die Langenthalstrasse wurde mit Ansichten vom Mai und Juni 2023 verglichen. An der Eriswilstrasse stammen viele Ansichten vom Juni 2023, die Scheune bei Nr. 48c vom November 2022 und einzelne Abschnitte vom September 2013. Das rote Schaufenster an Nr. 49 ist im Spiel als historisch gekennzeichnet. Hausnummern folgen den Gebäudeadressen und können von der Beschriftung des Panoramas abweichen. Die Aufnahme von Nr. 44 ist verpixelt. Dort sowie an der rückwärtigen Halle Langenthalstrasse 17 bleibt das bisherige Modell bestehen. Nicht einsehbare Seiten, die Verteilung des Lagerguts, Schaufensterauslagen, Pflanzen und die genauen Masse der Geländer sind angenähert.
 
+### Fusswege und Trottoirs
+
+**M → Fusswege** öffnet die Übersicht mit acht Einstiegen. Beim Antippen einer gestrichelten Linie startet der Rundgang auf dem Weg mit Blick in Laufrichtung. Nochmals **Fusswege** drücken, um wieder alle Ziele, Strassen und Ladenfronten zu sehen.
+
+| Einstieg | Was man dort sieht |
+| --- | --- |
+| **Hausweg** | Hinter der Spitalstrasse 4 führen zwei getrennte Wege zu den Seiten des Anbaus. Auf der westlichen Seite folgt der Handlauf der gestuften Gartenmauer. |
+| **Bachrampe** | Vom Bahnübergang zum Steg am Mühleweg. Das Geländer am Ufer steht tiefer als der Handlauf an der Rampe. |
+| **Halden** | Übergang vom Weidezaun zum Gartenzaun auf dem Weg von der Bubenbergstrasse zur Haldenstrasse. |
+| **Kuppe** | Wiesenweg nördlich der Alpenstrasse mit einem Rastplatz auf Kies. |
+| **Flurweg** | Der steile Abschnitt im Süden hat hölzerne Setzstufen, Kiesfüllung und einen Handlauf. |
+| **Uferbank** | Am Bach bei der Industriestrasse wachsen die Pflanzen an der gewundenen Uferlinie. |
+| **Waldpfad** | Südlich der Ziegelbachstrasse liegen Stämme zwischen Farn, Steinen und jungen Fichten. |
+| **Widisberg** | Hangweg über die Weide mit Blick ins Tal. |
+
+**Daten und Annahmen.** Der [Import](./tools/huttwil/ways.py) gibt den schmalen Weglinien der vereinfachten amtlichen Vermessung des Kantons Bern eine angenommene Breite von 1,10 m. [Die Wegberechnung](./huttwil/pfade.js) gewinnt aus 485 der 503 Wegflächen rund 49,73 km Mittellinien im Kartenausschnitt zurück. Die übrigen 18 Umrisse erhalten einen Belag mit Saum. Wo die beiden Ränder nicht eindeutig zueinander passen, entfällt die gestrichelte Linie. Die Flächen bleiben an den vermessenen Koordinaten. Der Ausschnitt reicht über die Gemeindegrenze hinaus.
+
+Das Höhenmodell stammt aus swissALTI3D. Bei starker Querneigung wird der Boden entlang der Trittspur lokal geglättet. Am Kartenrand interpoliert das Spiel die vorhandenen 4-m-Daten feiner. Die [Stufen, Zäune und Bänke](./huttwil/pfadbau.js), die [Hauszugänge am Bach](./huttwil/bachweg.js) und der [Bewuchs am Wegrand](./huttwil/wegsaum.js) sind eigene Modelle. Ihre Anordnung, die Wahl der Beläge und die einzelnen Pflanzen sind aus Gelände und Bodenbedeckung abgeleitet. Es gab für diesen Durchgang keinen neuen Street-View-Abgleich.
+
+**Trottoirs.** Die 97 vermessenen Flächen erhalten je nach Nachbarschaft [Randplatten, Pflästerung und bündige Schachtdeckel](./huttwil/trottoirdetails.js). Auch diese Details sind modelliert. An drei direkten Anschlüssen an schmale Wege liegt der Absatz bei rund einem Zentimeter. Tiefes Laub, Stämme und Einfassungen berücksichtigen die tatsächliche Wegkante.
+
 ### Ladenfronten vom Bahnhof bis zum Brunnenplatz
 
 Die ersten 76 Blickpunkte für Ladenfronten folgen der Bahnhofstrasse in absteigender Hausnummernfolge, dann der Marktgasse und dem Brunnenplatz. Mehrere Läden können unter einer Adresse liegen. Eckhäuser können mehrere Blickrichtungen haben. Die farbige Linie markiert genau den gewählten Wandabschnitt.
@@ -302,6 +324,8 @@ Die für das Spiel aufbereiteten Daten liegen in `huttwil/data/`. Zur Laufzeit i
 
 Mit Node.js 22 oder neuer prüft `node fehldruck/tests/huttwil.mjs` die komprimierten Daten, Geländenähte, Baukörper, Sprungziele und die 584,9 m lange Teststrecke bis zum Brunnenplatz. Zusätzlich prüft der Test die 90 Strassenziele, die Hausnummern, die Spielfeldlinien und die Toröffnungen, die Lage der Markierungen, Gärten, Balkone, Fenster und Fassadenfluchten, alle 78 Türzugänge in beiden Richtungen, die 107 Blickpunkte im Hoch- und Querformat, die beiden Bahnhofstüren und die seitlichen Treppen am Kirchhof. Mit `node fehldruck/tests/huttwil-trottoir.mjs` lässt sich die Laufhöhe mit den tatsächlichen Schnittpunkten der 3D-Flächen vergleichen. An der Bernstrasse und Luzernstrasse umfasst der Test 74 Auftritte, Rampen und Podestflächen, 24 Trottoirabsenkungen und die Vorplätze von vier Garagentoren. Für Langenthalstrasse und Eriswilstrasse prüft er 158 Stufen und Podestflächen sowie 27 Trottoirabsenkungen. Der Haupttest geht zusätzlich 16 Zugänge an der äusseren Eriswilstrasse in beiden Richtungen ab.
 
+Der Haupttest läuft die 485 Wegachsen in beiden Richtungen ab. An den zwei Hauswänden und am Beckenrand bleibt der Spielerradius vor dem Hindernis frei. `node fehldruck/tests/huttwil-gruen.mjs` prüft an vier Stellen den Freiraum unter Baumkronen, neben Hecken und an einer Trottoireinfassung.
+
 Der Test `node fehldruck/tests/huttwil-fenster.mjs` prüft die Rahmen der überarbeiteten Gebäude der Strassen 43–90 gegen die tatsächlichen Dachflächen, Untersichten und Stirnblenden. Die Prüfung umfasst aktuell 8 634 Rahmen an 502 Gebäuden. Sie bezieht sich auf die erfassten Fassaden und Terrassenwände.
 
 Mit `node fehldruck/tests/huttwil-linien.mjs` lassen sich die Lage der Parkfelder, die Zonentafeln, der Abstand der Linien vom Fahrbelag und die Flächen der fünf gelben Streifen an der Fiechtenstrasse prüfen. Der Haupttest prüft auch die Durchgänge zwischen den Tennisfeldern, den Boden unter den Terrassen und die Erreichbarkeit der Hausansichten.
@@ -321,6 +345,7 @@ do
 done
 node fehldruck/tests/huttwil.mjs
 node fehldruck/tests/huttwil-trottoir.mjs
+node fehldruck/tests/huttwil-gruen.mjs
 node fehldruck/tests/huttwil-fenster.mjs
 node fehldruck/tests/huttwil-linien.mjs
 ```

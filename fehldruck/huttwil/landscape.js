@@ -203,7 +203,7 @@ export function layers(ways){
  const last=corrections.filter(a=>a.type!=='paved')
  return [...(ways.land?.areas.filter(a=>a.type==='field'||a.type==='crop')??[]),...before,
   ...(ways.land?.areas.filter(a=>['yard','grove','garden'].includes(a.type))??[]),
-  ...(ways.aprons??[]),...(ways.land?.areas.filter(a=>a.type==='patio')??[]),corrections[0],
+  ...(ways.aprons??[]),...(ways.rests??[]),...(ways.land?.areas.filter(a=>a.type==='patio')??[]),corrections[0],
   ...paved.map((a,i)=>tones?{...a,surface:tones[i]}:a),...patches,
   ...marktWestGround(),...mitteGround(),...stadtVorplatz(),...ostGround(),...friedhofGround(),
   ...friloSurfaces(),...garageSurfaces(),...poolSurfaces(),...farmyard,...worksGround(),...westGround(),...townGround(),...sportsAreas,

@@ -10,6 +10,7 @@ import {headroom,windowTable} from '../huttwil/openings.js'
 import {loadTerrain,terrainStep} from '../huttwil/terrain.js'
 import {decodeBuildings,loadBuildings} from '../huttwil/buildings.js'
 import {loadWays,sidewalks,roadSeams} from '../huttwil/ways.js'
+import {zugang} from '../huttwil/pfade.js'
 import {contains,places,ground} from '../huttwil/ground.js'
 import {athletics} from '../huttwil/sportsground.js'
 import {gardenSeats} from '../huttwil/courts.js'
@@ -88,6 +89,7 @@ const paths=sidewalks(ways,height)
 const floor=ground(buildings,paths.height,paths.passable)
 const model={ways,root,kit,ground:floor,material:()=>new THREE.MeshBasicMaterial(),height:paths.height,buildings,THREE}
 model.trees=JSON.parse(await readFile(new URL('../huttwil/data/trees.json',import.meta.url)))
+paths.draw(model)
 const hydro=waterways(model)
 assert(!floor.valid(-157.7,-361),'Bach im Westen')
 assert(floor.valid(-159.4,-362),'Fussgängersteg im Westen')
@@ -315,13 +317,80 @@ const guide=streets(ways,floor,paths.height)
 const signs=streetSigns(model,guide.list)
 assert(!signs.some(p=>p.name==='Dornackerweg'))
 assert(signs.filter(p=>p.gate&&Math.hypot(p.gate.x-p.x,p.gate.z-p.z)<15).length>=80)
-assert.equal(places.length,56)
+assert.equal(places.length,64)
+assert.equal(places.filter(p=>p.trail).length,8)
+{
+ // Einschliesslich aller Zäune, Mauern und Bahnübergänge der Spielwelt.
+ // Die Mittellinien aus den symmetrischen AV-Ringen in beiden Richtungen
+ // ablaufen. Bei den drei Enden an Haus und Becken den Körperabstand wahren.
+ assert.equal(ways.trails.size,503)
+ let length=0,axes=0,stops=0,cross=0,steep=0
+ function traverse(line){
+   const p={x:line[0][0],z:line[0][1]}
+   assert(floor.valid(p.x,p.z))
+   for(const [x,z] of line.slice(1)){
+     floor.walk(p,x-p.x,z-p.z)
+     assert(Math.hypot(p.x-x,p.z-z)<.001,'Durchgang bei '+x+'/'+z)
+   }
+ }
+ for(const [ring,{line,pieces,distance}] of ways.trails){
+   if(!line)continue
+   axes++
+   length+=distance
+   const route=line.slice()
+   for(const [index,dir,p] of [[0,1,pieces[0]],[line.length-1,-1,pieces.at(-1)]]){
+     const [x,z]=line[index]
+     if(!floor.valid(x,z)){
+       stops++
+       assert([[94.43,-227.75],[100.24,-228.5],[612.22,-1608.83]].some(([u,v])=>Math.hypot(x-u,z-v)<.02))
+     }
+     route[index]=zugang(x,z,p.dx*dir,p.dz*dir,floor.valid)
+   }
+   for(const {x,z,dx,dz,len} of pieces){
+     assert(contains(ring,x+dx*len/2,z+dz*len/2))
+     for(let j=0,n=Math.ceil(len/.5);j<n;j++){
+       const u=x+dx*len*j/n,v=z+dz*len*j/n
+       const slope=paths.height(u+.42*dz,v-.42*dx)-paths.height(u-.42*dz,v+.42*dx)
+       cross++
+       if(Math.abs(slope)>.13)steep++
+     }
+   }
+   traverse(route)
+   traverse(route.toReversed())
+ }
+ assert.equal(axes,485)
+ assert.equal(stops,3)
+ assert(Math.abs(length-49730)<1)
+ assert(steep/cross<.006,'Zu viele schräg abfallende Wegstücke')
+ // Vom Hintereingang an der Spitalstrasse über den Gleiseinsatz
+ // und die Rampe zum Steg sowie längs des tiefer liegenden Ufers.
+ for(const approach of [
+   [[100.8,-229.04],[103.115,-229.565],[105.61,-229.435],[107.785,-230.525],
+    [109.95,-232.2],[118.385,-242.305],[120.24,-243.765],[124.96,-247.53],[138.35,-246.35],[141.25,-245.9]],
+   [[113.35,-257.93],[141.53,-247.42],[141.82,-246.86]]
+ ]){
+   const walk=[...approach,[142.315,-247.705],[144.32,-251.14],[146.32,-254.48]]
+   traverse(walk)
+   traverse(walk.toReversed())
+ }
+ // Befestigte Auftritte statt einer durchgehenden Rampe.
+ let last,risers=0
+ for(let i=0;i<=1250;i++){
+   const x=-254.62+4.5*i/1250,z=624.48-24.92*i/1250,y=paths.height(x,z)
+   if(last!==undefined&&last-y>.075)risers++
+   if(last!==undefined)assert(Math.abs(y-last)<.226,'Einzelstufe am Flurweg')
+   last=y
+ }
+ assert.equal(risers,49)
+ console.log('Fusswege ·',axes,'Achsen,',Math.round(length),'m,',steep,'von',cross,'Querprofilen über 13 cm,',risers,'Stufen')
+}
 {
  const labels=places.map(p=>p.label??p.name)
  assert.equal(new Set(labels).size,places.length)
  for(const label of ['Coop','Rupli','Zäntrum','Stöckli','Grädel','AGROLA','Pronto','Fredy’s',
     'Migros','Siedlung','Hof','Weiler','Veloladen','Thai','Ziergiebel','Anytech',
-    'Schüpbach','Brocki','Daheim','Ründi','Bögen','Pub','Geländer','Blumen'])
+    'Schüpbach','Brocki','Daheim','Ründi','Bögen','Pub','Geländer','Blumen',
+    'Hausweg','Bachrampe','Halden','Kuppe','Flurweg','Uferbank','Waldpfad','Widisberg'])
    assert(labels.includes(label),label)
  // Die Zapfinseln sind Hindernisse, das freie Feld unter dem Dach nicht.
  // Pro Station mindestens eine Gasse über die ganze Tiefe begehen.

@@ -3,6 +3,7 @@ import {contains} from './ground.js'
 // Die gleichen Umrisse dienen dem Ortsplan und der begehbaren 3D-Welt.
 import {loadWater,joinWater,printWater} from './water.js'
 import {embedded,paintPanels} from './bahnuebergaenge.js'
+import {fusswege,paintPath} from './pfade.js'
 import {paintTrails} from './hangwege.js'
 import {trackLevel} from './langenthal.js'
 import {paintSports} from './sportsground.js'
@@ -23,6 +24,7 @@ export async function loadWays() {
   ways.land=land
   ways.layers=layers(ways)
   ways.cover=makeSurfaceIndex(ways.layers)
+  ways.trails=fusswege(ways.areas,ways.cover)
   return ways
 }
 
@@ -121,7 +123,8 @@ function atlas(ways) {
       }
       if(type==='paved'&&!surface&&Math.abs(area)>380)surface='splitt'
     }
-    const record={type,path,border,surface,water,angle,variant:Math.abs(Math.round(x1*3.7+z1*13.1))%6}
+    const trail=type==='path'?ways.trails?.get(rings[0]):undefined
+    const record={type,path,trail,border,surface,water,angle,variant:Math.abs(Math.round(x1*3.7+z1*13.1))%6}
     for (let x=size*Math.floor((x1-margin)/size);x<=x2+margin;x+=size) {
       for (let z=size*Math.floor((z1-margin)/size);z<=z2+margin;z+=size) {
         const key=x+'/'+z
@@ -152,7 +155,8 @@ function paint(records,ox,oz,pixels) {
   }
   const fields=['#9ca85b','#819651','#a7ac65','#809957','#a4a76b','#8eaa61']
   const lawns=['#81a259','#79a052','#719654','#88a659','#829e57','#789850']
-  for (const {path,border,type,variant,surface,water,angle} of records) {
+  for (const {path,trail,border,type,variant,surface,water,angle} of records) {
+    if(trail){paintPath(ctx,path,trail);continue}
     if(water){printWater(ctx,path,water);continue}
     if (type==='track') {
       stroke(path,2.85,'#756453')
@@ -236,8 +240,11 @@ const land = `
   else if(distance(c,vec3(.761,.678,.573))<.019) mode=39.;
   else if(distance(c,vec3(.639,.576,.478))<.019) mode=40.;
   else if(distance(c,vec3(.541,.537,.506))<.014||distance(c,vec3(.463,.463,.447))<.014) mode=47.;
+  // Naturbeläge und Mischfarben am Wiesensaum haben keine Plattenfugen.
+  else if(c.r>c.g+.058 && c.g>c.b+.107 && c.r<.84) mode=49.;
   else if(c.g>c.r+.08 && c.g>c.b && c.r>.38) mode=38.;
   else if(c.g>c.r+.009 && c.g>c.b) mode=23.;
+  else if(c.g>c.b+.18 && c.r<c.g+.074) mode=38.;
   else if(c.b>c.r+.01 || c.r<.55) mode=4.;
   else mode=5.;
 `

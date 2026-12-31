@@ -66,8 +66,10 @@ export function channelGrade(ways,terrain){
  const sample=(x,z)=>points.get(key(x,z))??terrain(x,z)
  return (x,z)=>{
    if(!cells.has(cell(x,z)))return terrain(x,z)
-   if(Number.isInteger(x)&&Number.isInteger(z))return sample(x,z)
    const s=terrainStep(x,z,Math.floor(x/200)*200,Math.floor(z/200)*200)
+   // Auch beim feineren Zeichnen an einem Pfad die ursprünglichen
+   // Stützpunkte des Wasserbetts und deren Diagonalen beibehalten.
+   if(x%s===0&&z%s===0)return sample(x,z)
    const a=Math.floor(x/s)*s,b=Math.floor(z/s)*s,u=(x-a)/s,v=(z-b)/s
    const h=sample(a,b),k=sample(a+s,b+s)
    return u>v?h*(1-u)+sample(a+s,b)*(u-v)+k*v:h*(1-v)+sample(a,b+s)*(v-u)+k*u

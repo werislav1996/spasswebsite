@@ -267,8 +267,8 @@ export function paintTrails(ctx,x,z,span){
     }
   }
   for(const {line,l,r,t,b} of paths)if(x<=r&&x+span>=l&&z<=b&&z+span>=t){
-    stroke(line,.74,'#998d6e')
-    stroke(line,.493,'#bcad8e')
+    stroke(line,.74,'rgba(145,116,79,.34)')
+    stroke(line,.493,'rgba(190,158,113,.42)')
   }
   if(x<=1198&&x+span>=1123&&z<=-2062&&z+span>=-2164)stroke(woods,.48,'#b8a889')
   for(const {width,banks,centre,l,r,t,b} of fieldRoads)if(x<=r&&x+span>=l&&z<=b&&z+span>=t){
@@ -288,7 +288,7 @@ export function paintTrails(ctx,x,z,span){
     ribbon(.67,0,'#75914d')
   }
   if(x<=-54&&x+span>=-67&&z<=-532&&z+span>=-552){
-    stroke(fluh,.88,'#998c6b')
+    stroke(fluh,.88,'#9f865c')
     stroke(fluh,.59,'#b8aa8c')
     stroke(fluh.slice(2,4),.34,'#c7b998')
   }
@@ -298,8 +298,8 @@ export function paintTrails(ctx,x,z,span){
 // Am unteren Ende der Fluhstrasse steigt ein einzelnes ALTI-Dreieck
 // um 1,4 m pro Meter an. Den Anstieg über die Länge des Pfads verteilen,
 // die beiden Strassen und den seitlich ansteigenden Hang erhalten.
-export function trailGrade(edits,height,cover,margins){
-  hillGrade(edits,height,cover,margins)
+export function trailGrade(edits,height,cover,margins,trails){
+  hillGrade(edits,height,cover,margins,trails)
   let distance=0
   const local=new Map()
   for(let j=1;j<fluh.length;j++){
@@ -329,14 +329,18 @@ export function trailGrade(edits,height,cover,margins){
 // als die Fahrbahn. An den Spitzen der Grasinsel teilen sie sich einige
 // Rasterpunkte mit der Strasse. Das Quergefälle der eng benachbarten
 // Wege gemeinsam ausgleichen und dabei die Längsprofile erhalten.
-function hillGrade(edits,height,cover,margins){
+function hillGrade(edits,height,cover,margins,trails){
   const nodes=new Map(),rows=[]
+  let narrow=false
+  const natural=new Set(['garden','field','forest','path','yard','grove','crop',undefined])
   function point(a,b){
     const id=a*8192+b
     if(nodes.has(id))return nodes.get(id)
     const original=height(a,b),old=edits.get(id)
     const y=old?original+(old.target-original)*old.weight:original
-    const p={a,b,y,original:y,id,fixed:cover(a,b)==='water'}
+    const kind=cover(a,b)
+    const fixed=narrow?old!==undefined||!natural.has(kind):kind==='water'
+    const p={a,b,y,original:y,id,fixed,narrow}
     nodes.set(id,p)
     return p
   }
@@ -357,7 +361,7 @@ function hillGrade(edits,height,cover,margins){
     for(const [p,w] of terms)if(!p.fixed)denom+=w*w
     // Nahe einer gemeinsamen Rasterdiagonale haben die beiden
     // Randpunkte des Waldwegs oft fast identische Gewichte.
-    if(denom>(x< -1450?.072:.18))rows.push({terms,denom,limit})
+    if(denom>(narrow||x< -1450?.072:.18))rows.push({terms,denom,limit})
   }
   for(const {name,x,z,u,v} of margins){
     if(!(name==='Alte Rohrbachstrasse'&&x> -1077&&x< -1048&&z> -746&&z< -704)&&
@@ -384,12 +388,32 @@ function hillGrade(edits,height,cover,margins){
       if(hillside)profile(a+.39*dx,b+.39*dz,a-.39*dx,b-.39*dz,.261)
     }
   }
+  // Querprofile auch im interpolierten Aussengitter. Die Wegmitte
+  // steigt weiter mit dem Hang. Strasse, Wasser und bereits bearbeitete
+  // Knoten bleiben stehen. Nur einzelne sehr steile Knicke längs mildern.
+  narrow=true
+  for(const {pieces,distance} of trails?.values()??[])for(const {x,z,dx,dz,len,dist} of pieces){
+    const n=Math.ceil(len/.55)
+    for(let i=0;i<n;i++){
+      const s=(i+.5)*len/n,a=x+dx*s,b=z+dz*s
+      if(dist+s<.62||distance-dist-s<.62)continue
+      const X=.43*dz,Z=-.43*dx
+      const cross=Math.abs(height(a+X,b+Z)-height(a-X,b-Z))
+      const climb=Math.abs(height(a-Z,b+X)-height(a+Z,b-X))
+      if(cross<.043&&climb<.46||cover(a,b)!=='path')continue
+      profile(a+X,b+Z,a-X,b-Z,.054)
+      if(climb>.46)profile(a-Z,b+X,a+Z,b-X,.396)
+    }
+  }
   for(let i=0;i<5;i++)for(const {terms,denom,limit} of rows){
     let d=0
     for(const [p,w] of terms)d+=p.y*w
     if(Math.abs(d)<=limit)continue
     const adjustment=(d-Math.sign(d)*limit)*.78/denom
-    for(const [p,w] of terms)if(!p.fixed)p.y-=adjustment*w
+    for(const [p,w] of terms)if(!p.fixed){
+      const y=p.y-adjustment*w
+      p.y=p.narrow?Math.max(p.original-.32,Math.min(p.original+.32,y)):y
+    }
   }
   for(const {a,b,id,y,original} of nodes.values()){
     if(Math.abs(y-original)>.003)edits.set(id,{a,b,target:y,weight:1})

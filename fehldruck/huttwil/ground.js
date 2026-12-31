@@ -50,7 +50,15 @@ export const places = [
  {name:'Thai Garden',label:'Thai',target:'Luzernstrasse 29',x:612.11,z:-130.05,yaw:-.62,pitch:.19},
  {name:'Ziergiebel',target:'Luzernstrasse 44',x:789,z:-163.3,yaw:3.29,pitch:.24},
  {name:'Anytech',target:'Luzernstrasse 71',x:1124,z:-252.4,yaw:-.68,pitch:.163},
- ...ziele
+ ...ziele,
+ {name:'Hausweg',trail:true,target:'Gartenweg an der Spitalstrasse 4',x:80.124,z:-220.204,yaw:.576,pitch:-.242},
+ {name:'Bachrampe',trail:true,target:'Abstieg zum Steg am Mühleweg',x:128.94,z:-247.18,yaw:1.650,pitch:-.258},
+ {name:'Halden',trail:true,target:'Bubenbergstrasse zur Haldenstrasse',x:-436.824,z:-531.63,yaw:.42,pitch:-.063},
+ {name:'Kuppe',trail:true,target:'Wiesenpfad nördlich der Alpenstrasse',x:197.194,z:-675.156,yaw:-2.65,pitch:-.154},
+ {name:'Flurweg',trail:true,target:'Hang südlich vom Flurweg',x:-250.997,z:604.442,yaw:-2.963,pitch:.102},
+ {name:'Uferbank',trail:true,target:'Bachlauf bei der Industriestrasse',x:1148.323,z:274.971,yaw:-.766,pitch:-.18},
+ {name:'Waldpfad',trail:true,target:'Im Wald südlich der Ziegelbachstrasse',x:1412.826,z:353.95,yaw:2.834,pitch:-.218},
+ {name:'Widisberg',trail:true,target:'Hangweg am Widisberg',x:-1765.758,z:-711.967,yaw:.512,pitch:-.134}
 ]
 
 export function contains(r,x,z,radius=0){

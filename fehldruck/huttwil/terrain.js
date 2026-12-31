@@ -115,20 +115,27 @@ function template(step, edge) {
 }
 
 // Gemeinsame Stufen für Boden und Auflagen. ox, oz = nordwestliche Kachelecke.
-export function terrainStep(x, z, ox, oz, distance = 1300) {
+export function terrainStep(x, z, ox, oz, distance = 1300, edge = central(ox+size/2,oz+size/2)?1:4) {
   const dx = Math.max(ox - x, x - ox - size, 0)
   const dz = Math.max(oz - z, z - oz - size, 0)
   const d = Math.sqrt(dx * dx + dz * dz)
-  const edge = central(ox + size / 2, oz + size / 2) ? 1 : 4
   return d > distance ? 0 : Math.max(edge, d < 100 ? 1 : d < 260 ? 2 : d < 500 ? 4 : d < 900 ? 8 : 20)
 }
 
-export function drawTerrain({THREE, root, material, height, surface, distance = 1300}) {
+export function drawTerrain({THREE, root, material, height, ways, surface, distance = 1300}) {
   const grass = material(0x87945b, 23)
   const templates = new Map(), tiles = []
+  // In den äusseren 4-m-Daten wird nur um die Pfade feiner abgetastet.
+  // Ein Randüberstand nimmt jeweils auch die Nachbarkachel mit, wenn
+  // der bearbeitete Streifen bis auf die gemeinsame Kante reicht.
+  const trailTiles=new Set()
+  const key=(x,z)=>Math.floor(x/size)*128+Math.floor(z/size)
+  for(const {pieces} of ways?.trails?.values()??[])for(const {x,z} of pieces){
+    for(const i of [-6,6])for(const j of [-6,6])trailTiles.add(key(x+i,z+j))
+  }
   for (let z = region[1]; z < region[3]; z += size) {
     for (let x = region[0]; x < region[2]; x += size) {
-      const edge = central(x + size / 2, z + size / 2) ? 1 : 4
+      const edge = central(x + size / 2, z + size / 2) || trailTiles.has(key(x,z)) ? 1 : 4
       tiles.push({x, z, edge, step: 0, mesh: null})
     }
   }
@@ -167,7 +174,7 @@ export function drawTerrain({THREE, root, material, height, surface, distance = 
     lastX = x
     lastZ = z
     for (const tile of tiles) {
-      const step = terrainStep(x, z, tile.x, tile.z, distance)
+      const step = terrainStep(x, z, tile.x, tile.z, distance, tile.edge)
       if (step === tile.step) continue
       if (tile.mesh) {
         root.remove(tile.mesh)

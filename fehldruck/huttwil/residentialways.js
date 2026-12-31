@@ -147,7 +147,7 @@ export function shapeRoads(ways,height,margins){
       changes.set(id,{a,b,weight,target,score})
     }
   }
-  if(ways.cover)trailGrade(changes,height,ways.cover,margins)
+  if(ways.cover)trailGrade(changes,height,ways.cover,margins,ways.trails)
   return changes
 }
 
