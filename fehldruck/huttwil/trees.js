@@ -39,7 +39,12 @@ function cover(areas, x0, z0, width, depth, step) {
   return (x,z)=>pixels[4*(Math.floor((x-x0)/step)+w*Math.floor((z-z0)/step))]
 }
 
-function positions(ways,ground,trees,footEdge) {
+// Kleinere Zellen begrenzen die Zahl der detaillierten Baumkronen
+// entlang dicht bewachsener Waldränder und in engen Vegetationsgürteln.
+const size=128
+const verkehr=new Set(['rail','path','road','walk','island','parking','platform','bus','water',
+  'court','trackred','runout','turf','drive','apron','parkfeld','blaubelag','altbelag'])
+export function baumbestand(ways,ground,trees,footEdge) {
   const forms=ways.land?.forms
   if(forms&&forms.central!==trees.length)throw Error('Huttwil · Kronenprofile passen nicht zum Baumbestand')
   const groups=new Map()
@@ -50,8 +55,10 @@ function positions(ways,ground,trees,footEdge) {
   }
   function add(x,z,h,forest,profile,kind) {
     if(westGarden(x,z,1.26)||byGarage(x,z,1)||atAhorn(x,z,1)||atOststeg(x,z,2.65)||atHolzplatz(x,z,1.75)||atWestbruecke(x,z,2.65)||atBaechPark(x,z,1.6))return
-    if (ground.occupied(x,z,1)) return
-    const ox=Math.floor(x/200)*200, oz=Math.floor(z/200)*200
+    if(ground.occupied(x,z,1))return
+    const untergrund=ways.cover(x,z)
+    if(verkehr.has(untergrund))return
+    const ox=Math.floor(x/size)*size, oz=Math.floor(z/size)*size
     const key=ox+'/'+oz
     if (!groups.has(key)) groups.set(key,{ox,oz,items:[],lod:0,mesh:null})
     if(!kind&&!forest){
@@ -61,7 +68,10 @@ function positions(ways,ground,trees,footEdge) {
     }
     const tree=treeForm(x,z,h,forest,profile,kind)
     const edge=footEdge(x,z,Math.min(3,tree.r*1.4))
-    if(edge)tree.edge=edge
+    if(edge){
+      tree.edge=edge
+      tree.cover=ways.cover
+    }
     groups.get(key).items.push(tree)
   }
 
@@ -85,7 +95,12 @@ function positions(ways,ground,trees,footEdge) {
     for (let j=-2394;j<2797;j+=10) {
       const x=i+6*random()-3, z=j+6*random()-3
       if (scanned.has(Math.floor(x/1000)*16+Math.floor(z/1000))||Math.abs(x)<1000&&Math.abs(z)<1000) continue
-      if (outside(x,z)>248) add(x,z,9+16*random(),true)
+      if(outside(x,z)<=248)continue
+      // Erst die Höhe ziehen, dann den Standort prüfen. Eine neue
+      // Wegkante verschiebt so keinen der nachfolgenden Waldstandorte.
+      const h=9+16*random()
+      if(ways.cover(x,z)!=='forest'||footEdge(x,z,.82))continue
+      add(x,z,h,true)
     }
   }
   // Uferbereich und die kleinen Solitäre, die der Höhenfilter auslässt.
@@ -100,144 +115,265 @@ function positions(ways,ground,trees,footEdge) {
   return [...groups.values()]
 }
 
-// Feste Variation pro Standort. Die Entfernung beeinflusst nur die Auflösung.
-// Die Profile geben halbe Meter, Breite der oberen Krone und Tonwert vor.
-const tones={
- fichte:[0x244b40,0x305943,0x416445,0x49705a],
- tanne:[0x2e5050,0x366052,0x46715d,0x557764],
- buche:[0x39583c,0x46703c,0x648336,0x789442],
- linde:[0x446139,0x587739,0x748d40,0x90a44e],
- birke:[0x546f44,0x6c8b4d,0x80994e,0x9aab54],
- pappel:[0x355947,0x447350,0x618246,0x859650],
- obst:[0x496541,0x537837,0x718943,0x8b9c49],
- weide:[0x507254,0x658659,0x759653,0x94a853],
- bluete:[0xb67476,0xcd8589,0xe4b2b0,0xead3b8]
+// Arten sind Interpretationen. Das Kronenprofil liefert Breite,
+// Schulter und Helligkeit. Alle Wuchsmerkmale hängen am Standort.
+const arten={
+ // Farbe im Schatten, Farbe der oberen Krone, Borke, Verhältnis Radius
+ // zu Höhe, Ansatz der Krone, Astzahl, Längsausdehnung der Astbüschel.
+ fichte:   [0x1c4338,0x50775b,0x524232,.166,.11,7,.41],
+ tanne:    [0x244747,0x5d8567,0x70614d,.196,.19,5,.46],
+ laerche:  [0x34593a,0x96a84d,0x75482d,.157,.28,7,.29],
+ foehre:   [0x25473e,0x607c4d,0x874f36,.231,.51,6,.47],
+ buche:    [0x325135,0x83a341,0x766e5f,.283,.31,7,.68],
+ rotbuche: [0x482938,0xa05241,0x776955,.311,.26,7,.71],
+ eiche:    [0x334e2c,0x8c9943,0x574833,.359,.29,8,.59],
+ linde:    [0x425d32,0xa1af4b,0x564931,.276,.19,6,.79],
+ esche:    [0x385634,0x8eae54,0x776649,.251,.38,7,.54],
+ ahorn:    [0x3e6233,0xb5b648,0x71573a,.327,.29,6,.74],
+ birke:    [0x486b47,0xb4c75f,0xdccfb6,.191,.28,7,.72],
+ erle:     [0x2e553c,0x738d40,0x604535,.228,.22,6,.66],
+ pappel:   [0x325744,0x91a351,0x82765d,.121,.14,6,.74],
+ kastanie: [0x314e30,0x7a9a3f,0x564136,.351,.22,8,.78],
+ nussbaum: [0x435832,0xa9a94f,0x74604d,.368,.35,6,.66],
+ obst:     [0x42623b,0x98ab4d,0x65442c,.368,.34,5,.71],
+ apfel:    [0x40613c,0x8d9b45,0x58412f,.389,.37,5,.65],
+ birne:    [0x365738,0x94a948,0x594331,.253,.24,6,.75],
+ weide:    [0x497052,0xa4b461,0x786345,.365,.16,9,.98],
+ bluete:   [0x946053,0xf4d1c2,0x64402e,.369,.33,6,.72]
 }
+const tau=Math.PI*2
+const clip=v=>Math.min(1,Math.max(0,v))
 const colour=(c,q)=>Math.min(255,Math.round((c>>16)*q))<<16|
  Math.min(255,Math.round((c>>8&255)*q))<<8|Math.min(255,Math.round((c&255)*q))
-
-export function treeForm(x,z,h,forest,profile,kind){
- let s=Math.imul(Math.round(x*4),73856093)^Math.imul(Math.round(z*4),19349663)
- function rand(){
-   s^=s<<13;s^=s>>>17;s^=s<<5
-   return (s>>>0)/4294967296
+function mischen(a,b,p){
+ const h=1-p
+ return (Math.round((a>>16)*h+(b>>16)*p)<<16)|
+   (Math.round((a>>8&255)*h+(b>>8&255)*p)<<8)|Math.round((a&255)*h+(b&255)*p)
+}
+function zufall(s){
+ return ()=>{
+   s=(s+0x6d2b79f5)|0
+   let t=Math.imul(s^s>>>15,1|s)
+   t^=t+Math.imul(t^t>>>7,61|t)
+   return ((t^t>>>14)>>>0)/4294967296
  }
- const tone=profile?profile>>6:Math.floor(rand()*(forest?3:4))
- const shoulder=profile?(profile>>4)&3:Math.floor(rand()*4)
- const roll=rand(),shape=rand(),width=profile?(profile&15)/2:0
- const narrow=shoulder===0||shoulder===1&&width<h*.22
- const conifer=h>6&&(forest?roll<(narrow?.88:tone===0?.69:.24):roll<(narrow?.56:.065))
- if(!kind){
-   if(conifer)kind=shape>.65?'tanne':'fichte'
-   else if(!forest&&h<8.2)kind=roll<.093?'bluete':roll<.69?'obst':'linde'
-   else if(!forest&&h>10.5&&narrow)kind='pappel'
-   else kind=shape<.19?'birke':shape<.55?'linde':'buche'
- }
- const fir=kind==='fichte'||kind==='tanne'
- const slim=kind==='pappel'
- const old=kind==='obst'||kind==='bluete'
- const radius=h*(slim?.122:fir?.174:old?.362:kind==='birke'?.213:.273)*(.91+rand()*.23)
- // Geschlossener Wald liefert häufig nur eine Untergrenze der Kronenbreite.
- const estimate=width?radius*.45+.55*Math.max(radius*.63,Math.min(radius*1.42,width)):radius
- const r=Math.min(slim?2.74:fir?4.92:6.45,estimate)
- const tint=colour(tones[kind][tone],.915+rand()*.165)
- const bark=kind==='birke'?0xc8bfaa:fir?0x594639:old?0x614732:0x695441
- return {x,z,h,r,kind,fir,slim,old,tint,bark,phase:rand()*Math.PI*2,aspect:.76+.23*rand(),fork:rand()}
 }
 
-// Ein Puffer pro Kachel. Vier normalisierte Bytes je Eckpunkt statt eines
-// eigenen Materials und Zeichenaufrufs pro Laubfarbe. Eigene Flächennormalen.
+function typ(h,forest,narrow,tone,rand){
+ const p=rand(),q=rand()
+ if(h>6&&p<(forest?(narrow?.93:tone===0?.7:.31):(narrow?.53:.075))){
+   if(narrow)return q<.63?'fichte':q<.83?'tanne':'laerche'
+   return q<.4?'tanne':q<.68?'foehre':q<.84?'fichte':'laerche'
+ }
+ if(!forest&&h<8.3){
+   if(narrow)return q<.46?'birne':q<.75?'birke':q<.9?'erle':'linde'
+   return q<.092?'bluete':q<.36?'apfel':q<.51?'obst':q<.64?'nussbaum':
+     q<.78?'ahorn':q<.92?'linde':q<.966?'rotbuche':'kastanie'
+ }
+ if(narrow)return q<(forest?.18:.46)?'pappel':q<.69?'birke':q<.85?'erle':'esche'
+ if(forest)return q<.51?'buche':q<.67?'eiche':q<.78?'esche':q<.88?'ahorn':q<.94?'birke':'erle'
+ return q<.044?'rotbuche':q<.21?'linde':q<.33?'ahorn':q<.51?'buche':q<.63?'kastanie':
+   q<.7?'nussbaum':q<.8?'eiche':q<.92?'esche':'birke'
+}
+export function treeForm(x,z,h,forest,profile,kind){
+ const seed=Math.imul(Math.round(x*4),73856093)^Math.imul(Math.round(z*4),19349663)
+ const rand=zufall(seed),known=profile>0
+ const tone=known?profile>>6:Math.floor(rand()*(forest?3:4))
+ const shoulder=known?(profile>>4)&3:Math.floor(rand()*4)
+ const width=known?(profile&15)/2:0
+ const narrow=shoulder===0||shoulder===1&&width<h*.22
+ if(!kind)kind=typ(h,forest,narrow,tone,rand)
+ const [shade,sun,wood,radius,base,count,span]=arten[kind]
+ const fir=['fichte','tanne','laerche'].includes(kind)
+ const slim=kind==='pappel'
+ const old=['obst','apfel','birne','bluete'].includes(kind)
+ const age=clip(h/(old?12:29)+rand()*.52-.17)
+ const size=h*radius*(.81+age*.19+rand()*.229)
+ // In dichtem Wald begrenzt der Nachbar die gemessene Breite.
+ const estimate=width?size*.38+.62*Math.max(size*.62,Math.min(size*1.41,width)):size
+ const r=Math.min(slim?2.74:fir?4.92:6.45,estimate)
+ const hue=mischen(shade,sun,(tone+.15+.72*rand())/4)
+ const tint=colour(mischen(hue,rand()>.5?0x7d993b:0x495d47,rand()*.13),.92+rand()*.16)
+ const bark=colour(wood,.83+rand()*.27)
+ return {x,z,h,r,kind,fir,slim,old,forest,tint,bark,seed,age,shoulder,span,
+   base:base+(.5-rand())*.109+(forest?.082*age:0),
+   count:count+Math.floor(3*rand())-1,
+   phase:rand()*tau,aspect:.735+.264*rand(),fork:rand(),sway:rand()*.17+.04}
+}
+
+// Ein Puffer pro Kachel, vier Bytes Farbe und Material pro Eckpunkt.
+// Die Dreiecke teilen keine Normalen. Die Facetten bleiben damit auch
+// bei den kleinen Trieben als einzelne Druckflächen lesbar.
 export function treeGeometry(THREE,items,height,lod){
  const xyz=[],col=[]
+ const near=lod===3,far=lod===1
  function tri(a,b,c,t,m=32){
    xyz.push(...a,...b,...c)
    const r=t>>16,g=t>>8&255,v=t&255
    col.push(r,g,v,m,r,g,v,m,r,g,v,m)
  }
- function limb(a,b,w,v,t,n){
-   const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2]
-   const d=Math.hypot(dx,dz)||1,L=Math.hypot(dx,dy,dz)
-   const ca=dx||dz?dx/d:1,sa=dz/d
-   let p,q
-   for(let i=0;i<=n;i++){
-     const u=i*Math.PI*2/n,X=Math.cos(u),Z=Math.sin(u)
-     const x=X*ca*dy/L-Z*sa,y=-X*Math.hypot(dx,dz)/L,z=X*sa*dy/L+Z*ca
-     const A=[a[0]+x*w,a[1]+y*w,a[2]+z*w],B=[b[0]+x*v,b[1]+y*v,b[2]+z*v]
-     if(i){tri(p,q,A,t,19);tri(A,q,B,t,19)}
-     p=A;q=B
+ for(const tree of items){
+   const {x,z,h,r,kind,fir,slim,old,forest,tint,bark,phase,aspect,fork,edge,seed,
+     age,shoulder,span,base,count,sway}=tree
+   const y=height(x,z),rand=zufall(seed^35277),twigs=zufall(seed^22595)
+   const birch=kind==='birke',willow=kind==='weide',pine=kind==='foehre'
+   const laerche=kind==='laerche',oak=kind==='eiche',beech=kind==='buche'
+   const tall=kind==='esche'||birch||slim||kind==='birne'
+   const open=pine||kind==='esche'||birch||oak||old
+   const w=Math.max(.061,Math.min(.423,h*(tall?.011:old?.022:oak?.02:.015)*(.77+.41*age+.19*fork)))
+   const pos=(a,f,d)=>[x+r*d*Math.cos(a),y+h*f,z+r*aspect*d*Math.sin(a)]
+   const clearance=edge?height(x-edge.nx*edge.d,z-edge.nz*edge.d)+2.55:0
+   function trim(p){
+     if(!edge)return p
+     edge.prune(p,Math.max(0,p[1]-clearance)*1.3)
+     // An Kurven und steilen Böschungen kann ein tiefer Trieb trotz
+     // korrektem Lot auf die nächste Kante den Weg berühren. Nur dort
+     // bis in den freien Kreis um den Standort zurückschneiden.
+     if(tree.cover&&p[1]<clearance+4){
+       const dx=p[0]-x,dz=p[2]-z,d2=dx*dx+dz*dz
+       if(d2>=edge.d*edge.d&&p[1]<height(p[0],p[2])+2.55){
+         const type=tree.cover(p[0],p[2])
+         if(type==='path'||type==='walk'){
+           const scale=Math.max(.5*edge.d,edge.d-.083)/Math.sqrt(d2)
+           p[0]=x+scale*dx;p[2]=z+scale*dz
+         }
+       }
+     }
+     return p
    }
- }
- for(const {x,z,h,r,kind,fir,slim,old,tint,bark,phase,aspect,fork,edge} of items){
-   const y=height(x,z),near=lod===3,far=lod===1
-   const point=(a,v,d)=>[x+r*d*Math.cos(a),y+h*v,z+r*aspect*d*Math.sin(a)]
-   const lean=point(phase,.58,.08),root=[x,y-.51,z]
-   const w=Math.max(.076,Math.min(.362,h*(slim?.012:old?.021:.016)))
-   // Im 2-m-Raster kann die Basis eines dicken Stamms noch in den
-   // Weg reichen. Nur den Fuss zurücksetzen, die Kronenspitze bleibt.
-   if(edge&&edge.d<w+.11){
-     root[0]+=(w+.11-edge.d)*edge.nx
-     root[2]+=(w+.11-edge.d)*edge.nz
-     root[1]=height(root[0],root[2])-.51
+   // Abstandsreserve unter der Krone. Auch die Aussenseite eines
+   // schrägen Astes bleibt neben dem Gehweg und den Trottoirkanten.
+   // Zwei zusammenhängende Aststücke teilen sich den Querschnitt an
+   // der Gabel. Das hält die Rinde auch in der Nahansicht geschlossen.
+   function limb(a,b,w1,w2,n,c=bark,joint=null){
+     const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2]
+     const L=Math.hypot(dx,dy,dz)
+     if(L<.002)return
+     const k=1/Math.max(.000001,L*(L+dy)),ring=[]
+     let p,q,first
+     for(let j=0;j<n;j++){
+       const u=phase+tau*j/n,U=Math.cos(u),V=Math.sin(u)
+       const s=U*dx+V*dz
+       const X=U-s*dx*k,Y=-s/L,Z=V-s*dz*k
+       const A=joint?joint[j]:trim([a[0]+X*w1,a[1]+Y*w1,a[2]+Z*w1])
+       const B=trim([b[0]+X*w2,b[1]+Y*w2,b[2]+Z*w2])
+       if(j){tri(p,q,A,c,19);tri(A,q,B,c,19)}else first=A
+       ring.push(B)
+       p=A;q=B
+     }
+     tri(p,q,first,c,19);tri(first,q,ring[0],c,19)
+     return ring
    }
-   const clearance=edge?height(x-edge.nx*edge.d,z-edge.nz*edge.d)+2.5:0
-   function prune(p){
-     edge.prune(p,Math.max(0,p[1]-clearance)*2)
-   }
-   if(!far||!fir)limb(root,lean,w,w*.64,bark,near?7:3)
-   // Versetzte, geschlossene Kronen mit dunkler Unterseite und hellerer Spitze.
-   function tuft(a,offset,lo,hi,width,t,n,cone=false){
-     const [X,,Z]=point(a,0,offset)
-     const tip=[X+.115*width*r*Math.cos(a),y+h*hi,Z+.105*width*r*Math.sin(a)]
-     const foot=[X,y+h*lo,Z],bottom=colour(t,.838),bright=colour(t,1.074)
-     if(edge)prune(foot)
-     const radius=r*width
+   // Geschlossene Blattkörper mit zwei versetzten Umringen, oder ein
+   // spitzer Nadelquirl mit gesenktem Saum. Der oberste Trieb behält
+   // in jeder Detailstufe dieselbe Höhe und die gemessene Lage.
+   function krone(a,offset,lo,hi,width,t,n,profil=0,leader=false){
+     const [X,,Z]=pos(a,0,offset),R=r*width
+     const cone=profil===1,klein=profil===2
+     const top=leader?[x,y+h,z]:trim([X+.13*R*Math.cos(a),y+h*hi,Z+.09*R*Math.sin(a)])
+     const foot=trim([X,y+h*lo,Z]),bottom=colour(t,.775),bright=colour(t,1.108)
+     const shoulderR=leader?.647+.083*shoulder:willow?.89:open?.73:.814
+     const lower=cone?.149:klein?.419:willow?.55:.322
+     const upper=willow?.816:pine?.645:.717
+     const twist=tau*.258/n,ct=Math.cos(twist),st=Math.sin(twist)
      let p,q
      for(let j=0;j<=n;j++){
-       const i=j%n,u=a+i*Math.PI*2/n
-       const R=radius*(1+.12*Math.cos(2.47*i+a))
-       const dx=R*Math.cos(u),dz=R*Math.sin(u)*aspect
-       const v=.043*Math.sin(a+i*2.61)
-       const A=[X+dx,y+h*(lo+(hi-lo)*((cone?.136:.376)+v)),Z+dz]
-       const B=cone?A:[X+dx*.81,y+h*(lo+(hi-lo)*(.753-v)),Z+dz*.81]
-       if(edge){
-         prune(A)
-         if(!cone)prune(B)
-       }
+       const i=j%n,u=a+i*tau/n
+       const b=phase*1.413+i*3.835+a*1.869
+       const scale=R*(.95+(cone?.206:.173)*Math.cos(b))*(cone&&i%2&&n>6?.825:1)
+       const dx=scale*Math.cos(u),dz=scale*Math.sin(u)
+       const v=.094*Math.sin(.56*a+i*2.61+phase)
+       const A=trim([X+dx,y+h*(lo+(hi-lo)*(lower+v)),Z+dz*aspect])
+       const B=cone||klein?A:trim([X+(dx*ct-dz*st)*shoulderR,
+          y+h*(lo+(hi-lo)*(upper-v*.69)),Z+(dx*st+dz*ct)*aspect*shoulderR])
        if(j){
          tri(A,foot,p,bottom)
-         if(!cone){tri(p,q,A,t);tri(A,q,B,t)}
-         tri(q,tip,B,bright)
+         if(B!==A){tri(p,q,A,t);tri(A,q,B,t)}
+         tri(q,top,B,bright)
        }
        p=A;q=B
      }
    }
+   const root=[x,y-.49,z]
+   if(edge&&edge.d<w+.11){
+     root[0]+=(w+.11-edge.d)*edge.nx
+     root[2]+=(w+.11-edge.d)*edge.nz
+     root[1]=height(root[0],root[2])-.49
+   }
+   const split=Math.max(.12,base*(fir?.86:willow?1.04:open?.69:.83))
+   const trunk=pos(phase,split,sway*(old?.56:.27))
+   const head=pos(phase+1.52,.68,sway*.4)
+   if(far){
+     limb(root,head,w,w*.51,3)
+     if(fir){
+       krone(phase,0,base,.818,.99,colour(tint,.89),4,1)
+       krone(phase+1,0,base+(1-base)*.456,1,.606,tint,4,1,true)
+     }else krone(phase,sway*.41,base,1,slim?.872:.981,tint,4,0,true)
+     continue
+   }
+   const joint=limb(root,trunk,w*1.195,w*.81,near?6:4)
+   limb(trunk,head,w*.81,w*.36,near?6:4,bark,joint)
+   if(near&&!forest&&age>.28&&w>.086&&!edge){
+     for(let j=0;j<3;j++){
+       const a=phase+j*2.20,L=w*(1.36+.85*fork)
+       const X=x+Math.cos(a)*L,Z=z+Math.sin(a)*L
+       limb([X,height(X,Z)-.086,Z],[x,y+.5*w+.131,z],w*.333,w*.71,4,colour(bark,.82))
+     }
+   }
    if(fir){
-     const count=far?2:near?(kind==='tanne'?4:6):3
-     const low=kind==='tanne'?.22:.108
-     for(let i=0;i<count;i++){
-       const f=i/count
-       tuft(phase+2.4*i,.064*f,low+(.92-low)*f,
-          Math.min(1,low+(.92-low)*f+(.942-low)*1.65/count+.058),
-          (1-.815*f)*(i===0?.942:1),colour(tint,.86+.28*f),far?4:near?8:5,true)
+     const n=near?count:3,low=base
+     for(let i=0;i<n;i++){
+       const f=i/n,a=phase+2.4*i
+       const hi=i===n-1?1:Math.min(.985,low+(1-low)*(f+(laerche?1.73:2.08)/n))
+       const R=1-(kind==='tanne'?.776:.861)*f
+       const t=colour(tint,.805+.315*f+.053*Math.sin(i+a))
+       krone(a,sway*(1-f)*.37,low+(.887-low)*f,hi,R,t,near?8:5,1,i===n-1)
+       // Kränze aus einzelnen Zweigen geben der Silhouette Lücken.
+       if(near&&i<n-1){
+         const lo=low+(.887-low)*f
+         for(let j=0;j<(forest?2:3);j++){
+           const phi=a+2.34*j
+           krone(phi,R*(.68+.07*Math.sin(phi)),Math.max(.063,lo-.061*R),
+             lo+(hi-lo)*.52,R*(laerche?.316:.384),colour(t,.98+.094*Math.cos(phi)),4,1)
+         }
+       }
      }
      continue
    }
-   const weep=kind==='weide',birch=kind==='birke'
-   const base=slim?.195:old?.315:weep?.235:.31+.08*fork
-   tuft(phase,.082,base,1,far?.966:slim?.86:.753,tint,far?4:near?8:5)
-   if(far)continue
-   const count=near?(weep?8:slim?4:5+Math.round(fork*2)):3
-   for(let i=0;i<count;i++){
-     const a=phase+2.39996*i,ratio=(fork+i*.382)%1
-     const d=(slim?.31:.555)+ratio*.094
-     const lo=weep?.079+ratio*.211:base-.058+ratio*(slim?.352:.19)
-     const hi=Math.min(.976,(weep?.721:.76)+ratio*.237)
-     if(near)limb(point(phase,old?.228:.294+.067*ratio,.037),point(a,(lo+hi)*.5,d),w*.55,w*.17,bark,4)
-     const tone=colour(tint,.82+ratio*.33)
-     tuft(a,d,lo,hi,(weep?.41:.435)+.087*(1-ratio),tone,near?6:4)
-     if(near&&(birch||weep||old)){
-       const c=old&&kind!=='bluete'&&ratio>.83?0xd8d2a6:colour(tone,1.097)
-       tuft(a-.185,d+.157,weep?.056+ratio*.084:lo+.055,hi-.055,.258,c,5)
+   // Eine hoch angesetzte Schirmkrone, ein schlanker Leittrieb oder
+   // ein breit gegabelter Obstbaum haben verschiedene Astansätze.
+   const core=pine?.528:open?.493:slim?.761:beech?.782:.682
+   const start=base+(1-base)*(open?.248:.091)
+   krone(phase,sway*.49,start,1,core,tint,near?7:5,0,true)
+   const n=near?count:3
+   for(let j=0;j<n;j++){
+     const a=phase+2.39996*j+.36*rand(),p=rand(),q=rand()
+     const side=1+sway*Math.cos(a-phase)
+     const d=(slim?.287:pine||oak?.65:.53)*side*(.82+.41*q)
+     const mid=base+(1-base)*(.327+.41*p)
+     const half=.5*span*(1-base)*(.69+.26*q)
+     const lo=willow?.068+.239*p:Math.max(base*.71,mid-half)
+     const hi=willow?.753+.151*q:Math.min(.978,mid+half)
+     const W=(.371+rand()*.136)*(slim?.88:pine?1.07:1)
+     const t=colour(tint,.796+.29*p+.107*rand())
+     krone(a,d,lo,hi,near?W:W*1.17,t,near?5:4)
+     if(!near)continue
+     const end=pos(a,(lo+hi)*.5,d)
+     const elbow=pos(a-.17+.26*twigs(),split+(mid-split)*(old||oak?.337:.54),d*.51)
+     const from=trunk.map((v,i)=>v+(head[i]-v)*p*.41)
+     if(forest&&!oak)limb(from,end,w*.45,w*.135,3)
+     else{
+       const bend=limb(from,elbow,w*.56,w*.342,4)
+       limb(elbow,end,w*.342,w*.106,4,bark,bend)
+     }
+     const satellite=willow?3:forest?1:2
+     for(let k=0;k<satellite;k++){
+       const b=a+(k-.5)*.42,u=twigs()
+       const low=willow?.051+u*.212:lo+(hi-lo)*(.022+.32*u)
+       const high=willow?hi-.061:low+(hi-low)*(.54+twigs()*.415)
+       const width=W*(willow?.284:.33+twigs()*.23)
+       const C=kind==='bluete'&&q>.53?0xf6ddd1:colour(t,.92+u*.244)
+       krone(b,d+W*(willow?.69:.66),low,high,width,C,4,willow?0:2)
      }
    }
  }
@@ -249,14 +385,14 @@ export function treeGeometry(THREE,items,height,lod){
 }
 
 export function drawTrees({THREE,root,material,height,ways,ground,trees,footEdge}){
- const groups=positions(ways,ground,trees,footEdge),ink=material(0xffffff,48)
+ const groups=baumbestand(ways,ground,trees,footEdge),ink=material(0xffffff,48)
  let lastX=Infinity,lastZ=Infinity
  return function updateTrees(x,z){
    if(Math.abs(x-lastX)+Math.abs(z-lastZ)<12)return
    lastX=x;lastZ=z
    for(const g of groups){
-     const d=Math.hypot(Math.max(0,g.ox-x,x-g.ox-200),Math.max(0,g.oz-z,z-g.oz-200))
-     const lod=d>(g.lod?1060:1000)?0:d<(g.lod===3?112:86)?3:d>=(g.lod>=2?271:245)?1:2
+     const d=Math.hypot(Math.max(0,g.ox-x,x-g.ox-size),Math.max(0,g.oz-z,z-g.oz-size))
+     const lod=d>(g.lod?1060:1000)?0:d<(g.lod===3?86:65)?3:d>=(g.lod>=2?253:224)?1:2
      if(g.lod===lod)continue
      if(g.mesh){
        root.remove(g.mesh)

@@ -7,7 +7,7 @@ import {garagen,byGarage} from './eichenweg.js'
 import {atAhorn} from './ahorn.js'
 import {atOststeg} from './oststeg.js'
 import {atHolzplatz} from './waldwege.js'
-const keepClear=(x,z,r)=>westGarden(x,z,r)||atAhorn(x,z,r)||atOststeg(x,z,r)||atHolzplatz(x,z,r)||atWestbruecke(x,z,r)||atBaechPark(x,z,r)
+export const keepClear=(x,z,r)=>westGarden(x,z,r)||atAhorn(x,z,r)||atOststeg(x,z,r)||atHolzplatz(x,z,r)||atWestbruecke(x,z,r)||atBaechPark(x,z,r)
 // Niedrige Hecken, Gras und Blüten folgen den Grünflächen aus dem
 // Flächenimport. Das Laub ist im Stil der Druckgrafiken facettiert.
 import {porches,connections} from './porches.js'
@@ -207,6 +207,29 @@ function verge(face,segment,near,height,footEdge){
  if(kind===2){
    prism(0,len,.08,.266,-.245,.266,0x9b8972,0xb5aa8d)
    if(near)prism(-.015,len+.015,.05,.29,.26,.324,0x746758,0xc3b69d)
+   // Die Pfosten bleiben auf dem massiven Mauerkern. Jede Teilfläche
+   // folgt ihrem eigenen Gefälle bis zur gemeinsamen Stosskante.
+   if(segment.zaun){
+     const {typ,c,kappe,hoch}=segment.zaun
+     const post=typ===1?.041:.027
+     for(const t of segment.anschluss?[0]:[0,len])prism(t-post,t+post,.143,.211,.25,hoch+.039,c,kappe)
+     if(typ===1){
+       for(let i=0;i<3;i++){
+         const y=.379+i*(hoch-.408)/3
+         prism(0,len,.116,.15,y,y+(hoch-.52)/3,c,kappe)
+       }
+     }else{
+       prism(0,len,.14,.214,hoch-.052,hoch,c,kappe)
+       prism(0,len,.154,.191,.381,.422,c,kappe)
+       if(near){
+         const n=Math.ceil(len/(typ===2?.135:.167)),w=typ===2?.043:.013
+         for(let i=0;i<n;i++){
+           const t=len*(i+.5)/n
+           prism(t-w,t+w,.122,.16,.348,typ===2?hoch+.031:hoch-.015,c,kappe)
+         }
+       }
+     }
+   }
    return
  }
  if(!near)return
@@ -228,6 +251,15 @@ function gardenEdges(model){
    if((x===216.58&&z===-2.13)||(x===225.4&&z===70.35)||(x===245.57&&z===66.1))continue
    const d=Math.hypot(u-x,v-z),dx=(u-x)/d,dz=(v-z)/d
    const length=d/Math.ceil(d/1.29)
+   // Die Form bleibt am ganzen Mauerabschnitt gleich, unabhängig
+   // von Kacheln, Detailstufe oder Reihenfolge der geladenen Gärten.
+   const key=(Math.imul(Math.round(x*4),13787)^Math.imul(Math.round(z*4),719))>>>0
+   const typ=1+(key>>>2)%3
+   const zaun=kind===2&&d>2.48&&key%5<3?{
+     typ,hoch:.843+(key>>>7)%5*.058,
+     c:typ===3?0x344644:[0x795639,0x8c6942,0x565343,0x643f2b,0x43554b][(key>>>11)%5],
+     kappe:typ===3?0x738684:0xb19467
+   }:null
    const bed=kind===3||kind===0&&Math.abs(Math.round(x*101+z*7))%5===1
    // Die AV-Kante und das vereinfachte Gartenpolygon können sich
    // leicht überschneiden. Die ganze Einfassung parallel zurücksetzen,
@@ -264,7 +296,11 @@ function gardenEdges(model){
        const w=kind===1?.75:.255
        blocks.push([at(0,.127),at(len,.127),at(len,w),at(0,w)].flat())
      }
-     segments.push({x:X,z:Z,dx,dz,len,kind,h:high,bed})
+     if(zaun){
+       const last=segments.at(-1)
+       if(last?.zaun===zaun&&Math.hypot(last.x+dx*last.len-X,last.z+dz*last.len-Z)<.001)last.anschluss=true
+     }
+     segments.push({x:X,z:Z,dx,dz,len,kind,h:high,bed,zaun})
    }
    for(let t=0;t<d-.01;t+=length)trim(t,length)
    for(const r of blocks)ground.block(r)

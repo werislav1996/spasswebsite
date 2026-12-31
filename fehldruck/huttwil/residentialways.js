@@ -1,3 +1,4 @@
+import {gussdeckel} from './strassenbelag.js'
 // Quartierstrassen vom Brunnenplatz nach aussen. Die Mitte kommt aus dem
 // amtlichen Strassenverzeichnis, der genaue Fahrbahnrand aus MOPUBE.
 // Viele der schmalen Strassen haben hier gar kein separates Trottoir.
@@ -153,11 +154,10 @@ export function shapeRoads(ways,height,margins){
 
 // Für die Darstellung nur Zellen im Nahbereich vorhalten. Lose
 // Rinnensteine bleiben auf der Strassenseite der Vermessungsgrenze.
-export function marginTiles(margins){
+export function marginTiles(margins,deckel=[]){
   const cells=new Map()
-  for(const item of margins){
-    const x=Math.floor(item.x/32)*32,z=Math.floor(item.z/32)*32
-    const k=key(x,z)
+  for(const items of [margins,deckel])for(const item of items){
+    const x=Math.floor(item.x/32)*32,z=Math.floor(item.z/32)*32,k=key(x,z)
     if(!cells.has(k))cells.set(k,{bounds:[x-2,z-2,x+34,z+34],margins:[]})
     cells.get(k).margins.push(item)
   }
@@ -166,7 +166,9 @@ export function marginTiles(margins){
 
 export function drawMargins(margins,base,tile,quad){
   const out={side:[],gutter:[],lip:[],drain:[],grit:[]}
-  for(const {x,z,u,v,drive,verge} of margins){
+  for(const item of margins){
+    if(item.stil!==undefined){gussdeckel(out,item,base,tile,quad);continue}
+    const {x,z,u,v,drive,verge}=item
     const dx=u-x,dz=v-z,len=Math.hypot(dx,dz)
     const p=(t,d)=>[x+dx*t+dz*d/len,z+dz*t-dx*d/len]
     const band=(target,l,r,a,b,y)=>{
@@ -192,6 +194,18 @@ export function drawMargins(margins,base,tile,quad){
       const width=(a,b)=>.085+.073*Math.abs(Math.cos(a*1.35+b*.912))
       tile([p(0,-width(x,z)),p(1,-width(u,v)),p(1,.018),p(0,.018)],
         out.grit,(x,z)=>base(x,z)+.006)
+      // Kleine Splittnester innerhalb des Kiesbands, in der Nähe
+      // sichtbar. Schmale Seitenstücke und Einfahrten bleiben frei.
+      const muster=Math.abs(Math.round(x*149+z*123))
+      if(len>.51&&muster%4===1){
+        for(let j=0;j<3;j++){
+          const t=.21+j*.227+(muster%11)*.012
+          const d=-.017-((muster+j*5)%9)*.006
+          const r=(.02+((muster+j*3)%7)*.004)/len
+          tile([p(t-r,d-.011),p(t+r,d-.017),p(t+r*.4,d+.018),p(t-r,d+.012)],
+            j===1?out.lip:out.side,(x,z)=>base(x,z)+.012)
+        }
+      }
     }else if(drive&&x>216.91&&x<224.33&&Math.abs(z-70.56-(x-216.91)*1.6/7.41)<.021){
       // Südliche Einfahrt Oberdorfparkplatz. Die Gitterfuge bleibt
       // unter der Bodenfarbe der Vortrittslinie. Bauform nachgebildet.

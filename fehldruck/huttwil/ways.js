@@ -1,3 +1,4 @@
+import {fahrspuren,strassendruck} from './strassenbelag.js'
 import {schienenLuecke} from './luzernbruecke.js'
 import {paintBushof} from './bushof.js'
 import {paintBahnNord} from './ribimatteNord.js'
@@ -29,6 +30,7 @@ export async function loadWays() {
   ways.layers=layers(ways)
   ways.cover=makeSurfaceIndex(ways.layers)
   ways.trails=fusswege(ways.areas,ways.cover)
+  ways.belag=fahrspuren(ways)
   return ways
 }
 
@@ -138,6 +140,27 @@ function atlas(ways) {
     }
   }
   for (const {type,rings,surface,water} of ways.layers??ways.areas) add(type,rings,true,surface,water)
+  // Der Verschnitt erfolgt einmal pro Kachel und ausschliesslich auf
+  // den Strassenflächen. Ein Überstand von 10 m hält alle Anschnitte
+  // der Fahrspuren bei gleichzeitiger Verkleinerung deckungsgleich.
+  for(const spur of ways.belag?.spuren??[]){
+    for(let x=size*Math.floor((spur.x-10)/size);x<=spur.x+10;x+=size){
+      for(let z=size*Math.floor((spur.z-10)/size);z<=spur.z+10;z+=size){
+        const ort=cells.get(x+'/'+z)
+        if(ort)(ort.spuren??=[]).push(spur)
+      }
+    }
+  }
+  for(const ort of cells.values()){
+    if(!ort.spuren)continue
+    const region=new Path2D()
+    let zuletzt=-1
+    for(const [i,record] of ort.entries())if(record.type==='road'){
+      region.addPath(record.path)
+      zuletzt=i
+    }
+    if(zuletzt>=0)ort.splice(zuletzt+1,0,{type:'belag',path:region})
+  }
   for (const line of ways.tracks) add('track',[line],false)
   return cells
 }
@@ -160,6 +183,15 @@ function paint(records,ox,oz,pixels) {
   const fields=['#9ca85b','#819651','#a7ac65','#809957','#a4a76b','#8eaa61']
   const lawns=['#81a259','#79a052','#719654','#88a659','#829e57','#789850']
   for (const {path,trail,border,type,variant,surface,water,angle} of records) {
+    if(type==='belag'){
+      if(pixels>=512){
+        ctx.save()
+        ctx.clip(path,'evenodd')
+        strassendruck(ctx,records.spuren,pixels)
+        ctx.restore()
+      }
+      continue
+    }
     if(trail){paintPath(ctx,path,trail);continue}
     if(water){printWater(ctx,path,water);continue}
     if (type==='track') {
@@ -252,6 +284,15 @@ const land = `
   else if(c.g>c.r+.08 && c.g>c.b && c.r>.38) mode=38.;
   else if(c.g>c.r+.009 && c.g>c.b) mode=23.;
   else if(c.g>c.b+.18 && c.r<c.g+.074) mode=38.;
+  // Auf Strassen bleiben Flicken und Gebrauchsspuren im Farbdruck.
+  // Die unregelmässige Körnung folgt beim Kachelwechsel der Welt.
+  else if(c.b>c.r+.018 && c.r<.437){
+    vec2 q=world.xz;
+    float sicht=1.-smoothstep(6.,41.,distance(cameraPosition,world));
+    c*=.915+.132*belag(q*.36)+.053*belag(q*1.73);
+    c+=vec3(.076,.071,.065)*(hash(floor(q*24.))-.5)*sicht;
+    mode=4.;
+  }
   else if(c.b>c.r+.01 || c.r<.55) mode=4.;
   else mode=5.;
 `

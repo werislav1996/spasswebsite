@@ -84,6 +84,52 @@ function jungwuchs(face,x,y,z,h,rand){
   }
 }
 
+// Schräge Schnittfläche, Borkenrand und heller Splint am Waldweg.
+// Die auslaufenden Wurzeln folgen einzeln der Böschung.
+function stock(face,height,x,z,r,rand){
+  const y=height(x,z),h=r*(.82+.83*rand()),tilt=.06+.24*rand(),rot=rand()*6.28
+  const centre=[x,y+h,z],base=[],ring=[],cut=[],heart=[]
+  const bark=rand()<.42?0x504539:0x62432d
+  for(let i=0;i<9;i++){
+    const a=i*6.283/9+rot,u=Math.cos(a)*r,v=Math.sin(a)*r,w=.82+.17*rand()
+    const X=x+u*(i%2?1:1.64),Z=z+v*(i%2?1:1.64)
+    base.push([X,height(X,Z)-.06,Z])
+    const at=f=>[x+u*w*f,y+h+v*w*tilt*f,z+v*w*f]
+    ring.push(at(1));cut.push(at(.87));heart.push(at(.66))
+  }
+  for(let i=0;i<9;i++){
+    const j=(i+1)%9,C=i%4===0?0x56552b:bark
+    face(base[i],ring[i],base[j],C);face(base[j],ring[i],ring[j],C)
+    face(ring[i],cut[i],ring[j],bark);face(ring[j],cut[i],cut[j],bark)
+    face(cut[i],heart[i],cut[j],0xceae78);face(cut[j],heart[i],heart[j],0xceae78)
+    face(heart[i],centre,heart[j],0xa48252)
+  }
+}
+
+// Goldene Ähren und violette Blütenähren zwischen den niedrigen Horsten.
+// Schlanke geneigte Prismen tragen je einen spitzen Fruchtstand.
+function aehren(face,height,x,z,rand){
+  const violet=rand()<.26,rot=rand()*6.28,wind=rand()*.095
+  for(let k=0;k<5;k++){
+    const a=k*2.4+rot,u=Math.cos(a),v=Math.sin(a)
+    const X=x+u*.133,Z=z+v*.133,y=height(X,Z),h=.31+.29*rand()
+    const dx=wind+u*.076,dz=v*.091
+    const at=(f,s,t)=>[X+dx*f+s,y+(h+.016)*f-.016,Z+dz*f+t]
+    const root=at(0,0,0),base=at(.756,0,0),tip=at(1,0,0)
+    const r=violet?.027:.015,colour=violet?0x9476af:rand()<.4?0xceae51:0xc0b475
+    const top=[],ear=[]
+    for(let i=0;i<3;i++){
+      const c=Math.cos(a+i*2.094),s=Math.sin(a+i*2.094)
+      top.push(at(.83,c*.009,s*.009));ear.push(at(.865,c*r,s*r))
+    }
+    for(let i=0;i<3;i++){
+      const j=(i+1)%3
+      face(root,top[i],top[j],0x828e36)
+      face(base,ear[j],ear[i],colour);face(ear[i],tip,ear[j],colour)
+    }
+  }
+}
+
 export function wegsaum({ways,ground,height,footEdge},size,key){
   const cells=new Map()
   for(const {pieces} of ways.trails?.values()??[])for(const p of pieces){
@@ -96,6 +142,19 @@ export function wegsaum({ways,ground,height,footEdge},size,key){
     for(const {x,z,dx,dz,len,kind,dist} of cells.get(key(i,j))??[]){
       const rand=seed(x,z),wood=kind==='wald'
       const at=(s,t)=>[x+s*dx+t*dz,z+s*dz-t*dx]
+      // Eigener Zufallsstrom hält die bestehenden Fichten, Farn- und
+      // Kiesgruppen bei Änderungen an den neuen Pflanzungen ortsfest.
+      const spot=seed(x+24.54,z-12.13)
+      if(spot()<len*(wood?.055:.24)){
+        const [u,v]=at(spot()*len,(spot()<.5?1:-1)*(1.12+spot()*(wood?2.72:1.85)))
+        const type=ways.cover(u,v)
+        if(wood&&(type==='forest'||type==='grove')){
+          const r=.131+.213*spot()
+          if(!footEdge(u,v,r*1.71)&&!ground.occupied(u,v,r*1.71))stock(face,height,u,v,r,spot)
+        }else if(type==='field'&&!footEdge(u,v,.42)&&!ground.occupied(u,v,.42)){
+          aehren(face,height,u,v,spot)
+        }
+      }
       if(wood&&rand()<len*.077){
         const sign=rand()<.5?1:-1,d=2.2+rand()*3.85
         for(let j=0;j<4;j++){
@@ -136,7 +195,8 @@ export function wegsaum({ways,ground,height,footEdge},size,key){
               const tone=rand()<.47?0xffedbf:rand()<.75?0xface34:0x978ad5
               for(let k=0;k<3;k++){
                 const X=u+.145*(rand()-.5),Z=v+.145*(rand()-.5)
-                bloom(face,X,height(X,Z),Z,h+.038+.114*rand(),tone)
+                const H=h+.038+.114*rand()
+                if(!footEdge(X,Z,.05))bloom(face,X,height(X,Z),Z,H,tone)
               }
             }
           }

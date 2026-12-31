@@ -40,7 +40,11 @@ export function streets(ways,floor,height){
        }
        const kind=ways.cover(X,Z)
        const street=kind==='road'||kind==='path'||kind==='walk'
-       const score=length(X,Z)*.19+Math.max(0,18-along-t)*.85-visible*.88+(street?0:180)
+       // Freie Sicht ins Feld oder über einen Zaun ist keine Sicht
+       // entlang der Strasse. Insbesondere an kurzen Kurven bleibt der
+       // Fahrbahnverlauf im Bild, inkl. Inseln und schmalen Wegen.
+       const folgt=[7,10,13].every(a=>['road','island','walk','path'].includes(ways.cover(X+dx*a,Z+dz*a)))
+       const score=length(X,Z)*.19+Math.max(0,18-along-t)*.85-visible*.88+(street?0:180)+(folgt?0:19)
        candidates.push({x:X,z:Z,dx,dz,score})
      }
    }
@@ -274,7 +278,7 @@ export function streetWalk(controls,list,plan,go,homes){
  function jump(){
    visited=true
    const home=chosen(),p=(home??current()).site
-   go(p.x,p.z,p,home?.name)
+   go(p.x,p.z,p,home?.name??current().name)
  }
  function show(){
    const {name,lines,site}=current(),home=chosen()

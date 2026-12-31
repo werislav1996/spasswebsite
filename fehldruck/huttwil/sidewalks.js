@@ -1,3 +1,4 @@
+import {freieDeckel} from './strassenbelag.js'
 import {luzernAntritt,bahndamm,luzernDeck,luzernBau} from './luzernbruecke.js'
 import {fahrprofil} from './fahrprofil.js'
 import {mitteBett,mitteBoden} from './mittelperron.js'
@@ -522,7 +523,6 @@ export function sidewalks(ways,height){
   luzernOstStufen(add)
   stufen(add)
   const trittbau=hangtritte(add,base)
-  parts.push(...marginTiles(margins))
   function standing(x,z){
     let y=base(x,z)
     const area=cells.get(key(x,z))
@@ -547,11 +547,17 @@ export function sidewalks(ways,height){
       parkRails(model)
       ahornRails(model,base)
     }
-    let lastX=Infinity,lastZ=Infinity
+    // Die Markierungsdreiecke entstehen nach den Gehwegflächen, aber
+    // noch vor dem ersten Bild. Erst dann freie Schachtstandorte wählen.
+    let lastX=Infinity,lastZ=Infinity,visibleParts
     return (x,z)=>{
       if(Math.abs(lastX-x)+Math.abs(lastZ-z)<6)return
+      if(!visibleParts){
+        const deckel=freieDeckel(ways.belag?.deckel??[],model.root,base,standing)
+        visibleParts=parts.concat(marginTiles(margins,deckel))
+      }
       lastX=x;lastZ=z
-      for(const part of parts){
+      for(const part of visibleParts){
         const [l,t,b,h]=part.bounds
         const dx=Math.max(0,l-x,x-b),dz=Math.max(0,t-z,z-h),d=dx*dx+dz*dz
         if(d<90*90&&!part.group){

@@ -1,3 +1,6 @@
+import {vorplatzautos} from './vorplatzautos.js'
+import {zeichneAutos} from './karosserie.js'
+import {grundstuecke} from './grundstuecke.js'
 import {strassenrand} from './strassenrand.js'
 import {sichtweite} from './sichtweite.js'
 import {uferleben} from './uferleben.js'
@@ -62,13 +65,17 @@ async function start(){
  const guide=streets(ways,floor,height)
  streetSigns(model,guide.list)
  strassenrand(model)
+ grundstuecke(model)
+ const homes=homeVisits(model)
+ vorplatzautos(model,homes)
+ const updateAutos=zeichneAutos(model)
  const updateGardens=drawGardens(model)
  const updateTrees=drawTrees(model)
  kit.finish()
  detail.traverse(o=>o.layers.enable(2))
  const updateDetails=sichtweite(detail,THREE)
  const player={...places[0],air:false}
- let selectedHome=null,ride=null
+ let selectedTarget=null,ride=null
  let lastTime=0,frame=0,dirty=true
  let eyeBase=floor.stand(player)
  const held=new Set(),axis={x:0,y:0}
@@ -94,6 +101,7 @@ async function start(){
    updateHouses(x,z)
    updateTrees(x,z)
    updateGardens(x,z)
+   updateAutos(x,z)
    updateDetails(x,z)
    camera.position.set(x,air?y+108:eyeBase+1.68,z)
    camera.rotation.set(pitch,-yaw,0,'YXZ')
@@ -106,8 +114,8 @@ async function start(){
    if(!lift.hidden)lift.querySelector('span').textContent=player.unten?'Lift zu Gleis 1':'Lift zur PU West'
    const near=places.reduce((p,q)=>Math.hypot(x-p.x,z-p.z)<Math.hypot(x-q.x,z-q.z)?p:q)
    const distance=Math.hypot(x-near.x,z-near.z)
-   if(selectedHome&&Math.hypot(x-selectedHome.x,z-selectedHome.z)>4)selectedHome=null
-   const district=ride?'Lift':player.unten?'PU West':selectedHome?.label??(distance<17?near.name:guide.nearest(x,z)||(distance<76?near.name:'Oberaargau'))
+   if(selectedTarget&&Math.hypot(x-selectedTarget.x,z-selectedTarget.z)>4)selectedTarget=null
+   const district=ride?'Lift':player.unten?'PU West':selectedTarget?.label??(distance<17?near.name:guide.nearest(x,z)||(distance<76?near.name:'Oberaargau'))
    if($('#location').textContent!==district)$('#location').textContent=district
  }
  const reduceMotion=matchMedia('(prefers-reduced-motion:reduce)')
@@ -173,7 +181,7 @@ async function start(){
  function lift(){
    if(ride||suspended()||!amLift(player))return
    release()
-   selectedHome=null
+   selectedTarget=null
    ride={start:{...player},t:0}
    focusWorld()
  }
@@ -196,7 +204,7 @@ async function start(){
    if(on){
      prior={x:player.x,z:player.z,unten:player.unten}
      player.unten=false
-     selectedHome=null
+     selectedTarget=null
    }
    else if(!floor.valid(player.x,player.z)||(prior.unten&&Math.hypot(player.x-prior.x,player.z-prior.z)<.01))Object.assign(player,prior)
    player.air=on
@@ -216,7 +224,7 @@ async function start(){
    if(atlas.open)atlas.close()
    if(menu.open)menu.close()
    if(player.air)aerial(false)
-   selectedHome=label?{x,z,label}:null
+   selectedTarget=label?{x,z,label}:null
    player.unten=unten
    Object.assign(player,view??{x,z,yaw:place?.yaw??player.yaw,pitch:place?.pitch??.058})
    eyeBase=floor.stand(player)
@@ -243,7 +251,7 @@ async function start(){
    $('#places').scrollTop=0
  }
  shopWalk($('#shopwalk'),floor,move,plan.showFront)
- const stepStreet=streetWalk($('#streetwalk'),guide.list,plan,move,homeVisits(model))
+ const stepStreet=streetWalk($('#streetwalk'),guide.list,plan,move,homes)
  $('#plan').onclick=$('#showMap').onclick=openPlan
  $('#pause').onclick=pause
  $('#air').onclick=()=>aerial(!player.air)

@@ -7,6 +7,9 @@ const vertex=`
 varying vec3 world,norm;
 varying vec4 dye,printUV;
 varying vec2 rim;
+#ifdef FUHRPARK
+ attribute vec4 lack;
+#endif
 #ifdef WALD
  attribute vec4 laub;
 #endif
@@ -26,6 +29,9 @@ void main(){
    dye=pigment;
    printUV=panel;
    rim=treatment;
+ #elif defined(FUHRPARK)
+   dye=vec4(lack.rgb,floor(lack.a*255.+.5));
+   printUV=vec4(0.);
  #elif defined(WALD)
    dye=vec4(laub.rgb,floor(laub.a*255.+.5));
    printUV=vec4(0.);
@@ -203,6 +209,20 @@ void main(){
  }else if(mode>=44.&&mode<=46.){
    c=waterColour(world.xz,normalize(cameraPosition-world),c,mode,d);
    light=1.;
+ }else if(mode==54.||mode==55.){
+   // Eine harte Lichtkante auf gefalztem Blech und die Spiegelung
+   // der Umgebung in den Scheiben. Schraffur und Schatten wie am Haus.
+   vec3 v=normalize(world-cameraPosition);
+   vec3 r=reflect(v,n);
+   float horizon=smoothstep(-.03,.115,r.y+.053*sin(r.x*9.+r.z*6.));
+   float band=1.-smoothstep(.015,.076,abs(r.y-.16-.052*r.z));
+   float edge=pow(1.-abs(dot(v,n)),3.);
+   if(mode==55.){
+     c=mix(c*.69,vec3(.56,.68,.725),.62*horizon)+.115*band;
+     alpha=.49+.29*edge+.15*band;
+   }else{
+     c=c*(.9+.115*horizon)+vec3(.073,.086,.09)*(horizon*.63+band+edge);
+   }
  }else if(mode==4.){
    c*=.93+.10*grain*fade+.08*belag(world.xz*vec2(.44,2.6));
    c+=.026*hash(floor(uv*1.9))*fade;
@@ -221,8 +241,21 @@ void main(){
    alpha=.17+.15*glare+.15*pow(1.-abs(dot(normalize(world-cameraPosition),n)),2.);
    c+=.17*glare;
  }else if(mode==19.){
+   #ifdef WALD
+   // Senkrechte Rindenfurchen. Nur die helle Birke trägt quer
+   // versetzte dunkle Narben. Im Abstand verblasst der feine Druck.
+   vec2 r=uv;
+   r.x+=.028*sin(r.y*2.7)+.013*sin(r.y*6.1);
+   float bark=hash(floor(r*vec2(17.,1.36)));
+   float crack=hash(floor(r*vec2(41.,3.4)));
+   float scar=hash(floor((uv+vec2(0.,.009*sin(uv.x*13.)))*vec2(7.1,29.)));
+   float birch=step(.648,c.r);
+   c*=1.+fade*((.265-.16*birch)*(bark-.5)+.14*(crack-.5)
+      -.218*step(.86,crack)*(1.-birch)-.574*step(.87,scar)*birch);
+   #else
    c*=.91+.12*hash(floor(uv*vec2(.14,7.)))*fade;
    c*=1.-.47*rule(uv.y*7.,.027);
+   #endif
  }else if(mode==38.){
    // Frisch gemähter Rasen. Zwei gedämpfte Grüntöne zwischen den Bahnen.
    vec2 q=world.xz;
@@ -353,10 +386,23 @@ void main(){
    c*=.925+.084*hash(floor(q))+.075*(grain-.5)*fade;
    c*=1.-.195*max(rule(q.x,.004),rule(q.y,.009));
  }else if(mode==32.){
+   #ifdef WALD
+   // Kleine versetzte Blattspitzen auf den gedruckten Farbflächen.
+   // Die grossen Schattengruppen bleiben auch aus der Ferne lesbar.
+   vec2 q=uv*vec2(7.2,10.);
+   q.x+=.43*floor(q.y);
+   float s=hash(floor(q));
+   vec2 p=fract(q)-.5;
+   p.y+=(s-.5)*p.x*1.18;
+   float leaf=1.-smoothstep(.24,.44,abs(p.y)+abs(p.x)*.92);
+   c*=1.+fade*(.175*(hash(floor(uv*2.28))-.5)+.13*(s-.5)+leaf*(.29*s-.16));
+   c+=vec3(.129,.135,.042)*leaf*step(.786,s)*fade;
+   #else
    // Unterschiedlich grosse Blattgruppen mit kleinen hellen Blattkanten.
    float leaves=hash(floor(uv*vec2(9.,13.))+floor(world.y*4.));
    c*=.974+(.14*(hash(floor(uv*1.6))-.5)+.097*(leaves-.5))*fade;
    c+=vec3(.059,.061,.016)*step(.93,leaves)*fade;
+   #endif
  }
  if(mode==12.||mode==1.)light=1.;
  else{
@@ -393,7 +439,7 @@ export function printWorld(renderer,scene,detail){
      const tint=new T.Vector4(((hex>>16)&255)/255,((hex>>8)&255)/255,(hex&255)/255,style)
      const uniforms={...shared,tint:{value:tint},sheet:{value:null}}
      materials.set(k,new T.ShaderMaterial({uniforms,vertexShader:vertex,fragmentShader:fragment,
-       side:T.DoubleSide,defines:style===30?{BAU:1}:style===48?{WALD:1}:{}}))
+       side:T.DoubleSide,transparent:style===55,depthWrite:style!==55,defines:style===54||style===55?{FUHRPARK:1}:style===30?{BAU:1}:style===48?{WALD:1}:{}}))
    }
    return materials.get(k)
  }

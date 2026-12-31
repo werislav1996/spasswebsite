@@ -1,82 +1,10 @@
+import {parkieren} from './fuhrpark.js'
 import {rib,ribYaw,hof,hofYaw,hofRows,ribRows} from './plaetze.js'
 import {site} from './platzmodell.js'
-import {white,paper,slate,steel,light,black,charcoal,red} from '../druckbogen.js'
+import {white,paper,slate,steel,light,charcoal,red} from '../druckbogen.js'
 const pi=Math.PI
-const paints=[0xbbbdbb,0xf4eee4,0x2c3744,0x9bafa9,0x242a30,0xd14b40,0xdbded6,
- 0x39424c,0x294975,0xeceadf,0x4f5358,0xababab,0x3a514e,0x721f2e,0xe8e7df]
 
-// Kleine Limousinen, Kombis, Lieferwagen und Kompakte. Die Radebene
-// folgt der Steigung zwischen Vorder- und Hinterachse.
-export function vehicle(model,x,z,a,seed,kind){
- const {ground,height,kit:k}=model
- const [l,w,h,tail,nose]=[[4.47,1.81,1.47,1.44,1.09],[4.57,1.82,1.58,1.98,1.13],
-   [4.71,1.88,2.17,2.21,1.23],[3.69,1.69,1.51,1.53,1.03]][kind]
- const van=kind===2,colour=paints[seed%paints.length],pane=0x3a505d
- const half=l/2,track=w/2,axle=l*.307,c=Math.cos(a),s=Math.sin(a)
- const at=(u,v)=>[x+c*u+s*v,z+c*v-s*u]
- const base=(u,v)=>height(...at(u,v))
- const ends=[-axle,axle].map(u=>(base(u,-.768)+base(u,.768))/2)
- const pitch=Math.atan2(ends[1]-ends[0],2*axle)
- const foot=(ends[0]+ends[1])/2
- const point=(u,y,v)=>{
-   const [X,Z]=at(u*Math.cos(pitch)-y*Math.sin(pitch),v)
-   return [X,foot+u*Math.sin(pitch)+y*Math.cos(pitch),Z]
- }
- const box=(u,y,v,d,b,r,col,m=0,tilt=0)=>k.box(...point(u,y,v),d,b,r,col,m,0,a,pitch+tilt)
- const outline=[[-half,-track],[half,-track],[half,track],[-half,track]].flatMap(q=>at(...q))
- // Keine parkierenden Fahrzeuge in Toren, Mauern oder auf den Gehwegen.
- if(Math.abs(pitch)>.19||[0,.5,1].some(t=>[-1,0,1].some(j=>{
-   const p=at((t-.5)*l,j*track)
-   return ground.occupied(...p,.08)||!['paved','parking','yard'].includes(model.ways.cover(...p))
- })))return false
- ground.block(outline)
- box(0,.389,0,l-.11,.23,w-.114,charcoal)
- box(0,.654,0,l,.474,w,colour)
- box(-.062,.889,0,l-.289,.108,w-.056,colour)
- const mid=(nose-tail)/2,cabin=nose+tail,cap=h-.047,rise=h-.956
- box(mid,cap,0,cabin-.082,.119,w-.137,colour)
- box(mid,.889+rise/2,0,cabin-.034,rise,w-.182,van?colour:pane)
- const slope=(u,run)=>{
-   const b=Math.hypot(run,rise),theta=Math.atan2(run,rise)
-   box(u+run/2,.898+rise/2,0,.101,b,w-.191,pane,0,theta)
-   for(const v of [-1,1])box(u+run/2,.898+rise/2,(track-.081)*v,.085,b,.072,colour,0,theta)
- }
- slope(nose-.02,kind===3?.367:.461)
- if(!van)slope(-tail+.047,kind===0?-.463:-.144)
- for(const side of [-1,1]){
-   const v=side*(track-.062)
-   if(van){
-     box(.69,1.408,v,.989,.793,.086,pane)
-     box(-1.06,1.527,v,1.758,.723,.046,0xc4c6bf)
-     box(-.035,1.288,v,.047,1.442,.041,slate)
-   }else{
-     box(mid,.89+rise/2,v,.096,rise,.087,charcoal)
-     if(kind===1){
-       box(-1.32,1.145,v,.104,rise,.087,colour)
-       box(-.413,h+.057,v*.74,2.71,.047,.067,slate)
-     }
-   }
-   box(.96,1.026,side*(track+.038),.204,.116,.178,colour)
-   box(0,.501,side*track,l-.263,.052,.036,slate)
-   for(const u of [-axle,axle]){
-     const wheel=van?.348:.317,m=track-.027
-     const H=base(u,side*m)-foot-u*Math.sin(pitch)+wheel-.024
-     k.cyl(...point(u,H,side*m),wheel*2,.163,wheel*2,black,0,pi/2,a)
-     k.cyl(...point(u,H,side*(m+.088)),wheel*1.24,.038,wheel*1.24,light,6,pi/2,a)
-     k.cyl(...point(u,H,side*(m+.116)),wheel*.531,.035,wheel*.531,slate,0,pi/2,a)
-     box(Math.sign(u)*cabin*.223-.184,.806,side*track,.181,.042,.038,steel)
-   }
-   box(side*half,.416,0,.082,.109,w-.127,charcoal)
-   box(side*half,.684,0,.033,.281,.996,side>0?charcoal:colour)
-   box(side*(half+.03),.577,0,.033,.118,.491,paper)
-   for(const t of [-1,1])box(side*half,.732,t*(track-.241),.063,.157,.376,side>0?0xffefba:red,12)
- }
- if(van){
-   box(-half,1.457,0,.085,1.221,w-.171,colour)
-   box(-half-.052,1.457,0,.024,1.174,.024,slate)
- }
- return true
-}
+export const vehicle=parkieren
 
 // Elemente mit breitem Betonsockel, geneigter Schulter und schmalem Kopf.
 export function barrier(model,x,z,yaw,index){

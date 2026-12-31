@@ -340,7 +340,11 @@ function hillGrade(edits,height,cover,margins,trails){
     const y=old?original+(old.target-original)*old.weight:original
     const kind=cover(a,b)
     const fixed=narrow?old!==undefined||!natural.has(kind):kind==='water'
-    const p={a,b,y,original:y,id,fixed,narrow}
+    // In Wald und Feld liegt die vermessene Trittspur häufig zwischen
+    // zwei weiter auseinanderliegenden Höhen des 4-m-Rasters. Innerhalb
+    // eines Gartens bleiben wesentlich kleinere Korrekturen zulässig.
+    const radius=(kind==='path'||kind==='field'||kind==='forest')?.54:.32
+    const p={a,b,y,original:y,id,fixed,narrow,radius}
     nodes.set(id,p)
     return p
   }
@@ -391,28 +395,29 @@ function hillGrade(edits,height,cover,margins,trails){
   // Querprofile auch im interpolierten Aussengitter. Die Wegmitte
   // steigt weiter mit dem Hang. Strasse, Wasser und bereits bearbeitete
   // Knoten bleiben stehen. Nur einzelne sehr steile Knicke längs mildern.
+  // Beide Enden mit einbeziehen. Gerade an einer Spitzkehre treffen
+  // zwei unterschiedliche Tangenten auf dasselbe Geländedreieck.
   narrow=true
-  for(const {pieces,distance} of trails?.values()??[])for(const {x,z,dx,dz,len,dist} of pieces){
-    const n=Math.ceil(len/.55)
-    for(let i=0;i<n;i++){
-      const s=(i+.5)*len/n,a=x+dx*s,b=z+dz*s
-      if(dist+s<.62||distance-dist-s<.62)continue
+  for(const {pieces} of trails?.values()??[])for(const {x,z,dx,dz,len} of pieces){
+    const n=Math.ceil(len/.36)
+    for(let i=0;i<=n;i++){
+      const s=i*len/n,a=x+dx*s,b=z+dz*s
       const X=.43*dz,Z=-.43*dx
       const cross=Math.abs(height(a+X,b+Z)-height(a-X,b-Z))
       const climb=Math.abs(height(a-Z,b+X)-height(a+Z,b-X))
-      if(cross<.043&&climb<.46||cover(a,b)!=='path')continue
+      if(cross<.028&&climb<.44||cover(a,b)!=='path')continue
       profile(a+X,b+Z,a-X,b-Z,.054)
-      if(climb>.46)profile(a-Z,b+X,a+Z,b-X,.396)
+      if(climb>.4||a< -1450)profile(a-Z,b+X,a+Z,b-X,a< -1450?.34:.396)
     }
   }
-  for(let i=0;i<5;i++)for(const {terms,denom,limit} of rows){
+  for(let i=0;i<12;i++)for(const {terms,denom,limit} of rows){
     let d=0
     for(const [p,w] of terms)d+=p.y*w
     if(Math.abs(d)<=limit)continue
     const adjustment=(d-Math.sign(d)*limit)*.78/denom
     for(const [p,w] of terms)if(!p.fixed){
       const y=p.y-adjustment*w
-      p.y=p.narrow?Math.max(p.original-.32,Math.min(p.original+.32,y)):y
+      p.y=p.narrow?Math.max(p.original-p.radius,Math.min(p.original+p.radius,y)):y
     }
   }
   for(const {a,b,id,y,original} of nodes.values()){

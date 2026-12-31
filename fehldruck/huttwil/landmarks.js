@@ -291,32 +291,10 @@ function church(k,height,ground){
 
 }
 
-// Geparkte Fahrzeuge stehen auf den markierten Feldern. Lackierung und
-// Ausführung sind erfunden. Türen und Fahrwerk sind reine Aussendetails.
-export function car(k,height,ground,x,z,a,c,van=false){
- const {p,box}=front(k,x,z,a),y=height(x,z)
- const frame=van?1.1:.84
- box(0,y+.34,0,4.04,.24,1.69,black)
- box(0,y+.6,0,4.26,.48,1.78,c)
- box(-.18,y+.903,0,3.07,.18,1.76,c)
- box(-.27,y+.98+frame*.26,0,2.78,frame*.62,1.655,0x283942)
- box(-.25,y+.97+frame*.61,0,2.78,.105,1.69,c)
- for(const side of [-1,1]){
-   const v=side*.831
-   for(const u of [-1.6,-.28,1.06])box(u,y+.977+frame*.29,v,.097,frame*.61,.057,c)
-   for(const u of [-1.34,1.32]){
-      k.cyl(...p(u,y+.32,v),.655,.167,.655,black,0,pi/2,a)
-      k.cyl(...p(u,y+.32,v*1.114),.377,.045,.377,steel,6,pi/2,a)
-      k.cyl(...p(u,y+.32,v*1.144),.169,.036,.169,slate,6,pi/2,a)
-   }
-   for(const u of [-1.18,.027])box(u,y+.786,side*.895,.222,.044,.04,steel)
-   box(1.05,y+1.011,side*.996,.196,.145,.24,c)
-   box(side*2.137,y+.406,0,.058,.184,1.688,charcoal)
-   box(side*2.171,y+.545,0,.019,.116,.58,paper)
-   for(const t of [-.66,.66])box(side*2.14,y+.697,t,.079,.165,.375,side>0?0xf8e8bf:red,12)
- }
- const corners=[[-2.17,-.91],[2.17,-.91],[2.17,.91],[-2.17,.91]]
- ground.block(corners.flatMap(([u,v])=>{const [x,,z]=p(u,0,v);return [x,z]}))
+// Auch die einzeln gesetzten Parkplätze verwenden dieselbe Bibliothek.
+// Die vorgegebenen Lackfarben und die frühere Stellfläche bleiben erhalten.
+export function car(kit,height,ground,x,z,a,c,van=false){
+ return vehicle({kit,height,ground},x,z,a,c,van?5:4,c)
 }
 function furniture(k,height,ground){
  for(const args of [[-363.2,-228.7,-.17,0xbdb8ac],[-380.65,-243.15,1.56,0x324352],

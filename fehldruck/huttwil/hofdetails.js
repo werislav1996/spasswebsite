@@ -283,5 +283,7 @@ export function hofdetails(model){
    }
    model.kit.end()
  }
+ // Nur die noch freien Achsen der gewählten Wand weitergeben.
+ if(records.length)model.hofseiten=records
  return records
 }

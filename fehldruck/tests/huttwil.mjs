@@ -1,3 +1,5 @@
+import {vorplatzautos} from '../huttwil/vorplatzautos.js'
+import {grundstuecke} from '../huttwil/grundstuecke.js'
 import {sichtweite} from '../huttwil/sichtweite.js'
 import {strassenrand} from '../huttwil/strassenrand.js'
 import {uferleben} from '../huttwil/uferleben.js'
@@ -326,6 +328,18 @@ console.log('Huttwil · '+seats.length+' Gartensitzplätze, '+model.balconies.le
 const guide=streets(ways,floor,paths.height)
 const signs=streetSigns(model,guide.list)
 const geraete=strassenrand(model)
+grundstuecke(model)
+const privat=vorplatzautos(model,homeViews)
+assert(privat.length>=45)
+for(const {site,axis,name} of destinations){
+ assert(floor.valid(site.x,site.z),'Hausansicht blockiert '+name)
+ for(const {x,z} of privat){
+   const a=site.x-axis.x,b=site.z-axis.z
+   const t=Math.max(0,Math.min(1,((x-axis.x)*a+(z-axis.z)*b)/(a*a+b*b||1)))
+   assert(Math.hypot(axis.x+a*t-x,axis.z+b*t-z)>3.3,'Zugang verdeckt '+name)
+ }
+}
+console.log('Huttwil ·',privat.length,'Autos auf Hausvorplätzen,',destinations.length,'Hausansichten frei')
 assert(geraete.length>190&&geraete.length<330)
 for(const {x,z,ring} of geraete){
  assert(ring.every(([u,v])=>ways.cover(u,v)==='garden'))
@@ -457,7 +471,7 @@ assert.equal(places.filter(p=>p.passage).length,16)
  assert.equal(axes,502)
  assert.equal(stops,3)
  assert(Math.abs(length-50874)<1)
- assert(steep/cross<.006,'Zu viele schräg abfallende Wegstücke')
+ assert(steep/cross<.0003,'Zu viele schräg abfallende Wegstücke')
  // Vom Hintereingang an der Spitalstrasse über den Gleiseinsatz
  // und die Rampe zum Steg sowie längs des tiefer liegenden Ufers.
  for(const approach of [
@@ -477,7 +491,7 @@ assert.equal(places.filter(p=>p.passage).length,16)
    if(last!==undefined)assert(Math.abs(y-last)<.226,'Einzelstufe am Flurweg')
    last=y
  }
- assert.equal(risers,49)
+ assert.equal(risers,50)
  console.log('Fusswege ·',axes,'Achsen,',Math.round(length),'m,',steep,'von',cross,'Querprofilen über 13 cm,',risers,'Stufen')
 }
 {
@@ -547,7 +561,7 @@ assert.equal(places.filter(p=>p.passage).length,16)
    kinds.set(form.kind,form)
    tones.add(form.tint)
  }
- assert.equal(kinds.size,8)
+ assert(kinds.size>=16,'zu wenige Wuchsformen im Baumbestand')
  assert(tones.size>400)
  const group=[...kinds.values(),treeForm(-192,-366,12,false,117,'weide')]
  assert.deepEqual(treeForm(6,8,12,true,27),treeForm(6,8,12,true,27))

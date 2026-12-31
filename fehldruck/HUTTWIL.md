@@ -354,6 +354,18 @@ Die Felder `ref` und `image` in den drei Dateien nennen die jeweiligen Quellen, 
 
 **Street View** öffnet Google Maps erst auf Klick. Der [Link](https://developers.google.com/maps/documentation/urls/get-started#street-view-action) verwendet für 23 der 76 Zentrumsansichten sowie an der Bernstrasse, Luzernstrasse, Langenthalstrasse und Eriswilstrasse die einzeln geprüften Standorte und Blickrichtungen. Für die übrigen Ansichten berechnet das Spiel beide Werte aus der jeweiligen Wand. Die Auswahl des verfügbaren Panoramas und des Aufnahmejahrs liegt bei Google. Der Rundgang benötigt keine Verbindung zu Google. Der Bildvergleich erfolgte von Hand. Im Spiel sind weder Google-Bilder noch Panoramen eingebettet. Siehe die [Google-Richtlinien](https://about.google/brand-resource-center/products-and-services/geo-guidelines/#streetview).
 
+### Fahrzeuge, Bäume, Hausgärten und Beläge
+
+**Rundgang.** Mit **N** beginnt die Runde am Brunnenplatz. Der nächste Tastendruck führt zur Marktgasse, **P** geht jeweils einen Schritt zurück. Auch neben einem bekannten Ort zeigt der Sprung zunächst die gewählte Strasse an. Nach vier Metern übernimmt wieder die Standortanzeige. Bei der Wahl des Blickwinkels berücksichtigt [der Rundgang](./huttwil/streets.js) auch, ob die Fahrbahn nach einer Kurve im Bild bleibt.
+
+**Autos.** Huttwil hat [28 Fahrzeugtypen](./huttwil/fuhrpark.js). Viele davon stehen auf der Ribimatte nebeneinander. Radstand, Dachverlauf, Überhänge und Scheiben unterscheiden sich. Die [Nahansicht](./huttwil/karosserie.js) zeigt unter anderem leere Sitze, Spiegel, Lenkrad und acht Felgenformen. Die Karte enthält 599 parkierte Autos in 78 Lackfarben. Davon stehen 61 auf [befestigten Hausvorplätzen](./huttwil/vorplatzautos.js). Ihre Lage berücksichtigt die Zufahrt, den Platz vor der Tür und die Sicht von der Hausansicht zum Eingang. Die Höhe jedes Rades folgt dem Boden. Modell, Farbe, Belegung und Kontrollschilder sind frei erzeugt.
+
+**Vegetation.** Im aktuellen Kartenausschnitt stehen 53 847 Bäume in 20 Wuchsformen. In der Obstwiese sind verschiedene Blühstadien zu sehen, an den Hängen unter anderem Tannen, Fichten, Föhren und Lärchen. Die [Kronen](./huttwil/trees.js) berücksichtigen an 1 014 wegnahen Standorten das Profil des Gehwegs. Der [Wegsaum](./huttwil/wegsaum.js) mischt Gräser, Blüten und Stauden. Form und Farbe bleiben beim Wechsel der Betrachtungsdistanz einem Standort zugeordnet.
+
+**Grundstücke.** Die [398 Gartenstandorte](./huttwil/grundstuecke.js) verteilen sich auf zwölf Ausstattungen, etwa Hochbeet, Pflanztisch, Schaukel oder Rutschbahn. Drei Zaunarten folgen rund 3,17 km Gartenkanten. Die [Hofseiten](./huttwil/hofprofil.js) haben 728 plastisch ausgearbeitete Fenster, 459 Fallrohre und 157 durchgehende Rinnen erhalten. Die Lage der Fenster folgt den vorhandenen Fensterachsen und den Dachhöhen. Die Ausstattung ist eine gestalterische Annahme.
+
+**Strassen und Wege.** Die [Beläge](./huttwil/strassenbelag.js) aller 90 Strassen enthalten zusammen 535 Asphaltflicken, 359 verfüllte Quergräben, 641 Risse und 467 Kiesstellen. 521 Schachtdeckel halten Abstand zu den Markierungen. Die Einzelheiten werden innerhalb der vermessenen Flächen erzeugt. Am Flurweg liegen 50 Tritte auf dem neuen Höhenprofil. Von 112 779 Messungen quer über den Gehbereich haben noch 21 mehr als 13 cm Höhenunterschied, zuvor waren es 514.
+
 ### Grenzen der Darstellung
 
 Der Massstab bezieht sich auf die Geodaten. Die Erfassungsjahre unterscheiden sich. Stockwerkhöhen, Schaufenster, Farben, aktuelle Ladennutzung, Dachaufbauten, Abstufungen und Ausstattung sind angenähert. Ausserhalb des detaillierten Abschnitts entstehen die meisten Fassaden aus den jeweiligen Wandmassen. An steilen Hängen kann das Gelände Teile einer Fassade verschneiden. Bei überlagerten Verkehrswegen ist im Allgemeinen nur eine Ebene begehbar. An der Langenthalstrasse und in der PU Ost verläuft die begehbare Ebene unter den Schienen. Die PU West unterstützt zwei begehbare Ebenen, verbunden über Treppen, Rampe und Lift. Es gibt keine Innenräume, Missionsziele oder Verkehrssimulation.
@@ -374,6 +386,17 @@ Der Haupttest prüft 54 985 Fahrbahnpunkte der 90 Strassen auf Hindernisse und a
 
 Mit `node fehldruck/tests/huttwil-hoefe.mjs` lassen sich die neuen Hofseiten, die Zufahrten und sechs Umsteigewege prüfen. `node fehldruck/tests/huttwil-ufer.mjs` kontrolliert die Abstände der Steine und Pflanzen zu den Wegen und sechs Uferabschnitte in beiden Richtungen.
 
+Vier zusätzliche Prüfungen verwenden dieselben Modelle und Kartendaten wie der Rundgang.
+
+| Test im Verzeichnis `fehldruck/tests/` | Prüfung |
+| --- | --- |
+| `huttwil-autos.mjs` | Freiraum auf Vorplätzen, Radaufstand, Modellverteilung, eindeutige Kontrollschilder und drei Detailstufen |
+| `huttwil-baeume.mjs` | Wuchsformen, Kronenprofile, Farben und Geometrie in drei Detailstufen |
+| `huttwil-boden.mjs` | Strassenbeläge, Abstände der Schachtdeckel zur Farbe, Quer- und Längsprofil der Wege |
+| `huttwil-grundstuecke.mjs` | Stellflächen der Gartenmöbel, Zaunlängen und Abstände zur Traufe |
+
+Für die Sichtkontrolle lässt sich mit **N** jede Strasse aus Augenhöhe aufrufen. Geprüft wird jeweils die Einstiegsansicht. Die automatischen Messungen entlang der Achsen ergänzen diesen Rundgang. Die Stichproben belegen keine vollständige Übereinstimmung mit aktuellen Aufnahmen vor Ort.
+
 ## Daten neu importieren
 
 Nur für eine Aktualisierung erforderlich. Die Skripte brauchen Python 3.10 oder neuer, curl und die folgenden Pakete. Den Cache ausserhalb des Repositories ablegen. Gelände und Baumkronen verwenden dieselben Höhendateien. Der Landschaftsimport liest die zuvor erzeugten Gebäudedaten und Adresspunkte und schreibt sowohl `huttwil/data/landscape.bin` als auch `huttwil/roofsurvey.js`. Danach erzeugt der Quartierimport `huttwil/data/quarters.bin` mit Adressen, Konturen und Pflanzpunkten sowie `huttwil/data/infill.bin` mit ergänzenden Häusern. Dafür sind Shapely ab 2.1 und GEOS ab 3.10 erforderlich. Der Gewässerimport erzeugt `huttwil/data/water.bin` passend zur Reihenfolge in `ways.bin`.
@@ -392,6 +415,12 @@ node fehldruck/tests/huttwil-trottoir.mjs
 node fehldruck/tests/huttwil-gruen.mjs
 node fehldruck/tests/huttwil-fenster.mjs
 node fehldruck/tests/huttwil-linien.mjs
+node fehldruck/tests/huttwil-hoefe.mjs
+node fehldruck/tests/huttwil-ufer.mjs
+node fehldruck/tests/huttwil-autos.mjs
+node fehldruck/tests/huttwil-baeume.mjs
+node fehldruck/tests/huttwil-boden.mjs
+node fehldruck/tests/huttwil-grundstuecke.mjs
 ```
 
 Bei einer neuen Ausgabe der amtlichen Vermessung oder der Verzeichnisse können sich die Objektzahlen ändern. Vor einer Übernahme die Abweichungen, Beschriftungen und Anschlüsse der von Hand gesetzten Details prüfen.
