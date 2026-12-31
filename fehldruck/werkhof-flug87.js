@@ -54,10 +54,10 @@ export function ladeFlug87(h,daten,alt=false){
 
 export const magazin87=a=>a.fach[a.art==='blackhawk'?(modus87(a).dienst?0:1):a.wahl]
 export function blick87(a){
- const b=a.optik,d=dist(b,a)
+ const b=a.optik,d=dist(b,a),weit=flotte87[a.art].fov
  const yaw=d<.001?a.kurs:face(b,a)
  return {...b,yaw,pitch:Math.atan2(a.y-b.y,d),
-  fov:flotte87[a.art].fov/(a.zoom?3:1),far:540,roll:angle(yaw-(a.bildkurs??yaw))}
+  fov:a.zoom?(a.fernoptik?.winkel??weit/3):weit,far:540,roll:angle(yaw-(a.bildkurs??yaw))}
 }
 function markieren(a,p){
  // Am Kartenrand den Strahl kürzen. Einzelnes Abschneiden von X und Z

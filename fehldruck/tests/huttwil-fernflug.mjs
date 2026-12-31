@@ -3,12 +3,16 @@ import assert from 'node:assert/strict'
 import './swiss-three.mjs'
 import { druckbogen } from '../druckbogen.js'
 import { flotte87, hofLadung } from '../werkhof-flotte87.js'
+import { system } from '../werkhof-luft.js'
+import { sensorblick88, schwenken } from '../werkhof-luftbahn.js'
 const { createRemote } = await import('../huttwil/einsatz/fernflug.js')
 const { systems } = await import('../huttwil/einsatz/luft.js')
 const { createCombat } = await import('../huttwil/einsatz/gefecht.js')
 const T = globalThis.THREE
 const distance = (a, b) => Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z)
 const near = (a, b, tol = 1e-5) => assert.ok(Math.abs(a - b) < tol, a + ' ≠ ' + b)
+const optiken = { predator: 35, reaper: 35, apache: 20, a10: 12, blackhawk: 8, littlebird: 8 }
+const brennweite = (fov) => 1 / Math.tan(fov * Math.PI / 360)
 const pen = new Proxy(
   { measureText: (t) => ({ width: t.length * 24 }) },
   { get: (o, k) => o[k] ?? (() => pen) },
@@ -134,6 +138,101 @@ function world(id, withKit = false) {
   return { ctx, remote, center, step, run, results, calls, shots, events, units, cars }
 }
 
+// Erst Huttwil und dann eine reguläre Werkhof-Station erzeugen. Die
+// Huttwil-Optik darf keine der gemeinsam genutzten Vorgaben überschreiben.
+for (const [id, faktor] of Object.entries(optiken)) {
+  const { ctx, remote, step } = world(id)
+  const weit = id === 'predator' ? 48 : flotte87[id].fov
+  const original = system(id, 0)
+  const originalbild = () => sensorblick88({ luft: original, zeit: 0 })
+  near(originalbild().fov, weit)
+  original.zoom = true
+  near(originalbild().fov, weit / 3)
+  assert.equal(original.fernoptik, undefined)
+  near(ctx.camera.fov, weit)
+  ctx.aim = true
+  step()
+  const nah = ctx.camera.fov
+  near(brennweite(nah) / brennweite(weit), faktor)
+  const instrument = []
+  pen.fillText = (text) => instrument.push(text)
+  remote.draw(pen, 810, 392)
+  assert.ok(instrument.some((s) => String(s).includes(faktor + '×')), id + ' · Zoom im HUD')
+  // Im Hochformat beginnen die normalen Tasten für Waffe und Zoom
+  // 206 px über dem unteren Bildrand. Die ganze Zeile muss frei bleiben.
+  ctx.mobile = true
+  let hoehe, anzeige, hinweis
+  pen.translate = (x, y) => (hoehe = y)
+  pen.fillText = (text, x, y) => {
+    if (String(text).includes(faktor + '×')) anzeige = id === 'predator' ? y : hoehe
+    if (String(text).includes('Wischen lenkt')) hinweis = x
+  }
+  for (const h of [667, 810, 844]) {
+    anzeige = undefined
+    remote.draw(pen, 392, h)
+    assert.ok(anzeige > 0 && anzeige + 20 < h - 206, id + ' · freie Zoomanzeige bei ' + h)
+  }
+  if (id === 'predator') {
+    assert.ok(hinweis < 196)
+    ctx.options = { leftHanded: true }
+    remote.draw(pen, 392, 810)
+    assert.ok(hinweis > 196)
+  }
+  delete pen.translate
+  delete pen.fillText
+  // Ohne Zeitschritt steht das Fluggerät still. Ein definierter Wisch
+  // prüft die optische Skalierung ohne Eigenbewegung der Kamera.
+  const richtung = () => ctx.camera.getWorldDirection(new T.Vector3())
+  const alt = richtung()
+  remote.update(0, true, { dy: 0.012 })
+  const winkel = alt.angleTo(richtung())
+  if (id === 'predator') {
+    near(winkel, 0.012 * 0.79 / faktor)
+    const pitch = original.pitch
+    schwenken(original, { aim: true, dy: 0.012 })
+    near(original.pitch - pitch, 0.012 * 0.29)
+  } else near(Math.tan(winkel) * brennweite(nah), 0.012 * 1.8)
+  assert(remote.outside())
+  step()
+  near(ctx.camera.fov, 52)
+  remote.outside()
+  step()
+  near(ctx.camera.fov, nah)
+  ctx.aim = false
+  step()
+  near(ctx.camera.fov, weit)
+}
+
+// Ab dem ersten gemeinsamen Stick- und Zoomschritt gilt schon der
+// neue Faktor. Die Eigenbewegung der Drohne aus der Messung entfernen.
+{
+  const versatz = (aim, x) => {
+    const { ctx, step } = world('predator')
+    ctx.move.x = x
+    ctx.aim = aim
+    step()
+    return ctx.camera.position
+  }
+  const weg = (aim) => distance(versatz(aim, 1), versatz(aim, 0))
+  near(weg(false) / weg(true), 35)
+}
+
+// In der gelenkten Predator-Kamera gilt weiterhin das originale Sichtfeld.
+{
+  const { ctx, remote, step } = world('predator')
+  ctx.aim = true
+  step(0.02, true)
+  assert(remote.guided)
+  near(ctx.camera.fov, 16)
+  ctx.aim = false
+  step()
+  near(ctx.camera.fov, 48)
+  remote.next()
+  ctx.aim = true
+  step()
+  near(brennweite(ctx.camera.fov) / brennweite(48), 35)
+}
+
 // Die Aufhängungen verwenden unveränderte Werte aus dem Werkhof. Ein
 // Projektil darf nach der Rückgabe des Sensors weiterfliegen und treffen.
 let tested = 0
@@ -145,7 +244,7 @@ for (const [id, spec] of Object.entries(flotte87)) {
     ctx.aim = true
     step(0.01, true)
     assert.equal(remote.index, i)
-    near(ctx.camera.fov, spec.fov / 3)
+    near(brennweite(ctx.camera.fov) / brennweite(spec.fov), optiken[id])
     assert.equal(shots.length, 1)
     assert.equal(results.length, 0)
     assert.equal(shots[0].m, m)

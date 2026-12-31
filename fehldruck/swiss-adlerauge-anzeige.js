@@ -74,12 +74,16 @@ function steuerung(mobile,pad,flug){
  return pad?(flug?'R-Stick lenkt':'RB wechselt')+' · LT Zoom · A zurück':
   mobile?'Wischen lenkt · Zoom · Zurück':(flug?'Maus lenkt':'B wechselt')+' · Rechts Zoom · F zurück'
 }
+// Die Wärmetaste bleibt im Hochformat neben dem Hinweis.
+function hinweisX(a,mobile,w,h,opt){
+ return a.fernoptik&&mobile&&w<h ? w*(opt.leftHanded ? 0.67 : 0.33) : w/2
+}
 // Der Höhenmesser liest den ersten wirklichen Kontakt unter der Kamera.
 // Die seitlichen Teilstriche folgen der Neigung und dem aktuellen Sichtfeld.
 function instrumente(c,s,w,h,b,klein,d,rest){
  const q=d.angriff,a=d.aktiv
  const px=klein?12:15,rand=klein?12:21,y=rand+9,breite=Math.min(w<590?w*.40:w*.265,px*16)
- const seite=d.wahl?'OST':'WEST',modus=q?q.boost?'BOOST':'NORMAL':seite+' · '+(a.zoom?'3×':'1×')
+ const seite=d.wahl?'OST':'WEST',modus=q?q.boost?'BOOST':'NORMAL':seite+' · '+(a.zoom?(a.fernoptik?.faktor??3)+'×':'1×')
  const winkel=Math.round(b.yaw*180/Math.PI+360)%360
  const hoehe=Math.round(b.agl??wall(s,b,{x:0,y:-1,z:0},Math.max(1,b.y+1)).d)
  const x=rand+breite/2,rechts=w-54-x
@@ -158,8 +162,9 @@ function sinkflug(c,s,w,h,mobile,pad,klein,opt,d,b,rest,zeit){
   winkel(c,x,y,klein?8:11,q.boost?gold:papier,1.5)
   const taste=pad?'RT':mobile?'Feuer':'Linksklick'
   const status=q.boost?'BOOST AKTIV':q.losgelassen?taste+' · Beschleunigen':taste+' loslassen'
-  zeile(c,status,x,h-rand-px-24,q.boost?gold:papier,px,w*.46)
-  zeile(c,steuerung(mobile,pad,true),x,h-rand-12,mint,px,klein?w*.46:w*.56)
+  const unten=hinweisX(d.aktiv,mobile,w,h,opt)
+  zeile(c,status,unten,h-rand-px-24,q.boost?gold:papier,px,w*.46)
+  zeile(c,steuerung(mobile,pad,true),unten,h-rand-12,mint,px,klein?w*.46:w*.56)
  }else{
   // Am Kontakt endet die Bildübertragung. Die Kamera steht genau auf
   // der getroffenen Oberfläche, deren Rückseiten sonst sichtbar würden.
@@ -202,8 +207,9 @@ export function predatorAnzeige(c,s,w,h,mobile,pad,klein,opt,{drohnen:d,blick:b,
  c.fillStyle=farbe;c.fillRect(x-36,y+r+7,72*(1-rest/dauer),4)
  const status=(rest?'':(pad?'RT':mobile?'Feuer':'Linksklick')+' · ')+(a.grund||'Freier Schuss')
  const distanz=a.entfernung?' · '+Math.round(a.entfernung)+' m':''
- zeile(c,status+distanz,x,h-rand-px-24,farbe,px,klein?w*.46:w*.58)
- zeile(c,steuerung(mobile,pad),x,h-rand-12,mint,px,klein?w*.46:w*.58)
+ const unten=hinweisX(a,mobile,w,h,opt)
+ zeile(c,status+distanz,unten,h-rand-px-24,farbe,px,klein?w*.46:w*.58)
+ zeile(c,steuerung(mobile,pad),unten,h-rand-12,mint,px,klein?w*.46:w*.58)
  const alter=zeit-a.ab
  if(!opt.motion&&alter<.32){
   c.fillStyle='#071415'

@@ -25,7 +25,7 @@ export const systems = {
   predator: {
     name: 'MQ-1 Predator',
     hoehe: 145,
-    fov: 32,
+    fov: 48,
     tempo: 38,
     modi: [{ name: 'Hellfire', takt: 2, ...hofLadung.predator }],
   },

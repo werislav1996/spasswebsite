@@ -1,5 +1,4 @@
-// Sensoren der Werkhof-Stationen. Die Schaltwinkel und die Linsen stammen
-// aus dem Original, Bodenhöhe, Horizont und Anflugraum aus der Huttwil-Welt.
+// Sensoren der Werkhof-Stationen über der Huttwil-Karte.
 import { clamp, dist, face } from '../../space.js'
 import { sensor } from '../../werkhof-luftbahn.js'
 import { anpeilen88 } from '../../werkhof-flug88.js'
@@ -83,10 +82,10 @@ export function createCourse(ctx, systems) {
     return b.y >= safe
   }
 
-  function shiftSensor(a, dt, x, z) {
+  function shiftSensor(a, dt, { x, z, aim }) {
     const f = systems.predator
     if (!a.flug && (x || z)) {
-      const d = (dt * f.tempo) / (a.zoom ? 3 : 1),
+      const d = (dt * f.tempo) / (aim && !a.aussen88 ? a.fernoptik.faktor : 1),
         u = a.yaw
       const dx = (cos(u) * x + sin(u) * z) * d,
         dz = (sin(u) * x - cos(u) * z) * d

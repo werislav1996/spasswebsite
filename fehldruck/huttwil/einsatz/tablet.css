@@ -43,6 +43,15 @@
   background: var(--grund);
   text-align: center;
 }
+/* Bei schmaler Anzeige die IR-Zeile unter Kurs und Zoom lassen. */
+@media (max-width: 680px) {
+  #game.morgenrot.hofLuft.hofPredator #hofSystem {
+    top: max(var(--safe), 60px);
+    left: 12px;
+    transform: none;
+    max-width: 54vw;
+  }
+}
 #game.morgenrot #alarm {
   right: calc(var(--safe) + 123px);
 }

@@ -4,6 +4,14 @@ In der Spielebibliothek führt die Suche nach «Huttwil» zu FEHLDRUCK. Dort ste
 
 **Stand** · Der Menüknopf öffnet die Einsatzkarte im laufenden FEHLDRUCK-Client. Hauptmenü, HUD, Einstellungen, Steuerung, Renderer und Bildschleife gehören zum Hauptspiel. Die Karte, ihre Missionsabläufe und der Weltstand bleiben Huttwil-spezifisch.
 
+## Huttwil · Zoom der sechs weiteren Flugstationen
+
+- [x] Nur den [Huttwiler Stationen](huttwil/einsatz/fernflug.js) die neuen Optiken zuweisen. Predator und Reaper vergrössern 35×, Apache 20×, A-10 12×, Black Hawk und Little Bird 8× gegenüber der jeweiligen Übersicht.
+- [x] [Bildwinkel und Schwenken](tests/huttwil-fernflug.mjs) gegen die regulären Werkhof-Stationen prüfen. HUD und Lupe zeigen den aktuellen bzw. nächsten Faktor. Die Aussenansicht, die Predator-Flugkamera und die AC-130 behalten ihre bisherigen Winkel.
+- [x] [Bewegliche Figuren mit Rollenwaffen](tests/huttwil-fernbild.mjs) auch im Tiefflug in Tagansicht und Wärmebild zeigen. Der vorbereitete Modellpool versorgt bis zu sechs reguläre Wachen in der Bildmitte. Bei steilem Blick von oben bleibt Platz zwischen Markierung und Helm.
+- [x] In der [Touch-Emulation](tests/huttwil-einsatz.py) alle sieben Stationen zweimal durchschalten, die neuen Optiken und das Wärmebild bedienen und den Einsatz bis zur Rückkehr ins Hauptmenü prüfen.
+- [x] [Mobile WebGL-Aufnahmen](tests/huttwil_flugbilder.py) mit derselben Dachwache vergleichen. Jede Station zeigt die Nahfigur bei Tag im Hochformat und im Wärmebild im Querformat. Die Predator-Statuszeile lässt im Hochformat den Zoomwert frei.
+
 ## AC-130 · Nahoptik für Huttwil
 
 - [x] Die dritte Zoomstufe der Huttwiler AC-130 auf 2° (28,6×) einstellen. Die ersten beiden Stufen bleiben bei 53° und 15°. Werkhof und SWISSMAN behalten 5° als letzte Stufe.

@@ -179,6 +179,47 @@ kamera.updateProjectionMatrix()
 bild.draw(menge, time += 1 / 60)
 assert.equal(schuetze.rig, nahfigur)
 assert.equal(gruppe.children.length, bereit)
+// Auch die niedrig fliegenden Fernstationen haben ein Sichtfeld über 3°.
+// Eine normale Strassenwache innerhalb von 110 m bekommt beim ersten
+// Zoomen ohne Modellaufbau ihre Rollenwaffe. Aussen- und Flugkamera
+// sollen die Nahfigur nicht anfordern.
+const pilot = { active: 'littlebird', air: () => true, state: { fernoptik: { faktor: 8 }, zoom: false } }
+const niedrig = new T.PerspectiveCamera(66, 392 / 810, 0.07, 1750)
+niedrig.position.set(0, 42, 24)
+niedrig.lookAt(0, 1, 0)
+const szene = new T.Scene()
+const helibild = soldiersView({ ...ctx, camera: niedrig, scene: szene, flight: pilot })
+const ziel = { ...soldier(0, 0), kind: 'soldat' }
+const zeigen = (fov) => {
+  niedrig.fov = fov
+  niedrig.updateProjectionMatrix()
+  helibild.draw([ziel], (time += 1 / 60))
+  return ziel.rig
+}
+helibild.vorbereiten([ziel], time)
+const standard = zeigen(66)
+assert.equal(standard.key, 'soldat')
+const besatzung = szene.getObjectByName('Huttwil · Besatzungen')
+const modelle = besatzung.children.length
+pilot.state.zoom = true
+pilot.infrared = true
+const detail = zeigen(9.28)
+assert.equal(detail.key, 'soldat/nah')
+assert.ok(detail.weapon && detail.node.userData.ir)
+pilot.infrared = false
+assert.equal(zeigen(9.28), detail)
+assert.ok(!detail.node.userData.ir)
+pilot.external = true
+assert.equal(zeigen(52), standard)
+pilot.external = false
+pilot.active = 'predator'
+pilot.state.flug = {}
+assert.equal(zeigen(16), standard)
+pilot.state.flug = null
+assert.equal(zeigen(1.46), detail)
+pilot.state.zoom = false
+assert.equal(zeigen(48), standard)
+assert.equal(besatzung.children.length, modelle)
 console.log(
-  'Huttwil · 236 Gegner, 53/15/2°, Schwenk, 5°-Übergang, Rauch, IR, sechs Rollen und sechs Missionsfiguren.',
+  'Huttwil · 236 Gegner, Schwenk, 53/15/2°, Tiefflug, Rauch, IR, sechs Rollen und sechs Missionsfiguren.',
 )

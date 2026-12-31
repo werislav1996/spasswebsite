@@ -462,7 +462,10 @@ function gegnerzeichen(s,c,h,project,klein){
  if(u.stoerung>u.zeit)return
  // In Huttwils Nahoptik bleibt die Spitze über dem Helm. Sie hat keinen
  // Einfluss auf die Sichtprüfung oder auf den Zielpunkt der Waffe.
- const nah=u.luft?.nahwinkel<5?clamp((5-b.fov)/(5-u.luft.nahwinkel),0,1):0
+ const a=u.luft
+ const fern=a?.fernoptik&&a.zoom&&!a.flug
+ const nah=a?.nahwinkel<5?clamp((5-b.fov)/(5-a.nahwinkel),0,1):fern?1:0
+ const brennweite=fern?h*.5/Math.tan(Math.PI*b.fov/360):0
  c.save()
  for(const e of [...s.enemies,...u.wagen]){
   const raum=s.luftraum,wagen=raum?!!e.h:!!e.box
@@ -476,7 +479,10 @@ function gegnerzeichen(s,c,h,project,klein){
   c.save()
   if(nah&&!wagen){
    const helm=project({...p,y:p.y+.82})
-   const abstand=helm.visible?Math.max(10,v.y-helm.y+8):10
+   // Beim Blick fast senkrecht von oben fallen Kopf und Rumpf in der
+   // Projektion zusammen. Auch dann Platz für Helm und Gepäck lassen.
+   const rand=fern ? 0.62*brennweite/Math.max(1,Math.hypot(p.x-b.x,p.y-b.y,p.z-b.z)) : 0
+   const abstand=Math.max(10,rand+8,helm.visible?v.y-helm.y+8:0)
    const faktor=1-.32*nah
    c.translate(v.x,v.y-10-nah*(abstand-10));c.scale(faktor,faktor)
   }else c.translate(v.x,v.y-(wagen?0:10))

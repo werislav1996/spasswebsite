@@ -136,10 +136,13 @@ export function flugbild87(c,h,b,w,v,pad,mobil,text,projekt,marken){
  if(a.bis>t||qtt?.bis>t)zeile(a.bis>t?a.hinweis:qtt.text,x,y+2.4*r,w*.38,'#ffda89')
  const sek=(q.bis-t).toFixed(1)+' s'
  const zustand=m.dienst?frei?'BEREIT':sek:q.mag?q.mag+' / '+m.mag:sek
- const leiste=eng?y+v*.245:v*.846,breite=Math.min(w*(eng?.43:.5),em*25)
+ // In Huttwils Hochformat oberhalb der regulären Touch-Tasten bleiben.
+ const hoch=a.fernoptik&&mobil&&w<v
+ const leiste=hoch?clamp(v-212-em,v*.59,v*.745):eng?y+v*.245:v*.846
+ const breite=Math.min(w*(eng?.43:.5),em*25)
  c.fillStyle='#0c191ee6';c.fillRect(x-breite*.5,leiste-em,breite,em*2)
  c.fillStyle=farbe;c.fillRect(x-breite*.5,leiste+em,breite*(q.mag?q.mag/m.mag:clamp(1-(q.bis-t)/laden)),2.5)
- zeile((h.bordName?h.bordName(m):m.name)+'   /   '+zustand+(a.zoom?'   3×':''),x,leiste,breite*.93)
+ zeile((h.bordName?h.bordName(m):m.name)+'   /   '+zustand+(a.zoom?'   '+(a.fernoptik?.faktor??3)+'×':''),x,leiste,breite*.93)
  if(!mobil){
   const naechste=f.modi[folge87(a)],wechsel=h.bordName?h.bordName(naechste):naechste.name
   const steuern=jet?'Lenken · Tempo':'Fliegen'

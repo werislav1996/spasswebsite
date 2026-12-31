@@ -105,7 +105,7 @@ export function tastenbild(s,q,mobile){
   else if(hofDach&&key==='reload')a={icon:'thermal',text:['IR +','IR −','Tag'][s.hof.fernblick86.waerme||0]}
   else if(hofDach&&key==='use')a={icon:'exit',text:'Zurück'}
   else if(luft&&key==='reload')a={icon:'thermal',text:luft.waerme?'Tag':'Wärme'}
-  else if(luft?.fach&&key==='aim')a={icon:'zoom',text:luft.zoom?'1×':'3×'}
+  else if(luft?.fach&&key==='aim')a={icon:'zoom',text:luft.zoom?'1×':(luft.fernoptik?.faktor??3)+'×'}
   else if(luft?.fach&&key==='use')a={icon:'exit',text:'Zurück'}
   else if(luft?.fach&&key==='fire')a={icon:'fire',text:modus87(luft).dienst?'Winde':'Feuer'}
   else if(funk&&key==='aim')a={icon:'zoom',text:funk.zoom?'Weit':'Zoom'}
@@ -120,7 +120,11 @@ export function tastenbild(s,q,mobile){
    if(!handVorrat(g,links?'L':'R'))art='leer'
   }else if(dach&&key==='fire')a={icon:'fire',locked:v.look||v.hot||v.dach.blockiert}
   else if(dach&&key==='aim')a={icon:'zoom',text:v.zoom?'Cockpit':'Optik',locked:v.look}
-  else if((fern||luft?.art==='predator')&&key==='aim')a={icon:'zoom',text:(luft||drohne.aktiv).zoom?'1×':'3×'}
+  else if((fern||luft?.art==='predator')&&key==='aim'){
+   const sensor=luft||drohne.aktiv
+   const faktor=sensor.flug?3:(sensor.fernoptik?.faktor??3)
+   a={icon:'zoom',text:sensor.zoom?'1×':faktor+'×'}
+  }
   else if(luft?.art==='predator'&&key==='use')a={icon:'exit',text:'Zurück'}
   else if(luft?.art==='predator'&&key==='fire'){
    const q=luft.flug?.ende===null?luft.flug:null,rest=Math.ceil(luft.schuss-s.hof.zeit-1e-8)

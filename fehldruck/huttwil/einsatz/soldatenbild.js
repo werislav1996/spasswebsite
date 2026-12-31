@@ -118,7 +118,7 @@ export function soldiersView(ctx) {
   const imFokus = new Set()
   function nahoptik(units, camera) {
     imFokus.clear()
-    if (!camera || camera.fov > 3) return
+    if (!camera) return
     const ziele = []
     for (const u of units) {
       if (u.hp <= 0 || (u.story && camera.position.distanceToSquared(u) <= 1100 ** 2)) continue
@@ -182,9 +182,12 @@ export function soldiersView(ctx) {
     world.t = t
     const cam = ctx.camera?.position ?? ctx.player
     const ir = ctx.vehicleIR || ctx.flight?.infrared || (ctx.phase === 'foot' && ctx.arsenal?.status?.thermal)
-    const bord = ctx.flight?.active === 'ac' && ctx.flight.air?.() && ctx.camera?.isPerspectiveCamera
+    const luft = ctx.flight?.air?.() && ctx.camera?.isPerspectiveCamera
+    const sensor = luft && ctx.flight.state
+    const fernzoom = sensor?.fernoptik && sensor.zoom && !sensor.flug && !ctx.flight.external
+    const bord = luft && (ctx.flight.active === 'ac' || fernzoom)
     fern.start(bord ? ctx.camera : null, ctx.canvas?.height || 540)
-    nahoptik(units, bord && ctx.camera)
+    nahoptik(units, bord && (fernzoom || ctx.camera.fov <= 3) && ctx.camera)
     let aufbau = !schwenk(bord && ctx.flight.center, ctx.camera?.fov, t)
     for (const u of units) {
       const r = u.layer === 'room' && rooms.get(u.postId)
@@ -199,17 +202,19 @@ export function soldiersView(ctx) {
         release(u)
         continue
       }
-      // Aus dem hohen Orbit braucht nur das erweiterte Kamerafeld Geometrie.
-      // Schützen mit Sicht auf den Spieler behalten ihren echten Mündungspunkt.
       const range = u.story ? 1100 : u.kind === 'sniper' && u.lift > 0.4 ? 265 : 110
-      const fernziel = bord && d2 > 110 ** 2 && u.hp > 0 && (!u.see || d2 > range ** 2) && !(t < u.stripUntil)
+      // Die niedrigen Helikopter kommen im Zoom bis auf wenige Meter
+      // heran. Auch innerhalb der bisherigen Fernschwelle ist die volle
+      // Figur im Fokus nötig. Schützen mit Sicht behalten ihren Mündungspunkt.
+      const fokus = imFokus.has(u)
+      const fernziel =
+        bord && (d2 > 110 ** 2 || fokus) && u.hp > 0 && (!u.see || d2 > range ** 2) && !(t < u.stripUntil)
       const px = fernziel ? fern.groesse(u) : 0
       if (px < 0) {
         release(u)
         continue
       }
       const thermal = ir && !ctx.arsenal?.obscured?.(cam, auge.set(u.x, u.y + 1.4, u.z))
-      const fokus = fernziel && imFokus.has(u)
       if (!fokus && d2 > range ** 2 && u.hp > 0 && fern.eintragen(u, thermal, px)) {
         release(u)
         continue

@@ -11,6 +11,14 @@ import { flightEffects } from './fernflug-bild.js'
 import { createWinch } from './fernflug-winde.js'
 
 const T = globalThis.THREE
+// Nur die Huttwiler Instanzen erhalten diese Optiken. Der Faktor bezieht
+// sich auf die Bildgrösse in der Übersicht der jeweiligen Station.
+const vergroesserung = { predator: 35, reaper: 35, apache: 20, a10: 12, blackhawk: 8, littlebird: 8 }
+function optik(id, weit) {
+  const faktor = vergroesserung[id]
+  const winkel = Math.atan(Math.tan((weit * Math.PI) / 360) / faktor) * (360 / Math.PI)
+  return { faktor, winkel }
+}
 
 export function createRemote(ctx, center, systems, world = createAirspace(ctx)) {
   const { s, hof, emit } = world
@@ -39,7 +47,11 @@ export function createRemote(ctx, center, systems, world = createAirspace(ctx)) 
     if (current) leave()
     if (!stations.has(id)) {
       const instance = system(id, ctx.time)
-      Object.assign(instance, { optik: new T.Vector3(), auto88: false })
+      Object.assign(instance, {
+        optik: new T.Vector3(),
+        auto88: false,
+        fernoptik: optik(id, systems[id].fov),
+      })
       stations.set(id, instance)
     }
     current = stations.get(id)
@@ -158,7 +170,7 @@ export function createRemote(ctx, center, systems, world = createAirspace(ctx)) 
     dx = dy = 0
     if (a.art === 'predator') {
       controls.pressed ??= controls.fire && !a.gehalten
-      course.shiftSensor(a, dt, controls.x, controls.z)
+      course.shiftSensor(a, dt, controls)
     }
     const i = luftEingabe(s, controls, emit)
     if (a.fach) {

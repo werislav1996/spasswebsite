@@ -38,6 +38,17 @@ Auf dem Smartphone steuerst du wie in FEHLDRUCK. Ziehe links über den Ring hina
 
 In der Fernsteuerung wählst du mit **1–7** die Station. **B** wechselt Waffe oder Modus. **M** oder das Mausrad durchläuft bei der AC-130 die drei Bildwinkel 53°, 15° und **2° (28,6×)**. Die letzte Stufe ist in Huttwil stärker als im Werkhof. Beim Schwenken passt sich die Empfindlichkeit automatisch an. Auf dem Handy zeigt die Wechseltaste den nächsten Bildwinkel an. **G** wirft Täuschkörper aus, die **Leertaste** zeigt das Flugzeug von aussen. **I** und **K** steuern die Zielbeobachtung. **Tab** oder **L** öffnet während des Flugs die Karte. Unter **Flugpult** erreichst du Aussenansicht, Zielwahl, Autopilot, IR-Polarität und Wartung. Die AC-130 fliegt selbständig um den festgelegten Punkt. Mit «Sensor ausrichten» wählst du ein neues Zentrum. Abgefeuerte Munition bleibt auch nach einem Wechsel unterwegs. Die Bordwaffen kühlen ab und laden nach.
 
+**Zoom der übrigen sechs Stationen** · Auf dem Handy tippst du auf die Lupe, am PC nutzt du die rechte Maustaste und am Controller LT. Die Taste zeigt die nächste Stufe, das Visier die aktuelle Vergrösserung. Die Werte gelten nur für Huttwil und beziehen sich jeweils auf die Übersicht derselben Station.
+
+| Station | Zoom |
+| --- | ---: |
+| MQ-1 Predator und MQ-9 Reaper | 35× |
+| AH-64 Apache | 20× |
+| A-10 Thunderbolt II | 12× |
+| UH-60 Black Hawk und AH-6 Little Bird | 8× |
+
+Im Zoom lassen sich bis zu sechs reguläre Gegner nahe dem Fadenkreuz mit ihren Waffen und Bewegungen erkennen, auch im Wärmebild. Nach dem Abschuss wechselt die Predator zur gewohnten Flugkamera der Hellfire. Mit der Rückkehr zur Beobachtung ist die 35×-Optik wieder verfügbar.
+
 **Arsenal** bietet 142 Grundmodelle und passende Teile. Die Hinweise im HUD zeigen die Sonderfunktionen der gewählten Waffe. Dazu gehören die Flugkamera der TV-Rakete, Aufklärung und Angriff mit der Hornisse, der Rückruf des Murmeltiers, Billard-Abpraller, die Zielerfassung der Javelin, Alpenblick und der stationäre Steinwächter. Mit **F** verlässt du eine Fernkamera.
 
 **Treffer und Gegner** verwenden die Dienstprofile, Körperzonen und Schutzplatten aus FEHLDRUCK. Verwundete Gegner können in Bewegung und Waffenbedienung eingeschränkt sein. Der Trupp sucht Deckung, lädt nach, sichert Kameraden und versorgt Verletzte. Die detaillierten Darsteller werden in der Nähe, für Missionsziele im Fernrohr und für die Abschussbilder verwendet. Entferntere Besatzungen haben einfachere Modelle. Im Tablet unter **System → Kontaktstreifen** wählst du Voll, Kompakt oder Aus. Diese Einstellung teilen sich FEHLDRUCK und Huttwil. Bei schnellen Mehrfachtreffern zählt der Streifen die Abschüsse zusammen.
@@ -112,9 +123,12 @@ Der [Browsertest](tests/huttwil-einsatz.py) benötigt Python, Playwright und Chr
 
 ```sh
 python3 fehldruck/tests/huttwil-einsatz.py
+python3 fehldruck/tests/huttwil-einsatz.py --flug-bilder /tmp/huttwil-flug
 ```
 
-Mit `--optik-bilder ORDNER` führt der Test nur die Grafikprüfung der AC-130 durch. Er richtet die Kamera auf eine vorhandene Dachwache und speichert vier WebGL-Bilder in Tagansicht und Wärmebild, jeweils hoch und quer. Der vollständige Durchlauf ohne diese Option prüft die Touch-Bedienung und den weiteren Einsatz mit beschleunigter Spielzeit.
+Mit `--flug-bilder ORDNER` prüft der Test alle sechs Fernstationen über das Tablet und die Touch-Tasten. Er misst die Vergrösserung anhand des tatsächlichen Bildwinkels und kontrolliert die Figur einer Dachwache. Er speichert pro Station ein WebGL-Bild im Hochformat bei Tag und eines im Querformat mit Wärmebild.
+
+Mit `--optik-bilder ORDNER` führt der Test nur die Grafikprüfung der AC-130 durch. Er richtet die Kamera auf eine vorhandene Dachwache und speichert vier WebGL-Bilder in Tagansicht und Wärmebild, jeweils hoch und quer. Der vollständige Durchlauf ohne Bildoption prüft die Touch-Bedienung und den weiteren Einsatz mit beschleunigter Spielzeit.
 
 Der [Schwenktest](tests/huttwil-schwenk.py) misst den Rechenaufwand beim ersten Schwenk ab Brocki, dem Rückweg und dem Zoom. Er ersetzt die WebGL-Ausgabe durch die Aktualisierung der Szenenmatrizen. Für einen Vergleich mit dem bisherigen Stand laufen dieselben Eingaben mit beiden JavaScript-Versionen. Dabei bleibt das Arbeitsverzeichnis unverändert.
 

@@ -55,7 +55,8 @@ export function sensorblick88(h){
  const a=h.luft
  if(a.fach)return blick87(a)
  if(a.art==='ac')return {...a.optik,...winkel(a.optik,a),roll:0,fov:a.bildwinkel,far:630}
- const q=a.flug,optik={fov:a.zoom?16:48,far:480,roll:0}
+ const q=a.flug,nah=q?16:(a.fernoptik?.winkel??16)
+ const optik={fov:a.zoom?nah:48,far:480,roll:0}
  if(q){
   if(q.ende!=null){
    // Beim Einschlag bleibt die Kamera hinter der Spitze. Dadurch liegt
@@ -93,7 +94,9 @@ export function schwenken(a,i){
  const q=a.flug
  a.zoom=!!i.aim
  if(q&&q.ende!==null)return
- const faktor=a.zoom?.29:.79
+ // Der Beobachtungssensor und die Flugkamera haben getrennte Linsen.
+ const nah=!q&&a.fernoptik ? 0.79/a.fernoptik.faktor : 0.29
+ const faktor=a.zoom ? nah : 0.79
  // Die Sollrichtung im Flug ist vom Blick des Sensors getrennt. B kann
  // dadurch zur ursprünglichen Übersicht zurückkehren.
  if(q){
