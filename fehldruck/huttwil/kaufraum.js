@@ -280,8 +280,9 @@ export function coop(r){
  // bis zur Rückwand frei. Querwege trennen Markt, Regale und Kühlung.
  for(let i=0;i<7;i++){
    const x=-7.75+i*4.25
-   r.box(x,r.h-.083,20,.135,.166,39.92,stahl)
-   for(let j=0;j<5;j++)lichtband(r,x,4+j*8,6.758,r.h-.401)
+   const ende=i===2?31.83:39.96
+   r.box(x,r.h-.083,ende*.5,.135,.166,ende-.03,stahl)
+   for(let j=0;j<(i===2?4:5);j++)lichtband(r,x,4+j*8,6.758,r.h-.401)
  }
  for(let j=0;j<4;j++){
    r.box(5,r.h-.066,7.698+j*8,29.975,.127,.191,stahl)
@@ -708,13 +709,22 @@ function kasseAlt(r){
 
 function mosterei(r){
  // Durchlaufende Binder, Querbalken, Neonlicht und gelbe Bodenlinien.
- for(let i=0;i<6;i++)r.box(-8.5+i*4,r.h-.129,15,.163,.258,29.948,holz,19)
+ for(let i=0;i<6;i++){
+   const x=-8.5+i*4
+   if(i===3){
+     r.box(x,r.h-.129,2.707,.163,.258,5.373,holz,19)
+     r.box(x,r.h-.129,20.375,.163,.258,19.21,holz,19)
+   }else r.box(x,r.h-.129,15,.163,.258,29.948,holz,19)
+ }
  for(let j=0;j<8;j++){
    const d=1.944+3.694*j
-   r.box(1.5,r.h-.184,d,22.953,.368,.244,nuss,19)
+   if(j===1||j===2){
+     r.box(-3.733,r.h-.184,d,12.487,.368,.244,nuss,19)
+     r.box(9.42,r.h-.184,d,7.10,.368,.244,nuss,19)
+   }else r.box(1.5,r.h-.184,d,22.953,.368,.244,nuss,19)
    for(let i=0;i<5;i++){
      const x=-6.503+4*i
-     if(j!==7)lichtband(r,x,d+1.83,2.413,r.h-.409)
+     if(j!==7&&!(i===3&&(j===1||j===2)))lichtband(r,x,d+1.83,2.413,r.h-.409)
    }
  }
  for(const x of [-2.187,7.563])for(const d of [5.638,13.026,20.414,27.802]){
@@ -743,9 +753,7 @@ export function brocki(r){
  truheAlt(bank,-.07,.404,.01,1.306,holz)
  truheAlt(bank,.019,.808,0,1.193,nuss)
  salon(r,-5.344,9.129,blau)
- textilien(r,4.58,6.714,0,1)
  textilien(r,9.329,8.858,viertel,3)
- textilien(r,4.245,10.429,0,6)
  waesche(r)
  antik(r,9.313,3.528,.06,1)
  geschirr(r,-4.557,14.091,.03,4)
@@ -783,8 +791,81 @@ export function brocki(r){
    fundstueck(f,i)
  }
  for(const x of [-8.786,-5.946,6.471,8.581,10.693])schrank(r,x,29.383,0,x<0?holz:nuss)
- for(const [x,d,text] of [[4.487,5.632,'MODE'],[-5.531,5.632,'MÖBEL'],[-5.498,13.04,'HAUSRAT'],[5.022,20.413,'FUNDSTÜCKE']]){
+ for(const [x,d,text] of [[9.544,5.632,'MODE'],[-5.531,5.632,'MÖBEL'],[-5.498,13.04,'HAUSRAT'],[5.022,20.413,'FUNDSTÜCKE']]){
    for(const u of beide)r.wire(x+u*.828,2.564,d,x+u*.828,2.976,d,.023,schwarz)
    for(const a of [0,Math.PI])stand(r,x,d,a).schild(text,0,2.461,-.042,2.183,.355,papier,rot)
  }
+}
+
+// Unter dem niedrigen Dach der alten Mosterei bleibt die Ausstellung
+// auf das Mittelschiff beschränkt. Eine betagte Modellbahn steht auf Böcken.
+function modellbahn(r,x,d){
+ const f=stand(r,x,d)
+ f.block(4.78,2.208)
+ beine(f,4.774,.928,2.208,nuss)
+ f.box(0,.996,0,4.704,.046,2.135,0x7e904f)
+ f.schild('MODELLBAHN   ·   H0',0,.924,-1.128,1.402,.181,papier,rot)
+ for(const s of beide){
+   for(const k of beide){
+     const v=.807+.056*k
+     f.draht(-1.357,1.048,s*v,1.357,1.048,s*v,.021,stahl)
+     for(let j=0;j<16;j++){
+       const a=j*Math.PI/16
+       f.draht(s*(1.357+v*Math.sin(a)),1.048,v*Math.cos(a),
+         s*(1.357+v*Math.sin(a+Math.PI/16)),1.048,v*Math.cos(a+Math.PI/16),.021,stahl)
+     }
+   }
+   for(let j=-9;j<=9;j++)f.box(j*.143,1.031,.807*s,.039,.029,.207,nuss)
+   for(let j=0;j<17;j++)f.box(s*(1.357+.807*Math.sin(j*Math.PI/16)),1.031,.807*Math.cos(j*Math.PI/16),
+     .042,.029,.209,nuss,0,-j*s*Math.PI/16)
+ }
+ for(let i=0;i<4;i++){
+   const u=-.994+i*.636
+   f.box(u,1.132,-.807,.604,.064,.189,schwarz)
+   for(const s of beide)for(const j of beide)f.ell(u+.203*s,1.103,-.807+.089*j,.092,.092,.04,schwarz)
+   if(i){
+     f.box(u,1.242,-.807,.589,.164,.186,i===2?petrol:rot)
+     f.box(u,1.344,-.807,.609,.052,.209,creme)
+     for(let j=-2;j<=2;j++)f.box(u+j*.102,1.261,-.807,.074,.074,.193,schwarz)
+   }else{
+     f.box(u+.163,1.259,-.807,.217,.204,.203,tanne)
+     f.box(u+.163,1.375,-.807,.234,.038,.227,schwarz)
+     f.cyl(u-.119,1.228,-.807,.157,.387,.157,schwarz,0,0,0,viertel)
+     f.cyl(u-.221,1.353,-.807,.064,.145,.064,schwarz)
+     f.box(u+.163,1.287,-.807,.119,.083,.21,creme)
+   }
+ }
+ f.box(0,1.044,.014,2.188,.059,.962,stahl)
+ f.box(0,1.344,.154,1.207,.546,.596,creme)
+ for(const s of beide){
+   f.box(0,1.712,.154+s*.172,1.377,.074,.441,0x8b402c,0,0,.563*s)
+   f.box(s*.412,1.328,-.149,.185,.236,.042,petrol)
+   f.box(0,1.286,.154+s*.306,.213,.411,.042,nuss)
+ }
+ f.schild('HUTTWIL',0,1.563,-.181,.718,.119,papier,0x29446c)
+ for(let i=0;i<10;i++){
+   const u=(1.141+.15*(i%5))*(i<5?-1:1),v=(i%3-1)*.246,h=.337+.077*(i%4)
+   f.cyl(u,1.167,v,.053,.309,.053,nuss)
+   f.ell(u,1.194+.36*h,v,.192,h,.186,i%2?tanne:0x51724a)
+ }
+}
+
+export function brockiOben(r){
+ for(const x of [-6.65,-2.39,1.437,7.298])lichtband(r,x,6.945,6.814,2.739)
+ for(const x of [-7.095,-4.766])buecher(r,x,3.19,Math.PI,x<-5?1:3)
+ for(let i=0;i<3;i++)bild(r,-2.327+i*1.59,2.936,Math.PI,1.749,1.355,i)
+ schrank(r,-7.937,5.048,viertel,holz,true)
+ geschirr(r,-8.039,7.171,viertel,2)
+ leuchte(r,-7.941,9.042,1.579,0xecc582)
+ schrank(r,-6.858,10.364,0,holz)
+ schrank(r,-5.343,10.364,0,petrol,true)
+ polster(r,-6.199,6.672,viertel,petrol,1)
+ teppich(r,-5.901,6.731,2.385,3.632,0x913d31)
+ modellbahn(r,-2.384,6.641)
+ stereo(r,-2.962,10.34,0)
+ geschirr(r,.681,10.473,0,1)
+ textilien(r,8.453,8.399,-viertel,3)
+ schrank(r,8.444,5.523,-viertel,nuss)
+ bild(r,6.311,2.947,Math.PI,1.658,2.128,0)
+ r.sign('SAMMLERSTÜCKE',3.179,1.741,2.946,2.633,.353,papier,rot,Math.PI)
 }

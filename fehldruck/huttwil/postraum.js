@@ -107,7 +107,7 @@ function gruen(r,x,d){
 }
 
 function pendel(r,x,d,y){
- r.cyl(x,(4.05+y)/2,d,.021,4.05-y,.021,anthrazit)
+ r.cyl(x,(r.h+y)/2,d,.021,r.h-y,.021,anthrazit)
  r.cyl(x,y+.063,d,.142,.194,.142,anthrazit)
  r.cyl(x,y-.088,d,.41,.21,.41,dunkel)
  r.cyl(x,y-.192,d,.434,.037,.434,0xe1a64d)
@@ -390,21 +390,21 @@ function schuhhaus(r){
 // Ringpendel und ein Medientisch nach den Fotos der Wiedereröffnung.
 // https://unter-emmentaler.ch/news-details/die-neue-bekb-ist-offiziell-eroeffnet.html
 function lounge(r){
- const f=front(r,1.77,29.926),{box,block,sign,cyl,ell}=f
+ const f=front(r,0,29.926),{box,block,sign,cyl,ell}=f
  for(const z of beide){
-   const g=front(r,z<0?-5.331:8.967,27.173,-z*seite)
+   const g=front(r,z<0?-5.331:5.377,27.173,-z*seite)
    g.box(0,1.738,.022,5.335,3.48,.116,0x643439)
    for(let i=-10;i<=10;i++)
      g.box(i*.235,1.738,.103,.088,3.469,.115,0xb47f57,19)
    g.box(0,3.432,.165,5.323,.039,.188,licht,12)
    g.block(0,.091,5.335,.187)
  }
- schaufenster(front(r,1.77,24.42),14.266,'BEKB',papier,wein,3.569)
- box(0,1.718,.061,13.984,3.436,.116,0x453937)
- box(-.896,1.836,.186,3.815,1.694,.151,anthrazit)
- sign('BEKB',-.896,1.858,.273,3.442,1.425,papier,rot)
+ schaufenster(front(r,0,24.42),10.75,'BEKB',papier,wein,3.569)
+ box(0,1.718,.061,10.637,3.436,.116,0x453937)
+ box(0,1.836,.186,3.815,1.694,.151,anthrazit)
+ sign('BEKB',0,1.858,.273,3.442,1.425,papier,rot)
  for(const s of beide){
-   const x=s*4.61
+   const x=s*3.62
    block(x,.292,3.538,.571)
    for(let j=-3;j<=3;j++){
      const u=x+j*.502
@@ -423,20 +423,20 @@ function lounge(r){
    box(x,2.889,.341,3.544,.047,.53,eiche)
  }
  // Die beiden Enden des Tisches stehen auf anthrazitfarbenen Bügeln.
- box(-.911,1.035,2.161,4.14,.121,1.107,0xd7a86d,19)
- box(-.805,1.101,2.161,1.883,.039,.861,anthrazit)
- box(-.805,1.127,2.161,1.763,.021,.781,0x86a8b9)
- block(-.911,2.161,4.14,1.107)
+ box(0,1.035,2.161,4.14,.121,1.107,0xd7a86d,19)
+ box(.106,1.101,2.161,1.883,.039,.861,anthrazit)
+ box(.106,1.127,2.161,1.763,.021,.781,0x86a8b9)
+ block(0,2.161,4.14,1.107)
  for(const s of beide){
-   const u=-.911+s*1.75
+   const u=0+s*1.75
    for(const z of beide)box(u,.489,2.161+.421*z,.079,.982,.067,anthrazit)
    box(u,.04,2.161,.08,.08,.875,anthrazit)
-   const x=.86+1.108*s
+   const x=1.108*s
    for(const z of beide)r.cyl(x+.661*z,3.361,27.775,.017,1.378,.017,stahl)
    r.halo(x,2.685,27.775,1.51,1.51,.667,anthrazit,0,0,seite)
    r.halo(x,2.633,27.775,1.474,1.474,.492,licht,12,0,seite)
  }
- for(const x of [-5,4.65]){
+ for(const x of [-3.77,3.77]){
    block(x,2.521,1.005,2.566)
    cyl(x,.737,2.521,.93,.075,.93,0xe1b67d)
    cyl(x,.367,2.521,.134,.719,.134,stahl)
@@ -447,9 +447,9 @@ function lounge(r){
      ell(x,.447,v,.597,.099,.597,rot)
      box(x,.671,v+.239*s,.523,.478,.133,wein)
    }
-   pendel(r,x+1.77,27.405,2.392)
+   pendel(r,x,27.405,2.392)
  }
- gruen(r,8.353,25.06)
+ gruen(r,4.846,25.06)
 }
 
 // Der Vorraum erhält einen flachen Lamellenhimmel mit Einbaustrahlern.
@@ -690,4 +690,177 @@ export function post(r){
  schuhhaus(r)
  lounge(r)
  passage(r)
+}
+
+// Im Obergeschoss läuft das Parkett vom Treppenpodest bis in die Büros.
+// Die untere Hälfte der Trennwände ist geschlossen, darüber Sprossenglas.
+function atelierwand(r,x,d,w,a=0){
+ const {box,block}=front(r,x,d,a)
+ block(0,0,w,.15)
+ box(0,.439,0,w,.878,.129,0xd9b995,19)
+ box(0,1.864,0,w,2.022,.047,glas,8)
+ const n=Math.ceil(w/1.46)
+ for(let i=0;i<=n;i++)box((w-.084)*(i/n-.5),r.h/2,0,.083,r.h,.15,wein)
+ for(const y of [.08,.884,2.57])box(0,y,0,w,.094,.154,wein)
+ box(0,3.001,0,w,.478,.148,papier)
+}
+
+function kaffeefenster(r,x,d,a,w){
+ const {box}=front(r,x,d,a)
+ box(0,1.821,.035,w,1.982,.067,0xbddadc)
+ box(0,1.06,.074,w,.428,.036,0x91a99d)
+ for(let i=0;i<6;i++){
+   const u=w*(i-2.5)/6,h=.324+(i%3)*.091
+   box(u,.85+h/2,.105,w/6,h,.049,i%2?0xe1c297:0xe6d8b9)
+   box(u,.85+h,.134,w/6,.103,.017,i%2?0x985a49:0x8b735e)
+   box(0,2.607-i*.05,.146,w,.022,.074,0xede2bf)
+ }
+ for(const u of [-.49,0,.49])box(u*w,1.81,.144,.088,2.077,.106,papier)
+ for(const y of [.812,2.296,2.786])box(0,y,.165,w+.045,.081,.093,papier)
+ box(0,.755,.164,w+.108,.085,.315,nuss,19)
+}
+
+function polsterstuhl(r,x,d,a,c){
+ const {box,wire}=front(r,x,d,a)
+ for(const s of beide){
+   for(const k of beide)wire(s*.227,.01,k*.23,s*.181,.45,k*.183,.047,nuss)
+   wire(s*.175,.441,-.179,s*.175,.9,-.245,.041,nuss)
+ }
+ box(0,.458,0,.521,.121,.466,c)
+ box(0,.789,-.229,.53,.271,.087,c,0,0,-.103)
+}
+
+function kaffeetisch(r,x,d,i){
+ const c=[wein,0x31595b,0xb96b38][i%3]
+ r.block(x,d,2.29,1.047)
+ r.cyl(x,.054,d,.609,.108,.609,anthrazit)
+ r.cyl(x,.388,d,.123,.687,.123,anthrazit)
+ r.cyl(x,.746,d,1.012,.076,1.012,nuss)
+ r.cyl(x,.791,d,.983,.024,.983,eiche)
+ for(const s of beide){
+   polsterstuhl(r,x+s*.838,d+.036*s*(i%3),-s*seite+.12*(i%2),c)
+   r.cyl(x+s*.273,.819,d,.189,.03,.189,papier)
+   r.cyl(x+s*.273,.888,d,.111,.113,.111,papier)
+   r.cyl(x+s*.273,.946,d,.094,.009,.094,nuss)
+ }
+ r.ell(x,.895,d-.18,.147,.19,.147,0x477476)
+ r.cyl(x,1.005,d-.18,.068,.118,.068,0x477476)
+ for(let j=-1;j<=1;j++){
+   r.wire(x,.99,d-.18,x+.083*j,1.2-.034*j,d-.18,.014,0x586f37)
+   r.ell(x+.083*j,1.2-.034*j,d-.18,.091,.089,.086,j===0?gelb:rot)
+ }
+ pendel(r,x,d,2.513)
+}
+
+function kaffeebar(r){
+ const {box,sign,cyl,block,wire,ell}=front(r,-2.172,25.61)
+ block(0,0,7.36,1.16)
+ box(0,.493,0,7.29,.978,1.092,wein)
+ for(let j=-30;j<=30;j++)box(j*.119,.537,.561,.083,.801,.065,0xa55742,19)
+ box(0,1.028,0,7.362,.107,1.163,0xf4dbc1)
+ box(0,.078,0,7.29,.144,1.131,nuss)
+ sign('KAFFEE   ·   KUCHEN',0,.57,.617,2.903,.308,papier,wein)
+ // Siebträgermaschine mit zwei Brühgruppen, Manometern und Tassenbord.
+ box(-2.156,1.137,-.006,1.392,.108,.728,anthrazit)
+ box(-2.156,1.453,-.268,1.362,.631,.181,stahl,6)
+ box(-2.156,1.76,0,1.409,.279,.718,wein)
+ for(const s of beide){
+   const x=-2.156+s*.323
+   cyl(x,1.551,0,.179,.153,.179,stahl)
+   wire(x,1.518,0,x-.079,1.518,.243,.062,anthrazit)
+   ell(x,1.758,.361,.191,.191,.045,papier)
+   wire(x,1.758,.389,x+s*.045,1.816,.389,.016,rot)
+   cyl(x,1.266,.013,.147,.151,.147,papier)
+ }
+ for(let j=0;j<7;j++)cyl(-2.704+j*.18,1.968,0,.135,.14,.135,papier)
+ // Tischvitrine, Blechkuchen und Gipfeli auf zwei Ebenen.
+ for(const x of [1.061,3.182]){
+   for(const v of [-.327,.337])box(x,1.511,v,.039,.844,.036,stahl)
+   box(x,1.511,0,.026,.803,.659,glas,8)
+ }
+ box(2.12,1.504,.335,2.12,.799,.022,glas,8)
+ for(const y of [1.14,1.544,1.941]){
+   box(2.12,y,0,2.147,.048,.711,stahl)
+   if(y>1.8)break
+   for(let j=0;j<5;j++){
+     const x=1.317+j*.401
+     cyl(x,y+.046,0,.336,.031,.336,papier)
+     if(y<1.4)for(let k=-1;k<=1;k++)ell(x+k*.087,y+.118,.072-.064*Math.abs(k),.157,.105,.127,0xdb8d3e)
+     else{
+       cyl(x,y+.135,0,.284,.131,.284,j%2?nuss:0xdaab66)
+       cyl(x,y+.21,0,.292,.032,.292,papier)
+       for(const s of beide)ell(x+s*.065,y+.244,0,.061,.058,.064,rot)
+     }
+   }
+ }
+ for(let j=-2;j<=2;j++)pendel(r,-2.172+j*1.51,25.61,2.602)
+ const f=front(r,-2.172,29.94)
+ f.block(0,.381,7.356,.752)
+ f.box(0,.558,.347,7.312,1.098,.661,eiche,19)
+ f.box(0,1.094,.38,7.367,.073,.76,nuss,19)
+ f.box(0,2.031,.064,7.36,1.882,.093,wein)
+ f.sign('CAFÉ  ZÄNTRUM',0,2.192,.148,3.247,.452,papier,wein)
+ for(const s of beide)for(let j=0;j<3;j++){
+   const y=1.257+j*.568
+   f.box(2.702*s,y,.273,1.711,.061,.356,nuss)
+   for(let k=0;k<7;k++)f.cyl(2.702*s+(k-3)*.229,y+.176,.299,.175,.286,.174,[papier,0xc9965a,0x548787][(k+j)%3])
+ }
+}
+
+function buerotisch(r,x,d,i){
+ r.block(x,d,3.932,1.899)
+ for(const s of beide){
+   const u=x+s*.987
+   r.box(u,.75,d,1.962,.072,.956,eiche,19)
+   for(const k of beide){
+     r.box(u+k*.826,.373,d,.077,.742,.755,anthrazit)
+     r.box(u+k*.331,1.231,d+.106,.612,.389,.054,anthrazit)
+     r.box(u+k*.331,1.231,d+.073,.572,.342,.018,k<0?0x60858b:0x465660)
+     r.box(u+k*.331,.981,d+.133,.091,.372,.051,stahl)
+     r.box(u+k*.331,.803,d+.133,.302,.034,.181,anthrazit)
+   }
+   r.box(u,.813,d-.264,.469,.039,.165,anthrazit)
+   r.ell(u+.39,.818,d-.241,.081,.065,.126,papier)
+   for(let k=0;k<3;k++)r.box(u-.711,.81+k*.058,d-.179,.25,.057,.339,k===1?wein:papier,0,.04*k)
+   polsterstuhl(r,u,d-.956,Math.PI+.128*s,i?wein:anthrazit)
+ }
+}
+
+export function postOben(r){
+ for(let j=0;j<6;j++)kaffeefenster(r,-14.786,7.71+3.953*j,seite,3.49)
+ for(let j=0;j<5;j++)kaffeefenster(r,-12.234+4.651*j,5.628,Math.PI,4.056)
+ for(let j=0;j<4;j++)kaffeefenster(r,8.984,8.17+4.521*j,-seite,3.766)
+ for(const [x,w] of [[-11.397,6.79],[-2.375,6.64],[6.4,5.17]])atelierwand(r,x,15.486,w)
+ atelierwand(r,-2.76,10.542,9.878,seite)
+ for(const x of [-11.217,-5.987])for(const d of [8.75,12.694])buerotisch(r,x,d,d<9)
+ for(const x of [-11.217,-5.987,1.46,5.127])for(const d of [8.75,12.694]){
+   r.box(x,3.171,d,3.604,.144,.399,anthrazit)
+   r.box(x,3.086,d,3.537,.035,.329,licht,12)
+ }
+ // Besprechungstisch mit Kabelkanal, Schreibblöcken und Polsterstühlen.
+ r.block(3.232,10.418,6.406,3.414)
+ r.box(3.232,.762,10.418,6.404,.105,1.882,nuss,19)
+ r.box(3.232,.825,10.418,5.608,.038,.198,anthrazit)
+ for(const s of beide){
+   r.box(3.232+s*2.22,.364,10.418,.196,.728,1.687,anthrazit)
+   for(let i=0;i<5;i++){
+     const x=.772+i*1.231
+     polsterstuhl(r,x,10.418+s*1.362,s===1?0:Math.PI,0x34565c)
+     r.box(x,.835,10.418+s*.588,.316,.043,.429,papier,0,.075*s)
+     r.box(x+.201,.83,10.418+s*.571,.022,.034,.205,wein)
+   }
+ }
+ for(const [x,t] of [[-6.844,'ATELIER'],[2.372,'SITZUNG']]){
+   r.box(x,2.839,15.486,2.934,.796,.161,papier)
+   r.sign(t,x,2.684,15.601,2.217,.293,papier,wein,Math.PI)
+ }
+ stadtbild(r,5.43,27.164,-seite)
+ bank(r,5.399,27.123,-seite)
+ for(const [x,d] of [[-14.164,14.814],[-3.423,6.284],[-1.98,14.69],[8.307,6.381],[8.357,16.22],
+   [4.769,23.814],[-7.447,29.208],[-14.126,16.192],[-14.122,29.208],[1.927,29.412]])gruen(r,x,d)
+ for(let j=0;j<3;j++)for(const x of [-12.423,-8.566])kaffeetisch(r,x,18.655+j*4.529,j+(x>-10?1:0))
+ for(const [i,x] of [-4.439,-.173,4.529].entries())kaffeetisch(r,x,18.655,i)
+ for(const x of [-4.46,-.48])stehtisch(r,x,22.115)
+ kaffeebar(r)
+ tafel(r,2.49,24.429,.918,'HEUTE',['Gipfeli','Nussstange','Most'],wein)
 }

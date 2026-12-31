@@ -156,12 +156,14 @@ export function ground(buildings,height,passable){
  const inside=(x,z)=>x>-3198&&x<2798&&z>-2398&&z<2798
  let raeume
  const connect=check=>{raeume=check}
- const level=(x,z)=>raeume?.(x,z)??height(x,z)
- const stand=p=>p.unten?westSohle:level(p.x,p.z)
- function valid(x,z,unten=false){
+ const stand=p=>p.unten?westSohle:raeume?.(p.x,p.z,p.air?undefined:p.ebene)??height(p.x,p.z)
+ function valid(x,z,unten=false,ebene){
    if(unten===true)return westUnten(x,z)
-   const innen=raeume?.(x,z)
+   const innen=raeume?.(x,z,ebene)
    if(innen!==undefined)return innen!==null
+   return draussen(x,z)
+ }
+ function draussen(x,z){
    return inside(x,z)&&!occupied(x,z)&&(!passable||passable(x,z))
  }
  function walk(p,dx,dz){
@@ -177,7 +179,10 @@ export function ground(buildings,height,passable){
          p.unten=true
          return true
        }
-       if(!valid(x,z)||Math.abs(level(x,z)-y)>=.30)return false
+       const innen=raeume?.(x,z,p.ebene)
+       if(innen===null||innen===undefined&&!draussen(x,z))return false
+       if(Math.abs((innen??height(x,z))-y)>=.30)return false
+       if(innen!==undefined||p.ebene!==undefined)p.ebene=innen
        if(p.unten)p.unten=false
        return true
      }

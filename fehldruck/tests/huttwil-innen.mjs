@@ -24,7 +24,8 @@ paths.draw(model)
 drawHouses(model)
 const vorher=places.map(p=>floor.valid(p.x,p.z,p.unten))
 const {raeume,update}=innenraeume(model,root)
-assert.equal(raeume.length,5)
+assert.equal(raeume.length,10)
+assert.equal(raeume.reduce((n,r)=>n+r.stock.length,0),9)
 assert.deepEqual(places.map(p=>floor.valid(p.x,p.z,p.unten)),vorher)
 for(const r of raeume){
  const {name,lokal,sicht}=r
@@ -55,25 +56,26 @@ for(const r of raeume){
  assert(!frei(r.breite/2,.02),name+' Türpfosten')
  assert(!frei(-r.breite/2,.02),name+' Türpfosten')
  assert(r.moebel.length>=25)
- for(const {x,d} of r.moebel)assert(!frei(x,d),name+' Einrichtung '+x+' / '+d)
 
  // Die Achse der Treppe trifft beim Brocki seitlich auf das Podest.
- const route=r.key==='brocki'?[[-2.04,-4.5],[-2.04,-1.13],[0,-1.13]]:[[0,-4.5]]
+ const route=r.key==='brocki'?[[-2.04,-4.5],[-2.04,-1.13],[0,-1.13]]:[[0,r.key==='migros'?-6.5:-4.5]]
  route.push([0,2.51])
  if(r.key==='woodwork')route.push([-4.25,2.51])
  const p=ort(...route[0])
  let stufe=0
  for(const [x,d] of [...route,...route.slice(0,-1).reverse()]){
    const q=ort(x,d),n=Math.ceil(Math.hypot(q.x-p.x,q.z-p.z)/.07)
+   if(n===0)continue
    const dx=(q.x-p.x)/n,dz=(q.z-p.z)/n
    for(let i=0;i<n;i++){
      const y=floor.stand(p)
      floor.walk(p,dx,dz)
+     if(Math.abs(lokal(p.x,p.z)[1])<.87)assert(Math.abs(y-floor.stand(p))<.045,name+' Schwelle')
      stufe=Math.max(stufe,Math.abs(y-floor.stand(p)))
    }
    assert(Math.hypot(q.x-p.x,q.z-p.z)<1e-5,name+' unterbrochen bei '+lokal(p.x,p.z))
  }
- assert(stufe<(r.key==='brocki'?.18:.055),name+' Stufenhöhe '+stufe)
+ assert(stufe<(['brocki','migros'].includes(r.key)?.18:.055),name+' Stufenhöhe '+stufe)
  update(ort(0,0))
  for(const {obj,side} of r.fluegel){
    const {x,z}=obj.position
@@ -91,43 +93,103 @@ for(const r of raeume){
  const decke=new THREE.Mesh(dach,new THREE.MeshBasicMaterial({side:THREE.DoubleSide}))
  const strahl=new THREE.Raycaster()
  strahl.ray.direction.set(0,1,0)
- for(let x=r.l+.25;x<Math.max(1.5,r.r);x+=.75)for(let d=.3;d<r.t;d+=.75){
+ for(let x=r.links+.25;x<r.rechts;x+=.75)for(let d=.3;d<r.t;d+=.75){
    if(r.boden(x,d)===undefined)continue
    strahl.ray.origin.set(...r.p(x,0,d))
    const hit=strahl.intersectObject(decke).at(-1)
-   const h=r.key==='woodwork'&&x>r.r?3.16:r.h
-   assert(hit&&hit.distance>h+.1,name+' Raumhöhe bei '+[x,d])
+   const anbau=r.foyer&&(d<r.v||r.key==='woodwork'&&x>r.r)
+   let h=anbau&&r.vorhoehe?r.vorhoehe:r.h
+   for(const og of r.stock)if(x>og.l&&x<og.r&&d>og.v&&d<og.t)h=og.y+og.h
+   assert(hit&&hit.distance>h+.1,name+' Raumhöhe bei '+[x,d]+' '+hit?.distance+' / '+h)
  }
 
- // Alle grösseren begehbaren Teilflächen müssen mit der Tür verbunden
- // sein. Durchgänge nur in vier Richtungen, ohne diagonale Abkürzung.
- const raster=.1,reihe=1024
- const offen=new Set(),nr=(x,d)=>Math.round(x/raster)+480+reihe*Math.round(d/raster)
- for(let j=1;j*raster<r.t;j++)for(let i=Math.round(r.l/raster);i*raster<=Math.max(r.r,1.5);i++){
-   const x=i*raster,d=j*raster
-   if(!Number.isFinite(r.boden(x,d)))continue
-   const q=ort(x,d)
-   assert(muster.rings.some(g=>contains(g,q.x,q.z)),name+' ausserhalb '+x+' / '+d)
-   offen.add(nr(x,d))
- }
- const seen=new Set()
- function flaeche(start){
-   const stack=[start]
-   let n=0
-   while(stack.length){
-     const p=stack.pop()
-     if(!offen.has(p)||seen.has(p))continue
-     seen.add(p)
-     n++
-     stack.push(p-1,p+1,p-reihe,p+reihe)
+ // Im echten Bewegungscode über alle Wendepodeste und zurück laufen.
+ // An jeder Stufe wird die vorige Höhe an die nächste Abfrage übergeben.
+ function gehe(v,weg){
+   for(const [x,d,h] of weg){
+     const q=sicht(x,d),n=Math.ceil(Math.hypot(q.x-v.x,q.z-v.z)/.069)
+     if(n===0)continue
+     const dx=(q.x-v.x)/n,dz=(q.z-v.z)/n
+     for(let i=0;i<n;i++){
+       const y=floor.stand(v)
+       floor.walk(v,dx,dz)
+       assert(Math.abs(y-floor.stand(v))<=.180001,name+' Stufenversatz')
+     }
+     assert(Math.hypot(q.x-v.x,q.z-v.z)<.00001,name+' Treppenweg '+[x,d]+' bei '+lokal(v.x,v.z))
+     assert(Math.abs(floor.stand(v)-r.Y-h)<.00001,name+' Podesthöhe '+h)
+     assert(update(v)?.startsWith(name),name+' Sichtbarkeit')
    }
-   return n*raster*raster
  }
- const m2=flaeche(nr(0,.6))
- assert(seen.has(nr(...r.start)),name+' Innenansicht nicht erreichbar')
- assert(m2>300,name+' Nutzfläche '+m2)
- let rest=0
- for(const i of offen)rest=Math.max(rest,flaeche(i))
- console.log(name,teile,'Teile,',r.moebel.length,'Hindernisse,',Math.round(m2),'m² verbunden, grösste Insel',rest.toFixed(2),'m², Stufe',stufe.toFixed(3))
- assert.equal(rest,0,name+' abgetrennter Bereich')
+ if(r.stock.length){
+   const {l,r:b,mitte,v,t,ende}=r.stock[0].stiege
+   const x=(l+mitte)/2,z=(b+mitte)/2,d=v-.67,u=(ende+t)/2
+   const weg=[]
+   for(const og of r.stock){
+     const h=og.stiege.fuss,y=(h+og.y)*.5
+     weg.push([x,d,h],[x,u,y],[z,u,y],[z,d,og.y])
+     assert.equal(update(sicht(z,d,0,0,og.nr)),name+' · '+og.nr+'. OG')
+   }
+   const start=sicht(x,d)
+   gehe(start,[...weg,...weg.slice(0,-1).reverse()])
+ }
+ if(r.key==='campus'){
+   const galerie=sicht(...r.galerie)
+   assert.equal(update(galerie),name+' · Galerie')
+   assert(Math.abs(floor.stand(galerie)-r.Y-2.18)<1e-6)
+   const weg=[[15,3,0],[15,8.4,2.18],[15,61.5,2.18],[15,67,0]]
+   gehe(sicht(15,3),[...weg,...weg.slice(0,-1).reverse()])
+ }
+
+ // Jedes Geschoss im 10-cm-Raster in vier Richtungen fluten.
+ // Der Zugang zum nächsten Treppenarm muss im selben Wegenetz liegen.
+ for(const og of [{l:r.links,r:r.rechts,t:r.t,nr:0,y:0,moebel:r.moebel},...r.stock]){
+   const ortsname=name+' '+og.nr,ebene=r.Y+og.y
+   const raster=.1,reihe=1024
+   const offen=new Set(),nr=(x,d)=>Math.round(x/raster)+480+reihe*Math.round(d/raster)
+   for(let j=1;j*raster<og.t;j++)for(let i=Math.round(og.l/raster);i*raster<=og.r;i++){
+     const x=i*raster,d=j*raster
+     if(!Number.isFinite(r.boden(x,d,ebene)))continue
+     const q=ort(x,d)
+     assert(muster.rings.some(g=>contains(g,q.x,q.z)),ortsname+' ausserhalb '+x+' / '+d)
+     offen.add(nr(x,d))
+   }
+   for(const {x,d} of og.moebel){
+     const q=ort(x,d)
+     assert(!floor.valid(q.x,q.z,false,ebene),ortsname+' Möbel '+[x,d])
+   }
+   const seen=new Set()
+   function flaeche(start){
+     const stack=[start]
+     let n=0
+     while(stack.length){
+       const p=stack.pop()
+       if(!offen.has(p)||seen.has(p))continue
+       seen.add(p)
+       n++
+       stack.push(p-1,p+1,p-reihe,p+reihe)
+     }
+     return n*raster*raster
+   }
+   const s=r.stock[0]?.stiege
+   const m2=flaeche(og.nr?nr((s.r+s.mitte)/2,s.v-.67):nr(0,.6))
+   const blick=og.nr?sicht(...og.start,og.nr):besuch
+   assert(seen.has(nr(...(og.nr?og.start:r.start))),ortsname+' Innenansicht nicht erreichbar')
+   assert(floor.valid(blick.x,blick.z,false,blick.ebene),ortsname+' Startplatz')
+   assert(Math.abs(floor.stand(blick)-ebene)<1e-6,ortsname+' Starthöhe')
+   if(og.nr){
+     assert(og.moebel.length>0,ortsname+' Einrichtung fehlt')
+     assert.equal(update(blick),name+' · '+og.nr+'. OG')
+   }
+   if(r.galerie)assert(seen.has(nr(...r.galerie)),ortsname+' Galerie')
+   if(og.nr<r.stock.length)assert(seen.has(nr((s.l+s.mitte)/2,s.v-.67)),ortsname+' Treppenantritt')
+   assert(m2>(og.nr?30:300),ortsname+' Nutzfläche '+m2)
+   let rest=0
+   for(const i of offen)if(!seen.has(i)){
+     const a=flaeche(i)
+     console.log(ortsname,'Insel',(i%reihe-480)/10,Math.floor(i/reihe)/10,a.toFixed(2))
+     rest=Math.max(rest,a)
+   }
+   console.log(ortsname,teile,'Teile,',og.moebel.length,'Hindernisse,',Math.round(m2),'m² verbunden, Stufe',stufe.toFixed(3))
+   assert.equal(rest,0,ortsname+' abgetrennter Bereich')
+ }
 }

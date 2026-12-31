@@ -1,11 +1,19 @@
 import {druckbogen} from '../druckbogen.js'
 import {innenfarbe,bodenschatten} from './innenlicht.js'
 import {innenboden,raumplaene} from './raumplan.js'
-import {post} from './postraum.js'
-import {coop,brocki} from './kaufraum.js'
+import {post,postOben} from './postraum.js'
+import {coop,brocki,brockiOben} from './kaufraum.js'
 import {woodwork,flyer} from './hallenraum.js'
+import {migros,ottos,wohnen} from './maerkte.js'
+import {biofarm,landi,bioOben} from './agrarraum.js'
+import {campus} from './sporthalle.js'
+import {wohnungen} from './wohnungen.js'
+import {velobuero} from './velobuero.js'
+import {deckenplatte,stockhuelle,treppenhaus} from './treppenhaus.js'
+import {nummer} from './geschosse.js'
 
-const einrichten={post,woodwork,coop,brocki,flyer}
+const einrichten={post,woodwork,coop,brocki,flyer,ottos,migros,landi,campus,biofarm}
+const obere={brocki:brockiOben,post:postOben,ottos:wohnen,biofarm:bioOben,coop:wohnungen,flyer:velobuero}
 const graphit=0x252930,alu=0xacaea7,weiss=0xfff9e5,glas=0x699ca2
 const pi=Math.PI
 
@@ -20,21 +28,24 @@ function werkzeug(plan,k){
    box(x-.022*i,y,d+.022*j,w+.015,h+.015,.044,bg,0,a)
    k.sign(text,...p(x+.021*i,y,d-.021*j),w,h,a-yaw,fg,bg)
  }
+ function flatSign(text,x,y,d,w,t,fg,bg=null,a=0){
+   k.sign(text,...p(x,y,d),w,t,a-yaw,fg,bg,0,-pi/2)
+ }
  function wire(x,y,d,X,Y,D,b,f,form='tube',m=0){
    k.wire(...p(x,y,d),...p(X,Y,D),b,f,form,m)
  }
- return {...plan,box,sign,wire,cyl:volumen('cyl'),ell:volumen('ell'),halo:volumen('halo')}
+ return {...plan,box,sign,flatSign,wire,cyl:volumen('cyl'),ell:volumen('ell'),halo:volumen('halo')}
 }
 
 function raumhuelle(r){
  const {box,l,v,t,h,foyer,key,breite,farben:[boden,wand,decke,rand]}=r
  const holz=key==='woodwork',b=breite/2
- const belag=key==='coop'||key==='post'?60:61
+ const belag=r.belag??61
  // Jede Schale hat ein eigenes Profil. An den gemeinsamen Kanten
  // treffen die Platten stumpf aufeinander, ohne doppelte Oberflächen.
- function platte(L,R,A,B,H){
-   box((L+R)/2,-.091,(A+B)/2,R-L,.182,B-A,boden,belag)
-   box((L+R)/2,H+.046,(A+B)/2,R-L,.092,B-A,decke)
+ function platte(L,R,A,B,H,farbe=boden){
+   box((L+R)/2,-.091,(A+B)/2,R-L,.182,B-A,farbe,belag)
+   deckenplatte(box,L,R,A,B,H+.046,.092,decke,r.stock[0]?.stiege)
  }
  function seite(x,a,b,seite,H=h){
    const d=(a+b)*.5
@@ -53,13 +64,19 @@ function raumhuelle(r){
  seite(r.r,holz?4.56:v||.136,t+.041,1)
  quer(t,l,r.r,1)
  const entree=foyer??[l,r.r,0,t]
- const [links,rechts,,ende]=entree,hoch=holz?3.16:h
+ const [links,rechts,,ende]=entree,hoch=r.vorhoehe??h
  if(v){
-   quer(v,l,links,-1)
-   quer(v,rechts,r.r,-1)
-   platte(links,rechts,.085,v,h)
-   seite(links,.136,v,-1)
-   seite(rechts,.136,v,1)
+   if(links>l)quer(v,l,links,-1)
+   else if(links<l)quer(v,links,l,1,hoch)
+   if(rechts<r.r)quer(v,rechts,r.r,-1)
+   else if(rechts>r.r)quer(v,r.r,rechts,1,hoch)
+   platte(links,rechts,.085,v,hoch,r.vorboden)
+   seite(links,.136,v,-1,hoch)
+   seite(rechts,.136,v,1,hoch)
+   if(hoch<h){
+     const a=Math.max(l,links),b=Math.min(r.r,rechts)
+     box((a+b)*.5,(h+hoch)*.5,v-.063,b-a,h-hoch,.13,wand)
+   }
  }
  if(holz){
    platte(links,rechts,.085,ende,hoch)
@@ -112,8 +129,13 @@ function eingang(r,k){
  box(0,2.261,-.332,w-.114,.027,.076,weiss,12)
  box(0,2.413,-.539,.22,.071,.086,graphit)
  box(0,2.411,-.584,.073,.021,.012,0x5df0ac,12)
- const posthaus=key==='post'
- sign(posthaus?'POSTZÄNTRUM':'EINGANG',0,2.37,-.598,posthaus?1.462:1.011,.154,weiss,rahmen)
+ const titel={post:'POSTZÄNTRUM',campus:'EISHALLE',landi:'GARTENMARKT',biofarm:'BIOFARM   LADEN'}[key]??'EINGANG'
+ sign(titel,0,2.37,-.598,Math.min(w+.08,titel.length*.129),.154,weiss,rahmen)
+ // Flache Lichtschranken sitzen geschützt in den seitlichen Profilen.
+ for(const side of [-1,1])for(const y of [.334,.817]){
+   box(side*(b-.041),y,-.313,.029,.101,.076,graphit)
+   box(side*(b-.057),y,-.313,.008,.031,.038,side>0?0x4fa984:0xb72f28,12)
+ }
  sign('AUSGANG',0,2.47,.449,1.211,.225,weiss,0x216048,pi)
  k.end()
  const fluegel=[]
@@ -135,26 +157,40 @@ function eingang(r,k){
 
 export function innenraeume({THREE,kit,ground,height},scene){
  const raeume=raumplaene(height)
- const {bezug,tuer,halle,anbau}=kit.uniforms
- const schatten={value:null},gruppe=new THREE.Group()
+ const {bezug,tuer,halle,anbau,aufbau,stockmax}=kit.uniforms
+ const schatten={value:null},schattenfeld={value:null},etagen={value:new THREE.Vector4()},gruppe=new THREE.Group()
  scene.add(gruppe)
- const k=druckbogen(gruppe,()=>innenfarbe,[],{bezug,tuer,halle,anbau,schatten})
+ const k=druckbogen(gruppe,()=>innenfarbe,[],{bezug,tuer,halle,anbau,schatten,schattenfeld,etagen})
  for(const plan of raeume){
    const r=werkzeug(plan,k)
    plan.gruppe=k.begin(...r.p(0,0,0))
    raumhuelle(r)
    einrichten[r.key](r)
+   for(const og of plan.stock){
+     const feld=werkzeug({...plan,...og,p:(x,y,d)=>plan.p(x,y+og.y,d)},k)
+     stockhuelle(feld,og===plan.stock.at(-1))
+     obere[r.key](feld)
+   }
+   if(plan.stock.length)treppenhaus(r)
    plan.fluegel=eingang(r,k)
    plan.schatten=bodenschatten(THREE,r)
  }
  k.finish()
  ground.connect(innenboden(raeume))
 
- function update({x,z,air}){
-   const nah=!air&&raeume.find(r=>(x-r.X)**2+(z-r.Z)**2<74**2)
-   gruppe.visible=!!nah
-   if(!nah){tuer.value.y=0;return}
-   const r=nah
+ function update({x,z,air,ebene}){
+   // Coop und OTTO’S liegen so nahe beieinander, dass sich die
+   // Sichtbereiche überschneiden. Innerhalb hat das eigene Haus Vorrang.
+   let r,beste=Infinity
+   if(!air)for(const plan of raeume){
+     const dist=(x-plan.X)**2+(z-plan.Z)**2
+     if(dist>plan.reichweite**2)continue
+     const [a,d]=plan.lokal(x,z)
+     if(d>0&&plan.boden(a,d)!==undefined){r=plan;break}
+     if(dist<beste){beste=dist;r=plan}
+   }
+   gruppe.visible=!!r
+   if(!r){tuer.value.y=0;return}
    for(const p of raeume){
      p.gruppe.visible=p===r
      for(const {obj} of p.fluegel)obj.visible=p===r
@@ -163,14 +199,24 @@ export function innenraeume({THREE,kit,ground,height},scene){
    tuer.value.set(r.Y,r.breite/2,2.392,r.h)
    halle.value.set(r.l,r.r,r.v,r.t)
    anbau.value.set(...(r.foyer??[0,0,0,0]))
-   schatten.value=r.schatten
+   const og=r.stock.at(-1)
+   stockmax.value=og?og.y+og.h:0
+   if(og)aufbau.value.set(og.l,og.r,og.v,og.t)
+   etagen.value.set(r.stock[0]?.y??100,r.stock[1]?.y??100,r.stock[2]?.y??100,1+r.stock.length)
+   schatten.value=r.schatten.tex
+   schattenfeld.value=r.schatten.feld
    const [a,d]=r.lokal(x,z)
    // Distanzgesteuert. Bei jedem Lauftempo ist die Öffnung schon vor
    // der Schwelle vollständig frei. Kein Timer im stehenden Bild.
-   const f=Math.max(0,Math.min(1,(3.86-Math.hypot(a,d))/2.46))
+   const y=(ebene??r.boden(a,d)??r.Y)-r.Y
+   const f=y>1?0:Math.max(0,Math.min(1,(3.86-Math.hypot(a,d))/2.46))
    const weg=f*f*(3-2*f)*(r.breite*.5+.055)
    for(const {obj,side} of r.fluegel)obj.position.set(...r.p(side*weg,0,0))
-   if(d>.2&&Number.isFinite(r.boden(a,d)))return r.name
+   if(d>.2&&Number.isFinite(r.boden(a,d,ebene))){
+     const nr=nummer(r.stock,y)
+     if(r.galerie&&y>2)return r.name+' · Galerie'
+     return nr?r.name+' · '+nr+'. OG':r.name
+   }
  }
  return {raeume,update}
 }

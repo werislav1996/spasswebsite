@@ -172,24 +172,42 @@ dialog p{font:14px/1.36 Text,Arial}
 #lift{position:absolute;left:50%;bottom:clamp(54px,13vh,143px);transform:translateX(-50%);white-space:nowrap;padding:.64em .96em;background:var(--ink);color:var(--paper);box-shadow:3px 3px 0 var(--red)}
 #lift kbd{color:var(--mint);border:1px solid;padding:2px 4px}
 @media(pointer:coarse){#lift{bottom:31%}#lift kbd{display:none}}
-/* Eigene Ziele für die begehbaren Häuser, mit je zwei Startpunkten. */
-#raumwahl{display:none}
-#atlas.innen[open]{grid-template-rows:auto minmax(0,1fr) auto auto}
+/* Je eine Schaltfläche für den Eingang und das Erdgeschoss. */
+#raumwahl,#stockwahl{display:none}
+#atlas.innen[open]{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto auto}
 #atlas.innen :is(#shopwalk,#streetwalk,#places){display:none}
 #atlas.innen #raumwahl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
 #raumwahl div{display:grid;gap:2px}
-#raumwahl button{font-size:clamp(14px,2.2vh,21px);padding:.51em .1em}
+#raumwahl button{font-size:clamp(14px,2.2vh,21px);padding:.38em .1em}
 #raumwahl button+button{color:var(--ink);background:var(--paper);border:1px solid;font-size:clamp(13px,2vh,17px)}
 #raumwahl button+button:hover{color:var(--paper);background:var(--red)}
+#atlas.innen #stockwahl{display:flex;min-width:0;align-items:center;gap:7px;padding-top:6px;border-top:2px solid}
+#stockwahl label{font:21px/1 Block,sans-serif;text-transform:uppercase}
+#stock{flex:1;min-width:0;background:#fffdf4;color:inherit;border:1px solid var(--ink);font:600 15px/1.2 Text,Arial,sans-serif;padding:8px 5px}
+#zurEtage{background:var(--red);color:white}
+#zurEtage:hover{box-shadow:inset 0 0 0 2px var(--ink)}
 @media(max-width:710px){
- #atlas.innen #raumwahl{gap:2px}
- #raumwahl button{font-size:clamp(10px,3.36vw,16px);min-height:37px}
+ #atlas.innen #raumwahl{gap:3px}
+ #raumwahl button{font-size:clamp(10px,2.63vw,16px);min-height:35px}
+ #stockwahl label{display:none}
+ #stock{font-size:clamp(11px,3.22vw,15px);padding-inline:2px}
+ #zurEtage{font-size:15px;padding:.56em .5em}
 }
 @media(max-width:525px) and (min-height:461px){
- #atlas.innen #raumwahl{grid-template-columns:1fr}
+ #atlas.innen #raumwahl{grid-template-columns:repeat(2,minmax(0,1fr))}
  #raumwahl div{grid-template-columns:3fr 2fr}
- #raumwahl button{font-size:15px;min-height:34px}
+ #raumwahl button,#raumwahl button+button{font-size:clamp(11px,3.53vw,16px);min-height:35px}
 }
 @media(max-height:460px){
- #raumwahl button{padding:.25em .06em}
+ #raumwahl button{padding:.25em .06em;min-height:26px}
+ #stock{font-size:13px;padding:5px}
+ #zurEtage{padding:.42em .5em;font-size:15px}
+ #atlas.innen #stockwahl{padding-top:3px}
+}
+@media(max-height:460px) and (min-width:510px){
+ #raumwahl div{grid-template-columns:minmax(0,1fr) 29px}
+ #raumwahl button{font-size:clamp(11px,2.12vw,16px);min-height:32px}
+ #raumwahl button+button span{display:none}
+ #raumwahl button+button::after{content:"EG"}
+ #atlas.innen .tools{flex-direction:row}
 }

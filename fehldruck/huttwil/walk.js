@@ -212,11 +212,12 @@ async function start(){
  function aerial(on){
    if(ride)return
    if(on){
-     prior={x:player.x,z:player.z,unten:player.unten}
+     prior={x:player.x,z:player.z,unten:player.unten,ebene:player.ebene}
+     player.ebene=undefined
      player.unten=false
      selectedTarget=null
    }
-   else if(!floor.valid(player.x,player.z)||(prior.unten&&Math.hypot(player.x-prior.x,player.z-prior.z)<.01))Object.assign(player,prior)
+   else if(!floor.valid(player.x,player.z)||((prior.unten||prior.ebene!==undefined)&&Math.hypot(player.x-prior.x,player.z-prior.z)<.01))Object.assign(player,prior)
    player.air=on
    eyeBase=floor.stand(player)
    player.pitch=on?-1.12:0
@@ -227,7 +228,7 @@ async function start(){
  function move(x,z,view,label){
    const place=ziele.find(p=>p.x===x&&p.z===z)
    const unten=!!(view??place)?.unten
-   if(!floor.valid(x,z,unten)){
+   if(!floor.valid(x,z,unten,view?.ebene)){
      $('#tip').textContent='Dieser Punkt ist versperrt. Wähle eine Strasse oder einen freien Platz.'
      return
    }
@@ -236,6 +237,7 @@ async function start(){
    if(player.air)aerial(false)
    selectedTarget=label||place?.raum?{x,z,label:label??place.name}:null
    player.unten=unten
+   player.ebene=view?.ebene
    Object.assign(player,view??{x,z,yaw:place?.yaw??player.yaw,pitch:place?.pitch??.058})
    eyeBase=floor.stand(player)
    focusWorld()
@@ -243,7 +245,7 @@ async function start(){
  const plan=createPlan($('#paper'),{ways,buildings,places:ziele,move,valid:floor.valid})
  function planTip(){
    $('#tip').textContent=atlas.classList.contains('innen')
-     ?'Name für den Eingang wählen oder direkt drinnen starten. Die Türen öffnen automatisch.'
+     ?'Name für den Eingang wählen. Im Treppenhaus links hinauf und rechts hinunter.'
      :atlas.classList.contains('bahn')
      ?'Tippe auf die blaue Linie zwischen Bahnhof und Ribimatte oder wähle einen Einstieg.'
      :atlas.classList.contains('wege')
@@ -280,18 +282,32 @@ async function start(){
    b.onclick=()=>move(p.x,p.z)
    $('#places').append(b)
  }
+ const stockwahl=$('#stock'),blicke=[]
+ function stockziel(titel,blick){
+   stockwahl.add(new Option(titel,String(blicke.length)))
+   blicke.push(blick)
+ }
  for(const r of innen.raeume){
    const pair=document.createElement('div')
    const front=document.createElement('button'),inside=document.createElement('button')
    front.textContent=r.name
    front.title=r.name+' · Zum Eingang'
    front.onclick=()=>move(r.ziel.x,r.ziel.z)
-   inside.textContent='Drinnen'
+   const text=document.createElement('span')
+   text.textContent='Drinnen'
+   inside.append(text)
    inside.setAttribute('aria-label',r.name+' · Drinnen starten')
    const blick=r.sicht(...r.start)
    inside.onclick=()=>move(blick.x,blick.z,blick)
    pair.append(front,inside)
    $('#raumwahl').append(pair)
+   for(const og of r.stock)
+     stockziel(r.name+' · '+og.nr+'. OG · '+og.titel,r.sicht(...og.start,og.nr))
+   if(r.galerie)stockziel(r.name+' · Galerie',r.sicht(...r.galerie))
+ }
+ $('#zurEtage').onclick=()=>{
+   const blick=blicke[stockwahl.selectedIndex]
+   move(blick.x,blick.z,blick)
  }
  for(const d of [atlas,menu]){
    d.querySelector('[data-close]').onclick=()=>d.close()

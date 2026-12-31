@@ -20,7 +20,7 @@ function wheel(r,x,y,d,mtb=false){
  r.box(x+.157,y+.157,d,.051,.048,.021,brass)
 }
 
-function bike(r,x,y,d,paint,mtb,complete){
+export function bike(r,x,y,d,paint,mtb,complete){
  const pt=(u,h,v=0)=>[x+u,y+h,d+v]
  const rod=(a,b,w,c)=>r.wire(...pt(...a),...pt(...b),w,c)
  const motor=[-.071,.328],seat=[-.224,.819],head=[.39,.749],rear=[-.55,.358],front=[.55,.358]
@@ -239,12 +239,16 @@ export function flyer(r){
  const {l,r:right,h,t}=r
  // Breitspannende Träger, Fensterbänder und
  // Doppelreihe der weissen Lichtleisten über den Montageinseln.
- for(const x of [-10.8,-.02,10.8])skylight(r,x,2.361)
+ for(const x of [-10.8,10.8])skylight(r,x,2.361)
+ skylight({...r,t:26.65},0,2.361)
  for(const x of [-15.2,-8,-3.54,3.54,8,15.2])lights(r,x,4.308)
  for(let i=0;i<7;i++){
    const d=1.883+5.548*i
-   r.box(0,h-.574,d,right-l,.708,.155,0xd5d9d6)
-   for(const y of [h-.947,h-.22])r.box(0,y,d,right-l,.093,.469,tin)
+   // Die zwei letzten Querträger ruhen auf den Treppenhauswänden.
+   for(const [x,w] of i<5?[[0,right-l]]:[[-9.9,16.2],[9.9,16.2]]){
+     r.box(x,h-.574,d,w,.708,.155,0xd5d9d6)
+     for(const y of [h-.947,h-.22])r.box(x,y,d,w,.093,.469,tin)
+   }
    for(const s of [-1,1]){
      const x=s*(right-.195)
      r.box(x,h*.5,d,.36,h,.371,0xb7bec0)
