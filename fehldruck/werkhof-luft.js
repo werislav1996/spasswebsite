@@ -124,16 +124,18 @@ function vormerken(s,q){
  if(!p){p={foes:[]};spuren.set(q,p)}
  rememberGuards(s,p);flightObstacles(s,p)
 }
+export function bordstaub88(h,at,v,waffe,nr){
+ if(waffe==='minigun'&&nr%3!==1)return
+ const spuren=h.bordstaub88??=[]
+ if(spuren.length===9)spuren.shift()
+ spuren.push({...at,waffe,ab:h.zeit,richtung:Math.atan2(v.z,v.x),nr})
+}
 function einschlag(s,hit,q,emit){
  const {at,body,victim}=hit,h=s.hof,hofWaffe=q.art87||(q.predator?'predator':'ac_'+q.waffe)
  if(q.predator&&victim&&!fussgegner(s,victim))return 'Person geschützt'
  const src=add(at,q.v,-.13)
  spur83(h,q,hit)
- if(!q.art87&&!q.predator&&(q.waffe!=='minigun'||q.nr%3===1)){
-  const spuren=h.bordstaub88??=[]
-  if(spuren.length===9)spuren.shift()
-  spuren.push({...at,waffe:q.waffe,ab:h.zeit,richtung:Math.atan2(q.v.z,q.v.x),nr:q.nr})
- }
+ if(!q.art87&&!q.predator)bordstaub88(h,at,q.v,q.waffe,q.nr)
  if(q.radius){
   const klein=q.id==='gatling'||q.schnell87,ball=q.radius*.47,kaliber=q.predator?'predator':klein?'minigun':q.waffe
   sound(emit,'explode',at,{klasse:klein?1:3,ball,kaliber})
@@ -171,10 +173,13 @@ function einschlag(s,hit,q,emit){
  }
  // Die aktuelle Explosion trifft noch die intakte Deckung.
  if(q.radius)blastDamage(s,src,emit,q.radius,q.id==='gatling'||q.schnell87?1:3)
+ return flugquittung88(h,q.predator?'predator':q.art87||'ac',meldung,abschuesse,wrack,emit)
+}
+export function flugquittung88(h,plattform,meldung,abschuesse,wrack,emit){
  if(abschuesse>=2)h.serie={anzahl:abschuesse,bis:h.zeit+1.6}
  if(abschuesse>=2||wrack)sound(emit,abschuesse>=2?'hofSerie84':'hofWagen84')
  if(!meldung)return 'Einschlag'
- if(!q.predator&&h.luft?.art===(q.art87||'ac')){
+ if(plattform!=='predator'&&h.luft?.art===plattform){
   const alt=h.quittung,art=meldung.art
   if(bordmeldung(alt&&{...alt,alter:h.zeit-alt.ab},art)){
    const text=art==='abpraller'?'Abpraller':meldung.text[0]+meldung.text.slice(1).toLowerCase()
@@ -226,11 +231,11 @@ function abschuss(s,a,i,emit){
  emit({type:'shot',id:q.id,time:s.t,origin:q.pos,yaw,pitch,air:true,bord:true,
   ...(ac?{acWaffe:a.waffe}:a.fach?{flug87:a.art,acWaffe:q.schnell87?'minigun':q.waffe}:{predator:true})})
 }
-function predator(s,a,i,emit){
+export function predatorSchritt(s,a,i,emit){
  const h=s.hof,q=a.flug,impuls=i.pressed&&!a.gehalten&&!i.inputLocked
  a.gehalten=!!i.fire
  if(i.alt){
-  if(!q){a.wahl=1-a.wahl;ausrichten(a,h.zeit)}
+  if(!q){a.wahl=1-a.wahl;if(s.luftraum)s.luftraum.drohne(a);else ausrichten(a,h.zeit)}
   delete a.flug
   abmelden(s)
   sound(emit,'camera')
@@ -240,8 +245,11 @@ function predator(s,a,i,emit){
  }
  schwenken(a,i)
  if(!a.flug){
-  erfassen(s,a)
-  if(impuls&&a.frei&&!i.alt)abschuss(s,a,i,emit)
+  if(s.luftraum)s.luftraum.erfassen(a,impuls&&!i.alt,i.fire)
+  else{
+   erfassen(s,a)
+   if(impuls&&a.frei&&!i.alt)abschuss(s,a,i,emit)
+  }
  }else if(q.ende===null){
   if(impuls&&q.losgelassen&&!q.boost){
    q.boost=true;q.speed=flugtempo(q);q.bis=h.zeit+q.rest/q.speed
@@ -285,14 +293,10 @@ function weiter(s,q,dt,emit){
  if(verbunden)h.quittung={text:q.ergebnis,bis:h.zeit+.65}
  return true
 }
-export function luftSchritt(s,i,dt,emit){
- const h=s.hof
- if(h.luft&&(i.cancel||i.use))endeLuft(s,emit)
- if(h.luft&&!i.inputLocked&&i.flug88&&wechselLuft88(s,flugliste88[i.flug88-1],emit))i={}
- const a=h.luft,ac=h.systeme.ac
- hintergrund88(s,dt,emit)
- const pred=h.systeme.predator
- if(pred)pred.optik=sensor(pred.wahl,h.zeit)
+// Beide Einsatzorte erhalten dasselbe Eingabepaket aus controls.js. Eine
+// Kartenanpassung betrifft ausschliesslich den Ursprung und die Sichtproben.
+export function luftEingabe(s,i,emit){
+ const h=s.hof,a=h.luft
  if(a&&!i.inputLocked){
   zielhilfe88(s,a,i,emit)
   if(a.aussen88)i={...i,fire:false,pressed:false,aim:false,dx:0,dy:0}
@@ -301,17 +305,32 @@ export function luftSchritt(s,i,dt,emit){
    i={...i,dx:(i.dx||0)*k,dy:(i.dy||0)*k}
   }
  }
- zielalarm86(h,i,emit)
  if(h.luft&&i.reload&&!i.inputLocked){
   a.waerme=!a.waerme;sound(emit,'camera')
  }
+ return i
+}
+export function bordSchritt(s,ac,i,dt,emit,feuern){
+ const h=s.hof
  if(ac){
   bordTakt(ac,dt,i,h.luft===ac,feuerrate(h,'ac'),emit,()=>{
    bordSchwenk(s,ac,h.luft===ac?i:{})
    schutzSchritt(h,ac,i,dt,emit)
-  },()=>abschuss(s,ac,i,emit))
+  },feuern)
  }
- if(h.luft?.art==='predator')predator(s,a,i,emit)
+}
+export function luftSchritt(s,i,dt,emit){
+ const h=s.hof
+ if(h.luft&&(i.cancel||i.use))endeLuft(s,emit)
+ if(h.luft&&!i.inputLocked&&i.flug88&&wechselLuft88(s,flugliste88[i.flug88-1],emit))i={}
+ const a=h.luft,ac=h.systeme.ac
+ hintergrund88(s,dt,emit)
+ const pred=h.systeme.predator
+ if(pred)pred.optik=sensor(pred.wahl,h.zeit)
+ i=luftEingabe(s,i,emit)
+ zielalarm86(h,i,emit)
+ bordSchritt(s,ac,i,dt,emit,()=>abschuss(s,ac,i,emit))
+ if(h.luft?.art==='predator')predatorSchritt(s,a,i,emit)
  if(h.luft?.fach)flugSchritt87(s,a,i,dt,emit,abschuss)
  if(h.luft?.aussen88)kameraabstand88(s,dt)
  for(let j=h.ladungen.length-1;j>=0;j--){

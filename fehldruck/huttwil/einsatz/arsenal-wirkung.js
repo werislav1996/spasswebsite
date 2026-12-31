@@ -1,11 +1,15 @@
 import { loadedSpec, breath } from '../../weapons.js'
+import { focusTick } from '../../fokus.js'
+import { instant } from '../../flugbahn.js'
 import { richtungen } from '../../streuung.js'
-import { vec } from '../../space.js'
-import { guardPlane, shieldImpact } from '../../dienst-technik.js'
+import { vec, eyes } from '../../space.js'
+import { verbindung53 } from '../../kampf53.js'
+import { guardPlane, shieldImpact, tase } from '../../dienst-technik.js'
 import { sprengprofil, pulver } from '../../ladungsprofile.js'
 import { harpunenFund } from '../../arsenal-wirkung.js'
 import { bolzentreffer, verbinde138 } from '../../technik138.js'
-import { ausloeser142 } from '../../feld142.js'
+import { flashRound } from '../../wirkung.js'
+import { ausloeser142, schaden142 } from '../../feld142.js'
 import { pariere136 } from '../../mechanik136.js'
 import { feldsysteme } from './arsenal-feld.js'
 import { einsatzweite, praezision } from './arsenal-lager.js'
@@ -46,7 +50,8 @@ export function wirkung(ctx, s, audio) {
     brandherde = []
   const system = feldsysteme(ctx, s, audio, kontakt)
   s.haft120 = []
-  const auge = () => position(ctx.player, ctx.player.eyeHeight ?? 1.68)
+  const auge = () =>
+    ctx.state ? position(eyes(ctx.player)) : position(ctx.player, ctx.player.eyeHeight ?? 1.68)
   const blick = () => position(vec(ctx.player.yaw, ctx.player.pitch))
 
   function blocked(from) {
@@ -114,7 +119,7 @@ export function wirkung(ctx, s, audio) {
         const nah =
           q.scharf138 <= s.t &&
           s.enemies.some((u) => u.hp > 0 && q.p.distanceTo(u) < 2.75 && ctx.visible(q.p, position(u, 0.94)))
-        if (!nah && paar?.a !== q.serial && paar?.b !== q.serial) return true
+        if (!(q.zuendzeit53 <= s.t) && !nah && paar?.a !== q.serial && paar?.b !== q.serial) return true
       } else if (wahl && wahl !== q) return true
       q.zeichen.bis = ctx.time
       kontakt({ ...q.ladung, fern: true }, q.p, q.d, q.hit, true)
@@ -147,7 +152,15 @@ export function wirkung(ctx, s, audio) {
       const q = wolken[i],
         rest = q.bis - ctx.time
       if (q.gas && rest > 0) {
-        if (q.p.distanceTo(auge()) <= q.r) s.gas = ctx.time + 0.3
+        const eye = auge(),
+          weg = q.p.distanceTo(eye)
+        if (
+          weg <= q.r &&
+          (weg <= 0.02 || ctx.trace(q.p, eye.clone().sub(q.p).normalize(), weg) >= weg - 0.04)
+        ) {
+          s.gas = ctx.time + 0.3
+          s.p.gasUntil = s.t + 0.49
+        }
         if (!q.naechste || ctx.time > q.naechste) {
           q.naechste = ctx.time + 0.22
           umkreis(
@@ -191,6 +204,13 @@ export function wirkung(ctx, s, audio) {
     if (k === 'impulse' && hit?.target && hit.system === ctx.infantry) {
       const d = position(p).sub(e.origin).normalize()
       hit.target.impulse = { x: d.x, z: d.z, speed: 6.5 }
+    }
+    if (k === 'flash' && ctx.state) {
+      for (const u of s.enemies) u.stun ??= 0
+      flashRound(s, e, p, p, system.emit, (_, u) => u.hp > 0)
+      for (const u of s.enemies)
+        if (u.flashUntil > s.t) u.stunnedUntil = Math.max(u.stunnedUntil || 0, ctx.time + u.flashUntil - s.t)
+      return
     }
     if (k === 'flash' && p.distanceTo(auge()) < 6 && ctx.visible(auge(), p)) s.blind = ctx.time + 1.4
     if (k === 'emp') {
@@ -240,48 +260,6 @@ export function wirkung(ctx, s, audio) {
     }
   }
 
-  // Chronos setzt eine Serie aus echten Abzügen zusammen. Die Prüfung
-  // aller markierten Ziele erfolgt erneut zum Zeitpunkt ihres Schusses.
-  function markieren(i, g) {
-    const w = s.w
-    if (i.alt) {
-      i.alt = false
-      w.chronos = w.chronos ? null : { ziele: [], serie: false }
-      ctx.toast(w.chronos ? 'Feuer halten zum Markieren' : 'Einzelfeuer')
-    }
-    const q = w.chronos
-    if (!q) return
-    if (i.reload || i.inspect || w.reload || w.outgoing || g.handwahl) {
-      delete w.chronos
-      return
-    }
-    const n = g.mag + (g.akimbo ? g.left : 0)
-    if (i.fire && !q.serie) {
-      const von = auge(),
-        d = blick(),
-        ziel = ctx.infantry?.raycast(von, d, 90)?.target
-      if (
-        ziel &&
-        q.ziele.length < Math.min(5, n) &&
-        !q.ziele.includes(ziel) &&
-        ctx.visible(von, position(ziel, 1.2))
-      ) {
-        q.ziele.push(ziel)
-        kugelfeld(position(ziel, 2), 0.14, 3, 0xffae60)
-        ctx.toast('Chronos · ' + q.ziele.length + ' / 5 markiert')
-      }
-      i.fire = i.pressed = false
-      return
-    }
-    q.serie = q.ziele.length > 0
-    if (!q.serie) return
-    if (!n) {
-      delete w.chronos
-      return
-    }
-    i.fire = i.pressed = !w.held && s.t >= Math.max(w.ready, g.fireAt, g.leftFireAt)
-  }
-
   // Alle Flugbahnen enden hier. Die Art der Ladung entscheidet erst
   // am Kontaktpunkt über Splitter, Markierung oder eine zeitliche Wirkung.
   function kontakt(e, p, d, hit, silent) {
@@ -303,6 +281,19 @@ export function wirkung(ctx, s, audio) {
       source: e.origin,
       serial: e.serial,
     }
+    if (hit && !hit.target && d && Number.isFinite(hit.distance)) {
+      const start = p.clone().addScaledVector(d, -hit.distance)
+      const b = system.hindernis(start, d, hit.distance + 0.05)
+      if (b?.body) schaden142(s, b, e, system.emit)
+    }
+    if (id === 'taser' && ctx.state) {
+      if (koerper) hit.target.stun ??= 0
+      tase(s, koerper || null, p, e.origin ?? auge(), system.emit, null, (_, u, at, emit) => {
+        verbindung53(s, u, at, emit, e.fach53 || 1)
+        u.stunnedUntil = Math.max(u.stunnedUntil || 0, ctx.time + 2.5)
+      })
+      return
+    }
     if (hit && (e.bolzen138 || e.koppel138)) {
       const daten = {
         at: p,
@@ -321,6 +312,7 @@ export function wirkung(ctx, s, audio) {
       s.haft120.push({
         ...punkt,
         serial: e.serial,
+        gruppe53: e.gruppe53,
         scharf138: e.nah138 ? s.t + 0.8 : undefined,
         p: punkt,
         d,
@@ -364,7 +356,13 @@ export function wirkung(ctx, s, audio) {
   }
   function schuss(e, silent = true) {
     if (e.id === 'gaemse') {
-      ctx.seil?.aktion(false)
+      if (!ctx.state || ctx.haken?.ziel?.()) {
+        // Der Dachanker verwaltet seinen Rücklauf selbst. Die Gämse hat
+        // nach einem abgeschlossenen Seilzug wieder genau einen Haken.
+        if (s.w.seil136) s.w.slots[s.w.seil136.slot].mag = 1
+        delete s.w.seil136
+        ctx.seil?.aktion(false)
+      }
       return
     }
     if (system.start(e)) return
@@ -376,29 +374,34 @@ export function wirkung(ctx, s, audio) {
     const range = einsatzweite(e.id, e.range)
     // Die native Streuung liefert pro Korn eine normierte Richtung.
     // Bei Corner stammt der Ursprung aus dem geprüften Schwenklauf.
+    const salve = focusTick(s) && instant.has(e.id) && e.id !== 'saw' ? [] : null
     for (const dir of e.id === 'mortar' ? [e.direction] : richtungen(e)) {
-      let d = position(dir)
+      const d = position(dir)
       if (praezision(e.id) && s.w.aim > 0.9 && e.ruhig && s.p.ground) {
         // Über den weiten Hang soll die aus der Originalwaffe gezogene
         // Streuung am Ende der Reichweite gleich gross bleiben wie im Hof.
         // Keine Zielhilfe, auch das leere Gelände bekommt exakt denselben Kegel.
         const faktor = e.range / range
         const atem = breath(s, false)
-        const mitte = position(vec(e.yaw - atem.yaw, e.pitch - atem.pitch))
+        const mitte = ctx.state
+          ? position(e.direction)
+          : position(vec(e.yaw - atem.yaw, e.pitch - atem.pitch))
         d.sub(e.direction).multiplyScalar(faktor).add(mitte).normalize()
       }
 
-      if (e.id === 'chronos' && s.w.chronos?.serie) {
-        const ziel = s.w.chronos.ziele.shift()
-        if (ziel) d = position(ziel, 1.15).sub(von).normalize()
+      if (salve) {
+        salve.push(d)
+        continue
       }
       if (system.flug.launch(e, von, d, range)) continue
       const hit = ctx.ordnance(von, d, range)
       const punkt = hit?.point ?? von.clone().addScaledVector(d, range)
       ctx.infantry?.suppress?.(von, punkt, e, hit?.target)
+      if (!hit?.target) ctx.infantry?.follow?.(von, d, von.distanceTo(punkt), e)
       ctx.fx(von, punkt, e.load === 'tracer' ? 'enemy' : 'rifle', silent)
       kontakt(e, punkt, d, hit, silent)
     }
+    if (salve) system.flug.salve(e, von, salve, range)
   }
-  return { schuss, blocked, obscured, update, zuenden, markieren, ...system }
+  return { schuss, blocked, obscured, update, zuenden, ...system }
 }

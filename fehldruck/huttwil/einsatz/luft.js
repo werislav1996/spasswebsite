@@ -1,7 +1,11 @@
 import { createGunship } from './bordstation.js'
 import { createRemote } from './fernflug.js'
-import { flugliste88 } from '../../werkhof-flug88.js'
-import { bordmeldung, treffersignal } from '../../swiss-trefferbild.js'
+import { flugtext } from '../../werkhof-hud80.js'
+import { flugtafel88 } from '../../werkhof-flugkarte88.js'
+import { flugliste88, instandsetzen88 } from '../../werkhof-flug88.js'
+import { bordmeldung } from '../../swiss-trefferbild.js'
+import { luftEingabe, bordstaub88, flugquittung88 } from '../../werkhof-luft.js'
+import { createAirspace, bordName } from './luftraum.js'
 import { flotte87, hofLadung } from '../../werkhof-flotte87.js'
 import { clamp } from './auftraege.js'
 const { sin, cos, PI } = Math
@@ -27,9 +31,7 @@ export const systems = {
   },
   ...flotte87,
 }
-const service = { trupp: 'UH-60 landen', bergung: 'Rückkehr zur Basis', fracht: 'Humvee absetzen' }
-export const label = (mode) =>
-  mode.name === 'Schnellabsetzen' ? 'Spieler abseilen' : service[mode.dienst] || mode.name
+export const label = bordName
 // Ein Blick durch den offenen Seitenausstieg, danach wechseln die Gurte mit in die Egoansicht.
 function canopy(camera) {
   const rig = new T.Group(),
@@ -65,14 +67,14 @@ export function createAir(ctx) {
   const harness = canopy(camera)
   const air = () => ctx.phase === 'support' || ctx.phase === 'ac130'
   const center = { x: 0, z: 0 }
-  const gun = createGunship(ctx, center),
-    remote = createRemote(ctx, center, systems)
+  const world = createAirspace(ctx)
+  let impacts = 0
+  const gun = createGunship(ctx, center, world),
+    remote = createRemote(ctx, center, systems, world)
   let active = 'ac',
     groundPhase = 'foot',
-    black = false,
-    reply,
+    pending = null,
     ready = false
-  const optics = { ac: true, reaper: true }
   const current = () => (active === 'ac' ? gun : remote)
   const mode = () => systems[active].modi[current().index]
   let rideTime = 0,
@@ -101,10 +103,13 @@ export function createAir(ctx) {
     if (switching) current().leave()
     ready = true
     active = id
-    reply = null
+    pending = null
     ctx.fire = ctx.aim = ctx.tap = false
-    if (id !== 'ac') remote.enter(id)
-    focus(where)
+    // Wie im Werkhof bleiben Position und Ziel beim Umschalten erhalten.
+    // Eine ausdrückliche Kartenwahl gibt der Plattform einen neuen Auftrag.
+    const destination = switching && !point && world.hof.systeme[id] ? null : where
+    if (id === 'ac') gun.focus(destination)
+    else remote.enter(id, destination)
     ctx.airSound?.cue('camera')
     return true
   }
@@ -118,14 +123,15 @@ export function createAir(ctx) {
   function end() {
     if (!air()) return
     current().leave()
+    ctx.airSound?.cue('camera')
     ctx.airSound?.silence()
     ready = false
-    reply = null
+    pending = null
     if (ctx.phase === 'ac130') ride()
     else ctx.phase = groundPhase === 'vehicle' && vehicles.current ? 'vehicle' : 'foot'
     ctx.fire = ctx.aim = ctx.tap = false
   }
-  function feedback(text) {
+  function feedback(text, kills = 0, wreck = false, platform = active) {
     const art =
       {
         Abpraller: 'abpraller',
@@ -133,45 +139,66 @@ export function createAir(ctx) {
         'Geschütz aus': 'geschuetz',
         Zerstört: 'zerstoert',
       }[text] || 'treffer'
-    const q = bordmeldung(reply && { ...reply, alter: ctx.time - reply.t }, art)
-    if (q) {
-      reply = { ...q, t: ctx.time }
-      ctx.airSound?.cue('bord_' + art)
-    }
+    flugquittung88(world.hof, platform, bordmeldung(null, art), kills, wreck, world.emit)
   }
   function next(i) {
     current().next(i)
   }
-  function rotate(dx, dy) {
-    current().rotate(dx, dy)
+  // Das unveränderte Paket der FEHLDRUCK-Steuerung wird genau einmal
+  // verbraucht. dx/dy sind bereits Radiant, inklusive Touch, Gyro und Zoom.
+  function input(i) {
+    if (!air()) return false
+    if (i.cancel || i.use) {
+      end()
+      return true
+    }
+    const id = flugliste88[i.flug88 - 1]
+    if (id && !i.inputLocked && id !== active && select(id)) {
+      pending = {}
+      return true
+    }
+    pending = i
+    return true
   }
+  function queue(i) {
+    pending = { ...pending, ...i }
+  }
+  function rotate(dx, dy) {
+    queue({ dx: (pending?.dx || 0) + dx * 0.0021, dy: (pending?.dy || 0) - dy * 0.0021 })
+  }
+  function zoom(n = 0) {
+    if (air() && active === 'ac') queue(n ? { zoomStep: n } : { zoomCycle: true })
+  }
+  // Einzelbefehle für die integrierte Werkstatt und für die automatischen
+  // Flugproben. Die Eingaben im Spiel laufen über input().
   function command(code) {
     if (!air()) return false
     const number = Number(code.match(/^Digit([1-7])$/)?.[1])
     if (number) select(flugliste88[number - 1])
     else if (code === 'KeyB' || code === 'KeyQ') next()
-    else if (code === 'KeyR') {
-      optics[active] = !optics[active]
-      ctx.airSound?.cue('camera')
-    } else if (code === 'KeyV') {
-      black = !black
-      optics[active] = true
-      ctx.airSound?.cue('camera')
-    } else if (code === 'KeyF' || code === 'KeyE') end()
-    else if (code === 'KeyM' && active === 'ac') gun.zoom()
-    else if (code === 'KeyG' && active === 'ac') gun.flare()
-    else if (code === 'KeyK') current().auto()
-    else if (code === 'KeyI') current().track()
-    else if (code === 'Space') current().outside()
-    else return false
+    else if (code === 'KeyF' || code === 'KeyE') end()
+    else if (code === 'KeyM' && active === 'ac') zoom()
+    else if (code === 'KeyG' && active === 'ac') queue({ flare: true })
+    else {
+      const key = { KeyK: 'koppeln', KeyI: 'inspect', KeyR: 'reload', KeyV: 'melee', Space: 'jump' }[code]
+      if (!key) return false
+      luftEingabe(world.s, { [key]: true }, world.emit)
+    }
     return true
   }
-  function draw(g, w, h) {
+  function draw(g, w, h, project, text) {
+    if (air()) world.draw(g, w, h, project, text)
+  }
+  function panel(host, karte) {
     if (!air()) return
-    if (active === 'ac') gun.draw(g, w, h, optics.ac)
-    else remote.draw?.(g, w, h, !!optics[active])
-    if (reply && ctx.time - reply.t < reply.dauer)
-      treffersignal(g, { ...reply, alter: ctx.time - reply.t }, clamp(h * 0.021, 12, 21), w, h)
+    const { anzeigen } = flugtafel88(host, () => world.s, world.emit, {
+      prefix: 'op',
+      karte,
+      wartung: instandsetzen88,
+      update: () => anzeigen(),
+      wechsel: (_, id) => select(id),
+    })
+    anzeigen()
   }
   function ride() {
     ctx.haken.reset()
@@ -213,7 +240,7 @@ export function createAir(ctx) {
     } else if (ctx.phase === 'fall') {
       ctx.phase = 'chute'
       vertical = 6
-      ctx.toast('Schirm offen · Mit WASD lenken')
+      ctx.toast(ctx.mobile ? 'Schirm offen · Mit dem Stick lenken' : 'Schirm offen · Mit WASD lenken')
     }
   }
   function descend(dt) {
@@ -241,7 +268,15 @@ export function createAir(ctx) {
       p.pitch = -0.12
       p.y = ctx.floor.stand(p)
       ctx.shieldUntil = ctx.time + 5
-      ctx.toast(p.dachY !== undefined ? 'Dach erreicht · B zum Abseilen' : 'Gelandet · Tab öffnet das Tablet')
+      ctx.toast(
+        p.dachY !== undefined
+          ? ctx.mobile
+            ? 'Dach erreicht · Abseilen über die Aktionstaste'
+            : 'Dach erreicht · L zum Abseilen'
+          : ctx.mobile
+            ? 'Gelandet · Karte im Tablet'
+            : 'Gelandet · Tab öffnet das Tablet',
+      )
       ctx.dirty()
     }
   }
@@ -251,9 +286,12 @@ export function createAir(ctx) {
       ready = false
       ctx.airSound?.silence()
     }
-    gun.update(dt, air() && active === 'ac')
-    remote.update(dt, air() && active !== 'ac')
-    if (air()) ctx.airSound?.update(active, current().camera, active === 'ac' ? gun.spin : 0)
+    const i = pending || {}
+    pending = null
+    const controls = { fire: ctx.fire, aim: ctx.aim, x: ctx.move.x, z: ctx.move.y, ...i }
+    world.defense(dt)
+    gun.update(dt, air() && active === 'ac', controls)
+    remote.update(dt, air() && active !== 'ac', controls)
     if (ctx.phase === 'ride') inFlight(dt)
     else if (ctx.phase === 'fall' || ctx.phase === 'chute') descend(dt)
     harness.visible = ctx.phase === 'chute'
@@ -264,6 +302,11 @@ export function createAir(ctx) {
     }
   }
   return {
+    harness,
+    panel,
+    get headline() {
+      return air() ? flugtext(world.hof.luft, ctx.mobile, world.hof.schwarz) : ''
+    },
     select,
     air,
     begin,
@@ -274,19 +317,29 @@ export function createAir(ctx) {
     ride,
     jump,
     update,
+    render: remote.render,
     mode,
     center,
     command,
     feedback,
+    dust(pos, v, key) {
+      bordstaub88(world.hof, pos, v, key, ++impacts)
+    },
     draw,
-    zoom(n) {
-      if (air() && active === 'ac') gun.zoom(n)
+    zoom,
+    input,
+    hof: world.hof,
+    get enemies() {
+      return world.s.enemies
+    },
+    get state() {
+      return world.hof.luft
     },
     get infrared() {
-      return air() && !current().external && !!optics[active]
+      return air() && !current().external && !!world.hof.luft?.waerme
     },
     get inverted() {
-      return black
+      return world.hof.schwarz
     },
     get external() {
       return !!current().external

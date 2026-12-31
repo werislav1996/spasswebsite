@@ -1,7 +1,7 @@
 import {werfer} from './swiss-flugabwehr.js'
 import {rohrposten} from './swiss-thun-dienst.js'
 import {face,dist} from './space.js'
-const besatzung=s=>s.hof?s.enemies.filter(e=>e.typ==='flak'):s.sw.werk?rohrposten(s):werfer(s)
+const besatzung=s=>s.hof?s.hof.abwehr??s.enemies.filter(e=>e.typ==='flak'):s.sw.werk?rohrposten(s):werfer(s)
 
 // Wesentliche Punkte folgen der Simulation. Trägerrohr und Leuchtkörper
 // bleiben auch ausserhalb des Kamerakegels an ihren Weltkoordinaten.

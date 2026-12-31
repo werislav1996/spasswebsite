@@ -1,5 +1,5 @@
 // Mobiler Drehturm. Die drei getrennten Gurte, Ladezeiten und Laufwärmen
-// gehören zum Auftrag, nie zu den beiden persönlichen Arsenalplätzen.
+// gehören zum Auftrag, nie zu den persönlichen Arsenalplätzen.
 import { clamp } from './auftraege.js'
 import { turretView } from './konvoi-waffen-bild.js'
 import { turretAudio } from './konvoi-waffen-ton.js'
@@ -133,7 +133,7 @@ export function createTurret(ctx, job) {
           : index === 2 && prime
             ? 'Anlauf'
             : ''
-    return { index, name, capacity, ammo, heat, hint }
+    return { index, name, capacity, ammo, heat, hot: locked, reload, hint }
   }
   function update(dt, v, optic) {
     if (closed || ctx.paused || !(dt > 0)) return

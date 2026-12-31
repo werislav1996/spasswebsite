@@ -71,6 +71,12 @@ for (const kind of ['Humvee', 'Steinbock', 'BTR80', 'Mi8', 'UH60']) {
   run(0.3)
   assert(guns.gunFov() < 40)
   assert(guns.gunKey('KeyR'))
+  if (kind === 'Steinbock') {
+    assert.equal(v.station.waerme, true)
+    assert(guns.gunKey('KeyR'))
+    assert.equal(v.station.waerme, false)
+    for (let i = 0; i < 2000 && !guns.gunStatus().loading; i++) run(0.02)
+  }
   assert(guns.gunStatus().loading > 0)
   ctx.fire = false
   const stored = JSON.stringify(v)

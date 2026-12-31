@@ -4,7 +4,7 @@ import {zoomFunk,optik,feuerlinie,schusswaerme} from './fernoptik.js'
 import {fracht53,entladen53} from './funk53.js'
 import {add,angle,clamp,clear,dist,eyes,face,len,smokeFree,sound,stand,vec,wall} from './space.js'
 import {akku142,bergen142,folgen142,fussweg142,geraet142,manuell142,modus142,pruefeDienst142,start142,umschalten142,wachen142} from './drohnendienst142.js'
-import {floorAt} from './layout.js'
+import {bodenImGebiet,floorAt} from './layout.js'
 import {aktiv} from './schwer.js'
 import {heldDuty,emptyHanded} from './dienst.js'
 import {wachbetrieb} from './trainingsart.js'
@@ -78,7 +78,7 @@ function durchfahrt(s,b,p){
 }
 function schritt(s,d,x,z){
  const y=floorAt(x,z,d.y,s)
- if(y<0||Math.abs(y-d.y)>.38)return false
+ if(!bodenImGebiet(s,x,z,y)||Math.abs(y-d.y)>.38)return false
  const p={x,y,z}
  if(!stand(s,x,y,z,r,h,b=>durchfahrt(s,b,p)))return false
  Object.assign(d,p)

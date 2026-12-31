@@ -49,13 +49,14 @@ function seilwerfer(THREE,scene,camera){
  }
 }
 
-export function hakenbild(THREE,scene,camera,haken,p){
+export function hakenbild(THREE,scene,camera,haken,p,einsatz=false){
  const $=id=>document.getElementById(id)
  const feld=$('gaemse'),knopf=$('schuss'),loesen=$('abstieg'),text=$('seiltext')
  const marke=$('anker'),mitte=$('korn'),info=$('seilinfo')
  const v=new THREE.Vector3(),werfer=seilwerfer(THREE,scene,camera)
- let timer
+ let timer,letzteMeldung
  function meldung(s){
+   if(einsatz){letzteMeldung=s;return}
    clearTimeout(timer)
    info.textContent=s
    info.hidden=false
@@ -65,6 +66,7 @@ export function hakenbild(THREE,scene,camera,haken,p){
    const f=haken.fahrt
    werfer(f)
    const aktiv=!lift&&!p.air&&!p.unten&&(!!f||haken.bereit())
+   if(einsatz)return aktiv&&!f?haken.ziel():null
    feld.hidden=mitte.hidden=!aktiv
    const t=aktiv&&!f&&haken.ziel()
    marke.hidden=!t
@@ -83,12 +85,13 @@ export function hakenbild(THREE,scene,camera,haken,p){
  }
  function aktion(ab){
    if(haken.fahrt&&!ab)return
-   info.hidden=true
+   letzteMeldung=null
+   if(!einsatz)info.hidden=true
    if(ab){
      if(!haken.loesen()&&p.dachY!==undefined)meldung('Zum Dachrand gehen')
    }else if(!haken.feuern()){
      meldung(haken.bereit()?'Freie Dachkante anvisieren · '+gaemse.weite+' m':'Im Freien einsetzen')
    }
  }
- return {zeichnen,aktion}
+ return {zeichnen,aktion,get meldung(){return letzteMeldung}}
 }

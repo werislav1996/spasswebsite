@@ -54,7 +54,7 @@ const veteran=(s,e)=>!!rank(e,s)||role(e,s)==='elite'
 const frei=(s,e)=>bereit(e)&&e.kind==='guard'&&deployed(s,e)&&e.assisting==null&&e.rescuedBy==null&&
  !e.tactic&&!e.fetch&&!e.shield&&!e.vy&&e.state!=='report'&&e.state!=='command'
 
-function verbinden(e,t){
+export function verbinden(e,t){
  const last=abbinden55(e,t)??(e.impact?.last&&e.impact.last.at===e.hit?e.impact.last:null),seite=e.direction>0?'R':'L'
  if(e.verbandAt!=null&&e.verbandZone){
   const alt={zeit:e.verbandAt,zone:e.verbandZone,detail:e.verbandTeil}

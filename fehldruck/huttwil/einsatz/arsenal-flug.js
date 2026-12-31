@@ -1,5 +1,14 @@
-import { add, vec, len } from '../../space.js'
-import { flightItem, flightProfiles, launchBolt, profilImFlug } from '../../flugbahn.js'
+import { granate } from './fuss-aktionen.js'
+import { vec, len } from '../../space.js'
+import {
+  bulletSpeed,
+  laufStart,
+  launchSalvo,
+  flightItem,
+  flightProfiles,
+  launchBolt,
+  profilImFlug,
+} from '../../flugbahn.js'
 import { gyroTempo, gyroWeg, gyroFaktor } from '../../arsenal112-mechanik.js'
 import { abprall136, kurs136 } from '../../spezial136.js'
 import { abflug120 } from '../../spezial120.js'
@@ -58,7 +67,42 @@ export function gestuetzt(ctx, s, kontakt, emit) {
     if (e.zuendweg > 0) q.range = Math.min(q.range, e.zuendweg)
     return true
   }
+  // Wie im Hauptspiel wird das Absehen einmal beim Abziehen ausgewertet.
+  // Danach bleibt jeder Lauf auf Kurs, auch wenn sich das Ziel bewegt.
+  function salve(e, von, vectors, range) {
+    const reihe = e.id === 'tkb059' ? { x: Math.cos(e.yaw), z: Math.sin(e.yaw) } : null
+    const richtungen = vectors.map((dir, i) => {
+      const start = V(laufStart(e.origin, reihe, i, e.zweiterUrsprung, e.pellets))
+      const peilung = e.laufblick ? start : von
+      const ziel = ctx.ordnance(peilung, dir, range)?.point ?? peilung.clone().addScaledVector(dir, range)
+      return ziel.distanceToSquared(start) < 1e-8 ? dir : V(ziel).sub(start).normalize()
+    })
+    launchSalvo(s, { ...e, range }, richtungen)
+  }
+  function abschnitt(q, dt) {
+    const weg = Math.min(q.range - q.age * bulletSpeed, dt * bulletSpeed)
+    if (weg <= 0) return false
+    q.age += weg / bulletSpeed
+    const e = { ...q, id: q.item }
+    q.rays = q.rays.filter((ray) => {
+      const von = V(ray),
+        v = V(ray.direction)
+      const hit = ctx.ordnance(von, v, weg)
+      const ende = hit?.point ?? von.clone().addScaledVector(v, weg)
+      ctx.infantry?.suppress?.(von, ende, e, hit?.target)
+      if (!hit?.target) ctx.infantry?.follow?.(von, v, von.distanceTo(ende), e)
+      if (hit) {
+        kontakt(e, ende, v, hit, true)
+        return false
+      }
+      Object.assign(ray, ende)
+      return true
+    })
+    return q.rays.length && q.age * bulletSpeed < q.range - 1e-7
+  }
   function segment(q, dt, preview) {
+    if (q.flight === 2) return abschnitt(q, dt)
+    if (q.item === 'grenade') return granate(ctx, s, q, dt, emit)
     if (q.item === 'javelin' || q.item === 'intervention') kurs136(s, q, dt, emit)
     if (q.item === 'quad') lenken(s, q, dt)
     q.age += dt
@@ -107,28 +151,10 @@ export function gestuetzt(ctx, s, kontakt, emit) {
     }
     return false
   }
-  function update(dt) {
+  function update(dt, flugzeit) {
     for (let i = s.projectiles.length - 1; i >= 0; i--) {
-      if (!segment(s.projectiles[i], dt, false)) s.projectiles.splice(i, 1)
-    }
-    const b = s.beil136
-    if (!b) return
-    if (!b.ruht) {
-      const dir = new THREE.Vector3(b.vx, b.vy - dt * 4.905, b.vz)
-      const weg = dir.length() * dt
-      dir.normalize()
-      const hit = ctx.ordnance(V(b), dir, weg)
-      b.vy -= dt * 9.81
-      Object.assign(b, hit?.point ?? add(b, dir, weg))
-      if (hit) {
-        b.ruht = true
-        kontakt({ id: 'tomahawk', damage: 125, load: 'normal' }, hit.point, dir, hit, true)
-      }
-    }
-    if (b.bis <= s.t || (b.ruht && len(b, s.p) < 2.2)) {
-      const g = s.w.slots.find((g) => g.id === 'tomahawk')
-      if (g) g.beil136 = true
-      delete s.beil136
+      const q = s.projectiles[i]
+      if (!segment(q, q.item === 'grenade' ? dt : flugzeit, false)) s.projectiles.splice(i, 1)
     }
   }
   // Vorschau und Spiel teilen Fall, Austrittsrichtung und Kontakt.
@@ -163,5 +189,5 @@ export function gestuetzt(ctx, s, kontakt, emit) {
     cache = { points, id, until: s.t + 0.09 }
     return points
   }
-  return { launch, update, preview }
+  return { launch, salve, update, preview }
 }

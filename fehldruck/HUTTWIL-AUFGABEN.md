@@ -2,7 +2,40 @@
 
 In der Spielebibliothek führt die Suche nach «Huttwil» zu FEHLDRUCK. Dort steht **Huttwil Open World** direkt unter **Kampagne · SWISSMAN**. **Huttwil frei erkunden** öffnet den Rundgang. [Spielablauf, Bedienung und Tests](HUTTWIL-EINSATZ.md)
 
-**Stand** · Huttwil verwendet Kampf-, Waffen- und Darstellungscode aus FEHLDRUCK. Konvoi und Adlerauge sind über das Einsatzmenü nach der ersten Einnahme integriert. Automatisierte Tests sind unten separat ausgewiesen.
+**Stand** · Der Menüknopf öffnet die Einsatzkarte im laufenden FEHLDRUCK-Client. Hauptmenü, HUD, Einstellungen, Steuerung, Renderer und Bildschleife gehören zum Hauptspiel. Die Karte, ihre Missionsabläufe und der Weltstand bleiben Huttwil-spezifisch.
+
+## Abgleich mit dem Hauptspiel
+
+- [x] Den Seitenwechsel und den zweiten WebGL-Renderer aus dem Einsatz entfernen. Alte Lesezeichen auf den Einstieg im Hauptspiel führen.
+- [x] Dieselbe Eingabe für Maus, Touch und Controller nutzen. Persönliche Profile, Hoch- und Querformat, Linkshändigkeit, Gyroskop und Ziehen auf dem Feuerknopf erhalten.
+- [x] Das Original-HUD mit Auftragszeile, Alarm, Fokus, Nachladen, Trefferanzeige, Waffenrad, Montage und Feldbefehlen anbinden.
+- [x] Den AC-130-Orbit am gewählten Kartenpunkt halten. Schwenk, Kamera, Zoom, Bordwaffen, Flugwarnung und Ton direkt mit dem Werkhof teilen.
+- [x] Die sechs weiteren Luftsysteme an ihre Werkhof-Instrumente anschliessen.
+- [x] Die FEHLDRUCK-Steuerung zu Fuss mit vier Plätzen, Bewegungen, Fokus und der gemeinsamen Visierberechnung verbinden.
+- [x] Fahrzeuganzeigen und Richtskala aus SWISSMAN für die offenen Fahrstrecken und den Konvoi verwenden. Aktionen nach Sitz und Rolle einblenden.
+- [x] Auf der Karte den FEHLDRUCK-Trefferablauf, Druckzonen, Wärmequellen und den Kontaktstreifen mit Vorlauf verwenden.
+- [x] Waffen aus dem Rad ablegen, das ausgerüstete Modell auf dem Gelände zeigen und dasselbe Exemplar samt Magazin wieder aufnehmen. Auch nach dem Laden bleiben leere Plätze und abgelegte Waffen erhalten.
+- [x] Direktstart, Rückkehr und erneuten Einstieg im Browser prüfen.
+- [x] Orbit, Wärmebild, alle Zoom- und Kaliberwechsel sowie den Übergang bis zur Landung mit Originaleingaben prüfen.
+- [x] Touchgesten, Direktaktionen, Arsenal und Konvoi mit dem aktuellen Hauptspiel vergleichen.
+- [x] Neue und bestehende Tests durchführen. Abweichungen und offene Hardwaretests ausweisen.
+
+### Geprüft im gemeinsamen Spiel
+
+- Der Vergleich [AC-130 und Werkhof](tests/huttwil-luftgleichheit.mjs) spielt identische Eingaben mit 120 Schritten pro Sekunde ab. Er prüft Orbit und Blickwinkel, optische Übergänge 53° / 15° / 5°, alle drei Kaliber, den Zeitpunkt der Tonereignisse und die Zeichenbefehle des Visiers. Die Fluggeräte bleiben beim Umschalten in der Welt.
+- Chromium mit WebGL und laufender Bildausgabe. Das alte Lesezeichen `huttwil/?einsatz=1` öffnet den neuen Einstieg `?einsatz=1`. Geprüft wurden der Start, Wärmebild bei 53° und 15°, die Aussenansicht, das Flugpult, Hoch- und Querformat sowie die Rückkehr zum Hauptmenü.
+- Im [Browsertest](tests/huttwil-einsatz.py) wird die Huttwil-Karte im Hauptspiel geladen. Ein festes Zeitraster ersetzt die laufende Bildausgabe. Für die Einnahme und die Sitzwechsel werden Positionen, Schaden und Fahrzeuglieferungen vorgegeben. Der Test misst keine Bildrate.
+- Der Test durchläuft 14 Stationswechsel, Absprung und Landung, zwei Posten, Konvoi und Adlerauge, das Laden des Weltstands, einen Gegenangriff und die Rückkehr ins Hauptmenü.
+- Chromium mit Touch-Emulation. Auf der Feuertaste nachführen, Wärmebild umschalten, Hoch- und Querformat, alle sieben Stationen über das Flugpult, Absprung, Schirm, Waffe im Rad ablegen und per Touch wieder aufnehmen, Schützenplatz im Steinbock mit IR und Dach-MG des Humvee. Das Tablet verwendet den Werkhof-Dialog. Karte, Aufträge und Lieferungen gehören zur offenen Welt.
+- [Bewegung und Waffen](tests/huttwil-fuss.mjs) mit vier Trageplätzen, Fokus, Visier, Körperhaltung, Sprung und Waffenwechsel. Zusätzlich [Gefecht und Figuren](tests/huttwil-gefecht-original.mjs), [48 Treppenwege](tests/huttwil-soldatenwege.mjs), Kontaktstreifen und Wärmebild. Sechs Rollen mit numerischer Truppnummer für die Nahanimation und gültigem Mündungspunkt.
+- Die Welt behält ihre Geländedaten, ihre eigene Navigation, den Solo-Absetzflug, die kostenlose Unterstützung und den getrennten Speicherstand. HQ-Ausbau, Guthaben und Wellen bleiben Werkhof-Regeln. Die AC-130 wird wie im Werkhof über die Bordstation bedient. Ihr Kurs ist automatisch.
+
+### Bestehende Fehler ausserhalb von Huttwil
+
+Die folgenden zwei Tests scheitern auch im unveränderten Vergleichsstand `f435e8b`. Die Huttwil-Tests für Fokus und Konvoi laufen durch.
+
+- [ ] [Fokusflug](tests/fokusflug.mjs#L117) untersuchen. Beim Schliessen der Tür fehlt das erwartete Einschlagereignis.
+- [ ] [SWISSMAN-Fahrt](tests/swiss-fahrt.mjs#L236) untersuchen. Die Spielfigur fällt in Abschnitt 10 nach 249,8 simulierten Sekunden an derselben Stelle wie vor der Integration.
 
 ## Vereinbarte Spielregeln
 
@@ -29,7 +62,7 @@ Ein Haken bedeutet, dass der Code vorhanden ist. Die separaten Prüfpunkte dokum
 - [x] Eigener dauerhafter Weltstand mit Ausrüstung, Besatzung, Fahrzeugen, Uhrzeit und Fortschritt.
 - [x] Quellen, Lizenzen, Bedienung, Grenzen und Änderungen dokumentieren.
 
-## FEHLDRUCK-Abgleich vor den neuen Missionen
+## Funktionsumfang der ersten Integration
 
 - [x] Gemeinsamer AC-130-Abzug mit Werkhof, Wechsel, Flugzeit, Nachladen, Hitze, Zoom, IR, Aussenkamera und Täuschkörpern.
 - [x] Eigenes Flugverhalten, Visiere und Abwurf-, Transport- oder Lenkfunktionen der sechs weiteren Systeme.
@@ -50,7 +83,7 @@ Ein Haken bedeutet, dass der Code vorhanden ist. Die separaten Prüfpunkte dokum
 - [x] Missionsabläufe in Simulationen und Tablet, Kontaktstreifen und Abbruch im zusammengeführten Spiel prüfen.
 - [x] Veröffentlichung als gemeinsamen Stand für `codex/fehldruck-huttwil` und `main` vorbereiten. Der aktuelle [Auslieferungsstatus von GitHub Pages](https://github.com/werislav1996/spasswebsite/actions) ist am jeweiligen Commit sichtbar.
 
-## Abnahme
+## Abnahme der ersten Integration
 
 - [x] Beide Menüwege öffnen. Den Rundgang ohne Kampfmodus starten.
 - [x] Von der AC-130 bis zur Landung durchspielen.
@@ -63,7 +96,7 @@ Ein Haken bedeutet, dass der Code vorhanden ist. Die separaten Prüfpunkte dokum
 - [x] Karten- und Arsenallayout auf kleinen und grossen Bildschirmen prüfen.
 - [x] Relevante bestehende Tests und neue Spielregeltests ausführen.
 
-## Prüfprotokoll
+## Frühere Prüfungen am Stand f435e8b
 
 - **Spielebibliothek** · Die Suche nach «Huttwil» führt zu FEHLDRUCK. Der Knopf direkt unter SWISSMAN öffnet den Startbildschirm mit der AC-130. Die Position wurde in 13 Fenstergrössen geprüft.
 - **Regression** · Alle 37 Huttwil-Testdateien unter `tests/huttwil*.mjs`, die drei Tests für Arsenal, Fahrzeuge und Infanterie sowie fünf Werkhof-Tests für Luftsysteme, Fluggeräte und Upgrades liefen mit Node 24 durch.
@@ -86,6 +119,7 @@ Ein Haken bedeutet, dass der Code vorhanden ist. Die separaten Prüfpunkte dokum
 
 - [ ] Mission 01 ohne Testeingriffe spielen. Sicht auf Schützen, Schwierigkeitsgrad, Landepunkt und Weg zum ersten Gebäude beurteilen.
 - [ ] Auf einem echten Mobilgerät und einem Gaming-PC Ladezeit, Bildrate und Speicherbedarf bei einem grossen Gefecht messen.
+- [ ] Touch-Profile, Gyroskop, gleichzeitiges Zielen und Feuern auf dem Handy sowie den Wechsel zum Controller am Gerät prüfen.
 - [ ] Rotoren, Fahrzeugmotoren, Waffen, Umgebung und räumliche Lautstärke im Zusammenspiel anhören.
 
 ## Weiterer Ausbau

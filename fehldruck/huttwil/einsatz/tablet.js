@@ -14,9 +14,9 @@ const tabs = {
   pause: 'System',
 }
 const nav = Object.entries(tabs)
-  .map(([key, name]) => `<button data-page="${key}">${name}</button>`)
+  .map(([key, name]) => `<button data-page="${key}" aria-pressed="false">${name}</button>`)
   .join('')
-const menu = '<a class="opHome" href="../">← Hauptmenü</a>'
+const menu = '<a class="opHome" href="./">← Hauptmenü</a>'
 const credits =
   '<div class="opCredits">©swisstopo · Amtliche Vermessung vereinfacht © Amt für Geoinformation des Kantons Bern</div>'
 const esc = (s) => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
@@ -28,13 +28,58 @@ export function createTablet(ctx) {
   const root = document.createElement('div')
   root.id = 'op'
   document.body.append(root)
-  root.innerHTML = `<div id="opHud" hidden></div><div id="opModal" role="dialog" aria-modal="true" aria-label="Einsatz"></div>
+  root.innerHTML = `<div id="opModal" role="dialog" aria-modal="true" aria-label="Einsatz"></div>
    <div id="opToast" role="status" hidden></div>${credits}`
   const $ = (q) => root.querySelector(q),
     modal = $('#opModal'),
-    hud = $('#opHud'),
     notice = $('#opToast')
-  const display = createHud(ctx, hud),
+  // FEHLDRUCK behält das Dialogelement, die Bedienleiste und die Register.
+  // Nur der Inhalt wechselt zwischen den eigenen Aufträgen und dem Werkhof.
+  const id = (name) => document.getElementById(name)
+  const shop = id('hofShop'),
+    slot = id('kommando10'),
+    back = id('hofZu')
+  let restore = null
+  function dock() {
+    if (restore) return
+    const previous = {
+      cancel: shop.oncancel,
+      click: back.onclick,
+      title: id('hofTitel').textContent,
+      time: id('hofZeit').textContent,
+      back: back.textContent,
+      hidden: slot.hidden,
+      luft: id('luftwahl').hidden,
+    }
+    restore = () => {
+      if (shop.open) shop.close()
+      document.body.append(root)
+      slot.hidden = previous.hidden
+      id('luftwahl').hidden = previous.luft
+      back.onclick = previous.click
+      back.textContent = previous.back
+      id('hofTitel').textContent = previous.title
+      id('hofZeit').textContent = previous.time
+      shop.oncancel = previous.cancel
+      shop.classList.remove('tablet10', 'morgenrot')
+      restore = null
+    }
+    slot.append(root)
+    slot.hidden = false
+    id('luftwahl').hidden = true
+    shop.classList.add('tablet10', 'morgenrot')
+    id('hofTitel').textContent = 'Kommando · Huttwil'
+    id('hofZeit').textContent = ziffern(ctx.clock.stunde) + ' · Pause'
+    back.textContent = 'Schliessen'
+    back.onclick = close
+    shop.oncancel = (event) => {
+      event.preventDefault()
+      close()
+    }
+    shop.showModal()
+    back.focus({ preventScroll: true })
+  }
+  const display = createHud(ctx),
     map = createMap(ctx)
   let page = null,
     content,
@@ -50,26 +95,19 @@ export function createTablet(ctx) {
     timer = setTimeout(() => (notice.hidden = true), 3300)
   }
   function pause(key, style) {
+    if (style !== 'opOverlay') restore?.()
     page = key
-    ctx.paused = true
-    ctx.resetInput()
-    ctx.ton.pause(true)
-    ctx.audioContext?.suspend().catch(() => {})
-    hud.hidden = true
+    ctx.suspend('tablet')
     modal.hidden = false
     modal.className = style
   }
   function close() {
     if (page === 'arms') ctx.save(true)
     page = null
-    ctx.paused = false
-    ctx.resetInput()
-    ctx.ton.pause(false)
-    if (!ctx.muted) ctx.audioContext?.resume().catch(() => {})
-    hud.hidden = false
     modal.hidden = true
+    restore?.()
     modal.replaceChildren()
-    ctx.canvas.focus()
+    ctx.resume()
   }
   function dismiss() {
     if (['intro', 'dead'].includes(page)) return
@@ -81,10 +119,10 @@ export function createTablet(ctx) {
     modal.innerHTML = `<div class="opBrief"><div class="opStrip"><b>FEHLDRUCK</b>BE &nbsp; / &nbsp; OPEN WORLD</div>
      <div class="opPrint"><small>Operation 01 &nbsp; / &nbsp; Morgenrot</small>
      <h1>Huttwil</h1><h2>${saved ? 'Zurück im Einsatz' : 'Erster Brückenkopf'}</h2>
-     <p>${saved ? m.bases().length + ' von ' + army.posts.length + ' Posten gesichert · ' + m.completed + ' Folgeaufträge abgeschlossen.' : 'Übernimm die AC-130. Spring aus dem Black Hawk ab und sichere einen beliebigen Aussenposten.'}</p>
+     <p>${saved ? m.bases().length + ' von ' + army.posts.length + ' Posten gesichert · ' + m.completed + ' Folgeaufträge abgeschlossen.' : 'Bediene die Bordwaffen der kreisenden AC-130. Spring aus dem Black Hawk ab und sichere einen beliebigen Aussenposten.'}</p>
      <div class="opSteps">${saved ? 'Weltstand · Auf diesem Gerät' : '01 &nbsp; Luftunterstützung &nbsp; / &nbsp; 02 &nbsp; Absprung &nbsp; / &nbsp; 03 &nbsp; Einnahme'}</div>
      ${btn('begin', saved ? 'Fortsetzen →' : 'Mit AC-130 starten →', 'primary')}
-     ${saved ? btn('restart', 'Neue Welt') : '<p class="opTip">Tab öffnet dein Tablet für Karte, Ausrüstung und unbegrenzte Unterstützung.</p>'}
+     ${saved ? btn('restart', 'Neue Welt') : '<p class="opTip">Im Tablet findest du Karte, Arsenal und Luftunterstützung.</p>'}
      ${menu}</div></div>`
     click('begin', () => ctx.start())
     if (saved)
@@ -96,14 +134,14 @@ export function createTablet(ctx) {
   }
   function dead(reason) {
     pause('dead', 'opResult')
-    modal.innerHTML = `<div class="opNotice"><small>Einsatz unterbrochen</small><h2>Ausgefallen</h2>
+    modal.innerHTML = `<div class="opNotice dialog"><small>Einsatz unterbrochen</small><h2>Ausgefallen</h2>
      <p>${esc(reason)} · Dein Weltfortschritt bleibt erhalten.</p>
      ${btn('again', m.hasStory ? 'Ab Kontrollpunkt' : m.spawn() ? 'Bei ' + esc(m.spawn().name) + ' starten' : 'Erneut abspringen', 'primary')}${menu}</div>`
     click('again', ctx.respawn)
   }
   function storyReport(title, r, kind) {
     pause('report', 'opResult')
-    modal.innerHTML = `<div class="opNotice"><small>Auftrag abgeschlossen · ${r.completed}. Durchgang</small><h2>${esc(title)}</h2>
+    modal.innerHTML = `<div class="opNotice dialog"><small>Auftrag abgeschlossen · ${r.completed}. Durchgang</small><h2>${esc(title)}</h2>
     <p>${r.saved} von ${r.people} Menschen ${kind === 'konvoi' ? 'am Bahnhof angekommen' : 'in Sicherheit'}. ${kind === 'konvoi' ? 'In Adlerauge schützt du ihre Weiterfahrt.' : 'Der Zug hat Huttwil verlassen.'}</p>
     ${btn('free', 'Frei weiterspielen', 'primary')}${btn('map', 'Zur Karte')}</div>`
     click('free', close)
@@ -112,7 +150,7 @@ export function createTablet(ctx) {
   function captured(post, first) {
     ctx.save(true)
     pause('won', 'opResult')
-    modal.innerHTML = `<div class="opNotice"><small>${first ? 'Mission 01 abgeschlossen' : 'Aussenposten gesichert'} · ${m.bases().length} / ${army.posts.length}</small>
+    modal.innerHTML = `<div class="opNotice dialog"><small>${first ? 'Mission 01 abgeschlossen' : 'Aussenposten gesichert'} · ${m.bases().length} / ${army.posts.length}</small>
     <h2>${esc(post.name)} gesichert</h2>
     <p>${first ? 'Ab jetzt kannst du Folgeaufträge starten oder Huttwil frei erkunden.' : 'Dieser Posten ist für Schnellreise und neue Aufträge bereit.'}</p>
     ${btn('jobs', 'Einsätze auswählen', 'primary')}${btn('free', 'Frei weiterspielen')}</div>`
@@ -163,6 +201,12 @@ export function createTablet(ctx) {
         detail.parentNode.scrollTop = 0
       }
       list.append(row)
+    }
+    if (flight.air()) {
+      const airButton = document.createElement('button')
+      airButton.dataset.page = 'air'
+      airButton.textContent = 'Flugpult'
+      $('.opZoom').append(airButton)
     }
     map.mount(content, select)
   }
@@ -233,10 +277,18 @@ export function createTablet(ctx) {
     )
   }
   function air() {
+    if (flight.air()) {
+      content.innerHTML = '<div id="opFlightPanel"></div>'
+      flight.panel($('#opFlightPanel'), () => open('map'))
+      return
+    }
     const entries = flugliste88.map((id) => [id, systems[id]])
     content.innerHTML =
       section('Luftunterstützung', '7 Systeme · Unbegrenzt verfügbar') +
-      '<p>1–7 wechseln die Station. B wechselt die Waffe oder Kamera. R schaltet das Wärmebild ein, V kehrt es um. M oder Mausrad wechselt die AC-130-Optik. K aktiviert die Beobachtung, I wechselt das Ziel. Leertaste zeigt die Aussenansicht. F beendet die Fernsteuerung. Nach der Landung bleibt dein Soldat am Boden angreifbar.</p><div class="opCards">' +
+      (ctx.mobile
+        ? '<p>Station wählen und über die Karte ausrichten. Ziehe zum Nachführen direkt auf der Feuertaste. Dein Soldat bleibt am Boden angreifbar.</p>'
+        : '<p>1–7 Station · B Kaliber · R Wärmebild · V Polarität · M oder Mausrad Zoom · K Kreisen · I Ziel · Leertaste Aussenansicht · F Zurück. Dein Soldat bleibt am Boden angreifbar.</p>') +
+      '<div class="opCards">' +
       entries
         .map(([key, s], i) =>
           card(
@@ -271,7 +323,9 @@ export function createTablet(ctx) {
     ]
     content.innerHTML =
       section('Fahrzeuge', base ? 'Ausgabe · ' + esc(base.name) : 'Standorte') +
-      '<p>E zum Ein- oder Aussteigen · Q wechselt den Sitz. WASD zum Steuern. Helis steigen mit der Leertaste und sinken mit Strg. Am Geschütz mit der Maus zielen und feuern.</p>' +
+      (ctx.mobile
+        ? '<p>Am Fahrzeug einsteigen und den Sitz mit der Wechseltaste wählen. Halte im Heli die Pfeiltasten zum Steigen oder Sinken.</p>'
+        : '<p>F Ein- und Aussteigen · Q Sitzwechsel · WASD Steuern · Leertaste und Strg Flughöhe · B Geschütz · R Laden · M Optik.</p>') +
       (base
         ? stock.map(([id, name]) => btn('car' + id, name + ' anfordern')).join('')
         : '<p>An eigenen Posten kannst du Fahrzeuge anfordern. Einen Black Hawk kannst du auch über die Luftunterstützung bestellen.</p>') +
@@ -347,25 +401,50 @@ export function createTablet(ctx) {
         .map(([id, name]) => `<option value="${id}">${name}</option>`)
         .join('')}</select></label>
      <label>Uhrzeit <input type="time" id="opTime" value="${ziffern(s.stunde)}"></label><select aria-label="Tageslauf" id="opRate"><option value="lauf">Tageslauf</option><option value="fest">Zeit anhalten</option><option value="ch">Ortszeit</option></select></div>
-     <div class="opCards">${card('01 / Unterwegs', 'Bewegung', 'WASD gehen · Shift rennen · C ducken · G Greifhaken oder vom Dach abseilen · E Lift oder Fahrzeug · Q Sitzwechsel.')}
-     ${card('02 / Arsenal', 'Waffen', 'Linksklick feuern · Rechtsklick zielen · R laden · 1 / 2 wechseln · B Alternativfunktion · X Unterlauf · V Optik · I inspizieren.')}
-     ${card('03 / Tablet', 'Schnellzugriff', 'Tab oder M Karte · U Arsenal · T Luftunterstützung · J Aufträge · Esc Pause. Auf dem Touchscreen rechts wischen zum Zielen.')}</div>
-     <p><a href="./einsatz/modelle/README.md" target="_blank" rel="noopener">Fahrzeugmodelle und Lizenzen</a> · Denkmalposition <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-Mitwirkende</a> · ©swisstopo · Amtliche Vermessung vereinfacht © Amt für Geoinformation des Kantons Bern</p>`
+     <div class="opCards">${
+       ctx.mobile
+         ? card(
+             '01 / Unterwegs',
+             'Bewegung',
+             'Links ziehen zum Gehen. Über den Ring ziehen zum Sprinten. Rechts wischen zum Umsehen. Im Sprint ducken zum Rutschen.',
+           ) +
+           card(
+             '02 / Arsenal',
+             'Waffen',
+             'Auf der Feuertaste ziehen zum Nachführen. Wechsel halten für Waffenrad, Umbau und Feldbefehle.',
+           ) +
+           card(
+             '03 / Optionen',
+             'Touch-Profil',
+             'Über Pause und Optionen kannst du Tasten verschieben und die Seiten vertauschen.',
+           )
+         : card(
+             '01 / Unterwegs',
+             'Bewegung',
+             'WASD gehen · Shift sprinten · C ducken · Leertaste springen · Q/E lehnen · F benutzen · L Gämse.',
+           ) +
+           card(
+             '02 / Arsenal',
+             'Waffen',
+             '1–4 oder Rad wechseln · B Funktion · R laden · U umbauen · T Unterlauf · M Optik · G Granate · V Nahkampf · Z Fokus.',
+           ) +
+           card(
+             '03 / Tablet',
+             'Schnellzugriff',
+             'Tab Karte · O Luftunterstützung · J Einsätze · N Feldbefehle · Esc Pause.',
+           )
+     }</div>
+     <p><a href="./huttwil/einsatz/modelle/README.md" target="_blank" rel="noopener">Fahrzeugmodelle und Lizenzen</a> · Denkmalposition <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-Mitwirkende</a> · ©swisstopo · Amtliche Vermessung vereinfacht © Amt für Geoinformation des Kantons Bern</p>`
     $('#opStripMode').value = ctx.options.strip
     $('#opWeather').value = s.wetter
     $('#opRate').value = s.modus
     for (const field of root.querySelectorAll('.opWeather select,.opWeather input'))
       field.onchange = () => {
         if (field.id === 'opStripMode') {
-          ctx.options.strip = field.value
+          const pref = document.getElementById('pref-strip')
+          pref.value = field.value
+          pref.dispatchEvent(new Event('input'))
           ctx.strip.reset()
-          try {
-            const key = 'nassfutter.fehldruck.options.v1'
-            const options = JSON.parse(localStorage.getItem(key)) || {}
-            localStorage.setItem(key, JSON.stringify({ ...options, strip: field.value }))
-          } catch {
-            ctx.toast('Einstellung gilt für diese Runde')
-          }
           return
         }
         const [hh, mm] = $('#opTime').value.split(':').map(Number)
@@ -388,22 +467,24 @@ export function createTablet(ctx) {
   function open(key) {
     if (['intro', 'dead'].includes(ctx.phase)) return
     pause(key, 'opOverlay')
-    modal.innerHTML = `<div class="opTablet">
-    <div class="opHead"><b>HUTTWIL <em>/</em> BE</b><span>${ziffern(ctx.clock.stunde)} &nbsp; · &nbsp; PAUSIERT</span>${btn('dismiss', 'Zurück ×')}</div>
-    <div class="opTabs">${nav}</div><div id="opContent" data-tab="${key}"></div></div>`
-    click('dismiss', close)
+    dock()
+    modal.innerHTML = `<div class="tabs10 opTabs">${nav}</div><div id="opContent" data-tab="${key}"></div>`
     const tab = modal.querySelector('[data-page="' + key + '"]')
-    tab.setAttribute('aria-current', 'page')
+    tab.setAttribute('aria-pressed', 'true')
     tab.scrollIntoView({ block: 'nearest', inline: 'nearest' })
     content = $('#opContent')
     ;({ map: renderMap, jobs, air, cars, intel, pause: system, arms: () => ctx.arsenal.mount(content) })[
       key
     ]()
+    content.scrollTop = 0
   }
   root.addEventListener('click', (e) => {
     const q = e.target.closest('[data-page]')
     if (q) open(q.dataset.page)
-    if (e.target.closest('.opHome')) ctx.save(true)
+    if (e.target.closest('.opHome')) {
+      e.preventDefault()
+      ctx.menu('huttwil')
+    }
   })
   return {
     intro,
@@ -415,8 +496,13 @@ export function createTablet(ctx) {
     captured,
     dead,
     update: display.update,
+    sync: display.sync,
+    dispose() {
+      clearTimeout(timer)
+      restore?.()
+      root.remove()
+    },
     resize() {
-      display.resize()
       map.resize()
     },
   }

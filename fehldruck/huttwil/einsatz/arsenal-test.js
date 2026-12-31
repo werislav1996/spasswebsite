@@ -205,8 +205,10 @@ for (const id of katalog) {
 }
 {
   const { a, ctx, ereignisse, simulieren } = pruefstand('chronos')
-  const ziel = { x: -201, y: 180, z: -48, hp: 100 }
-  ctx.infantry = { raycast: () => ({ target: ziel, distance: 17 }) }
+  // Die Originalmarkierung prüft die Körperkapsel und den echten
+  // Sichtstrahl. Die Testwand liegt zehn Meter vor dem Spieler.
+  const ziel = { id: 'posten', x: -201, y: 180, z: -38, hp: 100, yaw: Math.PI }
+  ctx.infantry = { units: [ziel] }
   a.alt()
   ctx.fire = true
   simulieren(20)
@@ -214,6 +216,12 @@ for (const id of katalog) {
   ctx.fire = false
   simulieren(40)
   assert.equal(ereignisse.length, 1)
+  ziel.z = -48
+  ctx.fire = true
+  simulieren(20)
+  ctx.fire = false
+  simulieren(40)
+  assert.equal(ereignisse.length, 1, 'Kein Chronos-Treffer durch die Wand')
 }
 {
   const { ctx, simulieren } = pruefstand('rocket', {}, 'emp')

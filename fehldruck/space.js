@@ -26,6 +26,7 @@ import {karte,untergrund} from './swiss-karte.js'
 import {bewegteBauten} from './swiss-requisiten.js'
 import {fuhrparkSperre,tunnelprofil,eigeneWanne,aufFahrzeug} from './swiss-fuhrpark.js'
 export function ground(p,s){
+ if(s?.schwer142?.fuss)return s.schwer142.fuss.ground(p)
  if(s?.hof&&p.y<0)return schachtOffen(p.x,p.z)?'metal':'concrete'
  if(s?.hof)return p.y>.25||p.z>25&&Math.abs(p.x)<4?'metal':Math.abs(p.x)<8&&p.z>1&&p.z<13||Math.abs(p.x)>20&&Math.abs(p.z)<11?'concrete':'wet'
  if(s?.sw)return untergrund(karte(s.op),p.x,p.z,p.y||0,'belag',s)||(s.sw.n===9?'snow':'concrete')
@@ -190,9 +191,12 @@ function collisionMap({solids,decks,ramps,rails,stufenkante=0,treppensperren=[],
 const original=collisionMap({solids,decks,ramps,rails})
 const uebungshof=collisionMap(hof)
 const extraMaps=new Map(),swissMaps=new WeakMap()
-let hofgeometrie,bahngeometrie
+let hofgeometrie,bahngeometrie,huttwilgeometrie
 function geometry(s){
  if(s.hof)return hofgeometrie??=collisionMap(werkhof,true)
+ // Der offene Geländestrahl ergänzt eine leere Hindernisliste. Sie darf
+ // den Zwischenspeicher der Schiessbahn beim Kartenwechsel nicht ersetzen.
+ if(s.schwer142?.huttwil)return huttwilgeometrie??=collisionMap(s.schwer142.karte)
  if(s.schwer142)return bahngeometrie??=collisionMap(s.schwer142.karte)
  if(trainingsplatz(s))return uebungshof
  if(!s.op)return original
@@ -281,6 +285,7 @@ export function truckBox(s){
 const empty=[]
 export const overlaps=(b,x,y,z,r,h)=>b&&b.high>y+.23&&b.low<y+h&&x>b.left-r&&x<b.right+r&&z>b.back-r&&z<b.front+r
 export function stand(s,x,y,z,r=.33,h=1.77,pass=null){
+ if(s.schwer142?.fuss)return s.schwer142.fuss.stand(x,y,z,r,h)
  const {grid}=geometry(s),f=floorAt(x,z,y,s)
  if(s.platten55)for(const b of s.platten55)if(!s.damage[b.damageId]?.level&&overlaps(b,x,y,z,r,h))return false
  if(s.schwer142)for(const b of s.schwer142.boxen)if(overlaps(b,x,y,z,r,h))return false
@@ -331,6 +336,7 @@ export function sicherung(s,x,y,z,r=.32){
  return false
 }
 export function move(s,p,dx,dz,r=.33,canFall=false){
+ if(s.schwer142?.fuss)return s.schwer142.fuss.move(p,dx,dz,r,canFall)
  if(s.hof){const tempo=bodenTempo88(s.hof,p);dx*=tempo;dz*=tempo}
  const h=p.crouch?1.1:1.76
  // Auch ein langer Frame darf weder einen Holm noch die nächste Stufe
@@ -414,6 +420,12 @@ function movingSlab(p,v,old,b,span,max){
 }
 const planes=[['x','left','right'],['y','low','high'],['z','back','front']]
 export function wall(s,p,v,range=80,previous,durchGlas=false,skipId=null,skipSupport=null,skipVehicle=null){
+ // Bei einem offenen Kartennetz liefert die Welt dieselbe Entfernung für
+ // Feuer, Körperkontakt und Deckung. Keine statischen Werkhofwände darüberlegen.
+ if(s.huttwilTrace){
+  const d=Math.min(range,s.huttwilTrace(p,v,range)),at=add(p,v,d)
+  return {d,at,body:d<range?{mat:'stone',x:at.x,y:at.y,z:at.z,w:0,h:0,d:0}:null}
+ }
  const {all,groups,shortRays,auswahl}=geometry(s)
  let limit=range,body=null
  const q={x:1/(v.x||1e-10),y:1/(v.y||1e-10),z:1/(v.z||1e-10)}
@@ -509,6 +521,7 @@ export function wall(s,p,v,range=80,previous,durchGlas=false,skipId=null,skipSup
 export function clear(s,a,b,tol=.03,durchGlas=false,skipVehicle=null){
  const d=len(a,b)
  if(d<tol||d<1e-9)return true
+ if(s.huttwilSicht)return s.huttwilSicht(a,b,tol)
  const v={x:(b.x-a.x)/d,y:(b.y-a.y)/d,z:(b.z-a.z)/d}
  return !wall(s,a,v,d-tol,undefined,durchGlas,null,null,skipVehicle).body
 }

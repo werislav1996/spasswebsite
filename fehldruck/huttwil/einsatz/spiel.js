@@ -1,9 +1,10 @@
+import { bodenwaffen142 } from '../../actors.js'
 import { createConvoy } from './konvoi.js'
 import { createEagle } from './adlerauge.js'
 import { createContactStrip } from './kontaktstreifen.js'
 import { profil } from '../../swiss-profil.js'
-import { gameOptions } from './optionen.js'
-import { amLift, liftFahrt } from '../westlift.js'
+import { createFoot } from './fuss.js'
+import { amLift } from '../westlift.js'
 import { createMissions, saveKey, readWorld, byDistance, dist, clamp } from './auftraege.js'
 import { createArsenal } from './arsenal.js'
 import { createVehicles } from './fahrzeuge.js'
@@ -22,13 +23,14 @@ export async function startEinsatz(ctx) {
     started = false,
     lastSave = 0,
     frameTime = 0,
+    luftRest = 0,
     nextWave = 0,
     check = 0,
     drawOnce = true
   Object.assign(ctx, {
     phase: 'intro',
     saved,
-    options: gameOptions(),
+    mobile: ctx.controls.mobile(),
     time: 0,
     shieldUntil: 0,
     lastHit: -100,
@@ -80,14 +82,24 @@ export async function startEinsatz(ctx) {
   const grapple = ctx.seil.aktion
   ctx.seil.aktion = (ab) => {
     grapple(ab)
-    const info = document.getElementById('seilinfo')
-    if (!info.hidden) ctx.toast(info.textContent)
+    if (ctx.seil.meldung) ctx.toast(ctx.seil.meldung)
   }
+  const bodenwaffen = bodenwaffen142(scene)
   ctx.arsenal = createArsenal(ctx)
   ctx.flight = createAir(ctx)
+  Object.assign(ctx, { suspend, resume })
   ctx.ui = createTablet(ctx)
   ctx.strip = createContactStrip(ctx)
-  bindControls(ctx)
+  ctx.foot = createFoot(ctx)
+  const sample = bindControls(ctx)
+  const { state, controls, fehlAudio, hud, options } = ctx
+  const $ = (id) => document.getElementById(id)
+  const tablet = $('tabletTaste10')
+  const vorher = tablet.onclick
+  $('hofHud').hidden = false
+  tablet.onclick = () => ctx.ui.open('map')
+  const life = new AbortController()
+  const events = { signal: life.signal }
   ctx.uhr.stellen(
     saved.clock?.modus || 'lauf',
     saved.clock?.stunde ?? 8.15,
@@ -101,17 +113,113 @@ export async function startEinsatz(ctx) {
   camera.lookAt(p.x - 42, p.y + 12, p.z - 30)
   await ctx.vehicles.ready
   ctx.ui.intro()
-  addEventListener('resize', resize)
-  addEventListener('pagehide', () => save(true))
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) {
-      save(true)
-      resetInput()
-      if (started && !ctx.paused && ctx.phase !== 'dead') ctx.ui.open('pause')
+  addEventListener('resize', resize, events)
+  document.addEventListener(
+    'visibilitychange',
+    () => {
+      if (document.hidden) save(true)
+      frameTime = 0
+    },
+    events,
+  )
+  addEventListener(
+    'keydown',
+    (event) => {
+      if (state.mode !== 'tablet' || !['Escape', 'Tab'].includes(event.code)) return
+      event.preventDefault()
+      ctx.ui.dismiss()
+    },
+    events,
+  )
+  function suspend(mode) {
+    ctx.paused = true
+    state.mode = mode
+    resetInput()
+    controls.unlock()
+    ctx.ton.pause(true)
+    ctx.audioContext?.suspend().catch(() => {})
+    fehlAudio.pause(true)
+    $('game').hidden = true
+  }
+  function resume() {
+    ctx.dialog(null)
+    ctx.paused = false
+    state.mode = 'play'
+    frameTime = luftRest = 0
+    resetInput()
+    ctx.ui.sync()
+    $('game').hidden = false
+    ctx.ton.pause(false)
+    audio()
+    controls.lock()
+  }
+  function pause() {
+    if (ctx.paused) return
+    suspend('paused')
+    for (const k of [
+      'trainingChoice',
+      'trainingDamage',
+      'planPause',
+      'discretion',
+      'sideQuest',
+      'runGoals',
+      'openTrials',
+      'watchOption',
+    ])
+      $(k).hidden = true
+    $('chapter').textContent = 'Huttwil · ' + ctx.missions.title()
+    $('pausedGoal').textContent = state.huttwil.auftrag?.[0] || 'Operation Morgenrot'
+    $('checkpoint').textContent = ctx.missions.hasStory ? 'Ab Kontrollpunkt' : 'Zurück zum letzten Posten'
+    if (!ctx.missions.bases().length) $('checkpoint').textContent = 'Erneut abspringen'
+    ctx.dialog('escape')
+  }
+  function retry() {
+    ctx.missions.stopStory('death')
+    if (ctx.flight.air()) ctx.flight.end()
+    if (ctx.vehicles.current) ctx.vehicles.leave()
+    ctx.lift = null
+    haken.reset()
+    respawn()
+  }
+  function dispose() {
+    save(true)
+    life.abort()
+    suspend('title')
+    ctx.missions.stopStory('death')
+    ctx.strip.dispose?.()
+    ctx.strip.reset()
+    ctx.ton.dispose()
+    ctx.audioContext?.close().catch(() => {})
+    ctx.arsenal.dispose?.()
+    ctx.ui.dispose()
+    tablet.onclick = vorher
+    tablet.hidden = false
+    $('hofHud').hidden = true
+    $('hofSystem').textContent = ''
+    camera.remove(...camera.children.filter((q) => q === ctx.flight.harness))
+    scene.remove(camera)
+    // Nur die nachgeladene Kartenwelt freigeben. Die Hände und der
+    // Renderer gehören dem Hauptspiel und bleiben im nächsten Modus aktiv.
+    const used = new Set()
+    function release(q) {
+      if (!q || used.has(q)) return
+      used.add(q)
+      q.dispose?.()
     }
-    frameTime = 0
-  })
+    scene.traverse((o) => {
+      if (o.isInstancedMesh) release(o)
+      release(o.geometry)
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+        if (!m) continue
+        for (const v of Object.values(m)) if (v?.isTexture) release(v)
+        release(m)
+      }
+    })
+    renderer.renderLists.dispose()
+  }
   function audio() {
+    if (!ctx.muted) fehlAudio.unlock()
+    fehlAudio.pause(ctx.paused || ctx.muted)
     if (!ctx.muted) {
       try {
         ctx.audioContext ??= new AudioContext()
@@ -124,7 +232,7 @@ export async function startEinsatz(ctx) {
     ctx.held.clear()
     ctx.fire = ctx.aim = ctx.tap = false
     ctx.axis.x = ctx.axis.y = 0
-    if (document.pointerLockElement) document.exitPointerLock()
+    ctx.cancelInput()
     ctx.vehicles.silence()
     ctx.turret?.silence()
     ctx.airSound?.silence()
@@ -137,12 +245,10 @@ export async function startEinsatz(ctx) {
         ctx.toast('Spielstand ist schreibgeschützt')
         return
       }
-      location.reload()
+      ctx.restartWorld()
       return
     }
     started = true
-    audio()
-    ctx.ui.close()
     if (saved.position) {
       const a = saved.position
       if (floor.valid(a.x, a.z, a.unten, a.ebene) || (a.dachY !== undefined && ctx.netz.stand(a.x, a.z))) {
@@ -155,6 +261,8 @@ export async function startEinsatz(ctx) {
     } else if (saved.version && !saved.preflight) respawn()
     else ctx.flight.begin()
     ctx.missions.restartStory()
+    ctx.foot.reset()
+    ctx.ui.close()
     ctx.dirty()
   }
   function save(force = false) {
@@ -217,6 +325,7 @@ export async function startEinsatz(ctx) {
     ctx.phase = 'foot'
     ctx.shieldUntil = ctx.time + 5
     ctx.dirty()
+    ctx.foot.reset()
     ctx.ui.close()
     ctx.toast('Posten erreicht · ' + post.name)
     return true
@@ -239,9 +348,10 @@ export async function startEinsatz(ctx) {
     p.armor = profil({ difficulty: 'normal' }).armor
     p.eyeHeight = 1.68
     ctx.lastHit = -100
-    ctx.ui.close()
     if (!travel(ctx.missions.spawn())) ctx.flight.ride()
     ctx.missions.restartStory()
+    ctx.foot.reset()
+    ctx.ui.close()
     ctx.dirty()
   }
   function action() {
@@ -253,26 +363,27 @@ export async function startEinsatz(ctx) {
       ctx.flight.jump()
       return
     }
-    if (ctx.lift || haken.fahrt || !['foot', 'vehicle'].includes(ctx.phase)) return
+    if (haken.fahrt) {
+      ctx.seil.aktion(true)
+      return
+    }
+    if (ctx.lift || !['foot', 'vehicle'].includes(ctx.phase)) return
     if (ctx.arsenal.remote) {
       ctx.arsenal.command('KeyF')
       return
     }
+    if (ctx.phase === 'foot' && ctx.arsenal.aufnehmen()) return
     if (ctx.turret?.status() || ctx.vehicles.interact()) return
     if (amLift(p)) {
       ctx.lift = { start: { ...p }, t: 0 }
       return
     }
     if (ctx.missions.base()) ctx.ui.open('jobs')
-    else ctx.toast('E · Neben einem Fahrzeug oder am eigenen Posten')
+    else if (p.dachY !== undefined) ctx.seil.aktion(true)
+    else ctx.toast('F · Neben einem Fahrzeug oder am eigenen Posten')
   }
   function resize() {
-    const w = innerWidth,
-      h = innerHeight
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.3, Math.sqrt(1450000 / (w * h))))
-    renderer.setSize(w, h, false)
-    camera.aspect = w / h
-    camera.updateProjectionMatrix()
+    ctx.resizeView()
     drawOnce = true
     ctx.ui.resize()
   }
@@ -280,49 +391,6 @@ export async function startEinsatz(ctx) {
     if (camera.fov === n) return
     camera.fov = n
     camera.updateProjectionMatrix()
-  }
-  function move(dt) {
-    const down = (k) => Number(ctx.held.has(k))
-    const x = down('KeyD') - down('KeyA') + ctx.axis.x,
-      y = down('KeyW') - down('KeyS') - ctx.axis.y
-    const mag = Math.max(1, Math.hypot(x, y))
-    ctx.move.x = x / mag
-    ctx.move.y = y / mag
-    const dx = (down('ArrowRight') - down('ArrowLeft')) * dt
-    const dy = (down('ArrowUp') - down('ArrowDown')) * dt
-    if (ctx.flight.air()) {
-      ctx.flight.rotate(dx * 265, -dy * 265)
-      return
-    }
-    if (ctx.arsenal.remote) {
-      if (dx || dy) ctx.arsenal.look(dx * 700, -dy * 700)
-      return
-    }
-    p.yaw += dx * 1.91
-    p.pitch = clamp(p.pitch + dy * 1.5, -1.55, 1.5)
-    if (ctx.phase !== 'foot') return
-    if (ctx.lift) {
-      const shot = liftFahrt(ctx.lift.start, (ctx.lift.t += dt))
-      for (const key of ['x', 'z', 'yaw', 'pitch', 'unten', 'y']) p[key] = shot[key]
-      ctx.model.westLift(shot.y, shot.low, shot.high)
-      if (shot.fertig) ctx.lift = null
-      return
-    }
-    const low = down('KeyC') || down('ControlLeft') || ctx.crouch
-    p.eyeHeight = low ? 1.04 : 1.68
-    if (haken.fahrt) haken.schritt(dt)
-    else if (x || y) {
-      const d =
-        dt * (low ? 2 : ctx.aim ? 2.2 : down('ShiftLeft') || down('ShiftRight') || ctx.sprint ? 7 : 3.55)
-      const s = Math.sin(p.yaw),
-        c = Math.cos(p.yaw)
-      const vx = (c * ctx.move.x + s * ctx.move.y) * d,
-        vz = (s * ctx.move.x - c * ctx.move.y) * d
-      if (p.dachY !== undefined) haken.gehen(p, vx, vz)
-      else if (!ctx.vehicles.contains(p.x + vx, p.z + vz) || ctx.vehicles.contains(p.x, p.z))
-        floor.walk(p, vx, vz)
-    }
-    p.y = floor.stand(p)
   }
   function reinforce() {
     if (!['foot', 'vehicle'].includes(ctx.phase) || ctx.time < check) return
@@ -335,21 +403,54 @@ export async function startEinsatz(ctx) {
       ctx.toast('Verstärkung unterwegs · ' + target.name)
     }
   }
-  function step(dt) {
-    ctx.time += dt
-    ctx.readInput(dt)
-    if (ctx.paused) return
-    move(dt)
-    ctx.flight.update(dt)
-    if (['fall', 'chute', 'foot'].includes(ctx.phase)) {
+  function step(dt, now) {
+    const before = ctx.phase
+    if (ctx.flight.air()) {
+      // Der Leitstand und die Eingabe benutzen wie im Werkhof die 120-Hz-Uhr.
+      // Gelände, Sicht und Trupps werden einmal je Bild aktualisiert.
+      const tick = 1 / 120
+      luftRest = Math.min(0.1, luftRest + dt)
+      dt = 0
+      while (luftRest >= tick - 1e-8) {
+        sample(now - 1000 * (luftRest - tick), tick)
+        if (ctx.paused) return
+        luftRest -= tick
+        dt += tick
+        ctx.time += tick
+        ctx.flight.update(tick)
+        if (!ctx.flight.air()) {
+          luftRest = 0
+          break
+        }
+      }
+      if (!dt) return
+    } else {
+      sample(now, dt)
+      if (ctx.paused || state.mode !== 'play') return
+      ctx.time += dt
+      ctx.flight.update(dt)
+    }
+    if (['fall', 'chute'].includes(ctx.phase)) {
       camera.position.set(p.x, p.y + p.eyeHeight, p.z)
-      camera.rotation.set(p.pitch + (ctx.phase === 'foot' ? ctx.arsenal.status.kick : 0), -p.yaw, 0, 'YXZ')
-      const a = ctx.arsenal.status
-      fov(ctx.phase === 'foot' ? (camera.aspect < 1 ? 83 : ctx.options.fov) / a.zoom : 83)
+      camera.rotation.set(p.pitch, -p.yaw, 0, 'YXZ')
+      fov(83)
+    }
+    if (ctx.phase !== before) {
+      ctx.cancelInput()
+      if (ctx.phase === 'foot') ctx.foot.reset()
+      ctx.ui.sync()
     }
     if (!ctx.missions.story) reinforce()
     ctx.missions.story?.drive?.(dt)
+    const v = ctx.vehicles.current
+    ctx.vehicleIR = !!(
+      ctx.phase === 'vehicle' &&
+      v?.kind === 'Steinbock' &&
+      v.role === 'Schütze' &&
+      v.station.waerme
+    )
     ctx.vehicles.update(dt)
+    if (ctx.phase !== 'foot') state.uiTime = (state.uiTime ?? state.t) + dt
     if (ctx.phase === 'vehicle') {
       ctx.vehicles.driveCamera()
       fov(ctx.vehicles.gunFov())
@@ -357,6 +458,7 @@ export async function startEinsatz(ctx) {
     ctx.infantry.update(dt)
     if (ctx.phase === 'dead') return
     ctx.arsenal.update(dt)
+    if (ctx.phase === 'foot') ctx.foot.camera(dt)
     ctx.effects(dt)
     ctx.missions.update(dt)
     if (ctx.time - ctx.lastHit > 8 && p.hp < 100) p.hp = Math.min(100, p.hp + dt * 6)
@@ -378,23 +480,48 @@ export async function startEinsatz(ctx) {
     ctx.shade(x, ctx.height(x, z), z, s)
     const roof = ctx.fall.update(camera, s, p)
     ctx.ton.update(p, s, !!haus, roof)
-    ctx.seil.zeichnen(ctx.phase !== 'foot' || !!ctx.lift)
+    ctx.anker = ctx.seil.zeichnen(ctx.phase !== 'foot' || !!ctx.lift)
+    const ir = ctx.flight.infrared || (ctx.phase === 'foot' && ctx.arsenal.status.thermal) || ctx.vehicleIR
+    ctx.canvas.classList.toggle('waermevisier', !!ir)
+    ctx.canvas.classList.toggle('nachtvisier', ctx.phase === 'foot' && !!ctx.arsenal.status.night)
+    ctx.canvas.classList.toggle('hofSchwarz', !!(ctx.flight.infrared && ctx.flight.inverted))
+    bodenwaffen(state)
+    ctx.flight.render()
     renderer.render(scene, camera)
+    if (state.mode === 'montage') {
+      const montage = ctx.montage.view(options.leftHanded, options.motion)
+      ctx.arms.render(renderer, { ...state, montage }, 0, options)
+      ctx.montage.lines(ctx.arms.anchors())
+      return
+    }
+    if (ctx.paused) return
     ctx.strip.render()
     if (ctx.phase === 'foot' && !haken.fahrt) ctx.arsenal.render()
     if (ctx.phase === 'vehicle') ctx.turret?.render()
     ctx.ui.update(haus)
+    if (!ctx.muted) fehlAudio.update(state, dt)
+    if (ctx.phase !== 'foot') controls.frame(0, { yaw: 0, pitch: 0 }, p.pitch)
   }
   function frame(now) {
-    const dt = frameTime ? clamp((now - frameTime) / 1000, 0.001, 0.1) : 0
+    const dt = frameTime ? clamp((now - frameTime) / 1000, 0, 0.1) : 0
     frameTime = now
-    if (!document.hidden && (drawOnce || !ctx.paused)) {
-      if (!ctx.paused) step(dt * (ctx.arsenal.timeScale ?? 1))
-      draw(ctx.paused ? 0 : dt)
-      drawOnce = false
-    }
-    requestAnimationFrame(frame)
+    ctx.mobile = controls.mobile()
+    if (state.mode === 'feld53') return
+    if (state.mode === 'play' && !ctx.paused && dt > 0) step(dt * (ctx.arsenal.timeScale ?? 1), now)
+    if (!ctx.paused || drawOnce) draw(state.mode === 'play' ? dt : 0)
+    drawOnce = false
   }
-  ctx.clock = ctx.uhr.tick()
-  frame(performance.now())
+  return {
+    frame,
+    pause,
+    resume,
+    retry,
+    save,
+    dispose,
+    muted: () => ctx.muted,
+    synchronisieren: ctx.arsenal.synchronisieren,
+    discard() {
+      started = false
+    },
+  }
 }

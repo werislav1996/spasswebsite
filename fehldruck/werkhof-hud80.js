@@ -29,7 +29,7 @@ function buchung(g){
  const art=kill?(g.n>1?g.n+' Abschüsse':'Abschuss')+' · ':g.n>1?g.n+' × ':''
  return (g.betrag>0?'+':'−')+credits(Math.abs(g.betrag))+' · '+art+g.text
 }
-function optik(a,mobil,schwarz){
+export function flugtext(a,mobil,schwarz){
  const art=a.fach?flotte87[a.art].ruf:a.art==='predator'?'Predator':'AC-130'
  return art+(a.zelle88<100?' '+a.zelle88+'%':'')+(a.auto88?' · AUTO':'')+' · '+(a.waerme?(schwarz?'IR−':'IR+'):'Tag')+(mobil?'':eingabeart==='pad'?' [X]':' [R]')
 }
@@ -129,7 +129,7 @@ export function hofAnzeige80(state,controls,emit,wechsel){
    zeile('hofRelais'+r.id,text)
   }
   const seiten=a&&h.phase!=='welle'?'  /  '+angriffsseiten(h.plan,true):''
-  if(a){flotte=null;zeile('hofSystem',optik(a,controls.mobile(),h.schwarz)+seiten)}
+  if(a){flotte=null;zeile('hofSystem',flugtext(a,controls.mobile(),h.schwarz)+seiten)}
   else{
    const liste=flugliste88.map(id=>licht(h,id)).join('')
    if(liste!==flotte)element.hofSystem.innerHTML=flotte=liste

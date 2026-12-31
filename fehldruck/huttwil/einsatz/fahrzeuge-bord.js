@@ -76,6 +76,7 @@ export function createStations(ctx, view, current) {
   const cue = (name) => ctx.airSound?.cue(name)
   function reset(v) {
     v.station.glas = v.station.zoom = 0
+    v.station.waerme = false
     v.station.prime = false
   }
   function load(v, announce) {
@@ -99,6 +100,9 @@ export function createStations(ctx, view, current) {
       s.prime = false
       cue('latch')
       ctx.toast(selected(v).name)
+    } else if (code === 'KeyR' && v.kind === 'Steinbock') {
+      s.waerme = !s.waerme
+      cue('camera')
     } else if (code === 'KeyR') {
       s.prime = false
       if (!v.waffenausfall) load(v, true)

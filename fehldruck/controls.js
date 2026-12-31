@@ -29,7 +29,7 @@ export function timeline(){
   while(i&&queue[i-1].time>time)i--
   queue.splice(i,0,{time,key,value,persistent})
  }
- function sample(time,manuell=false){
+ function sample(time,manuell=false,offen=false){
   // Eine vor der Umstellung gehaltene Zieltaste ist kein neuer Abzug.
   // Später gemeldete Flanken beider Seiten bleiben unabhängig benutzbar.
   if(manuell!==getrennteTasten){
@@ -56,6 +56,8 @@ export function timeline(){
    if(i.linksDruck||i.rechtsDruck)i.pressed=true
   }
   const key=k=>held[k]||0
+  if(offen&&(held.pressjump||held.Space))i.steigen=true
+  if(offen&&(held.presscrouch||held.ControlLeft||held.ControlRight||held.KeyC))i.sinken=true
   return {...i,x:key('KeyD')-key('KeyA')+key('ArrowRight')-key('ArrowLeft')+key('stickX'),
    z:key('KeyW')-key('KeyS')+key('stickZ'),
    lean:key('KeyE')-key('KeyQ')+key('right')-key('left'),
@@ -266,6 +268,16 @@ export function input(getState,getOptions,pause){
   if(!playing()||e.isComposing||e.code==='KeyI'&&(e.altKey||e.metaKey||e.ctrlKey))return
   benutzt('tastatur')
   if(e.repeat||gedrückt.has(e.code)){if(bindings[e.code]||e.code==='Escape')e.preventDefault();return}
+  const ort=getState().huttwil
+  if(ort){
+   const taste={Tab:'tablet',KeyJ:getOptions().dive==='taste'&&!e.shiftKey?null:'jobs',KeyL:getState().hof?.luft?'tablet':'haken',KeyO:'luftwahl'}[e.code]
+   if(taste){e.preventDefault();send(e,taste);return}
+   if(ort.fahrt){
+    if(e.code==='KeyQ'){e.preventDefault();send(e,'sitz');return}
+    if(/^Digit[123]$/.test(e.code)){e.preventDefault();send(e,'turm',Number(e.code[5]));return}
+   }
+   if(ort.sprung&&e.code==='Space'){e.preventDefault();send(e,'use');return}
+  }
   if(e.code==='Escape'&&getState().hof?.luft){e.preventDefault();send(e,'cancel');return}
   if(e.code==='Escape'||e.code==='KeyP'){
    e.preventDefault();if(wheel.open())wheel.close();else if(puzzle())send(e,'cancel');else pause();return
@@ -312,7 +324,7 @@ export function input(getState,getOptions,pause){
   if(!playing())return
   e.preventDefault()
   const s=getState()
-  if(!wheel.open()&&!s.sw?.seat&&!s.hof?.luft&&!s.hof?.mg83&&s.w.aim>.7&&stufe53(current(s.w))){
+  if(!wheel.open()&&!s.huttwil?.fahrt&&!s.sw?.seat&&!s.hof?.luft&&!s.hof?.mg83&&s.w.aim>.7&&stufe53(current(s.w))){
    const weg=e.deltaY*(e.deltaMode===1?24:e.deltaMode===2?100:1)
    send(e,'optikRad53',Math.max(-.2,Math.min(.2,-weg*.001)))
   }else send(e,'wheel',Math.sign(e.deltaY))
@@ -367,6 +379,9 @@ export function input(getState,getOptions,pause){
   if(button?.hidden||button?.getAttribute('aria-disabled')==='true')return
   const g=current(s.w)
   const q={kind,x,y,button,start:at(e),target:button||e.target}
+  if(kind==='swap'&&s.huttwil?.fahrt){
+   e.preventDefault();send(e,'sitz');return
+  }
   if(kind==='swap'&&(s.sw?.seat==='ac'||s.sw?.seat==='tank'||s.hof?.luft?.art==='ac')){
    e.preventDefault()
    if(tapAim&&(s.hof?.luft??s.sw.ride.flotte.find(v=>v.kind===s.sw.seat)).stufe===2){
@@ -381,6 +396,9 @@ export function input(getState,getOptions,pause){
    q.gun=g;q.active=g.under?.active;q.seat=s.sw?.seat;q.action=a;q.lauf=u
   }
   e.preventDefault();q.target.setPointerCapture(id);pointers.set(id,q)
+  if((kind==='jump'||kind==='crouch')&&s.huttwil){
+   keep(e,'press'+kind,true)
+  }
   if(kind==='walk'){
    stick.style.right='auto';stick.style.left=(x-stick.offsetWidth/2)+'px';stick.style.top=(y-stick.offsetHeight/2)+'px'
   }else if(kind==='aim'&&getrennt(s)){
@@ -483,6 +501,7 @@ export function input(getState,getOptions,pause){
   }
   if(q.links){keep(e,'touchLeft',false);q.button.classList.remove('on')}
   if(q.kind==='use')keep(e,'touchHold',false)
+  if((q.kind==='jump'||q.kind==='crouch')&&getState().huttwil)keep(e,'press'+q.kind,false)
   pointers.delete(e.pointerId);clearTimeout(q.timer)
   if(q.kind==='walk'){
    keep(e,'stickX',0);keep(e,'stickZ',0);keep(e,'sprint',false);clearStick()
@@ -510,7 +529,7 @@ export function input(getState,getOptions,pause){
  }
  for(const k of ['pointerup','pointercancel','lostpointercapture'])addEventListener(k,release)
  function sample(time){
-  const s=getState(),manuell=getrennt(s),i=buffer.sample(time,manuell),o=getOptions()
+  const s=getState(),manuell=getrennt(s),i=buffer.sample(time,manuell,!!s.huttwil),o=getOptions()
   if(manuell&&tapAim){
    tapAim=false;buffer.put(time,'tapAim',false,true)
    touch.querySelector('[data-key=aim]').classList.remove('on')
@@ -519,13 +538,13 @@ export function input(getState,getOptions,pause){
   if(puzzle())return {choose:i.choose,row:i.row,use:i.use,hold:i.hold,cancel:i.cancel,drag:i.drag,x:i.x}
   if(mouse.diagnose){i.pitchBefore=s.p.pitch;i.diagnose=true}
   if(i.dx||i.dy||i.lookReport){
-   const z=s.hof?.luft||amPult(s)||s.sw?.n===3&&s.sw.seat?1:zoom(s.w),sensitivity=i.aim?o.aimSensitivity??o.sensitivity:o.sensitivity
+   const z=s.huttwil?.fahrt||s.huttwil?.sprung||s.hof?.luft||amPult(s)||s.sw?.n===3&&s.sw.seat?1:zoom(s.w),sensitivity=i.aim?o.aimSensitivity??o.sensitivity:o.sensitivity
    const factor=Math.sqrt(z)/sensitivity
    if(i.lookReport){i.lookZoom=z;i.lookSensitivity=sensitivity;i.pitchBefore=s.p.pitch}
    i.dx=(i.dx||0)/factor;i.dy=(i.dy||0)/factor
   }
   if(i.wheel&&!s.hof?.fernblick86){
-   if(s.turm142?.fern||s.boden138?.dienst==='hand'||s.drohne136||s.sw?.seat==='ac'||s.sw?.seat==='tank'||s.hof?.luft?.art==='ac')i.zoomStep=-Math.sign(i.wheel)
+   if(s.huttwil?.fahrt||s.turm142?.fern||s.boden138?.dienst==='hand'||s.drohne136||s.sw?.seat==='ac'||s.sw?.seat==='tank'||s.hof?.luft?.art==='ac')i.zoomStep=-Math.sign(i.wheel)
    else if(!(s.sw?.n===3&&s.sw.seat))i.slot=nextWeapon(s,i.wheel)
    delete i.wheel
   }

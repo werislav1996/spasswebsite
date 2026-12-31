@@ -44,36 +44,29 @@ const canvas=$('#world'),atlas=$('#atlas'),menu=$('#options'),klima=$('#klima')
 const clamp=(v,l,r)=>Math.max(l,Math.min(r,v))
 const nextPaint=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))
 
-async function start(){
- const einsatz=new URLSearchParams(location.search).get('einsatz')==='1'
- if(einsatz){
-   document.title='Huttwil · Operation Morgenrot – FEHLDRUCK'
-   document.querySelector('#load small').textContent='FEHLDRUCK   /   OPEN WORLD'
-   document.body.classList.add('morgenrot')
-   canvas.id="view"
-   for(const name of ['tablet','arsenal']){
-     const sheet=document.createElement('link')
-     sheet.rel='stylesheet'
-     sheet.href=new URL('./einsatz/'+name+'.css',import.meta.url)
-     document.head.append(sheet)
-   }
- }
+// Der Rundgang besitzt seine Kamera selbst. Im Einsatz lädt FEHLDRUCK nur
+// die Karte nach und behält Renderer, Kamera, Eingabe und Bildschleife.
+export async function start(host=null){
+ const einsatz=!!host
+ const canvas=host?.renderer.domElement??$('#world')
+ const status=host?$('#loading span'):$('#status')
  const THREE=globalThis.THREE
  const scene=new THREE.Scene(),root=new THREE.Group(),detail=new THREE.Group()
  // Parallel zur Karte laden. Im Rundgang bleiben Kampfmodule und GLBs unberührt.
  const modul=einsatz?import('./einsatz/spiel.js').catch(error=>({error})):null
- const renderer=new THREE.WebGLRenderer({canvas,antialias:!einsatz&&innerWidth>=860,powerPreference:'high-performance'})
- const camera=new THREE.PerspectiveCamera(68,1,.07,1750)
+ const renderer=host?.renderer??new THREE.WebGLRenderer({canvas,antialias:!einsatz&&innerWidth>=860,powerPreference:'high-performance'})
+ const camera=host?.camera??new THREE.PerspectiveCamera(68,1,.07,1750)
+ camera.near=.07;camera.far=1750
  camera.layers.enable(1)
  scene.add(root,detail)
  const fall=niederschlag(THREE,renderer,scene)
  const {material,kit,shade}=printWorld(renderer,scene,detail,fall)
- const done=v=>{$('#progress').value++;return v}
+ const done=v=>{if(!host)$('#progress').value++;return v}
  const [buildings,{height:terrain},ways,trees]=await Promise.all([
    loadBuildings(),loadTerrain(),loadWays(),
    fetch(new URL('./data/trees.json',import.meta.url)).then(r=>{if(!r.ok)throw Error('Baumdaten fehlen');return r.json()})
  ].map(p=>p.then(done)))
- $('#status').textContent='Häuser und Strassen aufbauen …'
+ status.textContent='Häuser und Strassen aufbauen …'
  await nextPaint()
  const paths=sidewalks(ways,terrain),height=paths.height
  const floor=ground(buildings,height,paths.passable)
@@ -86,7 +79,7 @@ async function start(){
  const water=waterways(model)
  fall.strassen(ways,buildings)
  const ton=ortston(model,water),uhr=spieluhr()
- const wetter=wetterwahl(klima,uhr,ton)
+ const wetter=einsatz?null:wetterwahl(klima,uhr,ton)
  let zuletzt=null,zustand=uhr.tick()
  uferleben(model)
  const updateHouses=drawHouses(model)
@@ -115,12 +108,12 @@ async function start(){
  const updateDetails=sichtweite(detail,THREE)
  const innen=innenraeume(model,scene)
  const ziele=[...places,...innen.raeume.map(r=>r.ziel)]
- const player={...places[0],air:false}
+ const player=Object.assign(host?.state.p??{},places[0],{air:false})
  const haken=greifhaken(model,player)
  const dachnamen=new Map(innen.raeume.map(r=>[r.id,r.name]))
  dachnamen.set(191613311,'Bahnhof')
  dachnamen.set(-9842944,'Gleis 3')
- const seil=hakenbild(THREE,scene,camera,haken,player)
+ const seil=hakenbild(THREE,scene,camera,haken,player,einsatz)
  // Gleicher Kartenaufbau, getrennte Eingaben, Simulation und Spielstände.
  function umgebung(x,z){
    monument.update(x,z,performance.now()*.001)
@@ -135,15 +128,12 @@ async function start(){
    updateDetails(x,z)
  }
  if(einsatz){
-   $('#status').textContent='Einsatz und Ausrüstung vorbereiten …'
+   status.textContent='Einsatz und Ausrüstung vorbereiten …'
    done()
    const {startEinsatz,error}=await modul
    if(error)throw error
-   await startEinsatz({model,monument,scene,camera,renderer,canvas,player,floor,innen,haken,netz:haken.netz,
-     seil,uhr,fall,shade,ton,umgebung,height,klima,wetter})
-   done()
-   $('#load').hidden=true
-   return
+   return startEinsatz({...host,model,monument,scene,camera,renderer,canvas,player,floor,innen,haken,netz:haken.netz,
+     seil,uhr,fall,shade,ton,umgebung,height})
  }
  let selectedTarget=null,ride=null
  let lastTime=0,frame=0,dirty=true
@@ -518,5 +508,12 @@ function fail(e){
  retry.onclick=()=>location.reload()
  $('#load').append(retry)
 }
-canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fail(Error('Die Grafikkarte wurde zurückgesetzt.'))})
-start().catch(fail)
+if(canvas){
+ if(new URLSearchParams(location.search).get('einsatz')==='1'){
+   // Alte Lesezeichen öffnen denselben Modus im Hauptspiel.
+   location.replace('../?einsatz=1')
+ }else{
+   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fail(Error('Die Grafikkarte wurde zurückgesetzt.'))})
+   start().catch(fail)
+ }
+}

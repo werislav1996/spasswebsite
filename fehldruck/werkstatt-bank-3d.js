@@ -66,7 +66,8 @@ export function bank3D(root){
  for(const b of root.querySelectorAll('[data-dreh]'))b.onclick=()=>drehen(+b.dataset.dreh,0)
  canvas.addEventListener('webglcontextlost',e=>e.preventDefault())
  canvas.addEventListener('webglcontextrestored',zeichnen)
- new ResizeObserver(()=>{basis=0;zeichnen()}).observe(canvas)
+ const beobachter=new ResizeObserver(()=>{basis=0;zeichnen()})
+ beobachter.observe(canvas)
  return {
   zeige(g){
    pivot.clear();basis=0
@@ -81,6 +82,15 @@ export function bank3D(root){
   ende(){
    pivot.clear();grenzen=zug=null;delete canvas.dataset.model
    renderer.renderLists.dispose()
+  },
+  // Nur beim endgültigen Entfernen der Auslage, nie beim Tabwechsel.
+  dispose(){
+   beobachter.disconnect()
+   cancelAnimationFrame(frame)
+   canvas.removeEventListener('webglcontextrestored',zeichnen)
+   this.ende()
+   renderer.dispose()
+   renderer.forceContextLoss()
   }
  }
 }

@@ -11,7 +11,7 @@ export function hofFlugwarnung(s){
  const a=s.hof?.luft?.flugschutz
  if(!a)return null
  const ziele=[]
- for(const e of s.enemies)if(e.erfasst&&e.hp>0&&!e.ko&&!e.escaped&&!e.resigned)
+ for(const e of s.hof.abwehr??s.enemies)if(e.erfasst&&e.hp>0&&!e.ko&&!e.escaped&&!e.resigned)
   ziele.push({...eyes(e),id:e.id,art:'lock'})
  const lock=ziele.length
  for(const q of a.flug)ziele.push({...punkt(q),id:q.id,art:'rakete'})
@@ -20,8 +20,9 @@ export function hofFlugwarnung(s){
 }
 export function flak(s,e,dt,emit){
  const h=s.hof,a=h.luft
- if(!a||a.flug||ausserhalbHof(e.x,e.z)||s.t<(e.laden||0)||e.disarmed||
-    (e.impact?.posture??'stand')!=='stand'||!clear(s,eyes(e),a.optik))return false
+ if(!a||a.flug||s.t<(e.laden||0)||e.disarmed||
+    (e.impact?.posture??'stand')!=='stand')return false
+ if(s.luftraum?!s.luftraum.sichtbar(a.optik,e):ausserhalbHof(e.x,e.z)||!clear(s,eyes(e),a.optik))return false
  if(!e.erfasst){e.erfasst=h.zeit+erfassen;sound(emit,'scopeWarn',e,'rifle')}
  e.walk=0;e.wind=0;e.yaw+=clamp(angle(face(e,a.optik)-e.yaw),-dt*3,dt*3)
  h.meldung='Flugabwehr · '+e.front;h.warnBis=h.zeit+.28

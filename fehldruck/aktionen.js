@@ -24,9 +24,11 @@ const bord={
 }
 export const amBug=s=>eigeneFahrt(s)?.pave?.station==='bug'
 export function waffenAktion(s){
+ if(s.huttwil?.fahrt)return s.huttwil.fahrt.alt?eintrag('alt','swap',s.huttwil.fahrt.wechsel):null
+ if(s.huttwil?.sprung)return null
  if(s.hof?.luft?.fach){
   const a=s.hof.luft,n=flotte87[a.art].modi[folge87(a)]
-  return eintrag('alt',n.dienst?'swap':n.auto?'auto':'grenade',n.name)
+  return eintrag('alt',n.dienst?'swap':n.auto?'auto':'grenade',s.hof.bordName?.(n)??n.name)
  }
  if(s.hof?.luft)return s.hof.luft.art==='ac'?eintrag('alt',...bord.ac[wechsel(s.hof.luft)]):
   eintrag('alt','swap',s.hof.luft.flug?'Übersicht':s.hof.luft.wahl?'West':'Ost')
@@ -105,6 +107,7 @@ export function waffenAktion(s){
  return options?alt(options[0],options[g.alt?2:1]):null
 }
 export function laufAktion(s){
+ if(s.huttwil?.fahrt||s.huttwil?.sprung)return null
  if(s.monitor138&&s.kameras53?.length)return eintrag('under','swap','Nächste Kamera')
  if(s.hof?.luft||s.sw?.adlerauge?.drohnen.aktiv)return null
  const g=current(s.w)
@@ -136,6 +139,7 @@ export function objektAktion(s,q){
  if(s.held&&!q)return use('hand','Ablegen')
  if(!q)return null
  const {key,text=''}=q
+ if(s.huttwil&&key!=='ablage142')return use(q.icon||'hand',text)
  if(s.hof)return use(key==='ausstieg'?'exit':key==='pult'?'drone':'hand',text)
  if(key==='drohne')return s.sw.adlerauge.drohnen.aktiv?use('exit','Zurück'):use('drone','Drohne')
  if(key==='tuer'){

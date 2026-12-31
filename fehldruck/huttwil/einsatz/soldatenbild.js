@@ -1,3 +1,4 @@
+import { waermePerson } from '../../swiss-waerme.js'
 import { dienstfigur } from '../../actors.js'
 import { soldierActor } from './soldatentreffer.js'
 import { soldier } from './crew.js'
@@ -83,7 +84,11 @@ export function soldiersView(ctx) {
   ctx.scene.add(group)
   const distant = new T.InstancedMesh(distantModel(), new T.MeshStandardMaterial({ vertexColors: true }), 512)
   distant.frustumCulled = false
-  group.add(distant)
+  const warm = new T.InstancedMesh(distant.geometry, distant.material, distant.instanceMatrix.count)
+  warm.frustumCulled = false
+  warm.visible = distant.visible = false
+  waermePerson(warm, true)
+  group.add(distant, warm)
   const world = {
     armory: 5,
     op: 'huttwil',
@@ -114,8 +119,26 @@ export function soldiersView(ctx) {
     return r
   }
   const rooms = new Map(ctx.innen.raeume.map((r) => [r.key, r.gruppe]))
+  // Eine eigene Abzugsfigur pro Rolle verhindert, dass die Rückblende
+  // ein gerade für einen anderen Trupp verwendetes Skelett verändert.
+  const album = new Map()
+  function foto(u, actor, t) {
+    if (!album.has(u.kind)) album.set(u.kind, detailed(u, t))
+    const rig = album.get(u.kind),
+      live = u.rig?.node,
+      visible = live?.visible
+    rig.node.visible = false
+    rig.stellen(actor, { ...world, t }, 2, ctx.options)
+    rig.node.visible = true
+    if (live) live.visible = false
+    return () => {
+      rig.node.visible = false
+      if (live) live.visible = visible
+    }
+  }
   function release(u) {
     if (!u.rig) return
+    if (u.rig.node.userData.ir) waermePerson(u.rig.node, false)
     u.rig.node.visible = false
     pool.get(u.rig.key).push(u.rig)
     u.rig = null
@@ -123,31 +146,38 @@ export function soldiersView(ctx) {
   function draw(units, t) {
     world.t = t
     const cam = ctx.camera?.position ?? ctx.player
-    let count = 0
+    const ir = ctx.vehicleIR || ctx.flight?.infrared || (ctx.phase === 'foot' && ctx.arsenal?.status?.thermal)
+    let count = 0,
+      countIR = 0
     for (const u of units) {
       const r = u.layer === 'room' && rooms.get(u.postId)
       const d2 = (u.x - cam.x) ** 2 + (u.z - cam.z) ** 2 + (u.y - cam.y) ** 2
       if (
-        (u.hp <= 0 && !(t < u.stripUntil) && (!u.rig || t - u.dead > 5)) ||
+        (u.hp <= 0 &&
+          !(t < u.stripUntil) &&
+          (d2 > 110 ** 2 || ctx.options?.versteckt51?.has(soldierActor(u, t)))) ||
         (r && (!r.visible || !r.parent.visible)) ||
         d2 > 1600 ** 2
       ) {
         release(u)
         continue
       }
+      const thermal = ir && !ctx.arsenal?.obscured?.(cam, { x: u.x, y: u.y + 1.4, z: u.z })
       const range = u.story ? 1100 : u.kind === 'sniper' && u.lift > 0.4 ? 265 : 110
-      if (d2 > range ** 2 && u.hp > 0 && count < distant.instanceMatrix.count) {
+      if (d2 > range ** 2 && u.hp > 0 && (thermal ? countIR : count) < distant.instanceMatrix.count) {
         release(u)
         dummy.position.set(u.x, u.y, u.z)
         dummy.rotation.y = u.yaw
         dummy.scale.y = 1 - 0.3 * u.crouch
         dummy.updateMatrix()
-        distant.setMatrixAt(count++, dummy.matrix)
+        if (thermal) warm.setMatrixAt(countIR++, dummy.matrix)
+        else distant.setMatrixAt(count++, dummy.matrix)
         continue
       }
       // Grosse Kameraentfernung und Zoom gemeinsam betrachten. Der
       // Kontaktstreifen erzwingt dieselbe Nahfigur auch bei Lufttreffern.
       const near =
+        (u.hp <= 0 && d2 < 44 ** 2) ||
         t < u.stripUntil ||
         d2 < (u.rig?.stellen ? 44 : 36) ** 2 ||
         (d2 < 1100 ** 2 && ctx.camera?.fov < 12 && (u.story || u.kind === 'sniper'))
@@ -160,11 +190,12 @@ export function soldiersView(ctx) {
         u.rig.node.visible = true
       }
       const { node, pose, glint } = u.rig
+      if (node.userData.ir) waermePerson(node, false)
       if (near) {
         u.rig.stellen(
           soldierActor(u, t),
           world,
-          t < u.stripUntil || d2 < 11 ** 2 ? 2 : d2 < 24 ** 2 ? 1 : 0,
+          (u.hp <= 0 && d2 < 44 ** 2) || t < u.stripUntil || d2 < 11 ** 2 ? 2 : d2 < 24 ** 2 ? 1 : 0,
           ctx.options || { gore: 'full', blutmenge: 1 },
         )
       } else {
@@ -179,14 +210,18 @@ export function soldiersView(ctx) {
           hit: Math.max(0, 1 - (t - u.hurt) * 4),
         })
       }
+      if (thermal) waermePerson(node, true, u, t)
       if (glint) {
-        glint.visible = u.hp > 0 && u.lift > 0.8 && u.next - t < 0.95 && u.stunnedUntil <= t
+        glint.visible = !thermal && u.hp > 0 && u.lift > 0.8 && u.next - t < 0.95 && u.stunnedUntil <= t
         glint.scale.setScalar(0.085 + 0.044 * Math.sin(t * 13))
       }
     }
+    warm.count = countIR
+    warm.visible = countIR > 0
+    if (countIR) warm.instanceMatrix.needsUpdate = true
     distant.count = count
     distant.visible = count > 0
     if (count) distant.instanceMatrix.needsUpdate = true
   }
-  return { draw, release }
+  return { draw, release, foto }
 }

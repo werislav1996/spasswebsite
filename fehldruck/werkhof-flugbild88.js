@@ -108,7 +108,7 @@ export function flugrahmen88(c,h,w,v,eng,text,opt){
   cockpit(c,h,w,v,text)
   if(!eng&&(h.zeit-a.ab<6||a.auto88)){
    const info=a.auto88?'K · Autopilot aus    I · Zielwahl':'K · Autopilot    I · Zielwahl'
-   text('1–7 · Wechsel    '+info+'    L · Karte',x,v*.966,r*.93,'#aed9d3',0,w*.55)
+   text('1–7 · Wechsel    '+info+'    L · Karte',x,v*(a.art==='ac'?.856:.966),r*.93,'#aed9d3',0,w*.55)
   }
  }
  if(a.zelle88<70&&!opt.motion){

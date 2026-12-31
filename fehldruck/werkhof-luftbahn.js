@@ -1,4 +1,4 @@
-// Nur die Überlebenskarte nutzt diese Sensorbahnen.
+// Geschlossener Orbit, Schwenk und Optik beider Fernstationen.
 import {blick87} from './werkhof-flug87.js'
 import {angle,clamp,dist,face,vec,wall} from './space.js'
 import {drohnenOrt} from './swiss-adlerauge-drohnen.js'
@@ -28,9 +28,10 @@ const achse88=(a,t)=>vec(flugkurs88(a,t)+(a.schau88??.82),-(a.neigung88??(a.art=
 export function kameraabstand88(s,dt){
  const h=s.hof,a=h.luft,b=a.optik,d=abstand88(a)
  let frei=d
- if(b.y<=48){
-  const v=achse88(a,h.zeit),q=wall(s,b,{x:-v.x,y:-v.y,z:-v.z},d+.6)
-  frei=Math.max(1,q.d-.6)
+ if(s.luftraum||b.y<=48){
+  const v=achse88(a,h.zeit),r={x:-v.x,y:-v.y,z:-v.z}
+  const weite=s.luftraum?s.luftraum.strahl(b,r,d+.6):wall(s,b,r,d+.6).d
+  frei=Math.max(1,weite-.6)
  }
  const alt=a.abstand88??d
  a.abstand88=Math.min(frei,alt+(d-alt)*(1-Math.exp(-4*dt)))
@@ -65,7 +66,7 @@ export function sensorblick88(h){
   }
   return {...q.ort,yaw:q.yaw,pitch:q.pitch,id:'sinkflug',...optik}
  }
- return {...sensor(a.wahl,h.zeit),yaw:a.yaw,pitch:a.pitch,...optik}
+ return {...(a.origin?a.optik:sensor(a.wahl,h.zeit)),yaw:a.yaw,pitch:a.pitch,...optik}
 }
 export function ausrichten(a,t){
  Object.assign(a,winkel(sensor(a.wahl,t),{x:0,y:1,z:-10}))
@@ -76,12 +77,17 @@ export function bordSchwenk(s,a,i){
   const {yaw,pitch}=winkel(b,a)
   const k=Math.tan(a.bildwinkel*Math.PI/360)/Math.tan(53*Math.PI/360)
   const v=vec(yaw+(i.dx||0)*k,clamp(pitch+(i.dy||0)*k,-1.49,-.11))
-  const p=wall(s,b,v,-b.y/v.y).at
-  a.x=clamp(p.x,-randX,randX);a.y=p.y;a.z=clamp(p.z,-randZ,kanalZ+3)
+  if(s.luftraum)s.luftraum.markieren(a,v,1250)
+  else{
+   const p=wall(s,b,v,-b.y/v.y).at
+   a.x=clamp(p.x,-randX,randX);a.y=p.y;a.z=clamp(p.z,-randZ,kanalZ+3)
+  }
  }
  // Der gehaltene Punkt bleibt im Raum stehen. Ein fahrendes Ziel läuft
  // aus der Markierung, und eine neue Deckung blockiert den Schuss.
- a.optik=orbit(s.hof.zeit)
+ const p=orbit(s.hof.zeit)
+ if(a.origin)a.optik.copy(a.origin).add(p)
+ else a.optik=p
 }
 export function schwenken(a,i){
  const q=a.flug

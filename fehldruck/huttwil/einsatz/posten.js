@@ -1,6 +1,7 @@
 import { createSquad } from './trupp.js'
 import { createSoldierHits } from './soldatentreffer.js'
 import { world, dist, oben } from './soldatenwelt.js'
+import { treppenweg, stufenSchritt } from './soldatenwege.js'
 import { soldiersView } from './soldatenbild.js'
 
 const roles = {
@@ -25,10 +26,12 @@ export function createInfantry(ctx) {
   const map = world(ctx),
     { posts, postAt, insideVisible } = map
   const view = soldiersView(ctx)
+  const rooms = new Map(ctx.innen.raeume.map((r) => [r.key, r]))
+  let naechsteTreppe = 0
   const units = [],
     index = new Map()
-  const squad = createSquad(ctx, units, roles, map),
-    hits = createSoldierHits(ctx)
+  const hits = createSoldierHits(ctx),
+    squad = createSquad(ctx, units, roles, map, hits)
   const saved = ctx.saved?.infantry ?? {},
     dead = new Set(saved.dead)
   const changes = new Map((saved.units ?? []).map((u) => [u.id, u]))
@@ -57,8 +60,10 @@ export function createInfantry(ctx) {
       home: { x: p.x, y: p.y, z: p.z },
       postId: null,
       layer: 'street',
-      level: 0,
       ...opts,
+      level: s?.level ?? opts.level ?? 0,
+      weg: s?.weg?.map((q) => ({ ...q })),
+      suche: s?.suche,
       yaw: s?.yaw ?? p.yaw ?? units.length * 2.4,
       pitch: 0,
       stride: 0,
@@ -168,9 +173,36 @@ export function createInfantry(ctx) {
       units: units.flatMap((u) => {
         if (u.hp <= 0 || u.story) return []
         const state = squad.save(u)
-        if (!state && !u.deployed && u.hp === u.maxHp && !u.heal && dist(u, u.home) <= 0.01) return []
-        const { id, kind, hp, x, y, z, yaw, heal, deployed, postId } = u
-        return [{ id, kind, hp, x, y, z, yaw, heal, deployed, postId, injury: hits.save(u), squad: state }]
+        if (
+          !state &&
+          !u.deployed &&
+          u.hp === u.maxHp &&
+          !u.heal &&
+          !u.weg &&
+          Math.abs(u.y - u.home.y) < 0.1 &&
+          dist(u, u.home) <= 0.01
+        )
+          return []
+        const { id, kind, hp, x, y, z, yaw, heal, deployed, postId, level, weg, suche } = u
+        return [
+          {
+            id,
+            kind,
+            hp,
+            x,
+            y,
+            z,
+            yaw,
+            heal,
+            deployed,
+            postId,
+            level,
+            weg: weg?.map((q) => ({ ...q })),
+            suche,
+            injury: hits.save(u),
+            squad: state,
+          },
+        ]
       }),
     }
   }
@@ -178,20 +210,21 @@ export function createInfantry(ctx) {
     return hits.raycast(units, from, dir, max)
   }
 
-  function alert(u, duration) {
+  function alert(u, duration, source) {
     const until = ctx.time + duration
     const radius = u.kind === 'funker' ? 76 : 24
     for (const ally of units) {
       if (ally.hp <= 0 || dist(ally, u) > radius || Math.abs(ally.y - u.y) > 15) continue
       if (ally.alert <= ctx.time) ally.next = Math.max(ally.next, ctx.time + 0.85 + Math.random() * 0.5)
       ally.alert = Math.max(ally.alert, until)
+      if (source && ally.layer === 'room') ally.suche = { x: source.x, y: source.y, z: source.z }
     }
   }
   function damage(u, amount, point, info) {
     if (u.hp <= 0 || !(amount > 0)) return
     const result = hits.damage(u, amount, point, info)
     squad.onDamage(u, point)
-    if (result && point) ctx.airSound?.hit?.(u, result)
+    if (result && point && !ctx.fehlAudio) ctx.airSound?.hit?.(u, result)
     u.hurt = ctx.time
     u.spotted = ctx.time + 6
     u.choose = 0
@@ -205,15 +238,15 @@ export function createInfantry(ctx) {
     ctx.dirty()
   }
 
-  // Ein Wachsoldat bleibt auf seinem Stockwerk. Eingeflogene Trupps dürfen
-  // sich von ihrem Absetzpunkt auch ausserhalb des Radius zum Posten vorarbeiten.
+  // Ein gewöhnlicher Patrouillenschritt bleibt auf der Etage. Ein
+  // Stockwerkwechsel läuft auf dem geplanten Weg über das Wendepodest.
   function step(u, x, z, y) {
     const post = map.byId.get(u.postId)
     if (u.layer === 'room') {
       const p = { x, z, ebene: y }
       if (!ctx.floor.valid(x, z, false, y)) return
       const floor = ctx.floor.stand(p)
-      if (Math.abs(floor - u.home.y) > 0.09 || map.roomAt({ x, z, y: floor })?.key !== u.postId) return
+      if (Math.abs(floor - y) > 0.09 || map.roomAt({ x, z, y: floor })?.key !== u.postId) return
       return floor
     }
     if (post && dist({ x, z }, post) > Math.max(post.radius - 0.8, dist(u, post))) return
@@ -260,7 +293,8 @@ export function createInfantry(ctx) {
       }
       if (dist(u, p) < 0.9 || dist(enemy, p) < 1.6) continue
       const offset = dist(u.home, p)
-      if ((room && offset > 3.8) || (!active && !approach && offset > 10)) continue
+      if ((room && Math.abs(u.home.y - p.y) < 0.1 && offset > 3.8) || (!active && !approach && offset > 10))
+        continue
       if (units.some((o) => o !== u && o.hp > 0 && Math.abs(o.y - p.y) < 1.8 && dist(p, o.target || o) < 1.1))
         continue
       let score = 2 + Math.random()
@@ -287,25 +321,60 @@ export function createInfantry(ctx) {
   function walk(u, dt, t, enemy, range) {
     const combat = u.alert > t
     const travelling = u.layer !== 'roof' && (u.kind !== 'mg' || !u.see || u.hp < u.maxHp * 0.6)
-    if (travelling && u.choose <= t) choose(u, t, enemy, range)
-    if (!travelling) u.target = null
-    squad.steer(u)
+    const r = u.layer === 'room' && rooms.get(u.postId)
+    // Nur eine gemeldete Position löst die Suche aus. Hinter der Wand
+    // bleibt das Ziel am letzten Kontakt, bis jemand erneut Sicht hat.
+    if (
+      r &&
+      combat &&
+      !u.see &&
+      u.suche &&
+      !u.weg &&
+      naechsteTreppe <= t &&
+      !(u.pruefen > t) &&
+      !squad.busy(u) &&
+      Math.abs(u.suche.y - u.y) > 1.3 &&
+      map.roomAt(u.suche) === r
+    ) {
+      naechsteTreppe = t + 0.42
+      u.pruefen = t + 2.4
+      u.weg = treppenweg(r, u, u.suche)
+    }
+    if (u.weg?.length && r) {
+      u.target = u.see || squad.busy(u) ? null : u.weg[0]
+    } else {
+      if (travelling && u.choose <= t) choose(u, t, enemy, range)
+      if (!travelling) u.target = null
+      squad.steer(u)
+    }
     const p = u.target
     let speed = 0
     if (p) {
       const d = dist(p, u),
         pace = (combat ? roles[u.kind].speed : 1.25) * squad.pace(u)
       const len = Math.min(d, pace * dt)
-      if (d < 0.05) u.target = null
-      else {
+      if (d < 0.05) {
+        if (u.weg?.[0] === p) {
+          u.weg.shift()
+          if (!u.weg.length) {
+            u.level = p.level
+            u.weg = null
+            u.choose = 0
+            ctx.dirty()
+          }
+        }
+        u.target = null
+      } else {
         const x = u.x + ((p.x - u.x) * len) / d,
           z = u.z + ((p.z - u.z) * len) / d
-        const y = step(u, x, z, u.y)
+        const y = r && u.weg ? stufenSchritt(r, u, x, z) : step(u, x, z, u.y)
         if (
           y === undefined ||
+          ctx.arsenal?.deckt?.(oben(u, 0.66), { x, y: y + 0.66, z }) ||
           (u.layer === 'street' && ctx.vehicles?.contains?.(x, z) && !ctx.vehicles.contains(u.x, u.z))
         ) {
           u.target = null
+          u.weg = null
           u.choose = t + 0.5
         } else {
           if (!u.see) turn(u, toward(u, p), dt)
@@ -336,16 +405,18 @@ export function createInfantry(ctx) {
         u.burst = 0
         u.choose = t
       }
-      if (!was || u.alert < t + 2) alert(u, 8)
+      if (!was || u.alert < t + 2) alert(u, 8, ctx.player)
       // Ein Gegner direkt vor dem Spieler ist auch ohne Aufklärung kenntlich.
       if (range < 24) u.spotted = Math.max(u.spotted, t + 1.6)
-    } else if (noisy) u.alert = t + 5
+    } else if (noisy) {
+      u.alert = t + 5
+      if (u.layer === 'room') u.suche = { x: ctx.player.x, y: ctx.player.y, z: ctx.player.z }
+    }
     u.think = t + 0.19 + Math.random() * 0.11
   }
 
   function fire(u, t, enemy, range) {
-    const data = roles[u.kind],
-      sniper = u.kind === 'sniper'
+    const data = roles[u.kind]
     const from = oben(u, 1.35 - u.crouch * 0.5)
     if (!clearAim(from, enemy)) {
       if (u.crouch > 0.25) {
@@ -355,33 +426,30 @@ export function createInfantry(ctx) {
       u.see = false
       return
     }
-    const chance = (sniper ? 0.61 : 0.53 - (0.29 * range) / data.range) * (u.speed > 0.6 ? 0.56 : 1)
-    const hit = Math.random() < chance
-    const to = enemy.clone()
-    if (!hit) {
-      const drift = 0.74 + Math.random() * Math.min(4, 0.043 * range)
-      to.x += Math.cos(u.yaw) * drift * (Math.random() < 0.5 ? 1 : -1)
-      to.z -= Math.sin(u.yaw) * drift * (Math.random() < 0.5 ? 1 : -1)
-      to.y += Math.random() * 1.2 - 0.5
+    // Einmal auf den gesichteten Punkt anlegen. Folgeschüsse derselben
+    // Salve prüfen das Gelände und den aktuellen Körper statt neu zu würfeln.
+    if (!u.burst || !u.sight) u.sight = enemy.clone()
+    const w = squad.profile(u)
+    const muendung = u.rig?.muzzle()
+    const source = muendung && Number.isFinite(muendung.x + muendung.y + muendung.z) ? muendung : from
+    if (!hits.incoming(u, source, u.sight, w, data.range + 6)) {
+      u.next = t + 0.12
+      return
     }
     u.shot = t
     u.spotted = t + 5
-    const w = squad.profile(u)
-    const source = u.rig?.muzzle() ?? from
-    const sounded = ctx.airSound?.enemy?.(w.id, source)
-    ctx.fx(source, to, 'enemy', !!sounded)
     if (++u.burst < w.burst) u.next = t + w.cadence
     else {
       u.next = t + data.pause * (0.8 + Math.random() * 0.4)
       u.burst = 0
     }
     squad.fired(u)
-    if (hit) ctx.hitPlayer(w.damage, u.role, from)
   }
 
   function update(dt) {
     const t = ctx.time,
       player = ctx.player
+    hits.update(dt)
     squad.update(dt)
     const active = armed(ctx.phase) && player.hp > 0
     const focus = ctx.flight?.air() ? ctx.flight.center : null
@@ -397,6 +465,7 @@ export function createInfantry(ctx) {
         u.speed = 0
         continue
       }
+      if (u.working) continue
       if (u.impulse) {
         const v = u.impulse,
           push = dt * v.speed
@@ -480,7 +549,11 @@ export function createInfantry(ctx) {
     storySpawn,
     storyAlive,
     storyClear,
+    foto: view.foto,
+    gefecht: hits.state,
     suppress: squad.suppress,
+    follow: hits.follow,
+    pressure: hits.pressure,
     postAt,
     insideVisible,
     remaining,

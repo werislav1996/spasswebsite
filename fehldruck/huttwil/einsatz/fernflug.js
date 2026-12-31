@@ -1,46 +1,70 @@
 // Die sechs Fernstationen teilen sich die reguläre Spieluhr. Ein Wechsel
 // gibt nur den Sensor frei. Magazine, Flugbahnen und Fracht laufen weiter.
-import { system87, magazin87 } from '../../werkhof-flug87.js'
+import { flugSchritt87, magazin87 } from '../../werkhof-flug87.js'
 import { modus87, folge87 } from '../../werkhof-flotte87.js'
-import { angle, clamp, dist } from '../../space.js'
+import { kreisen88, zielwahl88, aussen88, hintergrund88 } from '../../werkhof-flug88.js'
+import { system, luftEingabe, predatorSchritt } from '../../werkhof-luft.js'
+import { createAirspace } from './luftraum.js'
 import { createCourse } from './fernflug-bahn.js'
 import { createRounds } from './fernflug-munition.js'
-import { createRemoteModel, flightEffects, remoteSight } from './fernflug-bild.js'
+import { flightEffects } from './fernflug-bild.js'
 import { createWinch } from './fernflug-winde.js'
 
 const T = globalThis.THREE
-const epsilon = 1e-8
 
-export function createRemote(ctx, center, systems) {
+export function createRemote(ctx, center, systems, world = createAirspace(ctx)) {
+  const { s, hof, emit } = world
   const stations = new Map()
   const course = createCourse(ctx, systems),
     ammo = createRounds(ctx),
     winch = createWinch(ctx)
+  const ray = new T.Vector3()
+  Object.assign(s.luftraum, {
+    versetzen: course.versetzen,
+    rand: course.rand,
+    mitte: course.mitte,
+    winde: winch.begin,
+    drohne: (a) => course.drone(a, true),
+    erfassen,
+  })
+  hof.ladungen = ammo.rounds
   let current = null,
     dx = 0,
     dy = 0,
     effects
   const cue = (name) => ctx.airSound?.cue(name)
 
-  function enter(id) {
+  function enter(id, point = center) {
     if (id === 'ac' || !Object.hasOwn(systems, id)) return false
     if (current) leave()
     if (!stations.has(id)) {
-      const instance = id === 'predator' ? { art: id, wahl: 0, schuss: 0 } : system87(id)
-      Object.assign(instance, { optik: new T.Vector3(), model: createRemoteModel(ctx, id), auto88: false })
+      const instance = system(id, ctx.time)
+      Object.assign(instance, { optik: new T.Vector3(), auto88: false })
       stations.set(id, instance)
     }
     current = stations.get(id)
+    world.activate(current)
     current.zoom = current.abzug = current.aussen88 = false
-    course.focus(current, center)
+    if (point) focus(point)
+    else {
+      center.x = current.x
+      center.z = current.z
+    }
+    world.view(0)
     if (systems[id].funk) cue(systems[id].funk)
     return true
   }
   function leave() {
     if (!current) return
+    world.leave(current)
+    current.gehalten = false
     current.flug = null
     current.kontakte88 = []
     current.zoom = current.abzug = current.aussen88 = false
+    if (current.fach) {
+      current.tonBis = current.pull = 0
+      delete current.bildkurs
+    }
     current = null
     dx = dy = 0
     winch.cancel()
@@ -62,7 +86,7 @@ export function createRemote(ctx, center, systems) {
       if (a.flug) a.flug = null
       else if (i === undefined || i === 0 || i === 1) a.wahl = i ?? 1 - a.wahl
       a.kontakte88 = []
-      course.drone(a)
+      course.drone(a, true)
       cue('camera')
     } else {
       const mode = i ?? folge87(a)
@@ -73,47 +97,19 @@ export function createRemote(ctx, center, systems) {
     a.abzug = !!ctx.fire
   }
   function track() {
-    const a = current
-    if (!a || a.aussen88 || a.flug) return false
-    const list = a.kontakte88
-    if (list.length > 1 && a.art === 'reaper') list.push(list.shift())
-    else a.kontakte88 = list.length ? [] : ammo.contacts(a, true)
-    a.suche88 = ctx.time + 2
-    cue(a.kontakte88.length ? 'hofPeiler88' : 'click')
-    return !!a.kontakte88.length
+    return !!current && !current.aussen88 && zielwahl88(s, current, emit)
   }
   function auto() {
-    const a = current
-    if (!a) return false
-    a.auto88 = !a.auto88
-    a.kreis88 = { x: a.x, z: a.z }
-    a.suche88 = 0
-    if (!a.auto88) a.kontakte88 = []
-    cue('camera')
-    return a.auto88
+    return !!current && kreisen88(current)
   }
   function outside() {
     if (!current) return false
-    current.aussen88 = !current.aussen88
     cue('camera')
-    return current.aussen88
+    return aussen88(hof, current)
   }
   function rotate(x, y) {
-    const a = current
-    if (!a) return
-    if (a.aussen88) {
-      a.schau88 = angle((a.schau88 ?? 0.82) + x * 0.003)
-      a.neigung88 = clamp((a.neigung88 ?? 0.43) + y * 0.003, 0.06, 1.24)
-    } else {
-      dx += x
-      dy += y
-    }
-  }
-  function refill(q, m) {
-    if (!q.mag && q.bis <= ctx.time + epsilon) {
-      q.mag = m.mag
-      cue('insert')
-    }
+    dx += x * 0.0021
+    dy -= y * 0.0021
   }
   function reload() {
     if (!current?.fach) return false
@@ -126,88 +122,75 @@ export function createRemote(ctx, center, systems) {
     return true
   }
 
-  function trigger(a, dt) {
-    const now = ctx.time,
-      held = a.abzug,
-      pulse = ctx.fire && !held
-    a.abzug = !!ctx.fire && !ctx.tap
-    if (a.art === 'predator') {
-      ammo.predatorFire(a, !a.aussen88 && pulse)
-      return
+  function erfassen(a, fire, held) {
+    world.view(0)
+    ctx.camera.getWorldDirection(ray)
+    const hit = ctx.ordnance(a.optik, ray, 480)
+    const p = hit?.point ?? a.optik.clone().addScaledVector(ray, 480)
+    a.x = p.x
+    a.y = p.y
+    a.z = p.z
+    a.entfernung = hit?.distance ?? 480
+    const smoke = ctx.arsenal?.obscured?.(a.optik, p)
+    const load = ctx.time + 1e-8 < a.schuss
+    a.frei = +(!smoke && !load)
+    a.grund = smoke
+      ? 'Rauch im Sichtfeld'
+      : load
+        ? 'Lädt'
+        : a.stoerung > ctx.time
+          ? 'Datenlink gestört'
+          : hit?.target
+            ? hit.target.h
+              ? 'Fahrzeug'
+              : 'Fussgegner'
+            : hit
+              ? 'Einschlagpunkt'
+              : 'Freier Schuss'
+    if (fire && !load) {
+      if (ammo.fire(a, undefined, held)) a.frei = 0
     }
-    const m = modus87(a),
-      q = magazin87(a)
-    refill(q, m)
-    if (a.aussen88 || !(pulse || (m.auto && ctx.fire)) || q.bis > now + epsilon) return
-    if (m.dienst) {
-      if (winch.begin(a, m)) {
-        q.mag = 0
-        q.bis = now + m.laden
-      }
-      return
-    }
-    if (a.art === 'blackhawk' && !(now < a.tuerBis)) {
-      cue('hofTuere88')
-      a.tuerBis = now + 0.47
-    }
-    if (a.art === 'a10' && m.auto && !(now < a.gauBis)) {
-      cue('hofGAU87')
-      a.gauBis = now + 0.42
-    }
-    // Der nächste Schusstakt hängt nicht von der Bildrate ab. Ein neuer
-    // Druck holt keine Salve aus einer früheren Verbindung nach.
-    let shotTime = held && m.auto ? Math.max(q.bis, now - dt + 1e-6) : now
-    do {
-      ammo.fire(a, m)
-      a.pull = m.auto ? 0.52 : 1
-      shotTime += m.takt
-      q.mag--
-      q.bis = q.mag ? shotTime : now + m.laden
-    } while (m.auto && q.mag && q.bis <= now + epsilon)
   }
-
-  function control(a, dt) {
-    const { x, y } = ctx.move
-    a.zoom = !!ctx.aim
-    a.pull = Math.max(0, (a.pull || 0) - dt * 4.5)
-    if (
-      a.flug?.ende != null &&
-      (ctx.time - a.flug.ende >= 0.62 || (ctx.fire && !a.abzug && ctx.time >= a.schuss))
-    ) {
-      a.flug = null
-      cue('camera')
-    }
-    if (dx || dy || x || y) {
-      a.kontakte88 = []
-      a.kreis88 = null
-      a.suche88 = ctx.time + 1.2
-    }
-    ammo.follow(a)
-    course.move(a, dt, x, y)
-    course.aim(a, dt, dx, dy)
-    course.view(a)
+  function control(a, dt, input) {
+    const controls = { fire: ctx.fire, aim: ctx.aim, x: ctx.move.x, z: ctx.move.y, ...input }
+    controls.dx = (controls.dx || 0) + dx
+    controls.dy = (controls.dy || 0) + dy
     dx = dy = 0
+    if (a.art === 'predator') {
+      controls.pressed ??= controls.fire && !a.gehalten
+      course.shiftSensor(a, dt, controls.x, controls.z)
+    }
+    const i = luftEingabe(s, controls, emit)
+    if (a.fach) {
+      flugSchritt87(s, a, i, dt, emit, () => {
+        world.view(0)
+        ammo.fire(a, modus87(a))
+      })
+    } else if (!a.aussen88) predatorSchritt(s, a, i, emit)
     center.x = a.x
     center.z = a.z
-    trigger(a, dt)
+    world.view(dt)
   }
 
-  function update(dt, active) {
+  function update(dt, active, input) {
     if (!active && current) leave()
-    if (current) control(current, dt)
+    if (current) control(current, dt, input)
     const linked = current?.flug
     ammo.update(dt, linked)
     winch.update()
-    if (current?.flug) course.view(current)
-    for (const a of stations.values()) {
-      if (a !== current && (a.art === 'a10' || a.art === 'reaper' || a.art === 'predator'))
-        course.move(a, dt, 0, 0)
-      const near = dist(a.optik, ctx.camera.position) < 760
-      const show = near && (a !== current || a.aussen88 || (a.flug && a.optik.distanceTo(a.flug.pos) > 9))
-      a.model.draw(a, show, clamp(1 - (ctx.time - (a.abfeuern88 ?? -1)) * 6))
-    }
-    if (!effects && ctx.scene && (ammo.rounds.length || winch.job)) effects = flightEffects(ctx)
-    effects?.(ammo.rounds, current?.aussen88 ? null : linked, winch.job)
+    if (current?.flug) world.view(0)
+    hintergrund88(s, dt, emit)
+    const drone = hof.systeme.predator
+    if (drone && drone !== current) course.drone(drone)
+    if (!ctx.renderer) render()
+  }
+  // Die Spieluhr läuft mit 120 Hz. Instanzpuffer und Flugmodelle werden
+  // nur einmal für das nächste sichtbare Bild aktualisiert.
+  function render() {
+    world.models()
+    if (!effects && ctx.scene && (ammo.rounds.some((q) => q.id !== 'rocket') || winch.job))
+      effects = flightEffects(ctx)
+    effects?.(ammo.rounds, winch.job)
   }
   function status() {
     const a = current
@@ -240,9 +223,10 @@ export function createRemote(ctx, center, systems) {
     outside,
     reload,
     update,
+    render,
     status,
-    draw(g, w, h, thermal) {
-      if (current && !current.aussen88) remoteSight(ctx, current, g, w, h, thermal, ammo.rounds)
+    draw(g, w, h) {
+      if (current) world.draw(g, w, h)
     },
     get index() {
       return current?.fach ? current.wahl : 0

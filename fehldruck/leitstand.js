@@ -9,7 +9,7 @@ const $=id=>document.getElementById(id)
 const playing=s=>['play','table','lock','crane'].includes(s.mode)
 const padAxis=n=>Math.abs(n||0)<.17?0:Math.sign(n)*Math.pow((Math.min(1,Math.abs(n))-.17)/.83,1.45)
 function visibleButtons(){
- const root=document.querySelector('dialog[open]')||(!$('modal').hidden?$('modal'):!$('credits').hidden?$('credits'):$('menu'))
+ const root=document.querySelector('dialog[open]')||document.querySelector('#opModal:not([hidden])')||(!$('modal').hidden?$('modal'):!$('credits').hidden?$('credits'):$('menu'))
  return [...root.querySelectorAll('button,a[href],input,select,summary,[tabindex="0"]')].filter(el=>!el.disabled&&el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden')
 }
 function navigate(dir,interact,back){
@@ -62,6 +62,7 @@ export function leitstand(state,pause,resume,dialog,emit,options,montage,wahl){
  }
  function open(){
   const s=state()
+  if(s.huttwil&&s.mode==='play'){$('tabletTaste10')?.click();return}
   if(s.hof&&s.mode==='play'&&!s.hof.shop&&!document.querySelector('dialog[open]')){$('hofKarteTaste')?.click();return}
   if(s.hof||s.mode!=='play'||s.practice||s.duel||s.sw||radio.open||document.querySelector('dialog[open]'))return
   pause();dialog(null)
@@ -89,7 +90,7 @@ export function leitstand(state,pause,resume,dialog,emit,options,montage,wahl){
  addEventListener('keydown',e=>{
   if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return
   if(!radio.open){
-   if(e.code==='KeyL'&&!e.repeat&&state().mode==='play'){e.preventDefault();open()}
+   if(e.code==='KeyL'&&!e.repeat&&!state().huttwil&&state().mode==='play'){e.preventDefault();open()}
    return
   }
   const n=/^Digit[1-9]$/.test(e.code)?+e.code.slice(-1)-1:null
@@ -154,6 +155,8 @@ export function leitstand(state,pause,resume,dialog,emit,options,montage,wahl){
    if(dir||fach||edge(0)||edge(1))bank.dispatchEvent(new CustomEvent('werkbank',{
     detail:{dir,fach,ok:edge(0),zurueck:edge(1)}
    }))
+  }else if(s.huttwil&&$('hofShop').open){
+   if(dir||edge(0)||edge(1)||edge(8))navigate(dir,edge(0),edge(1)||edge(8))
   }else if(s.hof?.shop&&$('hofShop').open){
    if(dir||edge(0)||edge(1))navigate(dir,edge(0),edge(1))
   }else if(wahl?.aktiv()){
@@ -231,7 +234,7 @@ export function leitstand(state,pause,resume,dialog,emit,options,montage,wahl){
    if(v[14]||v[15])i.x+=v[14]?-1:1
    pressed.clear();return i
   }
-  const optik=s.hof?.luft||s.sw?.adlerauge?.drohnen.aktiv||s.sw?.n===3&&s.sw.seat?1:Math.sqrt(zoom(s.w))
+  const optik=s.huttwil?.fahrt||s.huttwil?.sprung||s.hof?.luft||s.sw?.adlerauge?.drohnen.aktiv||s.sw?.n===3&&s.sw.seat?1:Math.sqrt(zoom(s.w))
   const manuell=getrennt(s)
   const turn=3.34*dt*((i.aim||v[6]&&!manuell)?options.aimSensitivity??options.sensitivity:options.sensitivity)/optik
   const dx=i.inputLocked?0:(axes[2]||0)*turn,dy=i.inputLocked?0:(axes[3]||0)*turn*(options.invert?.76:-.76)
@@ -256,9 +259,15 @@ export function leitstand(state,pause,resume,dialog,emit,options,montage,wahl){
    if(once(14))i.cycleFocus=true
    else i.slowPress=true
   }
+  if(s.huttwil){
+   i.steigen ||= !!v[4];i.sinken ||= !!v[1]
+   if(s.hof?.luft?.art==='ac'&&i.grenade){i.flare=true;delete i.grenade}
+   if(s.huttwil.fahrt&&i.melee)i.optik=true
+  }
   if(s.hof?.luft&&once(1))i.cancel=true
   if(once(3)){
-   if(bug)i.paveModus=true
+   if(s.huttwil?.fahrt)i.sitz=true
+   else if(bug)i.paveModus=true
    else if(s.sw?.seat==='ac'||s.sw?.seat==='tank'||s.hof?.luft?.art==='ac')i.zoomCycle=true
    else if(!(s.sw?.n===3&&s.sw.seat))i.slot=nextWeapon(s,1)
   }

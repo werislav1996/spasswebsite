@@ -1,21 +1,69 @@
-/* FEHLDRUCK · Einsatzansicht. Die freie Begehung benutzt ausschliesslich print.css. */
-#view,
+/* Die Bedienung und das HUD liegen im Hauptspiel. Nur die zusätzlichen
+   Seiten des Feldtablets und der Weltstand haben eigene Layouts. */
 #op,
-#opHud,
-#opModal,
-#opGlass,
-#opHeat {
+#opModal {
   position: fixed;
   inset: 0;
 }
-#view {
-  cursor: crosshair;
+#op {
+  z-index: 12;
 }
-#view.opIR {
-  filter: grayscale(1) contrast(1.22) brightness(0.85);
+/* Das Werkhof-Tablet bleibt erreichbar. HQ und Wellen existieren nur im Hof. */
+#game.morgenrot #hofHud {
+  position: fixed;
+  left: auto;
+  right: calc(var(--safe) + 51px);
+  top: var(--safe);
+  transform: none;
+  display: block;
+  width: auto;
+  max-width: none;
 }
-.morgenrot #load {
-  z-index: 10;
+#game.morgenrot #hofHud :is(.hofBefehle, #hqAlarm, #hofKarteTaste, #hofBerichte, .hofStand > div),
+#game.morgenrot:not(.hofLuft) #hofSystem {
+  display: none;
+}
+#game.morgenrot #hofInstrumente .hofStand {
+  display: block;
+  background: transparent;
+  border: none;
+}
+#game.morgenrot.hofLuft #hofSystem {
+  position: fixed;
+  left: 50%;
+  top: var(--safe);
+  transform: translateX(-50%);
+  padding: 4px 9px;
+  width: max-content;
+  max-width: 38%;
+  font:
+    700 13px/1.2 Text,
+    sans-serif;
+  color: var(--paper);
+  background: var(--grund);
+  text-align: center;
+}
+#game.morgenrot #alarm {
+  right: calc(var(--safe) + 123px);
+}
+@media (max-width: 540px) {
+  #game.morgenrot #alarm {
+    right: auto;
+    left: var(--safe);
+    top: calc(var(--safe) + 105px);
+    font-size: 12px;
+  }
+}
+#opModal[hidden] ~ .opCredits {
+  display: none;
+}
+#game.opFahrt :is(#ammo, #health, #reserve, #alarm, #armament),
+#game.opSprung :is(#ammo, #health, #reserve, #alarm, #armament),
+#game.morgenrot.hofLuft :is(#auftrag, #fahrzustand, #hint, #choices, #strip) {
+  display: none;
+}
+#game.morgenrot.touch :is(#prompt) {
+  display: none;
 }
 #op {
   --sea: #82e8ce;
@@ -61,7 +109,7 @@
   font-size: 11px;
   letter-spacing: 0.06em;
 }
-#op button:not(.ars *),
+#op:not(#kommando10 *) button:not(.ars *),
 #op .opHome {
   display: inline-block;
   padding: 10px 15px;
@@ -218,6 +266,7 @@
   max-width: 95vw;
 }
 #opToast {
+  pointer-events: none;
   position: absolute;
   left: 50%;
   top: 19%;
@@ -235,92 +284,60 @@
   width: max-content;
   box-shadow: 0 3px 20px #0002;
 }
-.opTablet {
-  color: #f3f8f6;
+/* Die Kommandozentrale behält den Dialog, die Tab-Leiste und den
+   Schliessen-Knopf. Die sieben Huttwil-Seiten scrollen unabhängig. */
+#hofShop.morgenrot > :not(.row, #hofZeit, #kommando10),
+#hofShop.morgenrot .row > :not(#hofTitel, #hofZu),
+#hofShop.morgenrot #kommando10 > :not(#op) {
+  display: none;
+}
+#hofShop.morgenrot #op {
+  position: relative;
+  inset: auto;
+  height: 100%;
+  min-height: 0;
+  pointer-events: auto;
+}
+#hofShop.morgenrot #opModal {
+  position: static;
+  height: 100%;
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr);
-  width: min(1420px, 94vw);
-  height: min(1000px, 92dvh);
-  background: radial-gradient(ellipse at 80% -20%, #203f4c60, transparent 66%), #0e1c27;
-  border-radius: 12px;
-  box-shadow:
-    0 0 0 6px #0a1014,
-    0 18px 64px #0009;
-  border: 1px solid #4a5c60;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  justify-items: stretch;
   overflow: hidden;
-  animation: tabletOpen 0.16s ease-out;
+  gap: 6px;
+  background: transparent;
+  padding: 0;
 }
-@keyframes tabletOpen {
-  from {
-    transform: translateY(4%) scale(0.97);
-    opacity: 0.4;
-  }
+#kommando10 #op .tabs10 {
+  grid-template-columns: repeat(7, minmax(max-content, 1fr));
+  overflow-x: auto;
+  scrollbar-width: thin;
+  touch-action: pan-x;
 }
-@media (prefers-reduced-motion: reduce) {
-  .opTablet {
-    animation: none;
-  }
+#kommando10 #op .tabs10 button {
+  white-space: nowrap;
+  padding-inline: 12px;
 }
-.opHead,
 .opSection,
-.opTop,
-.opBar,
 .opWeather {
   display: flex;
   align-items: center;
   gap: 12px;
 }
-.opHead {
-  padding: 12px 20px;
-  justify-content: space-between;
-  background: #0a151eb8;
-}
-.opHead b {
-  font-size: 29px;
-  letter-spacing: 0.02em;
-}
-.opHead em {
-  font-style: normal;
-  margin: 0 0.14em;
-  color: var(--sea);
-}
-.opHead span,
 .opSection span,
-.opClock,
-#opClock,
 .opListLabel {
   color: var(--fog);
   text-transform: uppercase;
   font: 700 12px/1.2 monospace;
   letter-spacing: 0.05em;
 }
-.opTabs {
-  display: flex;
-  overflow-x: auto;
-  flex: none;
-  border-bottom: 1px solid var(--hair);
-  scrollbar-width: thin;
-}
-#op .opTabs button {
-  background: none;
-  white-space: nowrap;
-  flex: 1 0 auto;
-  color: #b8cbd3;
-  padding: 13px 19px;
-  border: 0;
-  border-bottom: 3px solid transparent;
-  font-size: 20px;
-}
-#op .opTabs button[aria-current],
-#op .opTabs button:hover {
-  color: var(--sea);
-  border-bottom-color: var(--sea);
-  background: #80edcd0b;
-}
 #opContent {
-  overflow: auto;
-  padding: clamp(14px, 2.4vw, 32px);
   min-height: 0;
+  overflow: auto;
+  padding: var(--polster);
   scrollbar-color: #3b596b transparent;
 }
 #opContent > button,
@@ -400,6 +417,9 @@
   background: #233;
 }
 .opAtlas canvas {
+  width: 100%;
+  height: 100%;
+  touch-action: none;
   position: absolute;
   inset: 0;
   cursor: crosshair;
@@ -466,168 +486,6 @@
 #opPosts small {
   color: var(--fog);
 }
-#opHud {
-  --hud: #0a151ee6;
-  --edge: clamp(12px, 1.8vw, 30px);
-  text-shadow: 0 2px 4px #0007;
-}
-.opGoal,
-.opTop,
-.opBar,
-#opAction,
-#opAlert {
-  position: absolute;
-  background: var(--hud);
-  border-radius: 3px;
-}
-.opGoal {
-  top: var(--edge);
-  left: var(--edge);
-  padding: 12px 17px;
-  border-left: 4px solid var(--sea);
-  max-width: 46vw;
-  display: grid;
-  gap: 4px;
-}
-#opLine,
-#opAlert,
-#opZone,
-#opHealth,
-#opAction span,
-#opAmmo {
-  font: bold 12px/1.25 monospace;
-}
-#opLine {
-  color: var(--sea);
-  letter-spacing: 0.045em;
-}
-#opTitle {
-  font-size: clamp(21px, 2.5vw, 33px);
-}
-#opZone {
-  color: #e1ebeb;
-}
-.opTop {
-  right: var(--edge);
-  top: var(--edge);
-  gap: 3px;
-}
-#opClock {
-  padding: 0 12px;
-}
-#op .opTop button {
-  background: #172730;
-}
-#op .opTop button:hover {
-  color: var(--sea);
-}
-#opAlert {
-  top: var(--edge);
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 7px 12px;
-  color: var(--orange);
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
-}
-#opAlert:empty {
-  display: none;
-}
-#opReticle {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 35px;
-  height: 35px;
-  transform: translate(-50%, -50%);
-  filter: drop-shadow(0 1px 2px #000);
-  color: white;
-}
-#opReticle:before,
-#opReticle:after {
-  content: '';
-  position: absolute;
-  background: linear-gradient(to right, currentColor 28%, transparent 28% 72%, currentColor 72%);
-  height: 2px;
-  width: 100%;
-  left: 0;
-  top: calc(50% - 1px);
-}
-#opReticle:after {
-  transform: rotate(90deg);
-}
-#opReticle i {
-  position: absolute;
-  left: 16px;
-  top: 16px;
-  width: 3px;
-  height: 3px;
-  background: currentColor;
-}
-#opReticle.hit {
-  color: #ff8253;
-  transform: translate(-50%, -50%) rotate(45deg);
-}
-#opAction {
-  bottom: 99px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  width: max-content;
-  max-width: 90vw;
-  text-align: center;
-  background: none;
-}
-#opAction span {
-  display: block;
-  white-space: pre-wrap;
-  background: var(--hud);
-  padding: 6px 10px;
-  color: #eff6f5;
-}
-#op #opAction button {
-  background: var(--paper);
-  color: var(--ink);
-  font-size: 21px;
-  box-shadow: 0 4px 16px #0004;
-}
-.opBar {
-  left: var(--edge);
-  bottom: 25px;
-  padding: 11px 15px;
-  gap: 18px;
-}
-.opBar > div {
-  display: grid;
-  min-width: 86px;
-  gap: 3px;
-}
-.opBar meter {
-  width: 100%;
-  height: 10px;
-  accent-color: var(--sea);
-}
-.opBar meter::-webkit-meter-optimum-value {
-  background: var(--sea);
-}
-.opBar b {
-  font-size: 23px;
-}
-#opAmmo {
-  color: var(--sea);
-  font-size: 16px;
-}
-#opHeat {
-  box-shadow: inset 0 0 14vh #ff362ad4;
-  opacity: 0;
-  pointer-events: none;
-}
-.opTouch {
-  display: none;
-}
 @media (max-width: 760px), (max-height: 530px) {
   #opModal {
     padding: 0;
@@ -652,32 +510,6 @@
   #op .opBrief button.primary {
     font-size: 21px;
   }
-  .opTablet {
-    width: 100vw;
-    height: 100dvh;
-    border: 0;
-    border-radius: 0;
-  }
-  .opHead {
-    padding: 7px 10px;
-  }
-  .opHead b {
-    font-size: 23px;
-  }
-  .opHead span {
-    font-size: 10px;
-  }
-  #op .opTabs button {
-    font-size: 17px;
-    padding: 10px 12px;
-  }
-  #op button:not(.ars *) {
-    font-size: 16px;
-    padding: 9px 11px;
-  }
-  #op .opTabs {
-    scrollbar-width: none;
-  }
   #opContent {
     padding: 14px 14px 32px;
   }
@@ -694,54 +526,11 @@
     font-size: 8px;
     left: 3px;
   }
-  #opClock {
-    display: none;
-  }
-  #opTitle {
-    font-size: 19px;
-  }
-  #opAlert {
-    left: auto;
-    right: 14px;
-    top: 51px;
-    transform: none;
-    font-size: 10px;
-  }
-  .opGoal {
-    padding: 7px 9px;
-    max-width: 59vw;
-    gap: 2px;
-  }
-  #opLine,
-  #opZone,
-  #opAction span {
-    font-size: 10px;
-  }
-  .opBar {
-    padding: 8px 10px;
-    gap: 10px;
-    max-width: 94vw;
-  }
-  .opBar b {
-    font-size: 17px;
-  }
-  #opAmmo {
-    font-size: 13px;
-  }
-  #op #opAction button {
-    font-size: 17px;
-  }
-  #opAction {
-    bottom: 84px;
-  }
 }
 @media (max-width: 605px) {
   .opMap {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 53% 47%;
-  }
-  .opHead span {
-    display: none;
   }
   #opFocus {
     padding: 12px 14px;
@@ -755,117 +544,6 @@
   #opToast {
     top: 24%;
   }
-}
-@media (pointer: coarse) {
-  .opTouch {
-    display: block;
-    touch-action: none;
-  }
-  #opPad,
-  .opKeys,
-  .opTrigger {
-    position: absolute;
-    display: flex;
-    gap: 4px;
-    align-items: center;
-    justify-content: center;
-  }
-  #opPad {
-    width: 104px;
-    height: 104px;
-    left: 5vw;
-    bottom: 16%;
-    border: 2px solid #e8f4f47a;
-    background: #13212c70;
-    border-radius: 50%;
-    pointer-events: auto;
-    touch-action: none;
-  }
-  #opPad i {
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    background: #eeeae4b3;
-  }
-  #op .opTouch button {
-    background: #0e1c27c9;
-    font-size: 15px;
-    min-height: 39px;
-    touch-action: none;
-  }
-  #op .opTouch button.opFire {
-    background: #aa3429db;
-    border-radius: 50%;
-    height: 65px;
-    width: 65px;
-  }
-  .opTrigger {
-    right: 6vw;
-    bottom: 17%;
-  }
-  .opKeys {
-    right: 4vw;
-    bottom: 30%;
-    max-width: 210px;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-  }
-  #opHud:not([data-mode='walk']) .walk,
-  #opHud:not([data-mode='air']) .air,
-  #opHud:not([data-mode='drive']) .drive,
-  #opHud[data-mode='flight'] .opTrigger {
-    display: none;
-  }
-  #opAction {
-    bottom: 83px;
-  }
-  #opAction span:empty {
-    display: none;
-  }
-}
-@media (pointer: coarse) and (max-height: 560px) {
-  #opPad {
-    bottom: 21%;
-    width: 89px;
-    height: 89px;
-  }
-  #opAction {
-    bottom: 18px;
-    left: 53%;
-  }
-  #opAction span {
-    display: none;
-  }
-  .opTrigger {
-    bottom: 14%;
-    right: 5vw;
-  }
-  .opKeys {
-    max-width: 215px;
-    bottom: 37%;
-  }
-  .opBar {
-    max-width: 36vw;
-    padding: 4px 6px;
-  }
-  .opBar > div {
-    min-width: 47px;
-  }
-  .opBar b {
-    font-size: 14px;
-  }
-  #op .opTouch button {
-    min-height: 31px;
-    padding: 6px 9px;
-  }
-}
-
-.opPause {
-  display: block;
-  width: 11px;
-  height: 17px;
-  margin: 1px 0;
-  border-inline: 4px solid currentColor;
 }
 #opModal.opOverlay:not([hidden]) ~ .opCredits {
   display: none;
@@ -921,171 +599,6 @@
     font-size: 14px;
   }
 }
-
-@media (pointer: coarse) {
-  #op .opTouch button:hover {
-    color: var(--paper);
-    background: #0e1c27dd;
-  }
-  #op .opTouch button.opFire:hover {
-    color: white;
-    background: #aa3429eb;
-  }
-  #op .opTouch button:active {
-    color: var(--ink);
-    background: var(--sea);
-  }
-}
-
-/* Das gemeinsame FEHLDRUCK-Bordvisier zeichnet Magazine und Temperaturen selbst. */
-#view.opIR {
-  filter: grayscale(1) contrast(1.68) brightness(0.82);
-}
-#view.opIR.opBlack {
-  filter: grayscale(1) contrast(1.68) brightness(0.82) invert(1);
-}
-#view.opNight {
-  filter: grayscale(1) brightness(1.68) sepia(1) hue-rotate(77deg) saturate(2.3);
-}
-#opHud:not([data-mode='remote']) .remote,
-#opHud:not([data-ac='true']) .ac {
-  display: none;
-}
-#opHud[data-mode='air'] .opBar {
-  display: none;
-}
-#opHud[data-ac='true'] #opAction {
-  bottom: calc(4.5em + 1.5vh);
-}
-#opHud[data-mode='air'] #opZone {
-  display: block;
-}
-#opHud[data-mode='air'] .opGoal {
-  max-width: 40vw;
-}
-#opHud[data-mode='air'] #opZone {
-  font-size: clamp(10px, 1.46vh, 14px);
-}
-@media (pointer: coarse) {
-  #opHud[data-mode='air'] .opKeys {
-    max-width: min(35vw, 228px);
-  }
-  #opHud[data-mode='air'] .opKeys button {
-    padding: 5px 8px;
-    min-height: 34px;
-  }
-}
-@media (max-height: 560px) {
-  #opHud[data-mode='air'] .opGoal {
-    gap: 1px;
-    padding: 4px 8px;
-  }
-  #opHud[data-mode='air'] #opTitle {
-    font-size: 18px;
-  }
-  #opHud[data-mode='air'] #opAction {
-    bottom: 46px;
-    left: 50%;
-  }
-  #opHud[data-mode='air'] .opKeys {
-    right: 1.5vw;
-    bottom: 37%;
-  }
-}
-#opStrip {
-  position: absolute;
-  top: 1.8%;
-  left: 50%;
-  width: 47%;
-  height: 15.5%;
-  display: flex;
-  gap: 4px;
-  justify-content: center;
-  align-items: center;
-}
-#opStrip canvas {
-  height: 96%;
-  width: auto;
-  max-width: 32%;
-  border: 4px solid var(--paper);
-  border-bottom-width: 9px;
-  object-fit: cover;
-  transform: rotate(-3deg);
-  box-shadow: 3px 4px 0 #000;
-  animation: opDevelop 0.14s ease-out;
-  clip-path: polygon(
-    0 0,
-    98% 0,
-    100% 8%,
-    98% 14%,
-    100% 26%,
-    98% 37%,
-    100% 51%,
-    99% 64%,
-    100% 100%,
-    0 98%,
-    2% 88%,
-    0 74%,
-    1% 42%,
-    0 31%
-  );
-}
-#opStrip canvas:nth-child(2) {
-  height: 109%;
-  transform: rotate(2deg);
-}
-#opStrip canvas:nth-child(3) {
-  transform: rotate(-1deg);
-}
-#opStrip:after {
-  content: attr(data-count);
-  font: 30px Block;
-  color: white;
-  transform: rotate(8deg);
-  background: #bf2020;
-}
-#opStrip[hidden] {
-  display: none;
-}
-#opStrip {
-  pointer-events: none;
-  z-index: 2;
-}
-#opStrip:not(:empty) ~ .opGoal {
-  max-width: calc(26vw - 1rem);
-  overflow-wrap: anywhere;
-}
-#opStrip:not(:empty) ~ #opAlert {
-  top: 21%;
-}
-@keyframes opDevelop {
-  from {
-    filter: brightness(2.4);
-  }
-}
-@media (max-width: 759px), (max-height: 469px) {
-  #opStrip {
-    width: 30%;
-    height: 18%;
-    top: 3%;
-  }
-  #opStrip canvas {
-    max-width: 100%;
-    border-width: 2px;
-    border-bottom-width: 5px;
-  }
-  #opStrip:after {
-    font-size: 18px;
-  }
-  #opStrip:not(:empty) ~ #opAlert {
-    top: 25%;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  #opStrip canvas {
-    animation: none;
-  }
-}
 .opStories {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 305px), 1fr));
@@ -1107,7 +620,83 @@
 #op .opStories .opCard p {
   color: #eef3e3;
 }
-#opHud[data-turret='true']
-  :is([data-key='KeyQ'], [data-key='Space'], [data-key='ControlLeft'], [data-key='KeyV'], #opPad) {
+
+/* Wie das FEHLDRUCK-Archiv mit Register, Rubrik und Druckfarbe. */
+#op {
+  --sea: var(--mint);
+  --orange: #ffba6b;
+  --glass: var(--ink);
+  --fog: #c5c3b7;
+  --hair: #e4e4d02e;
+  color: var(--paper);
+}
+#op :is(.opNotice, .opBrief) {
+  border-radius: 0;
+  box-shadow: 8px 9px #101214ba;
+}
+#op .opNotice {
+  background: var(--paper);
+  color: var(--ink);
+}
+#op .opNotice :is(h2, p, small) {
+  color: var(--ink);
+}
+#op .opNotice small {
+  color: var(--red);
+}
+#op .opNotice button.primary {
+  background: var(--red);
+  color: white;
+}
+#kommando10 #op :is(.opCard, #opFocus) {
+  background: var(--feld);
+  border-radius: 6px;
+}
+#kommando10 #op .primary {
+  background: var(--mint);
+  color: var(--ink);
+  border-color: var(--mint);
+}
+#op .opCard h3 {
+  color: var(--paper);
+}
+#op #opFlightPanel:empty {
   display: none;
+}
+#op .opCredits {
+  pointer-events: none;
+}
+
+#kommando10 #op .opZoom {
+  max-width: calc(100% - 56px);
+  overflow-x: auto;
+  touch-action: pan-x;
+}
+#kommando10 #op .opZoom button {
+  width: auto;
+  flex: none;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 5px 8px;
+  white-space: nowrap;
+  text-align: center;
+}
+#op #opFlugkarte88 {
+  margin-inline: auto;
+}
+@media (min-width: 680px) {
+  #op #opFlugkarte88 {
+    max-width: none;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 14px;
+    align-items: start;
+  }
+  #op #opFlugkarte88 .wahl88 {
+    grid-row: 2;
+  }
+  #op #opFlugstand88 {
+    grid-area: 1/2;
+    margin: 0;
+  }
 }

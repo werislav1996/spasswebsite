@@ -1,4 +1,4 @@
-import { groups, waehleTeil, validConfig } from '../../ausruestung.js'
+import { fitsSlot, slotNumber, groups, waehleTeil, validConfig } from '../../ausruestung.js'
 import { capacity, GUNS, weaponSpec, werkstattWerte, loadTypes, loadName, VARIANTS } from '../../weapons.js'
 import { unterTypen, unterName } from '../../unterlauf.js'
 import { werkbankKlassen, werkbankKlasse } from '../../werkstatt-klassen.js'
@@ -19,37 +19,37 @@ const suchtext = new Map(
     ),
   ]),
 )
-const plätze = ['Primär', 'Sekundär']
+const plätze = ['Seitenwaffe', 'Hauptwaffe A', 'Hauptwaffe B', 'Taktisches Gerät']
 const sondertext = {
   chronos: 'B schaltet die Zielmarkierung ein. Feuer halten, bis zu fünf Ziele markieren und loslassen.',
   throwing: 'Feuer wirft ein Messer. B löst einen Hieb aus.',
   tomahawk: 'B kurz drücken zum Werfen, halten für die Parade. Zum Beil gehen, um es aufzuheben.',
   luchs:
-    'Mit X Normalbolzen, Kamera oder Geräuschsensor wählen. Nach einem Kameratreffer mit B verbinden, mit X die Kamera wechseln.',
+    'Mit T Normalbolzen, Kamera, Seil oder Geräuschsensor wählen. Nach einem Kameratreffer mit B verbinden, mit T die Kamera wechseln.',
   gaemse: 'Feuer setzt den Greifhaken. B löst das Seil.',
   alpenblick:
     'B wechselt den Luftauftrag. Feuer bis zur Bestätigung halten und loslassen. F beendet die Kamera.',
   hornisse:
     'B wählt Angriff oder Aufklärung. Mit Feuer starten, mit WASD fliegen. Mit Leertaste steigen, mit C sinken. R ruft die Aufklärungsdrohne zurück.',
   murmeltier:
-    'Feuer setzt die Raupe ab. WASD fährt, B wechselt die Sicht. X schaltet Wache, Folgen und Handbetrieb durch. R ruft zurück.',
+    'Feuer setzt die Raupe ab. WASD fährt, B wechselt die Sicht. T schaltet Wache, Folgen und Handbetrieb durch. R ruft zurück.',
   steinwaechter:
-    'Mit X auf einer ebenen Fläche aufstellen oder wieder aufnehmen. B schaltet auf die Turmkamera, F zurück zur Wache.',
+    'Mit T auf einer ebenen Fläche aufstellen oder wieder aufnehmen. B schaltet auf die Turmkamera, F zurück zur Wache.',
   intervention:
-    'Beim Zielen misst das Visier automatisch. B hält die Entfernung fest oder gibt sie wieder frei. V wechselt den Zoom.',
+    'Beim Zielen misst das Visier automatisch. B hält die Entfernung fest oder gibt sie wieder frei. M wechselt den Zoom.',
   sticky:
-    'Bis zu sechs Haftladungen setzen. X schaltet zwischen allen, einzelnen, Näherung und Lichtschranke um. B zündet.',
+    'Bis zu sechs Haftladungen setzen. T schaltet zwischen allen, einzelnen, Näherung und Lichtschranke um. B zündet.',
   tvrocket:
     'Feuer startet die Rakete. Über die Bordkamera lenken. F löst die Verbindung und die Rakete fliegt weiter.',
   javelin:
     'Ziel im Visier halten. B wechselt vor dem Schuss den Anflug, danach die Flugkamera. F kehrt zurück.',
   mortar:
-    'Zielen zeigt die Flugbahn. B wählt den Bogen. X übernimmt ein markiertes Ziel oder wählt den Doppelschlag.',
+    'Zielen zeigt die Flugbahn. B wählt den Bogen. T übernimmt ein markiertes Ziel oder wählt den Doppelschlag.',
   billard:
     'B wechselt zwischen direktem Aufschlag und einem Abpraller. Zielen zeigt Flugbahn und Kontaktpunkt.',
   shield: 'B hebt oder senkt den Schild. Während des Schusses ist die Deckung offen.',
   quad: 'B schaltet die Zielsuche ein. Visier bis zur Bestätigung auf dem Gegner halten, dann feuern.',
-  taser: 'Ein direkter Treffer setzt einen Gegner vorübergehend ausser Gefecht.',
+  taser: 'Treffer halten den Kontakt. B löst den Folgeimpuls aus.',
 }
 const zeichnen = (tag, text, klasse) => {
   const e = document.createElement(tag)
@@ -57,16 +57,18 @@ const zeichnen = (tag, text, klasse) => {
   if (klasse) e.className = klasse
   return e
 }
-const steuertipp = (text) =>
-  text?.replace(/\bT\b/g, 'X').replace(/\bM\b/g, 'V').replace('unter U', 'im Tablet') || ''
+const steuertipp = (text) => text || ''
 
 export function werkbank(lager, beziehen, auffuellen) {
+  const vier = lager.w.slots.length === 4
+  const reihe = vier ? [1, 2, 0, 3] : [0, 1]
+  const nummer = (i) => (vier ? slotNumber(i) : i + 1)
+  const name = (i) => (vier ? plätze[i] : ['Primärwaffe', 'Sekundärwaffe'][i])
   const root = zeichnen('div', null, 'ars')
   root.innerHTML = `
     <div class="ars-gepaeck">
-      <button type="button" data-platz="0"><small>01 · Primär</small><strong></strong></button>
-      <button type="button" data-platz="1"><small>02 · Sekundär</small><strong></strong></button>
-      <button type="button" class="ars-vorrat" aria-label="Reserve füllen" title="Die Reserve beider Waffen und der Unterläufe auffüllen">
+      ${reihe.map((i) => `<button type="button" data-platz="${i}"><small>0${nummer(i)} · ${name(i)}</small><strong></strong></button>`).join('')}
+      <button type="button" class="ars-vorrat" aria-label="Reserve füllen" title="Waffen, Unterläufe und Granaten auffüllen">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18v12H3zm2 0V4h14v4m-7 3v6m-3-3h6"/></svg>
         <span>Reserve füllen</span>
       </button>
@@ -138,9 +140,9 @@ export function werkbank(lager, beziehen, auffuellen) {
       b.type = 'button'
       b.dataset.waffe = k
       b.setAttribute('aria-pressed', String(k === id))
-      const j = lager.w.slots.findIndex((g) => g.id === k)
+      const j = lager.w.slots.findIndex((g) => g?.id === k)
       b.append(zeichnen('strong', name), zeichnen('span', werkbankKlasse.get(k).label))
-      if (j >= 0) b.append(zeichnen('i', String(j + 1)))
+      if (j >= 0) b.append(zeichnen('i', String(nummer(j))))
       liste.append(b)
       kompakt.add(new Option(name, k, false, k === id))
     }
@@ -157,9 +159,10 @@ export function werkbank(lager, beziehen, auffuellen) {
     }
   }
   function ausstattung() {
-    plätzeElement.forEach((b, i) => {
-      const k = lager.w.slots[i].id
-      b.querySelector('strong').textContent = titel(k, lager.w.mods[k]?.variant)
+    plätzeElement.forEach((b) => {
+      const i = Number(b.dataset.platz)
+      const k = lager.w.slots[i]?.id
+      b.querySelector('strong').textContent = k ? titel(k, lager.w.mods[k]?.variant) : 'Leer'
       b.setAttribute('aria-pressed', String(i === platz))
     })
   }
@@ -170,9 +173,9 @@ export function werkbank(lager, beziehen, auffuellen) {
       spec = weaponSpec(w)
     const titelText = titel(id, v)
     el('h3').textContent = titelText
-    el('.ars-typ').textContent = werkbankKlasse.get(id).label + ' · ' + plätze[platz]
+    el('.ars-typ').textContent = werkbankKlasse.get(id).label + ' · ' + name(platz)
     aktion.textContent = 'Ausrüsten'
-    aktion.title = titelText + ' als ' + plätze[platz] + 'waffe ausrüsten'
+    aktion.title = titelText + ' als ' + name(platz) + ' ausrüsten'
     const stats = el('.ars-werte')
     stats.replaceChildren()
     const schaden =
@@ -260,6 +263,13 @@ export function werkbank(lager, beziehen, auffuellen) {
   }
   function wählen(k) {
     id = k
+    if (vier) {
+      const getragen = lager.w.slots.findIndex((g) => g?.id === id)
+      const tausch =
+        getragen < 0 || (lager.w.slots[platz] ? fitsSlot(lager.w.slots[platz].id, getragen) : getragen !== 0)
+      if (!fitsSlot(id, platz) || !tausch)
+        platz = getragen >= 0 ? getragen : reihe.find((i) => fitsSlot(id, i))
+    }
     entwurf = { ...lager.w.mods[id] }
     el('.ars-umbau').scrollTop = 0
     meldung('')
@@ -293,16 +303,19 @@ export function werkbank(lager, beziehen, auffuellen) {
   }
   el('.ars-leeren').onclick = zurücksetzen
   plätzeElement.forEach(
-    (b, i) =>
+    (b) =>
       (b.onclick = () => {
-        platz = i
+        platz = Number(b.dataset.platz)
         zurücksetzen()
-        wählen(lager.w.slots[i].id)
+        wählen(
+          lager.w.slots[platz]?.id ??
+            katalog.find((k) => fitsSlot(k, platz) && !lager.w.slots.some((g) => g?.id === k)),
+        )
       }),
   )
   el('.ars-vorrat').onclick = () => {
     auffuellen()
-    meldung('Reserve für beide Waffen aufgefüllt.')
+    meldung('Reserven und Granaten aufgefüllt.')
   }
   el('.ars-serie').onclick = () => {
     entwurf = {}
@@ -314,9 +327,12 @@ export function werkbank(lager, beziehen, auffuellen) {
     ausstattung()
     auswahl()
     positionieren()
-    meldung(titel(id, entwurf.variant) + ' als ' + plätze[platz] + 'waffe ausgerüstet.')
+    meldung(titel(id, entwurf.variant) + ' als ' + name(platz) + ' ausgerüstet.')
   }
   return {
+    dispose() {
+      bank?.dispose()
+    },
     zeige(container) {
       container.replaceChildren(root)
       bank ??= bank3D(root)

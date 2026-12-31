@@ -305,7 +305,7 @@ export function createAudio() {
     const d=Math.hypot(dx,dy,dz)
     const right=(Math.cos(listener.yaw)*dx+Math.sin(listener.yaw)*dz)/Math.max(2,d)
     const behind=(-Math.sin(listener.yaw)*dx+Math.cos(listener.yaw)*dz)/Math.max(1,d)
-    const block=state&&d>.32&&wall(state,ear,{x:dx/d,y:dy/d,z:dz/d},d-.26).body
+    const block=state?.huttwil?state.huttwil.schallwand?.(ear,p):state&&d>.32&&wall(state,ear,{x:dx/d,y:dy/d,z:dz/d},d-.26).body
     const [transmit,cutoff]=block?.gate||block?.kind==='door'?[.26,920]:block?(damping[block.mat]||damping.concrete):[1,17300]
     const volume=transmit/(1+(d/range)**1.6)
     const lp=cutoff/(1+d*.057)*(1-.34*Math.max(0,behind))
@@ -1480,7 +1480,7 @@ export function createAudio() {
       .catch(err=>console.warn('SWISSMAN · Aufzeichnung nicht lesbar',err.message))
     if(s.op==='swiss01'&&Ctx&&!ruf)ruf=loadBank('swiss-nei',{swissNei:[0,28800]},32000,clips)
       .catch(err=>console.warn('Zürich · NEI nur mit Untertitel',err.message))
-    place=s.sw?swissRoom(s):s.op?soundRoom(s):room(listener)
+    place=s.huttwil?(s.hof?.luft?'rotary':'street'):s.sw?swissRoom(s):s.op?soundRoom(s):room(listener)
     if(!ctx||!ready||paused||ctx.state!=='running')return
     const now=ctx.currentTime
     const lock=s.mode==='play'&&(s.hof?hofFlugwarnung(s):flugwarnung(s))?.lock
@@ -1488,6 +1488,23 @@ export function createAudio() {
     else if(now>=piepsAb){
       warnton=sound('erfassung','ui',.55,12)
       piepsAb=now+(lock>1?.23:.37);warningUntil=now+.45
+    }
+    // Die Umgebung von Huttwil hat eine eigene Geräuschkulisse. Über dem
+    // Ort bleibt der Leitstand mit derselben Abmischung und Warnung aktiv.
+    if(s.huttwil){
+      brenner(s);antrieb(s);werkstattMechanik(s)
+      if(dt>0)atem(s,now)
+      if(now>=lastBed||place!==oldZone){
+        hall.update(place,0)
+        if(s.hof?.luft)atmosphere(s,now)
+        else{
+          loop('lamp',0)
+          if(s.huttwil.flotte)triebwerk88({p:s.p,hof:s.huttwil.flotte},loop)
+        }
+        lastBed=now+.09;oldZone=place
+      }
+      roomMix=presets[place]
+      return
     }
     if(s.sw?.auftakt){
       if(!s.sw.auftakt.nei&&!running.has('ohneAuftaktTon')){
@@ -1639,5 +1656,8 @@ export function createAudio() {
     }else if(e.type==='mechanic')mechanic(e,probe)
     else if(e.type==='dry')mechanic({...e,action:'dry'},probe)
   }
-  return {unlock,set,play,shot,waffenton,probeton,paveton,motif,voice,speaking,endSpeech,mechanic,pause,reset,update,stats}
+  function fahrton(...args){
+    if(ctx&&ready&&!paused&&ctx.state==='running')loop(...args)
+  }
+  return {unlock,set,play,shot,waffenton,fahrton,probeton,paveton,motif,voice,speaking,endSpeech,mechanic,pause,reset,update,stats}
 }

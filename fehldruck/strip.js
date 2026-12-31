@@ -101,7 +101,12 @@ export function develop(c,e,i,multi,falling,hit,opt){
 }
 export function contactStrip(renderer,scene,cast,main,audio){
  let lastGore
+ // Grosse Spielwelten halten Nahfiguren in einem Pool. Ihre Aufnahmen
+ // verwenden dieselbe Kamera und Zeitfolge mit einer eigenen Posenquelle.
+ const gast=cast.kontakt
+ const raum=gast?gast.raum:room
  const strip=document.getElementById('strip'),cam=new T.PerspectiveCamera(43,W/H,.035,70)
+ if(gast)cam.layers.enable(1)
  const target=new T.WebGLRenderTarget(W,H,{depthBuffer:true})
  target.texture.colorSpace=T.SRGBColorSpace
  // Die GPU übergibt jede Aufnahme in einen eigenen Puffer. Die Fenster
@@ -114,9 +119,9 @@ export function contactStrip(renderer,scene,cast,main,audio){
   canvas.width=W;canvas.height=H
   return canvas
  })
- const effects=scene.getObjectByName('Druckfarbe und Hülsen'),pieces=[]
+ const effects=gast?.effekte??scene.getObjectByName('Druckfarbe und Hülsen'),pieces=[]
  const printMarks=scene.getObjectByName('Einschüsse')?.userData.printMarks
- scene.traverse(o=>{if(machineIds.includes(o.name)||/^(gate|intact|broken|reel)-/.test(o.name))pieces.push(o)})
+ if(!gast)scene.traverse(o=>{if(machineIds.includes(o.name)||/^(gate|intact|broken|reel)-/.test(o.name))pieces.push(o)})
  function joints(r){
   if(!r.bones||r.boneGrip!==r.griff){
    r.boneGrip=r.griff;r.bones=[];r.boneCount=-1
@@ -166,7 +171,8 @@ export function contactStrip(renderer,scene,cast,main,audio){
   if(s.t-last<.047)return
   last=s.t
   const view=new Map(),look=eyes(s.p)
-  for(const e of s.enemies){
+  if(gast)gast.merken(view,look,projection)
+  else for(const e of s.enemies){
    const r=cast.rigs[e.id]
    if(!r.root.visible||e.hp<=0)continue
    const chest={x:e.x,y:e.y+1.22,z:e.z}
@@ -179,7 +185,7 @@ export function contactStrip(renderer,scene,cast,main,audio){
    if(e.impact?.spuren)actor.impact={spuren:e.impact.spuren.map(q=>({...q})),missing:{...e.impact.missing},schnitt52:{...e.impact.schnitt52},kopf52:e.impact.kopf52}
    view.set(e.id,{identity:e,profile:r.profile,hand:r.weapon.parent,equipped:r.equipped||r.job?.id,actor,bones:transforms(joints(r))})
   }
-  ring.push({time:s.t,view,look,world:room(s),pieces:transforms(pieces)})
+  ring.push({time:s.t,view,look,world:raum(s),pieces:transforms(pieces)})
   while(ring.length&&ring[0].time<s.t-.31)ring.shift()
  }
  function start(s,e,opt){
@@ -192,31 +198,32 @@ export function contactStrip(renderer,scene,cast,main,audio){
   if(multi)rare=s.t
   const identity=s.enemies[e.target]
   const old=ring.find(q=>q.time>s.t-.22&&q.time<s.t&&q.view.get(e.target)?.identity===identity)
-  const enemy={...s.enemies[e.target]},rig=cast.rigs[e.target]
+  const enemy=gast?gast.aufnahme(identity,e):{...identity},rig=cast.rigs?.[e.target]
   if(enemy.shield)enemy.shield=[...enemy.shield]
   // Bei Eintritt ins Sichtfeld direkt vor dem Treffer gibt es allenfalls erst
   // die Pose des letzten Hauptbilds. Niemals einen Lebenszustand erfinden.
   const prev=old?.view.get(e.target)
-  const saved=prev?.bones??(rig.actor===identity&&rig.root.visible&&dist(rig.root.position,enemy)<1?transforms(joints(rig)):null)
+  const saved=prev?.bones??(rig?.actor===identity&&rig.root.visible&&dist(rig.root.position,enemy)<1?transforms(joints(rig)):null)
   const before=prev?.actor||(saved?{...enemy,x:saved[0],y:saved[1]-.012,z:saved[2]}:enemy)
   sequence={paused:[],ready:Promise.resolve(),start:s.t,e:{...e,at:{...e.at}},others:[],multi,falling,index:0,
-    old,saved,before,enemy,identity,profile:prev?.profile??rig.profile,equipped:prev?.equipped||rig.equipped||rig.job?.id,world:room(s),look:eyes(s.p)}
+    old,saved,before,enemy,identity,profile:prev?.profile??rig?.profile,equipped:prev?.equipped||rig?.equipped||rig?.job?.id,world:raum(s),look:eyes(s.p)}
   strip.replaceChildren();strip.dataset.count='';strip.hidden=false;strip.className=multi?'triple':'single';audio.play('camera')
  }
  function capture(s,seq,i,opt){
-  const {e,old}=seq,r=cast.rigs[e.target],now=s.enemies[e.target]||seq.enemy
+  const {e,old}=seq,r=cast.rigs?.[e.target],now=s.enemies[e.target]||seq.enemy
   const at=i===0?seq.before:i===1?seq.enemy:now
   const world=i===0&&old?old.world:i===2?s:seq.world
   const look=i===0&&old?old.look:i===2?eyes(s.p):seq.look
-  const {lod,profile}=r,equipped=r.equipped||r.job?.id
-  const bones=joints(r),present=transforms(bones),objects=transforms(pieces),hand=r.weapon.parent
+  const {lod,profile}=r||{},equipped=r?.equipped||r?.job?.id
+  const bones=r&&joints(r),present=r&&transforms(bones),objects=transforms(pieces),hand=r?.weapon.parent
   const visibleFX=effects?.visible,previousTarget=renderer.getRenderTarget()
   const canvas=tiles[i],ctx=canvas.getContext('2d')
   ctx.clearRect(0,0,W,H)
-  let hit,transfer,pixels
+  let hit,transfer,pixels,zurueck
   try{
    if(i<2)printMarks?.(world)
-   if(i===0&&seq.saved){
+   if(gast)zurueck=gast.stellen(seq,i,at,opt)
+   else if(i===0&&seq.saved){
     const grip=old?.view.get(e.target)?.hand
     if(grip&&grip!==r.weapon.parent)grip.add(r.weapon)
     restore(bones,seq.saved)
@@ -227,8 +234,8 @@ export function contactStrip(renderer,scene,cast,main,audio){
    else cast.pose(r,at,i===2?s.t:seq.start+(i===1?.065:0),null,null,null,0,s,opt)
    // Der Abzug hat eine eigene Nahkamera. Für sie gilt der Kopf des
    // Postens im aufgenommenen Moment, unabhängig vom Zoom im Hauptbild.
-   if(r.mimic)setAppearance(r,seq.profile,2)
-   r.root.visible=!(i===2&&e.press&&s.flags.crushed)
+   if(r?.mimic)setAppearance(r,seq.profile,2)
+   if(r)r.root.visible=!(i===2&&e.press&&s.flags.crushed)
    if(i===0){
     if(effects)effects.visible=false
     if(old)restore(pieces,old.pieces)
@@ -242,10 +249,10 @@ export function contactStrip(renderer,scene,cast,main,audio){
     if(o.name==='bundle'){o.position.y=8.07-u*2.44;o.rotation.z=-u*.17;o.visible=e.id==='bundle'||u<1}
    }
    const fall=i===2&&seq.falling,machine=i>0&&machineIds.includes(e.id)
-   const y=i===0?(e.boss?1.72:1.42):i===1?clamp(e.at.y-at.y,.47,e.boss?2.05:1.73):fall?.83:.76
+   const y=e.vehicle?Math.max(.9,at.h*.48||1.25):i===0?(e.boss?1.72:1.42):i===1?clamp(e.at.y-at.y,.47,e.boss?2.05:1.73):fall?.83:.76
    let focus={x:at.x,y:at.y+y,z:at.z}
    let bearing=Math.atan2(look.x-at.x,at.z-look.z),height=i===2?1.54:i===1?-.13:.12
-   let d=i===0?(e.boss?2.23:1.78):i===1?(e.boss?2.77:2.26):4.02
+   let d=e.vehicle?(at.heli?15:8):i===0?(e.boss?2.23:1.78):i===1?(e.boss?2.77:2.26):4.02
    const chest={...focus}
    if(machine){
     const piece=pieces.find(o=>o.name===e.id)
@@ -286,7 +293,7 @@ export function contactStrip(renderer,scene,cast,main,audio){
    let pos
    search:for(const factor of [1,.7,.46])for(const a of offsets){
     const p=add(focus,vec(bearing+a),d*factor);p.y+=height*factor
-    if(p.y<.19||!inSight(p,focus,.085)||!clear(world,p,chest,.19))continue
+    if(p.y<(gast?gast.boden(p):0)+.19||!inSight(p,focus,.085)||!clear(world,p,chest,.19))continue
     pos=p;break search
    }
    if(!pos){
@@ -330,12 +337,15 @@ export function contactStrip(renderer,scene,cast,main,audio){
     return true
    }
   }finally{
-   heldModel(r,{id:equipped})
-   if(r.mimic)setAppearance(r,profile,lod)
-   if(r.weapon.parent!==hand)hand.add(r.weapon)
-   restore(joints(r),present);restore(pieces,objects)
-   trefferStoff(r,now,s.t,opt)
-   bindenFarbe52(r,now,s.t,opt)
+   if(gast)zurueck?.()
+   else{
+    heldModel(r,{id:equipped})
+    if(r.mimic)setAppearance(r,profile,lod)
+    if(r.weapon.parent!==hand)hand.add(r.weapon)
+    restore(joints(r),present);restore(pieces,objects)
+    trefferStoff(r,now,s.t,opt)
+    bindenFarbe52(r,now,s.t,opt)
+   }
    if(i<2)printMarks?.(s)
    if(effects)effects.visible=visibleFX
    renderer.setRenderTarget(previousTarget)
@@ -389,5 +399,6 @@ export function contactStrip(renderer,scene,cast,main,audio){
   strip.style.transform='translate(-50%,'+(-130*clamp((age-.91)/.24))+'%)'
   if(q.index<(q.multi?3:1)&&age>=[0,.095,.24][q.index])capture(s,q,q.index++,opt)
  }
- return {prepare,start,render,reset,get ready(){return sequence?.ready}}
+ function dispose(){reset();target.dispose();buffers.length=0}
+ return {prepare,start,render,reset,dispose,get ready(){return sequence?.ready}}
 }

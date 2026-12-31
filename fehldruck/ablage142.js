@@ -1,7 +1,7 @@
 // Der Platzwechsel verschiebt das Original. Keine Kopie aus der Werkstatt,
 // keine Munitionsübertragung bei zwei Exemplaren desselben Modells.
 import {add,clear,dist,eyes,sound,stand,vec} from './space.js'
-import {floorAt} from './layout.js'
+import {bodenImGebiet,floorAt} from './layout.js'
 import {current,GUNS,pickup,select} from './weapons.js'
 import {fitsSlot,targetSlot} from './ausruestung.js'
 import {unbewaffnet} from './swiss-auftakt.js'
@@ -26,7 +26,7 @@ function ort(s){
  for(const [d,seite] of [[.99,0],[.64,0],[.92,.47],[.92,-.47],[.36,0]]){
   const q=add(add(p,vor,d),quer,seite)
   const y=floorAt(q.x,q.z,p.y,s)
-  if(y<0||Math.abs(y-p.y)>.32)continue
+  if(!bodenImGebiet(s,q.x,q.z,y)||Math.abs(y-p.y)>.32)continue
   q.y=y+.061
   if(!clear(s,eyes(p),q,.025)||!clear(s,{...p,y:p.y+.26},q,.025))continue
   if(s.abgelegt142?.some(r=>dist(q,r)<.34&&Math.abs(r.y-q.y)<.3))continue

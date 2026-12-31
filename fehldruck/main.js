@@ -133,6 +133,7 @@ async function boot(){
  const images=await loadCast(),photo=negative(images)
  const issues=newsstand(images,photo)
  const pages=[front(images,photo),front(images,photo,true),front(images,photo,false,null,true)]
+ let openWorld=null,worldLoading=false
  let s=newGame(),previous=null,pausedMode='play',scale=1,samples=0,mean=0,elapsed=0,last=performance.now(),lag=0
  const story=new T.Group();scene.add(story)
  const world=buildWorld(story),night=storyScene(story,images),actors=cast(story,images,s,scene),papers=paperScene(story,pages,photo,images)
@@ -193,6 +194,7 @@ async function boot(){
   begin(neuAntreten(fresh(null,combat==='schwer'?'schwer':combat?'combat':true),s))
  }
  function retry(){
+  if(openWorld){openWorld.retry();return}
   if(s.probe53){labor.neu();return}
   if(s.hof){nochmal();return}
   if(s.duel){logbook.rematch(s);return}
@@ -254,6 +256,21 @@ async function boot(){
  }
  function nochmal(){überleben({stufe:s.hof.stufe,...s.hof.modus})}
  function menu(fokus){
+  if(openWorld){
+   scene.add(effektWelt);fx.reset()
+   openWorld.dispose()
+   openWorld=null
+   s.hof=null
+   camera.near=.048;camera.far=196;camera.layers.set(0)
+   camera.updateProjectionMatrix()
+   $('view').setAttribute('aria-label','Das Druckhaus Morgenrot in Zürich-West')
+   $('view').classList.remove('waermevisier','hofSchwarz','nachtvisier')
+   $('game').classList.remove('morgenrot','opFahrt','opSprung','hofLuft','hofPredator','werkhof')
+   $('hofHud').hidden=true
+   fokus='huttwil'
+   if(new URLSearchParams(location.search).get('einsatz')==='1')history.replaceState(null,'',location.pathname)
+   resize()
+  }
   const quelle=s.hof?'survival':s.sw?'swissman':s.practice?'practice':s.op||s.mode==='paused'?'sonder':null
   clear();s=newGame();s.mode='title';selectMap();checkpoint=null;unlock();audio.pause(true)
   $('menu').hidden=false;$('game').hidden=true;sonder.aktuell();einsatz.aktuell()
@@ -284,6 +301,12 @@ async function boot(){
   if(v?.pave){discardInput(s);paveAbbruch(v);pad.freeze()}
  }
  function pause(){
+  if(openWorld){
+   if(s.mode==='feld53')feld53.schliessen(false)
+   if(s.mode==='montage')montage.command('back',true)
+   if(s.mode==='play')openWorld.pause()
+   return
+  }
   if(s.mode==='feld53')feld53.schliessen(false)
   bugAbbruch()
   if(s.mode==='montage')montage.command('back',true)
@@ -317,6 +340,7 @@ async function boot(){
   $('pausedGoal').textContent=['ending','finale'].includes(pausedMode)?'Schlusssequenz':objective(s)[0]
  }
  function resume(){
+  if(openWorld){openWorld.resume();return}
   if(s.mode!=='paused')return
   // Bei sehr kurzer Pause hat das Gamepad eventuell keinen Menü-Takt gesehen.
   if(s.sw?.dienstVersion===3&&(s.sw.seat==='heli'||s.sw.seat==='ac'))pad.freeze()
@@ -332,7 +356,8 @@ async function boot(){
  }
  const logbook=career(dialog,begin,menu)
  const montage=materialausgabe(()=>s,controls,emit,(offen,blur)=>{
-  lag=0;last=performance.now();previous=null;pad.freeze();audio.pause(offen||!!blur)
+  lag=0;last=performance.now();previous=null;pad.freeze();audio.pause(offen||!!blur||!!openWorld?.muted())
+  if(!offen&&openWorld)openWorld.synchronisieren()
  })
  const feld53=feldmenue53(()=>s,controls,audio,emit,()=>{pad.freeze();lag=0;last=performance.now();previous=null})
  const wahl=unterwahl(()=>s,pause,resume,dialog)
@@ -356,7 +381,8 @@ async function boot(){
   $('reloadGraphics').hidden=false
  }
  addEventListener('pagehide',e=>{
-  if(s.hof)einsatz.sichern(s)
+  if(openWorld)openWorld.save(true)
+  else if(s.hof)einsatz.sichern(s)
   flushBook()
   if(e.persisted)return
   exiting=true
@@ -368,12 +394,51 @@ async function boot(){
  const werkstatt={arms,audio,options,blatt:null,plan:einsatzplan(()=>s)}
  const showMissions=archive(dialog,begin,launch,issues.refresh,werkstatt)
  const swiss=swissMenue({begin,menu,dialog,state:()=>s})
- $('huttwil').onclick=()=>location.assign('./huttwil/?einsatz=1')
+ // Die Einsatzkarte benutzt den laufenden FEHLDRUCK-Client mit
+ // demselben Spiel-Renderer und denselben Eingabehandlern.
+ async function morgenrot(){
+  if(worldLoading||openWorld||s.mode!=='title')return
+  worldLoading=true
+  clear()
+  const load=$('loading'),title=load.querySelector('strong'),status=load.querySelector('span')
+  const caption=title.textContent
+  $('menu').hidden=true;load.hidden=false
+  title.textContent='HUTTWIL';status.textContent='Gelände und Aussenposten laden …'
+  s=newGame();s.mode='loading';s.op='huttwil';s.enemies=[];s.items={};s.huttwil={}
+  try{
+   const {start}=await import('./huttwil/walk.js')
+   openWorld=await start({state:s,renderer,camera,controls,pad,hud,arms,options,fehlAudio:audio,feldFX:fx,effektWelt,
+    montage,wahl,feld53,emit,menu,pause,resizeView:resize,dialog,
+    restartWorld(){
+     openWorld.discard()
+     menu('huttwil')
+     morgenrot()
+    },
+    cancelInput(){controls.flush();pad.freeze();resetTrigger(s.w)},
+    menus(i){
+     if(i.einsatz53)return feld53.oeffnen()
+     if(i.wahl&&wahl.open())return true
+     if(i.umbau||i.load||i.underLoad)return montage.open(i.underLoad?'underLoad':i.load?'load':undefined)
+     if(i.laser||i.silencer)radUmbau(s,i.laser?'laser':'silencer',emit)
+     return false
+    }})
+   $('radio7').hidden=true
+   $('game').classList.add('morgenrot')
+   $('view').setAttribute('aria-label','Huttwil · Operation Morgenrot')
+   load.hidden=true;title.textContent=caption
+  }catch(error){
+   scene.add(effektWelt);fx.reset()
+   console.error('Huttwil',error)
+   status.textContent='Huttwil konnte nicht geladen werden. '+error.message
+   $('reloadGraphics').hidden=false
+  }finally{worldLoading=false;last=performance.now()}
+ }
+ $('huttwil').onclick=morgenrot
  $('rundgang').onclick=()=>location.assign('./huttwil/')
  const sonder=sondermenue(dialog,begin,swiss)
  const shift=secondShift({begin,menu,dialog})
  const einsatz=hofMenue(begin,überleben)
- const hofUI=werkhofAnzeige(()=>s,controls,pad,emit,{pause:()=>{pause();dialog(null)},resume})
+ const hofUI=werkhofAnzeige(()=>s.huttwil?{mode:s.mode,hof:null}:s,controls,pad,emit,{pause:()=>{pause();dialog(null)},resume})
  touchLayout(controls,dialog)
  // Die Wiedergabe hat eine eigene Effektgruppe. Die Originalwelt
  // bleibt pausiert und behält auch ihre flüchtigen Partikel und Spuren.
@@ -453,7 +518,7 @@ async function boot(){
   dialog('settings');$('close').focus()
  }
  on('optionsTitel',()=>{
-  if(++tipps!==5||!s.hof&&s.mode!=='title')return
+  if(++tipps!==5||s.huttwil||!s.hof&&s.mode!=='title')return
   const panel=$('hofBonus'),knopf=panel.querySelector('button'),anzeige=panel.querySelector('small')
   panel.hidden=false
   function anzeigen(){
@@ -765,6 +830,17 @@ async function boot(){
  }
  function animate(now){
   requestAnimationFrame(animate)
+  if(worldLoading)return
+  if(openWorld){
+   if(exiting||resuming||document.hidden)return
+   if(s.mode!=='feld53')pad.poll(now)
+   options.mobile=controls.mobile()
+   const elapsedMs=now-last
+   last=now
+   openWorld.frame(now)
+   if(s.mode==='play')regulate(elapsedMs,clamp(elapsedMs*.001,0,.1))
+   return
+  }
   // Der Browser kann nach dem Kartenaufbau noch einen Zeitstempel von
   // vor dem Klick liefern. Erst nach dem ersten sichtbaren Bild beginnt
   // die Vorbereitung bzw. die gesicherte Wellenpause.
@@ -839,6 +915,9 @@ async function boot(){
   audio.update(s,delta);render(Math.max(0,s.t-worldBefore))
   if(s.sw?.n===1)r17Gezeichnet(s,s.mode==='play'&&!document.hidden&&!gl.isContextLost()&&
     !$('game').hidden&&!$('hint').hidden&&$('hint').textContent===r17Text)
+  regulate(elapsedMs,delta)
+ }
+ function regulate(elapsedMs,delta){
   if(options.quality==='ultra')return
   if(elapsedMs<250){mean+=elapsedMs;samples++}
   elapsed+=delta
@@ -882,6 +961,7 @@ async function boot(){
  loading=false
  try{sessionStorage.removeItem(graphicsRetry)}catch{}
  $('menu').hidden=false;$('loading').hidden=true;last=performance.now();requestAnimationFrame(animate)
+ if(new URLSearchParams(location.search).get('einsatz')==='1')morgenrot()
 }
 boot().catch(e=>{
  console.error(e?.message||String(e),e?.stack||'');$('loading').hidden=true;$('fail').hidden=false

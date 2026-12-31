@@ -1,7 +1,8 @@
 // Dieselben Modelle und Montageregeln wie in der FEHLDRUCK-Werkstatt.
 // Eine Bestellung liefert ein neues Exemplar. Der Wechsel zwischen den
-// beiden tatsächlich getragenen Waffen behält dagegen alle Patronen bei.
-import { config, validConfig } from '../../ausruestung.js'
+// tatsächlich getragenen Waffen behält dagegen alle Patronen bei.
+import { maxAblagen142 } from '../../ablage142.js'
+import { config, validConfig, fitsSlot } from '../../ausruestung.js'
 import {
   capacity,
   createWeapons,
@@ -67,6 +68,7 @@ export function ausruesten(id, profil = {}, bestand = {}) {
 }
 
 function bestand(g) {
+  if (!g) return null
   return {
     id: g.id,
     mag: g.mag,
@@ -77,7 +79,43 @@ function bestand(g) {
   }
 }
 
-export function lager(saved) {
+// Die ersten beiden Fassungen speicherten zwei freie Plätze. Diese bleiben
+// beim Laden beide erhalten, auch wenn etwa zwei Pistolen getragen wurden.
+function belegen(saved) {
+  const slots = new Array(4)
+  const alt = saved?.slots ?? []
+  let slot = 1
+  for (const k of [0, 1, 2, 3]) {
+    const b = alt[k]
+    // Nur ausdrücklich geleerte Plätze bleiben leer. Alte Zweier-Sätze
+    // erhalten wie bisher ihre zusätzlichen Waffen.
+    if (k > 0 && alt.length === 4 && b === null) {
+      slots[k] = null
+      continue
+    }
+    if (!werkbankKlasse.has(b?.id) || slots.some((q) => q?.id === b.id)) continue
+    const j =
+      alt.length === 4
+        ? k
+        : ([0, 1, 2, 3].find((i) => !slots[i] && fitsSlot(b.id, i)) ?? slots.findIndex((q) => !q))
+    if (j < 0) continue
+    slots[j] = b
+    if (k === (saved?.slot ?? 0)) slot = j
+  }
+  const vorgeschlagen = [
+    ['pistol', 'compact', 'revolver'],
+    ['sg550', 'akm', 'carbine', 'mp'],
+    ['gaemse', 'rifle', 'mp', 'lmg'],
+    ['hornisse', 'murmeltier', 'alpenblick'],
+  ]
+  for (const i of [3, 0, 1, 2]) {
+    const id = vorgeschlagen[i].find((id) => !slots.some((q) => q?.id === id))
+    if (slots[i] === undefined && id) slots[i] = { id }
+  }
+  return { slots, slot: slots[slot] ? slot : 0 }
+}
+
+export function lager(saved, vier = saved?.slots?.length === 4) {
   let w = createWeapons()
   const profile = {}
   for (const [id, p] of Object.entries(saved?.profile ?? {})) {
@@ -85,9 +123,12 @@ export function lager(saved) {
     profile[id] = profil(ausruesten(id, p), p.variant)
   }
   w.mods = profile
-  w.slot = saved?.slot === 1 ? 1 : 0
-  w.slots = ['sg550', 'pistol'].map((basis, i) => {
-    const b = saved?.slots?.[i]
+  const daten = vier ? belegen(saved) : saved
+  w.slot = vier ? daten.slot : saved?.slot === 1 ? 1 : 0
+  w.grenades = menge(saved?.grenades, 2)
+  w.slots = (vier ? ['pistol', 'sg550', 'gaemse', 'hornisse'] : ['sg550', 'pistol']).map((basis, i) => {
+    const b = daten?.slots?.[i]
+    if (vier && b === null) return null
     const id = werkbankKlasse.has(b?.id) ? b.id : basis
     return ausruesten(id, profile[id], b ?? {})
   })
@@ -96,12 +137,47 @@ export function lager(saved) {
   }
 
   function merken() {
-    for (const g of w.slots) profile[g.id] = profil(g, profile[g.id]?.variant)
+    for (const g of w.slots) if (g) profile[g.id] = profil(g, w.mods?.[g.id]?.variant)
   }
-  function save() {
+  function ablagen() {
+    const liste = Array.isArray(saved?.abgelegt142) ? saved.abgelegt142 : []
+    return liste
+      .slice(0, maxAblagen142)
+      .filter(
+        (q) =>
+          q &&
+          [q.x, q.y, q.z, q.yaw].every(Number.isFinite) &&
+          [1, 2, 3].includes(q.platz) &&
+          werkbankKlasse.has(q.gun?.id),
+      )
+      .map(({ x, y, z, yaw, platz, gun }) => ({
+        x,
+        y,
+        z,
+        yaw,
+        platz,
+        gun: ausruesten(gun.id, gun.profil ?? profile[gun.id], gun),
+      }))
+  }
+  function save(boden = []) {
     merken()
     const unter = Object.fromEntries(Object.entries(w.underStock).map(([k, b]) => [k, b.normal]))
-    return { slot: w.slot, slots: w.slots.map(bestand), unter, profile: { ...profile } }
+    const abgelegt142 = boden.map(({ x, y, z, yaw, platz, gun }) => ({
+      x,
+      y,
+      z,
+      yaw,
+      platz,
+      gun: { ...bestand(gun), profil: profil(gun, profile[gun.id]?.variant) },
+    }))
+    return {
+      slot: w.slot,
+      grenades: w.grenades,
+      slots: w.slots.map(bestand),
+      unter,
+      profile: { ...profile },
+      ...(abgelegt142.length ? { abgelegt142 } : {}),
+    }
   }
   // Die andere Handwaffe bleibt erhalten. Erneutes Anfordern derselben
   // Waffe an einem anderen Platz tauscht die beiden Exemplare.
@@ -110,24 +186,43 @@ export function lager(saved) {
     const g = ausruesten(id, p)
     profile[id] = profil(g, p.variant)
     const slots = w.slots.slice()
-    if (slots[1 - slot].id === id) slots[1 - slot] = slots[slot]
+    const vorher = slots.findIndex((q) => q?.id === id)
+    if (vorher >= 0 && vorher !== slot) slots[vorher] = slots[slot]
     slots[slot] = g
-    w = { ...createWeapons(), slots, slot, mods: profile, draw: t, ready: t + 0.32, serial: w.serial }
+    w = {
+      ...createWeapons(),
+      slots,
+      slot,
+      mods: profile,
+      draw: t,
+      ready: t + 0.32,
+      serial: w.serial,
+      grenades: w.grenades,
+      underStock: w.underStock,
+    }
   }
   function auffuellen() {
     merken()
     for (const g of w.slots) {
+      if (!g) continue
       const n = Math.max(0, maxReserve(g.id) - reserveOf(g))
       g.reserve += n
       nachtrag(w, g, n)
     }
+    w.grenades = 2
     w.underStock = ausgabe()
   }
   return {
     get w() {
       return w
     },
+    übernehmen(waffen) {
+      w = waffen
+      merken()
+      w.mods = profile
+    },
     merken,
+    ablagen,
     save,
     beziehen,
     auffuellen,

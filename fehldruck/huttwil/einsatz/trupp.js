@@ -1,67 +1,43 @@
 // FEHLDRUCK-Truppdienst für die offene Karte. Die Waffen, Staffelung,
 // Bewegungseinbussen und der Reflex stammen aus der Kampagne. Sicht- und
 // Bewegungstests bleiben auf den realen Ebenen der Huttwiler Spielwelt.
-import { feldposten } from '../../dienst.js'
+import { feldposten, emptyHanded } from '../../dienst.js'
+import { verbinden, notruf52 } from '../../dienst-hilfe.js'
+import { createSoldierHits, jobs } from './soldatentreffer.js'
 import { observe, staffeln } from '../../dienst-trupp.js'
 import { guarding } from '../../dienst-taktik.js'
 import { beweglichkeit52 } from '../../dienst-wunden.js'
-import { ausweichen53 } from '../../dienst-reflex53.js'
+import { ausweichen53, vorbeiflug53 } from '../../dienst-reflex53.js'
 import { haende, gehfaehig, angeschlagen } from '../../impact-pose.js'
-import { profile as cartridges } from '../../impact-profile.js'
-import { profil53 } from '../../reaktionsprofil53.js'
 import { dist, oben } from './soldatenwelt.js'
 
-const duties = {
-  soldat: 'riegel',
-  sturm: 'nahschutz',
-  mg: 'heavy',
-  sani: 'escort',
-  funker: 'radio',
-  sniper: 'sniper',
-}
-const profile = (u) => feldposten[duties[u.kind] || 'riegel']
+const profile = (u) =>
+  u.impact?.pistol && !u.impact.own ? feldposten.watch : feldposten[jobs[u.kind] || 'riegel']
 const { min, max, abs } = Math
 const sameGroup = (a, b) => a !== b && b.hp > 0 && a.postId === b.postId && a.story === b.story
 const nearby = (a, b) => sameGroup(a, b) && a.layer === b.layer && abs(a.y - b.y) < 1.25
 const noop = () => {}
 
-export function createSquad(ctx, units, roles, map) {
-  const s = { armory: 5, sw: {}, t: 0, enemies: [], p: ctx.player }
-  const actors = new WeakMap()
+export function createSquad(ctx, units, roles, map, hits = createSoldierHits(ctx)) {
+  const { state: s, emit } = hits
   const freeSlots = []
   let nextOrder = 0,
     nextBurst = 0
   function actor(u) {
-    let e = actors.get(u)
-    if (!e) {
-      e = {
-        id: freeSlots.pop() ?? s.enemies.length,
-        sw: { rolle: duties[u.kind] || 'riegel' },
-        kind: u.kind === 'funker' ? 'radio' : u.kind === 'sniper' ? 'sniper' : 'guard',
-        ammo: profile(u).ammo,
-        reload: 0,
-        shot: 0,
-        hit: -10,
-        lastSeen: -20,
-        stun: 0,
-        speed: 1,
-        wind: 0,
-        withdrawUntil: 0,
-        radioReady: 0,
-        aidReady: 0,
-      }
-      s.enemies[e.id] = e
-      actors.set(u, e)
+    if (!hits.actor(u)) {
+      u.order = freeSlots.pop() ?? s.enemies.length
+      hits.restore(u)
     }
-    return e
+    return hits.actor(u)
   }
+  for (const u of units) actor(u)
   function sync(u) {
     const e = actor(u)
     Object.assign(e, {
       x: u.x,
       y: u.y,
       z: u.z,
-      yaw: u.yaw,
+      yaw: -u.yaw,
       hp: u.hp,
       visible: u.see,
       impact: u.impact,
@@ -101,11 +77,21 @@ export function createSquad(ctx, units, roles, map) {
   const loading = (u) => max(0, actor(u).reload - ctx.time)
   const busy = (u) => {
     const e = actor(u)
-    return !!(e.patient || e.medic || e.dodgeUntil > ctx.time || e.reload > ctx.time)
+    return !!(
+      u.working ||
+      e.assisting != null ||
+      e.rescuedBy != null ||
+      e.patient ||
+      e.medic ||
+      e.dodgeUntil > ctx.time ||
+      e.reload > ctx.time
+    )
   }
   function canShoot(u) {
     const e = actor(u)
-    return u.hp > 0 && u.stunnedUntil <= ctx.time && e.ammo > 0 && !busy(u) && haende(u) > 0
+    return (
+      u.hp > 0 && u.stunnedUntil <= ctx.time && e.ammo > 0 && !busy(u) && !emptyHanded(e) && haende(u) > 0
+    )
   }
 
   // Während einer Behandlung oder eines Magazinwechsels bleibt genau
@@ -152,6 +138,7 @@ export function createSquad(ctx, units, roles, map) {
     if (e.medic) return release(e.medic)
     delete e.patient
     delete e.treating
+    if (e.assisting == null) delete e.behandlung
     e.aidReady = ctx.time + 2
     a.target = null
     a.choose = 0
@@ -159,20 +146,24 @@ export function createSquad(ctx, units, roles, map) {
   // Abgebrochene oder wiederholte Aufträge hinterlassen keine
   // Sanitäts- oder Deckungsaufträge auf der wiederverwendeten Nummer.
   function forget(u) {
-    const e = actors.get(u)
+    const e = hits.actor(u)
     if (!e) return
     if (e.patient || e.medic) release(u)
     for (const other of s.enemies) if (other?.support?.id === e.id) delete other.support
-    s.enemies[e.id] = { hp: 0 }
     freeSlots.push(e.id)
-    actors.delete(u)
+    hits.forget(u)
   }
   function onDamage(u) {
     const e = sync(u)
     delete e.vorbei53
     if (e.medic || e.patient) release(u)
     if (!u.hp) return
-    if (e.reload > ctx.time + 0.38 && e.reload < ctx.time + profile(u).reload + 0.22) {
+    if (e.beltBroken && !e.ammo && !e.reload) e.reload = ctx.time + profile(u).reload
+    if (
+      !e.impact?.last?.lader53 &&
+      e.reload > ctx.time + 0.38 &&
+      e.reload < ctx.time + profile(u).reload + 0.22
+    ) {
       // Eine gestörte Handbewegung verlängert das Nachladen, sie darf
       // weder das Magazin auffüllen noch den Schützen vorzeitig freigeben.
       e.reload = min(ctx.time + 3.95, e.reload + 0.51)
@@ -216,6 +207,7 @@ export function createSquad(ctx, units, roles, map) {
     const b = e.patient
     if (
       !b.hp ||
+      b.working ||
       t >= e.deadline ||
       u.stunnedUntil > t ||
       b.stunnedUntil > t ||
@@ -226,12 +218,22 @@ export function createSquad(ctx, units, roles, map) {
       return release(u)
     if (dist(u, b) > 1.16) {
       delete e.treating
+      if (e.assisting == null) delete e.behandlung
       return
     }
-    e.treating ??= t
+    if (e.treating == null) {
+      e.treating = t
+      e.behandlung = t
+      notruf52(s, e, 'Halt still, ich verbinde dich!', emit)
+      emit({ type: 'sound', name: 'hilfe51', pos: oben(u), detail: { action: 'treat', target: e.id } })
+    }
     if (t - e.treating < 1.15) return
     b.hp = min(b.maxHp, b.hp + 24)
-    b.verbandAt = t
+    const patient = sync(b)
+    verbinden(patient, t)
+    hits.sync(b, patient)
+    notruf52(s, e, 'Er ist in Sicherheit!', emit)
+    emit({ type: 'sound', name: 'hilfe51', pos: oben(u), detail: { action: 'bandaged', target: e.id } })
     u.heal++
     u.lastHeal = t
     release(u)
@@ -241,13 +243,14 @@ export function createSquad(ctx, units, roles, map) {
   }
   function update(dt) {
     const t = ctx.time
-    s.t = t
+    hits.frame()
     if (t < nextOrder) return
     nextOrder = t + 0.18
     const orders = []
     for (const u of units) {
       if (!u.hp || dist(u, ctx.player) > 275) continue
       const e = sync(u)
+      if (u.working && (e.patient || e.medic)) release(u)
       e.speed = 1
       if (u.target && u.layer !== 'roof' && !busy(u))
         orders.push({ e, ziel: u.target, tempo: roles[u.kind].speed })
@@ -273,41 +276,17 @@ export function createSquad(ctx, units, roles, map) {
       u.target = dist(u, e.patient) > 1.16 ? { x: e.patient.x, y: e.patient.y, z: e.patient.z } : null
       return
     }
+    if (u.layer !== 'roof' && u.refuge?.until > ctx.time) u.target = u.refuge
     if (e.medic || e.dodgeUntil > ctx.time || guarding(s, e)) u.target = null
   }
   // Nur der tatsächlich zurückgelegte Abschnitt eines Geschosses kann
   // einen Ausweichreflex auslösen. Deckung und das getroffene Ziel zählen nicht.
   function suppress(from, to, options = {}, victim) {
-    const { id, load } = options
-    if (!cartridges[id] || !profil53(id, load).hub) return
-    const x = to.x - from.x,
-      y = to.y - from.y,
-      z = to.z - from.z
-    const d = x * x + y * y + z * z
-    if (d < 0.01) return
-    const radius = cartridges[id].grosskaliber ? 1.32 : cartridges[id].schwer ? 1.08 : 0.87
-    for (const u of units) {
-      if (!u.hp || u === victim || u.hurt > ctx.time - 0.54 || u.stunnedUntil > ctx.time) continue
-      const t = ((u.x - from.x) * x + (u.y + 1.51 - 0.4 * u.crouch - from.y) * y + (u.z - from.z) * z) / d
-      if (t < 0 || t >= 1) continue
-      const dx = from.x + x * t - u.x,
-        dy = from.y + y * t - u.y - 1.51 + 0.4 * u.crouch,
-        dz = from.z + z * t - u.z
-      if (dx * dx + dy * dy + dz * dz > radius * radius) continue
-      const e = actor(u)
-      if (e.vorbei53?.at > ctx.time - 2.28) continue
-      const p = oben(u, 1.51 - 0.4 * u.crouch),
-        near = p.clone()
-      near.x += dx
-      near.y += dy
-      near.z += dz
-      if (ctx.visible(near, p))
-        e.vorbei53 = {
-          at: ctx.time,
-          seite: dx * Math.cos(u.yaw) + dz * Math.sin(u.yaw) > 0 ? 1 : -1,
-          aktiv: false,
-        }
-    }
+    const v = new globalThis.THREE.Vector3().subVectors(to, from),
+      d = v.length()
+    if (d < 0.1) return
+    hits.frame()
+    vorbeiflug53(s, from, v.normalize(), { d, victim: victim && actor(victim) }, options, () => true)
   }
   function warn(u, e) {
     if (u.kind !== 'funker' || e.radio || e.radioReady > ctx.time || busy(u) || u.stunnedUntil > ctx.time)
@@ -364,7 +343,8 @@ export function createSquad(ctx, units, roles, map) {
     }
     if (!['foot', 'vehicle', 'support'].includes(ctx.phase) || ctx.player.hp <= 0) return
     if (e.vorbei53 && !e.vorbei53.aktiv) {
-      ausweichen53(s, e, noop, noop)
+      ausweichen53(s, e, emit, notruf52)
+      u.impact = e.impact
       if (e.vorbei53?.aktiv) {
         if (e.medic || e.patient) release(u)
         e.dodgeUntil = t + 0.72

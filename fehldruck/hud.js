@@ -186,7 +186,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
  }
  const reserve=$('reserve'),timeKey=$('timeKey'),dots=$('screenDots')
  function gauge(s,opt,mobile){
-  const show=opt.bulletTime!==false&&focusAllowed(s)&&s.mode==='play'&&!s.hof?.luft&&!amPult(s)
+  const show=opt.bulletTime!==false&&!s.huttwil?.fahrt&&!s.huttwil?.sprung&&focusAllowed(s)&&s.mode==='play'&&!s.hof?.luft&&!amPult(s)
   const left=focusLeft(s),running=show&&left>0
   reserve.hidden=!show||!!s.sw?.seat;timeKey.hidden=!show||!mobile||timeKey.dataset.aus==='1'||!!s.sw?.seat
   dots.hidden=!running||opt.motion
@@ -207,7 +207,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    el.querySelectorAll('i').forEach((part,j)=>part.style.setProperty('--fill',clamp(s.energy/FOKUS.cost-j)*100+'%'))
   }
  }
- function draw(s,opt,mobile){
+ function draw(s,opt,mobile,welt){
   gauge(s,opt,mobile)
   const w=innerWidth,h=innerHeight,mid=w/2,cy=h/2,dpi=Math.min(2,devicePixelRatio)
   if(canvas.width!==Math.round(w*dpi)||canvas.height!==Math.round(h*dpi)){canvas.width=Math.round(w*dpi);canvas.height=Math.round(h*dpi)}
@@ -272,7 +272,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   $('game').classList.toggle('paveFlug',s.sw?.seat==='heli'&&s.sw.ride.paveVersion===3)
   $('game').classList.toggle('dachstation',s.sw?.n===3&&!!s.sw.seat)
   $('game').classList.toggle('predator',amPult(s))
-  update('health','<b>+</b> '+p.hp+' <span>⬡ '+p.armor+(s.hof?.versorgung.helm?' · Helm '+s.hof.versorgung.helm:'')+'</span>')
+  update('health','<b>+</b> '+(s.huttwil?Math.ceil(p.hp):p.hp)+' <span>⬡ '+p.armor+(s.hof?.versorgung?.helm?' · Helm '+s.hof.versorgung.helm:'')+'</span>')
   $('salvage').hidden=ammoUntil<=t||s.mode!=='play'||!!s.w.inspect
   const info=karte(s.w,s.w.slot)
   const nummer=s.practice?'':reihe.map(j=>'<i class="'+(j===s.w.slot?'aktiv':s.w.slots[j]?'':'leer')+'">'+slotNumber(j)+'</i>').join('')+' '
@@ -322,7 +322,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   }else update('ammo','<small>'+nummer+info.name+(u||feuerwahl?' · '+modus[gun.fireMode]:'')+(s.w.brace>.65?' · AUFGELEGT':'')+art+kammer+(mobile?'':'　 '+(eingabeart==='pad'?'↓':'G')+' '+s.w.grenades)+'</small>'+
    (gun.id==='bar'?(gun.alt?'Wucht':'Griff'):handstand(gun)+(gun.zweitMag!=null?' <em>↔</em> '+gun.zweitMag:'')+(gun.id==='flamer'?' T':'')+' <span>/ '+remaining+'</span>')+
    (info.info?'<small class="zubehoer">'+info.info+'</small>':''))
-  label($('alarm'),s.reporting?'FUNK '+Math.max(0,s.reporting.until-t).toFixed(1):s.alert===2?'ALARM':s.alert?'VERDACHT':p.crouch?'GEDUCKT':'VERDECKT')
+  label($('alarm'),s.huttwil?.alarm?'ALARM '+s.huttwil.alarm+' / 5':s.reporting?'FUNK '+Math.max(0,s.reporting.until-t).toFixed(1):s.alert===2?'ALARM':s.alert?'VERDACHT':p.crouch?'GEDUCKT':'VERDECKT')
   $('alarm').classList.toggle('danger',!!s.reporting||s.alert===2)
   const currentFocus=focus(s),aktion=tastenbild(s,currentFocus,mobile),pad=eingabeart==='pad'
   const verladung=verladeHinweis(s)
@@ -387,7 +387,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    const blockiert=!text.hidden||!$('bubble').hidden||s.w.aim>.35||!!s.w.inspect||amPult(s)||!$('weaponWheel').hidden
    // Die Fahrzeit und die Uhr im Druckhaus ändern sich unabhängig vom Ziel.
    let zeilenAuftrag=auftrag
-   if(!s.sw){
+   if(!s.sw&&!s.huttwil){
     const clock=f.started?'05:00':f.bossDead?'04:59':['','04:47','04:49','04:51','04:54','04:57'][s.stage]
     const status=map?fahrAnzeige(s)??map.sections[s.stage-1]:(s.plus?'NG+  ':'')+'0'+s.checkpoint+' / '+clock
     zeilenAuftrag=[goal,target,goal,(s.op||'druckhaus')+'/'+s.checkpoint+'/'+goal,status]
@@ -423,6 +423,10 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   const cinema=s.mode==='ending'||s.mode==='finale'||s.mode==='crane'
   $('game').classList.toggle('ending',cinema);$('skip').hidden=!cinema
   if(s.mode!=='play'||fern)return
+  if(welt){
+   welt.instrumente(c,w,h,project,text)
+   if(s.hof?.luft||s.huttwil.fahrt||s.huttwil.sprung)return
+  }
   if(funkbild){
    fernbild(s,gun,kameraFunk,c,w,h,project,text,mobile)
    return
@@ -460,7 +464,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    const frei=s.sw?.n===2&&(einstieg||s.stage===5)?Math.min(1,Math.max(0,(d-3.25)/6))*Math.max(42,h*.085):0
    if(view.aim<.4&&!s.w.inspect&&!(f.swap&&!f.bossDead))raute(c,camera,b,project(b),w,h,frei,text,s,currentFocus)
   }
-  if(!s.hof&&!s.practice&&s.w.aim<.5)for(const [key,pos] of Object.entries(map?.spots||spots)){
+  if(!s.huttwil&&!s.hof&&!s.practice&&s.w.aim<.5)for(const [key,pos] of Object.entries(map?.spots||spots)){
    if(key===target||map?.tasks[key]||!available(s,key))continue
    const b=itemPosition(s,key,pos)
    if(dist(b,p)<6.8&&clear(s,a,b,.61)&&Math.abs(p.y+1-b.y)<2.8)marker(b,false)
@@ -490,7 +494,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    const g=q.gun,n=rounds(s.w,g)
    if(n||!compatible(s.w,g))marker(q,false,n?'+'+n:weaponSpec(s.w,g).name)
   }
-  if(!s.hof&&!map&&!s.practice&&view.aim<.5)for(const key of optionsAt){
+  if(!s.huttwil&&!s.hof&&!map&&!s.practice&&view.aim<.5)for(const key of optionsAt){
    if(!offered(s,key)||currentFocus?.key===key)continue
    const q=desks[key],b=point(q.pos)
    if(dist(p,b)<12&&Math.abs(p.y+1-b.y)<2.6&&clear(s,a,b,.37))marker(b,false,q.tag)

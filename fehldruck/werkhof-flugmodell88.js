@@ -228,8 +228,8 @@ export function flugzeug(k,o,id){
   }
  }
 }
-function flieger(k,id){
- const o=knoten(k,null,'Werkhof · '+ruf88(id)),heli=heli88(id)
+function flieger(k,id,raum){
+ const o=knoten(k,null,(raum?'Fernflug':'Werkhof')+' · '+ruf88(id)),heli=heli88(id)
  const drehen=heli?helikopter(k,o,id):flugzeug(k,o,id)
  const schatten=k.begin(),faktor=id==='ac'?3.63:id==='littlebird'?.63:heli?1.07:1.26
  schatten.name='Schatten · '+ruf88(id)
@@ -252,13 +252,14 @@ function flieger(k,id){
  })
  function zeigen(s,a,opt,effekte){
   const h=s.hof,t=h.zeit,p=a?.optik
-  o.visible=!!p&&(a!==h.luft||!!a.aussen88||!!a.flug)
+  if(raum&&p&&!raum.imBild(p)){o.visible=schatten.visible=false;return}
+  o.visible=!!p&&(a!==h.luft||!!a.aussen88||!!a.flug&&(!raum||len(a.flug.pos,p)>9))
   if(!p){schatten.visible=false;return}
   // Aus dem hohen Orbit fällt der Schatten seitlich in die Stadt.
   // Bei Bodenkontakt liegen Fahrwerk und Schatten wieder übereinander.
-  const sonne=Math.PI*(.5+t/480),hoehe=Math.max(0,p.y-42)
+  const sonne=Math.PI*(.5+t/480),hoehe=Math.max(0,(raum?raum.hoehe(p):p.y)-42)
   const fuss={x:p.x+Math.sin(sonne)*hoehe*.64,z:p.z+Math.cos(sonne)*hoehe*.64}
-  schatten.visible=Math.abs(fuss.x)<157&&Math.abs(fuss.z)<127
+  schatten.visible=raum?raum.imBild(fuss):Math.abs(fuss.x)<157&&Math.abs(fuss.z)<127
   const kurs=flugkurs88(a,t),gelandet=h.landeanflug88===id&&a.landung88!=null
   const seit=gelandet?t-a.landung88:0
   const rotor=(t-seit+Math.min(5,seit)-.1*Math.min(5,seit)**2)*(id==='littlebird'?33:18.1)
@@ -270,7 +271,7 @@ function flieger(k,id){
   if(o.visible)drehen(t,rotor,a,kurs,stoss)
   if(schatten.visible){
    if(!(a.bodenAb88>t)||!a.schatten88||dist(a.schatten88,fuss)>1.7){
-    a.schatten88={...fuss,y:oberkante88(s,fuss.x,fuss.z)};a.bodenAb88=t+.23
+    a.schatten88={...fuss,y:raum?raum.boden(fuss.x,fuss.z):oberkante88(s,fuss.x,fuss.z)};a.bodenAb88=t+.23
    }
    const y=a.schatten88.y
    schatten.position.set(fuss.x,y+.025,fuss.z)
@@ -279,7 +280,7 @@ function flieger(k,id){
   }
   if(o.visible&&a.zelle88<60&&!opt.motion)effekte.rauch(p,kurs)
   if(o.visible&&t-a.repariert88<1.5&&!opt.flash)effekte.schweissen(p,t-a.repariert88)
-  if(a.last&&t-a.last.ab<1.25)effekte.winde(a.last,p,(t-a.last.ab)/1.25)
+  if(!raum&&a.last&&t-a.last.ab<1.25)effekte.winde(a.last,p,(t-a.last.ab)/1.25)
  }
  return zeigen
 }
@@ -375,7 +376,7 @@ export function flugmodell88(k,root){
   for(const q of [lasten,staub,rakete])q.count=0
   for(const id of flugliste88){
    const a=h.systeme[id]
-   if(a&&!pool.has(id))pool.set(id,flieger(k,id))
+   if(a&&!pool.has(id))pool.set(id,flieger(k,id,s.luftraum))
    pool.get(id)?.(s,a,opt,partikel)
   }
   if(!opt.motion)for(const b of h.bordstaub88||[])partikel.druck(b,zeit-b.ab,opt)

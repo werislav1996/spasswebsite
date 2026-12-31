@@ -111,6 +111,7 @@ export function newGame(practice=false,op=null,plan,carry=[],difficulty){
  return s
 }
 export function objective(s){
+ if(s.huttwil)return s.huttwil.auftrag??['Operation Morgenrot',null]
  if(s.hof)return ['Verteidige das HQ · Welle '+s.hof.welle,null]
  const f=s.flags,p=s.p
  if(s.duel)return [s.duelName+' · '+Math.max(0,Math.ceil(90-s.t))+' s',null]
@@ -215,6 +216,7 @@ function putDown(s){
 }
 const selection=new WeakMap(),waiting=new WeakMap()
 export function focus(s,cycle=false){
+ if(s.huttwil)return s.huttwil.aktion??null
  if(s.hof)return s.hof.luft?{key:'ausstieg',text:'Luftansicht verlassen',count:1,index:1}:bauFokus83(s)||hqFokus84(s)||aussenFokus83(s)||kranFokus(s)||schachtFokus85(s)||revierFokus84(s)||station(s)||nah142(s)
  if(s.p.motion||s.transit?.kind==='lift')return null
  const griff=s.sw&&handgriff(s)
@@ -608,7 +610,7 @@ export function locomotion(s,i,dt,emit){
  p.vy-=14*dt
  // Die Absprungprobe kennt nur den Raum über dem Start. Unter einem
  // Podest muss auch der letzte Teil des Aufstiegs frei bleiben.
- if((s.sw||s.hof)&&p.vy>0&&!stand(s,p.x,p.y,p.z,.32,(p.crouch?1.1:1.76)+p.vy*dt))p.vy=0
+ if((s.sw||s.hof||s.schwer142?.fuss)&&p.vy>0&&!stand(s,p.x,p.y,p.z,.32,(p.crouch?1.1:1.76)+p.vy*dt))p.vy=0
  p.y+=p.vy*dt
  p.ground=p.y<=y&&p.vy<=0
  if(p.ground){p.y=y;p.vy=0;if(falling)landung(s,emit)}
@@ -619,6 +621,11 @@ export function locomotion(s,i,dt,emit){
  if(p.step>(i.sprint?1.94:1.48)){
   p.step=0
   const surface=ground(p,s)
+  if(s.schwer142?.fuss){
+   sound(emit,'step',p,{surface,quiet:p.crouch,own:true,sprint:!!i.sprint})
+   s.schwer142.fuss.noise(p.crouch?1.4:i.sprint?10:4.5)
+   return
+  }
   const masked=!s.hof&&!s.op&&p.z<32&&p.x<64&&doppelanschlag(s)
   const noise=s.op?noiseAt(s,p):0
   const quiet=p.crouch||masked&&!i.sprint||noise>.67

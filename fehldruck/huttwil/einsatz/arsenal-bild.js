@@ -1,5 +1,7 @@
 import { stellung142, welt142 } from '../../anzeige142.js'
 import { welt138 } from '../../anzeige138.js'
+import { flammenspur } from '../../flammenspur.js'
+import { focusLeft } from '../../fokus.js'
 import { flugmodelle136 } from '../../arms-flug136.js'
 import { auftraege53, wahl53 } from '../../flug53.js'
 import { peilziel142 } from '../../spezial136.js'
@@ -25,16 +27,16 @@ export function hinweis(s) {
     f = s.drohne136,
     a = s.anflug142
   const mark = peilziel142(s)
-  const link = mark ? ' · X ' + (mark.system === g.id ? 'lösen' : 'übernehmen') : ''
-  if (s.monitor138) return 'B oder F zurück · X nächste Kamera'
+  const link = mark ? ' · T ' + (mark.system === g.id ? 'lösen' : 'übernehmen') : ''
+  if (s.monitor138) return 'B oder F zurück · T nächste Kamera'
   if (f)
     return f.heim
       ? 'Rückflug · F abbrechen'
       : (f.spion ? 'Feuer markieren' : 'Feuer zünden') +
-          ' · B Ziel · X Kreisen · ' +
+          ' · B Ziel · T Kreisen · ' +
           (f.spion ? 'R Rückruf' : 'F zurück')
-  if (d?.dienst === 'hand') return 'B Sicht · X Wache · R Rückruf · F zurück'
-  if (t?.fern) return 'Feuer · Zielen für Zoom · X Sektor · F zurück'
+  if (d?.dienst === 'hand') return 'B Sicht · T Wache · R Rückruf · F zurück'
+  if (t?.fern) return 'Feuer · Zielen für Zoom · T Sektor · F zurück'
   if (a?.live)
     return (
       (a.art53 === 'ac' ? 'Feuer · Zoom · ' : a.art53 === 'predator' ? 'Blick lenkt · ' : '') + 'F zurück'
@@ -46,14 +48,14 @@ export function hinweis(s) {
     case 'murmeltier':
       return d
         ? funk[d.dienst] +
-            ' · X ' +
+            ' · T ' +
             { wache: 'Folgen', folge: 'Manuell', heim: 'Manuell' }[d.dienst] +
             ' · R Rückruf'
         : g.geraet142
-          ? 'X Wartung · Feuer aussetzen'
+          ? 'T Wartung · Feuer aussetzen'
           : 'Feuer · Bodendrohne aussetzen'
     case 'steinwaechter':
-      return !t ? 'X Stativ aufstellen' : (t.hp ? 'B Turmkamera' : 'Ausgefallen') + ' · X bei Stativ abbauen'
+      return !t ? 'T Stativ aufstellen' : (t.hp ? 'B Turmkamera' : 'Ausgefallen') + ' · T bei Stativ abbauen'
     case 'tvrocket':
       return s.projectiles.some((q) => q.item === 'tvrocket' && !q.frei)
         ? 'Blick lenkt · F Kamera lösen'
@@ -69,7 +71,7 @@ export function hinweis(s) {
         (w.hoch120 ? 'Hoch' : 'Flach') +
         ' · B Bogen' +
         link +
-        (mark ? '' : ' · X Doppelschlag ' + (g.paar53 ? 'an' : 'aus'))
+        (mark ? '' : ' · T Doppelschlag ' + (g.paar53 ? 'an' : 'aus'))
       )
     case 'alpenblick':
       return a
@@ -78,23 +80,23 @@ export function hinweis(s) {
     case 'intervention':
       return w.null136
         ? 'Visier ' + w.null136 + ' m · B automatisch'
-        : 'Visier automatisch · B Entfernung halten · V Zoom'
+        : 'Visier automatisch · B Entfernung halten · M Zoom'
     case 'chronos':
-      return w.chronos ? 'Feuer halten · bis zu fünf Ziele markieren' : 'B Zeitlupe und Markierungen'
+      return focusLeft(s) > 0 ? 'Feuer halten · bis zu fünf Ziele markieren' : 'B Zeitlupe und Markierungen'
     case 'quad':
       return 'B Zielsuchlauf · ' + (g.seek ? 'aktiv' : 'aus')
     case 'gotthard':
       return g.pause138 > s.t ? 'Spule kühlt ab' : 'Feuer halten zum Aufladen · loslassen für Impuls'
     case 'luchs':
       return (
-        koepfe[w.bolzen138 || 0] + ' · X Kopf' + (s.linse138 && w.bolzen138 === 1 ? ' · B Kamerabild' : '')
+        koepfe[w.bolzen138 || 0] + ' · T Kopf' + (s.linse138 && w.bolzen138 === 1 ? ' · B Kamerabild' : '')
       )
     case 'sticky':
-      return zuender138(s) + ' · X Zünder · B zünden · ' + s.haft120.length + ' / 6'
+      return zuender138(s) + ' · T Zünder · B zünden · ' + s.haft120.length + ' / 6'
     case 'mg42':
     case 'm2':
     case 'pkm':
-      return zusatzText138(s, g) ? 'X Lauf wechseln' : ''
+      return zusatzText138(s, g) ? 'T Lauf wechseln' : ''
     case 'corner':
       return 'B Richtung · ' + ['gerade', 'links', 'rechts'][w.winkel120 || 0] + ' · Zielen für Kamera'
     case 'tomahawk':
@@ -102,7 +104,7 @@ export function hinweis(s) {
     case 'harpoon':
       return (
         (w.koppel138 ? 'Kopplung' : 'Einzeln') +
-        ' · X wechseln' +
+        ' · T wechseln' +
         (g.selected === 'reel' ? ' · B einholen' : '')
       )
   }
@@ -131,7 +133,7 @@ export function fernstatus(s) {
 
 // Die Kampagnenmodelle schreiben in drei wiederverwendbare Instanzpuffer.
 // Es gibt nur eine Position für das Stativ, die Munition und die Funkoptik.
-function puffer(scene) {
+function puffer(scene, ctx) {
   const obj = new T.Object3D(),
     farbe = new T.Color(),
     box = new T.BoxGeometry(),
@@ -182,10 +184,24 @@ function puffer(scene) {
     api.geschuetz = turm(s)
     welt138(s, api)
     welt142(s, api)
+    if (!ctx.feldEffekt)
+      for (const q of s.fireZones ?? [])
+        if (q.kind === 'fire') {
+          const h = 0.3 + 0.16 * Math.sin(16 * s.t + q.x)
+          put(glows, q.x, q.y + h * 0.42, q.z, 0.6, h, 0.6, 0xff6028)
+        }
     beil.update(s, line, api.austritt, (b) => put(glows, b.x, b.y + 0.12, b.z, 0.08, 0.08, 0.08, 0xffa953))
     for (const q of s.projectiles) {
+      if (q.flight === 2) {
+        for (const r of q.rays) {
+          const ende = new T.Vector3().copy(r).addScaledVector(r.direction, -0.23)
+          line(r, ende, 0.012, q.load === 'tracer' ? 0xff7032 : 0xeecb81)
+        }
+        continue
+      }
       if (q.serial === s.kamera136 || (q.item === 'tvrocket' && !q.frei)) continue
       const l = Math.hypot(q.vx, q.vy, q.vz) || 1
+      if (q.item === 'grenade') put(glows, q.x, q.y, q.z, 0.12, 0.14, 0.12, 0x766f3b)
       const gross = ['tvrocket', 'javelin', 'rocket', 'quad'].includes(q.item)
       const k = (gross ? 0.92 : 0.22) / l
       line(q, { x: q.x - q.vx * k, y: q.y - q.vy * k, z: q.z - q.vz * k }, gross ? 0.15 : 0.035, 0x55594f)
@@ -199,9 +215,11 @@ function puffer(scene) {
 }
 
 export function createArsenalView(ctx, s) {
-  let zeichnen
+  let zeichnen, flammen
   function update() {
     if (!ctx.scene) return
+    if (s.fireWaves?.length) flammen ??= flammenspur(ctx.scene)
+    flammen?.update(s, ctx.options ?? {}, null, 1)
     if (
       !zeichnen &&
       !s.boden138 &&
@@ -212,12 +230,19 @@ export function createArsenalView(ctx, s) {
       !s.lichtbogen142 &&
       !s.linse138 &&
       !s.sensoren53?.length &&
+      !s.film53?.length &&
+      !s.fireZones?.length &&
+      !s.draht53?.length &&
+      !s.stege53?.length &&
+      !s.schaum142?.length &&
+      !s.schild138 &&
+      !s.w.seil136 &&
       !s.haft120.length &&
       s.w.laser142 == null &&
       !s.projectiles.length
     )
       return
-    zeichnen ??= puffer(ctx.scene)
+    zeichnen ??= puffer(ctx.scene, ctx)
     zeichnen(s)
   }
   const pos = new T.Vector3()
@@ -340,7 +365,7 @@ export function createArsenalView(ctx, s) {
       })
     if (t && !t.fern) box(project(t, 1.15), farbe, 8)
     if (d && d.dienst !== 'hand') box(project(d, 0.52), farbe, 7)
-    if (a.chronos) for (const u of a.chronos.ziele) box(project(u, 1.3), gelb)
+    for (const q of a.marken136 ?? []) if (s.enemies[q.id]) box(project(s.enemies[q.id], 1.3), gelb)
     const path = preview()
     if (path) {
       const p = project(path.at(-1))

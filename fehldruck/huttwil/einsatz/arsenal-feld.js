@@ -1,25 +1,19 @@
 // Die Waffensysteme benutzen weiter die FEHLDRUCK-Zustände. Nur die
 // Raumabfragen und die Treffer werden an die Huttwiler Welt weitergereicht.
-import { add, angle, clamp, dist, face, len, vec } from '../../space.js'
+import { add, angle, clamp, dist, face, len, vec, wall } from '../../space.js'
 import { flugDrohne, startDrohne, steuern136, erfassen136 } from '../../spezial136.js'
 import { sensor, lenke, rakete } from '../../spezial120.js'
-import { andocken138, spur138, heimweg138 } from '../../bodendrohne138.js'
-import {
-  akku142,
-  folgen142,
-  fussweg142,
-  geraet142,
-  modus142,
-  start142 as koppeln,
-  wachen142,
-} from '../../drohnendienst142.js'
-import { raupe138 } from '../../arsenal138.js'
-import { feuerlinie, schusswaerme } from '../../fernoptik.js'
-import { feldschritt142, ort, hoch, start142 } from '../../feld142.js'
+import { FOKUS, focusTick } from '../../fokus.js'
+import { kampf136 } from '../../mechanik136.js'
+import { ablauf53 } from '../../steg53.js'
+import { flameWave, advanceEffects } from '../../wirkung.js'
+import { kabelSchritt53 } from '../../kampf53.js'
+import { fahrt138, startBoden138 } from '../../bodendrohne138.js'
+import { modus142 } from '../../drohnendienst142.js'
+import { schaum142, feldschritt142, ort, hoch, start142 } from '../../feld142.js'
 import { auswertung53 } from '../../umwelt53.js'
 import { befehl as funkbefehl } from '../../funk53.js'
 import { auftraege53, wahl53 } from '../../flug53.js'
-import { setRounds } from '../../munition.js'
 import { createArsenalView } from './arsenal-bild.js'
 import { weaponSpec } from '../../weapons.js'
 import { einsatzweite } from './arsenal-lager.js'
@@ -29,26 +23,6 @@ const punkt = (p) => new THREE.Vector3(p.x, p.y, p.z)
 const umgebung = { left: -4000, right: 4000, low: -1200, high: 3000, back: -3000, front: 3000 }
 const auftraege = Object.keys(auftraege53)
 const bodenart = { Steinbock: 'tank', BTR80: 'apc', Humvee: 'truck' }
-const fernwaffen = new Set([
-  'hornisse',
-  'murmeltier',
-  'javelin',
-  'steinwaechter',
-  'alpenblick',
-  'tvrocket',
-  'mortar',
-  'corner',
-  'xm25',
-  'quad',
-  'intervention',
-  'harpoon',
-  'pkm',
-  'mg42',
-  'm2',
-  'luchs',
-  'sticky',
-  'gotthard',
-])
 export function feldsysteme(ctx, s, audio, kontakt) {
   const hand = () => s.w.slots[s.w.slot]
   const remote = () =>
@@ -67,12 +41,23 @@ export function feldsysteme(ctx, s, audio, kontakt) {
     dy = 0,
     befehl = {},
     id = 0
-  s.stats = { shots: 0 }
+  s.stats ??= { shots: 0 }
   s.clouds = []
-  s.flags = {}
+  s.flags ??= {}
   // space.wall prüft dieselben Sichtstrahlen für die Erfassung, den
   // Rückflug und die Bordoptiken. Eine ungefähre Box pro Haus reicht nicht.
-  const welt = { ...umgebung, mat: 'stone', strahl: (p, v, r) => ctx.trace(punkt(p), punkt(v), r) }
+  const welt = {
+    ...umgebung,
+    mat: 'concrete',
+    strahl(p, v, r) {
+      const l = ctx.trace(punkt(p), punkt(v), r)
+      if (l < r && s.fireWaves?.length) {
+        const at = add(p, v, l)
+        this.floor = Math.abs(s.schwer142.fuss.floorAt(at.x, at.z, at.y) - at.y) < 0.05
+      } else this.floor = false
+      return l
+    },
+  }
   const verkehr = {
     ...umgebung,
     mat: 'metal',
@@ -90,25 +75,25 @@ export function feldsysteme(ctx, s, audio, kontakt) {
     Math.abs(ctx.floor.stand(p) - p.y) < 0.23 &&
     !ctx.vehicles?.contains?.(p.x, p.z, 0.55)
 
+  // Die Welt prüft zuerst die feste Karte und anschliessend die vom
+  // Spieler aufgestellten Hindernisse. Ohne die Welt-Boxen bleibt die
+  // zweite Abfrage auch bei kurzen Sichtstrahlen rekursionsfrei.
+  const mobil = { schwer142: { ...s.schwer142, boxen: [] } }
+  const sperre = () => s.schild138 || s.schaum142?.length || s.stege53?.length
+  function hindernis(a, v, r) {
+    if (!sperre()) return
+    Object.assign(mobil, { t: s.t, schaum142: s.schaum142, schild138: s.schild138, stege53: s.stege53 })
+    return wall(mobil, a, v, r)
+  }
+  function deckung(a, v, r) {
+    return hindernis(a, v, r)?.d ?? r
+  }
+  function deckt(a, b) {
+    if (!sperre()) return false
+    const d = len(a, b)
+    return d > 0.01 && deckung(a, punkt(b).sub(a).normalize(), d) < d - 0.01
+  }
   function prepare() {
-    const g = hand()
-    s.flags =
-      fernwaffen.has(g.id) ||
-      g.id === 'metalstorm' ||
-      s.turm142 ||
-      s.boden138 ||
-      s.anflug142 ||
-      s.peil142 ||
-      s.merk53 ||
-      s.linse138 ||
-      s.sensoren53?.length ||
-      s.haft120.length ||
-      s.band138 ||
-      s.haken138 ||
-      s.projectiles.length
-        ? {}
-        : undefined
-    if (!s.flags) return
     // IDs bleiben bei Verstärkungen und beim Aufräumen alter Einheiten stabil.
     s.enemies = (ctx.infantry?.units || []).slice()
     for (const u of s.enemies) if (typeof u.id === 'string') s.enemies[u.id] = u
@@ -125,7 +110,28 @@ export function feldsysteme(ctx, s, audio, kontakt) {
     s.clouds = s.clouds.filter((q) => q.until > s.t)
   }
   function emit(e) {
-    if (e.type === 'hint') ctx.toast(e.text.replace(/\bT\b/g, 'X').replace(/Martin folgen/g, 'Folgen'))
+    if (e.type === 'hint') ctx.toast(e.text)
+    if (e.type === 'sound' && !ctx.muted) ctx.fehlAudio?.play(e.name, e.pos, e.detail)
+    if (e.type === 'signalHit') {
+      const u = s.enemies[e.target]
+      if (u) u.stunnedUntil = Math.max(u.stunnedUntil || 0, ctx.time + 2.8)
+    }
+    if (
+      [
+        'impact',
+        'flameContact',
+        'boom',
+        'trace',
+        'hostile',
+        'contacts',
+        'embers',
+        'flash',
+        'gas',
+        'brandfront',
+      ].includes(e.type) &&
+      ctx.feldEffekt?.(e)
+    )
+      return
     if (e.type === 'trace') ctx.fx(punkt(e.start), punkt(e.end), 'rifle', true)
     if (e.type === 'mechanic') audio.ton(e)
     if (e.type === 'raupenschuss') audio.ton({ type: 'shot', id: e.id, serial: ++id })
@@ -134,13 +140,28 @@ export function feldsysteme(ctx, s, audio, kontakt) {
   function aimHit(_, from, dir, r) {
     const hit = ctx.ordnance(punkt(from), punkt(dir), r)
     const victim = hit?.system === ctx.infantry && hit?.target
-    const body = hit && !victim ? { mat: hit.target ? 'metal' : 'stone', fahrzeug: hit.target?.id } : null
+    let body = hit && !victim ? { mat: hit.target ? 'metal' : 'stone', fahrzeug: hit.target?.id } : null
+    if (body && !hit.target) {
+      body = hindernis(from, dir, hit.distance + 0.05)?.body ?? body
+      if (!body.dynamic)
+        body.floor =
+          Math.abs(s.schwer142.fuss.floorAt(hit.point.x, hit.point.z, hit.point.y) - hit.point.y) < 0.07
+    }
     return { d: hit?.distance ?? r, at: hit?.point ?? add(from, dir, r), body, victim, hit }
   }
   function contactHit(_, hit, a, send, still, v) {
     kontakt(a, punkt(hit.at), punkt(v), hit.hit, true)
   }
+  function injure(_, u, amount, at, id, send, o = {}) {
+    ctx.infantry?.damage?.(u, amount, punkt(at), { ...o, id, dir: o.velocity && punkt(o.velocity) })
+    if (o.ko && u.hp <= 0) u.ko = true
+  }
   const api = {
+    active: (_, u) => !!u && u.hp > 0,
+    breakShield(_, u) {
+      u.shield = 0
+    },
+    injure,
     aimHit,
     contactHit,
     notice() {
@@ -188,19 +209,16 @@ export function feldsysteme(ctx, s, audio, kontakt) {
     Object.assign(d, { x, y, z })
     return true
   }
-  function place(turm) {
-    if (ctx.lift || ctx.haken?.fahrt) return null
+  function standplatz() {
+    if (ctx.lift || ctx.haken?.fahrt || !s.p.ground) return null
     const p = ctx.player,
       a = { ...ort(p), dachY: p.dachY, ebene: p.ebene, unten: p.unten }
-    const v = vec(p.yaw),
-      n = turm ? 11 : 7
-    for (let i = 0; i < n; i++) if (!move(a, a.x + v.x * 0.13, a.z + v.z * 0.13)) return null
-    if (Math.abs(a.y - p.y) > 0.36 || !ctx.visible(punkt(hoch(p, 1.2)), punkt(hoch(a, turm ? 0.9 : 0.3))))
-      return null
-    if (turm)
-      for (const k of [0, 2.094, 4.189]) {
-        if (!move({ ...a }, a.x + 0.43 * Math.sin(k), a.z + 0.43 * Math.cos(k))) return null
-      }
+    const v = vec(p.yaw)
+    for (let i = 0; i < 11; i++) if (!move(a, a.x + v.x * 0.13, a.z + v.z * 0.13)) return null
+    if (Math.abs(a.y - p.y) > 0.36 || !ctx.visible(punkt(hoch(p, 1.2)), punkt(hoch(a, 0.9)))) return null
+    for (const k of [0, 2.094, 4.189]) {
+      if (!move({ ...a }, a.x + 0.43 * Math.sin(k), a.z + 0.43 * Math.cos(k))) return null
+    }
     return a
   }
   function aufbauen(g) {
@@ -211,7 +229,7 @@ export function feldsysteme(ctx, s, audio, kontakt) {
       delete g.stand142
     } else {
       if (!g.mag) return ctx.toast('Zuerst Gurt einsetzen')
-      const a = place(true)
+      const a = standplatz()
       if (!a) return ctx.toast('Freien, ebenen Standplatz wählen')
       s.turm142 = {
         ...a,
@@ -230,133 +248,33 @@ export function feldsysteme(ctx, s, audio, kontakt) {
     ctx.toast(d ? 'Geschütz aufgenommen' : 'Steinwächter · Wache aktiv · B Kamera')
   }
   function start(e) {
-    if (e.id === 'hornisse') {
+    if ((e.id === 'flamer' || e.id === 'flamme') && ctx.state) {
+      flameWave(s, e)
+      return true
+    }
+    if (e.id === 'gletscher' && ctx.state) {
+      schaum142(s, e, emit, aimHit)
+    } else if (e.id === 'hornisse') {
       s.w.queuedReload = false
       startDrohne(s, { ...e, origin: hoch(ctx.player, ctx.player.eyeHeight || 1.68) }, emit)
     } else if (e.id === 'murmeltier') {
-      s.w.queuedReload = false
-      const a = place(false)
-      if (!a) {
-        setRounds(hand(), [e.load])
-        ctx.toast('Zum Absetzen freien Boden suchen')
-        return true
-      }
-      const u = raupe138(hand(), e.load)
-      const d = (s.boden138 = {
-        ...a,
-        ...u,
-        start: ort(a),
-        route: [ort(a)],
-        strecke: 0,
-        heim: false,
-        xAchse: 0,
-        zAchse: 0,
-        yaw: s.p.yaw,
-        pitch: clamp(s.p.pitch, -0.63, 1.06),
-        richtung: s.p.yaw,
-        modus: 0,
-        tempo: 0,
-        zeit: 0,
-        serial: e.serial,
-        load: e.load,
-        hp: u.panzer,
-        treffer: -1,
-        trefferzahl: 0,
-        kamera: 100,
-        antrieb: 100,
-        bereit: false,
-        schuss: -1,
-      })
-      koppeln(hand(), d, s.p)
-      ctx.toast('Murmeltier · B Sicht · X Wache · R Rückruf')
+      startBoden138(s, e, emit)
     } else if (e.id === 'alpenblick') start142(s, e, emit)
     else return false
     return true
   }
-  function fahrwerk(dt) {
-    const d = s.boden138
-    if (!d) return
-    const g = geraet142(s)
-    if (!g) {
-      delete s.boden138
-      return
-    }
-    d.zeit += dt
-    if (akku142(d) <= 0 || d.hp <= 0) {
-      delete g.funk142
-      delete g.geraet142
-      delete s.boden138
-      ctx.toast(d.hp ? 'Murmeltier · Akku leer' : 'Murmeltier verloren')
-      return
-    }
-    fussweg142(s, d)
-    const speed = (d.schnell || d.heim || d.dienst === 'folge' ? 6 : 3.8) * (0.34 + (0.66 * d.antrieb) / 100)
-    if (
-      !d.heim &&
-      (d.route.length >= 500 ||
-        dist(s.p, d) > d.radius ||
-        akku142(d) < (d.strecke + dist(s.p, d.start)) / 6 + 1)
-    )
-      modus142(d, 'heim', emit)
-    const from = ort(d),
-      auto = d.heim || d.dienst === 'folge'
-    if (auto) {
-      if (
-        d.heim &&
-        len(d, s.p) < 1.2 &&
-        ctx.visible(punkt(hoch(d, 0.3)), punkt(hoch(s.p, 1))) &&
-        andocken138(s, d, 'murmeltier', emit)
-      ) {
-        delete s.boden138
-        ctx.dirty()
-        return
-      }
-      let goal = heimweg138(d)
-      if (d.route.length === 1 && len(d, goal) < 0.09) goal = folgen142(s, d)
-      if (goal) {
-        const v = vec(face(d, goal)),
-          len = Math.min(dist(d, goal), dt * speed)
-        if (!move(d, d.x + v.x * len, d.z + v.z * len)) modus142(d, 'wache', emit)
-      }
-    } else if (d.dienst === 'hand') {
-      const v = add(add({ x: 0, y: 0, z: 0 }, vec(d.yaw), d.zAchse), vec(d.yaw + Math.PI / 2), d.xAchse)
-      const k = (speed * dt) / Math.max(1, len(v, { x: 0, y: 0, z: 0 }))
-      move(d, d.x + v.x * k, d.z + v.z * k)
-      spur138(d)
-    }
-    d.tempo = dist(d, from) / dt
-    if (d.tempo > 0.01 && auto && !d.ziel142)
-      d.yaw = angle(d.yaw + clamp(angle(face(from, d) - d.yaw), -dt * 5, dt * 5))
-    if (d.tempo > 0.05)
-      d.richtung = angle(d.richtung + clamp(angle(face(from, d) - d.richtung), -5 * dt, 5 * dt))
-    if (d.dienst === 'wache' || d.dienst === 'folge') wachen142(s, d, dt, api, hoch(d, 0.257))
-    const mg = d.load === 'normal',
-      spreng = d.load === 'explosive'
-    if (!d.feuer || !d.vorrat || d.heim || d.zeit - d.schuss < (mg ? 0.098 : spreng ? 0.84 : 0.59)) return
-    const { von, v, hit, zu } = feuerlinie(s, d, g, aimHit)
-    if (zu || (spreng && (hit.d < 3.1 || len(hit.at, s.p) < 3.1))) return
-    schusswaerme(d, d.zeit)
-    d.schuss = d.zeit
-    d.vorrat--
-    if (!mg) d.feuer = false
-    const a = { id: g.id, load: d.load, damage: mg ? 35 : spreng ? 92 : 0, origin: von, serial: ++s.w.serial }
-    emit({ type: 'trace', start: von, end: hit.at })
-    emit({ type: 'raupenschuss', id: mg ? 'mp' : spreng ? 'gl' : 'taser' })
-    if (hit.hit || !mg) contactHit(s, hit, a, emit, true, v)
-    ctx.dirty()
-  }
   function input(i, dt) {
     const g = hand()
     Object.assign(i, befehl, {
-      x: ctx.move?.x || 0,
-      z: ctx.move?.y || 0,
-      jump: ctx.held.has('Space'),
-      crouch: ctx.held.has('ControlLeft') || ctx.held.has('KeyC') || ctx.crouch,
-      dx,
-      dy,
+      x: i.x ?? ctx.move?.x ?? 0,
+      z: i.z ?? ctx.move?.y ?? 0,
+      jump: i.jump ?? ctx.held?.has('Space'),
+      crouch: i.crouch ?? (ctx.held?.has('ControlLeft') || ctx.held?.has('KeyC') || ctx.crouch),
+      dx: (i.dx || 0) + dx,
+      dy: (i.dy || 0) + dy,
     })
     if (remote()) {
-      i.sprint = ctx.held.has('ShiftLeft') || ctx.sprint
+      i.sprint ||= ctx.held?.has('ShiftLeft') || ctx.sprint
     }
     befehl = {}
     dx = dy = 0
@@ -377,12 +295,6 @@ export function feldsysteme(ctx, s, audio, kontakt) {
     }
     if (i.under && s.turm142?.fern) {
       funkbefehl(s, g, 'funkSektor', emit)
-      return { inputLocked: true }
-    }
-    if (i.under && g.id === 'luchs' && s.w.bolzen138 === 1 && !s.monitor138) {
-      // Die Seilfunktion hat in Huttwil ein eigenes Werkzeug und die Taste G.
-      s.w.bolzen138 = 3
-      ctx.toast('Luchs · Geräuschsensor · Normalbolzen')
       return { inputLocked: true }
     }
     if (i.under && g.id === 'mortar' && !s.peil142 && !remote()) {
@@ -437,10 +349,10 @@ export function feldsysteme(ctx, s, audio, kontakt) {
   }
   // Der nächste Gegner braucht freie Sicht und ein freies Schussfenster.
   // Eine auf das Gerät abgegebene Salve kann nicht gleichzeitig den Spieler treffen.
-  function gegenwehr(d, turm) {
+  function gegenwehr(d) {
     if (!d?.hp || d.abwehr > s.t || ctx.phase !== 'foot') return
     d.abwehr = s.t + 0.19
-    const ziel = punkt(hoch(d, turm ? 0.87 : 0.3))
+    const ziel = punkt(hoch(d, 0.87))
     let schuetze,
       r = 27
     for (const u of s.enemies) {
@@ -466,30 +378,29 @@ export function feldsysteme(ctx, s, audio, kontakt) {
     u.yaw = face(u, d)
     ctx.fx(punkt(hoch(u, 1.4)), ziel, 'enemy')
     ctx.fx(ziel, ziel, 'hit', true, 0.21)
-    d.abwehr = s.t + (turm ? 1.32 : 0.95)
+    d.abwehr = s.t + 1.32
     d.hp = Math.max(0, d.hp - (u.kind === 'sniper' ? 18 : 12))
     if (!d.hp) {
-      if (turm) {
-        d.fern = false
-        ctx.toast('Steinwächter ausgefallen · am Stativ bergen')
-      } else ctx.fx(ziel, ziel, 'explosion', false, 0.52)
-    } else if (!turm) {
-      d.treffer = d.zeit
-      if (d.trefferzahl++ % 3 === 1) {
-        d.kamera = Math.max(0, d.kamera - 36)
-        if (d.kamera < 34) d.modus = 0
-        ctx.toast('Murmeltier · Kamera getroffen')
-      } else d.antrieb = Math.max(0, d.antrieb - 21)
+      d.fern = false
+      ctx.toast('Steinwächter ausgefallen · am Stativ bergen')
     }
   }
   function tick(dt) {
     if (!dt) return
+    const flugzeit = ctx.phase === 'foot' && focusTick(s) ? (dt * FOKUS.flight) / FOKUS.rate : dt
     if (ctx.phase !== 'foot' && remote()) end()
-    if (s.drohne136) flugDrohne(s, dt, emit, aimHit, contactHit, (_, p) => ctx.floor.inside(p.x, p.z))
-    if (s.boden138) fahrwerk(dt)
+    if (s.drohne136) flugDrohne(s, flugzeit, emit, aimHit, contactHit, (_, p) => ctx.floor.inside(p.x, p.z))
+    ablauf53(s)
+    kampf136(s, dt, emit, api)
+    kabelSchritt53(s, emit, injure)
+    if (s.fireWaves?.length || s.fireZones?.length || s.film53?.length || s.enemies.some((e) => e.burn)) {
+      advanceEffects(s, dt, emit, api.active, injure, (_, damage, src) =>
+        ctx.hitPlayer?.(damage, 'Feuer', src),
+      )
+    }
+    if (s.boden138) fahrt138(s, flugzeit, emit, api)
     if (s.band138 || s.haken138) winde()
-    if (s.boden138) gegenwehr(s.boden138, false)
-    if (s.turm142) gegenwehr(s.turm142, true)
+    if (s.turm142) gegenwehr(s.turm142)
     if (s.linse138 || s.sensoren53?.length) {
       for (const u of s.enemies)
         if (u.shot > ctx.time - 0.08 || u.speed > 0.12) {
@@ -505,11 +416,13 @@ export function feldsysteme(ctx, s, audio, kontakt) {
       s.kiste53 ||
       s.aufklaerung53 ||
       s.merk53 ||
+      s.schaum142?.length ||
+      s.stege53?.length ||
       s.strahl142 ||
       s.lichtbogen142
     )
       feldschritt142(s, dt, emit, api)
-    flug.update(dt)
+    flug.update(dt, flugzeit)
     if (s.kamera136 != null && !s.projectiles.some((q) => q.item === 'javelin' && q.serial === s.kamera136))
       delete s.kamera136
   }
@@ -536,18 +449,21 @@ export function feldsysteme(ctx, s, audio, kontakt) {
     bild.update()
   }
   function before(dt) {
-    if (hand().id === 'javelin') erfassen136(s, dt, emit)
+    erfassen136(s, dt, emit)
   }
   function clear() {
     end()
     delete s.boden138
     delete s.turm142
     for (const g of s.w.slots) {
+      if (!g) continue
       delete g.stand142
       delete g.funk142
     }
   }
   return {
+    deckt,
+    hindernis,
     prepare,
     remote,
     look,

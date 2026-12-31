@@ -7,7 +7,7 @@ import {feldmarken53,sektor53,rang53} from './funk53.js'
 import {wahl53,sperre53,abwurf53,anmelden53,flug53,nachschub53,steuern53,sensor53} from './flug53.js'
 import {frei142} from './drohnendienst142.js'
 import {abloeschen} from './wirkung.js'
-import {floorAt} from './layout.js'
+import {bodenImGebiet,floorAt} from './layout.js'
 import {roundsOf,setRounds} from './munition.js'
 import {aktiv} from './schwer.js'
 import {focusTick} from './fokus.js'
@@ -290,7 +290,7 @@ export function schaum142(s,a,emit,aimHit){
  let k=b.kind==='schaum142'&&b
  if(!k){
   const boden=floorAt(p.x,p.z,p.y+.12,s)
-  if(boden<0||p.y-boden>1.86)return
+  if(!bodenImGebiet(s,p.x,p.z,boden)||p.y-boden>1.86)return
   const mitte={x:p.x,y:boden,z:p.z}
   if(!b.floor&&p.y-boden>.2){mitte.x-=v.x*.38;mitte.z-=v.z*.38}
   const quer=Math.abs(v.z)>Math.abs(v.x),breite=breite50(g)

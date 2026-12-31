@@ -81,7 +81,7 @@ function instrumente(c,s,w,h,b,klein,d,rest){
  const px=klein?12:15,rand=klein?12:21,y=rand+9,breite=Math.min(w<590?w*.40:w*.265,px*16)
  const seite=d.wahl?'OST':'WEST',modus=q?q.boost?'BOOST':'NORMAL':seite+' · '+(a.zoom?'3×':'1×')
  const winkel=Math.round(b.yaw*180/Math.PI+360)%360
- const hoehe=Math.round(wall(s,b,{x:0,y:-1,z:0},Math.max(1,b.y+1)).d)
+ const hoehe=Math.round(b.agl??wall(s,b,{x:0,y:-1,z:0},Math.max(1,b.y+1)).d)
  const x=rand+breite/2,rechts=w-54-x
  zeile(c,'PREDATOR · '+(q?'ANFLUG':modus),x,y,papier,px,breite-12)
  zeile(c,q?modus:'Kurs '+String(winkel).padStart(3,'0')+'°',x,y+px+10,q?.boost?gold:mint,px-1,breite-12)

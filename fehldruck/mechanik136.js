@@ -4,7 +4,7 @@ import {schwebt53,hochanker53,eingabe53,zugschritt53,gueltigerZug53} from './pen
 import {hakenweg} from './bewegung44.js'
 import {aufnahmen41,stiele41} from './teile41.js'
 import {add,angle,clear,clamp,dist,eyes,face,len,move,smokeFree,stand,vec,wall} from './space.js'
-import {floorAt} from './layout.js'
+import {bodenImGebiet,floorAt} from './layout.js'
 import {ruhePose} from './impact-gelenke.js'
 import {koerper,schnitt,zonen,volumen,kapsel} from './impact-pose.js'
 import {gasClear} from './wirkung.js'
@@ -179,7 +179,7 @@ export function anker(s,von,richtung,reichweite,zugart=s.zug53){
  for(const ab of kanten){
   const q=add(wand.at,vorwaerts,ab)
   const y=floorAt(q.x,q.z,wand.at.y+.45,s)
-  if(y<0||Math.abs(y-s.p.y)>6.5||Math.abs(y-wand.at.y)>3.5||
+  if(!bodenImGebiet(s,q.x,q.z,y)||Math.abs(y-s.p.y)>6.5||Math.abs(y-wand.at.y)>3.5||
     !stand(s,q.x,y,q.z,.33,1.77)||dist(q,s.p)<1.4)continue
   q.y=y
   // Erst über eine erreichbare Kante steigen, dann zur Landung senken.

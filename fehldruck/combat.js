@@ -1685,7 +1685,7 @@ function track(e,p,delay){
  goal.x+=time*(e.leadX||0);goal.z+=time*(e.leadZ||0)
  return goal
 }
-export function fireBack(s,e,src,aim,boss,emit,job){
+export function fireBack(s,e,src,aim,boss,emit,job,treffer=hurt){
  if(!e.hp||e.stun>s.t||e.resigned||e.escaped||!haende(e)||emptyHanded(e)||e.assisting!=null||e.rescuedBy!=null||brandPanik(e,s.t)||
    e.impact&&(e.impact.posture==='roll'||e.impact.drawUntil>s.t||e.impact.reloadUntil>s.t||unten(e)&&!e.impact.pistol))return false
  const p=eyes(s.p),d=len(src,aim),id=job?.id||serviceGun(e,s)
@@ -1756,7 +1756,7 @@ export function fireBack(s,e,src,aim,boss,emit,job){
  }
  emit({type:'hostile',pos:src,end:ends[0],...(pellet?{pellets:ends}:{}),id,time:s.t,attacker:e.id,...(e.suppressing?{suppressing:true}:{})})
  if(whiz&&!strikes)sound(emit,'whiz',whiz.at,whiz.detail)
- if(strikes)hurt(s,strikes,{...src,kind:'round',shooter:e.id},emit)
+ if(strikes)treffer(s,strikes,{...src,kind:'round',shooter:e.id},emit)
  return true
 }
 function partnerOf(s,e){

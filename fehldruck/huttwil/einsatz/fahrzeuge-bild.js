@@ -1,4 +1,5 @@
 // Animationen für die fünf Werkstattmodelle und den AH-64 aus dem Werkhof.
+import { waermeWagen, waermePerson } from '../../swiss-waerme.js'
 import { helikopter } from '../../werkhof-flugmodell88.js'
 import { createCrew, soldier } from './crew.js'
 import { loadModel, fuhrpark } from './fahrzeuge-modelle.js'
@@ -156,6 +157,55 @@ function smoke() {
 export function werkstatt(ctx, release) {
   const actors = new Map(),
     sound = motoren(ctx)
+  // Für den Werkhof-Shader liegen die Wärmequellen in Fahrzeugkoordinaten.
+  // Nur die Motorlage stammt aus der individuellen GLB-Vermessung.
+  const thermik = { hof: true, t: 0 }
+  function temperatur(a, v, show) {
+    const t = ctx.time,
+      c = a.c
+    if (v.recoil > (a.ruecklauf || 0)) a.ausgeloest = t
+    a.ruecklauf = v.recoil
+    if (!v.hp || v.antriebsausfall) a.motorAus ??= t - v.wreckAge
+    else a.motorAus = undefined
+    const view =
+      ctx.flight?.infrared || ctx.vehicleIR || (ctx.phase === 'foot' && ctx.arsenal?.status?.thermal)
+    const ir = !!(
+      show &&
+      view &&
+      !ctx.arsenal?.obscured?.(ctx.camera.position, { x: v.x, y: v.y + c.h * 0.57, z: v.z })
+    )
+    if (!ir && !a.root.userData.ir && !a.team?.node.userData.ir) return
+    if (!a.waerme) {
+      a.waerme = waermeWagen(a.root, {
+        glb: !c.apache,
+        w: c.width,
+        d: c.length,
+        h: c.h,
+        motor85: [-c.smoke[2] / c.length, c.air ? 0.27 : 0.23, c.smoke[1], c.air ? 1.01 : 0.87],
+      })
+    }
+    thermik.t = t
+    a.waerme.zeige(
+      {
+        x: v.x,
+        y: v.y,
+        z: v.z,
+        hp: v.hp,
+        yaw: v.yaw,
+        turret: v.aim,
+        speed: v.speed,
+        kind: c.air ? 'heli' : c.tank ? 'tank' : c.btr ? 'apc' : 'car',
+        hit: t - v.wreckAge,
+        motorAus85: a.motorAus,
+        antriebsausfall: v.antriebsausfall,
+        ausgeloest: a.ausgeloest,
+      },
+      thermik,
+      ir,
+    )
+    if (a.gunner) waermePerson(a.gunner.node, ir, v, t)
+    if (a.team) waermePerson(a.team.node, ir, v, t)
+  }
   function add(v) {
     const c = fuhrpark[v.kind],
       root = new T.Group(),
@@ -188,6 +238,9 @@ export function werkstatt(ctx, release) {
           for (const m of materials.values()) m.dispose()
           return
         }
+        // Auch bei bereits aktiver Infrarotkamera das nachgeladene
+        // Modell beim nächsten Takt mit seinen neuen Netzen erfassen.
+        a.waerme?.zeige(v, thermik, false)
         a.root.add(body)
         const get = (name) => body.getObjectByName(name)
         const c = a.c
@@ -222,6 +275,7 @@ export function werkstatt(ctx, release) {
     const a = actors.get(v)
     if (!a) return
     sound.stop(v)
+    a.waerme?.dispose()
     a.root.removeFromParent()
     a.shade.removeFromParent()
     a.smoke?.mesh.removeFromParent()
@@ -362,6 +416,7 @@ export function werkstatt(ctx, release) {
       }
       a.smoke.update(ctx.time, a.root.localToWorld(new V(...c.smoke)), !v.hp)
     }
+    temperatur(a, v, show)
     sound.tick(v, c, own)
   }
   function optic(v) {

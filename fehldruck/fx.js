@@ -387,13 +387,13 @@ export function createFX(scene,flugmodelle){
     return a;
   }
   function lay(s,p,c,scale,st,life=5) {
-    const floor=floorAt(p.x,p.z,p.y+.1,s);if(floor<(s.hof?werkhof.tunnelboden:-.5))return;
+    const floor=floorAt(p.x,p.z,p.y+.1,s);if(!s.huttwilTrace&&floor<(s.hof?werkhof.tunnelboden:-.5))return;
     mark({x:p.x,y:floor+.01+random()*.005,z:p.z},c,scale,st,-R,0,life);
   }
   function scar(s,p,c,size,st,life) {
     // Nur die berührte Seite der Wand wird bedruckt.
     let best=.092,rx=-R,ry=0,off={x:0,y:1,z:0};
-    for(const b of s.hof?werkhof.solids:s.op?editions[s.op].solids:solids){
+    for(const b of s.huttwilTrace?[]:s.hof?werkhof.solids:s.op?editions[s.op].solids:solids){
       if(s.hof&&(b.nurKoerper||s.damage?.[b.damageId]?.level))continue
       if((b.gate&&s.flags[b.gate])||(b.requires&&!s.flags[b.requires]))continue;
       if(Math.abs(b.x-p.x)>b.w*.5+.06||Math.abs(b.y-p.y)>b.h*.5+.06||Math.abs(b.z-p.z)>b.d*.5+.06)continue;
@@ -541,7 +541,7 @@ export function createFX(scene,flugmodelle){
       spot.wagen=wagen
     }else if(b.floor){
       const y=floorAt(p.x,p.z,p.y+.07,s);
-      if(y<(s.hof?werkhof.tunnelboden:0)||Math.abs(y-level)>.32||Math.abs(y-p.y)>.08)return;
+      if(!s.huttwilTrace&&y<(s.hof?werkhof.tunnelboden:0)||Math.abs(y-level)>.32||Math.abs(y-p.y)>.08)return;
       // Auch der Rand der Lache muss auf derselben Ebene aufliegen.
       for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
         if(Math.abs(floorAt(p.x+dx*size*.46,p.z+dz*size*.46,y,s)-y)>.035)return;
@@ -862,7 +862,7 @@ export function createFX(scene,flugmodelle){
       }
       if(e.id==='s18'&&e.origin&&!options.motion){
         const p={...e.origin,y:floorAt(e.origin.x,e.origin.z,e.origin.y,s)}
-        if(e.origin.y-p.y<1.9&&(s.hof?p.y>=werkhof.tunnelboden:p.y>-.5)&&['concrete','sand','gravel','dirt','snow'].includes(ground(p,s))){
+        if(e.origin.y-p.y<1.9&&(s.huttwilTrace||(s.hof?p.y>=werkhof.tunnelboden:p.y>-.5))&&['concrete','sand','gravel','dirt','snow'].includes(ground(p,s))){
           const side=vec(e.yaw+R)
           for(let k=0;k<(options.low?4:10);k++){
             const v=(k%2?1:-1)*(1.8+random()*2.7)
@@ -1041,7 +1041,7 @@ export function createFX(scene,flugmodelle){
       if(e.acWaffe==='minigun'||e.version===4&&e.pave==='bugmg'){
         if(wellen.length>=28)wellen.shift()
         wellen.push({p:{...e.pos},start:s.t,ball:.54,klasse:1,normal:{x:0,y:1,z:0},dauer:.14,
-         korn:true,stahl:e.mat==='metal',nr:e.pave==='bugmg'?e.schuss:s.sw.ride.schuss})
+         korn:true,stahl:e.mat==='metal',nr:e.pave==='bugmg'?e.schuss:s.sw?.ride?.schuss??e.schuss??0})
       }
       if(e.kind==='bin')return;
       const p=e.pos,hard=e.mat==='metal',glass=e.mat==='glass',wood=e.mat==='wood',paper=e.mat==='paper';
@@ -1202,7 +1202,7 @@ export function createFX(scene,flugmodelle){
       const boden=a.bounces>=3?angle*.6:null;
       ausgabe.zeige(a.waffe,a,a.basis||rotEinheit,a.drall,a.age,a.mass,boden,a.ladung);
       const y0=floorAt(x,z,y+.11,s);
-      if(y0>=(s.hof?werkhof.tunnelboden:0)&&y-y0<.38)put(shadow,x,y0+.006,z,size*.55,size*1.1,1,black,-R,0,boden??angle*.6);
+      if((s.huttwilTrace||y0>=(s.hof?werkhof.tunnelboden:0))&&y-y0<.38)put(shadow,x,y0+.006,z,size*.55,size*1.1,1,black,-R,0,boden??angle*.6);
     }else if(kind==='radio'){
       const tilt=a.bounces?-R:angle,sn=Math.sin(tilt),cs=Math.cos(tilt),size=sizeNow;
       put(bits,x,y,z,.59*size,size,.36*size,black,tilt);
@@ -1439,7 +1439,7 @@ export function createFX(scene,flugmodelle){
       put(bits,x,y+.155,z,.16,.054,.09,steelColor,0,theta);
       put(spots,x,y+.51,z,.45,.45,1,hue,s.p.pitch,-s.p.yaw,0,5);
       const y0=floorAt(x,z,y+.08,s);
-      if(y0>=(s.hof?werkhof.tunnelboden:0)){
+      if(s.huttwilTrace||y0>=(s.hof?werkhof.tunnelboden:0)){
         const r=1.25+clamp(age/2.12)*6.4;
         put(bands,x,y0+.034,z,r,r,1,hue,-R);
         put(bands,x,y0+.031,z,r*.96,r*.96,1,black,-R);
@@ -1531,7 +1531,7 @@ export function createFX(scene,flugmodelle){
   }
   const gasBounds=new WeakMap()
   function hazards(s,options,outlet,frac){
-    jet.update(s,options,outlet,frac)
+    if(!s.huttwilTrace)jet.update(s,options,outlet,frac)
     for(const q of s.fireZones||[]){
       if(q.kind!=='gas')continue
       let rim=gasBounds.get(q)
@@ -1700,15 +1700,20 @@ export function createFX(scene,flugmodelle){
     light.intensity=light.visible?2.7*clamp(1-(s.t-flashAt)/.087)**2:0
     t=s.t;optionsGore=!!farbe51(options);
     teile51.zeigen(s,options)
-    loosePaper(s);
+    if(!s.huttwilTrace)loosePaper(s);
     for(const pool of pools)pool.count=0;
     if(s.sw?.n===6&&s.sw.ride?.paveVersion===3){
       pave??=paveBild(pool,put)
       pave.update(s,options)
     }
     druckbilder(s,options);printMarks(s,true);paperTears(s);
-    machinery(s,put,bits,reeds,glows,line,bands);
-    sights(s,options);hazards(s,options,outlet,frac);stifte(s,options);
+    // In Huttwil stehen die Spezialwaffen bereits in der Kartenszene.
+    // Treffer, Spuren, Auswurf und Explosionen nutzen den gemeinsamen Pool.
+    if(!s.huttwilTrace){
+      machinery(s,put,bits,reeds,glows,line,bands);
+      sights(s,options);
+    }
+    hazards(s,options,outlet,frac);stifte(s,options);
     if(s.draht53?.length)for(const q of s.draht53){
       const e=s.enemies[q.id]
       if(!e||q.bis<=t)continue
@@ -1838,14 +1843,16 @@ export function createFX(scene,flugmodelle){
     }
     for(const q of s.projectiles)missile(s,q,options,austritt);
     bolzen.ende();
-    flug136?.update(s,line,austritt,leuchtmarke)
-    welt138(s,{line,put,bits,glows,blob})
-    if(s.puls53)welle53(s,{line,glows,put})
-    const feld={line,put,bits,glows,blob,austritt,geschuetz}
-    welt142(s,feld)
-    ablageBild142(s,feld)
-    if(s.schwer142)weltSchwer142(s,feld)
-    if(s.sw)anlagenBild142(s,feld,options.motion||options.flash)
+    if(!s.huttwilTrace){
+      flug136?.update(s,line,austritt,leuchtmarke)
+      welt138(s,{line,put,bits,glows,blob})
+      if(s.puls53)welle53(s,{line,glows,put})
+      const feld={line,put,bits,glows,blob,austritt,geschuetz}
+      welt142(s,feld)
+      ablageBild142(s,feld)
+      if(s.schwer142)weltSchwer142(s,feld)
+      if(s.sw)anlagenBild142(s,feld,options.motion||options.flash)
+    }
     for(const q of s.harpunen??[]){
       if(t>=q.bis)continue
       const end={x:q.x+.37,y:q.y+.18,z:q.z+.28}

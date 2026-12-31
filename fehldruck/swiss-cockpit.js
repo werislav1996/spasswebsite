@@ -77,12 +77,12 @@ function miniatur(ctx,karte,v,x,y,einheit){
  }
  ctx.restore()
 }
-function dachAnzeige(ctx,s,v,camera,vec,basis,klein){
- const {width:w,height:h}=ctx.canvas,x=w/2,y=h/2
+function dachAnzeige(ctx,s,v,camera,vec,basis,klein,welt){
+ const {width:w,height:h}=welt??ctx.canvas,x=w/2,y=h/2
  const schwer=v.id==='car2',pruefung=v.id==='car1'&&!s.sw.ride.schuss&&s.sw.ride.zeit<1.55
  const gesperrt=v.dach.blockiert,heiss=v.hot
  const text=v.look?'RÜCKBLICK · GESICHERT':gesperrt?'LAUF BLOCKIERT':heiss?'HEISS · KÜHLUNG':
-  pruefung?'MG · SELBSTTEST':(schwer?'MG 12.7':'MG 7.5')+(v.zoom?' · OPTIK':v.reload?'':' · BEREIT')
+  pruefung?'MG · SELBSTTEST':welt?.munition??(schwer?'MG 12.7':'MG 7.5')+(v.zoom?' · OPTIK':v.reload?'':' · BEREIT')
  const farbe=heiss||gesperrt?'#ff7150':v.look||v.heat>.68?'#ffc15d':'#68ebd6'
  const anzeige=Math.round(v.speed*3.6)+' km/h    '+Math.ceil(100*v.hp/v.maxHP)+' %    '+text
  const u=klein?Math.min(basis,12):basis,b=Math.min(w*.49,Math.max(u*19,ctx.measureText(anzeige).width+24))
@@ -110,9 +110,12 @@ function dachAnzeige(ctx,s,v,camera,vec,basis,klein){
  if(v.look)return
  // Das reale erste Hindernis bestimmt die Parallaxe zwischen Fahrer und
  // Dach. Der Strahl ändert weder den Zielwinkel noch die Geschossbahn.
- const {start,richtung}=dachAchse(v)
- const p=gesperrt?dachProbe(s,v).at:aimHit(s,start,richtung,390).at
- vec.set(p.x,p.y,p.z).project(camera)
+ if(welt)vec.set(0,0,0) // Die Open-World-Kamera sitzt direkt auf der Schussachse.
+ else{
+  const {start,richtung}=dachAchse(v)
+  const p=gesperrt?dachProbe(s,v).at:aimHit(s,start,richtung,390).at
+  vec.set(p.x,p.y,p.z).project(camera)
+ }
  const px=x+clamp(vec.x||0,-.88,.88)*x,py=y-clamp(vec.y||0,-.78,.78)*y
  const r=u*(schwer?1.09:.91)+v.pull*3
  ctx.save();ctx.translate(px,py)
@@ -180,8 +183,8 @@ function bugvisier(ctx,s,v,camera,vec,t){
  ctx.fillStyle='#8fffe6';ctx.fillRect(cx+(a.quer/4)*t-2,y-2,4,7)
  ctx.restore()
 }
-function instrumente(ctx,s,v,karte,camera,vec,options){
- const {width:w,height:h}=ctx.canvas
+export function instrumente(ctx,s,v,karte,camera,vec,options,welt){
+ const {width:w,height:h}=welt??ctx.canvas
  const ac=v.kind==='ac',str=v.kind==='car'||v.kind==='tank',schuss=['ac','tank','heli'].includes(v.kind)
  const klein=options.mobile||h<550,basis=clamp(h*.022,12,22),cx=w*.5,cy=h*.5
  if(ac)bordRahmen(ctx,w,h)
@@ -190,15 +193,15 @@ function instrumente(ctx,s,v,karte,camera,vec,options){
  const bug=v.pave?.station==='bug',um=imWechsel(v),heiss=bug?v.pave.bug.hot:v.hot
  const r=bug?'2 × MINIGUN':v.kind==='heli'?v.secondary?'SPRENG':v.lafette?.spin>0&&v.lafette.spin<.8?'ANLAUF':'MINIGUN':v.secondary?'MG':'KANONE'
  const seite=um?(v.pave.station==='vor'?'ZUM COCKPIT':'ZUR TÜR'):schuss?(heiss?'KÜHLUNG':r)+((bug?v.pave.bug.zoom>.5:v.zoom&&v.kind!=='tank')?'  ·  ENG':''):v.look?'RÜCKBLICK':v.kind==='car'?'VORWÄRTS':v.state==='halt'?'STAND':'FAHRT'
- const label=(v.pave?'PAVE LOW':beschriftung[v.kind])+'    '+anzeige+'     '+seite+(bug?'   '+(v.pave.quer>0?'+':'')+v.pave.quer.toFixed(1)+' M':'')
+ const label=welt?welt.titel+'    '+anzeige+'    '+welt.munition:(v.pave?'PAVE LOW':beschriftung[v.kind])+'    '+anzeige+'     '+seite+(bug?'   '+(v.pave.quer>0?'+':'')+v.pave.quer.toFixed(1)+' M':'')
  ctx.font='700 '+basis+'px "Arial Narrow", sans-serif'
  const breite=Math.min(w*.66,ctx.measureText(label).width+29)
  const y=h-(klein?basis*1.44:basis*1.931)
  const dach=dachWaffe(v)
- if(dach)dachAnzeige(ctx,s,v,camera,vec,basis,klein)
+ if(dach)dachAnzeige(ctx,s,v,camera,vec,basis,klein,welt)
  if(v.kind==='tank'){
-  const messung=aimHit(s,camera.position,richtung(v.turret,v.pitch),450)
-  richtskala(ctx,v,basis,s,messung.d)
+  const messung=welt??aimHit(s,camera.position,richtung(v.turret,v.pitch),450)
+  richtskala(ctx,v,basis,s,messung.d,welt)
  }
  if(!ac&&!dach){
   ctx.fillStyle='#101316ec';ctx.fillRect(cx-breite*.5,y-basis,breite,basis*1.99)
@@ -226,8 +229,8 @@ function instrumente(ctx,s,v,karte,camera,vec,options){
    ctx.restore()
   }
  }
- if(v.kind==='tank')feindzeichen(ctx,s,camera,vec,klein)
- if(str)miniatur(ctx,karte,v,klein?w*.228:Math.max(70,w*.096),klein?h*.315:h*.707,klein?9.3:basis)
+ if(!welt&&v.kind==='tank')feindzeichen(ctx,s,camera,vec,klein)
+ if(str&&!welt)miniatur(ctx,karte,v,klein?w*.228:Math.max(70,w*.096),klein?h*.315:h*.707,klein?9.3:basis)
  if(schuss&&!um){
   const t=bordRadius(h,basis,ac?v.pull:0)
   const g=bug?v.pave.bug:ac?v.bord[v.waffe]:v

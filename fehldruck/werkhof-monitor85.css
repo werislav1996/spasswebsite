@@ -39,13 +39,16 @@
  72%{transform:translateY(7px) scale(.6);opacity:.61}
 }
 
-#hofFlugkarte88{font-variant-numeric:tabular-nums}
-#hofFlugkarte88 .wahl88{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
-#hofKarte80 #hofFlugkarte88 .wahl88 button{
+.flugtafel88{font-variant-numeric:tabular-nums}
+#op #opFlugkarte88{max-width:470px}
+#op #opFlugkarte88 .wahl88 button{margin:0}
+#op #opFlugkarte88 .wahl88 button[aria-pressed=true]{background:var(--gold);color:#0a201c}
+.flugtafel88 .wahl88{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+#hofKarte80 #hofFlugkarte88 .wahl88 button,#op #opFlugkarte88 .wahl88 button{
  min-width:0;font-size:clamp(14px,1.94vh,17px);padding:.36em .23em;min-height:34px;white-space:normal;line-height:1.05
 }
 #hofFlugkarte88 .wahl88 button[aria-pressed=true]{background:var(--gold);color:#0a201c}
-#hofFlugkarte88 output:not(:empty){display:block;margin-top:4px;color:var(--gold)}
+.flugtafel88 output:not(:empty){display:block;margin-top:4px;color:var(--gold)}
 #hofKarte80 canvas.zielen88{cursor:crosshair;outline:2px solid var(--gold);outline-offset:-3px}
 #luftwahl .flotte87 button span{font-variant-numeric:tabular-nums}
 #luftwahl .flotte87 .angeschlagen88{background:#ffc082}

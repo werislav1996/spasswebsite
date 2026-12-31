@@ -178,5 +178,5 @@ export function ortston({ways},water){
      vogel=t+(gruen?2.8:6.1)*(1+rnd()*1.58)/(1+morgen)
    }
  }
- return {schalten,update,pause(zu){if(!!zu!==pause){pause=!!zu;schutz()}}}
+ return {schalten,update,dispose(){an=false;ctx?.close().catch(()=>{});ctx=null},pause(zu){if(!!zu!==pause){pause=!!zu;schutz()}}}
 }

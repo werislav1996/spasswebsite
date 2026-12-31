@@ -1,7 +1,7 @@
 // Das Medium hat einen kalten Vorlauf. Flammen, Schaum und Niederschlag
 // treffen dieselben Bodenpunkte wie die sichtbare Spur.
 import {add,angle,clear,len,vec,wall} from './space.js'
-import {floorAt} from './layout.js'
+import {bodenImGebiet,floorAt} from './layout.js'
 import {branddauer142,wetterfilm53} from './wetter142.js'
 
 export function spruehen53(s,a){
@@ -10,7 +10,7 @@ export function spruehen53(s,a){
  const p=add(a.origin,v,Math.max(0,h.d-.09))
  if(h.body?.fahrzeug)return
  const y=floorAt(p.x,p.z,p.y+.13,s)
- if(y<0||p.y-y>2.22||y>p.y+.09)return
+ if(!bodenImGebiet(s,p.x,p.z,y)||p.y-y>2.22||y>p.y+.09)return
  // Kurzer Fallweg nach Wandkontakt. Kein Film durch eine Tischplatte.
  const q={x:p.x,y:y+.026,z:p.z}
  if(!clear(s,p,q,.025))return

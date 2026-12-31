@@ -5,22 +5,24 @@ import {ausserhalbHof} from './werkhof-plan.js'
 
 // Die Karte ist pausiert, daher erfolgen Umschaltung und Zielwahl hier
 // unmittelbar. Der Abzug wird erst im nächsten Spieltakt ausgewertet.
-export function flugkarte88(dialog,state,emit,breite,hoehe,gesamt,update){
- const panel=document.createElement('div'),canvas=dialog.querySelector('canvas')
- panel.id='hofFlugkarte88'
+export function flugtafel88(host,state,emit,{update,wechsel=wechselLuft88,wartung=repariere88,karte,prefix='hof'}){
+ const panel=document.createElement('div')
+ const solo=wartung!==repariere88
+ panel.id=prefix+'Flugkarte88'
+ panel.className='flugtafel88'
  panel.innerHTML=`
   <small>Fluggeräte</small>
   <div class="wahl88">${flugliste88.map((id,j)=>'<button data-flug="'+id+'">'+(j+1)+' · '+ruf88(id)+'</button>').join('')}</div>
-  <p id="hofFlugstand88"></p>
+  <p id="${prefix}Flugstand88"></p>
   <div class="wahl88">
-   <button id="hofKartenziel88">Flugziel wählen</button><button id="hofPeilung88">Ziel binden</button>
-   <button id="hofKreisen88">Autopilot</button><button id="hofAussen88" aria-label="Aussenansicht">Aussen</button>
-   <button id="hofIR88"></button><button id="hofFlicken88"></button>
-   <button id="hofLandung88"></button>
+   <button id="${prefix}Kartenziel88">Flugziel wählen</button><button id="${prefix}Peilung88">Ziel binden</button>
+   <button id="${prefix}Kreisen88">Autopilot</button><button id="${prefix}Aussen88" aria-label="Aussenansicht">Aussen</button>
+   <button id="${prefix}IR88"></button><button id="${prefix}Flicken88"></button>
+   <button id="${prefix}Landung88"></button>
   </div>
-  <output id="hofAntwortFlug88" aria-live="polite"></output>`
- dialog.querySelector('.hofPlan section').prepend(panel)
- const el=id=>panel.querySelector('#hof'+id+'88')
+  <output id="${prefix}AntwortFlug88" aria-live="polite"></output>`
+ host.prepend(panel)
+ const el=id=>panel.querySelector('#'+prefix+id+'88')
  const meldung=t=>{el('AntwortFlug').textContent=t;update()}
  const aktion=(id,fn)=>{el(id).onclick=()=>{
   const s=state(),a=s.hof?.luft
@@ -30,7 +32,7 @@ export function flugkarte88(dialog,state,emit,breite,hoehe,gesamt,update){
  }}
  for(const b of panel.querySelectorAll('[data-flug]'))b.onclick=()=>{
   const s=state()
-  if(wechselLuft88(s,b.dataset.flug,emit)){
+  if(wechsel(s,b.dataset.flug,emit)){
    s.hof.flugwahl88=false
    meldung('Verbunden · '+ruf88(s.hof.luft.art))
   }
@@ -44,8 +46,33 @@ export function flugkarte88(dialog,state,emit,breite,hoehe,gesamt,update){
   else{s.hof.schwarz=a.waerme;a.waerme=true}
   return a.waerme?s.hof.schwarz?'Wärme schwarz':'Wärme weiss':'Tageslicht'
  })
- aktion('Flicken',(s,a)=>repariere88(s.hof,a.art,emit)?'Fluggerät repariert':'Keine Reparatur')
- el('Kartenziel').onclick=()=>{
+ aktion('Flicken',(s,a)=>wartung(s.hof,a.art,emit)?'Fluggerät repariert':'Keine Reparatur')
+ el('Kartenziel').onclick=karte
+ function anzeigen(){
+  const h=state().hof,a=h.luft
+  panel.hidden=!a||!!h.kartenwahl88
+  if(!a)return
+  for(const b of panel.querySelectorAll('[data-flug]'))b.setAttribute('aria-pressed',a.art===b.dataset.flug)
+  el('Landung').hidden=!heli88(a.art)||h.maxHp<135000
+  el('Landung').textContent=h.landeanflug88===a.art?'Starten':'Am HQ landen'
+  const preis=wartung88(h,a.art)
+  el('Flugstand').textContent=ruf88(a.art)+' · '+(a.zelle88??100)+' % · '+(a.kontakte88?.length||0)+' Ziele'
+  el('Kartenziel').setAttribute('aria-pressed',!!h.flugwahl88)
+  el('Kartenziel').disabled=el('Peilung').disabled=!!a.flug||!!h.radarDefekt84||h.stoerung>h.zeit
+  el('Peilung').textContent=a.kontakte88?.length?a.kontakte88.length>1?'Nächstes Ziel':'Ziel lösen':'Ziel binden'
+  el('Kreisen').setAttribute('aria-pressed',!!a.auto88)
+  el('Aussen').setAttribute('aria-pressed',!!a.aussen88)
+  el('IR').textContent=a.waerme?h.schwarz?'IR schwarz':'IR weiss':'Tag'
+  el('Flicken').textContent=preis?solo?'Reparieren':'Reparatur · '+credits(preis):'Intakt'
+  el('Flicken').disabled=!preis||!solo&&h.geld<preis
+ }
+ return {anzeigen,meldung}
+}
+
+export function flugkarte88(dialog,state,emit,breite,hoehe,gesamt,update){
+ const canvas=dialog.querySelector('canvas')
+ const {anzeigen,meldung}=flugtafel88(dialog.querySelector('.hofPlan section'),state,emit,{update,karte})
+ function karte(){
   const h=state().hof
   if(!h.luft||h.luft.flug)return
   h.flugwahl88=!h.flugwahl88;h.zielwahl83=false;delete h.kartenwahl88
@@ -65,27 +92,13 @@ export function flugkarte88(dialog,state,emit,breite,hoehe,gesamt,update){
  dialog.addEventListener('close',()=>{
   const h=state().hof
   if(h)h.flugwahl88=false
-  el('AntwortFlug').textContent=''
+  dialog.querySelector('#hofAntwortFlug88').textContent=''
  })
  return (s,nah)=>{
   const h=s.hof,a=h.luft
-  panel.hidden=!a||!!h.kartenwahl88
   if(!a||nah||h.zielwahl83||h.kartenwahl88)h.flugwahl88=false
   canvas.classList.toggle('zielen88',!!h.flugwahl88)
-  if(!a)return
-  for(const b of panel.querySelectorAll('[data-flug]'))b.setAttribute('aria-pressed',a.art===b.dataset.flug)
-  el('Landung').hidden=!heli88(a.art)||h.maxHp<135000
-  el('Landung').textContent=h.landeanflug88===a.art?'Starten':'Am HQ landen'
-  const preis=wartung88(h,a.art)
-  el('Flugstand').textContent=ruf88(a.art)+' · '+(a.zelle88??100)+' % · '+(a.kontakte88?.length||0)+' Ziele'
-  el('Kartenziel').setAttribute('aria-pressed',!!h.flugwahl88)
-  el('Kartenziel').disabled=el('Peilung').disabled=!!a.flug||!!h.radarDefekt84||h.stoerung>h.zeit
-  el('Peilung').textContent=a.kontakte88?.length?a.kontakte88.length>1?'Nächstes Ziel':'Ziel lösen':'Ziel binden'
-  el('Kreisen').setAttribute('aria-pressed',!!a.auto88)
-  el('Aussen').setAttribute('aria-pressed',!!a.aussen88)
-  el('IR').textContent=a.waerme?h.schwarz?'IR schwarz':'IR weiss':'Tag'
-  el('Flicken').textContent=preis?'Reparatur · '+credits(preis):'Intakt'
-  el('Flicken').disabled=!preis||h.geld<preis
+  anzeigen()
  }
 }
 

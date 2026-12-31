@@ -38,10 +38,16 @@ export function waermePerson(root,aktiv,e,t){
   vertexShader:`
    varying float t;
    void main(){
-    vec3 n=normalize(normalMatrix*normal);
+    vec4 punkt=vec4(position,1.);
+    vec3 achse=normal;
+    #ifdef USE_INSTANCING
+     punkt=instanceMatrix*punkt;
+     achse=mat3(instanceMatrix)*achse;
+    #endif
+    vec3 n=normalize(normalMatrix*achse);
     float stoff=dot(color,vec3(.25,.62,.13));
     t=.71+.15*n.z+.075*n.y+.055*n.x+.14*sqrt(stoff);
-    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+    gl_Position=projectionMatrix*modelViewMatrix*punkt;
    }`,
   fragmentShader:'uniform float warm; varying float t;void main(){gl_FragColor=vec4(vec3(mix(.097+t*.105,t,warm)),1.);}'
  }))
@@ -72,7 +78,12 @@ export function waermeWagen(root,m){
  let ir
  function umstellen(an){
   root.traverse(o=>{
-   if(!o.isInstancedMesh||!o.geometry.attributes.pigment)return
+   if(!o.isMesh)return
+   // Die GLBs tragen Lack auf einzelnen Rumpf- und Türnetzen. Glas
+   // bleibt durchlässig, die Besatzung hat eigene Körpertemperaturen.
+   if(m.glb){
+    if(o.geometry.attributes.color||o.material.transparent)return
+   }else if(!o.isInstancedMesh||!o.geometry.attributes.pigment)return
    if(an){normal.set(o,o.material);o.material=ir}
    else if(normal.has(o)){o.material=normal.get(o);normal.delete(o)}
   })
@@ -90,7 +101,10 @@ export function waermeWagen(root,m){
      varying vec4 lack;
      varying vec3 positionW,richtung;
      void main(){
-      mat4 matrix=modelMatrix*instanceMatrix;
+      mat4 matrix=modelMatrix;
+      #ifdef USE_INSTANCING
+       matrix=matrix*instanceMatrix;
+      #endif
       vec4 p=matrix*vec4(position,1.);
       positionW=p.xyz; lack=pigment;
       mat3 b=mat3(matrix);
@@ -131,7 +145,12 @@ export function waermeWagen(root,m){
       gl_FragColor=vec4(vec3(t),1.);
      }`
    })
-   if(!root.userData.ir){umstellen(true);root.userData.ir=true}
+   if(!root.userData.ir){
+    // Der FEHLDRUCK-Baukasten liefert das Attribut direkt, für die GLBs
+    // ohne vertexbasierten Lack gilt eine neutrale Grundhelligkeit.
+    if(m.glb)ir.defaultAttributeValues.pigment=[.27,.29,.22,0]
+    umstellen(true);root.userData.ir=true
+   }
    const u=ir.uniforms,alter=Math.max(0,s.t-(q.hit??s.t))
    u.ursprung.value.set(q.x,q.y,q.z)
    u.vor.value.set(Math.sin(q.yaw)/m.d,0,-Math.cos(q.yaw)/m.d)
@@ -142,7 +161,7 @@ export function waermeWagen(root,m){
     const lauf=q.turret??q.yaw
     const warm=q.hp>0&&(q.kind==='tank'||q.kind==='apc')&&q.ausgeloest!=null?
      Math.exp(-Math.max(0,s.t-q.ausgeloest)/2.4):0
-    u.block85.value.fromArray(motor85[q.kind]||motor85.van)
+    u.block85.value.fromArray(m.motor85||motor85[q.kind]||motor85.van)
     u.turm85.value.set(Math.sin(lauf),-Math.cos(lauf),m.h-.28,warm)
     u.rest.value=q.hp<=0?Math.max(0,1-alter/2.5):1
     u.motor.value=steht?Math.exp(-Math.max(0,s.t-(q.motorAus85??q.hit??s.t))/13):

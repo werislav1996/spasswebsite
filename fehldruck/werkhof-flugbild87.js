@@ -127,7 +127,7 @@ export function flugbild87(c,h,b,w,v,pad,mobil,text,projekt,marken){
   }
  }
  if(h.nurOptik){c.restore();return}
- if(m.dienst&&!eng){
+ if(m.dienst&&!eng&&!h.bordName){
   const auftrag=m.dienst==='trupp'?'Lufttrupp   '+h.soldaten87.filter(e=>e.dienst==='luft').length+' / 6':
    (m.dienst==='bergung'?'+  Verwundete':'↓  Nachschub')+'   /   '+Math.round(windradius87[m.dienst]*reichweite(h,a.art)*10)/10+' m'
   zeile(auftrag,x,y+3.6*r,w*.28)
@@ -139,9 +139,9 @@ export function flugbild87(c,h,b,w,v,pad,mobil,text,projekt,marken){
  const leiste=eng?y+v*.245:v*.846,breite=Math.min(w*(eng?.43:.5),em*25)
  c.fillStyle='#0c191ee6';c.fillRect(x-breite*.5,leiste-em,breite,em*2)
  c.fillStyle=farbe;c.fillRect(x-breite*.5,leiste+em,breite*(q.mag?q.mag/m.mag:clamp(1-(q.bis-t)/laden)),2.5)
- zeile(m.name+'   /   '+zustand+(a.zoom?'   3×':''),x,leiste,breite*.93)
+ zeile((h.bordName?h.bordName(m):m.name)+'   /   '+zustand+(a.zoom?'   3×':''),x,leiste,breite*.93)
  if(!mobil){
-  const wechsel=f.modi[folge87(a)].name
+  const naechste=f.modi[folge87(a)],wechsel=h.bordName?h.bordName(naechste):naechste.name
   const steuern=jet?'Lenken · Tempo':'Fliegen'
   zeile((pad?'LS ':'WASD ')+steuern+'    '+(pad?'RB ':'B ')+wechsel+'    '+(pad?'LT':'RMB')+' Zoom',x,leiste+em*2.3,w*.58)
  }

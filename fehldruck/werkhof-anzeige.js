@@ -417,6 +417,7 @@ export function hofZeichen(s,c,w,h,project,text,marker,mobile,opt={}){
  const zielmarken=()=>{
   gegnerzeichen(s,c,h,project,klein)
   luftzeichen88(c,u,w,h,project,text,klein)
+  if(s.luftraum)return
   if(!(u.stoerung>u.zeit)&&!u.radarDefekt84)for(let id=0;id<4;id++){
    const r=orte86[id],alarm=alarm86(u,id)
    if(!alarm&&!(u.reviere84&1<<id))continue
@@ -431,6 +432,7 @@ export function hofZeichen(s,c,w,h,project,text,marker,mobile,opt={}){
  if(a.fach)flugbild87(c,u,b,w,h,pad,mobile,text,project,zielmarken)
  else if(a.art==='predator'){
   const rest=Math.max(0,a.schuss-u.zeit-1e-8)
+  if(s.luftraum)b.agl=s.luftraum.hoehe(b)
   predatorAnzeige(c,s,w,h,mobile,pad,klein,opt,{
    drohnen:{aktiv:a,angriff:a.flug,wahl:a.wahl},blick:b,rest,dauer:ladezeit/feuerrate(u,'predator'),
    zeit:u.zeit,markierungen:zielmarken
@@ -441,7 +443,8 @@ export function hofZeichen(s,c,w,h,project,text,marker,mobile,opt={}){
   bordRahmen(c,w,h)
   zielmarken()
   bordVisier(c,x,y,bordRadius(h,basis,a.pull),a.bord[a.waffe])
-  bordInfo(c,a,w,h,basis,klein,b.fov,u.ladungen.filter(q=>!q.predator&&!q.art87).length,a.waerme)
+  const anzahl=s.luftraum?s.luftraum.anzahl():u.ladungen.filter(q=>!q.predator&&!q.art87).length
+  bordInfo(c,a,w,h,basis,klein,b.fov,anzahl,a.waerme)
   const quittung=u.quittung
   if(quittung?.art&&quittung.bis>u.zeit)treffersignal(c,{
    ...quittung,alter:u.zeit-quittung.ab,
@@ -459,10 +462,14 @@ function gegnerzeichen(s,c,h,project,klein){
  if(u.stoerung>u.zeit)return
  c.save()
  for(const e of [...s.enemies,...u.wagen]){
-  const wagen=!!e.box
-  if(wagen?e.hp<=0||e.abgerechnet:!fussgegner(s,e))continue
-  const p=wagen?{x:e.x,y:e.box.high+.1,z:e.z}:eyes(e),v=project(p)
-  if(!v.visible||v.y<h*.16||v.y>h*.82||!smokeFree(s,b,p)||!gasClear(s,b,p)||!clear(s,b,p,.05,false,wagen?e.id:null))continue
+  const raum=s.luftraum,wagen=raum?!!e.h:!!e.box
+  if(raum?!raum.markierbar(e):wagen?e.hp<=0||e.abgerechnet:!fussgegner(s,e))continue
+  const p=raum?raum.punkt(e):wagen?{x:e.x,y:e.box.high+.1,z:e.z}:eyes(e),v=project(p)
+  if(!v.visible||v.y<h*.16||v.y>h*.82)continue
+  if(raum){
+   if(!raum.sichtbar(b,e))continue
+   raum.markiert(e)
+  }else if(!smokeFree(s,b,p)||!gasClear(s,b,p)||!clear(s,b,p,.05,false,wagen?e.id:null))continue
   c.save();c.translate(v.x,v.y-(wagen?0:10));c.beginPath()
   if(wagen){
    for(let j=0;j<4;j++){
@@ -477,7 +484,7 @@ function gegnerzeichen(s,c,h,project,klein){
   c.strokeStyle=gefahr?'#ff932d':e.typ==='boss'||e.markiert83>u.zeit?'#ffd070':'#ff8068';c.lineWidth=gefahr?2.5:2;c.stroke()
   if(!klein&&(e.typ==='boss'||wagen)){
    c.font='bold 13px monospace';c.fillStyle=c.strokeStyle;c.strokeStyle='#091416';c.lineWidth=3
-   const t=e.typ==='boss'?'BOSS':e.typ.toUpperCase()
+   const t=e.typ==='boss'?'BOSS':(e.typ||e.name||e.kind||'Fahrzeug').toUpperCase()
    c.strokeText(t,0,-18);c.fillText(t,0,-18)
   }
   c.restore()

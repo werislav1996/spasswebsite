@@ -1,9 +1,43 @@
+import { exponiert } from '../../impact-druck.js'
+import { soldierActor } from './soldatentreffer.js'
 import { clamp } from './auftraege.js'
 const T = globalThis.THREE
 const vector = () => new T.Vector3()
 import { spielerschaden } from '../../trefferwert.js'
 export function createCombat(ctx) {
   const { player: p, scene, netz, height } = ctx
+  const effectsGroup = new T.Group()
+  effectsGroup.name = 'Einsätze · Druckwellen und Leuchtspuren'
+  scene.add(effectsGroup)
+  if (ctx.feldFX && ctx.effektWelt) {
+    ctx.feldFX.reset()
+    effectsGroup.add(ctx.effektWelt)
+  }
+  function klang(q) {
+    if (q.type === 'sound' && !ctx.muted) ctx.fehlAudio?.play(q.name, q.pos, q.detail)
+  }
+  function feldEffekt(event) {
+    const s = ctx.infantry?.gefecht
+    if (!s || !ctx.feldFX) return false
+    s.t = ctx.time
+    ctx.feldFX.event(s, event, ctx.options, klang)
+    return true
+  }
+  function feldTakt(dt) {
+    const s = ctx.infantry?.gefecht
+    if (!s || !ctx.feldFX) return
+    const hand = ctx.phase === 'foot' && !ctx.arsenal?.remote && !ctx.haken?.fahrt ? ctx.arms : null
+    if (hand) ctx.camera.updateMatrixWorld()
+    const outlet = hand?.outlet(
+      ctx.renderer,
+      ctx.state,
+      dt,
+      ctx.options,
+      ctx.camera,
+      ctx.feldFX.auswurfOffen(),
+    )
+    ctx.feldFX.update(s, dt, ctx.options, outlet, 1, hand?.austritt, hand?.auswurf)
+  }
   const pool = [],
     sphere = new T.IcosahedronGeometry(1, 1),
     line = new T.BoxGeometry(1, 1, 1)
@@ -38,14 +72,25 @@ export function createCombat(ctx) {
     s.start(t)
     s.stop(t + (boom ? 0.63 : 0.17))
   }
-  function fx(a, b, type = 'enemy', silent = false, size = 1) {
+  function fx(a, b, type = 'enemy', silent = false, size = 1, caliber) {
+    if (ctx.feldFX && ctx.infantry?.gefecht) {
+      if (type === 'explosion') {
+        const klasse = size < 0.7 ? 1 : size < 1.8 ? 2 : 3
+        feldEffekt({ type: 'boom', pos: b, ball: size, klasse, kaliber: caliber })
+        if (!silent && !ctx.muted) ctx.fehlAudio?.play('explode', b, { klasse, kaliber: caliber })
+      } else if (type === 'hit')
+        feldEffekt({ type: 'impact', pos: b, mat: 'stone', force: 2, acWaffe: caliber })
+      else if (type === 'enemy') feldEffekt({ type: 'hostile', pos: a, end: b })
+      else feldEffekt({ type: 'trace', start: a, end: b, load: type === 'tank' ? 'tracer' : undefined })
+      return
+    }
     const ball = type === 'explosion' || type === 'hit'
     if (!silent) audible(ball ? b : a, type)
     let o = pool[i]
     if (!o) {
       o = new T.Mesh(line, new T.MeshBasicMaterial({ transparent: true, depthWrite: false }))
       pool.push(o)
-      scene.add(o)
+      effectsGroup.add(o)
     }
     i = (i + 1) % 80
     o.visible = true
@@ -79,19 +124,22 @@ export function createCombat(ctx) {
       if (!length) continue
       const hit = ordnance(at, v, length)
       const to = hit?.point ?? at.clone().addScaledVector(v, length)
+      ctx.infantry.follow?.(at, v, hit?.distance ?? length, opt)
       ctx.infantry.suppress?.(at, to, opt, hit?.target)
       if (length > 1) fx(at, to, opt.radius > 4 ? 'tank' : 'rifle', true)
       if (hit || length >= left) {
         rounds.splice(i, 1)
         if (hit) {
           impact(to, v, { ...opt, silent: true }, hit)
-          if (opt.caliber || opt.bord) ctx.airSound?.impact(opt.caliber || 'spreng')
+          if (opt.art === 'ac') ctx.flight?.dust?.(to, v, opt.caliber)
+          if (opt.caliber || opt.bord) ctx.airSound?.impact(opt.caliber || 'spreng', to)
         }
       } else {
         at.copy(to)
         rounds[i].left -= length
       }
     }
+    feldTakt(dt)
     for (const o of pool) {
       if (!o.visible) continue
       const { birth, life, ball, size } = o.userData,
@@ -110,6 +158,7 @@ export function createCombat(ctx) {
   // Sichtschutz im Raum berücksichtigt Türe, Möbel und Zwischendecken.
   // Ausserhalb schneiden wir das echte Dachnetz und das Höhenprofil.
   function clear(a, b) {
+    if (ctx.arsenal?.deckt?.(a, b)) return false
     if (ctx.monument?.blocked(a, b)) return false
     const interior = ctx.infantry?.insideVisible(a, b)
     if (interior !== undefined) return interior
@@ -122,7 +171,7 @@ export function createCombat(ctx) {
     return true
   }
   function visible(a, b) {
-    return !ctx.arsenal?.obscured(a, b) && clear(a, b)
+    return !ctx.arsenal?.obscured?.(a, b) && clear(a, b)
   }
   function trace(a, dir, max = 1600) {
     const at = (t) => up.copy(a).addScaledVector(dir, t)
@@ -176,6 +225,7 @@ export function createCombat(ctx) {
       radius = 0,
       silent = false,
       caliber,
+      art,
       id,
       load,
       source,
@@ -186,8 +236,26 @@ export function createCombat(ctx) {
   ) {
     const to = vector().copy(point),
       { infantry: army, vehicles: cars } = ctx
-    let result = ''
-    function apply(system, target, amount) {
+    let result = '',
+      kills = 0,
+      wreck = false
+    const center = radius > 0 ? to.clone().addScaledVector(dir, -0.21) : null
+    // Druckproben vor der Wundreaktion. Rauch verdeckt die Sicht, aber
+    // ausschliesslich massive Bauteile und Fahrzeuge halten die Welle auf.
+    const wave = {
+      t: ctx.time,
+      huttwilSicht(a, b) {
+        if (!clear(a, b)) return false
+        const v = vector().subVectors(b, a),
+          d = v.length()
+        const q = cars.raycast?.(a, v.normalize(), d)
+        return !q || q.target === hit?.target
+      },
+    }
+    function exposure(target) {
+      return exponiert(wave, soldierActor(target, ctx.time), center, radius, splashDamage)
+    }
+    function apply(system, target, amount, field) {
       if (target.hp <= 0 || target.convoy) return
       if (
         id === 'gatling' &&
@@ -210,33 +278,57 @@ export function createCombat(ctx) {
           radius,
           caliber,
           dir,
-          source,
+          source: center || source,
+          exposure: field?.exposure,
           serial,
           contact: target === hit?.target ? hit.contact : undefined,
           zone: target === hit?.target ? hit.zone : null,
         })
-      if (target.hp <= 0) result = system === cars ? 'Zerstört' : 'Ausgeschaltet'
-      else if (!result) result = 'Treffer'
+      if (target.hp <= 0) {
+        kills++
+        if (system === cars) wreck = true
+        result = wreck ? 'Zerstört' : 'Ausgeschaltet'
+      } else if (!result) result = 'Treffer'
     }
-    if (hit?.target) apply(hit.system, hit.target, damage)
+    if (center) army.pressure?.(center, radius, Math.min(11, splashDamage * 0.073))
+    if (hit?.target)
+      apply(hit.system, hit.target, damage, center && hit.system === army ? exposure(hit.target) : null)
     if (radius > 0) {
-      fx(to, to, 'explosion', silent, clamp(radius * 0.34, 0.6, 8))
+      fx(to, to, 'explosion', silent, clamp(radius * 0.34, 0.6, 8), caliber)
       if (silent && radius >= 2 && !caliber && !bord)
-        ctx.airSound?.impact(id === 'rocket' ? 'schwer' : 'spreng')
-      const center = to.clone().addScaledVector(dir, -0.21)
+        ctx.airSound?.impact(id === 'rocket' ? 'schwer' : 'spreng', to)
       for (const system of [army, cars]) {
         for (const target of system === army ? army.units : cars.list) {
           if (target.hp <= 0 || target === cars.current || target === hit?.target) continue
-          const body = vector().copy(target)
-          body.y += system === army ? 1 : Math.min(target.h * 0.5 || 1, 2)
-          const d = center.distanceTo(body)
-          if (d < radius && clear(center, body)) apply(system, target, splashDamage * (1 - d / radius))
+          if (system === army) {
+            if (center.distanceToSquared(target) > (radius + 2) ** 2) continue
+            const field = exposure(target)
+            const d = center.distanceTo(field.body)
+            const pressure = Math.round(splashDamage * Math.max(0, 1 - d / radius) * field.visible)
+            if (pressure > 0) apply(system, target, pressure, field)
+          } else {
+            const body = vector().copy(target)
+            body.y += Math.min(target.h * 0.5 || 1, 2)
+            const d = center.distanceTo(body)
+            if (d < radius && clear(center, body)) apply(system, target, splashDamage * (1 - d / radius))
+          }
         }
       }
-    } else if (hit) fx(to, to, 'hit', true, 0.14)
+    } else if (hit && !(ctx.feldFX && hit.system === army)) {
+      if (
+        !feldEffekt({
+          type: 'impact',
+          pos: to,
+          mat: hit.system === cars ? 'metal' : 'stone',
+          force: 2,
+          acWaffe: caliber,
+        })
+      )
+        fx(to, to, 'hit', true, 0.14)
+    }
     if (result) {
       ctx.hitUntil = ctx.time + 0.19
-      if (caliber && ctx.flight?.air()) ctx.flight.feedback?.(result)
+      if (caliber && ctx.flight?.air()) ctx.flight.feedback?.(result, kills, wreck, art)
     }
     return to
   }
@@ -246,6 +338,7 @@ export function createCombat(ctx) {
     if (spread) direction.add(shot.randomDirection().multiplyScalar(Math.random() * spread)).normalize()
     const hit = ordnance(from, direction, range)
     const to = hit?.point ?? vector().copy(from).addScaledVector(direction, range)
+    ctx.infantry.follow?.(from, direction, hit?.distance ?? range, options)
     ctx.infantry.suppress?.(from, to, options, hit?.target)
     fx(from, to, radius > 2 ? 'tank' : 'rifle', silent)
     return impact(to, direction, { ...options, source: from }, hit)
@@ -266,6 +359,7 @@ export function createCombat(ctx) {
   }
   return {
     visible,
+    clear,
     trace,
     fx,
     shoot,
@@ -273,6 +367,8 @@ export function createCombat(ctx) {
     launch,
     impact,
     hitPlayer,
+    effectsGroup,
+    feldEffekt,
     effects: update,
     inFlight: (art) => rounds.filter((q) => q.options.art === art).length,
   }

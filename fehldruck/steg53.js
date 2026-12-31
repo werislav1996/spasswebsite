@@ -2,7 +2,7 @@
 // zugleich die Stufe in floorAt und die echte Trefferfläche aus space.
 import {vec,add,stand,eyes,clear,dist} from './space.js'
 import {karte} from './swiss-karte.js'
-import {floorAt} from './layout.js'
+import {bodenImGebiet,floorAt} from './layout.js'
 
 const text=(emit,text)=>emit({type:'hint',text,duration:1.3})
 const achse=q=>Math.abs(q.x)>.5
@@ -48,7 +48,7 @@ export function bauen53(s,a,hit,emit){
  const b=stufe(q,i)
  // Eine dünne Schicht trägt nichts über Kartenränder hinaus. Treppen
  // benötigen auch am letzten Absatz echte Kopf- und Schulterfreiheit.
- if(floorAt(b.x,b.z,b.high,s)<0||!stand(s,b.x,b.high,b.z,.37,1.79)||
+ if(!bodenImGebiet(s,b.x,b.z,floorAt(b.x,b.z,b.high,s))||!stand(s,b.x,b.high,b.z,.37,1.79)||
     !clear(s,eyes(p),{...b,y:b.high+.09},.03)||
     s.enemies.some(e=>e.hp>0&&dist(e,b)<.98&&Math.abs(e.y-b.high)<1.8))return true
  if(!i){

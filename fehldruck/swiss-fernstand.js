@@ -103,9 +103,11 @@ export function fernstand(ctx,s,v,camera,vec,basis,klein){
 }
 
 export function bordanzeige(ctx,v,w,h,basis,klein){
+ // Im Hochformat liegen die Zoom- und IR-Tasten am unteren Rand.
+ const hoch=klein&&w<h
  const mitte=w/2
  ctx.textAlign='center';ctx.textBaseline='middle'
- const b=Math.min(w*(klein?.142:.17),basis*11.3),y=h-(klein?2.97:3.57)*basis
+ const b=Math.min(w*(hoch?.24:klein?.142:.17),basis*11.3),y=hoch?h*.155:h-(klein?2.97:3.57)*basis
  const t=klein?basis*.94:basis
  ctx.font='700 '+t+'px monospace'
  for(const [j,id] of kaliber.entries()){

@@ -31,7 +31,7 @@ export function waffenton(ctx) {
   const spuren = new Map(),
     bestellt = new Set()
   let worker
-  if (typeof Worker !== 'undefined') {
+  if (!ctx.fehlAudio && typeof Worker !== 'undefined') {
     worker = new Worker(new URL('./arsenal-ton-worker.js', import.meta.url), { type: 'module' })
     worker.onmessage = ({ data }) => spuren.set(data.name, data.samples)
   }
@@ -44,13 +44,17 @@ export function waffenton(ctx) {
     }
     return value
   }
-  ctx.airSound = createAirSound(ctx, clip)
+  ctx.airSound = createAirSound(ctx)
   function vorbereiten(id) {
     if (bestellt.has(id)) return
     bestellt.add(id)
     worker?.postMessage(id)
   }
   function ton(e) {
+    if (ctx.fehlAudio) {
+      if (!ctx.muted) ctx.fehlAudio.waffenton(e, ctx.state.t, false)
+      return true
+    }
     const ac = ctx.audioContext
     if (!ac || ctx.muted || ac.state !== 'running') return
     const { id, action } = e
@@ -90,5 +94,5 @@ export function waffenton(ctx) {
     src.start()
     return true
   }
-  return { vorbereiten, ton }
+  return { vorbereiten, ton, dispose: () => worker?.terminate() }
 }

@@ -1,3 +1,4 @@
+import {modus87} from './werkhof-flotte87.js'
 import {getrennt} from './handwahl.js'
 import {handtaste} from './arsenal100-mechanik.js'
 import {handVorrat} from './arsenal112-mechanik.js'
@@ -62,29 +63,42 @@ export function tastenbild(s,q,mobile){
  const lehnen=!kompakt||w.aim>.15&&(Math.abs(w.wallSide||0)>.08||p.lean||w.brace>.12)
  const sprung=!!p.sprinting&&p.speed>=4.6&&p.ground
  const drohne=s.sw?.adlerauge?.drohnen,fern=!!drohne?.aktiv
- const aufFuss=!v&&!lift&&!fern
+ const ort=s.huttwil,platz=ort?.fahrt
+ const aufFuss=!v&&!lift&&!fern&&!platz&&!ort?.sprung
  const turm=s.turm142?.fern
  const funk=aufFuss&&(turm?s.turm142:s.drohne136||(s.boden138?.dienst==='hand'&&s.boden138))
  const wechsel=v?.pave&&!bug&&v.pave.station!=='tuer'
  touch.classList.toggle('paveBug',bug)
- $('stick').hidden=!!turm||fern||!!v&&!auto&&!bug&&!luft?.fach&&!['gondel','kabine'].includes(v.kind)||!!lift
+ $('stick').hidden=platz?!platz.fahren:ort?.sprung?ort.sprung==='ride':!!turm||fern||!!v&&!auto&&!bug&&!luft?.fach&&!['gondel','kabine'].includes(v.kind)||!!lift
  const tasten={
   fire:aufFuss||schuss&&fahrt&&!wechsel,aim:aufFuss&&g.id!=='bar'||schuss&&fahrt&&!wechsel,reload:!!luft||!v&&g.id!=='bar'||v?.kind==='tank'&&fahrt,
   jump:aufFuss||auto&&fahrt,crouch:aufFuss,grenade:aufFuss&&!s.papier&&!s.held,
   swap:!v||['ac','tank'].includes(v.kind)&&fahrt,umbau:aufFuss,alt:b||u,use:f,melee:aufFuss&&!f&&!s.papier&&(!kompakt||inReichweite(s)),
   left:aufFuss&&lehnen,right:aufFuss&&lehnen
  }
+ // Gleiche Tasten, Profile und Symbole auch beim Wechsel des Sitzes.
+ if(platz)Object.assign(tasten,{
+  fire:platz.bewaffnet,aim:platz.bewaffnet,alt:b,reload:platz.bewaffnet,
+  jump:platz.fahren,crouch:platz.pilot,swap:!platz.konvoi,melee:platz.bewaffnet&&!platz.konvoi
+ })
+ if(ort?.sprung)tasten.swap=false
  for(const btn of touch.children){
   const key=btn.dataset.key
   if(!key||key==='slowPress')continue
   const wechseln=dachwechsel&&(key==='left'||key==='right')
-  const show=hofDach?wechseln||['aim','fire','reload','use'].includes(key):
+  const show=platz?!!tasten[key]:ort?.sprung?key==='use'&&!!f:hofDach?wechseln||['aim','fire','reload','use'].includes(key):
    s.hof?.ego83?key==='fire'||key==='reload'||key==='use'&&f:
-   funk?['fire','aim','alt','reload'].includes(key)||s.drohne136&&['jump','crouch'].includes(key):luft&&luft.art!=='ac'?['fire','aim','use','alt','reload'].includes(key):fern?(drohne.angriff?['fire','aim','use']:['fire','aim','alt','use']).includes(key):tasten[key]&&(btn.dataset.aus!=='1'||v)
+   funk?['fire','aim','alt','reload'].includes(key)||ort&&key==='use'&&!!f||s.drohne136&&['jump','crouch'].includes(key):luft&&luft.art!=='ac'?['fire','aim','use','alt','reload'].includes(key):fern?(drohne.angriff?['fire','aim','use']:['fire','aim','alt','use']).includes(key):tasten[key]&&(btn.dataset.aus!=='1'||v)
   if(btn.hidden===!!show)btn.hidden=!show
   if(!show)continue
   let a={icon:key},hold='',art=''
-  if(wechseln)a={icon:key,text:key==='left'?'Voriges':'Nächstes'}
+  if(platz&&key==='swap')a={icon:'swap',text:'Sitz'}
+  else if(platz&&key==='jump')a=platz.pilot?{icon:'jump',text:'Steigen'}:{icon:'brake',text:'Bremsen'}
+  else if(platz&&key==='crouch')a={icon:'crouch',text:'Sinken'}
+  else if(platz?.panzer&&key==='reload')a={icon:'thermal',text:platz.waerme?'Tag':'Wärme'}
+  else if(platz&&key==='melee')a={icon:'zoom',text:platz.panzer?['3×','6×','1×'][platz.stufe]:'Optik'}
+  else if(platz&&key==='aim')a={icon:'zoom',text:platz.zoom?'Weit':'Zielen'}
+  else if(wechseln)a={icon:key,text:key==='left'?'Voriges':'Nächstes'}
   else if(s.hof?.ego83&&key==='reload')a={icon:key,text:'Drehen'}
   else if(hofDach&&key==='aim')a={icon:'zoom',text:'Zoom'}
   else if(hofDach&&key==='reload')a={icon:'thermal',text:['IR +','IR −','Tag'][s.hof.fernblick86.waerme||0]}
@@ -92,7 +106,7 @@ export function tastenbild(s,q,mobile){
   else if(luft&&key==='reload')a={icon:'thermal',text:luft.waerme?'Tag':'Wärme'}
   else if(luft?.fach&&key==='aim')a={icon:'zoom',text:luft.zoom?'1×':'3×'}
   else if(luft?.fach&&key==='use')a={icon:'exit',text:'Zurück'}
-  else if(luft?.fach&&key==='fire')a={icon:'fire',text:luft.art==='blackhawk'?'Winde':'Feuer'}
+  else if(luft?.fach&&key==='fire')a={icon:'fire',text:modus87(luft).dienst?'Winde':'Feuer'}
   else if(funk&&key==='aim')a={icon:'zoom',text:funk.zoom?'Weit':'Zoom'}
   else if(funk&&key==='fire')a={icon:'fire',text:s.drohne136?s.drohne136.spion?'Markieren':'Auslösen':'Feuer'}
   else if(funk&&key==='jump')a={icon:'jump',text:'Steigen'}

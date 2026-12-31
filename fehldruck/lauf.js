@@ -33,7 +33,8 @@ export function sprungEingabe(s,i){
 }
 function krach(s,emit,loud){
  sound(emit,'step',s.p,{surface:ground(s.p,s),quiet:false,sprint:loud>=8,own:true})
- if(wachbetrieb(s))notice(s,s.p,loud,true)
+ if(s.schwer142?.fuss)s.schwer142.fuss.noise(loud)
+ else if(wachbetrieb(s))notice(s,s.p,loud,true)
 }
 function fertig(s,emit){
  const p=s.p
@@ -64,7 +65,7 @@ export function sonderbewegung(s,i,dt,emit){
   if(run&&p.speed>4.6&&p.ground){
    const d=vec(p.yaw+Math.atan2(x,z))
    for(const e of s.enemies)if((e.x-p.x)**2+(e.z-p.z)**2<.69&&
-    (e.x-p.x)*d.x+(e.z-p.z)*d.z>.4&&sprintContact(s,e,emit)){
+    (e.x-p.x)*d.x+(e.z-p.z)*d.z>.4&&(s.schwer142?.fuss?s.schwer142.fuss.bump(e):sprintContact(s,e,emit))){
     p.bumpUntil=t+.37;p.sprinting=i.sprint=false;p.speed=2;w.lowerUntil=t+anschlag(w);break
    }
   }

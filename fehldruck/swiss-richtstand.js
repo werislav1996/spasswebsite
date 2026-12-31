@@ -90,8 +90,8 @@ export function stand(k,art){
  gruppe.visible=false
  return gruppe
 }
-export function richtskala(ctx,v,basis,s,distanz){
- const {width:w,height:h}=ctx.canvas,x=w/2,y=h/2,a=antrieb(v).glas
+export function richtskala(ctx,v,basis,s,distanz,bild){
+ const {width:w,height:h}=bild??ctx.canvas,x=w/2,y=h/2,a=antrieb(v).glas
  ctx.save()
  if(a>.02){
   ctx.fillStyle='rgba(9,16,17,'+.91*a+')'

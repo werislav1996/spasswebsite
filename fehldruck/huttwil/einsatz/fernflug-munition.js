@@ -1,8 +1,6 @@
 // Auch ohne aktive Kamera bleiben Geschosse im selben Simulationsraum.
 // Die Kollisionsabfrage erfasst immer nur den in diesem Takt geflogenen Weg.
-import { angle, clamp, dist, face } from '../../space.js'
 import { lenken } from '../../werkhof-luftbahn.js'
-import { flugtempo } from '../../swiss-adlerauge-drohnen.js'
 import { ladezeit } from '../../werkhof-luft.js'
 import { hofLadung } from '../../werkhof-flotte87.js'
 
@@ -15,54 +13,17 @@ export function createRounds(ctx) {
   const rounds = []
   const smoke = (a, b) => ctx.arsenal?.obscured?.(a, b)
   const clear = (from, to) => !smoke(from, to) && ctx.visible(from, to)
-  function contacts(a, manual) {
-    const found = []
-    for (const u of [...ctx.infantry.units, ...ctx.vehicles.list]) {
-      if (!hostile(u)) continue
-      const d = dist(a, u)
-      if (d <= (manual ? 21 : 65) && clear(a.optik, center(u))) found.push({ u, d })
-    }
-    found.sort((l, r) => l.d - r.d)
-    return found.slice(0, a.art === 'reaper' ? 4 : 1).map((e) => e.u)
-  }
-  function follow(a) {
-    const q = a.flug
-    if (q && q.ende !== null) return
-    a.kontakte88 = a.kontakte88.filter((u) => hostile(u) && clear(a.optik, center(u)))
-    if (a.auto88 && !q && a.suche88 <= ctx.time) {
-      const old = a.kontakte88[0]
-      a.kontakte88 = contacts(a, false)
-      if (old)
-        a.kontakte88 = [old, ...a.kontakte88.filter((u) => u !== old).slice(0, a.art === 'reaper' ? 3 : 0)]
-      a.suche88 = ctx.time + 0.55
-    }
-    const u = a.kontakte88[0]
-    if (!u) return
-    const p = center(u)
-    if (q) {
-      if (!clear(q.pos, p)) {
-        a.kontakte88 = []
-        return
-      }
-      q.sollYaw = angle(q.kurs + clamp(angle(face(q.pos, p) - q.kurs), -1.12, 1.12))
-      q.sollPitch = clamp(Math.atan2(p.y - q.pos.y, dist(q.pos, p)), -1.56, -0.07)
-    } else {
-      a.x = p.x
-      a.y = p.y
-      a.z = p.z
-    }
-    a.kreis88 = null
-    u.spotted = ctx.time + 2
-  }
-
-  function fire(a, mode = predator) {
+  function fire(a, mode = predator, held) {
     const v = ctx.camera.getWorldDirection(new T.Vector3())
     const pos = ctx.camera.position.clone()
     const self = a.art === 'predator'
+    if (!self) pos.addScaledVector(v, 0.93)
     const far = self ? 480 : 540
     const hit = self || mode.bombe88 || mode.gelenkt ? ctx.ordnance(pos, v, far) : null
     const d = hit?.distance ?? far
-    const blocked = (self || mode.gelenkt) && smoke(pos, hit?.point ?? pos.clone().addScaledVector(v, d))
+    const blocked =
+      ((self || mode.gelenkt) && smoke(pos, hit?.point ?? pos.clone().addScaledVector(v, d))) ||
+      (mode.gelenkt && a.stoerung > ctx.time)
     const q = {
       pos,
       v,
@@ -72,6 +33,7 @@ export function createRounds(ctx) {
       speed: mode.speed,
       ab: ctx.time,
       impact: {
+        art: a.art,
         damage: mode.kraft,
         radius: mode.radius,
         id: mode.id,
@@ -91,6 +53,8 @@ export function createRounds(ctx) {
         tempo = Math.max(35, d) / 3.5
       Object.assign(q, {
         predator: true,
+        ort: pos,
+        bis: ctx.time + 5.4,
         ende: null,
         speed: tempo,
         tempo,
@@ -101,7 +65,7 @@ export function createRounds(ctx) {
         sollYaw: yaw,
         sollPitch: pitch,
         boost: false,
-        losgelassen: !!ctx.tap,
+        losgelassen: !held,
       })
       a.flug = q
       a.schuss = ctx.time + ladezeit
@@ -119,21 +83,6 @@ export function createRounds(ctx) {
     ctx.airSound?.shot(a.art, mode)
     a.abfeuern88 = ctx.time
     return true
-  }
-
-  function predatorFire(a, impulse) {
-    const q = a.flug
-    if (!a.flug) {
-      if (impulse && ctx.time + 1e-8 >= a.schuss) fire(a)
-      return
-    }
-    if (q.ende !== null) return
-    if (!ctx.fire || ctx.tap) q.losgelassen = true
-    if (impulse && q.losgelassen && !q.boost) {
-      q.boost = true
-      q.speed = flugtempo(q)
-      ctx.airSound?.cue('raketenstart')
-    }
   }
 
   function step(q, dt, connected) {
@@ -154,7 +103,13 @@ export function createRounds(ctx) {
     }
     if (q.folge87) {
       const p = center(q.folge87)
-      if (!hostile(q.folge87) || q.pos.distanceToSquared(p) < 1e-6 || !clear(q.pos, p)) q.folge87 = null
+      if (
+        (ctx.flight?.hof?.stoerung ?? 0) > ctx.time ||
+        !hostile(q.folge87) ||
+        q.pos.distanceToSquared(p) < 1e-6 ||
+        !clear(q.pos, p)
+      )
+        q.folge87 = null
       else q.v.subVectors(p, q.pos).normalize()
     }
     const hit = ctx.ordnance(q.pos, q.v, len)
@@ -168,7 +123,7 @@ export function createRounds(ctx) {
     q.ergebnis = lost ? 'Sicht verloren' : !hit ? 'Verfehlt' : hit.target ? 'Treffer' : 'Einschlag'
     if (!lost && hit) {
       ctx.impact(q.pos, q.v, q.impact, hit)
-      ctx.airSound?.impact(q.mode.waffe)
+      ctx.airSound?.impact(q.mode.waffe, q.pos, q.mode.auto)
     }
     return true
   }
@@ -176,5 +131,5 @@ export function createRounds(ctx) {
     for (let i = rounds.length - 1; i >= 0; i--)
       if (step(rounds[i], dt, rounds[i] === linked)) rounds.splice(i, 1)
   }
-  return { rounds, contacts, follow, fire, predatorFire, update }
+  return { rounds, fire, update }
 }

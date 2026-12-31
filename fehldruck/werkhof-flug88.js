@@ -54,6 +54,9 @@ export function wartung88(h,id){
 export function repariere88(h,id,emit){
  const kosten=wartung88(h,id)
  if(!kosten||h.phase==='niederlage'||!buche(h,-kosten,'Flugwartung','reparatur',id||'flotte'))return false
+ return instandsetzen88(h,id,emit)
+}
+export function instandsetzen88(h,id,emit){
  for(const a of Object.values(h.systeme))if((!id||a.art===id)&&a.zelle88<100){
   a.zelle88=100;a.repariert88=h.zeit
  }
@@ -65,6 +68,7 @@ export function repariere88(h,id,emit){
 // Bei Rauch, Deckung oder Störung wird kein letztes Ziel extrapoliert.
 const ort=e=>e.box?{x:e.x,y:e.box.y,z:e.z}:eyes(e)
 function sichtbar(s,b,e){
+ if(s.luftraum)return s.luftraum.sichtbar(b,e)
  if(!e?.hp||e.hp<0||Math.abs(e.x)>randX||e.z< -randZ||e.z>kanalZ+3||
     e.ko||e.abgerechnet||e.escaped||e.resigned||e.board||e.friendly||e.protected||e.civilian||e.disarmed)return false
  const p=ort(e)
@@ -158,7 +162,7 @@ export function zielhilfe88(s,a,i,emit){
  }
  const e=a.kontakte88?.[0],q=a.flug
  if(e){
-  const p=ort(e)
+  const p=s.luftraum?s.luftraum.punkt(e):ort(e)
   if(q){
    if(sichtbar(s,q.pos,e)){
     q.sollYaw=face(q.pos,p);q.sollPitch=Math.atan2(p.y-q.pos.y,dist(q.pos,p))
@@ -211,10 +215,10 @@ export function steuern88(s,a,i,dt,f){
  const gl=1-Math.exp(-dt*4.2)
  let bank=x,dx,dz
  if(jet){
-  const d=Math.max(Math.abs(b.x)/randX,Math.abs(b.z)/randZ)
+  const d=s.luftraum?s.luftraum.rand(b,a):Math.max(Math.abs(b.x)/randX,Math.abs(b.z)/randZ)
   if(d>.84)a.wenden=true
   else if(d<.7)a.wenden=false
-  const innen=angle(face(b,{x:0,z:0})-a.kurs)
+  const innen=angle(face(b,s.luftraum?s.luftraum.mitte(b,a):{x:0,z:0})-a.kurs)
   const kreis=angle(soll+Math.atan2(29,abstand-59)-a.kurs)
   const steuer=a.wenden?clamp(innen*3,-2.7,2.7):auto?clamp(kreis*1.65,-1.35,1.35):x*1.45
   bank=clamp(steuer/1.6,-1,1)
@@ -236,6 +240,10 @@ export function steuern88(s,a,i,dt,f){
  const groesse=1-Math.exp(-dt*4)
  a.bank+=(bank-a.bank)*groesse
  const x0=b.x,z0=b.z
+ if(s.luftraum){
+  s.luftraum.versetzen(a,dt,dx,dz,!jet&&!auto&&!a.kontakte88?.length)
+  return
+ }
  b.x=clamp(b.x+dx*dt,-randX,randX);b.z=clamp(b.z+dz*dt,-randZ,randZ)
  if(jet||a.art==='littlebird'){
   if(!tiefflug(s,a,dt,dx,dz)){b.x=x0;b.z=z0}
@@ -277,7 +285,11 @@ export function hintergrund88(s,dt,emit){
      b.x+=(punkt.x-b.x)*f;b.z+=(punkt.z-b.z)*f
      if(d<.1)delete a.raeumen88
     }
-   }else b.y=absinken(b.y,Math.max(flotte87[a.art].hoehe,anflughoehe(h,b,false)),dt*8)
+   }else{
+    const hoehe=flotte87[a.art].hoehe
+    const ziel=s.luftraum?s.luftraum.boden(b.x,b.z)+hoehe:Math.max(hoehe,anflughoehe(h,b,false))
+    b.y=absinken(b.y,ziel,dt*8)
+   }
    a.tempo*=Math.exp(-dt*4)
    a.bank*=Math.exp(-dt*4)
    delete a.landung88

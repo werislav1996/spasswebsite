@@ -1,10 +1,10 @@
 import {add,clamp,clear,dist,eyes,len,stand,vec,wall} from './space.js'
-import {floorAt} from './layout.js'
+import {bodenImGebiet,floorAt} from './layout.js'
 export const schwebt53=r=>r?.art==='pendel'||r?.art==='fassade'
 // Die Höhe gilt relativ zum Start der Bewegung. Die Kartenoberkante
 // der alten Innenräume bleibt ausserhalb der Kampagne unverändert.
-const decke=(s,p)=>s.sw?p.y+20:20
-const steighoehe=(s,p)=>s.sw?p.y+15.95:15.95
+const decke=(s,p)=>(s.sw||s.schwer142?.huttwil)?p.y+20:20
+const steighoehe=(s,p)=>(s.sw||s.schwer142?.huttwil)?p.y+15.95:15.95
 const gurt=p=>({x:p.x,y:p.y+1.19,z:p.z})
 const punkt=p=>({x:p.x,y:p.y,z:p.z})
 export function hochanker53(s,von,richtung,weite){
@@ -56,7 +56,7 @@ export function zugschritt53(s,r,dt){
  }
  const boden=floorAt(q.x,q.z,q.y,s)
  if(q.y<boden){q.y=boden;r.vy=0}
- if(q.y>steighoehe(s,r.ankerpunkt)||q.y<0||!stand(s,q.x,q.y,q.z,.32,1.76)||len(q,p)>.41||!clear(s,gurt(q),z,.075))return false
+ if(q.y>steighoehe(s,r.ankerpunkt)||!bodenImGebiet(s,q.x,q.z,q.y)||!stand(s,q.x,q.y,q.z,.32,1.76)||len(q,p)>.41||!clear(s,gurt(q),z,.075))return false
  Object.assign(p,q,{ground:false,vy:0,speed:0,sprinting:false,lean:0})
  return true
 }

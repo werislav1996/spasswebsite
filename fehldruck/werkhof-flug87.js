@@ -87,7 +87,8 @@ function fliegen(s,a,i,dt,f){
   const v=vec(yaw,pitch),r=vec(yaw+Math.PI/2),u=vec(yaw,pitch+Math.PI/2)
   for(const achse of ['x','y','z'])v[achse]+=r[achse]*rechts+u[achse]*oben
   const strahl=vec(Math.atan2(v.x,-v.z),Math.min(-.069,Math.atan2(v.y,Math.hypot(v.x,v.z))))
-  markieren(a,wall(s,b,strahl,(b.y+2)/-strahl.y).at)
+  if(s.luftraum)s.luftraum.markieren(a,strahl,540)
+  else markieren(a,wall(s,b,strahl,(b.y+2)/-strahl.y).at)
  }
  const {yaw,pitch}=blick87(a)
  const schritt=dt*2.4*clamp(Math.cos(pitch)*4)
@@ -111,6 +112,12 @@ export function flugSchritt87(s,a,i,dt,emit,abschuss){
  a.abzug=!!i.fire
  if(!druck||q.bis>t+1e-8||a.aussen88)return
  if(m.dienst){
+  if(s.luftraum){
+   if(!s.luftraum.winde(a,m))return
+   a.last={...punkt(a),ab:t,art:m.dienst}
+   q.mag=0;a.schuss=q.bis=t+m.laden/rate
+   return
+  }
   const b=blick87(a),p=wall(s,b,vec(b.yaw,b.pitch),b.far).at
   if(!position(p)||!transport87(s,m.dienst,p,emit,reichweite(h,a.art))){
    a.hinweis=m.dienst==='trupp'&&h.soldaten87.filter(e=>e.dienst==='luft').length>=6?'Lufttrupp vollständig':'Kein gültiges Ziel'

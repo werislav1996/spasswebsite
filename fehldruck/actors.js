@@ -1311,6 +1311,27 @@ function delivery(scene,images){
  bake(route)
  return {root,door,diana,lights,reverseLamp,wheels,hatch,shutter,column,route}
 }
+export function bodenwaffen142(stage,spritzer=null){
+ // Abgelegte Hauptwaffen sind echte Werkstattmodelle inklusive Visier,
+ // Magazin und Unterlauf. Nur in einem sichtbaren Umkreis Modelle aufbauen.
+ const bodenPool=[]
+ return function eigeneWaffen(s,o){
+  let n=0
+  for(const q of s.abgelegt142||[]){
+   if(dist(s.p,q)>23)continue
+   const r=bodenPool[n]??=joint(stage)
+   n++
+   const id=modellnummer(s.w,q.gun)
+   if(r.userData.exemplar!==id){
+    r.clear();r.add(abgelegt(s.w,q.gun));r.userData.exemplar=id
+    r.name='Ablage · '+q.gun.id
+   }
+   r.position.set(q.x,q.y-.055,q.z);r.rotation.y=q.yaw;r.visible=true
+   if(o&&spritzer)spritzer.ablage(r.children[0],q,s,o)
+  }
+  for(;n<bodenPool.length;n++)bodenPool[n].visible=false
+ }
+}
 export function cast(scene,images,s,stage=scene){
  const bildfeld=new T.Frustum(),projektion=new T.Matrix4()
  const umkreis=new T.Sphere(new T.Vector3(),2.35)
@@ -1344,25 +1365,6 @@ export function cast(scene,images,s,stage=scene){
   }
   r.loot.position.set(at.x,at.y,at.z)
   r.loot.rotation.set(.91*(1-u),at.yaw??e.id*1.753,.34*(1-u),'YXZ')
- }
- // Abgelegte Hauptwaffen sind echte Werkstattmodelle inklusive Visier,
- // Magazin und Unterlauf. Nur in einem sichtbaren Umkreis Modelle aufbauen.
- const bodenPool=[]
- function eigeneWaffen(s,o){
-  let n=0
-  for(const q of s.abgelegt142||[]){
-   if(dist(s.p,q)>23)continue
-   const r=bodenPool[n]??=joint(stage)
-   n++
-   const id=modellnummer(s.w,q.gun)
-   if(r.userData.exemplar!==id){
-    r.clear();r.add(abgelegt(s.w,q.gun));r.userData.exemplar=id
-    r.name='Ablage · '+q.gun.id
-   }
-   r.position.set(q.x,q.y-.055,q.z);r.rotation.y=q.yaw;r.visible=true
-   if(o)spritzer.ablage(r.children[0],q,s,o)
-  }
-  for(;n<bodenPool.length;n++)bodenPool[n].visible=false
  }
  const rigs=[],pool=[],ted=cat(scene,images),van=delivery(scene,images)
  const lara=person(joint(scene,85,5,27.52),'lara',images)
@@ -1562,6 +1564,7 @@ export function cast(scene,images,s,stage=scene){
  }
 
  const spritzer=spritzBild52(stage,1024)
+ const eigeneWaffen=bodenwaffen142(stage,spritzer)
  function update(s,dt,options={}){
   spritzer.start()
   const {t,flags:f,p}=s
