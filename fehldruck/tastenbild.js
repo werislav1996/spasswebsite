@@ -64,7 +64,7 @@ export function tastenbild(s,q,mobile){
  const lehnen=!kompakt||w.aim>.15&&(Math.abs(w.wallSide||0)>.08||p.lean||w.brace>.12)
  const sprung=!!p.sprinting&&p.speed>=4.6&&p.ground
  const drohne=s.sw?.adlerauge?.drohnen,fern=!!drohne?.aktiv
- const ort=s.huttwil,platz=ort?.fahrt
+ const ort=s.huttwil,platz=ort?.fahrt,bord=ort&&luft?.art==='ac'
  const aufFuss=!v&&!lift&&!fern&&!platz&&!ort?.sprung
  const turm=s.turm142?.fern
  const funk=aufFuss&&(turm?s.turm142:s.drohne136||(s.boden138?.dienst==='hand'&&s.boden138))
@@ -82,7 +82,7 @@ export function tastenbild(s,q,mobile){
   fire:platz.bewaffnet,aim:platz.bewaffnet,alt:b,reload:platz.bewaffnet,
   jump:platz.fahren,crouch:platz.pilot,swap:!platz.konvoi,melee:platz.bewaffnet&&!platz.konvoi
  })
- if(ort?.sprung)tasten.swap=false
+ if(ort?.sprung||bord)tasten.swap=false
  for(const btn of touch.children){
   const key=btn.dataset.key
   if(!key||key==='slowPress')continue
@@ -133,7 +133,7 @@ export function tastenbild(s,q,mobile){
   }else if(fern&&key==='fire'){
    const q=drohne.angriff,rest=predatorRest(s),frei=q?q.ende===null&&q.losgelassen&&!q.boost:!rest
    a={icon:'fire',text:q?q.boost?'Aktiv':'Boost':frei?'Feuer':Math.ceil(rest)+' s',locked:!frei}
-  }else if(key==='swap'&&v?.kind==='ac')a={icon:'zoom',text:bordWinkel(v,(v.stufe+1)%3)+'°'}
+  }else if((key==='swap'||bord&&key==='aim')&&v?.kind==='ac')a={icon:'zoom',text:bordWinkel(v,(v.stufe+1)%3)+'°'}
   else if(key==='swap'&&v?.kind==='tank')a={icon:'zoom',text:['3×','6×','1×'][v.stufe??0]}
   else if(key==='reload'&&(s.boden138&&g.id==='murmeltier'||s.drohne136))a={icon:'reload',text:s.drohne136?(s.drohne136.spion?'Rückruf':'Abbruch'):s.boden138.heim?'Manuell':'Rückruf'}
   else if(key==='reload'&&v?.kind==='tank')a={icon:'thermal',text:v.waerme?'Tag':'Wärme'}

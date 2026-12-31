@@ -546,7 +546,7 @@ export function printWorld(renderer,scene,detail,fall){
  // Ein Schattenpass für die Häuser und Bäume der unmittelbaren Umgebung.
  // Auf gleicher Position bleibt das Tiefenbild beim Umschauen erhalten.
  let cx=Infinity,cz=Infinity,az=Infinity,h=Infinity
- function shade(x,y,z,s,ac){
+ function shade(x,y,z,s,station,ctx){
    kit.uniforms.bildhoehe.value=renderer.domElement.height
    licht.setze(s)
    lichter.update(x,z,s.stunde,s.nacht)
@@ -555,7 +555,7 @@ export function printWorld(renderer,scene,detail,fall){
    // Auch im Stand folgt die Schattenkarte dem wechselnden Sonnenstand.
    // Der Shader liest diesen lokalen Schatten nur bis 161 m Kameradistanz.
    // Im hohen Orbit entfällt der zweite Weltdurchlauf für jeden Schwenk.
-   if(s.direkt<.001||ac&&ac.optik.y-y>240)return
+   if(s.direkt<.001||station&&(ctx?.camera.position.y??station.optik.y)-y>240)return
    const winkel=Math.atan2(s.ost,s.sued)
    if(Math.hypot(cx-x,cz-z)<32&&Math.abs(az-winkel)<.008&&Math.abs(h-s.hoch)<.004)return
    cx=x;cz=z;az=winkel;h=s.hoch
@@ -568,10 +568,25 @@ export function printWorld(renderer,scene,detail,fall){
      scene.overrideMaterial=depth
      renderer.setRenderTarget(shadow)
      renderer.render(scene,sun)
+     shared.buildingsDepth.value=shadow.depthTexture
    }finally{
      renderer.setRenderTarget(before)
      scene.overrideMaterial=original
    }
+ }
+ // Nach einem wiederhergestellten WebGL-Kontext ist die Tiefentextur
+ // leer, selbst wenn Kamera und Uhrzeit exakt gleich geblieben sind.
+ shade.invalidate=()=>{
+   cx=cz=az=h=Infinity
+   // Im hohen Orbit findet der nächste Schattenpass erst bei der
+   // Rückkehr statt. Bis dahin darf der Shader keine alte Karte lesen.
+   shared.buildingsDepth.value=null
+   matrix.makeScale(0,0,0).setPosition(2,2,2)
+ }
+ shade.dispose=()=>{
+   shade.invalidate()
+   shadow.dispose()
+   depth.dispose()
  }
  return {kit,material,shade}
 }

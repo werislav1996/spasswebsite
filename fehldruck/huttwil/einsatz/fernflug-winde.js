@@ -2,7 +2,7 @@
 // Keine Hilfstruppe und keine Übertragung der Werkhof-Währung in die Welt.
 import { windradius87 } from '../../werkhof-flotte87.js'
 import { dist, clamp } from './auftraege.js'
-import { fuhrpark, loadModel } from './fahrzeuge-modelle.js'
+import { fuhrpark } from './fahrzeuge-modelle.js'
 
 export function createWinch(ctx) {
   const vehicles = ctx.vehicles
@@ -12,8 +12,8 @@ export function createWinch(ctx) {
   function cargo() {
     if (humvee || loading || !ctx.renderer) return
     loading = true
-    loadModel('Humvee')
-      .then(({ body }) => {
+    vehicles.loadCargo()
+      .then((body) => {
         humvee = body
         humvee.visible = false
         humvee.name = 'UH-60 · Aussenlast'
@@ -105,12 +105,12 @@ export function createWinch(ctx) {
     const u = clamp((ctx.time - start) / (kind === 'fracht' ? 3.4 : 2.4), 0, 1)
     job.fraction = u * u * (3 - 2 * u)
     if (kind === 'fracht' && humvee) {
-      humvee.visible = u < 1
+      humvee.visible = u < 1 && vehicles.modelReady('Humvee')
       humvee.rotation.y = -to.yaw
       humvee.position.copy(from)
       humvee.position.y -= 4
       humvee.position.lerp(to, job.fraction)
-      job.cargo = humvee.position
+      job.cargo = humvee.visible ? humvee.position : null
     }
     if (u < 1) return
     job = null

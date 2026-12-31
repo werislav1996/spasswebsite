@@ -115,6 +115,11 @@ export const fuhrpark = Object.fromEntries(
   }),
 )
 
+// Bordmarkierungen und Fernsilhouetten haben dieselbe Reichweite.
+export function sichtweite(v, time) {
+  return v.story || time < v.stripUntil ? 1100 : 720
+}
+
 // Begrenzter Reader für die unkomprimierten, in sich geschlossenen GLB-2.0-Dateien
 // aus der Werkstatt. Keine zweite Three.js-Version und keine externen Texturen.
 // BufferViews der fünf Assets sind dicht gepackt. Die Positions- und
@@ -122,16 +127,29 @@ export const fuhrpark = Object.fromEntries(
 const types = { 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }
 const components = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }
 const names = { POSITION: 'position', NORMAL: 'normal', TEXCOORD_0: 'uv', TANGENT: 'tangent' }
-const copies = new Map()
-
-async function textureFrom(bytes, mimeType) {
+// Die Originaldateien bleiben unverändert. Nur das auf dem Gerät gehaltene
+// Bild wird verkleinert. Die WebGL-Wiederherstellung kann es erneut nutzen.
+function verkleinern(image, limit) {
+  const scale = limit / Math.max(image.width, image.height)
+  if (scale >= 1) return image
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(1, Math.round(image.width * scale))
+  canvas.height = Math.max(1, Math.round(image.height * scale))
+  const g = canvas.getContext('2d')
+  if (!g) return image
+  g.drawImage(image, 0, 0, canvas.width, canvas.height)
+  return canvas
+}
+async function textureFrom(bytes, mimeType, limit = Infinity) {
   if (typeof document === 'undefined') return null
   const url = URL.createObjectURL(new Blob([bytes], { type: mimeType }))
   try {
-    const map = await new T.TextureLoader().loadAsync(url)
+    const image = await new T.ImageLoader().loadAsync(url)
+    const map = new T.Texture(verkleinern(image, limit))
     map.flipY = false
     map.wrapS = map.wrapT = T.RepeatWrapping
     map.colorSpace = T.SRGBColorSpace
+    map.needsUpdate = true
     return map
   } finally {
     URL.revokeObjectURL(url)
@@ -153,18 +171,29 @@ export async function lesenGLB(data, readTexture = textureFrom) {
     const array = new A(data, start + (view.byteOffset || 0) + (a.byteOffset || 0), a.count * width)
     return new T.BufferAttribute(array, width, !!a.normalized)
   }
-  const textures = new Map()
+  // Die Räder des BTR referenzieren zehn separat eingebettete Kopien
+  // desselben Bildes. Ein Dateivergleich vor dem Dekodieren reicht.
+  const textures = []
+  let queue = Promise.resolve()
   function texture(index) {
-    if (!textures.has(index)) {
-      const img = doc.images[doc.textures[index].source],
-        view = doc.bufferViews[img.bufferView]
-      const bytes = new Uint8Array(data, start + (view.byteOffset || 0), view.byteLength)
-      textures.set(index, readTexture(bytes, img.mimeType))
+    const img = doc.images[doc.textures[index].source],
+      view = doc.bufferViews[img.bufferView]
+    const bytes = new Uint8Array(data, start + (view.byteOffset || 0), view.byteLength)
+    for (const old of textures) {
+      if (old.index === index) return old.map
+      if (old.bytes.length !== bytes.length) continue
+      let i = 0
+      while (i < bytes.length && bytes[i] === old.bytes[i]) i++
+      if (i === bytes.length) return old.map
     }
-    return textures.get(index)
+    const map = (queue = queue.then(() => readTexture(bytes, img.mimeType)))
+    textures.push({ index, bytes, map })
+    return map
   }
+  const used = new Set(doc.meshes.flatMap((m) => m.primitives.map((p) => p.material)))
   const materials = await Promise.all(
-    doc.materials.map(async (item) => {
+    doc.materials.map(async (item, index) => {
+      if (!used.has(index)) return null
       const p = item.pbrMetallicRoughness || {},
         rgba = p.baseColorFactor || [1, 1, 1, 1]
       const glass = item.alphaMode === 'BLEND'
@@ -224,22 +253,7 @@ export async function lesenGLB(data, readTexture = textureFrom) {
     }
   return { body, doors }
 }
-export async function loadModel(id) {
-  if (!fuhrpark[id] || id === 'Apache') throw Error('Fahrzeug fehlt')
-  if (!copies.has(id)) {
-    const url = new URL('./modelle/' + id + '.glb', import.meta.url)
-    const read = fetch(url)
-      .then(async (r) => {
-        if (!r.ok) throw Error(id + ' · HTTP ' + r.status)
-        return lesenGLB(await r.arrayBuffer())
-      })
-      .catch((err) => {
-        copies.delete(id)
-        throw err
-      })
-    copies.set(id, read)
-  }
-  const source = await copies.get(id)
+function kopie(source) {
   const body = source.body.clone(true),
     materials = new Map()
   body.traverse((m) => {
@@ -250,3 +264,99 @@ export async function loadModel(id) {
   const doors = source.doors.map((d) => ({ ...d, node: body.getObjectByName(d.name) }))
   return { body, doors, materials }
 }
+
+// Alle Fahrzeuge eines Einsatzes teilen die Geometrie und die Bilddaten.
+// Lack, Türen, Rotoren und Schaden werden pro Fahrzeug animiert.
+export function fahrzeuglager(ctx = {}, readTexture = textureFrom) {
+  const copies = new Map()
+  const bilder = new Map()
+  const wartend = new Map()
+  const ressourcen = new Set()
+  const { renderer } = ctx
+  const limit = () => (ctx.grafik?.schonend ? 256 : ctx.mobile ? 512 : 1024)
+  const controller = new AbortController()
+  const { signal } = controller
+  let laufend
+
+  async function lesen(id) {
+    signal.throwIfAborted()
+    const url = new URL('./modelle/' + id + '.glb', import.meta.url)
+    const r = await fetch(url, { signal })
+    if (!r.ok) throw Error(id + ' · HTTP ' + r.status)
+    const maps = []
+    const source = await lesenGLB(await r.arrayBuffer(), async (bytes, mime) => {
+      signal.throwIfAborted()
+      const map = await readTexture(bytes, mime, limit())
+      if (map) maps.push(map)
+      return map
+    })
+    signal.throwIfAborted()
+    source.body.traverse((o) => {
+      if (!o.isMesh) return
+      ressourcen.add(o.geometry)
+      ressourcen.add(o.material)
+    })
+    for (const map of maps) ressourcen.add(map)
+    if (maps.length && renderer?.initTexture) {
+      bilder.set(id, maps)
+      wartend.set(id, [...maps])
+    }
+    return source
+  }
+  async function load(id) {
+    signal.throwIfAborted()
+    if (!fuhrpark[id] || id === 'Apache') throw Error('Fahrzeug fehlt')
+    if (!copies.has(id)) {
+      // Auch Auftragsfahrzeuge und Aussenlasten belegen nur einen Ladeplatz.
+      const read = laufend ? laufend.then(() => lesen(id)) : lesen(id)
+      const fertig = () => {
+        if (laufend === job) laufend = null
+      }
+      const job = read.then(fertig, () => {
+        copies.delete(id)
+        fertig()
+      })
+      laufend = job
+      copies.set(id, read)
+    }
+    const source = await copies.get(id)
+    signal.throwIfAborted()
+    return kopie(source)
+  }
+  function render(vorrang) {
+    if (!wartend.size || renderer.getContext?.().isContextLost()) return false
+    const id = wartend.has(vorrang) ? vorrang : wartend.keys().next().value
+    const maps = wartend.get(id)
+    const map = maps.pop()
+    const klein = verkleinern(map.image, limit())
+    if (klein !== map.image) {
+      map.image = klein
+      map.needsUpdate = true
+    }
+    renderer.initTexture(map)
+    if (!maps.length) wartend.delete(id)
+    return true
+  }
+  function contextLost() {
+    // Auch die derzeit nicht sichtbaren Modelle haben noch WebGL-Listener
+    // des alten Kontexts. Die Geometrie- und Bilddaten bleiben verfügbar.
+    for (const res of ressourcen) res.dispose()
+  }
+  function restore() {
+    wartend.clear()
+    for (const [id, maps] of bilder) wartend.set(id, [...maps])
+  }
+  function dispose() {
+    controller.abort()
+    contextLost()
+    ressourcen.clear()
+    copies.clear()
+    bilder.clear()
+    wartend.clear()
+  }
+  return { load, render, contextLost, restore, dispose, ready: (id) => !wartend.has(id) }
+}
+
+// Ohne WebGL kann der Reader auch einzeln für die Modellprüfung laufen.
+const dateien = fahrzeuglager()
+export const loadModel = dateien.load

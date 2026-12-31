@@ -68,7 +68,7 @@ export function instandsetzen88(h,id,emit){
 // Bei Rauch, Deckung oder Störung wird kein letztes Ziel extrapoliert.
 const ort=e=>e.box?{x:e.x,y:e.box.y,z:e.z}:eyes(e)
 function sichtbar(s,b,e){
- if(s.luftraum)return s.luftraum.sichtbar(b,e)
+ if(s.luftraum)return s.luftraum.zielsicht(b,e)
  if(!e?.hp||e.hp<0||Math.abs(e.x)>randX||e.z< -randZ||e.z>kanalZ+3||
     e.ko||e.abgerechnet||e.escaped||e.resigned||e.board||e.friendly||e.protected||e.civilian||e.disarmed)return false
  const p=ort(e)
@@ -106,6 +106,7 @@ export function zielwahl88(s,a,emit){
  const alt=a.kontakte88
  if(alt?.length>1&&a.art==='reaper'){
   a.kontakte88=[...alt.slice(1),alt[0]]
+  if(s.luftraum)a.kontakte88=a.kontakte88.filter(e=>sichtbar(s,a.optik,e))
  }else a.kontakte88=alt?.length?[]:erfassen(s,a,true)
  sound(emit,a.kontakte88.length?'hofPeiler88':'click')
  a.suche88=s.hof.zeit+2

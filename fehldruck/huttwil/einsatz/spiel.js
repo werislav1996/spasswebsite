@@ -13,6 +13,7 @@ import { createCombat } from './gefecht.js'
 import { createAir } from './luft.js'
 import { createTablet } from './tablet.js'
 import { bindControls } from './steuerung.js'
+import { grafikFreigeben, kartenGrafik } from './grafik.js'
 
 const T = globalThis.THREE
 export async function startEinsatz(ctx) {
@@ -29,6 +30,7 @@ export async function startEinsatz(ctx) {
     drawOnce = true
   Object.assign(ctx, {
     phase: 'intro',
+    grafik: kartenGrafik(ctx),
     saved,
     mobile: ctx.controls.mobile(),
     time: 0,
@@ -186,6 +188,7 @@ export async function startEinsatz(ctx) {
     life.abort()
     suspend('title')
     ctx.missions.stopStory('death')
+    ctx.vehicles.dispose()
     ctx.strip.dispose?.()
     ctx.strip.reset()
     ctx.ton.dispose()
@@ -200,23 +203,7 @@ export async function startEinsatz(ctx) {
     scene.remove(camera)
     // Nur die nachgeladene Kartenwelt freigeben. Die Hände und der
     // Renderer gehören dem Hauptspiel und bleiben im nächsten Modus aktiv.
-    const used = new Set()
-    function release(q) {
-      if (!q || used.has(q)) return
-      used.add(q)
-      q.dispose?.()
-    }
-    ctx.einsammeln()
-    scene.traverse((o) => {
-      if (o.isInstancedMesh) release(o)
-      release(o.geometry)
-      for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
-        if (!m) continue
-        for (const v of Object.values(m)) if (v?.isTexture) release(v)
-        release(m)
-      }
-    })
-    renderer.renderLists.dispose()
+    grafikFreigeben(ctx)
   }
   function audio() {
     if (!ctx.muted) fehlAudio.unlock()
@@ -384,9 +371,28 @@ export async function startEinsatz(ctx) {
     else ctx.toast('F · Neben einem Fahrzeug oder am eigenen Posten')
   }
   function resize() {
-    ctx.resizeView()
+    ctx.resizeView(ctx.grafik)
     drawOnce = true
     ctx.ui.resize()
+  }
+  function grafikVerloren() {
+    ctx.grafik.verlust()
+    save(true)
+    ctx.strip.dispose()
+    ctx.vehicles.contextLost()
+    grafikFreigeben(ctx)
+  }
+  function grafikWiederDa() {
+    // Three.js hat den Kontext neu aufgebaut. Die Schattenkarte und
+    // Zwischenbilder gehören noch zum vorherigen Bild. Den laufenden
+    // Einsatz und die Kameraposition behalten, bis man weiterspielt.
+    renderer.resetState()
+    renderer.setRenderTarget(null)
+    ctx.strip.reset()
+    ctx.shade.invalidate?.()
+    ctx.vehicles.restore()
+    frameTime = luftRest = 0
+    resize()
   }
   function fov(n) {
     if (camera.fov === n) return
@@ -471,15 +477,15 @@ export async function startEinsatz(ctx) {
   }
   function draw(dt) {
     const { x, z } = ctx.arsenal.remote ? camera.position : ctx.flight.air() ? ctx.flight.center : p
-    const ac = ctx.flight.air() && ctx.flight.active === 'ac' ? ctx.flight.state : null
-    ctx.umgebung(x, z, ac)
+    const station = ctx.flight.air() ? ctx.flight.state : null
+    ctx.umgebung(x, z, station, ctx)
     const haus = ctx.innen.update(ctx.phase === 'foot' ? p : { ...p, air: true })
     ctx.clock = ctx.uhr.tick(dt, Date.now(), quiet.matches)
     const s = ctx.clock
     sky.intensity = 2.15 - s.nacht * 1.29
     sun.position.set(s.ost, Math.max(0.2, s.hoch), s.sued)
     sun.intensity = s.direkt * 2
-    ctx.shade(x, ctx.height(x, z), z, s, ac)
+    ctx.shade(x, ctx.height(x, z), z, s, station, ctx)
     const roof = ctx.fall.update(camera, s, p)
     ctx.ton.update(p, s, !!haus, roof)
     ctx.anker = ctx.seil.zeichnen(ctx.phase !== 'foot' || !!ctx.lift)
@@ -488,6 +494,7 @@ export async function startEinsatz(ctx) {
     ctx.canvas.classList.toggle('nachtvisier', ctx.phase === 'foot' && !!ctx.arsenal.status.night)
     ctx.canvas.classList.toggle('hofSchwarz', !!(ctx.flight.infrared && ctx.flight.inverted))
     bodenwaffen(state)
+    ctx.vehicles.render()
     ctx.flight.render()
     renderer.render(scene, camera)
     if (state.mode === 'montage') {
@@ -505,16 +512,23 @@ export async function startEinsatz(ctx) {
     if (ctx.phase !== 'foot') controls.frame(0, { yaw: 0, pitch: 0 }, p.pitch)
   }
   function frame(now) {
-    const dt = frameTime ? clamp((now - frameTime) / 1000, 0, 0.1) : 0
+    const ms = frameTime ? now - frameTime : 0
+    const dt = clamp(ms / 1000, 0, 0.1)
     frameTime = now
     ctx.mobile = controls.mobile()
     if (state.mode === 'feld53') return
-    if (state.mode === 'play' && !ctx.paused && dt > 0) step(dt * (ctx.arsenal.timeScale ?? 1), now)
+    if (state.mode === 'play' && !ctx.paused && dt > 0) {
+      ctx.grafik.messen(ms)
+      step(dt * (ctx.arsenal.timeScale ?? 1), now)
+    }
     if (!ctx.paused || drawOnce) draw(state.mode === 'play' ? dt : 0)
     drawOnce = false
   }
   return {
     frame,
+    grafik: ctx.grafik,
+    grafikVerloren,
+    grafikWiederDa,
     pause,
     resume,
     retry,

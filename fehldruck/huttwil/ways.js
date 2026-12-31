@@ -482,7 +482,7 @@ export function drawWays({THREE,root,material,height,ways,kontakt}) {
           root.add(c.group)
         }
         if (!luft) bauen()
-        else if (luft.stufe) luft.merken(Math.hypot(dx,dz)+65,bauen)
+        else if (luft.stufe || dx*dx+dz*dz < luft.vorlauf**2) luft.merken(Math.hypot(dx,dz)+65,bauen)
       } else if (dx*dx+dz*dz > 125*125 && c.group) {
         root.remove(c.group)
         for (const child of c.group.children) child.geometry.dispose()

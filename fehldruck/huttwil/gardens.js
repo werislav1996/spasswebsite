@@ -540,10 +540,10 @@ export function drawGardens(model){
    for(let i=Math.floor((x-178)/size);i<=Math.floor((x+178)/size);i++){
      for(let j=Math.floor((z-178)/size);j<=Math.floor((z+178)/size);j++){
        const id=key(i,j),d=Math.hypot((i+.5)*size-x,(j+.5)*size-z)
-       const old=loaded.get(id),near=!luft&&d<(old?.near?79:65)
+       const old=loaded.get(id),near=(!luft||luft.boden)&&d<(old?.near?79:65)
        if(d>178||(!near&&!shrubs.has(id)&&!edges.has(id)&&!boeschung.hat(id)))continue
        active.add(id)
-       if(old?.near===near||luft&&old)continue
+       if(old?.near===near||luft&&!luft.boden&&old)continue
        const bauen=()=>{
          if(old?.mesh){root.remove(old.mesh);old.mesh.geometry.dispose()}
          const mesh=plant(i,j,near)

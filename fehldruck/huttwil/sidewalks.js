@@ -622,7 +622,7 @@ export function sidewalks(ways,height){
             model.root.add(part.group)
           }
           if(!luft)bauen()
-          else if(luft.stufe===2)luft.merken(Math.sqrt(d)+90,bauen)
+          else if(luft.stufe===2||d<luft.vorlauf**2)luft.merken(Math.sqrt(d)+90,bauen)
         }else if(d>114*114&&part.group){
           model.root.remove(part.group)
           for(const m of part.group.children)m.geometry.dispose()

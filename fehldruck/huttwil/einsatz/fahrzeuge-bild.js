@@ -2,7 +2,8 @@
 import { waermeWagen, waermePerson } from '../../swiss-waerme.js'
 import { helikopter } from '../../werkhof-flugmodell88.js'
 import { createCrew, soldier } from './crew.js'
-import { loadModel, fuhrpark } from './fahrzeuge-modelle.js'
+import { loadModel, fahrzeuglager, fuhrpark, sichtweite } from './fahrzeuge-modelle.js'
+import { nebelgrenze } from './flugsicht.js'
 import { dist, angle } from './fahrzeuge-raum.js'
 import { motoren } from './fahrzeuge-ton.js'
 const T = globalThis.THREE,
@@ -161,6 +162,21 @@ function smoke() {
 export function werkstatt(ctx, release) {
   const actors = new Map(),
     sound = motoren(ctx)
+  const lager = ctx.renderer ? fahrzeuglager(ctx) : null
+  const load = lager?.load ?? loadModel
+  const modelReady = (id) => !lager || lager.ready(id)
+  let cargo,
+    disposed = false
+  // Auch ein bereits abgesetzter Trupp oder ein entfernter Wagen kann
+  // die letzte benutzte Kopie einer dieser gemeinsamen Formen sein.
+  const gemeinsam = new Set([box, ring, tread, puff, shadowGeo, graphite, paint, glass, dark, fume, shade, amber])
+  function besatzung(node) {
+    node.traverse((o) => {
+      if (!o.isMesh) return
+      gemeinsam.add(o.geometry)
+      gemeinsam.add(o.material)
+    })
+  }
   // Für den Werkhof-Shader liegen die Wärmequellen in Fahrzeugkoordinaten.
   // Nur die Motorlage stammt aus der individuellen GLB-Vermessung.
   const thermik = { hof: true, t: 0 }
@@ -178,7 +194,7 @@ export function werkstatt(ctx, release) {
       view &&
       !ctx.arsenal?.obscured?.(ctx.camera.position, { x: v.x, y: v.y + c.h * 0.57, z: v.z })
     )
-    if (!ir && !a.root.userData.ir && !a.team?.node.userData.ir) return
+    if (!ir && !a.root.userData.ir && !a.team?.node.userData.ir && !a.gunner?.node.userData.ir) return
     if (!a.waerme) {
       a.waerme = waermeWagen(a.root, {
         glb: !c.apache,
@@ -236,7 +252,7 @@ export function werkstatt(ctx, release) {
   async function build(a, v) {
     if (a.body || a.c.apache) return
     if (a.loading) return a.loading
-    a.loading = loadModel(v.kind)
+    a.loading = load(v.kind)
       .then(({ body, materials, doors }) => {
         if (actors.get(v) !== a) {
           for (const m of materials.values()) m.dispose()
@@ -245,6 +261,7 @@ export function werkstatt(ctx, release) {
         // Auch bei bereits aktiver Infrarotkamera das nachgeladene
         // Modell beim nächsten Takt mit seinen neuen Netzen erfassen.
         a.waerme?.zeige(v, thermik, false)
+        body.visible = false
         a.root.add(body)
         const get = (name) => body.getObjectByName(name)
         const c = a.c
@@ -264,12 +281,14 @@ export function werkstatt(ctx, release) {
         if (c.btr || c.hum) a.wheel = cockpit(body, c)
         if (c.hum) {
           a.gunner = soldier(a.turret)
+          besatzung(a.gunner.node)
           a.gunner.node.position.set(0, -0.72, 0.056)
           a.gunner.node.scale.setScalar(0.94)
           a.gunner.pose(0, 0, 0, 0, 0, 0, true)
         }
       })
       .catch((err) => {
+        if (disposed || actors.get(v) !== a) return
         console.warn('Fahrzeugmodell', v.kind, err)
         ctx.toast('Modell fehlt · ' + v.name + ' wird vereinfacht gezeigt')
       })
@@ -294,13 +313,19 @@ export function werkstatt(ctx, release) {
     })
     actors.delete(v)
   }
-  function prepare(v) {
+  async function prepare(v) {
     const a = actors.get(v) || add(v)
-    return build(a, v)
+    await build(a, v)
+    // Während des Ladebilds gibt es noch keinen Spieltakt. Die Texturen
+    // des Einstiegshubschraubers vor dem ersten Einsatz einzeln übertragen.
+    if (v.mode === 'ride') {
+      while (!modelReady(v.kind) && lager.render(v.kind)) {
+        await new Promise((done) => setTimeout(done, 0))
+      }
+    }
   }
   // Beim Schwenk gibt es sofort die Silhouette und die reguläre Trefferhülle.
-  // Abseits der eigenen und der Auftragsfahrzeuge nur ein GLB gleichzeitig
-  // aufbauen. Das nächste Modell folgt der jeweils aktuellen Blickrichtung.
+  // Die Auswahl folgt in allen Flugstationen der aktuellen Blickrichtung.
   let candidate,
     loading = false
   function loadNext() {
@@ -313,6 +338,48 @@ export function werkstatt(ctx, release) {
       loading = false
     })
   }
+  function render() {
+    lager?.render(ctx.phase === 'ride' ? 'UH60' : ctx.vehicles?.current?.kind)
+  }
+  function contextLost() {
+    lager?.contextLost()
+    for (const res of gemeinsam) res.dispose()
+    // In der Wärmeansicht hängen die normalen Lacke nicht an der Szene.
+    for (const a of actors.values()) {
+      a.waerme?.dispose()
+      a.root.userData.ir = false
+      a.waerme = undefined
+      if (a.materials) for (const m of a.materials.values()) m.dispose()
+    }
+    if (cargo) for (const m of cargo.materials.values()) m.dispose()
+  }
+  async function loadCargo() {
+    cargo = await load('Humvee')
+    return cargo.body
+  }
+  function restore() {
+    lager?.restore()
+    if (cargo) cargo.body.visible = false
+    for (const [v, a] of actors) {
+      if (!a.body || modelReady(v.kind)) continue
+      a.body.visible = false
+      a.proxy.visible = v.mode !== 'ride' && v !== ctx.vehicles?.current
+    }
+  }
+  function dispose() {
+    disposed = true
+    candidate = null
+    for (const v of actors.keys()) destroy(v)
+    if (cargo) {
+      cargo.body.removeFromParent()
+      for (const m of cargo.materials.values()) m.dispose()
+      cargo = null
+    }
+    lager?.dispose()
+    for (const res of gemeinsam) res.dispose()
+    gemeinsam.clear()
+    sound.stopAll()
+  }
   function crew(a, v, dt, ground, d) {
     // Das Abseilen der Werkstatt bewegt sich relativ zur Null-Ebene des
     // Landeplatzes. Ein eigener Ursprung erhält die absoluten Geländehöhen.
@@ -320,9 +387,10 @@ export function werkstatt(ctx, release) {
       const node = new T.Group()
       ctx.scene.add(node)
       a.team = { node, frame: new T.Object3D(), unit: createCrew(node, a.c, () => {}) }
+      besatzung(node)
     }
     const { node, frame, unit } = a.team
-    node.visible = d < (v.drop && v.story ? 1100 : v.drop ? 128 : 50)
+    node.visible = a.root.visible && d < (v.drop && v.story ? 1100 : v.drop ? 128 : 50)
     if (!v.drop && !v.fall && !node.visible) return
     node.position.y = v.drop?.ground ?? ground
     frame.position.copy(a.root.position)
@@ -398,12 +466,13 @@ export function werkstatt(ctx, release) {
     const focus = air ? ctx.flight.center : ctx.player
     const d = own ? 0 : dist(v, focus)
     let a = actors.get(v)
-    const mission = !!v.story || ctx.time < v.stripUntil
-    const limit = mission ? 1100 : 720
+    const limit = sichtweite(v, ctx.time)
+    const mission = limit > 720
     if (!a && !v.drop && d > limit) return
     a ??= add(v)
-    const c = a.c,
-      show = d < limit
+    const c = a.c, auge = air && ctx.camera?.position
+    const show = d < limit && (!auge ||
+      (v.x - auge.x) ** 2 + (v.y - auge.y) ** 2 + (v.z - auge.z) ** 2 < nebelgrenze(ctx.clock?.dunst) ** 2)
     if (!show && !a.root.visible && !v.troops && !v.drop && !a.team) {
       sound.tick(v, c, own)
       return
@@ -412,21 +481,23 @@ export function werkstatt(ctx, release) {
     a.root.visible = show
     a.root.position.set(v.x, v.y + 0.036, v.z)
     a.root.rotation.set(v.pitch, -v.yaw, v.bank, 'YXZ')
-    a.shade.visible = d < 185 && v.y - ground < 19
+    a.shade.visible = show && d < 185 && v.y - ground < 19
     if (a.shade.visible) {
       a.shade.position.set(v.x, ground + 0.061, v.z)
       a.shade.rotation.set(-PI / 2, -v.yaw, 0, 'YXZ')
     }
-    if (!a.body && !a.loading && !c.apache && d < (mission ? limit : 350)) {
-      if (own || mission || !air || ctx.flight.active !== 'ac') build(a, v)
+    if (show && !a.body && !a.loading && !c.apache && d < (mission ? limit : 350)) {
+      if (own) build(a, v)
       else if (!loading && (!candidate || d < candidate.d)) candidate = { a, v, d }
     }
-    const detail = !!a.body && (c.apache || mission || d < 270)
-    a.proxy.visible = !detail
+    const detail = !!a.body && (c.apache || mission || d < 270) && modelReady(v.kind)
+    // Die Fernsilhouette ist ein geschlossener Körper. Vom Cockpit oder
+    // aus der Absprungkamera darf sie beim Nachladen nie die Sicht sperren.
+    a.proxy.visible = !detail && !own
     if (a.body) a.body.visible = detail
     if (show) {
       a.angle = (a.angle + dt * v.power * (c.mi ? -20.12 : 27.05)) % tau
-      if (detail) animate(a, v, dt, own)
+      if (detail || (own && a.body)) animate(a, v, dt, own)
       else if (c.air) a.proxy.getObjectByName('Rotor').rotation.y = a.angle
     }
     if (v.troops && (v.drop || d < 50 || a.team)) crew(a, v, dt, ground, d)
@@ -471,5 +542,18 @@ export function werkstatt(ctx, release) {
     dir.set(0, 0, -1).applyQuaternion(q)
     return { at, dir, q }
   }
-  return { update, prepare, loadNext, destroy, optic, stopAll: sound.stopAll }
+  return {
+    update,
+    prepare,
+    loadNext,
+    render,
+    contextLost,
+    restore,
+    dispose,
+    loadCargo,
+    modelReady,
+    destroy,
+    optic,
+    stopAll: sound.stopAll,
+  }
 }

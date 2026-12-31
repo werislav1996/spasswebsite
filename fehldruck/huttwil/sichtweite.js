@@ -32,16 +32,20 @@ export function sichtweite(detail,THREE,einsatz=false){
  // Beim Laden bündeln, damit ein schneller Schwenk nur die fertigen
  // Gruppen einblendet. Der Rundgang braucht keine zweite Detailstufe.
  if(einsatz)for(const tile of tiles)tile.luft=flugkulisse(tile.node,THREE)
- let a=Infinity,b=Infinity,weit=false
- function update(x,z,uebersicht=false){
+ let a=Infinity,b=Infinity,weit=false,fokus=0
+ function update(x,z,uebersicht=false,radius=0){
    for(const g of gruppen)g.visible=(x-g.position.x)**2+(z-g.position.z)**2<305**2
-   if(weit===uebersicht&&(x-a)**2+(z-b)**2<16)return
-   a=x;b=z;weit=uebersicht
+   if(weit===uebersicht&&fokus===radius&&(x-a)**2+(z-b)**2<16)return
+   a=x;b=z;weit=uebersicht;fokus=radius
    for(const tile of tiles){
-     const {u,v,r}=tile,node=weit&&tile.luft||tile.node
+     // Im Zoom nur die Kacheln am Ziel gegen die feineren Originale
+     // tauschen. An der Peripherie bleiben die Sammelgruppen erhalten.
+     const {u,v,r}=tile,d=(u-x)**2+(v-z)**2
+     const nah=fokus&&d<(r+fokus+(tile.aktiv===tile.node?24:0))**2
+     const node=weit&&!nah&&tile.luft||tile.node
      if(tile.aktiv&&tile.aktiv!==node)detail.remove(tile.aktiv)
      tile.aktiv=node
-     if((u-x)**2+(v-z)**2>(r+259)**2){
+     if(d>(r+259)**2){
        if(node.parent)detail.remove(node)
        continue
      }
@@ -52,11 +56,17 @@ export function sichtweite(detail,THREE,einsatz=false){
      }
    }
  }
- // Vor dem Freigeben der Spielwelt auch abgehängte GPU-Puffer erfassen.
- update.einsammeln=()=>{
+ // Nach Kontextverlust bleiben die alternativen Gruppen abgehängt.
+ // Nur beim endgültigen Verlassen die ganze Welt zusammenführen.
+ update.einsammeln=besuchen=>{
+   function sammeln(node){
+     if(!node||node.parent)return
+     if(besuchen)node.traverse(besuchen)
+     else detail.add(node)
+   }
    for(const {node,luft} of tiles){
-     if(!node.parent)detail.add(node)
-     if(luft&&!luft.parent)detail.add(luft)
+     sammeln(node)
+     if(luft!==node)sammeln(luft)
    }
  }
  return update

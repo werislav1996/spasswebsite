@@ -43,6 +43,12 @@
   background: var(--grund);
   text-align: center;
 }
+/* Mit nur einer Lupe bleibt der Platz unter den drei Magazinen frei. */
+@media (orientation: portrait) {
+  #game.morgenrot.opBord #anflug {
+    top: 30.5dvh;
+  }
+}
 /* Bei schmaler Anzeige die IR-Zeile unter Kurs und Zoom lassen. */
 @media (max-width: 680px) {
   #game.morgenrot.hofLuft.hofPredator #hofSystem {

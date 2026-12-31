@@ -941,6 +941,12 @@ export function createVehicles(ctx) {
   return {
     ready,
     list,
+    render: view.render,
+    contextLost: view.contextLost,
+    restore: view.restore,
+    dispose: view.dispose,
+    loadCargo: view.loadCargo,
+    modelReady: view.modelReady,
     space: cargoSpace,
     gunStatus: guns.gunStatus,
     gunKey: guns.gunKey,

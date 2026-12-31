@@ -3,6 +3,7 @@ import { dienstfigur } from '../../actors.js'
 import { jobs, soldierActor } from './soldatentreffer.js'
 import { soldier } from './crew.js'
 import { fernbild } from './soldaten-fernbild.js'
+import { nebelgrenze } from './flugsicht.js'
 const T = globalThis.THREE
 const box = new T.BoxGeometry(),
   farben = new Map()
@@ -116,12 +117,14 @@ export function soldiersView(ctx) {
   // Beinen und Rollenwaffen. Die sechs Plätze folgen der Bildmitte.
   // Der übrige Trupp bleibt im gemeinsamen Zeichenaufruf sichtbar.
   const imFokus = new Set()
-  function nahoptik(units, camera) {
+  const reihenfolge = []
+  function nahoptik(units, camera, grenze) {
     imFokus.clear()
     if (!camera) return
     const ziele = []
     for (const u of units) {
-      if (u.hp <= 0 || (u.story && camera.position.distanceToSquared(u) <= 1100 ** 2)) continue
+      const d2 = camera.position.distanceToSquared(u)
+      if (u.hp <= 0 || d2 >= grenze || (u.story && d2 <= 1100 ** 2)) continue
       const r = u.layer === 'room' && rooms.get(u.postId)
       if (r && (!r.visible || !r.parent.visible)) continue
       const { x, y, z } = auge.set(u.x, u.y + 0.92 - 0.42 * (u.crouch || 0), u.z).project(camera)
@@ -131,6 +134,16 @@ export function soldiersView(ctx) {
     }
     ziele.sort((a, b) => a.abstand - b.abstand)
     for (let j = 0; j < Math.min(6, ziele.length); j++) imFokus.add(ziele[j].u)
+  }
+  function nachEntfernung(units) {
+    // Ein vorbereitetes Skelett pro Rolle. Den ersten Zugriff bekommt
+    // die nächste Wache am Fadenkreuz, unabhängig von der Spawnfolge.
+    // Die Reihenfolge der Simulation bleibt dabei unverändert.
+    reihenfolge.length = 0
+    if (!imFokus.size) return units
+    for (const u of imFokus) reihenfolge.push(u)
+    for (const u of units) if (!imFokus.has(u)) reihenfolge.push(u)
+    return reihenfolge
   }
   // Eine eigene Abzugsfigur pro Rolle verhindert, dass die Rückblende
   // ein gerade für einen anderen Trupp verwendetes Skelett verändert.
@@ -185,11 +198,16 @@ export function soldiersView(ctx) {
     const luft = ctx.flight?.air?.() && ctx.camera?.isPerspectiveCamera
     const sensor = luft && ctx.flight.state
     const fernzoom = sensor?.fernoptik && sensor.zoom && !sensor.flug && !ctx.flight.external
-    const bord = luft && (ctx.flight.active === 'ac' || fernzoom)
+    // Auch in der Übersicht und beim Wechsel zum Absprung die bereits
+    // vorbereiteten Instanzpuffer und denselben Bildrandfilter nutzen.
+    const absprung = ctx.phase === 'ride' || ctx.phase === 'fall' || ctx.phase === 'chute'
+    const bord = luft || (absprung && ctx.camera?.isPerspectiveCamera)
     fern.start(bord ? ctx.camera : null, ctx.canvas?.height || 540)
-    nahoptik(units, bord && (fernzoom || ctx.camera.fov <= 3) && ctx.camera)
-    let aufbau = !schwenk(bord && ctx.flight.center, ctx.camera?.fov, t)
-    for (const u of units) {
+    const grenze = luft ? nebelgrenze(ctx.clock?.dunst) ** 2 : 1600 ** 2
+    const nah = luft && (fernzoom || (ctx.flight.active === 'ac' && ctx.camera.fov <= 3))
+    nahoptik(units, nah && ctx.camera, grenze)
+    let aufbau = !schwenk(bord && ctx.flight?.center, ctx.camera?.fov, t)
+    for (const u of nachEntfernung(units)) {
       const r = u.layer === 'room' && rooms.get(u.postId)
       const d2 = (u.x - cam.x) ** 2 + (u.z - cam.z) ** 2 + (u.y - cam.y) ** 2
       if (
@@ -197,7 +215,7 @@ export function soldiersView(ctx) {
           !(t < u.stripUntil) &&
           (d2 > 110 ** 2 || ctx.options?.versteckt51?.has(soldierActor(u, t)))) ||
         (r && (!r.visible || !r.parent.visible)) ||
-        d2 > 1600 ** 2
+        d2 >= grenze
       ) {
         release(u)
         continue
@@ -208,7 +226,7 @@ export function soldiersView(ctx) {
       // Figur im Fokus nötig. Schützen mit Sicht behalten ihren Mündungspunkt.
       const fokus = imFokus.has(u)
       const fernziel =
-        bord && (d2 > 110 ** 2 || fokus) && u.hp > 0 && (!u.see || d2 > range ** 2) && !(t < u.stripUntil)
+        bord && (d2 > 44 ** 2 || fokus) && u.hp > 0 && (!u.see || d2 > range ** 2) && !(t < u.stripUntil)
       const px = fernziel ? fern.groesse(u) : 0
       if (px < 0) {
         release(u)

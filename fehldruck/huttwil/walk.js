@@ -117,12 +117,18 @@ export async function start(host=null){
  const seil=hakenbild(THREE,scene,camera,haken,player,einsatz)
  // Gleicher Kartenaufbau, getrennte Eingaben, Simulation und Spielstände.
  const luft=flugdetails()
- function umgebung(x,z,ac){
+ function umgebung(x,z,station,ctx){
    monument.update(x,z,performance.now()*.001)
-   if(ac){
-     // Kontaktlicht wirkt nur unter der Kamera, nicht am Fadenkreuz.
-     kontakt.update(ac.optik.x,ac.optik.z)
-     if(luft.planen(ac)){
+   // Auch nach «Zum Heli» sowie während des Absprungs verläuft die
+   // Kartenarbeit weiter in kleinen Schritten. Erst nach dem Abarbeiten
+   // der Bodendetails übernimmt wieder die normale Nahbereichslogik.
+   const phase=ctx?.phase
+   const flug=station||phase==='ride'||phase==='fall'||phase==='chute'||
+     phase==='vehicle'&&camera.position.y-height(x,z)>32
+   if(flug||luft.aktiv){
+     const landung=!station&&(!flug||camera.position.y-height(x,z)<48)
+     kontakt.update(camera.position.x,camera.position.z)
+     if(luft.planen(station,camera,x,z,landung)){
        updateTerrain(x,z,luft)
        updateTrees(x,z,luft)
        updateAutos(x,z,luft)
@@ -130,12 +136,11 @@ export async function start(host=null){
        updateWays(x,z,luft)
        updatePaths(x,z,luft)
        updateHouses(x,z)
-       updateDetails(x,z,luft.stufe===0)
+       updateDetails(x,z,!landung,luft.stufe===0?0:110)
      }
-     luft.weiter()
+     if(luft.weiter(ctx?.options?.low)&&!flug)luft.verlassen()
      return
    }
-   luft.verlassen()
    kontakt.update(x,z)
    updateTerrain(x,z)
    updateWays(x,z)

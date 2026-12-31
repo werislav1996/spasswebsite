@@ -61,6 +61,7 @@ export function createHud(ctx) {
     game.classList.toggle('werkhof', air)
     game.classList.toggle('hofLuft', air)
     game.classList.toggle('hofPredator', air && flight.active === 'predator')
+    game.classList.toggle('opBord', ctx.mobile && air && flight.active === 'ac')
     game.classList.toggle('opFahrt', !!v)
     game.classList.toggle('opSprung', !!ort.sprung)
     if (air && $('hofSystem').textContent !== flight.headline) $('hofSystem').textContent = flight.headline

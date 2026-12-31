@@ -8,6 +8,7 @@ import { schutzbild } from '../../swiss-flugschutz-bild.js'
 import { anpeilen88 } from '../../werkhof-flug88.js'
 import { clamp, dist } from '../../space.js'
 import { hostile } from './fernflug-munition.js'
+import { kontrast } from './flugsicht.js'
 
 const T = globalThis.THREE
 const X = (x) => clamp(x, -3194, 2794)
@@ -19,6 +20,7 @@ export function createAirspace(ctx) {
   const { camera } = ctx
   const dir = new T.Vector3(),
     hit = new T.Vector3(),
+    rueck = new T.Quaternion(),
     projected = new T.Vector3()
   const hof = {
     get zeit() {
@@ -43,6 +45,7 @@ export function createAirspace(ctx) {
     ladungen: [],
     schwarz: false,
     bordName,
+    kontaktstaerke,
   }
   const s = {
     hof,
@@ -55,6 +58,7 @@ export function createAirspace(ctx) {
     },
     luftraum: {
       sichtbar,
+      zielsicht,
       zeichensicht,
       punkt,
       markierbar,
@@ -88,6 +92,22 @@ export function createAirspace(ctx) {
   }
   function sichtbar(b, e) {
     return hostile(e) && !e.ko && !e.disarmed && ctx.visible(b, punkt(e))
+  }
+  // Die Flugabwehr fragt weiterhin die physische Sichtlinie ab. Der
+  // Spieler kann nur noch erkennbare Ziele im aktuellen Bild binden.
+  function zielsicht(b, e) {
+    if (!markierbar(e) || e.disarmed) return false
+    const p = punkt(e)
+    if (!kontrast(ctx, hof.luft, b, e, p)) return false
+    // Im 120-Hz-Takt ist die Szenenmatrix noch vom letzten Renderbild.
+    // Mit der aktuellen Kamerapose prüfen, ohne je Ziel Matrizen aufzubauen.
+    const v = projected.copy(p).sub(camera.position).applyQuaternion(rueck.copy(camera.quaternion).conjugate())
+    v.applyMatrix4(camera.projectionMatrix)
+    return Math.max(Math.abs(v.x), Math.abs(v.y), Math.abs(v.z)) < 1 && ctx.visible(b, p)
+  }
+  function kontaktstaerke(e, b = camera.position, p = punkt(e)) {
+    const alpha = kontrast(ctx, hof.luft, b, e, p)
+    return alpha && zeichensicht(b, e, p) ? alpha : 0
   }
   // Nur die Verdeckung ferner HUD-Zeichen kurz behalten. Die Projektion
   // folgt jedem Bild. Zielbindung, Abwehr und Geschosse fragen direkt ab.

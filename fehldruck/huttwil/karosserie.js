@@ -475,7 +475,8 @@ export function zeichneAutos({THREE,root,ground,material}){
    for(const tile of tiles.values()){
      const d=Math.hypot(Math.max(0,Math.abs(x-tile.x)-16),Math.max(0,Math.abs(z-tile.z)-16))
      const s=tile.stufe
-     const neu=luft?d>(s?410:300)?0:d<84&&luft.stufe===2?2:s||1:
+     const neu=luft&&!luft.boden?
+       d>(s?410:300)?0:(d<84&&luft.stufe===2)||d<luft.vorlauf?2:s||1:
        d>(s?288:270)?0:d<(s===3?49:39)?3:d<(s>=2?108:93)?2:1
      if(neu===s)continue
      if(luft&&neu)luft.merken(d,()=>wechseln(tile,neu))

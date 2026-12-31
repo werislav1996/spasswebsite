@@ -382,7 +382,10 @@ export function input(getState,getOptions,pause){
   if(kind==='swap'&&s.huttwil?.fahrt){
    e.preventDefault();send(e,'sitz');return
   }
-  if(kind==='swap'&&(s.sw?.seat==='ac'||s.sw?.seat==='tank'||s.hof?.luft?.art==='ac')){
+  // In Huttwil durchläuft die obere Lupe alle drei Stufen. Kein
+  // zusätzliches tapAim setzen, das beim Loslassen zurückspringen kann.
+  const bordZoom=kind==='aim'&&s.huttwil&&s.hof?.luft?.art==='ac'
+  if(bordZoom||kind==='swap'&&(s.sw?.seat==='ac'||s.sw?.seat==='tank'||s.hof?.luft?.art==='ac')){
    e.preventDefault()
    if(tapAim&&(s.hof?.luft??s.sw.ride.flotte.find(v=>v.kind===s.sw.seat)).stufe===2){
     tapAim=false;keep(e,'tapAim',false)

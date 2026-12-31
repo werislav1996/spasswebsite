@@ -36,7 +36,9 @@ Auf dem Smartphone steuerst du wie in FEHLDRUCK. Ziehe links über den Ring hina
 
 **Luftunterstützung** steht ohne Kontingent, Kosten oder Wartezeit für einen erneuten Aufruf bereit. AC-130, Predator, Reaper, Apache, A-10, Black Hawk und Little Bird werden als Fernstationen auf der Huttwil-Karte bedient. Jedes Waffensystem hat seine eigene Schussfolge. F kehrt zum Spieler zurück. Die Transportmodi ermöglichen eine Landung, eine Rückkehr zum eigenen Posten oder eine Fahrzeuglieferung. Du spielst allein.
 
-In der Fernsteuerung wählst du mit **1–7** die Station. **B** wechselt Waffe oder Modus. **M** oder das Mausrad durchläuft bei der AC-130 die drei Bildwinkel 53°, 15° und **2° (28,6×)**. Die letzte Stufe ist in Huttwil stärker als im Werkhof. Beim Schwenken passt sich die Empfindlichkeit automatisch an. Auf dem Handy zeigt die Wechseltaste den nächsten Bildwinkel an. **G** wirft Täuschkörper aus, die **Leertaste** zeigt das Flugzeug von aussen. **I** und **K** steuern die Zielbeobachtung. **Tab** oder **L** öffnet während des Flugs die Karte. Unter **Flugpult** erreichst du Aussenansicht, Zielwahl, Autopilot, IR-Polarität und Wartung. Die AC-130 fliegt selbständig um den festgelegten Punkt. Mit «Sensor ausrichten» wählst du ein neues Zentrum. Abgefeuerte Munition bleibt auch nach einem Wechsel unterwegs. Die Bordwaffen kühlen ab und laden nach.
+In der Fernsteuerung wählst du mit **1–7** die Station. **B** wechselt Waffe oder Modus. **M** oder das Mausrad durchläuft bei der AC-130 die drei Bildwinkel 53°, 15° und **2° (28,6×)**. Die letzte Stufe ist in Huttwil stärker als im Werkhof. Beim Schwenken passt sich die Empfindlichkeit automatisch an. Auf dem Handy durchläuft die obere Lupe alle drei Stufen. Sie zeigt jeweils den nächsten Winkel an. **G** wirft Täuschkörper aus, die **Leertaste** zeigt das Flugzeug von aussen. **I** und **K** steuern die Zielbeobachtung. **Tab** oder **L** öffnet während des Flugs die Karte. Unter **Flugpult** erreichst du Aussenansicht, Zielwahl, Autopilot, IR-Polarität und Wartung. Die AC-130 fliegt selbständig um den festgelegten Punkt. Mit «Sensor ausrichten» wählst du ein neues Zentrum. Abgefeuerte Munition bleibt auch nach einem Wechsel unterwegs. Die Bordwaffen kühlen ab und laden nach.
+
+Im Flug blenden die Markierungen bei schlechter Sicht aus. Ist eine Einheit im Nebel verschwunden, verdeckt oder im Bild zu klein, wird sie nicht neu aufgeklärt oder als Ziel erfasst. Im Wärmebild bleiben schwache Kontraste länger erkennbar.
 
 **Zoom der übrigen sechs Stationen** · Auf dem Handy tippst du auf die Lupe, am PC nutzt du die rechte Maustaste und am Controller LT. Die Taste zeigt die nächste Stufe, das Visier die aktuelle Vergrösserung. Die Werte gelten nur für Huttwil und beziehen sich jeweils auf die Übersicht derselben Station.
 
@@ -85,7 +87,9 @@ Die Zielauswahl wechselt nach Abschluss. Wenn alle Posten gesichert sind, bleibe
 
 Das Waffenrad hat vier Plätze. Bereits gespeicherte Huttwil-Ausrüstung wird beim Laden übernommen. Der Speicherplatz `fehldruck.huttwil.morgenrot.v1` liegt lokal im Browser. Er umfasst Posten, laufenden Auftrag, Ausrüstung, Gegner, Fahrzeuge, Zeit und Wetter. **Neue Welt** erfordert eine zweite Bestätigung. Konvoi und Adlerauge beginnen nach einem Ausfall oder einem Neuladen am letzten erreichten Kontrollpunkt. Im freien Spiel führt ein Ausfall zum zuletzt besuchten eigenen Posten oder zurück in den Absetzflug. Aus einem gespeicherten Fahrzeug startest du beim Laden zu Fuss in der Nähe. Ein laufender Absetzflug wird ab dem Helikopter fortgesetzt. Das Spiel synchronisiert keine Daten zwischen Geräten.
 
-Die Karte ist aufwendig. Sie benötigt WebGL 2 und aktuelle Browserfunktionen. Auf Geräten mit schwacher Grafik kann der Aufbau länger dauern. [Umsetzung, geprüfte Abläufe und offene Punkte](HUTTWIL-AUFGABEN.md)
+Die Karte benötigt WebGL 2. Unter anhaltender Last senkt Huttwil die Auflösung der 3D-Ansicht und erhöht sie bei stabiler Darstellung wieder. Die Touch-Flächen und das HUD behalten ihre Grösse. «Ultra» bleibt bis zu einem Grafikausfall von dieser Anpassung ausgenommen.
+
+Bei «Grafik unterbrochen» pausiert der Einsatz und sichert den Fortschritt lokal. Sobald der Browser die Grafik wieder bereitstellt, kannst du mit **Weiterspielen** an derselben Stelle fortfahren. Huttwil verwendet dann kleinere Fahrzeugtexturen und eine niedrigere Auflösung. Falls die Wiederherstellung ausbleibt, lässt sich das Spiel über **Spiel neu laden** erneut starten. Beim Neuladen gilt der gespeicherte Spielstand. [Umsetzung, geprüfte Abläufe und offene Punkte](HUTTWIL-AUFGABEN.md)
 
 ## Lokal prüfen
 
@@ -100,6 +104,10 @@ node fehldruck/tests/huttwil-luftgleichheit.mjs
 node fehldruck/tests/huttwil-sichtlinie.mjs
 node fehldruck/tests/huttwil-fernbild.mjs
 node fehldruck/tests/huttwil-flugdetails.mjs
+node fehldruck/tests/huttwil-flugkarte.mjs
+node fehldruck/tests/huttwil-flugsicht.mjs
+node fehldruck/tests/huttwil-fahrzeuglager.mjs
+node fehldruck/tests/huttwil-grafik.mjs
 node fehldruck/tests/huttwil-hintergrund.mjs
 node fehldruck/tests/huttwil-fuss.mjs
 node fehldruck/tests/huttwil-gefecht-original.mjs
@@ -122,19 +130,26 @@ node fehldruck/huttwil/einsatz/arsenal-test.js
 Der [Browsertest](tests/huttwil-einsatz.py) benötigt Python, Playwright und Chromium. Er verwendet einen lokalen Testserver und steuert die Zeit zwischen den Eingaben selbst. Damit lassen sich auch auf einem Rechner ohne schnelle Grafikkarte die Übergänge prüfen.
 
 ```sh
+python3 fehldruck/tests/huttwil-fahrzeuggrafik.py
 python3 fehldruck/tests/huttwil-einsatz.py
+python3 fehldruck/tests/huttwil-einsatz.py --last /tmp/huttwil-last.json
+python3 fehldruck/tests/huttwil-einsatz.py --optik-bilder /tmp/huttwil-optik
 python3 fehldruck/tests/huttwil-einsatz.py --flug-bilder /tmp/huttwil-flug
 ```
 
-Mit `--flug-bilder ORDNER` prüft der Test alle sechs Fernstationen über das Tablet und die Touch-Tasten. Er misst die Vergrösserung anhand des tatsächlichen Bildwinkels und kontrolliert die Figur einer Dachwache. Er speichert pro Station ein WebGL-Bild im Hochformat bei Tag und eines im Querformat mit Wärmebild.
+Der separate [Fahrzeugtest im Browser](tests/huttwil-fahrzeuggrafik.py) lädt die fünf GLB-Modelle mit Besatzungen, einer Aussenlast und einem beschädigten Heli. Er prüft die Texturübertragung, zwei Wiederherstellungen aus dem Wärmebild, die Nebelgrenze und die Freigabe aller Fahrzeugressourcen.
 
-Mit `--optik-bilder ORDNER` führt der Test nur die Grafikprüfung der AC-130 durch. Er richtet die Kamera auf eine vorhandene Dachwache und speichert vier WebGL-Bilder in Tagansicht und Wärmebild, jeweils hoch und quer. Der vollständige Durchlauf ohne Bildoption prüft die Touch-Bedienung und den weiteren Einsatz mit beschleunigter Spielzeit.
+Mit `--flug-bilder ORDNER` prüft der Einsatztest alle sechs Fernstationen über das Tablet und die Touch-Tasten. Er misst die Vergrösserung anhand des tatsächlichen Bildwinkels und kontrolliert die Figur einer Dachwache. Er speichert pro Station ein WebGL-Bild im Hochformat bei Tag und eines im Querformat mit Wärmebild.
 
-Der [Schwenktest](tests/huttwil-schwenk.py) misst den Rechenaufwand beim ersten Schwenk ab Brocki, dem Rückweg und dem Zoom. Er ersetzt die WebGL-Ausgabe durch die Aktualisierung der Szenenmatrizen. Für einen Vergleich mit dem bisherigen Stand laufen dieselben Eingaben mit beiden JavaScript-Versionen. Dabei bleibt das Arbeitsverzeichnis unverändert.
+Mit `--optik-bilder ORDNER` prüft der Test die Dachwache bei 28,6× im Hoch- und Querformat, jeweils bei Tag und im Wärmebild. Zwei weitere Aufnahmen zeigen dieselbe Stelle im Nebel. Dabei muss die Markierung verschwinden und bei klarer Sicht wieder erscheinen.
+
+Mit `--last DATEI` durchläuft der [Belastungstest](tests/huttwil_last.py) 50 Zoom- und 14 Stationswechsel mit WebGL-Ausgabe, Verstärkung, zwei Flügen im Black Hawk und zwei Absprüngen. Im ersten Flug löst er über `WEBGL_lose_context` gezielt einen Grafikverlust aus und prüft nach der Wiederherstellung Spielzustand, Puffergrösse und WebGL-Fehler. Er speichert Zähler und Zeiten je Prüfbild als JSON. Die Steuerung der Spielzeit und das synchrone Auslesen der Grafik erlauben keine Aussage über die Bildrate auf einem echten Handy.
+
+Der [Schwenktest](tests/huttwil-schwenk.py) misst den Rechenaufwand beim ersten Schwenk ab Brocki, dem Rückweg und dem Zoom. Er ersetzt die WebGL-Ausgabe durch die Aktualisierung der Szenenmatrizen. Er zählt getrennt, wie viele Wachen ins Blickfeld kommen und wie viele der Sensor tatsächlich markiert. Für einen Vergleich mit dem bisherigen Stand laufen dieselben Eingaben mit beiden JavaScript-Versionen. Dabei bleibt das Arbeitsverzeichnis unverändert.
 
 ```sh
 basis=$(mktemp -d)
-git archive 5c05863:fehldruck -- '*.js' | tar -x -C "$basis"
+git archive fff7610:fehldruck -- '*.js' | tar -x -C "$basis"
 python3 -B fehldruck/tests/huttwil-schwenk.py --js "$basis" --json "$basis/vorher.json"
 python3 -B fehldruck/tests/huttwil-schwenk.py --vergleich "$basis/vorher.json"
 ```

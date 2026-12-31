@@ -35,6 +35,8 @@ source = (src / 'huttwil/einsatz/spiel.js').read_text(encoding='utf-8')
 assert source.count(hook) == 1
 instrumented = source.replace(hook, """
   const seen = new Set()
+  const bereich = new Set()
+  const punkt = camera.position.clone()
   const render3D = renderer.render.bind(renderer)
   renderer.render = () => scene.updateMatrixWorld()
   window.pruefbild = () => {
@@ -62,9 +64,16 @@ instrumented = source.replace(hook, """
       step(1/60, start)
       draw(1/60)
       const total = performance.now() - start
-      for (const u of ctx.infantry.units) if (u.spotted > ctx.time) seen.add(u)
+      // Ausserhalb der Messung unterscheiden, wie viele Wachen ins
+      // Blickfeld kamen und wie viele davon der Sensor aufklären konnte.
+      for (const u of ctx.infantry.units) {
+        if (u.spotted > ctx.time) seen.add(u)
+        if (u.hp <= 0 || u.layer === 'room' || bereich.has(u)) continue
+        punkt.set(u.x, u.y + 1.28, u.z).project(camera)
+        if (Math.max(Math.abs(punkt.x), Math.abs(punkt.y), Math.abs(punkt.z)) < 1) bereich.add(u)
+      }
       const {x,z} = ctx.flight.center
-      records.push({x, z, total, marked: seen.size, fov: camera.fov})
+      records.push({x, z, total, marked: seen.size, imBild: bereich.size, fov: camera.fov})
     }
     return records
   }
@@ -125,14 +134,18 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Probe, directory=GAME.parent)
         result[name] = records
         times = sorted(x['total'] for x in records)
         print(f"{name:8}  Median {median(times):6.1f} ms   p95 {times[int(.95*n)]:6.1f} ms   "
-              f"Max {times[-1]:6.1f} ms   Kontakte {records[-1]['marked']:3}", flush=True)
+              f"Max {times[-1]:6.1f} ms   Im Blickfeld {records[-1]['imBild']:3}   "
+              f"Kontakte {records[-1]['marked']:3}", flush=True)
         if args.webgl:
             bild = page.evaluate('pruefbild()')
             assert not bild['lost'] and bild['error'] == 0 and bild['triangles'] > 0, bild
             print(f"  WebGL   {bild['calls']} Zeichenaufrufe, {bild['triangles']} Dreiecke", flush=True)
     browser.close()
     assert not errors, errors
-    assert result['Hin'][-1]['marked'] > result['Start'][-1]['marked'] + 20
+    # Das Szenario soll weiterhin viele neue Gegner ins Bild bringen.
+    # Verdeckte oder zu kleine Ziele dürfen dabei unmarkiert bleiben.
+    assert result['Hin'][-1]['imBild'] > result['Start'][-1]['imBild'] + 20
+    assert 0 < result['Start'][-1]['marked'] < result['Hin'][-1]['marked']
     assert result['Hin'][-1]['x'] - result['Start'][-1]['x'] > 500
     assert abs(result['Zurück'][-1]['x'] - result['Start'][-1]['x']) < 30
     assert [result[k][-1]['fov'] for k in ('Hin', 'Zurück')] == [53, 53]

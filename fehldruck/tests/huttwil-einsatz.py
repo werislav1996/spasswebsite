@@ -1,6 +1,8 @@
 """Beschleunigter Integrationstest im Browser mit echten Huttwil-Daten.
 
 python3 fehldruck/tests/huttwil-einsatz.py [--optik-bilder ORDNER]
+Mit --last DATEI die sieben Stationen, 50 Zoomwechsel und eine erzwungene
+WebGL-Wiederherstellung mit fortlaufender Ausgabe prüfen.
 Mit --flug-bilder ORDNER die sechs zusätzlichen Stationen auf dem Handy prüfen.
 Mit --optik-bilder nur die mobile AC-130 mit WebGL auf den Dachposten richten.
 Nur der lokale Testserver ersetzt die Bildschleife. Bewegungen, Absetzen,
@@ -21,6 +23,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 aufnahmen = parser.add_mutually_exclusive_group()
 aufnahmen.add_argument('--optik-bilder', type=Path)
 aufnahmen.add_argument('--flug-bilder', type=Path)
+aufnahmen.add_argument('--last', type=Path)
 args = parser.parse_args()
 bilder = args.optik_bilder or args.flug_bilder
 
@@ -60,6 +63,10 @@ instrumented = source.replace(hook, """
     if (breite && (ctx.canvas.width !== breite || ctx.canvas.height !== hoehe)) window.pruefbild()
     return
 """)
+
+if args.last:
+    from huttwil_last import lastprobe, belasten
+    instrumented = source.replace(hook, lastprobe)
 
 class Probe(Handler):
     def do_GET(self):
@@ -171,7 +178,18 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Probe, directory=GAME.parent)
     menu = f'http://127.0.0.1:{server.server_port}/fehldruck/'
     page.goto(menu + 'index.html', wait_until='domcontentloaded')
     assert start() == 'ac130'
-    zoom = page.locator('#touch [data-key="swap"]')
+    zoom = page.locator('#touch [data-key="aim"]')
+    def eine_lupe():
+        assert zoom.is_visible() and page.locator('#touch [data-key="swap"]').is_hidden()
+        assert page.locator('#touch [data-icon="zoom"]:visible').count() == 1
+
+    eine_lupe()
+    if args.last:
+        page.on('console', lambda msg: errors.append(msg.text[:180]) if 'INVALID_' in msg.text else None)
+        belasten(page, touch, eine_lupe, args.last)
+        browser.close()
+        assert not errors, errors
+        raise SystemExit(0)
     if bilder:
         bilder.mkdir(parents=True, exist_ok=True)
         if args.flug_bilder:
@@ -190,7 +208,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Probe, directory=GAME.parent)
         }""")
         for fov in [15, 2]:
             assert zoom.get_attribute('aria-label') == f'{fov}°'
-            touch('swap')
+            touch('aim')
             assert check('advance(5);huttwilTest.camera.fov') == fov
         assert zoom.get_attribute('aria-label') == '53°'
         for w, h in [(810, 392), (392, 810)]:
@@ -211,6 +229,15 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Probe, directory=GAME.parent)
                     assert alarm['y'] > h * 0.29 and alarm['y'] + alarm['height'] < h * 0.45, alarm
                 name = 'Huttwil-28x-' + ('Quer' if w > h else 'Hoch') + ('-IR' if ir else '-Tag')
                 aufnahme(name)
+                assert check('huttwilTest.flight.hof.kontaktstaerke(wache) > 0')
+                if w > h:
+                    # Dieselbe Wache im selben Bildausschnitt. Im Nebel
+                    # dürfen weder Pfeil noch neue IR-Aufklärung entstehen.
+                    check('huttwilTest.uhr.stellen("fest", 8.15, "nebel", true); advance(); wache.spotted = 0; advance()')
+                    assert check('huttwilTest.flight.hof.kontaktstaerke(wache) === 0 && !wache.spotted && !wache.rig')
+                    aufnahme(name + '-Nebel')
+                    check('huttwilTest.uhr.stellen("fest", 8.15, "klar", true); advance(); advance(2)')
+                    assert check('huttwilTest.flight.hof.kontaktstaerke(wache) > 0 && wache.rig?.node.visible')
         browser.close()
         assert not errors, errors
         raise SystemExit(0)
@@ -228,10 +255,10 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Probe, directory=GAME.parent)
     for w, h in [(392, 810), (810, 392)]:
         page.set_viewport_size({'width': w, 'height': h})
         check('advance()')
-        assert zoom.is_visible()
+        eine_lupe()
         for fov in [15, 2, 53]:
             assert zoom.get_attribute('aria-label') == f'{fov}°'
-            touch('swap')
+            touch('aim')
             assert check('advance(4);huttwilTest.camera.fov') == fov
             if fov == 2:
                 touch('reload')
@@ -253,6 +280,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Probe, directory=GAME.parent)
         page.tap(f'#opFlugkarte88 [data-flug="{system}"]')
         page.tap('#hofZu')
         assert check('advance();huttwilTest.flight.active') == system
+        eine_lupe()
         if system in systeme:
             pruefe_zoom(page, touch, system)
             ir = check('huttwilTest.flight.infrared')
@@ -385,6 +413,22 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Probe, directory=GAME.parent)
     page.tap('#home')
     assert page.locator('#menu').is_visible()
     assert check("!document.querySelector('#op') && window.bisher === document.querySelector('#view')")
+    # Die gemeinsame Touch-Oberfläche muss nach Huttwil wieder die
+    # ursprüngliche Wechseltaste mit der 5°-Nahstufe des Werkhofs zeigen.
+    assert check("""async () => {
+      const {newGame} = await import('./mission.js')
+      const {werkhofStart} = await import('./werkhof.js')
+      const {startLuft} = await import('./werkhof-luft.js')
+      const {tastenbild} = await import('./tastenbild.js')
+      const s = werkhofStart(newGame(), 31)
+      Object.assign(s.p, {x:5.33, z:4})
+      if (!startLuft(s, 'ac', () => {})) return false
+      s.hof.luft.stufe = 1
+      tastenbild(s, null, true)
+      const unten = document.querySelector('#touch [data-key="swap"]')
+      return !unten.hidden && unten.getAttribute('aria-label') === '5°' &&
+        !document.querySelector('#game.morgenrot, #game.opBord')
+    }""")
     assert not errors, errors[:3]
     browser.close()
     print('OK · Hauptmenü, AC-130, 14 Stationswechsel, Absprung, Waffenrad, Panzer, Humvee, 2 Posten, Konvoi, Adlerauge, Laden, Gegenangriff und Rückkehr')

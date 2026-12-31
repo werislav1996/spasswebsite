@@ -63,9 +63,13 @@ export function flugbild87(c,h,b,w,v,pad,mobil,text,projekt,marken){
    if(!e)continue
    const p=projekt({x:e.x,y:e.box?e.box.y:e.y+1,z:e.z})
    if(!p.visible||p.y<v*.2||p.y>v*.79)continue
+   const alpha=h.kontaktstaerke?.(e)??1
+   if(!alpha)continue
+   if(alpha<1){c.save();c.globalAlpha*=alpha}
    c.strokeStyle='#ffda89';c.lineWidth=1.5
    const d=r*(1.4+.15*Math.sin(t*7))
    linie(p.x,p.y-d,p.x+d,p.y,p.x,p.y+d,p.x-d,p.y,p.x,p.y-d)
+   if(alpha<1)c.restore()
   }
  }
  const kurs=((Math.round((b.yaw-b.roll)*180/Math.PI)+360)%360).toString().padStart(3,'0')

@@ -56,9 +56,13 @@ export function luftzeichen88(c,h,w,v,project,text,eng){
  for(const [j,e] of (a.kontakte88||[]).entries()){
   const p=project({x:e.x,y:e.box?e.box.y:e.y+1.32,z:e.z})
   if(!p.visible)continue
+  const alpha=h.kontaktstaerke?.(e)??1
+  if(!alpha)continue
+  if(alpha<1){c.save();c.globalAlpha*=alpha}
   const d=r*2.7
   c.strokeStyle=j?'#ffb066':'#ffdc83';c.lineWidth=1.64;c.strokeRect(p.x-d,p.y-d,2*d,2*d)
   text('T'+(j+1),p.x+d+r*1.6,p.y-d,eng?11:14,c.strokeStyle)
+  if(alpha<1)c.restore()
  }
  c.restore()
 }

@@ -4,6 +4,35 @@ In der Spielebibliothek führt die Suche nach «Huttwil» zu FEHLDRUCK. Dort ste
 
 **Stand** · Der Menüknopf öffnet die Einsatzkarte im laufenden FEHLDRUCK-Client. Hauptmenü, HUD, Einstellungen, Steuerung, Renderer und Bildschleife gehören zum Hauptspiel. Die Karte, ihre Missionsabläufe und der Weltstand bleiben Huttwil-spezifisch.
 
+## Huttwil · Flugleistung, Sicht und Grafikausfälle
+
+- [x] **Helikopter und Grafik stabilisieren.** [Fahrzeugmodelle](huttwil/einsatz/fahrzeuge-modelle.js) teilen Geometrien und Texturen. Den Black Hawk vor dem ersten Flug vorbereiten, weitere GLBs nacheinander laden und beim Spielen pro Bild höchstens eine Fahrzeugtextur übertragen. Bei Grafikverlust pausiert Huttwil, sichert den Spielstand und gibt alte Grafikressourcen frei. Nach der Wiederherstellung durch den Browser mit kleineren Texturen und kleinerem Puffer weiterspielen.
+- [x] **Ruckler beim Zoomen verringern.** Alle sieben Stationen, der Heliflug und der Absprung verteilen [Kartendetails](huttwil/flugdetails.js) über mehrere Bilder. Die Kamera bereitet Details am ruhenden Ziel vor und verwendet sie bei erneutem Zoom weiter. Wachen am Fadenkreuz haben Vorrang. Die [3D-Auflösung](huttwil/einsatz/grafik.js) reagiert auf anhaltende Last. HUD und Eingaben bleiben in der gewählten Grösse.
+- [x] **Eine Lupe für die AC-130.** Auf dem Handy schaltet die obere Lupe in Huttwil 53° → 15° → 2° → 53°. Das zweite Zoomfeld unten entfällt. Die Taste für Waffenrad und Sitzwechsel bleibt ausserhalb der AC-130 erhalten. Die übrigen FEHLDRUCK-Modi behalten ihre gewohnte Belegung.
+- [x] **Markierungen an die Sicht binden.** [Nebel, Bildgrösse, Verdeckung und Modellreichweite](huttwil/einsatz/flugsicht.js) gelten auch für IR-Aufklärung, Zielwahl und Zielrahmen. Im Wärmebild darf ein erkennbarer Kontrast länger sichtbar bleiben. Schüsse, Schaden und die Sicht der gegnerischen Flugabwehr folgen weiterhin den bisherigen Regeln.
+- [x] **Mobilen Belastungstest abschliessen.** [Touch-Bedienung](tests/huttwil-einsatz.py), [50 Zoomwechsel und 14 Stationswechsel](tests/huttwil_last.py), Verstärkung, Absprünge, Grafikneustart und Rückkehr ins Menü mit der kompletten Einsatzkarte prüfen.
+
+### Prüfergebnisse
+
+- 38 Testprogramme für Huttwil, Werkhof und SWISSMAN bestanden. Die mobile Funktionsprobe durchlief Hoch- und Querformat, alle sieben Flugstationen, Absprung, Waffenrad, Fahrzeuge, zwei Posten, Konvoi, Adlerauge, Laden und Gegenangriff. Anschliessend zeigte der Werkhof wieder seine ursprüngliche Wechseltaste und 5°-Nahstufe.
+- Sechs WebGL-Aufnahmen der AC-130 bei 28,6× zeigen dieselbe Dachwache. Bei dichtem Nebel verschwanden Figur und roter Pfeil, beim Aufklaren erschienen sie wieder. Im Hoch- wie im Querformat blieb eine Lupe. Die Warnung vor gegnerischer Flugabwehr blieb aktiv.
+- Im Belastungslauf mit Mi-8, Apache und BTR-80 wurden 99 Prüfbilder mit WebGL gezeichnet. Nach 50 Zoomwechseln und 14 Stationswechseln hob der Black Hawk zweimal ab. Beim ersten Flug wurde ein Kontextverlust erzwungen. Zeit, Position, Flugphase, Bildwinkel und Fahrzeugzahl blieben erhalten. Der Zeichenpuffer wechselte von 680 × 329 auf 558 × 270 Pixel. Beide Absprünge, Landungen und die Rückkehr ins Menü gelangen ohne weiteren Ausfall oder WebGL-Fehler. Die Spielzeit zwischen Eingaben und während des Falls wurde beschleunigt.
+- Der [Fahrzeugtest](tests/huttwil-fahrzeuglager.mjs) prüft die gemeinsame Nutzung und das schrittweise Laden. Für alle fünf GLB-Modelle zusammen sinkt der berechnete Platzbedarf der unkomprimierten RGBA-Basistexturen von 98,25 auf 16,25 MiB mobil und auf 4,25 MiB nach Grafikverlust. Diese Werte umfassen weder zusätzliche Texturstufen noch Geometrien, Bildpuffer oder den übrigen Gerätespeicher.
+- Im separaten [WebGL-Test mit fünf Modellen](tests/huttwil-fahrzeuggrafik.py), Besatzungen, Aussenlast und Wärmebild blieben bei zwei erzwungenen Wiederherstellungen jeweils 229 Geometrien und 18 Texturen registriert. Nach dem Verlassen standen beide Fahrzeugzähler auf null.
+- Ein echter Smartphone-Test bleibt offen. Chromium mit Touch-Emulation und SwiftShader kann die Wiederherstellung nach einem absichtlich ausgelösten WebGL-Verlust prüfen. Die Ursache des ursprünglich gemeldeten Ausfalls und die Bildrate auf dem betroffenen Handy lassen sich damit nicht bestimmen.
+
+### AC-130 im Vergleich zu `fff7610`
+
+Der [Schwenktest](tests/huttwil-schwenk.py) lief vor und nach der Änderung nacheinander auf demselben Rechner mit 810 × 392 CSS-Pixeln. Er umfasst Simulation, Kartendetails, Szenenmatrizen und HUD. Die WebGL-Ausgabe ist für diese Zeitmessung ausgeschaltet. Zielpunkt und Bildwinkel stimmten in allen 304 Bildern überein. In beiden Versionen kamen beim ersten Schwenk insgesamt 134 Wachen ins geometrische Blickfeld. Der Sensor markierte vorher 83 und danach 26. Das Blickfeld zählt auch verdeckte und zu kleine Gegner.
+
+| Abschnitt | Median vorher / jetzt | 95. Perzentil vorher / jetzt | Längstes Bild vorher / jetzt |
+| --- | --- | --- | --- |
+| Erster Schwenk | 18,0 / 15,5 ms | 51,8 / 36,7 ms | 262,7 / 266,4 ms |
+| Zurück | 16,7 / 13,0 ms | 35,6 / 34,6 ms | 241,5 / 262,2 ms |
+| Zoom | 21,4 / 11,5 ms | 75,9 / 53,0 ms | 475,4 / 234,6 ms |
+
+Die Spitzen schwanken. In einem ergänzenden Lauf mit Zeitmessung der einzelnen Schritte lag die längste Rechenzeit beim ersten Zoom bei 141,9 ms. Bei sechs weiteren Zoomfolgen mit je 60 Bildern lag der Median bei 10,1 ms, das 95. Perzentil bei 23,1 ms und der Höchstwert bei 103,8 ms. Lange Einzelbilder traten unter anderem beim Aktualisieren der Szenenmatrizen und beim Kartenaufbau auf. Die Bildrate auf Mobilgeräten bleibt separat zu messen.
+
 ## Huttwil · Zoom der sechs weiteren Flugstationen
 
 - [x] Nur den [Huttwiler Stationen](huttwil/einsatz/fernflug.js) die neuen Optiken zuweisen. Predator und Reaper vergrössern 35×, Apache 20×, A-10 12×, Black Hawk und Little Bird 8× gegenüber der jeweiligen Übersicht.
@@ -15,9 +44,9 @@ In der Spielebibliothek führt die Suche nach «Huttwil» zu FEHLDRUCK. Dort ste
 ## AC-130 · Nahoptik für Huttwil
 
 - [x] Die dritte Zoomstufe der Huttwiler AC-130 auf 2° (28,6×) einstellen. Die ersten beiden Stufen bleiben bei 53° und 15°. Werkhof und SWISSMAN behalten 5° als letzte Stufe.
-- [x] [Schwenk, Tasten und Visier](tests/huttwil-luftgleichheit.mjs) mit dem Werkhof abgleichen. Dieselbe Winkelberechnung berücksichtigt den stärkeren Zoom. Die Wechseltaste zeigt auf dem Handy den nächsten Bildwinkel an.
+- [x] [Schwenk, Tasten und Visier](tests/huttwil-luftgleichheit.mjs) mit dem Werkhof abgleichen. Dieselbe Winkelberechnung berücksichtigt den stärkeren Zoom. Die Lupe zeigt auf dem Handy den nächsten Bildwinkel an.
 - [x] [Sechs Rollen](tests/huttwil-fernbild.mjs) beim Laden vorbereiten. In der engsten Stufe bekommen bis zu sechs reguläre Wachen nahe der Bildmitte die beweglichen FEHLDRUCK-Nahfiguren. Die restlichen Wachen bleiben sichtbar. Missionsfiguren und Trefferbilder werden separat berücksichtigt.
-- [x] Bei 2° die Pfeile über den Helmen kleiner und höher zeichnen. Die Sichtprüfung, Zielwahl und Trefferposition bleiben unverändert.
+- [x] Bei 2° die Pfeile über den Helmen kleiner und höher zeichnen. Die Höhe des Pfeils beeinflusst den Trefferpunkt nicht.
 - [x] [Touch-Test](tests/huttwil-einsatz.py) mit 392 × 810 und 810 × 392 Pixeln in Chromium. Geprüft wurden 53° → 15° → 2° → 53°, Tag, Wärmebild, alle drei Kaliber und Ziehen auf dem Feuerknopf.
 - [x] Im gemeinsamen mobilen AC-130-HUD die Flugwarnung hochkant unter die Zoomanzeige setzen, damit der Munitionsstand lesbar bleibt. In Huttwil die Auflösung vor dem Zeichnen regeln, da eine Grössenänderung den Bildpuffer leert.
 - [x] [Schwenktest](tests/huttwil-schwenk.py) ab Brocki mit 83 erfassten Gegnern. Alle 253 Bilder vor der dritten Stufe stimmen mit `5c05863` bei Zielpunkt und Bildwinkel überein. Bei zwei Läufen mit derselben neuen Optik stimmen alle 304 Bilder überein. Die Nahstufe wurde zusätzlich in beiden Ausrichtungen im WebGL-Bild kontrolliert.

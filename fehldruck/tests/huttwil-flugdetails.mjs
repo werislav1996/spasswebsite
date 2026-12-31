@@ -164,6 +164,21 @@ cull(1000, 1000, true)
 assert.equal(sichtbar().length, 0)
 cull(10, 10, true)
 assert.equal(sichtbar()[0], batch)
+// Für einen Grafikneustart alle abgehängten Originalgruppen erreichen,
+// ohne die im Zoom und in der Übersicht montierte Auswahl zu verändern.
+function abseits() {
+  const meshes = []
+  cull.einsammeln(o => { if (o.isInstancedMesh) meshes.push(o) })
+  return meshes
+}
+assert.deepEqual(abseits(), original)
+assert.deepEqual(sichtbar(), [batch])
+cull(10, 10, true, 110)
+assert.deepEqual(abseits(), [batch])
+assert.deepEqual(sichtbar(), original)
+cull(1000, 1000, true)
+assert.deepEqual(abseits(), [...original, batch])
+assert.equal(sichtbar().length, 0)
 cull.einsammeln()
 assert.equal(sichtbar().length, 3)
 console.log(

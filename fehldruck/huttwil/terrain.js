@@ -145,10 +145,16 @@ export function drawTerrain({THREE, root, material, height, ways, surface, dista
     const {points, index} = templates.get(key)
     const vertices = new Float32Array(3 * points.length / 2)
     const normals = new Float32Array(vertices.length)
+    let unten = Infinity, oben = -Infinity
     for (let k = 0, m = 0; k < points.length; k += 2, m += 3) {
       const x = tile.x + points[k], z = tile.z + points[k + 1]
       vertices[m] = x
-      vertices[m + 1] = height(x, z)
+      const y = height(x, z)
+      vertices[m + 1] = y
+      if (flug) {
+        unten = Math.min(unten, y)
+        oben = Math.max(oben, y)
+      }
       vertices[m + 2] = z
       // Die Ableitung ist unabhängig von der Detailstufe auf beiden Seiten
       // einer Kachelgrenze identisch.
@@ -166,6 +172,12 @@ export function drawTerrain({THREE, root, material, height, ways, surface, dista
     g.setAttribute('position', new THREE.BufferAttribute(vertices, 3))
     g.setAttribute('normal', new THREE.BufferAttribute(normals, 3))
     g.setIndex(new THREE.BufferAttribute(index, 1))
+    // Beim ersten sichtbaren Bild die 40'401 Punkte einer Nahkachel
+    // nicht nochmals vollständig für die Begrenzung durchlaufen.
+    if (flug) g.boundingSphere = new THREE.Sphere(
+      new THREE.Vector3(tile.x + size / 2, (unten + oben) / 2, tile.z + size / 2),
+      Math.hypot(size, size, oben - unten) / 2 + 0.001,
+    )
     const mesh = new THREE.Mesh(g, surface?.(tile.x, tile.z, step, grass) || grass)
     mesh.name = 'Gelände ' + tile.x + '/' + tile.z
     tauschen(tile, step, mesh)
@@ -184,26 +196,36 @@ export function drawTerrain({THREE, root, material, height, ways, surface, dista
   // Sensorreichweite). Beim Schwenk bleiben bereits scharfe Kacheln erhalten.
   let begonnen
   function flugkarte(x, z, luft) {
+    const weg = []
     for (const tile of tiles) {
       const dx = Math.max(tile.x - x, x - tile.x - size, 0)
       const dz = Math.max(tile.z - z, z - tile.z - size, 0)
       const d = Math.sqrt(dx * dx + dz * dz)
-      const basis = terrainStep(luft.ox, luft.oz, tile.x, tile.z, 1650, tile.edge)
+      const basis = luft.boden ? terrainStep(x, z, tile.x, tile.z, distance, tile.edge)
+        : terrainStep(luft.ox, luft.oz, tile.x, tile.z, 1650, tile.edge)
       if (!basis) {
-        if (tile.mesh) tauschen(tile, 0, null)
+        // Bei der Landung können Dutzende Kacheln gleichzeitig aus dem
+        // Sichtradius fallen. Auch die Freigaben auf Bilder verteilen.
+        if (tile.mesh) {
+          tile.mesh.visible = false
+          weg.push(tile)
+        }
         continue
       }
+      if (tile.mesh) tile.mesh.visible = true
       // Auch nach einem Sprung auf der Tabletkarte zuerst den Untergrund
       // zeigen. Erst danach folgen Strassenauflösung und feinere Höhen.
       if (!tile.step && d < 360) build(tile, 20, false).next()
-      const innen = d < 60 && luft.stufe ? (luft.stufe === 2 ? 1 : 2) : d < 290 ? 4 : 20
-      const step = Math.max(tile.edge, Math.min(Math.max(4, basis), innen))
+      const innen = d < luft.vorlauf ? 1 :
+        d < 60 && luft.stufe ? (luft.stufe === 2 ? 1 : 2) : d < 290 ? 4 : 20
+      const step = luft.boden ? basis : Math.max(tile.edge, Math.min(Math.max(4, basis), innen))
       if (tile.step === step) continue
       // Rückschwenk mit Puffer. Auf Dauer nur die nähere Umgebung in
       // hoher Auflösung halten, auch nach einer Rundumsicht mit 5°.
       const zurueck = tile.step && tile.step < step
-      if (zurueck && d < (tile.step === 1 ? 250 : tile.step === 2 ? 440 : 880)) continue
-      const rang = !tile.step ? d - 350 : zurueck ? 210 : d + 45
+      if (!luft.boden && zurueck && d < (tile.step === 1 ? 250 : tile.step === 2 ? 440 : 880)) continue
+      const rang = !tile.step ? d - 350 : zurueck ? 210 :
+        begonnen?.tile === tile && begonnen.step === step ? -1 : d + 45
       luft.merken(rang, ende => {
         // Bei einem kleinen Schwenk in derselben Kachel weiterbauen.
         if (begonnen?.tile !== tile || begonnen.step !== step) {
@@ -218,6 +240,11 @@ export function drawTerrain({THREE, root, material, height, ways, surface, dista
         return false
       })
     }
+    // Vor weiteren Verfeinerungen Speicher für neue Kacheln freigeben.
+    // Bei einem Rückschwenk verwirft planen() offene Freigaben.
+    for (let i = 0; i < weg.length; i += 8) luft.merken(5, () => {
+      for (let j = i; j < Math.min(i + 8, weg.length); j++) tauschen(weg[j], 0, null)
+    })
   }
   let lastX = Infinity, lastZ = Infinity
   return function updateTerrain(x, z, luft) {
@@ -232,6 +259,7 @@ export function drawTerrain({THREE, root, material, height, ways, surface, dista
     lastZ = z
     for (const tile of tiles) {
       const step = terrainStep(x, z, tile.x, tile.z, distance, tile.edge)
+      if (tile.mesh) tile.mesh.visible = true
       if (step === tile.step) continue
       if (step) build(tile, step, false).next()
       else tauschen(tile, 0, null)

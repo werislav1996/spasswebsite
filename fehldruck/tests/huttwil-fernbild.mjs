@@ -86,6 +86,18 @@ assert.equal(pruefungen, 3)
 assert.equal(ir.count, 2)
 assert.equal(tag.count, 1)
 assert.equal(zoom.visible, false)
+// Ein vollständig unsichtbares Dach darf im Wärmebild und im stärksten
+// Zoom keine frei schwebende Figur behalten. Die Wache bleibt am Leben.
+ctx.clock = { dunst: 1 }
+const hp = a.hp
+for (const winkel of [53, 2]) {
+  assert.equal(draw(units, 0, -100, winkel), 0)
+  assert.equal(ir.count + tag.count + irRumpf.count + rumpf.count, 0)
+}
+assert.equal(a.hp, hp)
+ctx.clock.dunst = 0
+draw(units, 0, -100, 53)
+assert.equal(ir.count + tag.count, 3)
 // Im grossen Zoom liegt c knapp ausserhalb, aber schon in der Reserve.
 const children = [...group.children]
 assert.equal(draw(units, 0, -100, 5), 0)
@@ -220,6 +232,27 @@ assert.equal(zeigen(1.46), detail)
 pilot.state.zoom = false
 assert.equal(zeigen(48), standard)
 assert.equal(besatzung.children.length, modelle)
+// Gleiche Rolle, entfernte Wache zuerst gespawnt. Der erste verfügbare
+// Schütze muss direkt am Fadenkreuz erscheinen, auch beim Schwenken.
+const nachbar = { ...soldier(0.3, 0), kind: 'soldat' }
+const reihe = [nachbar, ziel]
+pilot.state.zoom = true
+pilot.center = { x: 0, z: 0 }
+niedrig.fov = 9.28
+niedrig.updateProjectionMatrix()
+helibild.draw(reihe, (time += 1 / 60))
+assert.equal(ziel.rig, detail)
+assert.equal(nachbar.rig, undefined)
+assert.deepEqual(reihe, [nachbar, ziel])
+// Bei allen sieben Übersichten erzeugen Umgebungsgegner hinter der
+// Kamera weder neue Modelle noch Rauchabfragen.
+for (const id of ['ac', 'predator', 'reaper', 'apache', 'a10', 'blackhawk', 'littlebird']) {
+  ctx.flight.active = id
+  ctx.flight.state = { zoom: false }
+  draw(units, 0, -100, 53)
+  assert.equal(pruefungen, 3)
+  assert.equal(ir.count + tag.count, 3)
+}
 console.log(
   'Huttwil · 236 Gegner, Schwenk, 53/15/2°, Tiefflug, Rauch, IR, sechs Rollen und sechs Missionsfiguren.',
 )

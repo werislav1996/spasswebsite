@@ -152,10 +152,13 @@ async function boot(){
   scale=1;options.low=false;elapsed=mean=samples=0
   resize()
  }
- function resize(){
-  const cap=options.quality!=='ultra'&&controls.mobile()?1280:1920
-  renderer.setPixelRatio(Math.min(devicePixelRatio,cap/Math.max(innerWidth,innerHeight))*scale)
-  renderer.setSize(innerWidth,innerHeight,false)
+ function resize(karte=openWorld?.grafik){
+  if(karte)karte.resize(innerWidth,innerHeight,devicePixelRatio,controls.mobile())
+  else{
+   const cap=options.quality!=='ultra'&&controls.mobile()?1280:1920
+   renderer.setPixelRatio(Math.min(devicePixelRatio,cap/Math.max(innerWidth,innerHeight))*scale)
+   renderer.setSize(innerWidth,innerHeight,false)
+  }
   camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()
  }
  function dialog(id){
@@ -260,12 +263,13 @@ async function boot(){
    scene.add(effektWelt);fx.reset()
    openWorld.dispose()
    openWorld=null
+   options.low=scale<.72
    s.hof=null
    camera.near=.048;camera.far=196;camera.layers.set(0)
    camera.updateProjectionMatrix()
    $('view').setAttribute('aria-label','Das Druckhaus Morgenrot in Zürich-West')
    $('view').classList.remove('waermevisier','hofSchwarz','nachtvisier')
-   $('game').classList.remove('morgenrot','opFahrt','opSprung','hofLuft','hofPredator','werkhof')
+   $('game').classList.remove('morgenrot','opFahrt','opSprung','opBord','hofLuft','hofPredator','werkhof')
    $('hofHud').hidden=true
    fokus='huttwil'
    if(new URLSearchParams(location.search).get('einsatz')==='1')history.replaceState(null,'',location.pathname)
@@ -586,6 +590,7 @@ async function boot(){
   restoreTimer=setTimeout(restartGraphics,loading?3800:8000)
   $('loading').querySelector('span').textContent='Grafik unterbrochen · Verbindung wird wiederhergestellt'
   $('loading').hidden=false
+  openWorld?.grafikVerloren()
  }
  $('reloadGraphics').onclick=()=>location.reload()
  $('view').addEventListener('webglcontextlost',e=>{
@@ -595,7 +600,17 @@ async function boot(){
  $('view').addEventListener('webglcontextrestored',()=>{
   if(exiting)return
   clearTimeout(restoreTimer);$('reloadGraphics').hidden=true
-  strip.reset();resize();last=performance.now();lag=0
+  strip.reset()
+  if(openWorld){
+   try{openWorld.grafikWiederDa()}
+   catch(error){
+    console.error(error)
+    $('loading').querySelector('span').textContent='Huttwil · Grafik konnte nicht wiederhergestellt werden'
+    $('reloadGraphics').hidden=false
+    return
+   }
+  }else resize()
+  last=performance.now();lag=0
   $('loading').hidden=!loading
   restored?.();restored=resuming=null
  })
@@ -835,11 +850,7 @@ async function boot(){
    if(exiting||resuming||document.hidden)return
    if(s.mode!=='feld53')pad.poll(now)
    options.mobile=controls.mobile()
-   const elapsedMs=now-last
    last=now
-   // setSize leert den WebGL-Puffer. Eine neue Auflösung muss vor der
-   // Ausgabe wirksam sein, sonst erscheint ein Bild lang nur das HUD.
-   if(s.mode==='play')regulate(elapsedMs,clamp(elapsedMs*.001,0,.1))
    openWorld.frame(now)
    return
   }

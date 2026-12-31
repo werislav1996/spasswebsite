@@ -456,7 +456,8 @@ export function drawTrees({THREE,root,material,height,ways,ground,trees,footEdge
      const d=Math.hypot(Math.max(0,g.ox-x,x-g.ox-size),Math.max(0,g.oz-z,z-g.oz-size))
      // Kronen behalten, während der Sensor weiterzieht. Die feinsten
      // Zweige sind nur vom Boden aus sichtbar.
-     const lod=luft?d>1140?0:d<175&&luft.stufe?2:d<380&&g.lod>=2?g.lod:1:
+     const lod=luft&&!luft.boden?
+       d>1140?0:(d<175&&luft.stufe)||d<luft.vorlauf?2:d<380&&g.lod>=2?g.lod:1:
        d>(g.lod?1060:1000)?0:d<(g.lod===3?86:65)?3:d>=(g.lod>=2?253:224)?1:2
      if(g.lod===lod&&!g.changed)continue
      if(luft&&lod)luft.merken(d+(g.lod?48:0),()=>setzen(g,lod))

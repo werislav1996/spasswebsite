@@ -472,11 +472,13 @@ function gegnerzeichen(s,c,h,project,klein){
   if(raum?!raum.markierbar(e):wagen?e.hp<=0||e.abgerechnet:!fussgegner(s,e))continue
   const p=raum?raum.punkt(e):wagen?{x:e.x,y:e.box.high+.1,z:e.z}:eyes(e),v=project(p)
   if(!v.visible||v.y<h*.16||v.y>h*.82)continue
+  const alpha=raum?u.kontaktstaerke(e,b,p):1
   if(raum){
-   if(!raum.zeichensicht(b,e,p))continue
+   if(!alpha)continue
    raum.markiert(e)
   }else if(!smokeFree(s,b,p)||!gasClear(s,b,p)||!clear(s,b,p,.05,false,wagen?e.id:null))continue
   c.save()
+  if(alpha<1)c.globalAlpha*=alpha
   if(nah&&!wagen){
    const helm=project({...p,y:p.y+.82})
    // Beim Blick fast senkrecht von oben fallen Kopf und Rumpf in der
