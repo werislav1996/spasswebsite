@@ -7,3 +7,10 @@ export function paneMode(key,profile=1){
  a=Math.imul(a^(a>>>16),0x45d9f3b)
  return 36+((profile&3)*1024+((a^(a>>>16))&1023))/8192
 }
+
+// Im gleichen Materialkanal markieren zwei Bits Wohnnutzung und echte
+// Fensterpfosten. Bei Letzteren entfallen die gezeichneten Sprossen.
+// Dieselben vier Rahmen und 1024 Muster bleiben für beide Fälle erhalten.
+export function wohnglas(key,profile=1,pfosten=false){
+ return paneMode(key,profile)+(pfosten?3:1)/32768
+}

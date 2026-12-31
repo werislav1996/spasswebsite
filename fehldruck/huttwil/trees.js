@@ -384,8 +384,9 @@ export function treeGeometry(THREE,items,height,lod){
  return g
 }
 
-export function drawTrees({THREE,root,material,height,ways,ground,trees,footEdge}){
+export function drawTrees({THREE,root,material,height,ways,ground,trees,footEdge,kontakt}){
  const groups=baumbestand(ways,ground,trees,footEdge),ink=material(0xffffff,48)
+ kontakt?.staemme(groups,size)
  let lastX=Infinity,lastZ=Infinity
  return function updateTrees(x,z){
    if(Math.abs(x-lastX)+Math.abs(z-lastZ)<12)return

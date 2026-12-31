@@ -1,3 +1,4 @@
+import {strauch} from './straeucher.js'
 import {naturboden} from './waldboden.js'
 import {wegsaum} from './wegsaum.js'
 import {westGarden} from './westgaerten.js'
@@ -466,7 +467,6 @@ export function drawGardens(model){
  }
  function plant(i,j,near){
    const {face,finish}=batch(model)
-   const rand=generator(i,j)
    boeschung(key(i,j),face,near)
    for(const edge of edges.get(key(i,j))??[])verge(face,edge,near,height,footEdge)
    if(near)for(const [x,z,h] of beds.get(key(i,j))??[]){
@@ -484,17 +484,7 @@ export function drawGardens(model){
    for(const [x,z,h] of shrubs.get(key(i,j))??[]){
      if(ways.cover(x,z)!=='garden'||ground.occupied(x,z,.38))continue
      if(x>203&&x<272&&z>5&&z<153||x> -276&&x< -243&&z> -344&&z< -313)continue
-     const y=height(x,z),r=.52+rand()*.44
-     const hue=leaves[Math.floor(rand()*leaves.length)]
-     shrub(face,x,y,z,h,r,rand,near,footEdge,hue)
-     // Ein gemeinsamer Stamm, mehrere leicht versetzte Blattgruppen.
-     // Der obere Teil einer hohen Hecke soll keine flache Platte bilden.
-     if(near)for(let t=0;t<(h>1.8?3:2);t++){
-       const angle=t*2.09+rand(),X=x+Math.cos(angle)*r*.58,Z=z+Math.sin(angle)*r*.58
-       if(ways.cover(X,Z)!=='garden'||ground.occupied(X,Z,.253))continue
-       const foot=y+h*(.29+.15*rand())
-       shrub(face,X,foot,Z,h*(.45+.24*rand()),r*(.48+.22*rand()),rand,false,footEdge,t?undefined:hue)
-     }
+     strauch(face,model,x,z,h,near)
    }
    if(near){
      saum(face,i,j)

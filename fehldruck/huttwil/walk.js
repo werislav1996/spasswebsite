@@ -1,3 +1,4 @@
+import {bodenkontakt} from './bodenkontakt.js'
 import {galerieziele} from './schlafgalerien.js'
 import {etagenname} from './geschosse.js'
 import {innenraeume} from './innenraeume.js'
@@ -52,7 +53,8 @@ async function start(){
  await nextPaint()
  const paths=sidewalks(ways,terrain),height=paths.height
  const floor=ground(buildings,height,paths.passable)
- const model={THREE,root,kit,material,buildings,ways,trees,height,ground:floor}
+ const kontakt=bodenkontakt(THREE,buildings,floor)
+ const model={THREE,root,kit,material,buildings,ways,trees,height,ground:floor,kontakt}
  const updateWays=drawWays({...model,height:paths.base})
  const updatePaths=paths.draw(model)
  const updateTerrain=drawTerrain({...model,height:paths.base,surface:updateWays.surface})
@@ -104,6 +106,7 @@ async function start(){
  }
  function render(){
    const {x,z,yaw,pitch,air}=player,y=floor.stand(player)
+   kontakt.update(x,z)
    updateTerrain(x,z)
    updateWays(x,z)
    updatePaths(x,z)
@@ -330,6 +333,7 @@ async function start(){
    if(ride)return
    if(e.code==='KeyE'&&!e.repeat){lift();return}
    if(e.code==='KeyM'&&!e.repeat){openPlan();return}
+   if(e.code==='KeyR'&&!e.repeat){e.preventDefault();stepStreet(0);return}
    if((e.code==='KeyN'||e.code==='KeyP')&&!e.repeat){
      e.preventDefault()
      stepStreet(e.code==='KeyN'?1:-1)

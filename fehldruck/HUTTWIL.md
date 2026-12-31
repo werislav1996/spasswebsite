@@ -15,7 +15,8 @@ Im FEHLDRUCK-Hauptmenü **Huttwil → Frei erkunden** auswählen. Der [Rundgang]
 | Lift bedienen | **M → Unterführung → Lift** wählen oder zur Lifttür am Hausperron gehen. Mit **E** oder der Schaltfläche einsteigen. Unten führt dieselbe Bedienung zurück zu Gleis 1. |
 | Strasse besuchen | Im Ortsplan unter **Strassen** eine der 90 Strassen auswählen. Die türkise Linie zeigt den Verlauf. **Zur Strasse** springt an den markierten Ort. |
 | Balkone und Terrasse | Im Ortsplan führt **Balkone** zur Staldenstrasse 3. **Terrasse** zeigt die Rückseite der Luzernstrasse 14 von der Eriswilstrasse aus. |
-| Hausnummer besuchen | Bei den Strassen 11 bis 90 im Ortsplan das Feld **Nr.** öffnen, eine Nummer wählen und **Zum Haus** drücken. Ohne Nummer bleibt **Zur Strasse** aktiv. |
+| Blickrichtung wechseln | **R** wechselt zwischen Start und [Rückweg](./huttwil/rueckweg.js) der gewählten Strasse. Im Ortsplan lässt sich im Feld **Start** auch **Rückweg** wählen. |
+| Hausnummer besuchen | Bei den Strassen 11 bis 90 im Ortsplan das Feld **Start** öffnen, eine Nummer wählen und **Zum Haus** drücken. Ohne Nummer bleibt **Zur Strasse** aktiv. |
 | Nahansichten | Mit **M** im Ortsplan zu **Passage** bis **Stockrosen** scrollen. **Klappläden** führt zur Spitalstrasse 14, **Podest** zur Aussentreppe am Dornackerweg 16a. |
 | Weitere Nahansichten | Ganz unten im Ortsplan liegen 16 Ziele von **Bübü** bis **Bioladen** mit Läden, Hauseingängen, Hangwegen und Werkhöfen. |
 | Plätze und Freizeit | Mit **M** den Ortsplan öffnen und **OTTO’S**, **Ribimatte**, **Spielplatz** oder **Badi** wählen. |
@@ -365,7 +366,7 @@ Die Felder `ref`, `image` und `interior` in den drei Dateien nennen die jeweilig
 
 **Rundgang.** Mit **N** beginnt die Runde am Brunnenplatz. Der nächste Tastendruck führt zur Marktgasse, **P** geht jeweils einen Schritt zurück. Auch neben einem bekannten Ort zeigt der Sprung zunächst die gewählte Strasse an. Nach vier Metern übernimmt wieder die Standortanzeige. Bei der Wahl des Blickwinkels berücksichtigt [der Rundgang](./huttwil/streets.js) auch, ob die Fahrbahn nach einer Kurve im Bild bleibt.
 
-**Autos.** Huttwil hat [28 Fahrzeugtypen](./huttwil/fuhrpark.js). Viele davon stehen auf der Ribimatte nebeneinander. Radstand, Dachverlauf, Überhänge und Scheiben unterscheiden sich. Die [Nahansicht](./huttwil/karosserie.js) zeigt unter anderem leere Sitze, Spiegel, Lenkrad und acht Felgenformen. Die Karte enthält 599 parkierte Autos in 78 Lackfarben. Davon stehen 62 auf [befestigten Hausvorplätzen](./huttwil/vorplatzautos.js). Ihre Lage berücksichtigt die Zufahrt, den Platz vor der Tür und die Sicht von der Hausansicht zum Eingang. Die Höhe jedes Rades folgt dem Boden. Modell, Farbe, Belegung und Kontrollschilder sind frei erzeugt.
+**Autos.** Huttwil hat [36 Fahrzeugtypen](./huttwil/fuhrpark.js). Viele davon stehen auf der Ribimatte nebeneinander. Radstand, Dachverlauf, Überhänge und Scheiben unterscheiden sich. Die [Nahansicht](./huttwil/karosserie.js) zeigt unter anderem leere Sitze, Spiegel, Lenkrad und acht Felgenformen. Die Karte enthält 599 parkierte Autos in 88 Lackfarben. Davon stehen 62 auf [befestigten Hausvorplätzen](./huttwil/vorplatzautos.js). Ihre Lage berücksichtigt die Zufahrt, den Platz vor der Tür und die Sicht von der Hausansicht zum Eingang. Die Höhe jedes Rades folgt dem Boden. Modell, Farbe, Belegung und Kontrollschilder sind frei erzeugt.
 
 **Vegetation.** Im aktuellen Kartenausschnitt stehen 53 847 Bäume in 20 Wuchsformen. In der Obstwiese sind verschiedene Blühstadien zu sehen, an den Hängen unter anderem Tannen, Fichten, Föhren und Lärchen. Die [Kronen](./huttwil/trees.js) berücksichtigen an 1 014 wegnahen Standorten das Profil des Gehwegs. Der [Wegsaum](./huttwil/wegsaum.js) mischt Gräser, Blüten und Stauden. Form und Farbe bleiben beim Wechsel der Betrachtungsdistanz einem Standort zugeordnet.
 
@@ -412,6 +413,16 @@ Im Ortsplan führen die letzten 16 Ziele von **Bübü** bis **Bioladen**. Der Ru
 **Längsprofil und Böschungen.** Die 25 zu steilen Stellen auf zwölf Achsen sind im Spiel korrigiert. Am Flurweg sind die 50 vorhandenen Auftritte neu verteilt. Vier weitere [Treppenläufe](./huttwil/bergpfade.js) haben 132 Tritte aus Stein, Rundholz oder Bohlen. Dazu kommen neun Trockenmauerabschnitte und acht Handlaufabschnitte. Bei 626 Vergleichen der gerenderten Flächen mit der Gehhöhe betrug die grösste Abweichung 2,01 mm (aufgerundet). Auf dem Höhenweg und am Ahornweg sowie an der Fluhstrasse folgen Gräser und niedrige Pflanzenpolster der steilen Böschung. Es handelt sich um Entwürfe anhand der Geländehöhen und Wegachsen.
 
 **Gewerbe.** Die [16 Werkstatt- und Ladenzugänge](./huttwil/hallenhof.js) an der Industriestrasse und Ziegelbachstrasse verwenden die vermessenen Gebäudeseiten. Die Bilder des [Werkhofs](https://www.neo1.ch/artikel/neuer-werkhof-in-huttwil-eingeweiht) zeigen die rote Rahmentür, Metallverkleidungen und offene Hallenbuchten. Den [Standort](https://www.huttwil.ch/verwaltung/verwaltung/werkhof.html/309) teilen sich Gemeinde und [IBH](https://www.ibhag.ch/kontakt/). Welche Bucht zu welchem Gebäudeteil gehört, ist angenähert. An der Ziegelbachstrasse 4 orientieren sich der gedeckte Verkaufseingang, die Bank und die Holzregale an [Aufnahmen von Biofarm](https://biofarm.ch/de/neubau/neuigkeiten-vom-bau/unser-herzstuck-ist-eroffnet). Die Beschriftungen der Betriebe [KIBAG](https://kibag.ch/unternehmen/standorte/kibag-bauleistungen-huttwil), [AC-Profil](https://ac-profil.ch/kontakt), [Bigla](https://www.huttwil.ch/wirtschaft/gewerbe.html/121/company/202) und [Woodwork](https://woodwork.ch/anfahrt-und-kontakt/) folgen den Adressen. Die Schilder, Holz- und Profilregale, Paletten, Bedienelemente und Torbreiten sind eigene Modelle. Hinter den offenen Toren ist nur die erste Regalreihe zu sehen.
+
+### Huttwil aus 1,68 m Augenhöhe
+
+**Fenster und Dächer.** Bei 13 482 Wohnfenstern verschiebt sich der [Blick ins Zimmer](./huttwil/zimmereinblick.js) beim Vorbeigehen. Regale, Lampen und Fensterbänke liegen in verschiedenen Tiefen. Die Zimmer sind Kulissen. An den Fassaden sitzen 905 Lamellenstoren, 1 169 Kräutertöpfe und 5 944 [Ladenbänder](./huttwil/fensterbeschlag.js). An 58 Häusern folgen [Rinnen und 71 Fallrohre](./huttwil/spenglerei.js) der Dachkante. Form, Farbe und Ausstattung dieser Details sind für das Spiel entworfen.
+
+**Wege und Einfahrten.** Die [Hofkanten](./huttwil/hofkanten.js) verbinden an 75 Strassen 467 Einfahrten direkt mit der Fahrbahn und 174 mit der Rückseite des Trottoirs. Die freien Abschnitte ergeben zusammen rund 1,73 km, davon 40 mit einer Entwässerungsrinne. Bei 77 Absenkungen an 15 Strassen bleibt die Stufe in der Mitte unter 15 mm. An der Einmündung in die Luzernstrasse liegen die STOP-Schrift und die Haltelinie jetzt ganz auf der Fahrbahn. Der Belagtest prüft die Ausdehnung von 154 Schriftzügen und 55 Querbalken, einschliesslich der Sonderflächen für BUS und LKW.
+
+**Gärten.** [Zwölf Wuchsformen](./huttwil/straeucher.js) reichen vom flachen Wacholder bis zur hohen Säuleneibe. In [Nutzgärten](./huttwil/nutzgarten.js) an 68 Strassen stehen 322 zusätzliche Holzunterstände, Wäschespinnen, Tomatenhäuser, Kompostplätze und Beerenspaliere. 196 davon liegen hinter dem Haus. Diese Verteilung folgt den verfügbaren Flächen und freien Zugängen. Sie ist kein Inventar privater Gärten.
+
+**Parkplätze und Licht.** Zu den acht zusätzlichen Fahrzeugformen gehören der offene Roadster, das Reisebusli und zwei verschiedene Pritschenwagen. [Dachträger, Velos, Rohre und Setzlinge](./huttwil/autozubehoer.js) passen zum jeweiligen Wagen. Beim Bahnhof sind vier Fahrzeuge an den Parkfeldern ausgerichtet. [Weiche Schatten](./huttwil/bodenkontakt.js) verbinden Reifen, Baumstämme und Hauswände mit dem Boden. Die Masten von Strassenlampen und Flutlicht bleiben auch bei grösserem Abstand sichtbar.
 
 ### 20 begehbare Gebäude und ihre Etagen
 
@@ -470,7 +481,7 @@ Der Test `node fehldruck/tests/huttwil-fenster.mjs` prüft die Rahmen der übera
 
 Mit `node fehldruck/tests/huttwil-linien.mjs` lassen sich die Lage der Parkfelder, die Zonentafeln, der Abstand der Linien vom Fahrbelag und die Flächen der fünf gelben Streifen an der Fiechtenstrasse prüfen. Der Haupttest prüft auch die Durchgänge zwischen den Tennisfeldern, den Boden unter den Terrassen und die Erreichbarkeit der Hausansichten.
 
-Der Haupttest geht an jedem der 90 Startpunkte fünf Meter vor und wieder zurück. Er kontrolliert die 16 Gewerbezugänge und 54 985 Fahrbahnpunkte der 90 Strassen auf Hindernisse und abrupte Höhenänderungen. Die Stichproben liegen höchstens 85 cm auseinander, wo die Achse auf der Fahrbahn verläuft. Der Test für die [Sichtweite](./huttwil/sichtweite.js) vergleicht die aktiven Gruppen bei Kartenwechseln mit dem bisherigen Sichtradius. Der Trottoirtest geht über beide Fahrspuren und den Steg an der Luzernstrasse und prüft die Höhe des Gleises darunter.
+Der Haupttest geht an jedem der 180 Startpunkte fünf Meter vor und wieder zurück. Er kontrolliert die 16 Gewerbezugänge und 54 985 Fahrbahnpunkte der 90 Strassen auf Hindernisse und abrupte Höhenänderungen. Die Stichproben liegen höchstens 85 cm auseinander, wo die Achse auf der Fahrbahn verläuft. Zusätzlich prüft er 96 248 kurze Teilstücke auf allen 90 Strassen mit der Bewegungslogik des Spiels in beiden Richtungen. Die Teilstücke auf Fahrbahnbelag sind zusammen rund 45,5 km lang. Abzweige und Lücken in den Achsen werden separat behandelt. Der Test für die [Sichtweite](./huttwil/sichtweite.js) vergleicht die aktiven Gruppen bei Kartenwechseln mit dem bisherigen Sichtradius. Der Trottoirtest geht über beide Fahrspuren und den Steg an der Luzernstrasse und prüft die Höhe des Gleises darunter.
 
 Mit `node fehldruck/tests/huttwil-hoefe.mjs` lassen sich die neuen Hofseiten, die Zufahrten und sechs Umsteigewege prüfen. `node fehldruck/tests/huttwil-ufer.mjs` kontrolliert die Abstände der Steine und Pflanzen zu den Wegen und sechs Uferabschnitte in beiden Richtungen.
 
@@ -491,9 +502,12 @@ Vierzehn zusätzliche Prüfungen verwenden dieselben Modelle und Kartendaten wie
 | `huttwil-haustueren.mjs` | Türblätter und Vordächer, Gartenzugänge, sechs Adressansichten und der Aufgang am Dornackerweg |
 | `huttwil-hausanschluss.mjs` | Belag vor 964 Türen, 13 neue Zugänge in beiden Richtungen und vier Aussentreppen |
 | `huttwil-schaufenster.mjs` | 42 Auslagen, sechs Sichtschutzfelder am Schultheissenbad und zwei Fenster an der Eriswilstrasse |
+| `huttwil-wohnfenster.mjs` | Wohnfenster, Storen, Fensterbänke, Ladenbänder und die Lage der Regenrohre |
+| `huttwil-hofkanten.mjs` | Anschlüsse der Einfahrten, Profil der Randsteine und Lage der Rinnen |
+| `huttwil-straeucher.mjs` | Wuchsformen, Befestigung am Boden und Detailstufen der Sträucher |
 | `huttwil-hausgarten.mjs` | Bodenbedeckung aller Beetgeometrien, Abstände zum Gehweg und zu den Eingängen |
 
-Für die Sichtkontrolle lässt sich mit **N** jede Strasse aus Augenhöhe aufrufen. Geprüft wird jeweils die Einstiegsansicht. Die automatischen Messungen entlang der Achsen ergänzen diesen Rundgang. Die Stichproben belegen keine vollständige Übereinstimmung mit aktuellen Aufnahmen vor Ort.
+Für die Sichtkontrolle lässt sich mit **N** jede Strasse aus Augenhöhe aufrufen. Mit **R** wechselt die Ansicht zum zweiten Standort derselben Strasse. Der Bildvergleich umfasst je eine Aufnahme pro Richtung, insgesamt 180 Spielansichten. Die automatischen Messungen entlang der Achsen ergänzen diesen Rundgang. Die Stichproben belegen keine vollständige Übereinstimmung mit aktuellen Aufnahmen vor Ort.
 
 ## Daten neu importieren
 
@@ -514,6 +528,9 @@ node fehldruck/tests/huttwil-gruen.mjs
 node fehldruck/tests/huttwil-fenster.mjs
 node fehldruck/tests/huttwil-linien.mjs
 node fehldruck/tests/huttwil-hoefe.mjs
+node fehldruck/tests/huttwil-hofkanten.mjs
+node fehldruck/tests/huttwil-straeucher.mjs
+node fehldruck/tests/huttwil-wohnfenster.mjs
 node fehldruck/tests/huttwil-ufer.mjs
 node fehldruck/tests/huttwil-autos.mjs
 node fehldruck/tests/huttwil-baeume.mjs

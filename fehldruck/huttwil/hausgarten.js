@@ -1,6 +1,7 @@
 // Bepflanzung der Eingangsgärten. Ausgangspunkte sind die am Haus
 // ausgerichteten Zugangspunkte und die Kanten der erfassten Grünflächen.
 // Die einzelnen Beete sind Entwürfe, keine eingemessenen Grundstücke.
+import {nutzgaerten} from './nutzgarten.js'
 import {freiraum} from './grundstuecke.js'
 import {byGarage} from './eichenweg.js'
 import {keepClear} from './gardens.js'
@@ -149,6 +150,7 @@ function standorte(model,guide,homes){
      }
    }
  }
+ model.nutzgaerten=nutzgaerten(model,beet,sperren)
  return result
 }
 

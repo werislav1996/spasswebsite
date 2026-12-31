@@ -1,4 +1,4 @@
-import {paneMode} from './windowstyles.js'
+import {wohnglas} from './windowstyles.js'
 
 // Vorsprünge nach den Einzelobjekten der amtlichen Vermessung des
 // Kantons Bern und swissSURFACE3D. Die Höhen der einzelnen Geschosse
@@ -59,7 +59,7 @@ export function steppedHomes(s,id,rails,furniture,parasol){
    if(middle+h*.5+.204>s.eave(u,w*.5+.12)-.25)continue
    box(u,middle,.048,w+.185,h+.188,.15,0xc4b396)
    box(u,middle,.135,w+.078,h+.061,.067,frame)
-   box(u,middle,.192,w,h,.058,0x35566b,paneMode(id+j*27,3))
+   box(u,middle,.192,w,h,.058,0x35566b,wohnglas(id+j*27,3,j!==2))
    box(u,middle-h*.5-.071,.147,w+.256,.092,.357,linen)
    if(j!==2)box(u-.12,middle,.233,.065,h,.047,linen)
    if(j===1){
@@ -81,7 +81,7 @@ export function steppedHomes(s,id,rails,furniture,parasol){
      const mid=y+.043+h-height/2
      box(c,mid,-a+.055,width+.17,height+.136,.152,linen)
      box(c,mid,-a+.14,width+.06,height+.057,.063,frame)
-     box(c,mid,-a+.184,width,height,.046,0x3d5a67,paneMode(id+41*j+13*i,3))
+     box(c,mid,-a+.184,width,height,.046,0x3d5a67,wohnglas(id+41*j+13*i,3,true))
      box(c,mid,-a+.22,.053,height,.054,linen)
      if(i===1)box(c+width*.08,y+1.04,-a+.259,.064,.249,.104,frame)
      else box(c,y+.574,-a+.139,width+.232,.08,.308,linen)

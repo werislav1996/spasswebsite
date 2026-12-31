@@ -106,6 +106,19 @@ function underside(roofs,id){
  return result
 }
 
+// Nur freie Kanten der fertigen Untersicht. Ein Grat oder eine Naht
+// zwischen den Dachflächen kann so keine Regenrinne erhalten.
+export function traufkanten(roofs){
+ const {points:p,rim}=underside(roofs)
+ const kanten=[]
+ for(let i=0;i<rim.length;i+=2){
+   const a=rim[i],b=rim[i+1]
+   if(Math.abs(p[a+1]-p[b+1])>.064||Math.hypot(p[a]-p[b],p[a+2]-p[b+2])<3.57)continue
+   kanten.push([[p[a],p[a+1],p[a+2]],[p[b],p[b+1],p[b+2]]])
+ }
+ return kanten
+}
+
 export function thickenRoof(batch,roofs,tiles,id){
  const {points:p,rim,faces}=underside(roofs,id)
  const {xyz,color,panels,treatment}=batch

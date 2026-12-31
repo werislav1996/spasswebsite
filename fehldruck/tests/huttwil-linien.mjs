@@ -11,7 +11,7 @@ import {siloZones,siloPriority,schwendeRows,mint} from '../huttwil/silopaint.js'
 import {zebraAxes} from '../huttwil/roadpaint.js'
 import {kerbHeight} from '../huttwil/crossings.js'
 import {paintForecourts} from '../huttwil/roadpaint.js'
-import {drawMarkings,parkingSurfaces} from '../huttwil/markings.js'
+import {drawMarkings,layout,parkingSurfaces} from '../huttwil/markings.js'
 
 const fetchBefore=globalThis.fetch
 globalThis.fetch=async url=>new Response(await readFile(url))
@@ -19,6 +19,35 @@ const [ways,terrain,buildings]=await Promise.all([loadWays(),loadTerrain(),loadB
 globalThis.fetch=fetchBefore
 const {height,passable}=sidewalks(ways,terrain.height)
 const floor=ground(buildings,height,passable)
+
+// Auch die äusseren Buchstaben müssen auf dem zugehörigen Belag liegen.
+// Bei der STOP-Linie an der Luzernstrasse lag die alte Vorlage teilweise
+// auf dem Vorplatz. Breite und Höhe in der jeweiligen Fahrtrichtung messen.
+let zeichen=0,baender=0
+const nichts=()=>{}
+function pruefeBelag(label,x,z,u,v,quer,laengs,art){
+ for(let i=-16;i<=16;i++)for(let j=-6;j<=6;j++){
+   const X=x-v*quer*i/16+u*laengs*j/6,Z=z+u*quer*i/16+v*laengs*j/6
+   assert.equal(ways.cover(X,Z),art,label+' bei '+X+'/'+Z)
+ }
+}
+layout({path:nichts,dashed:nichts,zebra:nichts,yieldLine:nichts,arrow:nichts,parking:nichts,warning:nichts,
+ text(label,[x,z],[a,b],size,ink,width=size){
+   const len=Math.hypot(a-x,b-z),breite=label==='30'?.356*size:((label.length-1)*.235+.19)*width
+   const art=label==='BUS'?'bus':label==='LKW'?'parking':'road'
+   pruefeBelag(label,x,z,(a-x)/len,(b-z)/len,breite,size*.5,art)
+   zeichen++
+ },
+ stroke([x,z],[a,b],w,farbe){
+   if(!(farbe===0x6599c8&&w>.6)&&w!==.38)return
+   const len=Math.hypot(a-x,b-z)
+   pruefeBelag('Querbalken',(x+a)/2,(z+b)/2,(z-b)/len,(a-x)/len,len/2,w/2,'road')
+   baender++
+ }
+})
+assert.equal(zeichen,154)
+assert.equal(baender,55)
+console.log(zeichen,'Schriftzüge und',baender,'Querbalken auf dem vorgesehenen Belag')
 
 // Die äusseren 18 cm jeder Bucht gehören zum Belag. Auch dort keine
 // Schienen, Gebäude oder abgeschnittenen Fahrbahnen unter der Parkplatzfarbe.

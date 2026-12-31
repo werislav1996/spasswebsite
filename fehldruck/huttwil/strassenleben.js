@@ -213,7 +213,7 @@ function rahmen({kit:k,height},{x,z,y,dx,dz,seed}){
  const p=(u,h,v)=>[x+dx*u-dz*v,y+h,z+dz*u+dx*v]
  const grund=(u,v)=>height(x+dx*u-dz*v,z+dz*u+dx*v)-y
  const box=(u,h,v,w,b,t,c,m=0,rx=0,rz=0)=>k.box(...p(u,h,v),w,b,t,c,m,rx,a,rz)
- const stab=(u,h,v,d,b,c)=>k.cyl(...p(u,h,v),d,b,d,c,6)
+ const stab=(u,h,v,d,b,c,m=6)=>k.cyl(...p(u,h,v),d,b,d,c,m)
  const strebe=(start,ende,b,c)=>k.wire(...p(...start),...p(...ende),b,c)
  const tafel=(uv,u,h,v,w,b)=>k.poster(uv,...p(u,h,v),w,b,a+pi)
  return {p,a,k,grund,box,stab,strebe,tafel,seed}
@@ -225,9 +225,9 @@ function lampe({p,a,k,box,stab,strebe,seed},{art}){
  const c=alt?0x53605d:hoch?stahl:0x6f7876
  // Dreiteiliger Mast mit Flansch, Anschlussklappe und Klemmschellen.
  stab(0,.016,0,.307,.271,0x898980)
- stab(0,.387,0,.186,.637,eisen)
- stab(0,1.414,0,.141,1.667,c)
- stab(0,(2.18+h)/2,0,.096,h-2.18,c)
+ stab(0,.387,0,.186,.637,eisen,57)
+ stab(0,1.414,0,.141,1.667,c,57)
+ stab(0,(2.18+h)/2,0,.096,h-2.18,c,57)
  for(const t of [.681,2.213,h-.129])stab(0,t,0,t<1?.205:.155,.056,alt?eisen:alu)
  box(0,1.024,-.058,.098,.361,.03,eisen)
  box(0,1.024,-.067,.083,.312,.028,c)

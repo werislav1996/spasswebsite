@@ -1,6 +1,6 @@
 import {postEtage} from './postzaentrum.js'
 import {flagStamp} from './fahnen.js'
-import {paneMode} from "./windowstyles.js"
+import {paneMode,wohnglas} from "./windowstyles.js"
 import {shopsByHouse,shopWindow,matchingShop} from './shops.js'
 import {hotelFloor} from './sidewalks.js'
 // Die Eckpunkte liegen auf den Wänden der jeweiligen EGID. Entlang der
@@ -131,7 +131,7 @@ function windowBay(s,u,y,w,h,shutter,flowers=false){
  box(u,y,.135,w+.052,h+.064,.046,0x564c43)
  const room=Math.round(s.x*127+s.z*389+u*83+y*227)
  const profile=s.type==='saal'||s.type==='stadthaus'?0:s.type==='bank'?3:s.id%3
- box(u,y,.162,w,h,.024,0x314959,paneMode(room,profile))
+ box(u,y,.162,w,h,.024,0x314959,(s.type==='saal'||s.type==='bank'?paneMode:wohnglas)(room,profile))
  box(u,y-h/2-.09,.143,w+.26,.114,.35,limestone)
  if(shutter){
    const sw=Math.min(w*.48,(s.len/s.n-w-.25)*.44)

@@ -1,3 +1,4 @@
+import {kontaktlicht} from './bodenkontakt.js'
 import {gleisplan,bettanteil,oberkante} from './gleisplan.js'
 import {waldtinte,wiesentinte} from './waldboden.js'
 import {fahrspuren,strassendruck} from './strassenbelag.js'
@@ -303,7 +304,7 @@ const land = `
   else mode=5.;
 `
 
-function surfaceFactory(THREE,ways) {
+function surfaceFactory(THREE,ways,kontakt) {
   // Die Hauszugänge stehen nach dem Aufbau der Fassaden fest.
   let cells
   const mobile=matchMedia('(pointer:coarse)').matches
@@ -318,13 +319,14 @@ function surfaceFactory(THREE,ways) {
     const m=new THREE.ShaderMaterial({
       side:grass.side,
       uniforms:{
-        ...grass.uniforms,
+        ...grass.uniforms,...kontakt?.uniforms,
         wayPrint:{value:texture},
         wayOrigin:{value:new THREE.Vector2(ox-margin,oz-margin)}
       },
       vertexShader:grass.vertexShader,
       fragmentShader:'uniform sampler2D wayPrint;\nuniform vec2 wayOrigin;\n'+
-        grass.fragmentShader.replace('// Oberflaechen',land)
+        (kontakt?kontaktlicht:'')+
+        grass.fragmentShader.replace('// Oberflaechen',land+(kontakt?'if(mode!=44.)c*=bodenlicht(world.xz);':''))
     })
     m.addEventListener('dispose',()=>texture.dispose())
     return m
@@ -463,7 +465,7 @@ function details(THREE,cell,height,material) {
   return group
 }
 
-export function drawWays({THREE,root,material,height,ways}) {
+export function drawWays({THREE,root,material,height,ways,kontakt}) {
   const cells=segments(ways)
   let lastX=Infinity, lastZ=Infinity
   function updateWays(x,z) {
@@ -482,6 +484,6 @@ export function drawWays({THREE,root,material,height,ways}) {
       }
     }
   }
-  updateWays.surface=surfaceFactory(THREE,ways)
+  updateWays.surface=surfaceFactory(THREE,ways,kontakt)
   return updateWays
 }

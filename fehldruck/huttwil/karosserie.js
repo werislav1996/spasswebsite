@@ -1,6 +1,7 @@
 // Eine gemeinsame Druckfarbe je Fläche, wie bei den Hausmodellen.
 // Die Querschnitte, die Ausschnitte der Radläufe und die Scheiben folgen
 // dem jeweiligen Typ. Innenausstattung nur innerhalb der Nahstufe.
+import {dachlast,ladegut} from './autozubehoer.js'
 import {fahrzeuge} from './fuhrpark.js'
 const schwarz=0x1c1f23,graphit=0x33373a,gummi=0x25272a,chrom=0xc4c9c6,stahl=0x808587
 const rot=0xab2522,licht=0xf0eacd,orange=0xe28c2c
@@ -9,10 +10,22 @@ const mix=(a,b,t)=>a+(b-a)*t
 const seiten=[-1,1]
 function flaechen(T){
  const pos=[],farbe=[]
+ // Im vierten Lackkanal bleibt oberhalb der Materialnummern Platz
+ // für einen Höhenverlauf. Er folgt der geneigten Fahrzeugsohle.
+ let x,z,c,s,y,gx,gz,staub
+ function stand(car){
+   x=car.x;z=car.z;c=Math.cos(car.a);s=Math.sin(car.a);y=car.point(0,0,0)[1]
+   gx=c*car.gx+s*car.gz;gz=c*car.gz-s*car.gx;staub=car.staub
+ }
+ function spritz(p){
+   const h=p[1]-y-(p[0]-x)*gx-(p[2]-z)*gz
+   return 64+Math.round(Math.max(0,1-h/.94)*staub*190)
+ }
  function tri(a,b,c,rgb,modus=0){
    pos.push(...a,...b,...c)
    const r=rgb>>16&255,g=rgb>>8&255,z=rgb&255
-   for(let i=0;i<3;i++)farbe.push(r,g,z,modus)
+   if(modus===56)farbe.push(r,g,z,spritz(a),r,g,z,spritz(b),r,g,z,spritz(c))
+   else for(let i=0;i<3;i++)farbe.push(r,g,z,modus)
  }
  function vier(a,b,c,d,rgb,modus){
    tri(a,b,d,rgb,modus)
@@ -27,7 +40,7 @@ function flaechen(T){
    g.computeBoundingSphere()
    return new T.Mesh(g,material)
  }
- return {tri,vier,mesh}
+ return {tri,vier,mesh,stand}
 }
 
 function auto(car,level,blech,glas){
@@ -35,6 +48,9 @@ function auto(car,level,blech,glas){
  const {l,w,h,g,r,stand,back,front,rb,rf,stirn,kasten,hoch,klassisch,id}=typ
  const nah=level===3,fern=level===1
  const {vier:q,tri}=blech
+ blech.stand(car)
+ const offen=id===28,pritsche=typ.pritsche
+ const lack=fern?54:56
  const L=l/2,B=w/2,A=stand/2
  const scheibe=[0x3a5664,0x4f626b,0x424e55,0x405955][car.glas]
  const fuge=klassisch?chrom:graphit
@@ -58,7 +74,7 @@ function auto(car,level,blech,glas){
    const d=Math.max(0,Math.abs(x)-L+.31)/.31
    return d*d*(klassisch?.083:.143)
  }
- const oben=x=>g-(x>front?nose*(x-front)/(L-front):x<back?(kasten||id===19?.017:.048)*(back-x)/(back+L):0)
+ const oben=x=>g-(x>front?nose*(x-front)/(L-front):x<back?(kasten||pritsche?.017:.048)*(back-x)/(back+L):0)
  const wange=x=>B-versatz(x)
  const gel=x=>wange(x)-.049
  const schnitt=(x,d,t)=>{
@@ -98,7 +114,7 @@ function auto(car,level,blech,glas){
      const [vor,X,H]=letzte
      for(const i of [0,1]){
        const a=vor[i],b=jetzt[i],d=i===1?1:-1
-       for(let j=0;j<3;j++)q(a[j],b[j],b[j+1],a[j+1],col,54)
+       for(let j=0;j<3;j++)q(a[j],b[j],b[j+1],a[j+1],col,j===0?lack:54)
        // Die nach innen gezogene Verglasung trifft auf einen umlaufenden
        // Sims, auch wenn sich das Blech zum Heck hin stark verjüngt.
        if(X>=back-.001&&x<=front+.001){
@@ -128,11 +144,11 @@ function auto(car,level,blech,glas){
  box(mitte,(g+sockel)/2,0,front-back,g-sockel,w-.406,schwarz)
  for(const f of seiten){
    const x=f*L,links=schnitt(x,-1,sockel),rechts=schnitt(x,1,sockel)
-   for(let i=0;i<3;i++)q(links[i],rechts[i],rechts[i+1],links[i+1],col,54)
+   for(let i=0;i<3;i++)q(links[i],rechts[i],rechts[i+1],links[i+1],col,i===0?lack:54)
    q(links[3],rechts[3],p(x,oben(x)+.021,.67*gel(x)),p(x,oben(x)+.021,-.67*gel(x)),col,54)
  }
  for(const d of seiten){
-   box(0,sockel+.046,d*(B-.037),stand-2*lippe-.025,.099,.069,schuerze)
+   box(0,sockel+.046,d*(B-.037),stand-2*lippe-.025,.099,.069,schuerze,lack)
    if(nah){
      box(0,sockel+.119,d*(B-.014),stand-2*lippe-.077,.024,.038,hoch?stahl:graphit)
      if(klassisch||id===8||id===16)box(0,.566,d*B,l-.712,.044,.029,klassisch?chrom:graphit)
@@ -161,7 +177,7 @@ function auto(car,level,blech,glas){
    q(a,m,p(U-b,T,V-d*.041),p(X-b,H,Z-d*.041),graphit)
    q(z,c,p(U+b,T,V-d*.041),p(X+b,H,Z-d*.041),graphit)
  }
- const doppel=[4,19,22,23,26,27].includes(id),hinter=typ.kasten?.658:doppel?.281:.493
+ const doppel=pritsche||offen||[4,22,23,26,27,35].includes(id),hinter=typ.kasten?.658:doppel?.281:.493
  for(const d of seiten){
    const teil=kasten?hinter:0
    if(kasten){
@@ -173,12 +189,23 @@ function auto(car,level,blech,glas){
        for(let i=0;i<3;i++)rahmen(.247,i===0?.491:.436,.607-i*.113,.661-i*.113,d,graphit,false,.017)
      }
    }
-   rahmen(teil,1,0,1,d,scheibe,true)
-   rahmen(teil,1,0,.058,d,fuge,false,.012)
-   rahmen(teil,1,.929,1,d,dach,false,.012)
-   pfosten(.015,.035,d,klassisch?.044:kasten?.054:.078,col)
-   pfosten(.994,.983,d,.044,col)
-   pfosten(hinter,hinter+(doppel?.024:-.043),d,klassisch?.026:.049,kasten?col:schwarz)
+   if(offen){
+     // Offener Zweisitzer. Die A-Säulen halten den Scheibenrahmen.
+     pfosten(.994,.987,d,.039,graphit)
+     box(mitte,g+.009,d*(B-.103),front-back,.047,.128,graphit)
+   }else{
+     rahmen(teil,1,0,1,d,scheibe,true)
+     rahmen(teil,1,0,.058,d,fuge,false,.012)
+     rahmen(teil,1,.929,1,d,dach,false,.012)
+     pfosten(.015,.035,d,klassisch?.044:kasten?.054:.078,col)
+     pfosten(.994,.983,d,.044,col)
+     pfosten(hinter,hinter+(doppel?.024:-.043),d,klassisch?.026:.049,kasten?col:schwarz)
+     if(id===33||id===29){
+       for(const u of [.17,.33,.667])pfosten(u,u,d,.032,dach)
+       rahmen(.022,.974,.003,.071,d,dach,false,.022)
+       if(id===29)rahmen(.045,.303,.092,.921,d,0xbcb7a0,false,.019)
+     }
+   }
    if(!fern){
      if([7,8,9,10,11,12,13,14,17].includes(id))pfosten(.202,.18,d,.052,col)
      if([1,2,4,5,6,22,24].includes(id))rahmen(.022,.112,.061,.94,d,graphit,false,.008)
@@ -200,6 +227,7 @@ function auto(car,level,blech,glas){
  }
  // Lüftungsschlitze, Windschutz- und Heckscheibe mit getrennten Säulen.
  for(const f of seiten){
+   if(offen&&f===-1)continue
    const x=f===1?front:back,U=f===1?rf:rb
    const e=(t,d)=>p(mix(x,U,t)+f*.004,mix(g,low,t),mix(gel(x),top,t)*d)
    const scheibenfeld=(a,b,c,d,paint,glass=false)=>
@@ -219,13 +247,30 @@ function auto(car,level,blech,glas){
    }
  }
  const R=rf-rb,zentr=(rb+rf)/2
- for(const d of seiten){
+ if(offen){
+   box(rf,low,0,.089,.058,top*2+.061,graphit)
+   box(back+.126,g+.05,0,.253,.101,w-.203,graphit)
+   for(const d of seiten){
+     const v=d*B*.462
+     for(const j of seiten)box(back+.178,g+.177,v+j*.163,.052,.329,.049,chrom)
+     box(back+.178,g+.344,v,.054,.048,.373,chrom)
+     box(back+.369,g-.011,v,.23,.139,.476,0x6d4831)
+   }
+ }else for(const d of seiten){
    const x=d===-1?rb:rf
    q(p(x,low,-top),p(x,low,top),p(x-d*.061,h-.017,top-.088),p(x-d*.061,h-.017,-top+.088),dach,54)
    q(p(rb,low,d*top),p(rf,low,d*top),p(rf-.061,h-.017,d*(top-.088)),p(rb+.061,h-.017,d*(top-.088)),dach,54)
    q(p(rb+.061,h-.017,d*(top-.088)),p(rf-.061,h-.017,d*(top-.088)),p(rf-.061,h,0),p(rb+.061,h,0),dach,54)
  }
  if(!fern){
+   dachlast({car,box,haut,nah})
+   if(id===35&&car.nr%3===0){
+     // Zwei schmale cremefarbene Zierstreifen auf dem Blech.
+     for(const s of seiten){
+       const t=s*.14,j=s*.225
+       haut([front,g+.026,t],[L,oben(L)+.026,t],[L,oben(L)+.026,j],[front,g+.026,j],0xeae4c9)
+     }
+   }
    if(car.reling||car.aufsatz==='Leiter')for(const d of seiten){
      box(zentr,h+.039,d*(top-.101),R-.21,.047,.058,stahl)
      for(const f of seiten)box(zentr+f*(R/2-.221),h+.002,d*(top-.101),.192,.06,.066,schwarz)
@@ -239,13 +284,13 @@ function auto(car,level,blech,glas){
      for(const t of [-.944,.944])box(zentr+t,h+.073,0,.081,.074,2*top,schwarz)
      for(const d of seiten)box(zentr,h+.178,d*.243,3.063,.136,.059,stahl)
      for(let j=-5;j<=5;j++)box(zentr+.262*j,h+.164,0,.055,.042,.46,chrom)
-   }else if(car.akzent===1&&!kasten)box(zentr+.077,h+.003,0,R*.59,.018,top*1.28,graphit,34)
-   if(id===19){
+   }else if(car.akzent===1&&!kasten&&!offen&&id!==29&&id!==33)box(zentr+.077,h+.003,0,R*.59,.018,top*1.28,graphit,34)
+   if(pritsche){
      const lade=(back-L)*.5
      box(lade,g+.035,0,L+back-.102,.046,w-.169,graphit)
      for(const d of seiten)box(lade,g+.157,d*(B-.127),L+back-.064,.272,.115,col,54)
      box(-L+.087,g+.157,0,.117,.272,w-.23,col,54)
-     for(let i=0;i<3;i++)box(-1.188,g+.124,(i-1)*.377,.717,.211,.321,0xa0855e,19)
+     ladegut({car,box,nah})
    }
    if(id===27){
      box(-L+.046,g+.139,.28,.096,.574,.547,graphit)
@@ -259,7 +304,7 @@ function auto(car,level,blech,glas){
    const fahrer=front-(front-rf)*.67-.48
    box(mitte,g-.072,0,front-back-.08,.094,w-.176,0x25272c)
    for(const t of [fahrer,fahrer-.81]){
-     if(t<back+.195||kasten&&t<fahrer)continue
+     if(t<back+.195||(kasten||offen||pritsche)&&t<fahrer)continue
      for(const d of seiten){
        const v=d*B*.462
        box(t,g+.039,v,.13,(low-g)*.662,.474,stoff,0,-.15)
@@ -275,7 +320,8 @@ function auto(car,level,blech,glas){
      const t=j*pi/6
      q(lenker(t,.159),lenker(t,.132),lenker(t+pi/6,.132),lenker(t+pi/6,.159),schwarz)
    }
-   box((front-rf)*.11+rf,low-.076,0,.039,.074,.203,schwarz)
+   if(!offen)box((front-rf)*.11+rf,low-.076,0,.039,.074,.203,schwarz)
+   else box(front-.157,g+.107,0,.056,.069,.179,schwarz)
  }
  // Verschiedene Frontmasken, geteilte Heckleuchten, Rückstrahler,
  // Schürzen und Plattenträger. Die Lichtfarbe ist auch bei Tag matt.
@@ -285,7 +331,7 @@ function auto(car,level,blech,glas){
    const leuchte=vorne?licht:rot
    const klassik=stirn===3||stirn===4
    const band=stirn===5||stirn===1&&!vorne
-   box(x-.051*f,sockel+.089,0,.137,.174,w-.251,schuerze,54)
+   box(x-.051*f,sockel+.089,0,.137,.174,w-.251,schuerze,lack)
    if(!fern){
      box(x+f*.007,sockel+.035,0,.041,.071,w-.451,schwarz)
      box(x+f*.012,y,0,.03,.139,vorne?.337:.543,graphit)

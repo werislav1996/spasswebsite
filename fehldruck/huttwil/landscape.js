@@ -115,7 +115,7 @@ export function decodeLandscape(data,quarters,forms,ground){
 // werden nach Z-Bändern unterteilt. Innenhöfe bleiben ausgespart.
 export function makeSurfaceIndex(areas){
  const cells=new Map(),key=(i,j)=>i*512+j
- for(const {rings,type} of areas){
+ for(const {rings,type,surface} of areas){
    let left=Infinity,right=-Infinity,north=Infinity,south=-Infinity
    const rows=new Map()
    for(const ring of rings)for(let i=0,j=ring.length-2;i<ring.length;j=i,i+=2){
@@ -128,7 +128,7 @@ export function makeSurfaceIndex(areas){
        rows.get(row).push(x,z,X,Z)
      }
    }
-   const region={type,left,right,north,south,rows}
+   const region={type,surface,left,right,north,south,rows}
    for(let i=Math.floor(left/32);i<=Math.floor(right/32);i++)
     for(let j=Math.floor(north/32);j<=Math.floor(south/32);j++){
      const k=key(i,j)
@@ -136,7 +136,7 @@ export function makeSurfaceIndex(areas){
      cells.get(k).unshift(region)
     }
  }
- return (x,z)=>{
+ return (x,z,belag=false)=>{
    const list=cells.get(key(Math.floor(x/32),Math.floor(z/32)))
    if(!list)return
    for(const region of list){
@@ -148,7 +148,7 @@ export function makeSurfaceIndex(areas){
        const a=e[j],b=e[j+1],c=e[j+2],d=e[j+3]
        if((b>z)!==(d>z)&&x<(c-a)*(z-b)/(d-b)+a)hit=!hit
      }
-     if(hit)return region.type
+     if(hit)return belag===true?region.surface??region.type:region.type
    }
  }
 }

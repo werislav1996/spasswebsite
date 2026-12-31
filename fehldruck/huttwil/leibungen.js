@@ -1,5 +1,5 @@
 import {roofLimit,roofOverBox} from './eaves.js'
-import {paneMode} from './windowstyles.js'
+import {wohnglas} from './windowstyles.js'
 
 const linksRechts=[-1,1],dunkel=0x292d2d,stein=0xb7ae99,hell=0xe2ddca
 const tuch=[0xa9804e,0x808a77,0x9b6047,0x506971,0xc3b99a,0x77746a]
@@ -20,7 +20,7 @@ function fenster(s,u,y,h,r,n,b,id){
  // Schattenfuge, Umrandung und schräge Abdeckung mit Tropfkante.
  box(u,y,.016,b,h*2+.318,.047,art===2&&r?0x8d6242:art===3&&r?0x875e41:ton)
  box(u,y,.045,w+.122,h*2+.12,.036,dunkel)
- box(u,y,.065,w-.061,h*2-.087,.032,0x485864,paneMode(key,paar?3:neu?1:art-1))
+ box(u,y,.065,w-.061,h*2-.087,.032,0x485864,wohnglas(key,paar?3:neu?1:art-1,true))
  for(const sign of linksRechts){
    box(u+sign*w*.5,y,.094,stock,h*2+.11,.112,farbe)
    box(u+sign*(w*.5+.077),y,.063,.084,h*2+.162,.123,sturz)

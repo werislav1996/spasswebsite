@@ -285,7 +285,7 @@ export function kerbHeight(cover){
     return a>b?at(i,j)*(1-a)+at(i+1,j)*(a-b)+at(i+1,j+1)*b
       :at(i,j)*(1-b)+at(i,j+1)*(b-a)+at(i+1,j+1)*a
   }
-  return {rise,driveways}
+  return {rise,driveways,lower}
 }
 
 // In Hanglagen läuft das Raster der höher gelegenen Haus- oder Gartenfläche

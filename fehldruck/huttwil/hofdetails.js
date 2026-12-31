@@ -2,7 +2,7 @@ import {facade} from './homes.js'
 import {homepoints} from './homepoints.js'
 import {hasBalcony} from './courts.js'
 import {roofLimit} from './eaves.js'
-import {paneMode} from './windowstyles.js'
+import {paneMode,wohnglas} from './windowstyles.js'
 import {black,charcoal,slate,steel,light,paper} from '../druckbogen.js'
 
 // Die Wandachsen liegen erst nach windowTable.record() fest. Die Auswahl
@@ -172,7 +172,7 @@ function dwelling(record){
  const span=door?Math.min(1.794,w-.181):profile===3?1.664:slide?1.194:1.376
  box(u,y,.041,w,h,.102,n%2?0xc8b99f:0xb8b6a8)
  box(u,y,.101,span+.094,h-.091,.064,c)
- box(u,y,.142,span-.063,h-.223,.03,glass[(n>>9)%5],paneMode(n,profile))
+ box(u,y,.142,span-.063,h-.223,.03,glass[(n>>9)%5],kind==='Nebenraum'?paneMode(n,profile):wohnglas(n,profile,!!door))
  if(door){
    box(u+.145,y,.167,.052,h-.118,.042,paper)
    box(u+.221,bottom+1.117,.204,.037,.181,.062,charcoal)

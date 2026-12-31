@@ -2,6 +2,7 @@
 // Für die gemessenen Dreiecke gibt es zusätzlich lokale Fassadenkoordinaten.
 import {durchgang,portal} from './innenlicht.js'
 import {materialtinte} from './baustoffe.js'
+import {zimmereinblick} from './zimmereinblick.js'
 import {waterInk} from './water.js'
 import {druckbogen,raster} from '../druckbogen.js'
 const T=globalThis.THREE
@@ -71,11 +72,14 @@ float shadow(vec3 n) {
  }
  return v*.25*(1.-smoothstep(.4,.499,max(bounds.x,bounds.y)));
 }
+${zimmereinblick}
 // Die lokale Fensterkoordinate läuft von 0 bis 1. Rahmenform,
 // Querstreben und Stoff gehören zum Raum und wechseln nie mit der Kamera.
-vec3 pane(vec3 c,vec2 uv,float seed,float profile){
+vec3 pane(vec3 c,vec2 uv,float seed,float profile,float d,bool wohnung,bool pfosten){
  float mood=fract(seed*31.73);
  float trim=fract(seed*13.21);
+ if(pfosten)mood=.239+.623*mood;
+ if(wohnung&&d<53.&&mood<.87)c=einblick(c,uv,seed,profile,d);
  vec2 edge=min(uv,1.-uv);
  vec3 paint=mix(vec3(.902,.876,.793),vec3(.331,.235,.176),step(.794,trim));
  if(profile>2.5)paint=vec3(.75,.76,.715);
@@ -97,9 +101,9 @@ vec3 pane(vec3 c,vec2 uv,float seed,float profile){
  c+=.047*rule((uv.x-uv.y*.33)*.93+.25,.054);
  float bar=profile>2.5?.31:.5;
  if(profile>1.5&&profile<2.5)bar=trim>.43?.41:.62;
- if(profile>2.5&&abs(uv.x-.69)<.014||abs(uv.x-bar)<.018||
+ if(!pfosten&&(profile>2.5&&abs(uv.x-.69)<.014||abs(uv.x-bar)<.018||
     (profile<1.5&&abs(uv.y-.693)<.014)||
-    (profile<.5&&abs(uv.y-.344)<.012))c=paint;
+    (profile<.5&&abs(uv.y-.344)<.012)))c=paint;
  if(edge.x<.033||edge.y<.021)c=paint*.91;
  return c;
 }
@@ -191,7 +195,7 @@ vec3 haus(vec3 base,vec4 f,float d){
  if(e.x<w-.026&&e.y<h-.032){
     vec2 uv=delta/(2.*vec2(w-.026,h-.032))+.5;
     vec3 glass=mix(vec3(.114,.157,.183),vec3(.307,.397,.441),room);
-    c=pane(glass,uv,room,profile);
+    c=pane(glass,uv,room,profile,d,!small&&art<5.5,false);
     if(stair)c=mix(c,vec3(.538,.619,.606),.33);
     if(!small&&!broad&&room<.119){
       float side=step(.049,room);
@@ -225,7 +229,11 @@ void main(){
  }else if(mode>=44.&&mode<=46.){
    c=waterColour(world.xz,normalize(cameraPosition-world),c,mode,d);
    light=1.;
- }else if(mode==54.||mode==55.){
+ }else if(mode==54.||mode==55.
+   #ifdef FUHRPARK
+   ||mode>=64.
+   #endif
+ ){
    // Eine harte Lichtkante auf gefalztem Blech und die Spiegelung
    // der Umgebung in den Scheiben. Schraffur und Schatten wie am Haus.
    vec3 v=normalize(world-cameraPosition);
@@ -238,6 +246,15 @@ void main(){
      alpha=.49+.29*edge+.15*band;
    }else{
      c=c*(.9+.115*horizon)+vec3(.073,.086,.09)*(horizon*.63+band+edge);
+     #ifdef FUHRPARK
+     // Matter Strassenstaub am Schweller, nach oben läuft er am Lack aus.
+     if(mode>=64.&&fade>0.){
+       float tief=clamp((dye.a-64.)/159.,0.,1.);
+       float flocken=belag(uv*vec2(8.,15.))+.48*hash(floor(uv*68.));
+       float staub=smoothstep(.22,.79,tief*flocken)*fade;
+       c=mix(c,vec3(.42,.365,.283)+.105*(grain-.5),staub*.56);
+     }
+     #endif
    }
  }else if(mode==4.){
    c*=.93+.10*grain*fade+.08*belag(world.xz*vec2(.44,2.6));
@@ -247,7 +264,7 @@ void main(){
    if(mode==3.)q.x+=.5*mod(floor(q.y),2.);
    c*=.92+.08*hash(floor(q))*fade;
    c*=1.-.145*max(rule(q.x,.009),rule(q.y,.009));
- }else if(mode==6.){
+ }else if(mode==6.||mode==57.){
    c*=1.-.31*rule(uv.y*5.,.025);
  }else if(mode==8.){
    // Scheiben sind geschlossene Körper. Die zweite Grenzfläche soll
@@ -387,8 +404,9 @@ void main(){
    c+=.093*step(.815,fract(.94*(rim.x-rim.y*.32)+.3*r.x+.14));
    vec2 edge=min(rim,1.-rim);
    if(mode==36.){
-     float slot=floor(fract(dye.a)*8192.+.5);
-     c=pane(c,rim,mod(slot,1024.)/1024.,floor(slot/1024.));
+     float code=floor(fract(dye.a)*32768.+.5);
+     float slot=floor(code*.25),flags=mod(code,4.);
+     c=pane(c,rim,mod(slot,1024.)/1024.,floor(slot/1024.),d,mod(flags,2.)>.5,flags>2.5);
    }else c*=.64+.36*smoothstep(.005,.04,min(edge.x,edge.y));
  }else if(mode==35.){
    vec2 edge=min(rim,1.-rim);
@@ -437,6 +455,21 @@ void main(){
 }
 `
 
+// Die schlanken Schäfte tragen die Lampenköpfe auch auf kleinen
+// Bildschirmen. Nur die Druckbreite in der Fernsicht verändert sich.
+// Nahaufnahme, Kollisionsradius und das Tiefenbild der Sonne verwenden
+// den tatsächlichen Durchmesser. Andere Druckbögen bleiben unbeeinflusst.
+const mastkontur={
+ deklaration:'uniform float bildhoehe;',
+ projektion:`
+  if(pigment.a==57.){
+    float tiefe=max(0.,-(viewMatrix*p).z);
+    float breite=length(m[0].xyz);
+    float strich=min(.86,2.36*tiefe/(projectionMatrix[1][1]*max(bildhoehe,1.)));
+    p.xyz+=(m[0].xyz*position.x+m[2].xyz*position.z)*max(0.,strich/breite-1.);
+  }`
+}
+
 export function printWorld(renderer,scene,detail){
  const small=matchMedia('(max-width: 850px)').matches
  const n=small?1024:1536
@@ -447,7 +480,7 @@ export function printWorld(renderer,scene,detail){
  sun.layers.set(2) // Nur Häuser, Bäume und Ausstattung werfen Schatten.
  const depth=new T.MeshBasicMaterial({side:T.DoubleSide,colorWrite:false})
  const shared={...portal(T),waterTime:{value:0},buildingsDepth:{value:shadow.depthTexture},shadowView:{value:matrix},sunBias:{value:1/n}}
- const kit=druckbogen(detail,()=>fragment,[],shared)
+ const kit=druckbogen(detail,()=>fragment,[],{...shared,bildhoehe:{value:1}},mastkontur)
  const materials=new Map()
  function material(hex,style=0){
    const k=hex+'.'+style
@@ -463,6 +496,7 @@ export function printWorld(renderer,scene,detail){
  // Auf gleicher Position bleibt das Tiefenbild beim Umschauen erhalten.
  let cx=Infinity,cz=Infinity
  function shade(x,y,z){
+   kit.uniforms.bildhoehe.value=renderer.domElement.height
    if(Math.hypot(cx-x,cz-z)<32)return
    cx=x;cz=z
    sun.position.set(x-153.6,y+240,z+144)

@@ -1,3 +1,4 @@
+import {hofkanten,durchgang} from './hofkanten.js'
 import {aufgangBett,hausaufgaenge,hausgelaender} from './hausaufgaenge.js'
 import {dornacker,dornackerBett} from './dornacker.js'
 import {bahnbett} from './gleisplan.js'
@@ -453,7 +454,7 @@ function stufenbett(edits,height){
 export function sidewalks(ways,height){
   height=channelGrade(ways,height)
   const cells=new Map(),parts=[]
-  const {rise,driveways}=kerbHeight(ways.cover)
+  const {rise,driveways,lower}=kerbHeight(ways.cover)
   const level=(x,z)=>base(x,z)+rise(x,z)
   const parked=bays(ways.layers??[])
   // Gemeinsame Polygonkanten sind gegensinnig orientiert. Im separaten
@@ -546,6 +547,7 @@ export function sidewalks(ways,height){
     if(area)for(const {r,level,lots} of area)if(contains(r,x,z)&&!onBay(lots,x,z))y=Math.max(y,level(x,z))
     return y
   }
+  const zufahrten=hofkanten(ways,parts,margins,rise,lower,base,standing)
   function draw(model){
     model.basis=base
     if(model.kit&&model.ground){
@@ -575,7 +577,8 @@ export function sidewalks(ways,height){
       if(Math.abs(lastX-x)+Math.abs(lastZ-z)<6)return
       if(!visibleParts){
         const deckel=freieDeckel(ways.belag?.deckel??[],model.root,base,standing)
-        visibleParts=parts.concat(marginTiles(margins,deckel))
+        const offen=model.ground?.valid?zufahrten.filter(e=>durchgang(e,model.ground)!==undefined):zufahrten
+        visibleParts=parts.concat(marginTiles(margins,deckel.concat(offen)))
       }
       lastX=x;lastZ=z
       for(const part of visibleParts){
@@ -600,5 +603,5 @@ export function sidewalks(ways,height){
     if(ways.cover(x,z)!=='water')return true
     return cells.get(key(x,z))?.some(p=>(p.kind==='deck'||p.kind==='asphalt'||p.kind==='bank'||p.kind==='forestpath')&&contains(p.r,x,z))??false
   }
-  return {base,height:standing,draw,passable}
+  return {base,height:standing,draw,passable,zufahrten}
 }

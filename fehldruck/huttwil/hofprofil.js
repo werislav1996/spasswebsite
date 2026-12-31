@@ -1,6 +1,6 @@
 // Details an weiteren freien Achsen der Hofseiten. Die Fensterreihen und
 // die Traufgrenze stammen aus derselben Tabelle wie die Putzfassade.
-import {paneMode} from './windowstyles.js'
+import {wohnglas} from './windowstyles.js'
 
 const rahmen=[0x34564a,0x76372a,0x3b4c58,0x71603e,0x624637,0x444744,0x6d714b]
 const kupfer=[0x724733,0x66513d,0x76665a,0x787c74,0x4e584f]
@@ -64,7 +64,7 @@ function fenster({s,id,profile,n,index,u,w,width},records){
    // Geschlossene Leibung über dem gezeichneten Fenster samt Läden.
    box(t,(top+base)/2,.026,b,top-base,.076,holz&&row?0x946641:0xb9b09c,holz&&row?19:0)
    box(t,mid,.08,span+.141,h+.129,.08,c)
-   box(t,mid,.127,span-.039,h-.074,.037,0x425a66,paneMode(n+i*47,profile))
+   box(t,mid,.127,span-.039,h-.074,.037,0x425a66,wohnglas(n+i*47,profile,true))
    box(t,mid-h/2-.105,.111,span+.244,.098,.243,stein)
    box(t+(style===1?.124:0),mid,.15,.056,h-.019,.034,hell)
    if(style===2||holz)box(t,mid+h*.222,.154,span,.042,.034,hell)

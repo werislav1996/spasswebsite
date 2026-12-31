@@ -11,9 +11,11 @@ import {oldGym} from './oldGym.js'
 // amtlichen Vermessung des Kantons Bern. Material, Ausstattung,
 // Geschosszahl und Fensterteilung sind für FEHLDRUCK rekonstruiert.
 import {districtFronts} from './districtFronts.js'
+import {store,beschlag,kraeuter} from './fensterbeschlag.js'
+import {regenrinne} from './spenglerei.js'
 import {setNumber} from './numberplates.js'
 import {facade} from './homes.js'
-import {paneMode} from './windowstyles.js'
+import {paneMode,wohnglas} from './windowstyles.js'
 import {blooms} from './fronts.js'
 import {homepoints} from './homepoints.js'
 
@@ -337,9 +339,18 @@ function opening(s,u,y,w,h,trim,profile,kind,pitch,key,bay){
  const strip=kind==='band'||kind==='halle'
  const deep=kind==='schule'||kind==='stein'||kind==='portal'
  const surround=strip?trim:deep?0xbdae91:0xe6d9bb
+ const sw=Math.min(.55,(pitch-w-.35)*.46)
+ const wohnen=!strip&&!deep&&kind!=='laube'&&kind!=='atelier'&&!bay&&h>=1.03&&w>=.785
+ // Lamellen statt Läden an modernen Wohnzeilen. Die Farbe ist
+ // fassadenweise gleich, jede Wohnung regelt die Höhe separat.
+ const raffstore=profile===3&&(wohnen||kind==='stein'&&!bay&&h>1.12&&w>.81&&
+   Math.abs(Math.round(s.f.x*33+s.f.z*67))%3===0)
+ const laden=!strip&&!deep&&kind!=='laube'&&!bay&&!raffstore&&sw>.23
+ ;(s.fenster??=[]).push([u,w/2+(laden?.123+sw:.176)])
  box(u,y,.042,w+.226,h+.238,.158,surround)
  box(u,y,.118,w+.069,h+.082,.048,edge)
- box(u,y,.149,w,h,.039,key%9===0?0x63574b:0x385668,paneMode(key,strip?3:profile))
+ const glas=strip||kind==='schule'||kind==='portal'||kind==='atelier'||h<1.03||w<.685?paneMode:wohnglas
+ box(u,y,.149,w,h,.039,key%9===0?0x63574b:0x385668,glas(key,strip?3:profile,raffstore))
  box(u,y-h/2-.108,.14,w+.293,.098,.325,strip?steel:stone)
  if(strip){
    box(u,y+h*.172,.186,w,.053,.061,trim)
@@ -347,16 +358,19 @@ function opening(s,u,y,w,h,trim,profile,kind,pitch,key,bay){
  }else if(deep){
    box(u,y+h/2+.10,.132,w+.34,.109,.292,0xe0cfb2)
    if(kind==='schule')box(u,y+h*.224,.178,w,.063,.056,0xe9e0c8)
+   if(raffstore)store(s,u,y,w,h,trim,key,true)
  }else if(kind!=='laube'&&!bay){
-   const sw=Math.min(.55,(pitch-w-.35)*.46)
-   if(sw>.23)for(const side of [-1,1]){
+   if(raffstore)store(s,u,y,w,h,trim,key)
+   if(laden)for(const side of [-1,1]){
      const shut=key%19===1&&side<0
      const width=shut?w*.5:sw
      const centre=u+side*(shut?w*.25:(w+sw)/2+.123)
      if(s.clear(centre,width/2+.01)<y+h*.5+.03)continue
      box(centre,y,shut?.219:.067,width,h+.04,.079,trim,35)
+     if(wohnen&&(shut||key%4===0))beschlag(s,centre,y,width,h,side,shut)
    }
    if(key%11===1)plants(s,u,y-h/2-.114,.334,w*.83,key)
+   else if(wohnen&&!raffstore&&key%19!==1&&key%7===3)kraeuter(s,u,y-h/2-.061,w,key)
  }
  if(bay)box(u,y-.344*h,.18,w,.074,.051,trim)
 }
@@ -374,7 +388,7 @@ function attic(s,id,ceiling,footing,trim,kind){
    if(s.clear(u,.64)<y+.715||!s.free(u,.29,.12))continue
    const w=n===2?.77:.933
    box(u,y,.048,w+.244,1.364,.121,trim)
-   box(u,y,.126,w,1.17,.061,0x405261,paneMode(id+j*27+Math.round(f.x*7),2))
+   box(u,y,.126,w,1.17,.061,0x405261,(kind==='schule'||kind==='portal'?paneMode:wohnglas)(id+j*27+Math.round(f.x*7),2))
    box(u,y-.636,.141,w+.298,.082,.311,stone)
    box(u,y+.058,.171,w,.041,.036,trim)
  }
@@ -392,7 +406,7 @@ function terraces(s,id,x){
  }
  const door=(u,y,d,w,h)=>{
    box(u,y+h/2,-d,w+.145,h+.081,.177,edge)
-   box(u,y+h/2,-d+.116,w,h,.068,0x486374,paneMode(id+621,3))
+   box(u,y+h/2,-d+.116,w,h,.068,0x486374,wohnglas(id+621+Math.round(221*u),3))
    box(u,y+h/2,-d+.174,.063,h,.058,cream)
    box(u,y+.036,-d+.182,w+.162,.075,.347,stone)
  }
@@ -673,6 +687,7 @@ function front(s,id,info,profile,trim,decks){
  }
  if(kind==='stufen')steppedHomes(s,id,rails,furniture,parasol)
  if(districtFronts[id])attic(s,id,ceiling,footing,trim,kind)
+ if(!school&&!portal&&!strip&&kind!=='stufen')regenrinne(s,id,s.dach,entry,decks)
  if(districtFronts[id])terraces(s,id,x)
  if(id===9017370&&x===123.13)shelter(s,9.27,18.74,2.68,14.38)
  if(id===1441595&&x===112.55)shelter(s,1.56,9.26,3.77,9.82)
@@ -733,13 +748,14 @@ export function dressQuarter(model,id,faces,mesh){
  // Die schmalen Rücksprünge der Silozellen werden nicht befenstert.
  if(id===9017487)for(const f of faces)f.pitch=0
  const [profile,,trim,items]=choice
- const roofs=checkRoof(id)?model.buildings.find(b=>b.id===id)?.roofs:null
+ const roofs=model.buildings.find(b=>b.id===id)?.roofs
  for(const item of items){
    const f=faces.find(v=>Math.hypot(v.x-item[0],v.z-item[1])<.035)
    if(!f||f.luzern)continue
    const deck=galleries[id]
    const body=facade(model,f,mesh)
-   if(roofs)checkFrame(body,roofs)
+   body.dach=roofs
+   if(roofs&&checkRoof(id))checkFrame(body,roofs)
    const decks=deck?.[0]===item[0]?[deck]:(loggias[id]??[]).filter(d=>d[0]===item[0])
    if(!front(body,id,item,profile,trim,decks))continue
    f.pitch=0

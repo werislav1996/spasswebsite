@@ -31,26 +31,35 @@ const typen=[
  ['Citystromer',3.584,1.653,1.608,2.427,.296,.922,-1.676,1.225,-1.428,.559,.113,5],
  ['Minivan',3.651,1.669,1.677,2.434,.304,.901,-1.728,1.281,-1.574,.665,.103,2],
  ['Kurzheck',3.309,1.567,1.528,2.074,.277,.812,-1.523,.984,-1.218,.39,.124,6],
- ['Offroader',3.615,1.675,1.731,2.31,.337,.973,-1.718,.859,-1.589,.638,.067,3]
+ ['Offroader',3.615,1.675,1.731,2.31,.337,.973,-1.718,.859,-1.589,.638,.067,3],
+ ['Roadster',3.964,1.722,1.281,2.378,.304,.784,-.869,.919,-.687,.332,.135,4],
+ ['Reisebusli',4.562,1.848,2.009,2.904,.347,1.012,-2.179,1.878,-2.089,1.504,.082,3],
+ ['Gärtnerpritsche',4.574,1.797,1.902,2.833,.357,1.014,-.252,1.463,-.172,1.012,.083,2],
+ ['Tourenkombi',4.393,1.785,1.519,2.738,.322,.918,-2.093,1.229,-1.758,.529,.116,1],
+ ['Installateur',4.276,1.761,1.832,2.662,.316,.931,-2.046,1.395,-1.981,.889,.061,0],
+ ['Panoramabus',4.412,1.752,1.889,2.647,.332,.984,-2.123,1.934,-1.99,1.794,.089,4],
+ ['Werkstattpritsche',4.563,1.794,1.96,2.882,.348,1.012,-.531,1.497,-.447,1.096,.077,6],
+ ['Rallye-Kleinwagen',3.577,1.612,1.385,2.252,.294,.828,-1.611,.974,-1.248,.546,.109,3]
 ]
 export const fahrzeugtypen=typen.map(([name,l,w,h,stand,r,g,back,front,rb,rf,e,stirn],id)=>({
  id,name,l,w,h,stand,r,g,back,front,rb,rf,e,stirn,
- kasten:[15,16,18].includes(id),hoch:[6,9,12,13,19,27].includes(id),klassisch:id===3||id===23
+ kasten:[15,16,18,32].includes(id),hoch:[6,9,12,13,19,27,30,34].includes(id),klassisch:[3,23,33,35].includes(id),pritsche:[19,30,34].includes(id)
 }))
 // Die vier Werte in den Parkreihen sind Platzklassen, keine Modellnummern.
 const auswahl=[
- [0,0,1,2,2,3,4,5,6,6,8,11,21,23,25,27],
- [0,2,5,6,7,7,8,8,9,10,11,12,13,13,14,14,16,17,19],
- [15,15,16,17,17,18,18,19],
- [20,21,21,22,23,24,24,25,26,27],
- [3,4,6,6,12,20,21,22,23,24,25,27],
- [10,11,15,16,17,18]
+ [0,0,1,2,2,3,4,5,6,6,8,11,21,23,25,27,28,31,32,35],
+ [0,2,5,6,7,7,8,8,9,10,11,12,13,13,14,14,16,17,19,29,30,31,31,33,34],
+ [15,15,16,17,17,18,18,19,29,30,32,33,34],
+ [20,21,21,22,23,24,24,25,26,27,35],
+ [3,4,6,6,12,20,21,22,23,24,25,27,28,35],
+ [10,11,15,16,17,18,32,33]
 ]
 const palette=[
  0xe4e4d9,0xf0ede1,0xd6d7d2,0xa9afae,0xbabfbf,0x939998,0x666f75,0x414853,0x292e33,0x22272b,
  0x364152,0x283e5e,0x325f86,0x537888,0x68828b,0x44615c,0x5e6b50,0x843e3c,0xa7352c,0xc64630,
  0x872b30,0x9b7052,0xb8a990,0x9c9682,0x425f67,0x274a44,0x365383,0xe2d8c1,0xaeb9bc,0x525c65,
- 0x717478,0xe7e9e2,0xeceadf,0x343435,0x4b5559,0x202c35,0xe2a83c,0xc36a37,0x63969b,0x7e976e
+ 0x717478,0xe7e9e2,0xeceadf,0x343435,0x4b5559,0x202c35,0xe2a83c,0xc36a37,0x63969b,0x7e976e,
+ 0x673740,0xb6b9b6,0x326872,0x4e5755,0x637792,0x21323f,0xa99270,0x9c452d,0x52614b,0xc8c9bf
 ]
 const daten=new WeakMap()
 export const fahrzeuge=ground=>daten.get(ground)?.autos??[]
@@ -123,9 +132,10 @@ export function parkieren({kit,ground,height,ways},x,z,a,seed,klasse,fest){
  const aus=typ.kasten&&mix<.64?palette.slice(0,5):palette
  let farbe=fest??aus[Math.floor(ton*aus.length)]
  if(!fest&&nah.some(p=>p.farbe===farbe))farbe=palette[Math.floor(rand()*palette.length)]
- const dach=typ.klassisch||[6,22,24,27].includes(id)&&rand()<.56?rand()<.44?0xede9db:0x262e34:farbe
- const reling=[7,8,9,10,11,12,13,14,16,18,27].includes(id)&&rand()<.74
- const aufsatz=id===18?'Leiter':reling&&typ.h<1.77&&rand()<.165?'Dachbox':id===19?'Ladefläche':id===27?'Reserverad':''
+ const dach=id===33||id===29?0xede8d8:typ.klassisch||[6,22,24,27].includes(id)&&rand()<.56?rand()<.44?0xede9db:0x262e34:farbe
+ const reling=id===31||id===32||[7,8,9,10,11,12,13,14,16,18,27].includes(id)&&rand()<.74
+ const aufsatz=id===31&&ton<.42?'Tourenvelo':id===32&&ton<.58?'Rohrträger':id===29?'Hubdach':
+   id===18?'Leiter':reling&&typ.h<1.77&&rand()<.165?'Dachbox':typ.pritsche?'Ladefläche':id===27?'Reserverad':''
  const bezirk=['BE','BE','BE','BE','BE','BE','BE','LU','LU','SO','AG','ZH'][Math.floor(rand()*12)]
  let nr=10000+Math.floor(rand()*888000)
  while(nummern.has(bezirk+nr))nr=nr%898000+1
@@ -142,7 +152,7 @@ export function parkieren({kit,ground,height,ways},x,z,a,seed,klasse,fest){
  const car={typ,x,z,a,klasse,farbe,dach,reling,aufsatz,bezirk,nr,gx,gz,point,
    feder,
    felge:Math.floor(rand()*8),blende:Math.floor(rand()*4),sitz:Math.floor(rand()*5),
-   akzent:Math.floor(rand()*6),glas:Math.floor(rand()*4)}
+   akzent:Math.floor(rand()*6),glas:Math.floor(rand()*4),staub:rand()**2}
  ground.block([at(-L/2,-B/2),at(L/2,-B/2),at(L/2,B/2),at(-L/2,B/2)].flat())
  autos.push(car)
  druck(kit,car)

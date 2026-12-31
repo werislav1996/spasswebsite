@@ -5,7 +5,7 @@ import {roofLimit} from './eaves.js'
 import {site} from './platzmodell.js'
 import {surface} from './werkhallen.js'
 import {vehicle} from './platzleben.js'
-import {paneMode} from './windowstyles.js'
+import {wohnglas} from './windowstyles.js'
 
 export const dorfViews=[
  {address:'Bernstrasse 38',name:'Occasions-Park',wall:[-883.32,56.81,-879.2,52.4],
@@ -53,7 +53,7 @@ function fenster(w,u,y,width,h,farbe,key,offen=true){
  const b=top-y,m=y+b/2
  w.box(u,m,.087,width+.109,b+.11,.178,braun)
  w.box(u,m,.194,width,b,.067,creme)
- w.box(u,m,.235,width-.114,b-.12,.048,key%3?0x375463:0x52615d,paneMode(key,key%3))
+ w.box(u,m,.235,width-.114,b-.12,.048,key%3?0x375463:0x52615d,wohnglas(key,key%3))
  w.box(u,y-.052,.167,width+.236,.117,.33,stein,37)
  for(const side of [-1,1]){
    const x=offen?u+side*(width*.726+.087):u+side*width*.226

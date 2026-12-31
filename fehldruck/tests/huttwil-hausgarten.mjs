@@ -70,7 +70,44 @@ for(const {axis,site} of [...homes.values()].flat()){
    if(floor.valid(x,z))frei.push([x,z])
  }
 }
+// Unmittelbar vor dem Setzen der Geräte alle vier Aussenkanten
+// abgehen. Der Korridor um ein Gerät muss frei begehbar bleiben.
+const eintragen=floor.block
+let nutzflaechen=0,bauteile=0,umgang=0
+floor.block=ring=>{
+ assert.equal(ring.length,8)
+ for(let i=0,j=6;i<8;j=i,i+=2){
+   const dx=ring[i]-ring[j],dz=ring[i+1]-ring[j+1]
+   for(let k=0;k<=12;k++){
+     const x=ring[j]+k*dx/12,z=ring[j+1]+k*dz/12
+     assert.equal(ways.cover(x,z),'garden')
+     assert(!model.footEdge(x,z,.62))
+     assert(!floor.occupied(x,z,.76))
+     umgang++
+   }
+ }
+ eintragen(ring)
+ nutzflaechen++
+}
+for(const art of ['box','cyl','ell','wire'])kit[art]=(...werte)=>{
+ assert(werte.every(v=>Number.isFinite(v)||v==='box'),art)
+ if(art==='wire')assert(Math.hypot(werte[0]-werte[3],werte[1]-werte[4],werte[2]-werte[5])>.01)
+ else assert(Math.min(...werte.slice(3,6))>.004)
+ bauteile++
+}
 const beete=hausgarten(model,guide,homes)
+floor.block=eintragen
+const gaerten=model.nutzgaerten,adressen=new Set(gaerten.map(g=>g.adresse.street))
+assert.equal(nutzflaechen,gaerten.length)
+assert.equal(gaerten.length,new Set(gaerten.map(g=>g.id)).size)
+assert.equal(new Set(gaerten.map(g=>g.motiv)).size,5)
+assert(gaerten.length>260&&adressen.size>55)
+assert(bauteile>14000&&bauteile<32000)
+for(const g of gaerten){
+ assert(g.high-g.low<=.216&&floor.occupied(g.x,g.z))
+ for(const p of gaerten)if(p!==g)assert(Math.hypot(p.x-g.x,p.z-g.z)>=(p.motiv===g.motiv?53:14))
+}
+console.log({nutzflaechen,hinten:gaerten.filter(g=>g.hinten).length,strassen:adressen.size,umgang,bauteile})
 const strassen=new Set(beete.map(b=>b.adresse.street))
 const arten=new Set(beete.map(b=>b.motiv))
 assert.equal(arten.size,7)

@@ -9,6 +9,7 @@ import {loadWays,sidewalks} from '../huttwil/ways.js'
 import {ground} from '../huttwil/ground.js'
 import {waterways} from '../huttwil/water.js'
 import {uferleben} from '../huttwil/uferleben.js'
+import {bodenkontakt} from '../huttwil/bodenkontakt.js'
 import {fahrzeuge,fahrzeugtypen} from '../huttwil/fuhrpark.js'
 import {fahrzeuggruppe,zeichneAutos} from '../huttwil/karosserie.js'
 import {drawHouses} from '../huttwil/houses.js'
@@ -84,8 +85,60 @@ for(const [index,auto] of autos.entries()){
  }
 }
 assert.equal(muster.size,fahrzeugtypen.length)
-assert(muster.size>=28&&anzahl('farbe')>=60&&anzahl('felge')===8&&anzahl('sitz')===5)
-assert.equal(anzahl('aufsatz'),5)
+assert(muster.size>=36&&anzahl('farbe')>=60&&anzahl('felge')===8&&anzahl('sitz')===5)
+assert.equal(anzahl('aufsatz'),8)
+// Die vier Wagen gegenüber dem Bahnhof müssen mit der ganzen
+// Karosserie innerhalb der gelben Markierungen stehen. Gegenrichtung
+// und Winkel der schrägen Stellplätze ergeben sich aus der Feldkante.
+for(const [x,z,b,h,p,q,n,slots] of [
+ [-322.5,-205.9,-1.8,11.4,-4.4,-.7,5,[1,3]],
+ [-317.3,-205.4,-2.3,15.1,4.8,1.1,6,[1,3]]]){
+ const det=b*q-p*h
+ for(const slot of slots){
+   const f=(slot+.5)/n
+   const platz=autos.filter(a=>Math.hypot(a.x-x-b*f-p/2,a.z-z-h*f-q/2)<.1)
+   assert.equal(platz.length,1,'Parkfeld am Bahnhof '+x+' / '+slot)
+   const {point,typ}=platz[0]
+   for(const u of [-1,1])for(const v of [-1,1]){
+     const [a,,c]=point(u*typ.l/2,0,v*typ.w/2)
+     const laengs=((a-x)*q-(c-z)*p)/det*n-slot
+     const quer=(b*(c-z)-h*(a-x))/det
+     assert(laengs>.02&&laengs<.98&&quer>.01&&quer<.99,'Parklinie am Bahnhof '+x+' / '+slot)
+   }
+ }
+}
+// Der Kontakt orientiert sich an der realen Achse und dem Radstand.
+// Der Wechsel der Abstandskarte darf keine Sprünge verursachen.
+const licht=bodenkontakt(THREE,buildings,floor)
+const {kontaktDruck:{value:textur},kontaktEcke:{value:ecke}}=licht.uniforms
+const {data,width:n}=textur.image
+const lese=(x,z)=>data[Math.floor((z-ecke.y)*n/64)*n+Math.floor((x-ecke.x)*n/64)]
+for(const auto of muster.values()){
+ const {x,z,point,typ}=auto
+ licht.update(x,z)
+ const version=textur.version
+ licht.update(x,z)
+ assert.equal(textur.version,version)
+ const messung=()=>{
+   const reifen=[]
+   for(const d of [-1,1])for(const f of [-1,1]){
+     const [u,,v]=point(d*typ.stand/2,0,f*(typ.w/2-.095))
+     reifen.push(lese(u,v))
+   }
+   return reifen
+ }
+ const reifen=messung()
+ assert(lese(x,z)>=92&&reifen.every(p=>p>114),'Reifenkontakt '+typ.name)
+ licht.update(x+16,z)
+ assert.deepEqual(messung(),reifen,'Gleiche Phase bei Kachelwechsel')
+}
+{
+ const test=bodenkontakt(THREE,[{rings:[[1,1,4,1,4,4,1,4]]}],{})
+ test.staemme([{ox:-16,oz:-16,items:[{x:-3,z:-3,h:12}]}],16)
+ test.update(0,0)
+ const pixel=(x,z)=>test.uniforms.kontaktDruck.value.image.data[(z+32)*8*n+(x+32)*8]
+ assert(pixel(2,1)>50&&pixel(2,0)===0&&pixel(-3,-3)>68&&pixel(-1,-1)===0)
+}
 const stufen=[]
 for(const level of [1,2,3]){
  const gruppe=fahrzeuggruppe(THREE,model.material,[...muster.values()],level)

@@ -5,7 +5,7 @@
 // Die südliche Reihe war noch im Bau. Stufen nach SWISSIMAGE 2024,
 // Geschosshöhen analog zur oberen Reihe, am bergseitigen Zugang verankert.
 // Quelle ©swisstopo. Fenster, Brüstungen und Möblierung sind angenähert.
-import {paneMode} from './windowstyles.js'
+import {wohnglas} from './windowstyles.js'
 
 const plaster=0xe1dace,frame=0x393e40,sill=0xc2bbae,oak=0x846749
 const fabric=[0x925741,0xb08b49,0x506965,0xc4aa8b,0x555d67]
@@ -67,7 +67,7 @@ export function terraceHouse(model,id,rings){
      for(const [u,b,h] of [[centre-sign*1.63,5.53,2.33],[outer,2.14,1.53]]){
        const cy=y+2.52-h/2
        box(u,cy,v-.043,b+.151,h+.16,.146,frame)
-       box(u,cy,v-.129,b,h,.055,0x4a6270,paneMode(key+Math.round(u*107),3))
+       box(u,cy,v-.129,b,h,.055,0x4a6270,wohnglas(key+Math.round(u*107),3))
        const count=b>3?3:2
        for(let j=1;j<count;j++)box(u+b*(j/count-.5),cy,v-.17,.058,h,.05,frame)
        box(u,cy-h/2-.074,v-.10,b+.22,.094,.265,sill)
@@ -98,7 +98,7 @@ export function terraceHouse(model,id,rings){
        if(t+1.07>d||level(u+sign*.24,t)>y+.69)continue
        const b=i===2?1.125:1.903
        box(u+sign*.044,y+1.61,t,.14,1.71,b+.12,sill)
-       box(u+sign*.131,y+1.61,t,.057,1.57,b,0x455966,paneMode(id+floor*51+i*123+sign*17,3))
+       box(u+sign*.131,y+1.61,t,.057,1.57,b,0x455966,wohnglas(id+floor*51+i*123+sign*17,3,true))
        box(u+sign*.168,y+1.61,t,.068,1.563,.062,frame)
      }
    }
@@ -118,11 +118,11 @@ export function terraceHouse(model,id,rings){
  for(const s of [-1,1]){
    for(const u of [w/2+s*3.12,w/2+s*7.95]){
      box(u,y+1.63,d+.023,2.56,1.59,.112,frame)
-     box(u,y+1.63,d+.108,2.413,1.46,.076,0x445965,paneMode(id+Math.round(u*41),3))
+     box(u,y+1.63,d+.108,2.413,1.46,.076,0x445965,wohnglas(id+Math.round(u*41),3))
    }
  }
  box(w/2,y+1.14,d+.07,1.83,2.46,.157,frame)
- box(w/2,y+1.14,d+.17,1.56,2.18,.061,0x415664,paneMode(id,3))
+ box(w/2,y+1.14,d+.17,1.56,2.18,.061,0x415664,wohnglas(id,3))
  box(w/2,y+2.495,d+.648,2.97,.177,1.393,frame)
  box(w/2,top-.015,(3*depth+d)/2,w+.13,.081,d-3*depth+.11,0x98958f)
  skylights((u,y,v,...args)=>box(u,y,v+3*depth,...args),w,d-3*depth,top)

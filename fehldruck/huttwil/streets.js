@@ -1,5 +1,6 @@
 // Amtliche Strassenachsen ©swisstopo, Distanz ab dem Brunnenplatz.
 // Kurven, Abzweige und unterbrochene Segmente bleiben getrennte Linien.
+import {rueckweg} from './rueckweg.js'
 const centre=[199.1,-126.2]
 const length=(x,z)=>Math.hypot(x-centre[0],z-centre[1])
 const clamp=t=>Math.max(0,Math.min(1,t))
@@ -311,22 +312,27 @@ export function streetWalk(controls,list,plan,go,homes){
    select.append(new Option(String(i+1).padStart(2,'0')+' · '+name,String(i)))
  }
  const current=()=>list[select.selectedIndex]
- const chosen=()=>homes.get(current().name)?.[house.selectedIndex-1]
+ const chosen=()=>homes.get(current().name)?.[house.selectedIndex-2]
+ const sicht=()=>house.value==='rueckweg'?rueckweg(current().name):current().site
  let visited=false
  function resetNumbers(){
    const group=homes.get(current().name)
-   house.replaceChildren(new Option('Nr.',''))
-   house.hidden=!group?.length
-   if(group)for(const {nr} of group)house.append(new Option(nr,nr))
+   house.replaceChildren(new Option('Start',''),new Option('Rückweg','rueckweg'))
+   if(group){
+     const nummern=document.createElement('optgroup')
+     nummern.label='Hausnummern'
+     for(const {nr} of group)nummern.append(new Option(nr,nr))
+     house.append(nummern)
+   }
    destination.textContent='Zur Strasse'
  }
  function jump(){
    visited=true
-   const home=chosen(),p=(home??current()).site
+   const home=chosen(),p=home?.site??sicht()
    go(p.x,p.z,p,home?.name??current().name)
  }
  function show(){
-   const {name,lines,site}=current(),home=chosen()
+   const {name,lines}=current(),home=chosen(),site=sicht()
    destination.textContent=home?'Zum Haus':'Zur Strasse'
    if(home)plan.showFront(home.axis,home.name.toUpperCase(),jump)
    else plan.showFront({...site,lines,width:0,dx:0,dz:0},name.toUpperCase(),jump)
@@ -344,5 +350,10 @@ export function streetWalk(controls,list,plan,go,homes){
  house.onchange=show
  destination.onclick=jump
  resetNumbers()
- return n=>cycle(n,true)
+ return n=>{
+   if(n)return cycle(n,true)
+   house.value=house.value==='rueckweg'?'':'rueckweg'
+   destination.textContent='Zur Strasse'
+   jump()
+ }
 }

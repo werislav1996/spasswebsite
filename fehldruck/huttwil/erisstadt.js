@@ -4,7 +4,7 @@
 // der Fassaden sind angenähert. Keine Bildtexturen aus Street View.
 import {surface} from './werkhallen.js'
 import {setNumber} from './numberplates.js'
-import {paneMode} from './windowstyles.js'
+import {wohnglas} from './windowstyles.js'
 import {site} from './platzmodell.js'
 
 const cream=0xeee7d3,stone=0xaaa595,grey=0x8f928a,iron=0x333938,
@@ -149,7 +149,7 @@ function window(s,u,y,w,h,shutter,cols=2,frame=cream,balcony=false){
  if(H<.31)return
  const {box}=s
  box(u,y+H/2,.061,w+.153,H+.132,.125,frame)
- const mode=paneMode(s.id+301*u+23*y,balcony?3:1)
+ const mode=wohnglas(s.id+301*u+23*y,balcony?3:1,cols>1)
  for(let j=0;j<cols;j++){
    const v=u-w/2+(j+.5)*w/cols
    box(v,y+H/2,.126,w/cols-.059,H,.037,glass,mode)

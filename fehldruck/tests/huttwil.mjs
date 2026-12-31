@@ -1,5 +1,6 @@
 import {hausgarten} from '../huttwil/hausgarten.js'
 import {strassenleben} from '../huttwil/strassenleben.js'
+import {rueckweg} from '../huttwil/rueckweg.js'
 import {vorplatzautos} from '../huttwil/vorplatzautos.js'
 import {grundstuecke} from '../huttwil/grundstuecke.js'
 import {sichtweite} from '../huttwil/sichtweite.js'
@@ -736,15 +737,53 @@ for(const [i,{site:{x,z,yaw,pitch},name,distance}] of guide.list.entries()){
  assert.equal(guide.nearest(x,z),name)
  // Blickrichtung und Bewegung wie beim Sprung mit N und anschliessend W.
  // Erst fünf Meter in die Strasse, danach denselben Weg zurück.
- const gast={x,z},dx=Math.sin(yaw),dz=-Math.cos(yaw)
- for(const d of [5,-5]){
-   floor.walk(gast,dx*d,dz*d)
-   const s=d>0?5:0
-   assert(Math.hypot(gast.x-x-dx*s,gast.z-z-dz*s)<.015,'Freier Fussweg ab '+name)
+ const retour=rueckweg(name)
+ assert.equal(guide.nearest(retour.x,retour.z),name,'Rückweg auf der richtigen Strasse')
+ assert(['walk','road','path'].includes(ways.cover(retour.x,retour.z)),name)
+ assert(Math.hypot(x-retour.x,z-retour.z)>15,'Zu nahe am Start '+name)
+ assert((x-retour.x)*Math.sin(retour.yaw)-(z-retour.z)*Math.cos(retour.yaw)>0,'Blick zurück '+name)
+ for(const p of [{x,z,yaw,pitch},retour]){
+   assert(floor.valid(p.x,p.z)&&Number.isFinite(p.pitch+p.yaw),name)
+   const gast={...p},dx=Math.sin(p.yaw),dz=-Math.cos(p.yaw)
+   for(const d of [5,-5]){
+     floor.walk(gast,dx*d,dz*d)
+     const s=d>0?5:0
+     assert(Math.hypot(gast.x-p.x-dx*s,gast.z-p.z-dz*s)<.015,'Freier Fussweg ab '+name)
+   }
  }
 }
 for(const {x,z} of signs)assert(!['road','island'].includes(ways.cover(x,z)))
-console.log('Huttwil · 90 Strassen, '+wallCount+' Mauern und '+signs.length+' Schilder')
+console.log('Huttwil · 90 Strassen mit je zwei Laufrichtungen, '+wallCount+' Mauern und '+signs.length+' Schilder')
+
+// Auf der Achse mit derselben Kollisionsprüfung gehen wie beim Spielen.
+// Anfang, Mitte und Ziel müssen zur Fahrbahn gehören. Hofzufahrten und
+// getrennte Äste nie mit einem geraden Sprung über die Lücke verbinden.
+{
+ let proben=0,meter=0
+ for(const {name,chain} of guide.list){
+   const vor=proben
+   for(const {x,z,dx,dz,len} of chain){
+     const n=Math.ceil(len/.48),schritt=len/n
+     const a=dx*schritt,b=dz*schritt
+     for(let j=0;j<n;j++){
+       const X=x+a*j,Z=z+b*j
+       if(!floor.inside(X,Z)||ways.cover(X,Z)!=='road'||
+          ways.cover(X+a/2,Z+b/2)!=='road'||ways.cover(X+a,Z+b)!=='road')continue
+       const gast={x:X,z:Z},ort=name+' bei '+X.toFixed(2)+' / '+Z.toFixed(2)
+       assert(floor.valid(X,Z)&&floor.valid(X+a,Z+b),'Kein Stand auf der Fahrbahn '+ort)
+       floor.walk(gast,a,b)
+       assert(Math.hypot(gast.x-X-a,gast.z-Z-b)<.005,'Hinweg blockiert '+ort)
+       floor.walk(gast,-a,-b)
+       assert(Math.hypot(gast.x-X,gast.z-Z)<.005,'Rückweg blockiert '+ort)
+       proben++
+       meter+=schritt
+     }
+   }
+   assert(proben>vor,'Keine Gehprobe auf der Fahrbahn '+name)
+ }
+ assert(proben>=96000&&meter>45500)
+ console.log('Huttwil ·',proben,'Gehproben über',meter.toFixed(1),'m in beiden Richtungen')
+}
 
 // Vermessene Strassenachsen. Nur Punkte auf Fahrbahnbelag prüfen.
 // Ein benannter Strassenzug kann auch zu Fusswegen und Innenhöfen führen.

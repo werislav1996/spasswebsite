@@ -1,7 +1,8 @@
 // Gemeinsamer Stempelatlas und Instanzen für den Einsatz und die freie Begehung.
 export const black=0x111418, charcoal=0x26282b, slate=0x515457, steel=0x858789, light=0xc0beb5,
   paper=0xf8f3df, white=0xfffdf3, red=0xe22427, ox=0x812124, petrol=0x1cd6c5;
-const VERTEX=`
+const VERTEX=kontur=>`
+${kontur?.deklaration??''}
 attribute vec4 pigment;
 attribute vec4 atlas;
 varying vec3 world,norm;
@@ -10,6 +11,7 @@ varying vec2 rim;
 void main() {
   mat4 m=modelMatrix*instanceMatrix;
   vec4 p=m*vec4(position,1.);
+  ${kontur?.projektion??''}
   world=p.xyz;
   mat3 b=mat3(m);
   norm=normalize(b*(normal/vec3(dot(b[0],b[0]),dot(b[1],b[1]),dot(b[2],b[2]))));
@@ -34,7 +36,7 @@ float belag(vec2 p){
              mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);
 }
 `;
-export function druckbogen(scene,fragmentShader,lamps=[],extra={}) {
+export function druckbogen(scene,fragmentShader,lamps=[],extra={},kontur) {
   const T=globalThis.THREE;
   let seed=1729;
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -45,7 +47,7 @@ export function druckbogen(scene,fragmentShader,lamps=[],extra={}) {
   sheet.anisotropy=4;
   const uniforms={...extra,hofHimmel:{value:new T.Vector4(0,0,0,0)},hofLicht:{value:new T.Vector4()},hofMasten:{value:new T.Vector4()},hofEtagen:{value:new T.Vector3()},luftsicht:{value:1},lampe:{value:0},infrarot:{value:0},weather:{value:new T.Vector3()},details:{value:1},staff:{value:new T.Vector2()},circuits:{value:new T.Vector2()},sheet:{value:sheet},tick:{value:0},blackout:{value:0},halt:{value:0},
      fixture:{value:lamps.map(b=>new T.Vector4(b.x,b.y,b.z,b.radius))},searchBeam:{value:new T.Vector4()}};
-  const ink=new T.ShaderMaterial({vertexShader:VERTEX,fragmentShader:fragmentShader(),uniforms});
+  const ink=new T.ShaderMaterial({vertexShader:VERTEX(kontur),fragmentShader:fragmentShader(),uniforms});
   const glaze=ink.clone();glaze.uniforms=uniforms;glaze.depthWrite=false;glaze.transparent=true;glaze.side=T.DoubleSide;glaze.forceSinglePass=true;
   const cube=new T.BoxGeometry(), tube=new T.CylinderGeometry(.5,.5,1,16),
     orb=new T.SphereGeometry(.5,10,7), plane=new T.PlaneGeometry(),

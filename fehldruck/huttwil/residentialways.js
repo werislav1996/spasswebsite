@@ -1,3 +1,4 @@
+import {hofband} from './hofkanten.js'
 import {gussdeckel} from './strassenbelag.js'
 // Quartierstrassen vom Brunnenplatz nach aussen. Die Mitte kommt aus dem
 // amtlichen Strassenverzeichnis, der genaue Fahrbahnrand aus MOPUBE.
@@ -167,6 +168,7 @@ export function marginTiles(margins,deckel=[]){
 export function drawMargins(margins,base,tile,quad){
   const out={side:[],gutter:[],lip:[],drain:[],grit:[]}
   for(const item of margins){
+    if(item.trottoir!==undefined){hofband(out,item,base,tile,quad);continue}
     if(item.stil!==undefined){gussdeckel(out,item,base,tile,quad);continue}
     const {x,z,u,v,drive,verge}=item
     const dx=u-x,dz=v-z,len=Math.hypot(dx,dz)

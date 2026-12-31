@@ -139,8 +139,13 @@ export function athletics(model){
  for(const [x,z,a,h] of [[269.28,136.6,1.95,10],[359.1,124.85,-2.1,10],[373.82,140.06,2.1,15],
      [439.33,172.1,2.91,15],[404.3,86.81,-.45,15],[467.9,121.25,-.47,15]]){
    const y=height(x,z)
-   k.cyl(x,y+h/2,z,.16,h,.16,0x787c72)
-   k.cyl(x,y+.6,z,.274,1.4,.274,0x535852)
+   k.cyl(x,y+h/2,z,.16,h,.16,0x787c72,57)
+   k.cyl(x,y+.6,z,.274,1.4,.274,0x535852,57)
+   k.cyl(x,y+1.29,z,.291,.085,.291,0x3e474e,57)
+   k.cyl(x,y+.084,z,.492,.225,.492,0x95968a)
+   k.box(x+.134*Math.sin(a),y+.79,z+.134*Math.cos(a),.124,.354,.034,0x3e474e,6,0,a)
+   for(const d of [-1,1])
+     k.wire(x,y+h-.54,z,x+d*.774*Math.cos(a),y+h,z-d*.774*Math.sin(a),.056,0x626859)
    k.box(x,y+h,z,1.92,.091,.104,0x3e474e,0,0,a)
    for(const t of [-.683,0,.683]){
      const X=x+t*Math.cos(a),Z=z-t*Math.sin(a)

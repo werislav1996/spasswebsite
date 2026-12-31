@@ -67,7 +67,7 @@ export function paintFiechten({stroke,path,dashed,yieldLine,parking,text,gelb,bl
  // Aufschrift auf dem bergwärts führenden Ast des Rechtsvortritts.
  text('30',[1101.93,-347.43],[1103.54,-349.92],1.23)
  text('30',weier.number,weier.towards,1.26)
- stroke([1210.86,-592.5],[1213.57,-591.55],.98,blau)
+ stroke([1210.86,-592.5],[1213.36,-591.62],.98,blau)
  stroke([1210.43,-592.29],[1211,-594.36])
  stroke([1211.28,-595.27],[1211.53,-596.06])
 

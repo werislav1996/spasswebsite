@@ -342,7 +342,7 @@ export function parkingSurfaces(paint=layout){
  paint({stroke:noop,path:noop,dashed:noop,zebra:noop,yieldLine:noop,arrow:noop,parking,text:noop,warning:noop,weiss,gelb,blau})
  return areas
 }
-function layout({stroke,path,dashed,zebra,yieldLine,arrow,parking,text,warning}){
+export function layout({stroke,path,dashed,zebra,yieldLine,arrow,parking,text,warning}){
   // Bahnübergang westlich des Bahnhofplatzes
   dashed([-551.88,-257.5],[-510.75,-249.62],4,2)
   stroke([-510.75,-249.75],[-485.62,-245])
@@ -443,7 +443,7 @@ function layout({stroke,path,dashed,zebra,yieldLine,arrow,parking,text,warning})
   dashed([-347.8,-220.38],[-333.07,-218.49],1,1)
   dashed([-333.07,-218.49],[-312.76,-212.17],1,1)
   dashed([-348.69,-218.64],[-312.54,-211.57],1,1)
-  stroke([-309.95,-214.86],[-311.52,-208.16],.92,blau)
+  stroke([-309.98,-214.74],[-311.52,-208.16],.92,blau)
   text('ZONE',[-304.1,-208.7],[-302.4,-208.3],1.24)
   text('30',[-306.1,-209.1],[-304.1,-208.7],1.94)
   parking([-322.5,-205.9],[-324.3,-194.5],[-326.9,-206.6],5,gelb)

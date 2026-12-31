@@ -8,7 +8,7 @@ import {hasBalcony,attachBalconies} from './courts.js'
 // eigene FEHLDRUCK-Motive, keine Vermessung der tatsächlichen Ausstattung.
 import {homepoints} from './homepoints.js'
 import {shopsByHouse,matchingShop} from './shops.js'
-import {paneMode} from './windowstyles.js'
+import {paneMode,wohnglas} from './windowstyles.js'
 import {blooms} from './fronts.js'
 
 const trim=[0x663927,0x2b4940,0x344958,0x80392e,0x45372c,0x53665b]
@@ -153,7 +153,7 @@ function windows(s,seed,close,balcony,station){
        const key=Math.round(u*83+cy*347+f.x*1023)
        box(u,cy,.038,broad?1.848:1.446,2*h+.215,.096,0xb19b7e)
        box(u,y,.089,w+.123,gh+.124,.052,painted)
-       box(u,y,.127,w,gh,.028,n%5===1?0x736651:0x3e5b68,paneMode(key,stair?2:f.treatment>>10))
+       box(u,y,.127,w,gh,.028,n%5===1?0x736651:0x3e5b68,stair?paneMode(key,2):wohnglas(key,f.treatment>>10))
        if(broad)box(u+w*.257,y,.149,.047,gh,.039,painted)
        else if(stair)box(u,y+gh*.214,.149,w,.052,.039,0xe7d9bd)
      }
@@ -215,7 +215,7 @@ function gallery(balcony,seed,close,station){
  const door=f.floor*.5+Math.min(f.floor*.285,.89)
  const broad=(f.treatment??0)>=3072
  box(u,y+door/2,.045,broad?1.848:1.428,door+.167,.112,0xd8ceb9)
- box(u,y+door/2,.119,broad?1.645:1.194,door-.051,.059,0x365064,paneMode(u*83+y*347+f.x*1023,f.treatment>>10))
+ box(u,y+door/2,.119,broad?1.645:1.194,door-.051,.059,0x365064,wohnglas(u*83+y*347+f.x*1023,f.treatment>>10))
  if(station&&!broad){
    const width=Math.min(1.13,f.pitch*.47)-.676
    if(width>.08&&s.clear(u,.69+width)>y+door+.04){
@@ -432,7 +432,7 @@ function shopWindow(s,u,y,w,h,tone,shape,pitch,n,flowers,grille){
  const shade=n%7===0?0x71634d:n%4===1?0x475861:0x345261
  box(u,y,.034,w+.272,h+.231,.095,shape===1?0x968775:0xb8a382)
  box(u,y,.088,w+.105,h+.116,.053,rim)
- box(u,y,.126,w,h,.029,shade,paneMode(n,shape===1?3:shape===2?2:0))
+ box(u,y,.126,w,h,.029,shade,wohnglas(n,shape===1?3:shape===2?2:0))
  box(u,y-h*.5-.084,.105,w+.362,.094,.249,0xd6c7a9)
  if(shape===1){
    // Die breiten Bänder haben einen schmaleren seitlichen Lüftungsflügel.
