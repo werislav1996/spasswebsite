@@ -1,4 +1,5 @@
-import {setNumber} from './numberplates.js'
+import {wohnseite} from './leibungen.js'
+import {haustuer} from './haustueren.js'
 import {hasBalcony,attachBalconies} from './courts.js'
 // Wohnhäuser. Die amtlichen Eingangspunkte liegen oft knapp innerhalb des
 // Grundrisses. Wir projizieren sie auf die jeweils nächstgelegene freie
@@ -10,8 +11,7 @@ import {paneMode} from './windowstyles.js'
 import {blooms} from './fronts.js'
 
 const trim=[0x663927,0x2b4940,0x344958,0x80392e,0x45372c,0x53665b]
-const stone=[0xcabda3,0xafa58e,0xc8bcae,0xbcb29e]
-const dark=0x26262a,grey=0x787670,metal=0xa79b82,brass=0xd6ae67
+const dark=0x26262a,grey=0x787670,metal=0xa79b82
 
 // Bei einem Anbau kann die reale Traufhöhe mitten in einer Wand springen.
 // Senkrechter Schnitt durch die zugehörigen Wanddreiecke begrenzt jede
@@ -98,74 +98,6 @@ function nearestDoor(walls,x,z){
    best=dist;door={s,u,y}
  }
  return door
-}
-
-function panel(k,index){
- return k.stamp('Haustür '+index,.53,(g,W,H,css)=>{
-   const col=css(trim[index]),oak=index%2===0
-   g.scale(W/120,H/232)
-   const fill=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x,y,w,h)}
-   fill('#241d19',0,0,120,232);fill(col,3,3,114,227)
-   for(let i=0;i<14;i++)fill(i%2?'#0000000b':'#ffffff0a',5+i*8,4,5,222)
-   fill('#b4a587',3,221,114,6)
-   const pane=(x,y,w,h)=>{
-     fill('#927853',x-2,y-2,w+4,h+4);fill('#1a2226',x,y,w,h)
-     fill('#47606a',x+3,y+3,w-6,h-6)
-     fill('#819995',x+3,y+3,w-6,h*.32)
-     fill('#263e47',x+3,y+h*.69,w-6,h*.31-3)
-     for(const j of [1,2])fill(col,x,y+j*h/3-1,w,3)
-     fill(col,x+w/2-1,y,3,h)
-   }
-   if(oak){
-     pane(13,13,94,83)
-     for(const x of [14,63]){
-       fill('#241d1d80',x,110,43,101);fill('#f3ce8d65',x+2,112,40,98)
-       fill(col,x+4,114,36,94)
-       fill('#211d2060',x+6,116,32,89);fill(col,x+7,117,30,88)
-     }
-   }else{
-     pane(13,14,52,193)
-     for(let i=0;i<18;i++)fill('#0000003b',72,11+11*i,36,1)
-   }
-   fill('#271f1e',74,116,32,9);fill('#cda970',75,116,31,4)
-   fill('#e6ba72',96,125,5,17);fill('#372617',97,132,3,6)
- },226)
-}
-
-function entrance(door,seed,close,id){
- const {s,u,y}=door,{f,k,box,poster,at,free}=s
- const width=Math.min(2.37,f.pitch*.965,u*2-.03,(f.len-u)*2-.03)
- const base=Math.max(y,at(u-.57,.24),at(u+.57,.24))+.035
- const lip=Math.max(base+2.355,f.h+f.floor*.5+Math.min(.89,f.floor*.285)+.14)
- const index=seed%trim.length,stonework=stone[(seed>>4)&3]
- // Die Steinlaibung deckt genau die ausgesparte Fensterachse ab. Auf einer
- // Hangseite schliesst ein Oberlicht den Abstand bis zum Sturz.
- const foot=Math.min(y,at(u-width/2,.17),at(u+width/2,.17))-.27
- box(u,(foot+lip)/2,.035,width,lip-foot,.085,stonework,37)
- box(u,base+1.117,.084,1.36,2.26,.064,0x43392f)
- poster(panel(k,index),u,base+1.096,.12,1.155,2.19)
- box(u,base-.087,.116,1.48,.186,.298,grey,5)
- if(lip>base+2.52)box(u,(lip+base+2.26)*.5,.103,1.22,lip-base-2.36,.064,0x4a6063,paneMode(Math.round(u*83+lip*347+f.x*1023)))
- setNumber(s,id,u,base,1.155,close&&width>1.99)
- if(!close)return
- for(const side of [-1,1])box(u+side*.639,base+1.106,.124,.111,2.218,.065,trim[index])
- box(u+.374,base+1.091,.17,.241,.038,.074,brass)
- box(u+.478,base+1.091,.152,.039,.054,.069,brass)
- if(width>1.99){
-   const letter=u-(width/2-.172)
-   box(letter,base+1.123,.147,.295,.348,.146,0x747975)
-   box(letter,base+1.199,.222,.252,.033,.022,dark)
-   box(letter,base+1.107,.222,.147,.039,.014,0xe4dbbf)
-   box(u+.822,base+1.332,.104,.119,.19,.056,metal)
-   box(u+.822,base+1.372,.137,.066,.053,.021,dark)
- }
- const deep=seed%4!==0&&free(u,.86,.66) ? .823 : .25
- box(u,lip+.057,deep/2,width+.016,.12,deep,trim[index],0,.08)
- box(u,lip+.122,deep/2,width+.043,.033,deep+.025,grey,0,.08)
- if(deep>.5){
-   box(u,lip-.036,.38,.362,.07,.188,0xffdaa2,12)
-   for(const side of [-1,1])box(u+side*.868,lip-.09,.294,.064,.076,.403,trim[index],0,-.57)
- }
 }
 
 function planter(s,u,y,w,depth,seed){
@@ -332,11 +264,12 @@ export function dressHome(model,id,faces,individual=false){
  const close=station||(points[0]-85)**2+(points[1]+155)**2<570**2
  let index=wallIndex.get(model.buildings)
  if(!index){
-   index=new Map(model.buildings.map(b=>[b.id,b.walls]))
+   index=new Map(model.buildings.map(b=>[b.id,b]))
    wallIndex.set(model.buildings,index)
  }
- const mesh=index.get(id)
- if(!mesh)return
+ const haus=index.get(id)
+ if(!haus)return
+ const mesh=haus.walls
  const walls=faces.filter(f=>f.pitch>0&&f.len>2.13&&f.top>f.h+2.31).map(f=>facade(model,f,mesh))
  if(!walls.length)return
  for(const wall of walls)wall.doors=[]
@@ -362,18 +295,18 @@ export function dressHome(model,id,faces,individual=false){
  if(!batches){batches=new Map();clusters.set(model,batches)}
  const key=x*4096+z
  if(!batches.has(key))batches.set(key,{x,z,homes:[]})
- batches.get(key).homes.push({id,walls,seed,close,station,centre,far,individual:individual||surveyed})
+ batches.get(key).homes.push({id,walls,roofs:haus.roofs,seed,close,station,centre,far,individual:individual||surveyed})
 }
 
 const clusters=new WeakMap(),wallIndex=new WeakMap()
-function details({id,walls,seed,close,station,centre,far,individual}){
+function details({id,walls,roofs,seed,close,station,centre,far,individual}){
  for(const s of walls){
    if(s.doors.length||s.balconyDoors?.length)s.f.belegt=true
-   for(const door of s.doors)entrance(door,seed,close,id)
+   for(const door of s.doors)s.model.haustueren.push(haustuer(door,seed,close,id,roofs))
  }
  // Entfernte Wohnquartiere haben weiterhin Eingänge, aber nur punktuell
  // einen zweiten, separat ausgearbeiteten Fassadenabschnitt.
- if(far)return
+ if(far&&!walls.some(s=>s.f.ausbau))return
  const balcony=!individual&&(close?seed%4<3:seed%8<2)?findBalcony(walls):null
  if(balcony){
    balcony.s.f.galerie=true
@@ -385,16 +318,22 @@ function details({id,walls,seed,close,station,centre,far,individual}){
    for(const s of walls)if(s.free(s.f.len*.5,.48,.2))visible.add(s)
  }else if(close&&main.length)visible.add(main[0])
  if(centre&&main.length>1)visible.add(main[1])
+ if(main[0]?.f.ausbau){
+   for(const wand of main.slice(0,2))visible.add(wand)
+ }
  if(balcony)visible.add(balcony.s)
  for(const s of visible){
    s.f.belegt=true
-   windows(s,seed,close,balcony?.s===s?balcony:null,station||centre)
+   const davor=balcony?.s===s?balcony:null
+   if(s.f.ausbau&&!s.f.ausbau.neben)wohnseite(s,id,roofs,seed,davor)
+   else windows(s,seed,close,davor,station||centre)
  }
 }
 
 export function finishHomes(model){
  const batches=clusters.get(model)
  if(!batches)return
+ model.haustueren=[]
  for(const {x,z,homes} of batches.values()){
    const group=model.kit.begin(x,0,z)
    group.name='Huttwil · Wohnhäuser'

@@ -19,7 +19,23 @@ const nahansichten=[
  {name:'Container',target:'Vorplatz an der Weierhausstrasse',x:1156.745,z:-499.377,yaw:1.7859,pitch:-.371},
  {name:'Stromkasten',label:'Verteiler',target:'Stromkasten an der Bernstrasse',x:-1529.819,z:795.415,yaw:1.6777,pitch:-.366},
  {name:'Wildblumen',label:'Wiese',target:'Obstwiese mit Wildblumen',x:-74.5,z:155.23,yaw:.02,pitch:-.377},
- {name:'Waldboden',target:'Unterholz am Waldpfad',x:1416.13,z:353.25,yaw:.525,pitch:-.32}
+ {name:'Waldboden',target:'Unterholz am Waldpfad',x:1416.13,z:353.25,yaw:.525,pitch:-.32},
+ {name:'Passage',target:'Postzäntrum an der Bahnhofstrasse 5',x:34.3,z:-195.5,yaw:2.36,pitch:0.335},
+ {name:'Postomat',target:'Postfächer und Vitrine',x:34.349,z:-183.18,yaw:-3.059,pitch:0.113},
+ {name:'BEKB',target:'Eingang zur 24-Stunden-Zone',x:36.805,z:-183.45,yaw:2.405,pitch:0.064},
+ {name:'Schär',target:'Geschätzte Auslage in der Passage',x:47.35,z:-188.85,yaw:-3.058,pitch:0.081},
+ {name:'Klappläden',target:'Spitalstrasse 14',x:-64.70765,z:-282.90477,yaw:0.25386,pitch:0.1971},
+ {name:'Storen',target:'Hohlenstrasse 3',x:-284.88696,z:-416.54214,yaw:-0.0237,pitch:0.15062},
+ {name:'Rundglas',target:'Bergstrasse 1',x:721.0153,z:-201.5191,yaw:-0.4147,pitch:0.0371},
+ {name:'Oberlicht',target:'Haldenstrasse 17',x:-456.8893,z:-508.7016,yaw:2.8794,pitch:-0.002},
+ {name:'Podest',target:'Dornackerweg 16a',x:530.6387,z:197.772,yaw:-2.6292,pitch:0.056},
+ {name:'Vordach',target:'Eriswilstrasse 9b',x:418.4307,z:-105.8871,yaw:0.0922,pitch:-0.049},
+ {name:'Holztor',target:'Hubweg 4c',x:-901.071,z:-329.182,yaw:1.4324,pitch:-0.053},
+ {name:'Garage',target:'Rüttistaldenstrasse 24a',x:1117.908,z:-48.57,yaw:2.1307,pitch:-0.053},
+ {name:'Buchs',target:'Bernstrasse 30',x:-769.3998,z:-30.7808,yaw:-1.4847,pitch:-0.1753},
+ {name:'Hortensien',target:'Dornackerweg 19a',x:507.2691,z:120.3008,yaw:1.6023,pitch:-0.2006},
+ {name:'Lavendel',target:'Hübeliwaldweg 10',x:1103.941,z:-475.8669,yaw:-0.3317,pitch:-0.2138},
+ {name:'Stockrosen',target:'Hübeliwaldweg 14',x:1127.0572,z:-527.9585,yaw:-1.6017,pitch:-0.1262}
 ].map(p=>({...p,freiraum:.66}))
 
 // Gleiche LV95-Koordinaten wie die Gelände-, Gebäude- und Vermessungsdaten.

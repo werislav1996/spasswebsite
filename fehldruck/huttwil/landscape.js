@@ -197,18 +197,22 @@ export function layers(ways){
  const paved=ways.areas.filter(a=>a.type==='paved')
  const {tones,patches=[]}=ways.land??{}
  if(tones&&tones.length!==paved.length)throw Error('Huttwil · Belag und Vermessung passen nicht zusammen')
+ // Durch die Gartenpolygone an Bern- und Langenthalstrasse laufen
+ // schmale Hauswege. Deren Belag bis zur Schwelle sichtbar lassen.
+ const ueberGarten=p=>p.anschluss||p.tritt||p.tor||p.id===1441470||p.id===1441490
+ const zufahrten=ways.aprons??[]
  const before=ways.areas.filter(a=>a.type==='garden')
  const after=ways.areas.filter(a=>a.type!=='garden')
  // Die Fahrgasse wird innerhalb des Busplatzes separat eingefärbt.
  const last=corrections.filter(a=>a.type!=='paved')
  return [...(ways.land?.areas.filter(a=>a.type==='field'||a.type==='crop')??[]),...before,
   ...(ways.land?.areas.filter(a=>['yard','grove','garden'].includes(a.type))??[]),
-  ...(ways.aprons??[]),...(ways.rests??[]),...(ways.land?.areas.filter(a=>a.type==='patio')??[]),corrections[0],
+  ...zufahrten.filter(p=>!ueberGarten(p)),...(ways.rests??[]),...(ways.land?.areas.filter(a=>a.type==='patio')??[]),corrections[0],
   ...paved.map((a,i)=>tones?{...a,surface:tones[i]}:a),...patches,
   ...marktWestGround(),...mitteGround(),...stadtVorplatz(),...ostGround(),...friedhofGround(),
   ...friloSurfaces(),...garageSurfaces(),...poolSurfaces(),...farmyard,...worksGround(),...westGround(),...townGround(),...sportsAreas,
   ...westVorplatz(),...ostVorplatz(),...bernVorplatz(),...dorfBoden(),...luzernVorplatz(),...luzernOstGrund(),
-  ...vorplaetze(),...tankGround(),...last.filter(a=>a.type==='parking'),
+  ...vorplaetze(),...tankGround(),...zufahrten.filter(ueberGarten),...last.filter(a=>a.type==='parking'),
   ...after.filter(a=>a.type!=='paved'&&a.type!=='walk'&&a.type!=='island'),
   ...last.filter(a=>a.type==='bus'),...after.filter(a=>a.type==='walk'||a.type==='island'),
   ...parkingSurfaces()]

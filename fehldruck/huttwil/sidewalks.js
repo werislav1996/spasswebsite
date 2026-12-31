@@ -1,3 +1,4 @@
+import {dornacker,dornackerBett} from './dornacker.js'
 import {bahnbett} from './gleisplan.js'
 import {freieDeckel} from './strassenbelag.js'
 import {luzernAntritt,bahndamm,luzernDeck,luzernBau} from './luzernbruecke.js'
@@ -505,6 +506,7 @@ export function sidewalks(ways,height){
   westBett(changes,terrain)
   puBett(changes,terrain)
   bahndamm(changes,terrain)
+  dornackerBett(changes,terrain)
   const base=floraweg(stairBase(sideGrade(terrain,parts,ways.cover,sampler,changes),sampler))
   for(const [r,count] of station)add(r,'station',level,count)
   gallery(add)
@@ -528,6 +530,7 @@ export function sidewalks(ways,height){
   luzernStufen(add)
   luzernOstStufen(add)
   stufen(add)
+  const eingang16a=dornacker(add,base)
   const trittbau=hangtritte(add,base)
   function standing(x,z){
     let y=base(x,z)
@@ -538,6 +541,7 @@ export function sidewalks(ways,height){
   function draw(model){
     model.basis=base
     if(model.kit&&model.ground){
+      eingang16a(model)
       trittbau(model)
       bridgeRails(model,base)
       footrails(model)

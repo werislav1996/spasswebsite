@@ -1,3 +1,4 @@
+import {hausgarten} from '../huttwil/hausgarten.js'
 import {strassenleben} from '../huttwil/strassenleben.js'
 import {vorplatzautos} from '../huttwil/vorplatzautos.js'
 import {grundstuecke} from '../huttwil/grundstuecke.js'
@@ -332,6 +333,7 @@ const geraete=strassenrand(model)
 grundstuecke(model)
 const privat=vorplatzautos(model,homeViews)
 strassenleben(model,guide,homeViews)
+hausgarten(model,guide,homeViews)
 assert(privat.length>=45)
 for(const {site,axis,name} of destinations){
  assert(floor.valid(site.x,site.z),'Hausansicht blockiert '+name)
@@ -350,7 +352,7 @@ for(const {x,z,ring} of geraete){
 console.log('Gartenrand',geraete.filter(g=>g.kasten).length,'Verteilkästen,',geraete.filter(g=>!g.kasten).length,'Hydranten')
 assert(!signs.some(p=>p.name==='Dornackerweg'))
 assert(signs.filter(p=>p.gate&&Math.hypot(p.gate.x-p.x,p.gate.z-p.z)<15).length>=80)
-assert.equal(places.length,96)
+assert.equal(places.length,112)
 assert.equal(places.filter(p=>p.trail).length,8)
 assert.equal(places.filter(p=>p.passage).length,16)
 {
@@ -516,7 +518,9 @@ assert.equal(places.filter(p=>p.passage).length,16)
     'Schüpbach','Brocki','Daheim','Ründi','Bögen','Pub','Geländer','Blumen',
     'Hausweg','Bachrampe','Halden','Kuppe','Flurweg','Uferbank','Waldpfad','Widisberg',
     'Gleis 1','Gleis 3','Signale','Weiche','Remise','Bachsteg','Grill','Trampolin',
-    'Wippe','Spiegel','Laterne','Briefkasten','Container','Verteiler','Wiese','Waldboden'])
+    'Wippe','Spiegel','Laterne','Briefkasten','Container','Verteiler','Wiese','Waldboden',
+    'Passage','Postomat','BEKB','Schär','Klappläden','Storen','Rundglas','Oberlicht',
+    'Podest','Vordach','Holztor','Garage','Buchs','Hortensien','Lavendel','Stockrosen'])
    assert(labels.includes(label),label)
  // Die Zapfinseln sind Hindernisse, das freie Feld unter dem Dach nicht.
  // Pro Station mindestens eine Gasse über die ganze Tiefe begehen.
@@ -920,7 +924,7 @@ for(const u of [1.25,26.42,7.78]){
 }
 // Jede einzeln ausgearbeitete Strassenfront folgt ihrem importierten Grundriss.
 const profiles=buildings.flatMap(b=>fronts(b.id)??[])
-assert.equal(profiles.length,33)
+assert.equal(profiles.length,38)
 for(const f of profiles){
  for(const t of [.05,.3,.5,.7,.95]){
    const x=f.x+f.dx*f.len*t,z=f.z+f.dz*f.len*t
@@ -929,7 +933,7 @@ for(const f of profiles){
    assert(!rings.some(r=>contains(r,x-.36*f.dz,z+.36*f.dx)),String(f.id))
  }
 }
-console.log('Huttwil · 33 Fassaden, beide Bahnhofstüren und beide Kirchhoftreppen OK')
+console.log('Huttwil · 38 Fassaden, beide Bahnhofstüren und beide Kirchhoftreppen OK')
 
 // Die Schaufenster teilen sich teilweise eine Wand. Den Grundriss und
 // die Kollisionskörper samt Ständern und Bänken am tatsächlichen Ort prüfen.

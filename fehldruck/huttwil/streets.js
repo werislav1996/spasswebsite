@@ -156,6 +156,14 @@ const views=new Map([
  ['Pappelweg 16',[119.13,-374.21,.678,.231]],
  ['Mühleweg 13a',[77.31,-286.60,.541,.321]],
  ['Mühleweg 13b',[77.57,-287.9,-.096,.321]],
+ // Am Hang vom eigenen Podest auf die Tür blicken. Bei 9b endet die
+ // Sichtachse innerhalb der überdeckten Zufahrt, vor der Nachbarfassade.
+ ['Eriswilstrasse 9b',[418.4307,-105.8871,.0922,-.049]],
+ ['Dornackerweg 16a',[530.6387,197.772,-2.6292,.056]],
+ ['Dornackerweg 16b',[513.2502,216.6126,-2.8506,.0502]],
+ ['Dornackerweg 16c',[500.4531,239.825,-2.2801,.0957]],
+ ['Dornackerweg 16d',[517.0907,244.5329,-2.6679,.0291]],
+ ['Dornackerweg 16e',[532.0856,251.5643,-2.6567,.185]],
  ['Mühleweg 13c',[74.85,-291.01,-.369,.321]]
 ])
 

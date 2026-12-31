@@ -1,3 +1,5 @@
+import {schopftor} from './schopftore.js'
+import {entwurf} from './baustoffe.js'
 import {haus,farbe} from './ausfallstrassen.js'
 import {bernHouse,bernHue} from './bernstrasse.js'
 import {dorfHaus,dorfTon} from './schwarzenbach.js'
@@ -74,6 +76,7 @@ export function drawHouses(model){
  streetLights(model)
  const cells=new Map(),windows=windowTable(THREE)
  model.windowStats=windows.stats
+ model.fassaden={haeuser:[],fenster:[],tore:[],bauteile:[]}
  for(const {id,walls,roofs,rings,surveyId,infill} of buildings){
    if(friloHouse(model,id))continue
    if(terraceHouse(model,id,rings))continue
@@ -95,7 +98,10 @@ export function drawHouses(model){
    const type=quarterType(id)??(!primary&&(flat||longest>23||longest<10)?4:flat?3:seed%4)
    const spacing=[2.78,3.17,2.63,3.39,4.85][type]+((seed>>5)%7-3)*.079
    const farmTone=id===192088709||id===192088708?0xd0cbb9:id===191776774?0x866b50:undefined
-   const plaster=id===marketID?0xd5d5ce:farbe(id)??luzernTon(id)??luzernOstTon(id)??bernHue(id)??dorfTon(id)??westHue(id)??tankHue(id)??marktWestHue(id)??bahnhofOstTon(id)??mitteHue(id)??ostHue(id)??estateHue(id)??friedhofHue(id)??farmTone??(id===church?0xf5ecd4:id===station?0xb3755a:custom?.[0].tint??quarterPaint(id)??(flat?[0xd3cbbd,0xb0b3a2,0xbcae9c,0xd9d7c6,0xada8a0][seed%5]:wallTones[seed%wallTones.length]))
+   const ortston=id===marketID?0xd5d5ce:farbe(id)??luzernTon(id)??luzernOstTon(id)??bernHue(id)??dorfTon(id)??westHue(id)??tankHue(id)??marktWestHue(id)??bahnhofOstTon(id)??mitteHue(id)??ostHue(id)??estateHue(id)??friedhofHue(id)??farmTone??(id===church?0xf5ecd4:id===station?0xb3755a:custom?.[0].tint??quarterPaint(id))
+   const materialwahl=ortston==null?entwurf(model,{id,rings},faces,flat,surveyRoof(surveyId??id)):null
+   if(materialwahl)model.fassaden.haeuser.push({id,...materialwahl})
+   const plaster=ortston??materialwahl?.ton??(flat?[0xd3cbbd,0xb0b3a2,0xbcae9c,0xd9d7c6,0xada8a0][seed%5]:wallTones[seed%wallTones.length])
    const top=(id===191946375?0xadb3b7:id===191982542?0xaba499:undefined)??roofColour(id)??surveyRoof(surveyId??id)??(infill&&!flat?[0x54515a,0x5b5758,0x404651][seed%3]:flat?0x736e64:roofTones[seed%roofTones.length])
    const colors=color(plaster,id===station?33:30),tiles=color(top,glasshouses.has(id)||id===9017489||id===191946375||id===191982542?0:31)
    thickenRoof(b,roofs,tiles,id)
@@ -111,6 +117,7 @@ export function drawHouses(model){
      if(f)f.top=Math.max(f.top??-Infinity,walls[i+1],walls[i+4],walls[i+7])
    }
    for(const f of faces){
+     f.ausbau=materialwahl
      f.clear=headroom(f,walls,roofs)
      f.treatment=type*1024+1+((seed+Math.round(177*f.dx+271*f.dz))&1021)
      // An der Westwand der Remise liegen drei Gleise und die passenden
@@ -138,6 +145,8 @@ export function drawHouses(model){
      if(infill==='shed')outbuilding(model,id,faces)
      else if(!custom&&!special.has(id)){
        const individual=dressQuarter(model,id,faces,walls)
+       if(materialwahl?.neben&&!primary&&!individual)
+         schopftor(model,id,faces,walls,roofs,materialwahl)
        if(faces.some(f=>f.luzern))hofBalkone(model,id,faces,walls)
        else dressHome(model,id,faces,individual)
        dressShopHouse(model,id,faces)
@@ -151,7 +160,7 @@ export function drawHouses(model){
        const x=walls[j],y=walls[j+1],z=walls[j+2]
        b.xyz.push(x,y,z)
        b.color.push(...colors)
-       b.treatment.push(f?.treatment??0,f?.offset??0)
+       b.treatment.push((f?.treatment??0)+(materialwahl?.art??0)*8192,f?.offset??0)
        if(f)b.panels.push((x-f.x)*f.dx+(z-f.z)*f.dz+(f.shift??0),y-f.h,f.pitch,f.floor)
        else b.panels.push(0,0,0,0)
      }

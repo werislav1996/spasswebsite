@@ -36,6 +36,9 @@ export function windowTable(T){
        // Das höchste Element ist der Sturz bzw. das obere Fensterband.
        const crown=shop?h*.80:h*.5+Math.min(.886,h*.285)+.153
        rows=Math.max(0,Math.floor((available-crown)/h)+1)
+       // Geschosse begrenzen die maximale Zahl der Öffnungen. Die
+       // lokale Traufe kann z.B. auf der Hangseite weniger zulassen.
+       if(f.ausbau?.etagen)rows=Math.min(rows,f.ausbau.etagen)
        stats.bays++
        stats.open+=rows
        if(f.top-f.h>=crown+rows*h)stats.shortened++

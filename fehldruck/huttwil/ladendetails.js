@@ -77,29 +77,28 @@ function post(s,shop,fenster,m,w,cap,level){
    box(u,level+shop.sill+.062,.412,w,.111,.082,weinrot)
  }
  const bank=shop.kind==='bank',post=shop.kind==='office'
- const sign=bank?weinrot:shop.sign,ink=bank?creme:shop.ink
  const sw=Math.min(w*.72,post?2.46:bank?2.62:3.03)
- // Sichtlinie unter den Pendelleuchten, Unterkante über den Türen.
+ // Lichtbänder liegen hinter dem äusseren Vordachriegel.
  const h=cap-(post?.279:shop.kind==='bakery'?.299:.232)
- box(m,h,.483,sw,.318,.103,sign)
- k.sign(shop.name,...p(m,h+.007,.543),sw*.88,.214,a,ink,null)
- if(post){
-   // Abgabeschlitz mit überstehender Tropfkante.
-   const x=fenster[0].u+.23,y=level+1.24
-   box(x,y,.52,.68,.776,.221,0xeebe28)
-   box(x,y+.168,.635,.529,.087,.019,anthrazit)
-   box(x,y+.246,.671,.574,.037,.116,0xe8c038)
-   box(x,y-.099,.638,.317,.256,.026,creme)
-   for(let i=0;i<4;i++)box(x,y-.031-i*.046,.654,.241,.011,.01,anthrazit)
-   s.block(x,.69,.725)
- }else if(bank){
+ if(bank){
+   box(m,h,.483,w-.233,.337,.103,weinrot)
    for(const {u,w} of fenster){
-     const n=Math.ceil(w/.162)
-     for(let i=0;i<n;i++){
-       const x=u+w*((i+.5)/n-.5)
-       box(x,cap-.714,.297,w/n-.009,.672,.029,i%2?0xb1b7ac:0xc2c2b7)
-     }
+     box(u,h,.542,w-.105,.277,.045,creme,12)
+     k.sign('BEKB   BCBE',...p(u,h,.575),w*.742,.118,a,anthrazit,null)
+     for(let j=-1;j<=1;j++)box(u+j*w*.244,level+1.329,.402,.371,.041,.021,creme)
    }
+   const x=m+.282
+   box(x,h,.543,.339,.274,.036,creme)
+   box(x,h,.568,.237,.222,.021,weinrot)
+   k.sign('B',...p(x,h,.588),.206,.157,a,creme,null)
+ }else{
+   box(m,h,.483,sw,.318,.103,shop.sign)
+   k.sign(shop.name,...p(m,h+.007,.543),sw*.88,.214,a,shop.ink,null)
+ }
+ if(post){
+   const x=links+.175
+   box(x,level+1.533,.484,.248,.266,.125,anthrazit)
+   k.sign('5',...p(x,level+1.533,.561),.186,.214,a,creme,null)
  }else if(shop.kind==='food'){
    // Am Pfeiler hängen zwei Aushänge der Metzgerei (Juni 2023).
    const u=rechts-.19,y=level+1.49

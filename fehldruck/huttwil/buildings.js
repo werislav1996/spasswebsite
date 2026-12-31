@@ -66,6 +66,17 @@ export async function loadBuildings() {
      for(let i=1;i<mesh.length;i+=3)if(mesh[i]>=min-.03)mesh[i]+=lift
  }
  completeArcade(buildings)
+ // Über dem Zugang zu Eriswilstrasse 9b sinkt die Untersicht des
+ // Nachbarvordachs im 1-m-Höhenmodell bis auf Augenhöhe. Für das
+ // Spiel nur das isolierte Dachstück bis zum Sturz anheben. Grundriss,
+ // Hauptdach, Fassaden und Höhen des Hofs bleiben unverändert.
+ const vorbau=buildings.find(b=>b.id===1441712)?.roofs
+ if(vorbau&&vorbau.length===477&&Math.abs(vorbau[1]-11.63)<.01){
+   for(let i=0;i<vorbau.length;i+=9){
+     if(Math.max(vorbau[i+1],vorbau[i+4],vorbau[i+7])>11.64)continue
+     for(const k of [1,4,7])vorbau[i+k]+=1.158
+   }
+ }
  projectHouses(buildings)
  return buildings
 }

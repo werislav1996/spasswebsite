@@ -408,6 +408,7 @@ export function drawGardens(model){
    if(near){
      saum(face,i,j)
      natur(face,i,j)
+     model.hausgaerten?.(face,i,j,size)
      const seeds=generator(i*71,j*67)
      // Kleine freie Inseln bleiben zwischen den Blumen stehen.
      for(let n=0;n<60;n++){

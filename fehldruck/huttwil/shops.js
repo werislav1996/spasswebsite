@@ -1,3 +1,4 @@
+import {passageAuslage} from './postzaentrum.js'
 import {ladendetails} from './ladendetails.js'
 import {bahnhofshops} from './bahnhofshops.js'
 import {marktshops} from './marktshops.js'
@@ -169,11 +170,11 @@ function door(s,shop,x,w,cap,pair,first){
  // Rahmen in der Tiefe, Oberlicht, Sockelleiste, Stossplatte und Griff.
  const top=Math.min(cap-.07,y+2.25)
  if(cap-top>.17)box(x,(cap+top)/2,.234,w-.13,cap-top-.1,.04,0x365468,34)
- if(first&&shop.name){
+ if(first&&shop.name&&!shop.passage){
    const num=shop.address.split(' ')[1]
    s.k.sign(num,...s.p(x-w/2+.11,cap-.177,.444),.208,.148,s.a,ivory,0x374853)
  }
- const wood=!pair&&['cafe','bakery','pizza','gifts','books'].includes(shop.kind)
+ const wood=!shop.passage&&!pair&&['cafe','bakery','pizza','gifts','books'].includes(shop.kind)
  const glass=shop.kind==='bank'?0x5d7780:wood?0x414749:0x314753
  for(let j=0;j<n;j++){
    const u=x+w*((j+.5)/n-.5),width=w/n
@@ -187,6 +188,25 @@ function door(s,shop,x,w,cap,pair,first){
      }
      box(u,top-.381,.297,width-.088,.044,.041,metal)
    }else box(u,y+.119,.282,width-.138,.109,.032,0x938778)
+   if(shop.passage){
+     // Schiebetüren der Post und der Bank mit Antrieb und Sichtband.
+     // Die schmaleren Verkaufstüren haben abgesetzte Griffstangen.
+     const automat=shop.kind==='bank'||shop.kind==='office'
+     if(automat){
+       box(u,top-.068,.299,width-.041,.123,.197,0x656561,6)
+       box(u,y+1.118,.313,width-.143,.049,.021,shop.sign)
+       box(u,y+1.025,.313,width-.143,.026,.021,shop.ink)
+       if(!j)box(x,top-.049,.421,.164,.074,.076,shadow)
+     }else{
+       const v=u+width*.336
+       box(v,y+1.047,.383,.042,.883,.042,bronze,6)
+       for(const d of [-1,1])box(v,y+1.047+d*.379,.336,.036,.038,.101,bronze)
+     }
+     box(u,y+1.499,.311,.282,.376,.024,ivory)
+     box(u,y+1.62,.333,.239,.077,.022,shop.sign)
+     for(let k=0;k<4;k++)box(u,y+1.51-k*.041,.334,.188,.012,.021,shadow)
+     continue
+   }
    const side=j===0?1:-1
    const hand=u+side*(width*.5-.135)
    box(hand,y+1.044,.364,.034,.547,.055,bronze)
@@ -213,6 +233,8 @@ function bay(s,shop,u,w,cap,sill,seed){
  if(kind==='vacant'){
    box(u,mid,.096,w-.035,h,.07,0x4e5756,34)
    box(u,sill+.165,.23,w-.046,.25,.213,0x7c796c)
+ }else if(shop.passage){
+   passageAuslage(s,shop,u,w-.082,sill+.038,cap-.055,seed-id)
  }else if(id===1441545&&s.len>12&&Math.abs(u-s.len/2)<2.7){
    // Kleiner Mauervorsprung auf der Platzseite. Regale flacher setzen,
    // damit die Putzfläche die Auslage nicht überdeckt.
@@ -223,14 +245,14 @@ function bay(s,shop,u,w,cap,sill,seed){
  }else if(id!==1441538)display(s,kind,u,w-.079,sill+.039,cap-.063,seed,frame)
  // Die Glaskante verschwindet im Rahmen. Der Shader zeigt jeweils nur
  // die dem Betrachter zugewandte Aussenseite des Glaskörpers.
- s.k.box(...s.p(u,mid,.38),w-.034,h,.014,0x8bc5d6,8,0,s.a)
+ if(!(shop.passage&&kind==='office'))s.k.box(...s.p(u,mid,.38),w-.034,h,.014,0x8bc5d6,8,0,s.a)
  box(u,cap-.044,.224,w-.086,.034,.075,0xffe8b2,12)
  if(id===1441551||id===1441547||kind==='books'){
    box(u,cap-.342,.39,w,.046,.051,frame)
    const n=Math.ceil(w/.864)
    for(let j=1;j<n;j++)box(u+w*(j/n-.5),cap-.176,.39,.036,.314,.051,frame)
  }
- if(kind==='bank'||kind==='pharmacy'){
+ if((kind==='bank'&&!shop.passage)||kind==='pharmacy'){
    box(u,sill+h*.205,.394,w-.058,.104,.013,kind==='pharmacy'?0x8fb930:shop.sign)
    box(u,sill+h*.205-.097,.394,w-.058,.047,.013,kind==='pharmacy'?0x31a234:shop.ink)
  }

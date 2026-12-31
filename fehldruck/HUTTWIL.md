@@ -1,6 +1,6 @@
 # Huttwil frei erkunden
 
-Im FEHLDRUCK-Hauptmenü **Huttwil → Frei erkunden** auswählen. Der [Rundgang](./huttwil/) startet auf dem Bahnhofplatz. Er hat eigene Eingaben und verändert keine Spielstände. Die 96 festen Sprungziele, der Strassenrundgang und die Ladenfronten führen in dieselbe zusammenhängende Aussenwelt.
+Im FEHLDRUCK-Hauptmenü **Huttwil → Frei erkunden** auswählen. Der [Rundgang](./huttwil/) startet auf dem Bahnhofplatz. Er hat eigene Eingaben und verändert keine Spielstände. Die 112 festen Sprungziele, der Strassenrundgang und die Ladenfronten führen in dieselbe zusammenhängende Aussenwelt.
 
 | Aktion | Steuerung |
 | --- | --- |
@@ -14,6 +14,7 @@ Im FEHLDRUCK-Hauptmenü **Huttwil → Frei erkunden** auswählen. Der [Rundgang]
 | Strasse besuchen | Im Ortsplan unter **Strassen** eine der 90 Strassen auswählen. Die türkise Linie zeigt den Verlauf. **Zur Strasse** springt an den markierten Ort. |
 | Balkone und Terrasse | Im Ortsplan führt **Balkone** zur Staldenstrasse 3. **Terrasse** zeigt die Rückseite der Luzernstrasse 14 von der Eriswilstrasse aus. |
 | Hausnummer besuchen | Bei den Strassen 11 bis 90 im Ortsplan das Feld **Nr.** öffnen, eine Nummer wählen und **Zum Haus** drücken. Ohne Nummer bleibt **Zur Strasse** aktiv. |
+| Nahansichten | Mit **M** im Ortsplan zu **Passage** bis **Stockrosen** scrollen. **Klappläden** führt zur Spitalstrasse 14, **Podest** zur Aussentreppe am Dornackerweg 16a. |
 | Plätze und Freizeit | Mit **M** den Ortsplan öffnen und **OTTO’S**, **Ribimatte**, **Spielplatz** oder **Badi** wählen. |
 | Parkplätze und Werkhöfe | **Campus**, **Posthof**, **Sägerei**, **Friedhof**, **FLYER**, **LANDI** und **P Badi** öffnen die neuen Ansichten. **P Badi** führt zur Einfahrt am Krummackerweg, **Badi** ins Bad. |
 | Bahnhofstrasse und Marktgasse | **Coop**, **Rupli**, **Zäntrum** und **Stöckli** liegen auf dem Weg vom Bahnhof zum Brunnenplatz. Im Feld **Ladenfronten** sind auch die Schrägansichten beim Schultheissenbad, an der Marktgasse 7a und beim Pöstli zu finden. |
@@ -62,7 +63,7 @@ Das 6 × 5,2 km grosse Rechteck reicht von E 2 627 800 bis 2 633 800 und N 1 215
 
 ## Detailstand
 
-Am Bahnhof sind alle vier Seiten des Empfangsgebäudes, die Eckverglasung, die beiden Schiebetüren, das Vordach und die Zugänge zum Trottoir einzeln modelliert. Zwischen Bahnhof und Städtli folgen 33 ausgearbeitete Fronten an 28 Gebäuden den amtlichen Grundrissen. Beispiele sind die Rundbogenfenster des Stadthauses, das Kirchgemeindehaus, der Gasthof gegenüber und die Eckhäuser am Brunnenplatz. Die Dachaufbauten an 46 Gebäuden zwischen Bahnhof und Städtli orientieren sich an SWISSIMAGE und an der Neigung der jeweiligen Dachfläche.
+Am Bahnhof sind alle vier Seiten des Empfangsgebäudes, die Eckverglasung, die beiden Schiebetüren, das Vordach und die Zugänge zum Trottoir einzeln modelliert. Zwischen Bahnhof und Städtli folgen 38 ausgearbeitete Fronten an 29 Gebäuden den amtlichen Grundrissen. Beispiele sind die Rundbogenfenster des Stadthauses, das Kirchgemeindehaus, der Gasthof gegenüber und die Eckhäuser am Brunnenplatz. Die Dachaufbauten an 46 Gebäuden zwischen Bahnhof und Städtli orientieren sich an SWISSIMAGE und an der Neigung der jeweiligen Dachfläche.
 
 Die Trottoirs liegen auf eigenen Flächen über der Fahrbahn. Die modellierten Randsteine sind in der Marktgasse etwa 9 cm und an der Bahnhofstrasse etwa 11 cm hoch. An ausgewählten Übergängen fallen sie bis auf rund 1,4 cm ab. Granitrinnen, Vorplätze, der Hoteleingang mit Podest, der gestufte Aufgang am Stadthaus und beide Treppen am Kirchhof lassen sich zu Fuss erkunden. Die Laufhöhe berücksichtigt die Absätze. Unter den erhöhten Vorplätzen ist das Gelände lokal an die Fahrbahn angepasst, damit keine Böschung über den Belag ragt.
 
@@ -329,7 +330,7 @@ Die [Ergänzungen an der Ribimatte](./huttwil/ribimatteNord.js) orientieren sich
 
 - Die [Brücke an der Luzernstrasse](./huttwil/luzernbruecke.js) trennt den südlichen Fussgängersteg und die Fahrbahn vom tieferen Gleis. Auf den [Ansichten aus Westen](https://www.google.com/maps/@?api=1&map_action=pano&pano=fW_u1w3OgFDmvDvACQaUOQ&heading=94&pitch=-11) und [Osten](https://www.google.com/maps/@?api=1&map_action=pano&pano=tei9ik0HFeiTroUgpYEdqQ&heading=247&pitch=-12) vom November 2022 sind Betonbrüstungen, kurze Gitter über der Fahrleitung, die Sperrlinie und der separate Steg zu erkennen. Die Widerlager und Unterzüge sind konstruiert. Die begehbare Ebene verläuft über dem Gleis.
 - An 20 kurzen [Hangabschnitten](./huttwil/fahrprofil.js) läuft die Fahrbahn auf dem lokalen Längsprofil. Die Koppel an der Tscharandistrasse lässt die Kurve frei. Am Brunnenplatz steht der graue Wagen im Längsparkfeld. [Verteilkästen und Hydranten](./huttwil/strassenrand.js) stehen auf freien, ebenen Gartenstreifen. Die Standorte sind generiert.
-- Auf [1 655 bisher wenig gestalteten Gebäudeseiten](./huttwil/hofdetails.js) gibt es zusätzliche Fenster, Tore, 121 Balkone, 59 Fenster mit Brüstung und drei Gartentüren an bereits erfassten Terrassen. Die Verteilung orientiert sich an Dachfreiheit, Gebäudetyp, vorhandenen Öffnungen und Bodenbedeckung. 75 Strassennamen sind direkt über Adressen zugeordnet. Die neuen Balkone und Türen sind keine einzeln bestätigten Bestandsobjekte.
+- Auf [1 636 bisher wenig gestalteten Gebäudeseiten](./huttwil/hofdetails.js) gibt es zusätzliche Fenster, Tore, 120 Balkone, 60 Fenster mit Brüstung und drei Gartentüren an bereits erfassten Terrassen. Die Verteilung orientiert sich an Dachfreiheit, Gebäudetyp, vorhandenen Öffnungen und Bodenbedeckung. 75 Strassennamen sind direkt über Adressen zugeordnet. Die neuen Balkone und Türen sind keine einzeln bestätigten Bestandsobjekte.
 - An [24 Uferbereichen](./huttwil/uferleben.js) liegen Kies, Steine und unterschiedliche Pflanzengruppen entlang der Vermessungsgrenzen. Zwei Stege erhalten Unterzüge und Widerlager. Beim Krummackerweg folgt eine rund 54 m lange Stützmauer dem Ufer. Die Bauweise und der Bewuchs sind modelliert.
 
 ### Ladenfronten vom Bahnhof bis zum Brunnenplatz
@@ -338,17 +339,17 @@ Die ersten 76 Blickpunkte für Ladenfronten folgen der Bahnhofstrasse in absteig
 
 | Abschnitt | Ladenfronten | Gebäude | Davon Abschnitte mit Bildbeleg |
 | --- | ---: | ---: | ---: |
-| [Bahnhofstrasse](./huttwil/bahnhofshops.js) | 46 | 36 | 40 |
+| [Bahnhofstrasse](./huttwil/bahnhofshops.js) | 46 | 36 | 42 |
 | [Marktgasse](./huttwil/marktshops.js) | 18 | 14 | 16 |
 | [Brunnenplatz](./huttwil/brunnenshops.js) | 7 | 7 | 5 |
 
-Die 71 Abschnitte enthalten 259 Fensterfelder und 78 Türöffnungen. Dazu kommen fünf separat gestaltete Ansichten bei [Frischpunkt](https://www.frischpunkt.ch/frischpunkt-huttwil/), BLS, [Stadthaus](https://stadthaus-daluca.ch/), [Bibliothek](https://www.b-oa.ch/kontakt/huttwil/) und [Hirtestube](https://hirtestube.ch/). Für alle fünf sind einzelne Details bildlich belegt. Sechs Fronten an der Bahnhofstrasse bleiben ohne Geschäftsbezeichnung. Das sagt nichts über einen Leerstand aus.
+In der Tabelle zählen auch historische Aufnahmen als Bildbeleg. Die 71 Abschnitte enthalten 259 Fensterfelder und 78 Türöffnungen. Dazu kommen fünf separat gestaltete Ansichten bei [Frischpunkt](https://www.frischpunkt.ch/frischpunkt-huttwil/), BLS, [Stadthaus](https://stadthaus-daluca.ch/), [Bibliothek](https://www.b-oa.ch/kontakt/huttwil/) und [Hirtestube](https://hirtestube.ch/). Für alle fünf sind einzelne Details bildlich belegt. Sechs Fronten an der Bahnhofstrasse bleiben ohne Geschäftsbezeichnung. Das sagt nichts über einen Leerstand aus.
 
 - **Mit Bildbeleg** bedeutet, dass Ortsfotos, Geschäftsaufnahmen oder Strassenpanoramen einzelne Details zeigen. Einige Bilder zeigen nur einen Teil der Front oder den Blick von innen. Fensterbreiten, Auslagen und Farben bleiben Schätzungen.
 - **Angenähert** bezeichnet die Aufteilung nach Gebäudekanten und Adressen. Eine EGID kann zu mehreren Geschäften und einem Treppenhaus gehören. Der Registerpunkt verschiebt nur eine nahe, eindeutig zugeordnete Tür ohne Bildbeleg. Beim Postzäntrum ist insbesondere der Eingang zu Denner an der Nr. 3a geschätzt.
 - **Historisch** weist auf frühere Ansichten oder Bezeichnungen hin, etwa bei Niederhauser, der Rössli-Metzg und der Aufschrift «Früchte und Gemüse». Diese Kennzeichnung hat Vorrang vor dem Bildbeleg.
 
-Für den [Vergleich der Ladenfronten](./huttwil/ladendetails.js) wurden 30 bisher angenäherte oder historische Ansichten nochmals überprüft. 28 davon erhielten zusätzliche Geometrie. Beispiele sind [Compu Life](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=47.1139249,7.8450494&heading=344) und [Pro Regio](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=47.1139451,7.8485296&heading=43). Von insgesamt 107 Ansichten zeigt das Spiel 89 mit Bildbeleg, zehn historische und acht angenäherte. Die letzte Gruppe umfasst Bübü, Kinderbörse Regenbogen, vier Flächen der Postpassage, Galerie Artdirekt und Take Away Städtli. Unter anderem verdecken ein Gerüst und die Lage im Durchgang den genauen Aufbau.
+Für den [Vergleich der Ladenfronten](./huttwil/ladendetails.js) wurden 30 bisher angenäherte oder historische Ansichten nochmals überprüft. 28 davon erhielten zusätzliche Geometrie. Beispiele sind [Compu Life](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=47.1139249,7.8450494&heading=344) und [Pro Regio](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=47.1139451,7.8485296&heading=43). Von insgesamt 107 Ansichten zeigt das Spiel 91 mit Bildbeleg, zehn historische und sechs angenäherte. Die letzte Gruppe umfasst Bübü, Kinderbörse Regenbogen, Schär und Flückiger in der Postpassage, Galerie Artdirekt und Take Away Städtli. Unter anderem verdecken ein Gerüst und die Lage im Durchgang den genauen Aufbau.
 
 Die Felder `ref` und `image` in den drei Dateien nennen die jeweiligen Quellen, darunter die [Marktgasse](https://commons.wikimedia.org/wiki/File:Marktgasse_in_Huttwil_BE.jpg) und die [Häuserzeile am Brunnenplatz](https://www.nau.ch/ort/herzogenbuchsee/die-7-huttwiler-berufsausstellung-lockt-schon-im-september-66821717). Die bestehenden Dächer und die kantonale Vermessung begrenzen die ergänzte Front an der [Marktgasse 7b](https://www.denkmalpflege.apps.be.ch/de/collection/item/17350/). Der neu modellierte Aufgang an der [Marktgasse 12](https://www.denkmalpflege.apps.be.ch/de/collection/item/18423/) folgt dem Beschrieb im Bauinventar. Die Stufenmasse sind geschätzt.
 
@@ -362,13 +363,13 @@ Die Felder `ref` und `image` in den drei Dateien nennen die jeweiligen Quellen, 
 
 **Vegetation.** Im aktuellen Kartenausschnitt stehen 53 847 Bäume in 20 Wuchsformen. In der Obstwiese sind verschiedene Blühstadien zu sehen, an den Hängen unter anderem Tannen, Fichten, Föhren und Lärchen. Die [Kronen](./huttwil/trees.js) berücksichtigen an 1 014 wegnahen Standorten das Profil des Gehwegs. Der [Wegsaum](./huttwil/wegsaum.js) mischt Gräser, Blüten und Stauden. Form und Farbe bleiben beim Wechsel der Betrachtungsdistanz einem Standort zugeordnet.
 
-**Grundstücke.** Die [398 Gartenstandorte](./huttwil/grundstuecke.js) verteilen sich auf [24 Ausstattungsvarianten](./huttwil/gartenmoebel.js). Neben Liegestühlen und Tischgruppen stehen dort unter anderem Gas- und Kugelgrills, Smoker, runde und rechteckige Trampoline, Wippen, Klettergerüste, Spielhäuser und gestufte Hochbeete. Sieben Zaunarten folgen 3 166 m Gartenkanten. Die [Hofseiten](./huttwil/hofprofil.js) haben 728 plastisch ausgearbeitete Fenster, 459 Fallrohre und 157 durchgehende Rinnen erhalten. Die Lage der Fenster folgt den vorhandenen Fensterachsen und den Dachhöhen. Die Ausstattung ist eine gestalterische Annahme.
+**Grundstücke.** Die [398 Gartenstandorte](./huttwil/grundstuecke.js) verteilen sich auf [24 Ausstattungsvarianten](./huttwil/gartenmoebel.js). Neben Liegestühlen und Tischgruppen stehen dort unter anderem Gas- und Kugelgrills, Smoker, runde und rechteckige Trampoline, Wippen, Klettergerüste, Spielhäuser und gestufte Hochbeete. Sieben Zaunarten folgen 3 164 m Gartenkanten. Die [Hofseiten](./huttwil/hofprofil.js) haben 712 plastisch ausgearbeitete Fenster, 452 Fallrohre und 153 durchgehende Rinnen erhalten. Die Lage der Fenster folgt den vorhandenen Fensterachsen und den Dachhöhen. Die Ausstattung ist eine gestalterische Annahme.
 
 **Strassen und Wege.** Die [Beläge](./huttwil/strassenbelag.js) aller 90 Strassen enthalten zusammen 535 Asphaltflicken, 359 verfüllte Quergräben, 641 Risse und 467 Kiesstellen. 521 Schachtdeckel halten Abstand zu den Markierungen. Die Einzelheiten werden innerhalb der vermessenen Flächen erzeugt. Am Flurweg liegen 50 Tritte auf dem neuen Höhenprofil. Die [Höhenkorrektur](./huttwil/hangwege.js) berücksichtigt auch den Verlauf der Dreieckskanten im Gelände. An den letzten 21 auffälligen Messpunkten auf elf Wegachsen sank der grösste Höhenunterschied auf 84 cm Breite von 26,52 auf 12,09 cm. Im Halbmeterraster mit 112 779 Querprofilen liegt kein Wert mehr über 13 cm. Eine zweite Messung an 255 973 Profilen einschliesslich der Schnittpunkte am Gelände erreicht maximal 12,89 cm. Diese Werte beziehen sich auf das Spielgelände und sagen nichts über die Barrierefreiheit vor Ort aus.
 
 ### Nahansichten im Ortsplan
 
-Mit **M** den Ortsplan öffnen und in der Ortsliste ganz nach unten scrollen. Die 16 Ziele von **Gleis 1** bis **Waldboden** lassen sich einzeln wählen. Die beiden Filter für Fusswege und Unterführungen bleiben dabei ausgeschaltet.
+Mit **M** den Ortsplan öffnen und in der Ortsliste ganz nach unten scrollen. Die 32 Ziele von **Gleis 1** bis **Stockrosen** lassen sich einzeln wählen. Die beiden Filter für Fusswege und Unterführungen bleiben dabei ausgeschaltet.
 
 **Gleis 1 bis Remise.** Die [Gleisachsen](./huttwil/gleisplan.js) stammen aus der amtlichen Vermessung. [Zehn Weichen](./huttwil/weichen.js) haben Zungen, Herzstücke, Radlenker und Antriebe. Am Zusammenlauf der drei Hallengleise reicht eine gemeinsame Schwelle unter alle Stränge. Die Achsen laufen bis an die drei Tore der Remise. Die [Fahrleitung](./huttwil/bahnanlagen.js) zwischen den neun Portalen folgt den drei Perrongleisen. Der Fahrdraht berührt die Schleifleisten beider Stromabnehmer. Tragseile, Hänger, Abspannungen, sechs Hauptsignale, acht Zwergsignale und Schaltschränke ergänzen das Gleisfeld.
 
@@ -376,14 +377,28 @@ Die beiden [Regionalzüge](./huttwil/nina.js) orientieren sich an der [NINA der 
 
 **Bachsteg bis Wippe.** Wo sich Weg und Gerinne am Hang südwestlich des Zentrums kreuzen, verbindet ein [Holzsteg](./huttwil/footbridges.js) mit 51 Bohlen, Trägern und Geländern die Ufer. Das Wasser läuft darunter durch. Der Steg ist ein Entwurf für diese Geländesituation. Die drei folgenden Ziele zeigen den Grill an der Tscharandistrasse, das Netztrampolin und eine Wippe an der Südstrasse.
 
-**Spiegel bis Verteiler.** [426 Laternen, zwölf Verkehrsspiegel, 78 zusätzliche Briefkästen und 47 Abfallcontainer](./huttwil/strassenleben.js) stehen an Strassen oder bei Hauseingängen. [123 Stromkästen](./huttwil/strassenrand.js) erhalten Gehäuse in drei Bauformen. Die Positionen folgen den freien Flächen im Spiel. Es gibt dafür kein verifiziertes Standortinventar.
+**Spiegel bis Verteiler.** [426 Laternen, zwölf Verkehrsspiegel, 77 zusätzliche Briefkästen und 48 Abfallcontainer](./huttwil/strassenleben.js) stehen an Strassen oder bei Hauseingängen. [122 Stromkästen](./huttwil/strassenrand.js) erhalten Gehäuse in drei Bauformen. Die Positionen folgen den freien Flächen im Spiel. Es gibt dafür kein verifiziertes Standortinventar.
 
 **Wiese und Waldboden.** Je nach Bodenbedeckung zeichnet das Spiel [Gräser und Wildblumen, Farne, Jungwuchs, Baumstümpfe und liegende Stämme](./huttwil/waldboden.js). Mähspuren, Wuchshöhe und Verteilung sind generiert. In der Ferne übernehmen schraffierte Bodenflächen die Darstellung der Halme.
 
+### Vom Postzäntrum in die Hausgärten
+
+**Passage, Postomat, BEKB und Schär.** Die fünf Abschnitte der [Nordfassade](./huttwil/postzaentrum.js) folgen dem Knick im Gebäudegrundriss an der Bahnhofstrasse 5. Sie haben 56 obere Fensterscheiben und zwei Eckterrassen. Ein [Ortsfoto](https://www.myswitzerland.com/de-ch/reiseziele/huttwil/) zeigt die weinroten Profile. Die [Aufnahme beim Postgebäude](https://immomax.ch/de/listing/schaufenster-beim-postgebaude-in-huttwil-43dc5d4a4d) zeigt die Postfächer, die Vitrine und den Postomat. Der Vorraum ist für den Blick von aussen verkürzt. Die 40 Fächer sind eine modellierte Aufteilung. Der [Bericht zum Bankumbau](https://unter-emmentaler.ch/news-details/die-neue-bekb-ist-offiziell-eroeffnet.html) beschreibt die 24-Stunden-Zone. Die genauen Türpositionen der vier Läden sind geschätzt.
+
+**Klappläden und Storen.** Bei 431 bisher einheitlich behandelten Gebäuden mit Adresspunkt unterscheiden sich jetzt [neun Arten von Wandbekleidung und Verputz](./huttwil/baustoffe.js). 78 Hauptgebäude sind einzeln oder als Häuserreihe abgestimmt. 380 [Fenster mit Klappläden und 587 mit Raffstoren](./huttwil/leibungen.js) haben zurückgesetzte Scheiben, Rahmen und Sims. Hinzu kommen 27 Giebellüftungen. Die [Dachprüfung](./huttwil/eaves.js) schneidet die Dreiecke der Dachunterseite auf den Grundriss jedes neuen Fensteraufbaus zu. Dadurch werden auch sehr schmale Vordächer erfasst.
+
+Für 28 Gebäude begrenzen Geschosszahlen aus dem Gebäude- und Wohnungsregister die Fensterreihen, etwa [Spitalstrasse 6](https://heimster.ch/immobilien/be/huttwil/spitalstrasse-6), [Dornackerweg 16d](https://heimster.ch/immobilien/be/huttwil/dornackerweg-16d) und [Bergstrasse 1](https://heimster.ch/immobilien/be/huttwil/bergstrasse-1). Ein Geschoss kann am Hang teilweise im Gelände liegen. Die jüngeren Häuser am [Blumenweg](https://heimster.ch/immobilien/be/huttwil/blumenweg) und an der [Fluhstrasse](https://heimster.ch/immobilien/be/huttwil/fluhstrasse) sind als zusammengehörige Gruppen gestaltet. Baujahr und Geschosszahl geben keinen Aufschluss über die tatsächlichen Wandfarben.
+
+**Rundglas bis Vordach.** 381 [Haustüren](./huttwil/haustueren.js) haben zehn Bauformen, 171 davon Seitenlichter und 226 Oberlichter. 247 Vordächer verteilen sich auf drei Bauformen. Vor den Häusern stehen 910 [Briefkästen, Weglichter und Pflanztöpfe](./huttwil/porches.js). 55 zusätzliche Gartenwege verbinden den Eingang mit dem nächsten befestigten Belag. Bei 26 weiteren Eingängen wurde nur der Standplatz belegt. Der [Dornackerweg 16a](./huttwil/dornacker.js) hat eine Treppe mit 16 Stufen, Podest und Geländer erhalten. An der Eriswilstrasse 9b steht die vorgelagerte Überdachung des Nachbargebäudes im Spiel rund 1,16 m höher als im importierten Modell. Diese beiden Anpassungen sind bauliche Entwürfe für begehbare Eingänge.
+
+**Holztor und Garage.** Die übrigen 353 Bauten erhalten Materialien nach Grundfläche, Dach und Umgebung. Für 228 davon gibt es eine freie Stelle für eine [Nebentür oder ein Tor](./huttwil/schopftore.js). Die 14 Fahrzeugtore benötigen über die ganze Breite eine befestigte und mindestens 3,41 m tiefe Zufahrt. Ein verdeckter oder ungeeigneter Eingang wird nicht durch ein zusätzliches Tor ersetzt.
+
+**Buchs bis Stockrosen.** Die [457 Beete](./huttwil/hausgarten.js) liegen an 72 Strassen, davon 40 bei einem Eingang. Die sieben Pflanzungen umfassen Lavendel, Hortensien, Kiesgarten, Sonnenhut, Buchs, Gräser und Stockrosen. Sie werden kachelweise in der Nähe der Spielfigur aufgebaut. Pflanzen und Einfassungen bleiben innerhalb der als Garten erfassten Flächen. Ihre genaue Lage und Bepflanzung sind frei gestaltet.
+
 ### Noch mit Aufnahmen abzugleichen
 
-- Von 107 Ladenansichten haben 89 mindestens einen teilweisen Bildbeleg, zehn zeigen einen historischen Zustand und acht sind angenähert. Vier der acht liegen an der Bahnhofstrasse 5. Die übrigen sind Bahnhofstrasse 33 und 29a, Marktgasse 14 und Brunnenplatz 18. Bei der Postpassage fehlen insbesondere aktuelle Ansichten der Eingänge und der Übergänge zwischen den Geschäften.
-- Bei 431 von 1 402 Gebäuden mit Adresspunkt im regulären Gebäudemodell stammt der Grundton des Verputzes aus einer Palette mit 14 Tönen. Ein Fotovergleich der Fassaden, Einfahrten und Nebengebäude wäre vor allem an der Industrie- und Ziegelbachstrasse hilfreich.
+- Für sechs der 107 Ladenansichten fehlen eindeutige aktuelle Fotos. Das betrifft die Bahnhofstrasse 33 und 29a, Schär und Flückiger an der Nr. 5, die Marktgasse 14 und den Brunnenplatz 18. Für zehn weitere Ansichten gibt es historische Vorlagen.
+- Verputz, Türen, Tore und private Gärten sind gestalterische Annäherungen. Besondere Priorität haben Aufnahmen der Einfahrten und Nebengebäude an der Industrie- und Ziegelbachstrasse. An der Langenthalstrasse 27 und 33 ist der Übergang von der Eingangstür zum Trottoir noch unklar.
 - Längs der Wege bleiben 25 steile Messpunkte auf zwölf Achsen mit mehr als 21 cm Höhendifferenz auf 38 cm Schrittlänge. 20 liegen auf Waldwegen, fünf auf Wiesenwegen. Für die Entscheidung zwischen Naturhang, Stufen und geglättetem Weg helfen Seitenansichten vor Ort. Das betrifft eine andere Messrichtung als die 21 korrigierten Querprofile.
 
 ### Grenzen der Darstellung
@@ -406,7 +421,7 @@ Der Haupttest prüft 54 985 Fahrbahnpunkte der 90 Strassen auf Hindernisse und a
 
 Mit `node fehldruck/tests/huttwil-hoefe.mjs` lassen sich die neuen Hofseiten, die Zufahrten und sechs Umsteigewege prüfen. `node fehldruck/tests/huttwil-ufer.mjs` kontrolliert die Abstände der Steine und Pflanzen zu den Wegen und sechs Uferabschnitte in beiden Richtungen.
 
-Acht zusätzliche Prüfungen verwenden dieselben Modelle und Kartendaten wie der Rundgang.
+Zwölf zusätzliche Prüfungen verwenden dieselben Modelle und Kartendaten wie der Rundgang.
 
 | Test im Verzeichnis `fehldruck/tests/` | Prüfung |
 | --- | --- |
@@ -416,8 +431,12 @@ Acht zusätzliche Prüfungen verwenden dieselben Modelle und Kartendaten wie der
 | `huttwil-grundstuecke.mjs` | Stellflächen der Gartenmöbel, Zaunlängen und Abstände zur Traufe |
 | `huttwil-wegprofil.mjs` | Die früheren 21 Stellen auf den gezeichneten Flächen sowie Querprofile an allen Raster- und Dreieckskanten |
 | `huttwil-bahn.mjs` | Schienenkontakt aller 36 Räder, neun Drehgestelle, Türspalt, Fahrdraht, Signale, Weichen und freie Halleneinfahrten |
-| `huttwil-strassenleben.mjs` | Gehflächen, 41 753 Zugangspunkte und Blickrichtung der Nahansichten |
+| `huttwil-strassenleben.mjs` | Gehflächen, 41 640 Zugangspunkte und Blickrichtung der Nahansichten |
 | `huttwil-waldboden.mjs` | Bodenbedeckung, Höhenverteilung und Begrenzung der Geometrie auf 54 Kacheln |
+| `huttwil-postzaentrum.mjs` | Fünf Fassadenteile, Bauteilstärken, Auslagen und Zugang zu allen vier Türen |
+| `huttwil-fassaden.mjs` | Geschosszahlen, Varianten, befestigte Zufahrten und 192 570 Kontrollpunkte unter den Dachflächen |
+| `huttwil-haustueren.mjs` | Türblätter und Vordächer, Gartenzugänge, sechs Adressansichten und der Aufgang am Dornackerweg |
+| `huttwil-hausgarten.mjs` | Bodenbedeckung aller Beetgeometrien, Abstände zum Gehweg und zu den Eingängen |
 
 Für die Sichtkontrolle lässt sich mit **N** jede Strasse aus Augenhöhe aufrufen. Geprüft wird jeweils die Einstiegsansicht. Die automatischen Messungen entlang der Achsen ergänzen diesen Rundgang. Die Stichproben belegen keine vollständige Übereinstimmung mit aktuellen Aufnahmen vor Ort.
 

@@ -1,3 +1,4 @@
+import {postEtage} from './postzaentrum.js'
 import {flagStamp} from './fahnen.js'
 import {paneMode} from "./windowstyles.js"
 import {shopsByHouse,shopWindow,matchingShop} from './shops.js'
@@ -44,6 +45,13 @@ const rows=[
  [1441575,-50.55,-197.49,-36.82,-196.72,10.49,6,0xeee8d9,0x34503a,'krone'],
  [1441579,65.11,-201.48,77.08,-200.96,16.52,4,0xe3c6a4,0x714736,'altepost'],
  [191751391,-350.07,-206.18,-382.72,-213.04,9.8,12,0xa4a39d,0,'zentrum'],
+ // Gefaltete Nordfassade des Postzäntrums. Zwei überdeckte
+ // Schrägwände wechseln mit den Giebelwänden.
+ [1441542,36.47,-178.49,31.49,-178.9,15.75,0,0xc5b39d,0,'passage'],
+ [1441542,41.85,-183.02,36.47,-178.49,13.43,1,0xc5b39d,0,'passage'],
+ [1441542,51.81,-182.19,41.85,-183.02,15.46,2,0xc5b39d,0,'passage'],
+ [1441542,57.2,-186.81,51.81,-182.19,13.43,3,0xc5b39d,0,'passage'],
+ [1441542,72.34,-185.57,57.2,-186.81,15.33,4,0xc5b39d,0,'passage'],
  [1441556,110.92,-194.52,119.38,-191.49,11.23,3,0xead4b7,0x6e3e38,'klein']
 ]
 const table=new Map()
@@ -417,6 +425,7 @@ function townhouse(s){
 
 export function dress(model,f){
  const s=plane(model,f),w=f.len,{type,at,box,top}=s
+ if(type==='passage')return postEtage(s)
  if(type==='zentrum')centre(s)
  else if(type==='stadthaus'||type==='saal')stadthaus(s)
  else if(type==='gemeinde'||type==='giebel')kirchgemeinde(s)

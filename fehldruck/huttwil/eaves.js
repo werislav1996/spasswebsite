@@ -154,3 +154,36 @@ export function roofLimit(roofs,x,z){
  }
  return best
 }
+
+// Tiefste Stelle einer Dachunterseite über einem rechteckigen Anbau.
+// Ein schmales Vordach kann zwischen zwei Messpunkten durchlaufen.
+// Die Dreiecke auf den Grundriss des Anbaus zuschneiden. Die minimale
+// Höhe des ebenen Reststücks liegt immer an einem seiner Eckpunkte.
+export function roofOverBox(roofs,x,z,dx,dz,breite,tiefe){
+ const {points:p,faces,bounds}=underside(roofs)
+ const r=breite*.5,rx=Math.abs(dx)*r+Math.abs(dz)*tiefe,rz=Math.abs(dz)*r+Math.abs(dx)*tiefe
+ const ort=i=>[(p[i]-x)*dx+(p[i+2]-z)*dz,(p[i+2]-z)*dx-(p[i]-x)*dz,p[i+1]]
+ function clip(ring,achse,vorzeichen,grenze){
+   if(!ring.length)return ring
+   const rest=[]
+   let a=ring[ring.length-1],da=a[achse]*vorzeichen-grenze
+   for(const b of ring){
+     const db=b[achse]*vorzeichen-grenze
+     if((da>0)!==(db>0)){
+       const t=da/(da-db)
+       rest.push([a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1]),a[2]+t*(b[2]-a[2])])
+     }
+     if(db<=0)rest.push(b)
+     a=b;da=db
+   }
+   return rest
+ }
+ let tief=Infinity
+ for(let i=0,j=0;i<faces.length;i+=3,j+=4){
+   if(x+rx<bounds[j]||x-rx>bounds[j+1]||z+rz<bounds[j+2]||z-rz>bounds[j+3])continue
+   const tri=[ort(faces[i]),ort(faces[i+1]),ort(faces[i+2])]
+   const quer=clip(clip(tri,0,1,r),0,-1,r)
+   for(const punkt of clip(clip(quer,1,-1,0),1,1,tiefe))tief=Math.min(tief,punkt[2])
+ }
+ return tief
+}

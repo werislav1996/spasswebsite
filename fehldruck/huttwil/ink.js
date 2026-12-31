@@ -1,5 +1,6 @@
 // Dieselbe Schraffur, derselbe Stempelatlas und dieselben sRGB-Farben wie im Druckhaus.
 // Für die gemessenen Dreiecke gibt es zusätzlich lokale Fassadenkoordinaten.
+import {materialtinte} from './baustoffe.js'
 import {waterInk} from './water.js'
 import {druckbogen,raster} from '../druckbogen.js'
 const T=globalThis.THREE
@@ -128,15 +129,18 @@ vec3 workshop(vec3 wall,vec2 p,vec2 dim,float seed){
 }
 
 ${waterInk}
+${materialtinte}
 vec3 haus(vec3 base,vec4 f,float d){
  vec2 p=f.xy;
  vec3 farbe=base*(.985+.024*hash(floor(p*9.)));
  // Die drei Eckpunkte tragen denselben ganzzahligen Fassadencode.
  // Interpolationsfehler würden sonst je Pixel andere Läden und Vorhänge wählen.
- float code=floor(rim.x+.5)/1024.;
+ float daten=floor(rim.x+.5);
+ float art=floor(daten/8192.);
+ float code=mod(daten,8192.)/1024.;
  float profile=floor(code),id=fract(code);
  float sockel=1.-smoothstep(.31,.43,p.y);
- farbe=mix(farbe,farbe*.69,sockel);
+ farbe=art<.5?mix(farbe,farbe*.69,sockel):mauer(farbe,p,art,d);
  if(f.z<.1||f.w<.01||d>215.)return farbe;
  vec2 grid=vec2(f.z,f.w);
  vec2 index=floor(p/grid);
@@ -148,8 +152,17 @@ vec3 haus(vec3 base,vec4 f,float d){
    span=limits.g;
    if(index.y<0.||index.x< -1.||index.x>span+1.||index.y>=limits.r)return farbe;
  #endif
+ // Bei Nebengebäuden übernimmt das räumliche Modell das Tor nur
+ // auf der befahrbaren Seite. Die Rückseite erhält hohe Lichtbänder.
+ if(profile>3.5&&art>.5){
+   vec2 teil=fract(p/grid);
+   if(p.y<1.17||abs(teil.y-.678)>.098||abs(teil.x-.5)>.307)return farbe;
+   vec3 glas=vec3(.219,.31,.348)*(.87+.27*hash(index+id));
+   float rand=max(step(.082,abs(teil.y-.678)),step(.292,abs(teil.x-.5)));
+   return mix(mix(glas,farbe*.42,max(rand,rule(teil.x*5.,.026))),farbe,smoothstep(80.,152.,d));
+ }
  if(profile>3.5)return mix(workshop(farbe,p,grid,id),farbe,smoothstep(118.,215.,d));
- if(profile>1.5&&profile<2.5&&p.y>f.w){
+ if(art<.5&&profile>1.5&&profile<2.5&&p.y>f.w){
    farbe=mix(farbe,vec3(.43,.272,.173),.53+.21*id);
    farbe*=1.-.23*rule(p.x*5.7,.034);
  }
@@ -161,7 +174,7 @@ vec3 haus(vec3 base,vec4 f,float d){
  float axis=hash(vec2(col+7.,id*32.));
  bool stair=span>=5.&&mod(col+floor(id*5.),6.)==2.;
  bool small=stair||(span>=4.&&axis<.19);
- bool broad=profile>2.5&&!small;
+ bool broad=(profile>2.5||art==4.||art==5.)&&!small;
  if(row<.5&&axis>.85&&span>4.)return farbe;
  vec2 delta=(fract(p/grid)-.5)*grid;
  float w=min(f.z*.32,small?.383:broad?.803:profile>1.5?.56:.603);
