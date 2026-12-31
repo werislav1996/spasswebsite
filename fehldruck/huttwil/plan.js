@@ -1,3 +1,4 @@
+import {bahnhofwege} from './bahnhofweg.js'
 import {zugang} from './pfade.js'
 // Ausschnitt in denselben lokalen Metern wie die begehbare Karte.
 // Schriftpositionen entlang amtlicher Strassenachsen, ©swisstopo.
@@ -52,7 +53,7 @@ function prepare(ways,buildings){
 
 export function createPlan(canvas,{ways,buildings,places,move,valid}){
  const ctx=canvas.getContext('2d',{alpha:false}), fingers=new Map()
- let names=[],front=null,walking=false
+ let names=[],front=null,walking=null
  // Die kleine, lokale Schriftdatei darf das Öffnen der Karte nicht blockieren.
  fetch(new URL('./data/labels.json',import.meta.url))
   .then(r=>{if(!r.ok)throw Error(String(r.status));return r.json()})
@@ -87,7 +88,9 @@ export function createPlan(canvas,{ways,buildings,places,move,valid}){
    cx=-55;cz=-190
    if(Math.abs(p.x-cx)*k>w*.46||Math.abs(p.z-cz)*k>h*.43){cx=p.x;cz=p.z}
   }else k=k===oldMin?min:clamp(k*w/oldWidth,min,30)
+  const start=!player
   player=p
+  if(start&&walking==='passage')fit()
   limit()
   render()
   document.fonts.ready.then(request)
@@ -154,22 +157,27 @@ export function createPlan(canvas,{ways,buildings,places,move,valid}){
   targets.unshift({x:u,y:v,box,visit})
  }
 
- function footways(on){
-  walking=on
+ function footways(filter){
+  walking=filter
   front=null
   // Die verkürzte Zielliste gibt dem Plan mehr Höhe.
   open(player)
-  if(on){
-   // Beim Einschalten alle acht Einstiege zeigen. Nach einem Sprung
-   // öffnet der Plan wieder am Standort und zeigt den weiteren Verlauf.
-   const targets=places.filter(p=>p.trail)
+  if(filter)fit()
+ }
+ function fit(){
+   // Bei der PU Ost gehören der Rampenknick und der Weg durch die
+   // Parkfelder ebenfalls in den Ausschnitt.
+   const targets=places.filter(p=>p[walking])
+   if(walking==='passage')for(const {line} of bahnhofwege){
+     for(const [x,z] of line)targets.push({x,z})
+   }
    const xs=targets.map(p=>p.x),zs=targets.map(p=>p.z)
    const l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...zs),b=Math.max(...zs)
    cx=(l+r)/2
    cz=(t+b)/2
-   k=clamp(Math.min((w-72)/(r-l),(h-70)/(b-t)),min,5)
+   const reserve=walking==='passage'?Math.min(122,h*.36):70
+   k=clamp(Math.min((w-72)/(r-l),(h-reserve)/(b-t)),min,5)
    request()
-  }
  }
  function geography(){
   const x0=cx-w/(2*k),z0=cz-h/(2*k),x1=cx+w/(2*k),z1=cz+h/(2*k)
@@ -194,7 +202,7 @@ export function createPlan(canvas,{ways,buildings,places,move,valid}){
    for(const a of paths){
     if(a.x1<x0||a.x0>x1||a.z1<z0||a.z0>z1)continue
     if(!track)ctx.fill(a.path,'evenodd')
-    if(a.route&&(walking||k>.46)){
+    if(a.route&&walking!=='passage'&&(walking||k>.46)){
      ctx.save()
      ctx.lineCap='round'
      ctx.strokeStyle=paper
@@ -208,6 +216,20 @@ export function createPlan(canvas,{ways,buildings,places,move,valid}){
     }
     if(track||key==='house'&&k>.5)ctx.stroke(a.path)
    }
+  }
+  if(walking==='passage'){
+   ctx.save()
+   ctx.lineJoin=ctx.lineCap='round'
+   ctx.beginPath()
+   for(const {line} of bahnhofwege){
+     ctx.moveTo(...line[0])
+     for(const pos of line.slice(1))ctx.lineTo(...pos)
+   }
+   ctx.strokeStyle=paper;ctx.lineWidth=7/k;ctx.stroke()
+   ctx.strokeStyle='#164362';ctx.lineWidth=4.4/k;ctx.stroke()
+   ctx.setLineDash([3/k,6/k])
+   ctx.strokeStyle=mint;ctx.lineWidth=1.65/k;ctx.stroke()
+   ctx.restore()
   }
   // Dezentes Messraster über der Kartengrafik.
   const step=k<.3?1000:k<.8?250:k<3?100:k<8?50:10
@@ -252,8 +274,10 @@ export function createPlan(canvas,{ways,buildings,places,move,valid}){
   ctx.lineJoin='round';ctx.textAlign='center'
   ctx.font=(small?15:18)+'px Block, sans-serif'
   if(front)markFront(used)
-  const visible=places.filter(p=>!walking||p.trail).map(p=>({p,x:px(p.x),y:py(p.z)})).filter(a=>a.x>0&&a.x<w&&a.y>0&&a.y<h)
-  visible.sort((a,b)=>w<540?b.x-a.x:a.y-b.y)
+  const visible=places.filter(p=>!walking||p[walking]).map(p=>({p,x:px(p.x),y:py(p.z)})).filter(a=>a.x>0&&a.x<w&&a.y>0&&a.y<h)
+  // Bei niedriger Vergrösserung zuerst den Durchgang beschriften.
+  if(walking==='passage')visible.sort((a,b)=>Number(b.p.name==='PU Ost')-Number(a.p.name==='PU Ost'))
+  else visible.sort((a,b)=>w<540?b.x-a.x:a.y-b.y)
   const labelled=new Set()
   for(const a of visible)used.push([a.x-9,a.y-9,a.x+9,a.y+9])
   for(const a of visible){
@@ -262,6 +286,12 @@ export function createPlan(canvas,{ways,buildings,places,move,valid}){
    const shift=clamp(a.x,rw+6,w-rw-6)-a.x
    const positions=[[shift,-rh-24],[shift,rh+24],[rw+21,0],[-rw-21,0],
     [rw,-rh-22],[-rw,-rh-22],[rw,rh+22],[-rw,rh+22],[shift,-rh-50],[shift,rh+50]]
+   if(walking==='passage'){
+     if(a.p.name==='PU Ost'||a.p.name==='Laubengang')positions.unshift([shift,rh+26])
+     if(a.p.name==='Rampe')positions.unshift([rw+24,-rh-22])
+     if(a.p.name==='Gleis 2 / 3')positions.unshift([-rw+5,-rh-21])
+     if(a.p.name==='Abzweig'||a.p.name==='Nordportal')positions.unshift([rw+27,0],[-rw-27,0])
+   }
    // Bei Gesamtansicht nur die beiden Enden des Rundgangs beschriften.
    const major=walking||k>=.35||a.p.name==='Bahnhof'||a.p.name==='Brunnenplatz'
    if(major)for(const [dx,dy] of positions){
@@ -375,7 +405,8 @@ export function createPlan(canvas,{ways,buildings,places,move,valid}){
    // Auch auf dem Handy den schmalen Strich treffen. Den Standort auf
    // die Achse projizieren und in Richtung des Weges schauen.
    let best=Math.min(12/k,24),view
-   for(const {pieces,distance} of ways.trails.values())for(const p of pieces){
+   const lines=walking==='passage'?bahnhofwege:ways.trails.values()
+   for(const {pieces,distance} of lines)for(const p of pieces){
     const {x,z,dx,dz,len}=p
     if(Math.abs(x-X)>len+best||Math.abs(z-Z)>len+best)continue
     const t=clamp((X-x)*dx+(Z-z)*dz,0,len)

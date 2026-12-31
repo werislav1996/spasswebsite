@@ -1,6 +1,6 @@
 # Huttwil frei erkunden
 
-Im FEHLDRUCK-Hauptmenü **Huttwil → Frei erkunden** auswählen. Der [Rundgang](./huttwil/) startet auf dem Bahnhofplatz. Er hat eigene Eingaben und verändert keine Spielstände. Die 64 festen Sprungziele, der Strassenrundgang und die Ladenfronten führen in dieselbe zusammenhängende Aussenwelt.
+Im FEHLDRUCK-Hauptmenü **Huttwil → Frei erkunden** auswählen. Der [Rundgang](./huttwil/) startet auf dem Bahnhofplatz. Er hat eigene Eingaben und verändert keine Spielstände. Die 72 festen Sprungziele, der Strassenrundgang und die Ladenfronten führen in dieselbe zusammenhängende Aussenwelt.
 
 | Aktion | Steuerung |
 | --- | --- |
@@ -9,6 +9,7 @@ Im FEHLDRUCK-Hauptmenü **Huttwil → Frei erkunden** auswählen. Der [Rundgang]
 | Vogelblick und zurück | F |
 | Ortsplan | M, dann den Plan verschieben, zoomen oder auf eine freie Stelle tippen |
 | Schmale Wege | **M → Fusswege** wählen. Eine gestrichelte Linie antippen oder über die acht Ziele von **Hausweg** bis **Widisberg** einsteigen. |
+| Bahnhof und Ribimatte | **M → Unterführung** öffnen. Die blaue Linie führt unter den Gleisen hindurch. Acht Ansichten zeigen unter anderem den Hausperron, die Stadttreppe und das Nordportal. |
 | Strasse besuchen | Im Ortsplan unter **Strassen** eine der 90 Strassen auswählen. Die türkise Linie zeigt den Verlauf. **Zur Strasse** springt an den markierten Ort. |
 | Balkone und Terrasse | Im Ortsplan führt **Balkone** zur Staldenstrasse 3. **Terrasse** zeigt die Rückseite der Luzernstrasse 14 von der Eriswilstrasse aus. |
 | Hausnummer besuchen | Bei den Strassen 11 bis 90 im Ortsplan das Feld **Nr.** öffnen, eine Nummer wählen und **Zum Haus** drücken. Ohne Nummer bleibt **Zur Strasse** aktiv. |
@@ -260,7 +261,7 @@ Unter **M → Ladenfronten** folgen auf die 76 Ansichten im Zentrum vier an der 
 
 ### Langenthalstrasse und Eriswilstrasse
 
-Die letzten acht Sprungziele im Ortsplan folgen den beiden Strassen vom Zentrum nach aussen. Im Feld **Ladenfronten** kommen acht Blickpunkte an der Langenthalstrasse und vier an der Eriswilstrasse hinzu. Die insgesamt 107 Ansichten umfassen auch Werkstätten, Garagentore und historische Fronten. Für den direkten Vergleich eine Adresse wählen und **Street View** öffnen.
+Die acht Sprungziele von **Schüpbach** bis **Blumen** folgen den beiden Strassen vom Zentrum nach aussen. Im Feld **Ladenfronten** kommen acht Blickpunkte an der Langenthalstrasse und vier an der Eriswilstrasse hinzu. Die insgesamt 107 Ansichten umfassen auch Werkstätten, Garagentore und historische Fronten. Für den direkten Vergleich eine Adresse wählen und **Street View** öffnen.
 
 | Abschnitt | Details und Vergleichsstandorte |
 | --- | --- |
@@ -294,6 +295,25 @@ Das Höhenmodell stammt aus swissALTI3D. Bei starker Querneigung wird der Boden 
 
 **Trottoirs.** Die 97 vermessenen Flächen erhalten je nach Nachbarschaft [Randplatten, Pflästerung und bündige Schachtdeckel](./huttwil/trottoirdetails.js). Auch diese Details sind modelliert. An drei direkten Anschlüssen an schmale Wege liegt der Absatz bei rund einem Zentimeter. Tiefes Laub, Stämme und Einfassungen berücksichtigen die tatsächliche Wegkante.
 
+### Vom Hausperron durch die Unterführung Ost zur Ribimatte
+
+Mit **M → Unterführung** siehst du fünf miteinander verbundene Wege. Tippe auf die blaue Linie, um an dieser Stelle weiterzugehen. Die acht Schaltflächen darunter öffnen feste Ansichten. Nochmals **Unterführung** wählen, um zurück zur Übersicht zu kommen.
+
+| Einstieg | Weg im Spiel |
+| --- | --- |
+| **Hausperron** | Vom Windschutz bei den Bänken führt der Leitstreifen auf der Gleisseite ostwärts zu Sektor C. Am Busplatz knickt der Weg um die vorhandene Mauer ab. |
+| **Laubengang** und **Stadttreppe** | Der gedeckte Weg steigt entlang der Schultheissenstrasse an. Über 16 Stufen geht es zum Podest bei Gleis 1 und von dort weiter hinunter in die Passage. |
+| **Rampe** | Am Ostende der langen Stützmauer treffen die gegenläufigen Wege aufeinander. Wer die Treppen umgehen will, kann hier um die Mauer herumgehen. |
+| **PU Ost** und **Abzweig** | Unter drei Gleisen zum Nordportal. Der seitliche Durchlass mit der Tafel für Gleis 2 und 3 führt zum Mittelperron. |
+| **Gleis 2 / 3** | Von der Perronkante über zwei Treppenläufe und ein Zwischenpodest zur Passage. |
+| **Nordportal** | Die Rampe mit den beiden Flügelmauern führt am Velounterstand vorbei über die Spitalstrasse und durch die Parkfelder in Richtung Spielplatz. |
+
+**Grundlagen.** Die [BLS](https://www.bls.ch/de/unternehmen/projekte-und-hintergruende/bauprojekte/abgeschlossene-bauprojekte/modernisierung-bahnhof-huttwil) beschreibt den Bahnhofumbau. Die [Gemeinde Huttwil](https://www.huttwil.ch/portrait/einwohnergemeinde/aktuelles/aktuelles-detail.html/312/news/927) nennt die Verbindung zwischen Ribimatte, Perrons und Städtli. Die [Wegbeschreibung zur Alten Mühle](https://kellerbistro-huttwil.ch/kontakt/) ordnet den Zugang von beiden Perrons dem Sektor C zu. Ein [Foto der Bahnhofseröffnung](https://www.neo1.ch/artikel/eroeffnung-des-neuen-bahnhofs-huttwil) dient als Anhaltspunkt für die Gestaltung der Perrons.
+
+**Vermessen und ergänzt.** Die Lage der Gleise, sechs Mauerringe und die Belagsgrenzen stammen aus der amtlichen Vermessung. Vier offene Dächer aus swissBUILDINGS3D geben den Umriss und die Höhe an den Zugängen vor. Auch die überstehende Dachfläche der Halle gegenüber hat im Spiel ein Tragwerk erhalten. swissALTI3D liefert die Höhen an den offenen Anschlüssen. Der [Hausperron](./huttwil/perronweg.js), die [Unterführung](./huttwil/puost.js) und der [Nordzugang](./huttwil/ribizugang.js) ergänzen diese Geometrie. Der Tunnelboden ist aus den Anschlusshöhen interpoliert. Treppenteilung unter den Dächern, Stützen, Beleuchtung, Leitsystem, Mobiliar und die beiden Hügellandschaften an der Wand sind eigene Modelle. Die Innenansicht ist in Street View nicht bestätigt.
+
+Die fünf [Weglinien](./huttwil/bahnhofweg.js) sind im Spiel zusammen rund 511 m lang. Der Test geht jeden Abschnitt in beiden Richtungen und kontrolliert auch die seitlichen Spuren an beiden Treppen. Ein weiterer Test misst die lichte Höhe unter der Brücke und die unabhängige Gleishöhe.
+
 ### Ladenfronten vom Bahnhof bis zum Brunnenplatz
 
 Die ersten 76 Blickpunkte für Ladenfronten folgen der Bahnhofstrasse in absteigender Hausnummernfolge, dann der Marktgasse und dem Brunnenplatz. Mehrere Läden können unter einer Adresse liegen. Eckhäuser können mehrere Blickrichtungen haben. Die farbige Linie markiert genau den gewählten Wandabschnitt.
@@ -316,7 +336,7 @@ Die Felder `ref` und `image` in den drei Dateien nennen die jeweiligen Quellen, 
 
 ### Grenzen der Darstellung
 
-Der Massstab bezieht sich auf die Geodaten. Die Erfassungsjahre unterscheiden sich. Stockwerkhöhen, Schaufenster, Farben, aktuelle Ladennutzung, Dachaufbauten, Abstufungen und Ausstattung sind angenähert. Ausserhalb des detaillierten Abschnitts entstehen die meisten Fassaden aus den jeweiligen Wandmassen. An steilen Hängen kann das Gelände Teile einer Fassade verschneiden. Bei überlagerten Verkehrswegen ist im Allgemeinen nur eine Ebene begehbar. An der Langenthalstrasse führt der Weg unter dem Gleis durch. Es gibt keine Innenräume, Missionsziele oder Verkehrssimulation.
+Der Massstab bezieht sich auf die Geodaten. Die Erfassungsjahre unterscheiden sich. Stockwerkhöhen, Schaufenster, Farben, aktuelle Ladennutzung, Dachaufbauten, Abstufungen und Ausstattung sind angenähert. Ausserhalb des detaillierten Abschnitts entstehen die meisten Fassaden aus den jeweiligen Wandmassen. An steilen Hängen kann das Gelände Teile einer Fassade verschneiden. Bei überlagerten Verkehrswegen ist im Allgemeinen nur eine Ebene begehbar. An der Langenthalstrasse und in der PU Ost verläuft die begehbare Ebene unter den Schienen. Der westliche Bahnhofstunnel ist noch nicht begehbar. Es gibt keine Innenräume, Missionsziele oder Verkehrssimulation.
 
 ## Lokal testen
 

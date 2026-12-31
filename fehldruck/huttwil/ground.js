@@ -1,3 +1,4 @@
+import {bahnziele} from './bahnhofweg.js'
 import {ziele} from './ausfallstrassen.js'
 // Gleiche LV95-Koordinaten wie die Gelände-, Gebäude- und Vermessungsdaten.
 // Die Wegpunkte sind Einstiege für den Rundgang. Sie begrenzen das Areal nicht.
@@ -58,7 +59,8 @@ export const places = [
  {name:'Flurweg',trail:true,target:'Hang südlich vom Flurweg',x:-250.997,z:604.442,yaw:-2.963,pitch:.102},
  {name:'Uferbank',trail:true,target:'Bachlauf bei der Industriestrasse',x:1148.323,z:274.971,yaw:-.766,pitch:-.18},
  {name:'Waldpfad',trail:true,target:'Im Wald südlich der Ziegelbachstrasse',x:1412.826,z:353.95,yaw:2.834,pitch:-.218},
- {name:'Widisberg',trail:true,target:'Hangweg am Widisberg',x:-1765.758,z:-711.967,yaw:.512,pitch:-.134}
+ {name:'Widisberg',trail:true,target:'Hangweg am Widisberg',x:-1765.758,z:-711.967,yaw:.512,pitch:-.134},
+ ...bahnziele
 ]
 
 export function contains(r,x,z,radius=0){

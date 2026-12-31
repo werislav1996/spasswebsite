@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import './swiss-three.mjs'
+import {bahnhofwege} from '../huttwil/bahnhofweg.js'
+import {puPunkt} from '../huttwil/puost.js'
 import {plateRange} from '../huttwil/numberplates.js'
 import {rib,hof} from '../huttwil/plaetze.js'
 import {treeForm,treeGeometry} from '../huttwil/trees.js'
@@ -317,8 +319,50 @@ const guide=streets(ways,floor,paths.height)
 const signs=streetSigns(model,guide.list)
 assert(!signs.some(p=>p.name==='Dornackerweg'))
 assert(signs.filter(p=>p.gate&&Math.hypot(p.gate.x-p.x,p.gate.z-p.z)<15).length>=80)
-assert.equal(places.length,64)
+assert.equal(places.length,72)
 assert.equal(places.filter(p=>p.trail).length,8)
+assert.equal(places.filter(p=>p.passage).length,8)
+{
+ // Die fünf auf dem Plan gezeichneten Verbindungen im vollen Modell
+ // ablaufen. Der Weg zur Ribimatte endet hinter den Parkfeldern.
+ function durchgang(line){
+   const [x,z]=line[0],visitor={x,z}
+   assert(floor.valid(x,z))
+   let h=paths.height(x,z)
+   for(let i=1;i<line.length;i++){
+     const [l,t]=line[i-1],[r,b]=line[i],n=Math.ceil(Math.hypot(r-l,b-t)/.095)
+     for(let j=1;j<=n;j++){
+       const u=l+(r-l)*j/n,v=t+(b-t)*j/n,y=paths.height(u,v)
+       assert(Math.abs(h-y)<.18,'Kante an der PU Ost '+[u,v,h,y])
+       floor.walk(visitor,u-visitor.x,v-visitor.z)
+       assert(Math.hypot(visitor.x-u,visitor.z-v)<.001,'Versperrte Verbindung '+[u,v])
+       h=y
+     }
+   }
+ }
+ assert.equal(bahnhofwege.length,5)
+ let distance=0
+ for(const route of bahnhofwege){
+   durchgang(route.line)
+   durchgang(route.line.toReversed())
+   distance+=route.distance
+ }
+ assert(distance>510&&distance<512)
+ // Seitlich der Mittellinien müssen die Schultern an den Handläufen
+ // vorbeikommen. In der Kurve auch das Ende der langen Mauer umrunden.
+ for(const d of [-.28,.28])for(const stations of [
+   [[-28,25],[-28,22],[0,22],[0,-23]],
+   [[-44,19.55],[-17,19.55],[-17,20.6],[43.55,20.6],[43.55,24.5],[-28,24.5]],
+   [[-48,7.67],[0,7.67],[0,21],[44,21]]
+ ]){
+   const line=stations.map(([u,v])=>puPunkt(u+d,v+d))
+   durchgang(line)
+   durchgang(line.toReversed())
+ }
+ for(const p of [[2.38,13],[-3.84,8.72],[32,23.15],[-23,20.84]])
+   assert(floor.occupied(...puPunkt(...p)),'Fehlende Wange '+p)
+ console.log('PU Ost ·',bahnhofwege.length,'Wege,',distance.toFixed(1),'m in beiden Richtungen')
+}
 {
  // Einschliesslich aller Zäune, Mauern und Bahnübergänge der Spielwelt.
  // Die Mittellinien aus den symmetrischen AV-Ringen in beiden Richtungen
@@ -648,6 +692,17 @@ for(let profile=0;profile<=3;profile++){
 const panesNearStation=new Set(),frames=new Set()
 let countNearStation=0,glazing=0
 root.updateMatrixWorld(true)
+{
+ // Der Strahl darf nur die Unterseite der Brücke, den Wegweiser oder
+ // die Beleuchtung treffen. Die Aufstiege bleiben an der Öffnung frei.
+ const boxes=root.children.filter(m=>m.isInstancedMesh&&m.geometry.type==='BoxGeometry')
+ for(const u of [-1.46,0,1.46])for(const d of [.16,1.57,4.54,7.67,10.76,15.76,18.25]){
+   const [x,z]=puPunkt(u,d),y=paths.height(x,z)
+   const beam=new THREE.Raycaster(new THREE.Vector3(x,y+.04,z),new THREE.Vector3(0,1,0),0,5)
+   const hit=beam.intersectObjects(boxes,false)[0]
+   assert(hit&&hit.distance>2.54&&hit.point.y< -3.52,'Brückendecke über dem Weg '+[u,d,hit?.distance])
+ }
+}
 const panePosition=new THREE.Vector3(),instance=new THREE.Matrix4()
 root.traverse(mesh=>{
  if(!mesh.isInstancedMesh)return

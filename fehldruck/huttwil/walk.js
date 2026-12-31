@@ -196,15 +196,22 @@ async function start(){
  }
  const plan=createPlan($('#paper'),{ways,buildings,places,move,valid:floor.valid})
  function planTip(){
-   $('#tip').textContent=atlas.classList.contains('wege')
-     ?'Tippe auf eine gestrichelte Linie oder wähle einen der acht Einstiege.'
-     :'Tippe auf eine freie Stelle im Plan oder wähle einen Ort.'
+   $('#tip').textContent=atlas.classList.contains('bahn')
+     ?'Tippe auf die blaue Linie zwischen Bahnhof und Ribimatte oder wähle einen Einstieg.'
+     :atlas.classList.contains('wege')
+       ?'Tippe auf eine gestrichelte Linie oder wähle einen der acht Einstiege.'
+       :'Tippe auf eine freie Stelle im Plan oder wähle einen Ort.'
  }
- $('#fusswege').onclick=()=>{
-   const on=atlas.classList.toggle('wege')
-   $('#fusswege').setAttribute('aria-pressed',String(on))
+ const routen=[['#fusswege','wege','trail'],['#puost','bahn','passage']]
+ for(const [id,gruppe,filter] of routen)$(id).onclick=()=>{
+   const on=!atlas.classList.contains(gruppe)
+   for(const [btn,klasse] of routen){
+     const aktiv=on&&btn===id
+     atlas.classList.toggle(klasse,aktiv)
+     $(btn).setAttribute('aria-pressed',String(aktiv))
+   }
    planTip()
-   plan.footways(on)
+   plan.footways(on?filter:null)
    $('#places').scrollTop=0
  }
  shopWalk($('#shopwalk'),floor,move,plan.showFront)
@@ -220,6 +227,7 @@ async function start(){
    const b=document.createElement('button')
    b.textContent=p.label??p.name
    if(p.trail)b.dataset.trail=""
+   if(p.passage)b.dataset.passage=""
    if(p.target)b.title=p.target
    b.onclick=()=>move(p.x,p.z)
    $('#places').append(b)

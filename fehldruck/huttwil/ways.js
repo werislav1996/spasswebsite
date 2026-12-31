@@ -1,3 +1,4 @@
+import {paintPerron} from './perronweg.js'
 import {contains} from './ground.js'
 // Amtliche Vermessung vereinfacht © Amt für Geoinformation des Kantons Bern.
 // Die gleichen Umrisse dienen dem Ortsplan und der begehbaren 3D-Welt.
@@ -218,6 +219,7 @@ function paint(records,ox,oz,pixels) {
       }
     }
   }
+  paintPerron(ctx,ox-margin,oz-margin,span)
   paintTrails(ctx,ox-margin,oz-margin,span)
   paintPanels(ctx,ox-margin,oz-margin,span)
   paintSports(ctx,ox-margin,oz-margin,span)

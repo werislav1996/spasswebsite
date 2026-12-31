@@ -45,12 +45,19 @@ dialog p{font:14px/1.36 Text,Arial}
 #atlas[open]{width:min(1100px,94vw);height:min(850px,92dvh);display:grid;grid-template-rows:auto minmax(0,1fr) auto auto auto auto;gap:9px;padding:14px;overflow:hidden}
 .toolbar,#places{display:flex;justify-content:space-between;align-items:center;gap:4px}
 .toolbar small{margin-left:8px}
-#fusswege{margin-left:auto;background:var(--paper);color:var(--ink)}
-#fusswege[aria-pressed=true]{background:var(--ink);color:var(--paper)}
-#atlas.wege[open]{grid-template-rows:auto minmax(0,1fr) auto auto}
-#atlas.wege :is(#shopwalk,#streetwalk),#atlas.wege #places button:not([data-trail]){display:none}
-#atlas.wege #places{max-height:none}
-@media(max-width:460px){.toolbar small{display:none}}
+#fusswege{margin-left:auto}
+.toolbar [aria-pressed]{background:var(--paper);color:var(--ink)}
+.toolbar [aria-pressed=true]{background:var(--ink);color:var(--paper)}
+#atlas:is(.wege,.bahn)[open]{grid-template-rows:auto minmax(0,1fr) auto auto}
+#atlas:is(.wege,.bahn) :is(#shopwalk,#streetwalk),
+#atlas.bahn #places button:not([data-passage]),#atlas.wege #places button:not([data-trail]){display:none}
+#atlas:is(.wege,.bahn) #places{max-height:none}
+@media(max-width:570px){.toolbar small{display:none}}
+@media(max-width:460px){
+ #atlas .toolbar button{font-size:clamp(14px,4.1vw,18px);padding:.55em .4em}
+ .toolbar strong{display:none}
+ #fusswege{margin-left:0}
+}
 @media(max-width:360px){#atlas .toolbar button{font-size:14px;padding:.49em .36em}}
 .viewport{position:relative;overflow:hidden;border:2px solid}
 #paper{cursor:crosshair}
@@ -150,7 +157,7 @@ dialog p{font:14px/1.36 Text,Arial}
  #places button{font-size:clamp(9px,1.55vw,14px);padding:.29em 0}
  #places button:nth-child(2){font-size:clamp(8px,1.28vw,13px)}
 }
-/* Platz für den Kartenausschnitt auch mit acht Zielreihen. */
+/* Platz für den Kartenausschnitt auch mit neun Zielreihen. */
 @media(max-width:660px) and (min-height:511px){
  #places{max-height:clamp(122px,min(95dvh - 425px,31dvh),320px);overflow-y:auto;scrollbar-width:thin}
 }

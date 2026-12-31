@@ -1,3 +1,4 @@
+import {perronweg} from './perronweg.js'
 import {blooms} from './fronts.js'
 import {churchPoint} from './sidewalks.js'
 import {reception} from './station.js'
@@ -130,13 +131,13 @@ function station(k,height,ground){
  }
  for(let x=-421;x<-150;x+=44){
    const z=-265.9+.021*(x+421)
-   for(const v of [0,17.1]){
+   for(const v of [0,16.64]){
      const y=height(x,z+v)
      k.box(x,(y+5.96)*.5,z+v,.22,5.96-y,.22,slate,6)
      ground.post(x,z+v,.11)
    }
-   k.box(x,5.9,z+8.55,.19,.25,17.4,steel,6)
-   for(const v of [0,17.1])k.wire(x,4.61,z+v,x,5.88,z+(v?15.6:1.5),.08,slate)
+   k.box(x,5.9,z+8.32,.19,.25,16.94,steel,6)
+   for(const v of [0,16.64])k.wire(x,4.61,z+v,x,5.88,z+(v?15.14:1.5),.08,slate)
    if(x<-170)for(const v of [1.6,11.9,15.4]){
      k.wire(x,5.9,z+v,x,4.15,z+v,.042,charcoal)
      k.wire(x,4.15,z+v,x+44,4.15,z+v+.924,.026,charcoal)
@@ -338,7 +339,7 @@ function furniture(k,height,ground){
    sign(name,0,y+2.88,.044,1.96,.31)
    k.sign(name,x-.046*Math.sin(a),y+2.88,z-.046*Math.cos(a),1.96,.31,a+pi,paper,blue)
  }
- for(const [x,z,a] of [[-320,-229,-.22],[-336,-244,-.026],[-312,-244,-.026],[204.8,-160,-.3491],[126,-153,-.32]]){
+ for(const [x,z,a] of [[-320,-229,-.22],[-336,-244,-.026],[-314.4,-243.6,-.0244],[204.8,-160,-.3491],[126,-153,-.32]]){
    const y=height(x,z),{box,p}=front(k,x,z,a)
    for(let j=-2;j<=2;j++)box(0,y+.49,j*.118,2.16,.064,.10,wood,19)
    for(let j=0;j<3;j++)box(0,y+.71+.13*j,-.289,2.16,.107,.066,wood,19)
@@ -352,8 +353,10 @@ function furniture(k,height,ground){
    }))
  }
 }
-export function landmarks({kit,height,ground}){
+export function landmarks(model){
+ const {kit,height,ground}=model
  station(kit,height,ground)
+ perronweg(model)
  church(kit,height,ground)
  furniture(kit,height,ground)
 }

@@ -1,3 +1,4 @@
+import {ribizugang} from './ribizugang.js'
 import {amWegrand} from './pfadbau.js'
 import {umgebung} from './ausfallstrassen.js'
 import {bernstrasse} from './bernstrasse.js'
@@ -373,6 +374,7 @@ export function streetLife(model){
  bahnhofOst(model,{bistro,bench})
  staedtli(model)
  const helpers={bistro,bench,velo,litter}
+ ribizugang(model,{velo})
  bernstrasse(model,helpers)
  schwarzenbach(model)
  luzernstrasse(model,helpers)

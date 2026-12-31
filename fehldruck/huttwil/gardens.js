@@ -148,6 +148,8 @@ export function addWalls({ways,ground,kit,height}){
    // Wangen am Ahornweg folgen den einzelnen Stufen.
    if(ring.some((v,i)=>i%2===0&&keepClear(v,ring[i+1],.52)))continue
    const x=ring[0],z=ring[1]
+   // Die sechs Wangen am Ostzugang inklusive der Perrontreppe.
+   if(x> -215&&x< -130&&z> -270&&z< -236)continue
    // Wangen der Unterführung werden in langenthal.js einzeln modelliert.
    if((x===-813.5&&z===-365.8)||(x===-840.7&&z===-370.9))continue
    if(x>70&&x<280&&z> -209&&z< -98)continue

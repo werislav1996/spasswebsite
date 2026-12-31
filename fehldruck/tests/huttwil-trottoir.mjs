@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import './swiss-three.mjs'
+import {puPunkt} from '../huttwil/puost.js'
 import {loadTerrain} from '../huttwil/terrain.js'
 import {loadWays,sidewalks} from '../huttwil/ways.js'
 import {stufen,absenkungen} from '../huttwil/ausfallstrassen.js'
@@ -288,6 +289,37 @@ for(const [x,z,u,v,l,r] of [
       assert(Math.abs(walk.height(...p)-(.816-(i+.5)*2.386/16))<.001)
     }
   }else assert.equal(check(...point(len*.46,0)),'Trottoir deck top')
+}
+
+// Der Boden der PU Ost bleibt unter dem Schotterbett. Die Messung
+// prüft die echte Dreiecksfläche und den Höhenverlauf der drei Gleise.
+update(-183,-250)
+for(const d of [3.89,11.19,15.76]){
+ let last
+ for(let i=-80;i<=80;i++){
+   const [x,z]=puPunkt(i/10,d),h=trackLevel(walk.base,x,z)
+   assert(Math.abs(h+2.395)<.002)
+   if(last!==undefined)assert(Math.abs(h-last)<.002)
+   last=h
+   if(Math.abs(i)<=19){
+     assert(walk.height(x,z)<h-3.86)
+     if(i%8===0)assert.equal(check(x,z),'Trottoir tunnel top')
+   }
+ }
+}
+for(const [end,d,n] of [[-2.24,20.76,30],[-3.29,7.67,34]]){
+ const levels=new Set()
+ for(let i=0;i<400;i++){
+   const [x,z]=puPunkt(-14.24+(14.24+end)*(i+.5)/400,d)
+   levels.add(walk.height(x,z).toFixed(3))
+   if(i%33===5)assert.equal(check(x,z),'Trottoir betontritt top')
+ }
+ assert.equal(levels.size,n+1,'Stufen und Zwischenpodest')
+}
+for(const pos of [[19,20.16],[35.5,21.76],[13.9,24.22],[0,-6.47],[0,-14]]){
+ const [x,z]=puPunkt(...pos)
+ update(x,z)
+ check(x,z)
 }
 
 // An der Spitalstrasse, beim Dornackerweg und an den beiden Hangstrassen

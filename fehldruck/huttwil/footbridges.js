@@ -40,7 +40,7 @@ export function stairBase(height,sampler){
     let y=height(x,z)
     if(x>=-210&&x<=-204&&z>=-242&&z<=-239){
       const t=Math.min(1,Math.max(0,(x+209.64)/5.24))
-      y=x===-210 ? .81 : Math.min(y,.656-2.33*t)
+      y=x===-210&&z> -242 ? .81 : Math.min(y,.656-2.33*t)
     }
     patch[i]=y
   }
@@ -108,7 +108,7 @@ export function footpaths(add){
     add(west.ring(t,t+.305,1.12),'stone',()=>-9.263-(i+1)*.151)
   }
   // Südseite des Bahnhofs. 15 eingemessene Kanten teilen den Zugang
-  // in 16 Auftritte. Der tiefere anschliessende Tunnel ist nicht Teil davon.
+  // in 16 Auftritte. Am unteren Ende schliesst das Podest in puost.js an.
   add(landing.ring(-.73,0,1.035),'stone',()=>.816)
   for(let i=0;i<16;i++){
     const t=i*landing.length/16

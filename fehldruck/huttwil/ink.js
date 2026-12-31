@@ -259,6 +259,31 @@ void main(){
    float grit=1.-smoothstep(.12,.28,length(fract(p)-centre));
    c*=.857+.18*humus+(.19*(grain-.5)+.15*(hash(floor(q*39.))-.5))*fade;
    c+=vec3(.28,.29,.275)*(chip-.41)*grit*fade*(1.-smoothstep(4.,16.,d));
+ }else if(mode==50.||mode==51.){
+   // Ortbeton und Boden im Einschnitt. Das Lichtband an der Decke
+   // folgt der lokalen Längsachse der PU Ost.
+   vec2 p=world.xz+vec2(183.09,261.615);
+   vec2 q=mat2(.999724,-.0235,.0235,.999724)*p;
+   float stain=belag(uv*1.12);
+   c*=.91+.158*stain+(.162*(grain-.5)+.064*(hash(floor(uv*24.))-.5))*fade;
+   if(mode==50.&&a.y<.2){
+     vec2 form=vec2(a.x>.74?q.y:q.x,world.y);
+     vec2 field=form/vec2(2.36,1.18);
+     c*=1.-.108*max(rule(field.x,.0037),rule(field.y,.0047));
+     c*=.975+.048*hash(floor(field));
+     float tie=length((fract(field*2.)-.5)*vec2(1.18,.59));
+     c*=1.-.32*(1.-smoothstep(.011,.028,tie))*fade;
+   }
+   if(abs(q.x)<2.28&&q.y>0.&&q.y<18.46&&world.y< -3.49){
+     float w=smoothstep(0.,2.4,min(q.y,18.46-q.y));
+     float band=.5+.5*cos((q.y-1.57)*2.04891);
+     float wall=smoothstep(1.42,2.24,abs(q.x));
+     float pool=(1.-wall)*(.13+.11*band)+wall*(.19*band+.16*smoothstep(-6.8,-4.2,world.y));
+     float ground=-7.83+.07076*(q.y+1.385);
+     float contact=wall*(1.-smoothstep(.0,.54,world.y-ground));
+     if(mode==51.)contact=smoothstep(1.77,2.24,abs(q.x));
+     light=mix(light,.784+pool-.22*contact,w);
+   }
  }else if(mode==41.){
    float stones=hash(floor(world.xz*vec2(19.,24.)));
    c*=.97+.068*belag(world.xz*.8)+.24*(stones-.5)*fade;
@@ -314,7 +339,7 @@ void main(){
  }
  if(mode==12.||mode==1.)light=1.;
  else{
-   if(d<161. && key>.12)light*=1.-.28*shadow(n);
+   if(d<161. && key>.12&&mode!=51.)light*=1.-.28*shadow(n);
    float hatch=clamp((1.08-light)*1.8,0.,1.)*fade;
    if(a.y>.87)hatch*=.64;
    c*=1.-.42*hatch*rule((uv.x+uv.y)*12.5,.089)-.27*hatch*hatch*rule((uv.x-uv.y)*15.3,.045);

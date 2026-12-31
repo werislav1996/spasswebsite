@@ -232,6 +232,9 @@ export function kerbHeight(cover){
   lower(77.49,-217.22,78.38,-216.53,.009,.82,1.64)
   lower(-1443.81,1355.29,-1443.68,1356.4,.009,.82,1.64)
   lower(-1494.06,932.17,-1494.08,933.29,.009,.82,1.64)
+  // Durch die beiden Lücken zwischen den Betonelementen an der Ribimatte.
+  lower(-180.265,-290.645,-179.828,-291.816,.012,1.13,1.62)
+  lower(-199.236,-297.727,-198.799,-298.898,.012,1.52,1.62)
   // Die durchlaufenden Gehwege vor den Tankstellen sind an beiden
   // Kanten abgesenkt. Bei der Garage bleibt der Belag als Band erhalten.
   lower(-146.93,-178.99,-130.53,-178.66,.018,1.85,1.18)
