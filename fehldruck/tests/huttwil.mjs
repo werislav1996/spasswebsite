@@ -1,3 +1,4 @@
+import {strassenleben} from '../huttwil/strassenleben.js'
 import {vorplatzautos} from '../huttwil/vorplatzautos.js'
 import {grundstuecke} from '../huttwil/grundstuecke.js'
 import {sichtweite} from '../huttwil/sichtweite.js'
@@ -330,6 +331,7 @@ const signs=streetSigns(model,guide.list)
 const geraete=strassenrand(model)
 grundstuecke(model)
 const privat=vorplatzautos(model,homeViews)
+strassenleben(model,guide,homeViews)
 assert(privat.length>=45)
 for(const {site,axis,name} of destinations){
  assert(floor.valid(site.x,site.z),'Hausansicht blockiert '+name)
@@ -348,7 +350,7 @@ for(const {x,z,ring} of geraete){
 console.log('Gartenrand',geraete.filter(g=>g.kasten).length,'Verteilkästen,',geraete.filter(g=>!g.kasten).length,'Hydranten')
 assert(!signs.some(p=>p.name==='Dornackerweg'))
 assert(signs.filter(p=>p.gate&&Math.hypot(p.gate.x-p.x,p.gate.z-p.z)<15).length>=80)
-assert.equal(places.length,80)
+assert.equal(places.length,96)
 assert.equal(places.filter(p=>p.trail).length,8)
 assert.equal(places.filter(p=>p.passage).length,16)
 {
@@ -378,6 +380,18 @@ assert.equal(places.filter(p=>p.passage).length,16)
    distance+=route.distance
  }
  assert(Math.abs(distance-839.52)<.1)
+ // Am Hausperron war der Streifen zwischen Gleis 1 und der PU-Platte
+ // bis zur Tunnelsohle offen. Auch beide Anschlüsse überqueren.
+ for(const d of [11.59,12.02,12.72]){
+   const line=[westPunkt(-18,d),westPunkt(9,d)]
+   durchgang(line)
+   durchgang(line.toReversed())
+   for(let i=-72;i<=36;i++){
+     const p=westPunkt(i/4,d)
+     assert.equal(ways.cover(...p),'paved')
+     assert.equal(paths.height(...p),westDeck,'Hausperron bei '+p)
+   }
+ }
  for(const d of [-.23,0,.23])for(const path of [
    [[-17,16.17],[0,16.17],[0,0],[15,0],[15,2.22],[123,2.22]],
    [[-42,0],[0,0],[0,16.17],[-16,16.17]],
@@ -471,7 +485,7 @@ assert.equal(places.filter(p=>p.passage).length,16)
  assert.equal(axes,502)
  assert.equal(stops,3)
  assert(Math.abs(length-50874)<1)
- assert(steep/cross<.0003,'Zu viele schräg abfallende Wegstücke')
+ assert.equal(steep,0,'Zu steile Querprofile auf den Gehwegen')
  // Vom Hintereingang an der Spitalstrasse über den Gleiseinsatz
  // und die Rampe zum Steg sowie längs des tiefer liegenden Ufers.
  for(const approach of [
@@ -500,7 +514,9 @@ assert.equal(places.filter(p=>p.passage).length,16)
  for(const label of ['Coop','Rupli','Zäntrum','Stöckli','Grädel','AGROLA','Pronto','Fredy’s',
     'Migros','Siedlung','Hof','Weiler','Veloladen','Thai','Ziergiebel','Anytech',
     'Schüpbach','Brocki','Daheim','Ründi','Bögen','Pub','Geländer','Blumen',
-    'Hausweg','Bachrampe','Halden','Kuppe','Flurweg','Uferbank','Waldpfad','Widisberg'])
+    'Hausweg','Bachrampe','Halden','Kuppe','Flurweg','Uferbank','Waldpfad','Widisberg',
+    'Gleis 1','Gleis 3','Signale','Weiche','Remise','Bachsteg','Grill','Trampolin',
+    'Wippe','Spiegel','Laterne','Briefkasten','Container','Verteiler','Wiese','Waldboden'])
    assert(labels.includes(label),label)
  // Die Zapfinseln sind Hindernisse, das freie Feld unter dem Dach nicht.
  // Pro Station mindestens eine Gasse über die ganze Tiefe begehen.
@@ -783,6 +799,15 @@ root.updateMatrixWorld(true)
  // Der Strahl darf nur die Unterseite der Brücke, den Wegweiser oder
  // die Beleuchtung treffen. Die Aufstiege bleiben an der Öffnung frei.
  const boxes=root.children.filter(m=>m.isInstancedMesh&&m.geometry.type==='BoxGeometry')
+ // Deckel der Randsteine und tragende Stirnwand über dem Gleisbett.
+ for(const u of [-15.73,-4.17,0,3.37,7.04]){
+   const [x,z]=westPunkt(u,11.54)
+   for(const s of [-1,1]){
+     const beam=new THREE.Raycaster(new THREE.Vector3(x,westDeck+s*1.15,z),new THREE.Vector3(0,-s,0),0,1.25)
+     const hit=beam.intersectObjects(boxes,false)[0]
+     assert(hit&&(s>0?Math.abs(hit.point.y-westDeck)<.018:hit.point.y<westDeck-.74),'Perronstirn bei '+u)
+   }
+ }
  for(const u of [-1.48,0,1.78])for(const d of [.08,3.47,5.13,7.2,9.63,12.61,16.14]){
    const [x,z]=westPunkt(u,d)
    const beam=new THREE.Raycaster(new THREE.Vector3(x,westSohle+.035,z),new THREE.Vector3(0,1,0),0,4)

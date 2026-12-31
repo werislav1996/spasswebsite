@@ -249,11 +249,229 @@ function sprungtuch(s){
  for(let i=1;i<4;i++)box(.344,.213*i,-1.5+.048*i,.394,.037,.059,stahl)
 }
 
+// Je zwei Bauweisen teilen sich die überprüfte Stellfläche. Gerade bei
+// niedrigen Gegenständen gehören Sockel, Kanten und Standfüsse zum Modell.
+function spalier(s){
+ const {box,kugel,brett,delta,seed}=s
+ const h=.519,b=delta+.053
+ box(0,(h-b)/2,0,1.948,h+b,.959,brett,19)
+ box(0,h+.006,0,1.862,.05,.854,erde,4)
+ for(const sign of [-1,1]){
+   box(0,h+.026,sign*.475,2.019,.052,.071,lamellen)
+   box(sign*.967,h+.026,0,.072,.052,.913,lamellen)
+   box(sign*.856,h+.611,.309,.065,1.293,.057,brett)
+   box(sign*.897,(h-b)/2,-.476,.071,h+b,.053,dunkel)
+ }
+ for(let i=0;i<4;i++)box(0,h+.242+i*.312,.317,1.845,.039,.031,lamellen)
+ for(let i=-2;i<=2;i++){
+   const x=i*.346,c=blatt[(i+2+seed)%5]
+   box(x,h+.625,.299,.038,1.229,.033,lamellen)
+   kugel(x,h+.119,-.209,.27,.247,.273,c,32)
+   for(let j=0;j<3;j++){
+     const t=x+(j===1?-.056:.054),y=h+.245+j*.261
+     kugel(t,y,.183,.296,.334,.245,c,32)
+     kugel(t+.012,y+.018,.074,.089,.099,.088,(i+j)%3?0xb33e26:0xdc9636)
+   }
+ }
+}
+
+function stufenbeet({box,kugel,brett,delta,seed}){
+ for(let j=0;j<2;j++){
+   const v=j?.166:-.178,h=j?.638:.338
+   box(0,(h-delta)/2-.025,v,1.612,h+delta+.05,.337,brett,19)
+   box(0,h,v,1.518,.047,.243,erde,4)
+   for(const sign of [-1,1])box(.759*sign,h*.5,v,.066,h+.052,.364,lamellen)
+   for(let k=-2;k<=2;k++){
+     const x=k*.282
+     kugel(x,h+.107,v,.258,.249,.24,blatt[(k+seed+2*j+2)%5],32)
+     if((k+j)%2)kugel(x,h+.216,v,.148,.085,.136,(seed>>>5)%2?0xddce7e:0x9678a5)
+   }
+ }
+}
+
+function regal(s){
+ const {box,bein,rund,brett,farbe,seed}=s
+ for(const i of [-1,1])for(const j of [-1,1])bein(i*.677,j*.255,j>0?1.947:1.789,.063,brett)
+ box(0,1.856,0,1.579,.057,.844,farbe,0,-.291)
+ for(let j=0;j<3;j++){
+   const h=.157+j*.545
+   box(0,h,0,1.481,.056,.638,lamellen,19)
+   if(j===0)box(-.225,h+.177,0,.736,.296,.522,brett,19)
+   else gefaess(s,-.42,h+.028,-.039,0xb35b3a,seed+j)
+   if(j===1)gefaess(s,.174,h+.028,.031,0x778a6f,seed)
+   else{
+     rund(.37,h+.156,0,.326,.273,j?0x9b603e:0x637b6b)
+     rund(.37,h+.289,0,.36,.046,j?0x723c2d:stahl)
+     rund(.37,h+.314,0,.291,.014,erde)
+   }
+ }
+}
+
+function smoker({box,bein,stab,rund,k,p,a,boden,brett}){
+ const walze=(x,h,d,w,c)=>k.cyl(...p(x,h,0),d,w,d,c,0,0,a,Math.PI*.5)
+ const eisen=0x303638
+ for(const sign of [-1,1]){
+   bein(.361,.174*sign,.753,.042,eisen)
+   const y=boden(-.397,.212*sign)+.13
+   stab([-.397,y,.212*sign],[-.331,.782,.167*sign],.046,eisen)
+   rund(-.397,y,.212*sign,.266,.058,eisen,Math.PI/2)
+   rund(-.397,y,.213*sign,.122,.066,stahl,Math.PI/2)
+   box(0,.318,sign*.184,.812,.054,.05,eisen)
+   walze(-.117+sign*.415,.859,.53,.038,stahl)
+   box(-.117+sign*.208,.922,-.295,.025,.044,.111,stahl)
+ }
+ walze(-.117,.859,.511,.859,eisen)
+ walze(.491,.687,.346,.356,dunkel)
+ box(-.117,.928,-.344,.494,.045,.045,brett)
+ rund(-.459,1.197,0,.079,.376,eisen)
+ rund(-.459,1.403,0,.141,.039,dunkel)
+ rund(-.113,1.017,-.191,.103,.048,creme,Math.PI/2)
+ box(-.11,1.018,-.221,.041,.011,.013,eisen,0,0,-.714)
+}
+
+function feuerstelle({stab,bein,rund,kugel,seed}){
+ const c=(seed>>>13)%2?0x78452e:dunkel
+ for(let j=0;j<3;j++)bein(.225*Math.sin(j*2.094),.225*Math.cos(j*2.094),.225,.046,c)
+ kugel(0,.267,0,.677,.27,.677,c)
+ rund(0,.347,0,.711,.115,c)
+ rund(0,.402,0,.638,.028,0x211e1b)
+ for(const j of [-1,1])stab([-.18,.442,.121*j],[.18,.442,.121*j],.077,0x875a37)
+ for(let i=-3;i<=3;i++){
+   const v=.084*i,w=Math.sqrt(.335**2-v*v)
+   stab([-w,.497,v],[w,.497,v],.015,stahl)
+ }
+ for(const j of [-1,1]){
+   stab([.131*j,.482,-.304],[.131*j,.482,.304],.022,dunkel)
+   for(const t of [-1,1])bein(.131*j,.292*t,.496,.023,dunkel)
+ }
+}
+
+function sofa({box,bein,rund,brett,farbe,seed}){
+ const kissen=[creme,0x8b958f,0x56636e,0xb5a484][seed>>>9&3]
+ for(const i of [-1,1]){
+   for(const j of [-1,1])bein(.866*i,.239+.329*j,.487,.098,brett)
+   box(.863*i,.514,.238,.118,.117,.801,brett)
+   box(.403*i,.385,.161,.784,.159,.658,kissen)
+   box(.403*i,.656,.455,.783,.427,.159,kissen,0,.167)
+   box(.57*i,.603,.269,.312,.313,.113,i<0?farbe:creme,0,.223,0)
+ }
+ box(0,.28,.232,1.836,.112,.736,brett,19)
+ box(0,.609,.581,1.788,.565,.066,brett,19)
+ const x=seed%2?.544:-.544
+ bein(x,-.46,.332,.136,brett)
+ rund(x,.337,-.46,.429,.056,brett)
+ rund(x,.433,-.46,.092,.136,farbe)
+}
+
+function blumenbank(s){
+ const {box,bein,brett,farbe,seed}=s
+ for(const j of [-1,1]){
+   for(const i of [-1,1])bein(.592*j,i*.236,i<0?.416:.849,.071,farbe)
+   box(j*.728,.39,0,.339,.067,.578,brett)
+   gefaess(s,j*.78,.422,0,0xa46a51,seed+1+j)
+ }
+ box(0,.442,0,1.262,.087,.543,brett,19)
+ box(0,.838,.237,1.294,.095,.079,farbe)
+ for(let i=-5;i<=5;i++)box(i*.098,.634,.253,.055,.381,.044,brett)
+}
+
+function bistro({rund,box,stab,boden,brett,farbe}){
+ const low=boden(0,0)-.045
+ rund(0,(.734+low)/2,0,.088,.734-low,dunkel)
+ rund(0,.724,0,.754,.064,brett)
+ for(const i of [-1,1]){
+   const x=i*.726
+   for(const j of [-1,1]){
+     const z=j*.216
+     stab([x+i*.217,boden(x+i*.217,z)-.041,z],[x-i*.176,.446,z],.038,dunkel)
+     stab([x-i*.22,boden(x-i*.22,z)-.041,z],[x+i*.204,.452,z],.038,dunkel)
+     stab([x+i*.204,.446,z],[x+i*.259,.903,z],.041,dunkel)
+   }
+   box(x,.449,0,.437,.043,.512,farbe)
+   for(const h of [.687,.831])box(x+i*.243,h,0,.047,.12,.508,brett)
+   rund(.215*i,.817,.027,.119,.129,creme)
+ }
+ rund(0,.917,-.071,.072,.326,0x426966)
+}
+
+function spielhaus({box,bein,farbe,brett}){
+ for(const j of [-1,1]){
+   for(const i of [-1,1])bein(.666*i,.568*j,1.163,.083,brett)
+   box(j*.666,.641,0,.066,1.105,1.132,brett,19)
+   box(j*.454,.636,-.574,.391,1.086,.073,farbe,19)
+   box(j*.362,1.338,0,.919,.083,1.445,farbe,0,0,-.477*j)
+ }
+ box(0,.119,0,1.372,.098,1.257,brett,19)
+ box(0,.593,.576,1.37,1.149,.073,brett,19)
+ box(0,1.121,-.56,1.394,.095,.139,creme)
+ box(0,1.245,0,.866,.194,1.156,brett,19)
+ box(0,1.396,0,.473,.127,1.156,brett,19)
+ box(0,1.551,0,.123,.085,1.483,dunkel)
+}
+
+function geruest({box,bein,stab,k,p,a,farbe,brett}){
+ for(const i of [-1,1]){
+   for(const j of [-1,1]){
+     bein(1.036*i,.507*j,1.885,.084,brett)
+     box(1.036*i,1.834,.507*j,.127,.164,.118,farbe)
+   }
+   box(0,1.848,.507*i,2.211,.122,.105,brett)
+   for(let n=1;n<=5;n++)box(1.036*i,n*.294,0,.054,.052,1.024,stahl)
+   stab([.281*i,1.856,-.052],[.281*i,1.211,-.052],.022,dunkel)
+   k.halo(...p(.281*i,1.11,-.052),.229,.229,.239,farbe,0,0,a)
+ }
+ for(let i=-3;i<=3;i++)box(i*.281,1.854,0,.052,.057,1.025,stahl)
+}
+
+function wippe({box,bein,rund,farbe,brett}){
+ for(const j of [-1,1]){
+   bein(0,j*.142,.561,.096,brett)
+   box(j*1.043,.563-j*.144,0,.33,.083,.351,farbe,0,0,-.139)
+   box(j*.731,.628-j*.101,0,.042,.298,.041,dunkel)
+   box(j*.731,.772-j*.101,0,.056,.048,.373,farbe)
+   box(j*1.086,.291-j*.15,0,.085,.365,.083,dunkel)
+   rund(j*1.086,.127-j*.15,0,.194,.071,dunkel)
+ }
+ box(0,.481,0,2.478,.117,.162,brett,0,0,-.139)
+ rund(0,.481,0,.117,.435,stahl,Math.PI/2)
+}
+
+function sprungrahmen({box,bein,stab,farbe,seed}){
+ const rand=seed%2?0x435963:0x356f53
+ box(0,.608,0,2.794,.156,2.318,rand)
+ box(0,.682,0,2.478,.071,2.002,0x302e32)
+ for(const i of [-1,1]){
+   for(const j of [-1,1]){
+     for(const v of [.99,.48])bein(1.286*i,j*v,.579,.052,stahl)
+     box(1.302*i,1.449,1.076*j,.019,1.527,.019,dunkel)
+     stab([1.302*i,.682,1.076*j],[1.413*i,1.605,1.177*j],.076,rand)
+     stab([1.413*i,1.605,1.177*j],[1.302*i,2.261,1.076*j],.076,rand)
+   }
+   box(1.302*i,2.223,0,.044,.068,2.156,dunkel)
+   box(0,2.223,1.076*i,2.604,.068,.044,dunkel)
+   for(let n=0;n<3;n++){
+     box(1.302*i,.995+.412*n,0,.013,.013,2.152,dunkel)
+     if(i>0)box(0,.995+.412*n,1.076,2.601,.013,.013,dunkel)
+     else for(const j of [-1,1])box(.812*j,.995+.412*n,-1.076,.981,.013,.013,dunkel)
+   }
+   for(let n=-5;n<=5;n++){
+     box(1.302*i,1.449,n*.202,.012,1.527,.012,dunkel)
+     if(i===1||Math.abs(n)>1)box(n*.241,1.449,1.076*i,.012,1.527,.012,dunkel)
+   }
+ }
+ box(0,.708,-1.063,.641,.059,.144,farbe)
+ for(const j of [-1,1])stab([.248*j,-.139,-1.485],[.248*j,.719,-1.113],.038,stahl)
+ for(let j=1;j<3;j++)box(0,.221*j,-1.42+.109*j,.543,.044,.052,stahl)
+}
+
 const objekte={
+ Spalierbeet:spalier,Stufenbeet:stufenbeet,Setzlingsregal:regal,
+ Smoker:smoker,Feuerschale:feuerstelle,Gartensofa:sofa,Blumenbank:blumenbank,Bistrogruppe:bistro,
+ Turngerüst:geruest,Spielhaus:spielhaus,Wippe:wippe,Rechtecktrampolin:sprungrahmen,
  Hochbeet:s=>beet(s,false),Kräuterkasten:s=>beet(s,true),Pflanztisch:pflanztisch,
  Gasgrill:gasgrill,Kugelgrill:kugelgrill,Gartenbank:bank,Liegestuhl:liege,Picknicktisch:tisch,
  Sandkasten:kasten,Schaukel:schaukel,Rutschbahn:rutsche,Trampolin:sprungtuch
 }
 export function ausstattung(model,record){
- objekte[record.kind](rahmen(model,record))
+ objekte[record.motiv](rahmen(model,record))
 }

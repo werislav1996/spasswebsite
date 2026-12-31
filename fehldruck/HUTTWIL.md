@@ -1,6 +1,6 @@
 # Huttwil frei erkunden
 
-Im FEHLDRUCK-Hauptmenü **Huttwil → Frei erkunden** auswählen. Der [Rundgang](./huttwil/) startet auf dem Bahnhofplatz. Er hat eigene Eingaben und verändert keine Spielstände. Die 80 festen Sprungziele, der Strassenrundgang und die Ladenfronten führen in dieselbe zusammenhängende Aussenwelt.
+Im FEHLDRUCK-Hauptmenü **Huttwil → Frei erkunden** auswählen. Der [Rundgang](./huttwil/) startet auf dem Bahnhofplatz. Er hat eigene Eingaben und verändert keine Spielstände. Die 96 festen Sprungziele, der Strassenrundgang und die Ladenfronten führen in dieselbe zusammenhängende Aussenwelt.
 
 | Aktion | Steuerung |
 | --- | --- |
@@ -362,9 +362,29 @@ Die Felder `ref` und `image` in den drei Dateien nennen die jeweiligen Quellen, 
 
 **Vegetation.** Im aktuellen Kartenausschnitt stehen 53 847 Bäume in 20 Wuchsformen. In der Obstwiese sind verschiedene Blühstadien zu sehen, an den Hängen unter anderem Tannen, Fichten, Föhren und Lärchen. Die [Kronen](./huttwil/trees.js) berücksichtigen an 1 014 wegnahen Standorten das Profil des Gehwegs. Der [Wegsaum](./huttwil/wegsaum.js) mischt Gräser, Blüten und Stauden. Form und Farbe bleiben beim Wechsel der Betrachtungsdistanz einem Standort zugeordnet.
 
-**Grundstücke.** Die [398 Gartenstandorte](./huttwil/grundstuecke.js) verteilen sich auf zwölf Ausstattungen, etwa Hochbeet, Pflanztisch, Schaukel oder Rutschbahn. Drei Zaunarten folgen rund 3,17 km Gartenkanten. Die [Hofseiten](./huttwil/hofprofil.js) haben 728 plastisch ausgearbeitete Fenster, 459 Fallrohre und 157 durchgehende Rinnen erhalten. Die Lage der Fenster folgt den vorhandenen Fensterachsen und den Dachhöhen. Die Ausstattung ist eine gestalterische Annahme.
+**Grundstücke.** Die [398 Gartenstandorte](./huttwil/grundstuecke.js) verteilen sich auf [24 Ausstattungsvarianten](./huttwil/gartenmoebel.js). Neben Liegestühlen und Tischgruppen stehen dort unter anderem Gas- und Kugelgrills, Smoker, runde und rechteckige Trampoline, Wippen, Klettergerüste, Spielhäuser und gestufte Hochbeete. Sieben Zaunarten folgen 3 166 m Gartenkanten. Die [Hofseiten](./huttwil/hofprofil.js) haben 728 plastisch ausgearbeitete Fenster, 459 Fallrohre und 157 durchgehende Rinnen erhalten. Die Lage der Fenster folgt den vorhandenen Fensterachsen und den Dachhöhen. Die Ausstattung ist eine gestalterische Annahme.
 
-**Strassen und Wege.** Die [Beläge](./huttwil/strassenbelag.js) aller 90 Strassen enthalten zusammen 535 Asphaltflicken, 359 verfüllte Quergräben, 641 Risse und 467 Kiesstellen. 521 Schachtdeckel halten Abstand zu den Markierungen. Die Einzelheiten werden innerhalb der vermessenen Flächen erzeugt. Am Flurweg liegen 50 Tritte auf dem neuen Höhenprofil. Von 112 779 Messungen quer über den Gehbereich haben noch 21 mehr als 13 cm Höhenunterschied, zuvor waren es 514.
+**Strassen und Wege.** Die [Beläge](./huttwil/strassenbelag.js) aller 90 Strassen enthalten zusammen 535 Asphaltflicken, 359 verfüllte Quergräben, 641 Risse und 467 Kiesstellen. 521 Schachtdeckel halten Abstand zu den Markierungen. Die Einzelheiten werden innerhalb der vermessenen Flächen erzeugt. Am Flurweg liegen 50 Tritte auf dem neuen Höhenprofil. Die [Höhenkorrektur](./huttwil/hangwege.js) berücksichtigt auch den Verlauf der Dreieckskanten im Gelände. An den letzten 21 auffälligen Messpunkten auf elf Wegachsen sank der grösste Höhenunterschied auf 84 cm Breite von 26,52 auf 12,09 cm. Im Halbmeterraster mit 112 779 Querprofilen liegt kein Wert mehr über 13 cm. Eine zweite Messung an 255 973 Profilen einschliesslich der Schnittpunkte am Gelände erreicht maximal 12,89 cm. Diese Werte beziehen sich auf das Spielgelände und sagen nichts über die Barrierefreiheit vor Ort aus.
+
+### Nahansichten im Ortsplan
+
+Mit **M** den Ortsplan öffnen und in der Ortsliste ganz nach unten scrollen. Die 16 Ziele von **Gleis 1** bis **Waldboden** lassen sich einzeln wählen. Die beiden Filter für Fusswege und Unterführungen bleiben dabei ausgeschaltet.
+
+**Gleis 1 bis Remise.** Die [Gleisachsen](./huttwil/gleisplan.js) stammen aus der amtlichen Vermessung. [Zehn Weichen](./huttwil/weichen.js) haben Zungen, Herzstücke, Radlenker und Antriebe. Am Zusammenlauf der drei Hallengleise reicht eine gemeinsame Schwelle unter alle Stränge. Die Achsen laufen bis an die drei Tore der Remise. Die [Fahrleitung](./huttwil/bahnanlagen.js) zwischen den neun Portalen folgt den drei Perrongleisen. Der Fahrdraht berührt die Schleifleisten beider Stromabnehmer. Tragseile, Hänger, Abspannungen, sechs Hauptsignale, acht Zwergsignale und Schaltschränke ergänzen das Gleisfeld.
+
+Die beiden [Regionalzüge](./huttwil/nina.js) orientieren sich an der [NINA der BLS](https://www.bls.ch/de/unternehmen/ueber-uns/flotte/flotte-rabe-525-nina), der [Typenskizze mit drei und vier Wagen](https://www.bls.ch/-/media/bls/pdf/uebrige-pdfs/flotte/typenskizze-nina-vor-refit.pdf) und [Aufnahmen aus Huttwil](https://www.bahnbilder.de/name/galerie/kategorie/schweiz~bahnhoefe~huttwil.html). Beide stehen still. Zugnummern, Ziele, Belegung, Signalbilder und die Standorte der Betriebstechnik sind für das Spiel gewählt. Die [neue Kante am Hausperron](./huttwil/perronweg.js) folgt auf rund 152,5 m der Vermessungsgrenze. Über der PU West ist die Lücke zwischen Deck und Schiene geschlossen. Im Modell liegen die Perrons entlang beider Züge 64,8 cm über den Schienen.
+
+**Bachsteg bis Wippe.** Wo sich Weg und Gerinne am Hang südwestlich des Zentrums kreuzen, verbindet ein [Holzsteg](./huttwil/footbridges.js) mit 51 Bohlen, Trägern und Geländern die Ufer. Das Wasser läuft darunter durch. Der Steg ist ein Entwurf für diese Geländesituation. Die drei folgenden Ziele zeigen den Grill an der Tscharandistrasse, das Netztrampolin und eine Wippe an der Südstrasse.
+
+**Spiegel bis Verteiler.** [426 Laternen, zwölf Verkehrsspiegel, 78 zusätzliche Briefkästen und 47 Abfallcontainer](./huttwil/strassenleben.js) stehen an Strassen oder bei Hauseingängen. [123 Stromkästen](./huttwil/strassenrand.js) erhalten Gehäuse in drei Bauformen. Die Positionen folgen den freien Flächen im Spiel. Es gibt dafür kein verifiziertes Standortinventar.
+
+**Wiese und Waldboden.** Je nach Bodenbedeckung zeichnet das Spiel [Gräser und Wildblumen, Farne, Jungwuchs, Baumstümpfe und liegende Stämme](./huttwil/waldboden.js). Mähspuren, Wuchshöhe und Verteilung sind generiert. In der Ferne übernehmen schraffierte Bodenflächen die Darstellung der Halme.
+
+### Noch mit Aufnahmen abzugleichen
+
+- Von 107 Ladenansichten haben 89 mindestens einen teilweisen Bildbeleg, zehn zeigen einen historischen Zustand und acht sind angenähert. Vier der acht liegen an der Bahnhofstrasse 5. Die übrigen sind Bahnhofstrasse 33 und 29a, Marktgasse 14 und Brunnenplatz 18. Bei der Postpassage fehlen insbesondere aktuelle Ansichten der Eingänge und der Übergänge zwischen den Geschäften.
+- Bei 431 von 1 402 Gebäuden mit Adresspunkt im regulären Gebäudemodell stammt der Grundton des Verputzes aus einer Palette mit 14 Tönen. Ein Fotovergleich der Fassaden, Einfahrten und Nebengebäude wäre vor allem an der Industrie- und Ziegelbachstrasse hilfreich.
+- Längs der Wege bleiben 25 steile Messpunkte auf zwölf Achsen mit mehr als 21 cm Höhendifferenz auf 38 cm Schrittlänge. 20 liegen auf Waldwegen, fünf auf Wiesenwegen. Für die Entscheidung zwischen Naturhang, Stufen und geglättetem Weg helfen Seitenansichten vor Ort. Das betrifft eine andere Messrichtung als die 21 korrigierten Querprofile.
 
 ### Grenzen der Darstellung
 
@@ -386,7 +406,7 @@ Der Haupttest prüft 54 985 Fahrbahnpunkte der 90 Strassen auf Hindernisse und a
 
 Mit `node fehldruck/tests/huttwil-hoefe.mjs` lassen sich die neuen Hofseiten, die Zufahrten und sechs Umsteigewege prüfen. `node fehldruck/tests/huttwil-ufer.mjs` kontrolliert die Abstände der Steine und Pflanzen zu den Wegen und sechs Uferabschnitte in beiden Richtungen.
 
-Vier zusätzliche Prüfungen verwenden dieselben Modelle und Kartendaten wie der Rundgang.
+Acht zusätzliche Prüfungen verwenden dieselben Modelle und Kartendaten wie der Rundgang.
 
 | Test im Verzeichnis `fehldruck/tests/` | Prüfung |
 | --- | --- |
@@ -394,6 +414,10 @@ Vier zusätzliche Prüfungen verwenden dieselben Modelle und Kartendaten wie der
 | `huttwil-baeume.mjs` | Wuchsformen, Kronenprofile, Farben und Geometrie in drei Detailstufen |
 | `huttwil-boden.mjs` | Strassenbeläge, Abstände der Schachtdeckel zur Farbe, Quer- und Längsprofil der Wege |
 | `huttwil-grundstuecke.mjs` | Stellflächen der Gartenmöbel, Zaunlängen und Abstände zur Traufe |
+| `huttwil-wegprofil.mjs` | Die früheren 21 Stellen auf den gezeichneten Flächen sowie Querprofile an allen Raster- und Dreieckskanten |
+| `huttwil-bahn.mjs` | Schienenkontakt aller 36 Räder, neun Drehgestelle, Türspalt, Fahrdraht, Signale, Weichen und freie Halleneinfahrten |
+| `huttwil-strassenleben.mjs` | Gehflächen, 41 753 Zugangspunkte und Blickrichtung der Nahansichten |
+| `huttwil-waldboden.mjs` | Bodenbedeckung, Höhenverteilung und Begrenzung der Geometrie auf 54 Kacheln |
 
 Für die Sichtkontrolle lässt sich mit **N** jede Strasse aus Augenhöhe aufrufen. Geprüft wird jeweils die Einstiegsansicht. Die automatischen Messungen entlang der Achsen ergänzen diesen Rundgang. Die Stichproben belegen keine vollständige Übereinstimmung mit aktuellen Aufnahmen vor Ort.
 

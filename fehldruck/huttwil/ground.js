@@ -1,6 +1,27 @@
 import {westUnten,westSohle} from './puwest.js'
 import {bahnziele} from './bahnhofweg.js'
 import {ziele} from './ausfallstrassen.js'
+// An diesen Punkten soll ein bestimmtes Objekt aus der Nähe zu sehen
+// sein. Für die Kamera genügt der freie Raum zum Drehen und Losgehen.
+const nahansichten=[
+ {name:'Gleis 1',target:'Hausperron mit Blick auf beide Regionalzüge',x:-285.80,z:-245.41,yaw:-1.219,pitch:.067},
+ {name:'Gleis 3',target:'Regionalzug Richtung Luzern',x:-298.72,z:-260.34,yaw:-1.134,pitch:.105},
+ {name:'Signale',target:'Westende des Mittelperrons',x:-382.38,z:-260.42,yaw:-1.165,pitch:.15},
+ {name:'Weiche',target:'Gleisfeld nördlich des Bahnhofs',x:-322.43,z:-284.09,yaw:2.15,pitch:-.29},
+ {name:'Remise',target:'Die drei westlichen Hallentore',x:-276.50,z:-280,yaw:1.55,pitch:.10},
+ {name:'Bachsteg',target:'Holzsteg am Hangweg',x:-1312.0076,z:1275.6108,yaw:.8246,pitch:-.328},
+ {name:'Grill',target:'Hausgarten an der Tscharandistrasse',x:775.7443,z:-89.4388,yaw:.2468,pitch:.0494},
+ {name:'Trampolin',target:'Garten mit Netztrampolin',x:996.1238,z:-203.1736,yaw:-.4823,pitch:-.0369},
+ {name:'Wippe',target:'Spielgerät an der Südstrasse',x:-35.526,z:4.535,yaw:1.718,pitch:-.1605},
+ {name:'Spiegel',target:'Verkehrsspiegel an der Sonnhaldenstrasse',x:55.657,z:-352.772,yaw:-.8887,pitch:.28},
+ {name:'Laterne',target:'Strassenleuchte an der Luzernstrasse',x:757.586,z:-155.467,yaw:-1.261,pitch:.23},
+ {name:'Briefkasten',target:'Hauseingang an der Weierhausstrasse',x:1185.735,z:-496.104,yaw:-1.3296,pitch:-.311},
+ {name:'Container',target:'Vorplatz an der Weierhausstrasse',x:1156.745,z:-499.377,yaw:1.7859,pitch:-.371},
+ {name:'Stromkasten',label:'Verteiler',target:'Stromkasten an der Bernstrasse',x:-1529.819,z:795.415,yaw:1.6777,pitch:-.366},
+ {name:'Wildblumen',label:'Wiese',target:'Obstwiese mit Wildblumen',x:-74.5,z:155.23,yaw:.02,pitch:-.377},
+ {name:'Waldboden',target:'Unterholz am Waldpfad',x:1416.13,z:353.25,yaw:.525,pitch:-.32}
+].map(p=>({...p,freiraum:.66}))
+
 // Gleiche LV95-Koordinaten wie die Gelände-, Gebäude- und Vermessungsdaten.
 // Die Wegpunkte sind Einstiege für den Rundgang. Sie begrenzen das Areal nicht.
 export const places = [
@@ -61,7 +82,8 @@ export const places = [
  {name:'Uferbank',trail:true,target:'Bachlauf bei der Industriestrasse',x:1148.323,z:274.971,yaw:-.766,pitch:-.18},
  {name:'Waldpfad',trail:true,target:'Im Wald südlich der Ziegelbachstrasse',x:1412.826,z:353.95,yaw:2.834,pitch:-.218},
  {name:'Widisberg',trail:true,target:'Hangweg am Widisberg',x:-1765.758,z:-711.967,yaw:.512,pitch:-.134},
- ...bahnziele
+ ...bahnziele,
+ ...nahansichten
 ]
 
 export function contains(r,x,z,radius=0){

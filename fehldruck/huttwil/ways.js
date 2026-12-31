@@ -1,3 +1,5 @@
+import {gleisplan,bettanteil,oberkante} from './gleisplan.js'
+import {waldtinte,wiesentinte} from './waldboden.js'
 import {fahrspuren,strassendruck} from './strassenbelag.js'
 import {schienenLuecke} from './luzernbruecke.js'
 import {paintBushof} from './bushof.js'
@@ -7,6 +9,7 @@ import {contains} from './ground.js'
 // Amtliche Vermessung vereinfacht © Amt für Geoinformation des Kantons Bern.
 // Die gleichen Umrisse dienen dem Ortsplan und der begehbaren 3D-Welt.
 import {loadWater,joinWater,printWater} from './water.js'
+import {wiesenbach} from './footbridges.js'
 import {embedded,paintPanels} from './bahnuebergaenge.js'
 import {fusswege,paintPath} from './pfade.js'
 import {paintTrails} from './hangwege.js'
@@ -258,6 +261,7 @@ function paint(records,ox,oz,pixels) {
   paintBushof(ctx,ox-margin,oz-margin,span)
   paintBahnNord(ctx,ox-margin,oz-margin,span)
   paintTrails(ctx,ox-margin,oz-margin,span)
+  wiesenbach(ctx,ox-margin,oz-margin,span)
   paintPanels(ctx,ox-margin,oz-margin,span)
   paintSports(ctx,ox-margin,oz-margin,span)
   return canvas
@@ -271,6 +275,8 @@ const land = `
   // Am gefilterten Ufersaum die Strömungsdaten nicht als blaue
   // Asphaltfarbe ausgeben. Feuchter Kies schliesst an den Bewuchs an.
   else if(c.b>c.r+.087){c=mix(vec3(.376,.398,.321),vec3(.355,.428,.267),smoothstep(.31,.56,c.g));mode=4.;}
+  else if(distance(c,vec3(.271,.392,.282))<.015){${waldtinte}}
+  else if(c.r>.46&&c.g-c.r>.009&&c.g-c.r<.12&&c.g>c.b+.166){${wiesentinte}}
   else if(distance(c,vec3(.329,.506,.239))<.018) mode=42.;
   else if(c.r>c.g+.224 && c.g>c.b+.041) mode=43.;
   else if(distance(c,vec3(.659,.620,.545))<.019||distance(c,vec3(.78,.725,.596))<.017) mode=41.;
@@ -328,24 +334,68 @@ function surfaceFactory(THREE,ways) {
 // Detailkörper nur im Nahbereich. Die Gleislinie der Vermessung ist eine
 // Mittelachse, die beiden Schienen stehen auf 1.435 m lichter Spurweite.
 function segments(ways) {
+  const {zweige}=gleisplan(ways)
   const cells=new Map()
-  function segment(kind,x,z,dx,dz) {
+  function segment(kind,x,z,dx,dz,spur) {
     const ox=Math.floor(x/100)*100, oz=Math.floor(z/100)*100
     const key=ox+'/'+oz
     if (!cells.has(key)) cells.set(key,{ox,oz,items:[],group:null})
-    cells.get(key).items.push({kind,x,z,dx,dz})
+    cells.get(key).items.push({kind,x,z,dx,dz,spur})
   }
   function path(line) {
+    const aeste=zweige.get(line)
+    function weiche(x){
+      if(!aeste)return
+      for(const w of aeste)if((x-w.x)*w.dir>=0&&(w.ende-x)*w.dir>0){
+        const d=w.abstand(x)
+        if(d!==undefined)return {d,ast:w.ast.line===line}
+      }
+    }
+    // An der Doppelweiche geht aus dem ersten Stamm ein zweiter
+    // Zweig hervor. Eine einzige Schwelle reicht unter alle drei Gleise.
+    function schwelle(x,u){
+      if(!aeste)return [0,0]
+      let lo=0,hi=0
+      const aktiv=w=>(x-w.x)*w.dir>=0&&(w.ende-x)*w.dir>0
+      for(const w of aeste){
+        if(!aktiv(w))continue
+        if(w.ast.line===line)return
+        const p=w.stamm.bei(x)
+        if(!p)continue
+        function erweitern(ast){
+          const q=ast.bei(x)
+          if(!q)return
+          const d=(q.z-p.z)*p.dx*Math.sign(u)
+          lo=Math.min(lo,d)
+          hi=Math.max(hi,d)
+          for(const weiter of zweige.get(ast.line)??[]){
+            if(weiter!==w&&aktiv(weiter)&&weiter.ast!==ast&&weiter.stamm.weiter===ast.line)
+              erweitern(weiter.ast)
+          }
+        }
+        erweitern(w.ast)
+      }
+      return [lo,hi]
+    }
     let tie=.31
     for (let i=2;i<line.length;i+=2) {
       const x=line[i-2], z=line[i-1]
       const dx=line[i]-x, dz=line[i+1]-z, length=Math.hypot(dx,dz)
       if (length<.001) continue
       const n=Math.ceil(length)
-      for (let j=0;j<n;j++) segment('rail',x+dx*j/n,z+dz*j/n,dx/n,dz/n)
+      for (let j=0;j<n;j++){
+        const a=x+dx*j/n
+        const f=weiche(a+dx*.5/n)
+        // Der Zweig beginnt an der Zunge, nicht als doppelte Schiene.
+        if(f?.ast&&Math.abs(f.d)<.064)continue
+        segment('rail',a,z+dz*j/n,dx/n,dz/n,f)
+      }
       const u=dx/length, v=dz/length
       for (;tie<length;tie+=.64) {
-        segment('tie',x+u*tie-v*1.28,z+v*tie+u*1.28,v*2.56,-u*2.56)
+        const span=schwelle(x+u*tie,u)
+        if(!span)continue
+        const w=2.56+span[1]-span[0],t=1.28+span[1]
+        segment('tie',x+u*tie-v*t,z+v*tie+u*t,v*w,-u*w)
       }
       tie-=length
     }
@@ -357,33 +407,51 @@ function segments(ways) {
 
 function details(THREE,cell,height,material) {
   const group=new THREE.Group()
-  const items={tie:[],rail:[]}
+  const items={tie:[],rail:[],steg:[],fuss:[],klammer:[]}
   // Oberseite und beide Längsseiten des Profils folgen dem Boden.
   function beam(out,{x,z,dx,dz},offset,w,bottom,top) {
     const scale=1/Math.hypot(dx,dz)
     const u=-dz*scale, v=dx*scale
     const x0=x+u*offset, z0=z+v*offset
     const x1=x0+dx, z1=z0+dz
-    const y=(x,z)=>trackLevel(height,x,z)-embedded(x,z)*.132
+    const y=(x,z)=>{
+      const h=trackLevel(height,x,z)-embedded(x,z)*.132
+      const w=bettanteil(x,z)
+      return h+(oberkante-.146-h)*w
+    }
     const y0=y(x0,z0),y1=y(x1,z1)
     const a=[x0-u*w,y0+top,z0-v*w], b=[x0+u*w,y0+top,z0+v*w]
     const c=[x1+u*w,y1+top,z1+v*w], d=[x1-u*w,y1+top,z1-v*w]
     const low=([x,y,z])=>[x,y+bottom-top,z]
     const e=low(a), f=low(b), g=low(c), h=low(d)
     out.push(...a,...b,...d, ...b,...c,...d, ...b,...f,...c, ...c,...f,...g, ...a,...d,...e, ...d,...h,...e)
+    if(out===items.tie||out===items.klammer)out.push(...a,...e,...b,...b,...e,...f,...c,...g,...d,...d,...g,...h)
   }
   for (const s of cell.items) {
+    const bahnhof=s.x> -528&&s.x<48&&s.z> -290&&s.z< -235
     if (s.kind==='rail') {
       // Enger abtasten, wo die Schiene nur noch 14 mm über dem Belag
       // liegt. So folgt auch die Querneigung dem Fahrbahnraster.
       const n=embedded(s.x+s.dx*.5,s.z+s.dz*.5)>0?5:1
       for(let j=0;j<n;j++){
         const piece=n===1?s:{x:s.x+s.dx*j/n,z:s.z+s.dz*j/n,dx:s.dx/n,dz:s.dz/n}
-        for(const side of [-1,1])beam(items.rail,piece,side*.755,.0375,.012,.146)
+        for(const side of [-1,1]){
+          if(!bahnhof){beam(items.rail,piece,side*.755,.0375,.012,.146);continue}
+          const zunge=s.spur?.ast?Math.min(1,Math.abs(s.spur.d)/.35):1
+          beam(items.fuss,piece,side*.755,.075,.058,.078)
+          beam(items.steg,piece,side*.755,.015,.078,.122)
+          beam(items.rail,piece,side*.755,.0375*zunge,.119,.146)
+        }
       }
-    } else beam(items.tie,s,0,.117,-.045,.065)
+    } else{
+      beam(items.tie,s,0,.117,-.045,.065)
+      if(bahnhof&&Math.hypot(s.dx,s.dz)<2.57)for(const d of [-1,1])for(const f of [-1,1]){
+        const t=.5+(.755*d+.115*f-.034)/2.56
+        beam(items.klammer,{x:s.x+t*s.dx,z:s.z+t*s.dz,dx:s.dx*.068/2.56,dz:s.dz*.068/2.56},0,.053,.063,.096)
+      }
+    }
   }
-  for (const [key,colour,style] of [['rail',0xa9aca9,6],['tie',0x55473d,19]]) {
+  for (const [key,colour,style] of [['rail',0xa9aca9,6],['tie',0x55473d,19],['fuss',0x654e41,0],['steg',0x83624e,0],['klammer',0x413a35,0]]) {
     if (!items[key].length) continue
     const g=new THREE.BufferGeometry()
     g.setAttribute('position',new THREE.Float32BufferAttribute(items[key],3))

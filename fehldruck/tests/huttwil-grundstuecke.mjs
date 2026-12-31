@@ -74,7 +74,15 @@ assert.equal(gaerten.length,flaechen)
 assert(teile>18000&&teile<27000)
 assert(gaerten.length>320)
 assert.equal(new Set(gaerten.map(g=>g.id)).size,gaerten.length)
-assert.equal(new Set(gaerten.map(g=>g.kind)).size,12)
+const formen=new Set(gaerten.map(g=>g.kind))
+assert.equal(formen.size,12)
+for(const art of formen){
+ const motive=new Set(gaerten.filter(g=>g.kind===art).map(g=>g.motiv))
+ assert.equal(motive.size,2,art)
+ assert(motive.has(art))
+}
+const motive=new Set(gaerten.map(g=>g.motiv))
+assert.equal(motive.size,24)
 for(const g of gaerten){
  assert.equal(ways.cover(g.x,g.z),'garden')
  assert(floor.occupied(g.x,g.z,.1))
@@ -85,7 +93,7 @@ for(const g of gaerten){
  }
 }
 const zaeune=model.edges.filter(e=>e.zaun)
-assert.equal(new Set(zaeune.map(e=>e.zaun.typ)).size,3)
+assert.equal(new Set(zaeune.map(e=>e.zaun.typ)).size,7)
 assert(zaeune.length>2000)
 for(const e of zaeune){
  assert.equal(e.kind,2)
@@ -107,5 +115,5 @@ for(const {id,kind,u,w,index,row,top,high} of waende){
 const fenster=waende.filter(e=>e.kind==='Fenster'),rohre=waende.filter(e=>e.kind==='Fallrohr')
 assert(fenster.length>610&&rohre.length>370)
 assert.equal(new Set(fenster.map(e=>e.style)).size,4)
-console.log({gaerten:gaerten.length,zaunmeter:Math.round(zaeune.reduce((s,e)=>s+e.len,0)),
+console.log({gaerten:gaerten.length,motive:motive.size,zaunarten:new Set(zaeune.map(e=>e.zaun.typ)).size,zaunmeter:Math.round(zaeune.reduce((s,e)=>s+e.len,0)),
  fenster:fenster.length,fallrohre:rohre.length,rinnen:rohre.filter(e=>e.rinne).length,teile})

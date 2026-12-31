@@ -70,7 +70,7 @@ function fit(model,door,entry,spot,side){
    }
  }
  ground.post(x,z,mail?.232:.167)
- return {x,z,mail}
+ return {x,z,mail,entry}
 }
 
 export function porches(model){

@@ -32,7 +32,7 @@ function stone(face,height,x,z,r,h,c,rand){
 
 // Schmale Grasschwerter und breitere, geknickte Blätter mit Mittelrippe.
 // Pro Blatt ein geschlossener Körper, unten leicht in den Boden versenkt.
-function rosette(face,x,y,z,h,leaf,rand){
+export function rosette(face,x,y,z,h,leaf,rand){
   const colours=leaf?farn:halme,amount=leaf?8:6
   const root=[x,y-.022,z],rot=rand()*6.28
   for(let i=0;i<amount;i++){
@@ -65,7 +65,7 @@ function bloom(face,x,y,z,h,colour){
 
 // Fichtenjungwuchs in kleinen Gruppen zwischen den grossen Kronen.
 // Der Stamm reicht durch alle drei Astkränze.
-function jungwuchs(face,x,y,z,h,rand){
+export function jungwuchs(face,x,y,z,h,rand){
   const angle=rand()*6.28
   for(let k=0;k<4;k++){
     const trunk=k===0,n=trunk?5:7,r=h*(trunk?.031:.342-k*.054)
@@ -86,7 +86,7 @@ function jungwuchs(face,x,y,z,h,rand){
 
 // Schräge Schnittfläche, Borkenrand und heller Splint am Waldweg.
 // Die auslaufenden Wurzeln folgen einzeln der Böschung.
-function stock(face,height,x,z,r,rand){
+export function stock(face,height,x,z,r,rand){
   const y=height(x,z),h=r*(.82+.83*rand()),tilt=.06+.24*rand(),rot=rand()*6.28
   const centre=[x,y+h,z],base=[],ring=[],cut=[],heart=[]
   const bark=rand()<.42?0x504539:0x62432d

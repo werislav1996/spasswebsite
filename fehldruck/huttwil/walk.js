@@ -1,3 +1,4 @@
+import {strassenleben} from './strassenleben.js'
 import {vorplatzautos} from './vorplatzautos.js'
 import {zeichneAutos} from './karosserie.js'
 import {grundstuecke} from './grundstuecke.js'
@@ -68,6 +69,7 @@ async function start(){
  grundstuecke(model)
  const homes=homeVisits(model)
  vorplatzautos(model,homes)
+ strassenleben(model,guide,homes)
  const updateAutos=zeichneAutos(model)
  const updateGardens=drawGardens(model)
  const updateTrees=drawTrees(model)

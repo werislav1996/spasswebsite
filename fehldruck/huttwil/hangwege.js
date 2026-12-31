@@ -344,11 +344,11 @@ function hillGrade(edits,height,cover,margins,trails){
     // zwei weiter auseinanderliegenden Höhen des 4-m-Rasters. Innerhalb
     // eines Gartens bleiben wesentlich kleinere Korrekturen zulässig.
     const radius=(kind==='path'||kind==='field'||kind==='forest')?.54:.32
-    const p={a,b,y,original:y,id,fixed,narrow,radius}
+    const p={a,b,y,original:y,id,fixed,radius,low:narrow?y-radius:-Infinity,high:narrow?y+radius:Infinity}
     nodes.set(id,p)
     return p
   }
-  function profile(x,z,u,v,limit){
+  function profile(x,z,u,v,limit,minimum=narrow||x< -1450?.072:.18){
     const terms=new Map()
     // Dieselben Dreiecke wie der Renderer. Gemeinsam benutzte Ecken
     // für die Höhendifferenz nur mit ihrem Nettogewicht einrechnen.
@@ -365,7 +365,7 @@ function hillGrade(edits,height,cover,margins,trails){
     for(const [p,w] of terms)if(!p.fixed)denom+=w*w
     // Nahe einer gemeinsamen Rasterdiagonale haben die beiden
     // Randpunkte des Waldwegs oft fast identische Gewichte.
-    if(denom>(narrow||x< -1450?.072:.18))rows.push({terms,denom,limit})
+    if(denom>minimum)rows.push({terms,denom,limit})
   }
   for(const {name,x,z,u,v} of margins){
     if(!(name==='Alte Rohrbachstrasse'&&x> -1077&&x< -1048&&z> -746&&z< -704)&&
@@ -410,16 +410,84 @@ function hillGrade(edits,height,cover,margins,trails){
       if(climb>.4||a< -1450)profile(a-Z,b+X,a+Z,b-X,a< -1450?.34:.396)
     }
   }
-  for(let i=0;i<12;i++)for(const {terms,denom,limit} of rows){
-    let d=0
-    for(const [p,w] of terms)d+=p.y*w
-    if(Math.abs(d)<=limit)continue
-    const adjustment=(d-Math.sign(d)*limit)*.78/denom
-    for(const [p,w] of terms)if(!p.fixed){
-      const y=p.y-adjustment*w
-      p.y=p.narrow?Math.max(p.original-p.radius,Math.min(p.original+p.radius,y)):y
+  function ausgleichen(durchlaeufe){
+    for(let i=0;i<durchlaeufe;i++)for(const {terms,denom,limit} of rows){
+      let d=0
+      for(const [p,w] of terms)d+=p.y*w
+      if(Math.abs(d)<=limit)continue
+      const adjustment=(d-Math.sign(d)*limit)*.78/denom
+      for(const [p,w] of terms)if(!p.fixed){
+        p.y=Math.max(p.low,Math.min(p.high,p.y-adjustment*w))
+      }
+    }
+    rows.length=0
+  }
+  ausgleichen(12)
+
+  // Auf einem geraden Wegstück ist der Höhenunterschied zwischen
+  // beiden Rändern stückweise linear. Spitzen liegen genau bei einem
+  // Wechsel des Dreiecks links oder rechts, auch mitten in einer Kurve.
+  function schnitte({x,z,dx,dz,len},u,v,besuch){
+    function gitter(t,k){
+      const end=t+k*len
+      for(let i=Math.floor(Math.min(t,end))+1;i<Math.max(t,end);i++)besuch((i-t)/k)
+    }
+    besuch(0)
+    for(const sign of [-1,1]){
+      const a=x+sign*u,b=z+sign*v
+      gitter(a,dx)
+      gitter(b,dz)
+      gitter(a-b,dx-dz)
+    }
+    besuch(len)
+  }
+
+  // Die noch nicht geschriebenen Rasterkorrekturen direkt auswerten.
+  // Auch bislang nicht angefasste Profilstücke neben einem Knick zählen.
+  function ziel(a,b){
+    const id=a*8192+b,p=nodes.get(id)
+    if(p)return p.y
+    const alt=edits.get(id),h=height(a,b)
+    return alt?h+(alt.target-h)*alt.weight:h
+  }
+  function hoehe(x,z){
+    const a=Math.floor(x),b=Math.floor(z),s=x-a,t=z-b
+    return ziel(a,b)*(1-Math.max(s,t))+ziel(a+1,b+1)*Math.min(s,t)+
+      (s>t?ziel(a+1,b):ziel(a,b+1))*Math.abs(s-t)
+  }
+  // Nur bei Restspitzen auch die angrenzenden 4-m-Zellen nacharbeiten.
+  // Am Querprofil bleibt Reserve für interpolierte Bodenübergänge.
+  const umfeld=new Set(),key=(x,z)=>Math.floor(x/4)*4096+Math.floor(z/4)
+  for(const {pieces} of trails?.values()??[])for(const p of pieces){
+    const {x,z,dx,dz}=p,u=.42*dz,v=-.42*dx
+    schnitte(p,u,v,s=>{
+      const a=x+dx*s,b=z+dz*s
+      if(Math.abs(hoehe(a+u,b+v)-hoehe(a-u,b-v))<.105)return
+      const k=key(a,b)
+      for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)umfeld.add(k+i*4096+j)
+    })
+  }
+  for(const {pieces} of trails?.values()??[])for(const p of pieces){
+    const {x,z,dx,dz,len}=p
+    if(!umfeld.has(key(x,z))&&!umfeld.has(key(x+dx*len,z+dz*len)))continue
+    // Quer zur Gehlinie auch Punkte mit kleinem Anteil am Dreieck
+    // beachten, wenn der Rest zur unveränderlichen Fahrbahn gehört.
+    // Gleichzeitig den Anstieg entlang der Schrittlinie begrenzen.
+    for(const [u,v,limit] of [[.42*dz,-.42*dx,.09],[.19*dx,.19*dz,.192]]){
+      schnitte(p,u,v,s=>{
+        const a=x+dx*s,b=z+dz*s
+        profile(a+u,b+v,a-u,b-v,limit,.003)
+      })
     }
   }
+  // Nur in Wald, Feld und auf der Trittspur ist zusätzlicher Abtrag
+  // möglich. Wasser, versiegelte Flächen und Strassenkanten sind fix.
+  for(const {terms} of rows)for(const p of terms.keys()){
+    const r=p.radius>.4?.61:.155
+    p.low=p.y-r
+    p.high=p.y+r
+  }
+  ausgleichen(48)
   for(const {a,b,id,y,original} of nodes.values()){
     if(Math.abs(y-original)>.003)edits.set(id,{a,b,target:y,weight:1})
   }

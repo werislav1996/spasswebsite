@@ -113,7 +113,9 @@ export function drawHouses(model){
    for(const f of faces){
      f.clear=headroom(f,walls,roofs)
      f.treatment=type*1024+1+((seed+Math.round(177*f.dx+271*f.dz))&1021)
-     if(dressed(custom,f)){
+     // An der Westwand der Remise liegen drei Gleise und die passenden
+     // Hallentore aus bahnanlagen.js. Das Fensterband endet an der Ecke.
+     if(dressed(custom,f)||(id===502117183&&f.midX< -266&&f.dz>.99)){
        f.pitch=0;f.floor=0
        continue
      }

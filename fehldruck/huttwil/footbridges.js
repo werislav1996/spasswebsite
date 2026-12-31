@@ -1,4 +1,5 @@
 import {bachweg} from './bachweg.js'
+import {printWater} from './water.js'
 
 // MOPUBE © Kanton Bern: Brückenflächen 129412, 130528, 130220 und
 // Treppe 130014 mit den einzelnen Stufenkanten 170564–170578.
@@ -78,7 +79,96 @@ export function stairBase(height,sampler){
   return sampler(graded,125,-250,18,8,bed)
 }
 
+// Wegachse und Bachkanten nach MOPUBE © Kanton Bern. Der schmale
+// Übergang in der Wiese ist ein Entwurf ohne Fotobeleg. Die Enden
+// laufen in beide Hänge hinein. Im Wasser bleibt die Bachsohle tief.
+const wiese=run(-1308.955,1273.83,-1304.57,1267.48,1.746,1.526)
+const anfang=-.81,ende=wiese.length+1.16,breite=.739
+const bretter=51,schritt=(ende-anfang)/bretter
+
+// In der Aufsicht trennt das Wegband die beiden MOPUBE-Wasserflächen.
+// Unter dem erhöhten Deck die Ufer verbinden. Auf beiden Seiten bis
+// hinter den alten Saum malen, sonst bleibt quer im Bach ein Kiesrand.
+export function wiesenbach(ctx,x,z,span){
+  if(x> -1302||x+span< -1311||z>1276||z+span<1265)return
+  function kontur(r){
+    const p=new Path2D()
+    p.moveTo(r[0],r[1])
+    for(let i=2;i<r.length;i+=2)p.lineTo(r[i],r[i+1])
+    p.closePath()
+    return p
+  }
+  const lauf=kontur([-1314.95,1259.18,-1308.55,1272.27,-1307.69,1273.13,-1305.89,1274.93,
+    -1300.67,1273.21,-1304.62,1268.67,-1305.44,1267.73,-1309.94,1258.25])
+  ctx.save()
+  ctx.clip(kontur(wiese.ring(0,8,1.47)))
+  printWater(ctx,lauf,{kind:'stream',dx:-.142,dz:-.99})
+  ctx.restore()
+}
+
+function bohlen(add){
+  const holz=[0xa28c6d,0x967f62,0xa48a68,0x927957,0x9b8061,0x8e775d,0x9d8564]
+  // Pro Querbrett eine einzige begehbare Oberseite. Stösse teilen
+  // dieselben Raumkoordinaten, damit die Gehhöhe auch am Rand passt.
+  for(let i=0;i<bretter;i++){
+    const t=anfang+i*schritt
+    const level=(x,z)=>wiese.level(x,z)
+    level.holz=[holz[(i*41+Math.floor(i/5))%holz.length],6]
+    add(wiese.ring(t,anfang+(i+1)*schritt,breite),'deck',level)
+  }
+}
+
+function wiesensteg({kit,ground}){
+  const {length,place,grade,angle}=wiese
+  const neigung=Math.atan((grade(length)-grade(0))/length)
+  const traeger=0x604630,holz=0x876645,stahl=0x4d5553
+  function teil(t,v,y,l,h,d,c,m=19,rot=neigung){
+    const [x,z]=place(t,v)
+    kit.box(x,grade(t)+y,z,l,h,d,c,m,0,angle,rot)
+  }
+  // Massive Auflager und drei Träger unter den durchgehenden Bohlen.
+  const start=-.24,stop=length+.52,mitte=(start+stop)/2,l=stop-start
+  for(const t of [.31,length-.21]){
+    teil(t,0,-.81,.414,.773,1.79,0x978c7b,37,0)
+    teil(t,0,-.456,.516,.112,1.86,0xb5ab95,37)
+    for(const v of [-.603,0,.603])teil(t,v,-.381,.298,.046,.216,stahl,6)
+  }
+  for(const v of [-.603,0,.603])teil(mitte,v,-.248,l+.18,.237,.163,traeger)
+  for(let i=0;i<=5;i++)teil(start+l*i/5,0,-.27,.12,.188,1.19,holz)
+  // Unterseitige Schalung schliesst den Hohlraum bis zur Wange.
+  teil(mitte,0,-.167,l+.12,.057,1.472,0x66523f)
+  for(const s of [-1,1]){
+    const v=.678*s
+    teil(mitte,.727*s,-.097,l+.174,.218,.061,traeger)
+    teil(mitte,v,1.046,l+.25,.094,.129,holz)
+    teil(mitte,v,.652,l+.13,.095,.052,traeger)
+    teil(mitte,v,.308,l+.13,.095,.052,holz)
+    teil(mitte,v,.071,l+.147,.136,.076,traeger)
+    const span=(a,b)=>place(a,v+b)
+    ground.block([...span(start,-.064),...span(stop,-.064),...span(stop,.064),...span(start,.064)])
+    for(let i=0;i<=6;i++){
+      const t=start+l*i/6
+      teil(t,v,.421,.109,1.167,.101,holz,19,0)
+      teil(t,v,-.044,.121,.264,.121,stahl,6,0)
+      for(const y of [.013,.32,.653,.956])for(const seite of [-1,1]){
+        const [x,z]=place(t,v+.061*seite)
+        kit.cyl(x,grade(t)+y,z,.04,.027,.04,0x90958a,6,Math.PI/2,angle)
+      }
+    }
+  }
+  // Dunkle Stossfugen und Paarungen der bündigen Schraubenköpfe.
+  for(let i=1;i<bretter;i++){
+    const t=anfang+schritt*i
+    teil(t,0,-.004,.009,.011,1.46,0x473c30,0)
+    for(const v of [-.527,.527]){
+      const [x,z]=place(t-.057,v)
+      kit.cyl(x,grade(t-.057)-.004,z,.025,.012,.025,stahl,6)
+    }
+  }
+}
+
 export function footpaths(add){
+  bohlen(add)
   // Das schmale Uferband braucht auf der Wasserseite einen eigenen
   // Unterbau, weil das Gerinne direkt an die Vermessungskante reicht.
   const [upper,lower]=river
@@ -118,7 +208,10 @@ export function footpaths(add){
 
 export function footrails(model){
   const {kit,ground}=model
-  if(model.height)bachweg(model,run,garden,slope,river,mill)
+  if(model.height){
+    bachweg(model,run,garden,slope,river,mill)
+    wiesensteg(model)
+  }
   const frame=0x5d6968,steel=0xadb4ac
   function handrail({place,grade},side,l,r,open=false){
     const at=(t,h)=>{const [x,z]=place(t,side);return [x,grade(t)+h,z]}

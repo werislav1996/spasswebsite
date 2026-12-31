@@ -1,3 +1,4 @@
+import {bahnbett} from './gleisplan.js'
 import {freieDeckel} from './strassenbelag.js'
 import {luzernAntritt,bahndamm,luzernDeck,luzernBau} from './luzernbruecke.js'
 import {fahrprofil} from './fahrprofil.js'
@@ -144,10 +145,14 @@ function floraweg(height){
 }
 
 function sampler(height,x0,z0,w,h,patch,step=1){
+  const right=x0+(w-1)*step,bottom=z0+(h-1)*step
   return (x,z)=>{
+    // In Weltkoordinaten entscheiden. Unmittelbar westlich von x=0
+    // kann x-(-32) bereits auf 32 runden. Dann liegt der Punkt noch
+    // im letzten Dreieck und gehört nicht ins unbearbeitete Gelände.
+    if(x<x0||z<z0||x>=right||z>=bottom)return height(x,z)
     const dx=(x-x0)/step,dz=(z-z0)/step
-    if(dx<0||dz<0||dx>=w-1||dz>=h-1)return height(x,z)
-    const j=Math.floor(dx),k=Math.floor(dz),i=j+k*w,a=dx-j,b=dz-k
+    const j=Math.min(w-2,Math.floor(dx)),k=Math.min(h-2,Math.floor(dz)),i=j+k*w,a=dx-j,b=dz-k
     return a>b?patch[i]*(1-a)+patch[i+1]*(a-b)+patch[i+w+1]*b
       :patch[i]*(1-b)+patch[i+w]*(b-a)+patch[i+w+1]*a
   }
@@ -396,7 +401,7 @@ function meshes(model,base,part,cover){
   cutEdges(THREE,r,lots,(a,b)=>profile(out,base,level,a,b,true,null,null,false))
   const finishes={betonsteg:[0x999c96,4],tunnel:[0x938f87,51],betontritt:[0xb6b2a7,4],perron:[0x595d5e,47],bank:[0x75864b,4],forestpath:[0xab9d77,4],edge:[0xc6bb9c,37],asphalt:[0x414851,4],concrete:[0x8f8b82,4],deck:[0xadafa5,3],terrace:[0x9e7962,5],stone:[0xb8aa98,5],island:[0xbab3a2,3],
     walk:[0x90908b,4],station:[0xb7ad96,3]}
-  return groupMeshes(model,kind,out,finishes[kind])
+  return groupMeshes(model,kind,out,level.holz??finishes[kind])
 }
 
 function groupMeshes({THREE,material},kind,out,top){
@@ -496,6 +501,7 @@ export function sidewalks(ways,height){
   profil(changes,terrain)
   ribiBett(changes,terrain)
   mitteBett(changes,terrain)
+  bahnbett(ways,changes,terrain)
   westBett(changes,terrain)
   puBett(changes,terrain)
   bahndamm(changes,terrain)
@@ -530,6 +536,7 @@ export function sidewalks(ways,height){
     return y
   }
   function draw(model){
+    model.basis=base
     if(model.kit&&model.ground){
       trittbau(model)
       bridgeRails(model,base)

@@ -1,3 +1,4 @@
+import {naturboden} from './waldboden.js'
 import {wegsaum} from './wegsaum.js'
 import {westGarden} from './westgaerten.js'
 import {atBaechPark} from './baechpark.js'
@@ -79,8 +80,10 @@ function batch({THREE,material}){
    const g=new THREE.BufferGeometry()
    g.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3))
    g.setAttribute('pigment',new THREE.Float32BufferAttribute(pigment,4))
-   g.setAttribute('panel',new THREE.BufferAttribute(new Float32Array(pigment.length),4))
-   g.setAttribute('treatment',new THREE.BufferAttribute(new Float32Array(2*xyz.length/3),2))
+   // Pflanzen benutzen denselben Shader wie Fassaden, aber keine
+   // Fensterkoordinaten. Je Nullkomponente reicht ein Byte.
+   g.setAttribute('panel',new THREE.BufferAttribute(new Uint8Array(pigment.length),4))
+   g.setAttribute('treatment',new THREE.BufferAttribute(new Uint8Array(2*xyz.length/3),2))
    g.computeVertexNormals()
    const mesh=new THREE.Mesh(g,material(0xffffff,30))
    mesh.name=name
@@ -185,12 +188,14 @@ function verge(face,segment,near,height,footEdge){
  const rand=generator(Math.round(x*13),Math.round(z*13))
  const y0=height(x,z),y1=height(x+dx*len,z+dz*len)
  const at=(u,v,y)=>[x+dx*u-dz*v,y0+(y1-y0)*u/len+y,z+dz*u+dx*v]
- function prism(u,r,v,t,low,top,c,cap,mode=37){
+ function prism(u,r,v,t,low,top,c,cap,mode=37,schub=0,einzug=0){
    const a=at(u,v,low),b=at(r,v,low),m=at(r,t,low),n=at(u,t,low)
-   const A=at(u,v,top),B=at(r,v,top),M=at(r,t,top),N=at(u,t,top)
+   const l=u+schub+einzug,h=r+schub-einzug
+   const A=at(l,v,top),B=at(h,v,top),M=at(h,t,top),N=at(l,t,top)
    face(a,b,B,c,mode);face(a,B,A,c,mode);face(n,N,M,c,mode);face(n,M,m,c,mode)
    face(a,A,N,c,mode);face(a,N,n,c,mode);face(b,m,M,c,mode);face(b,M,B,c,mode)
    face(A,B,M,cap,mode);face(A,M,N,cap,mode)
+   if(low>0){face(a,m,b,c,mode);face(a,n,m,c,mode)}
  }
  if(kind===1){
    const high=Math.max(.65,Math.min(h,2.34))
@@ -211,21 +216,45 @@ function verge(face,segment,near,height,footEdge){
    // folgt ihrem eigenen Gefälle bis zur gemeinsamen Stosskante.
    if(segment.zaun){
      const {typ,c,kappe,hoch}=segment.zaun
-     const post=typ===1?.041:.027
-     for(const t of segment.anschluss?[0]:[0,len])prism(t-post,t+post,.143,.211,.25,hoch+.039,c,kappe)
-     if(typ===1){
-       for(let i=0;i<3;i++){
-         const y=.379+i*(hoch-.408)/3
-         prism(0,len,.116,.15,y,y+(hoch-.52)/3,c,kappe)
+     const metall=typ===3||typ===5
+     const post=metall?.028:.041
+     for(const t of segment.anschluss?[0]:[0,len]){
+       prism(t-post,t+post,.142,.212,.25,hoch+.039,c,kappe)
+       if(near)prism(t-post-.006,t+post+.006,.136,.218,hoch+.035,hoch+.058,kappe,kappe)
+     }
+     if(typ===1||typ===5){
+       const n=metall?5:3,h=(hoch-.408)/n
+       for(let i=0;i<n;i++){
+         const y=.379+i*h
+         prism(0,len,.116,.15,y,y+h*(metall?.27:.81),c,kappe)
+       }
+     }else if(typ===4||typ===6){
+       // Kreuzstreben liegen auf unterschiedlichen Seiten der Holme.
+       // Oben und unten verbinden durchgehende Riegel die Teilfelder.
+       prism(0,len,.148,.193,hoch-.121,hoch-.053,c,kappe)
+       prism(0,len,.148,.193,.38,.441,c,kappe)
+       if(near||typ===4){
+         const n=typ===4?1:Math.ceil(len/.311),w=typ===4?.107:.055
+         const d=len/n-w
+         for(let j=0;j<n;j++){
+           const u=len*j/n
+           prism(u,u+w,.114,.15,.374,hoch-.046,c,kappe,37,d)
+           prism(u+d,u+d+w,.191,.222,.374,hoch-.046,c,kappe,37,-d)
+         }
        }
      }else{
-       prism(0,len,.14,.214,hoch-.052,hoch,c,kappe)
+       const oben=typ===7?hoch-.154:hoch
+       prism(0,len,.14,.214,oben-.052,oben,c,kappe)
        prism(0,len,.154,.191,.381,.422,c,kappe)
        if(near){
-         const n=Math.ceil(len/(typ===2?.135:.167)),w=typ===2?.043:.013
+         const n=Math.ceil(len/(typ===2?.135:.167)),w=metall?.013:.043
          for(let i=0;i<n;i++){
            const t=len*(i+.5)/n
-           prism(t-w,t+w,.122,.16,.348,typ===2?hoch+.031:hoch-.015,c,kappe)
+           if(typ===7){
+             const spitze=hoch-.069*Math.sin(Math.PI*(i+.5)/n)
+             prism(t-w,t+w,.122,.16,.342,spitze-.048,c,kappe)
+             prism(t-w,t+w,.122,.16,spitze-.048,spitze,c,kappe,37,0,w-.004)
+           }else prism(t-w,t+w,.122,.16,.348,typ===2?hoch+.031:hoch-.015,c,kappe)
          }
        }
      }
@@ -254,11 +283,11 @@ function gardenEdges(model){
    // Die Form bleibt am ganzen Mauerabschnitt gleich, unabhängig
    // von Kacheln, Detailstufe oder Reihenfolge der geladenen Gärten.
    const key=(Math.imul(Math.round(x*4),13787)^Math.imul(Math.round(z*4),719))>>>0
-   const typ=1+(key>>>2)%3
+   const typ=1+(key>>>2)%7
    const zaun=kind===2&&d>2.48&&key%5<3?{
      typ,hoch:.843+(key>>>7)%5*.058,
-     c:typ===3?0x344644:[0x795639,0x8c6942,0x565343,0x643f2b,0x43554b][(key>>>11)%5],
-     kappe:typ===3?0x738684:0xb19467
+     c:typ===3?0x344644:typ===5?0x546169:[0x795639,0x8c6942,0x565343,0x643f2b,0x43554b][(key>>>11)%5],
+     kappe:typ===3||typ===5?0x85908e:0xb19467
    }:null
    const bed=kind===3||kind===0&&Math.abs(Math.round(x*101+z*7))%5===1
    // Die AV-Kante und das vereinfachte Gartenpolygon können sich
@@ -324,6 +353,7 @@ export function drawGardens(model){
  const shrubs=new Map(),beds=new Map(),edges=new Map(),loaded=new Map(),size=32
  const key=(i,j)=>i*512+j
  const saum=wegsaum(model,size,key)
+ const natur=naturboden(model,size,(x,z,r)=>!keepClear(x,z,r)&&!byGarage(x,z,r))
  for(const edge of model.edges??[]){
    const id=key(Math.floor(edge.x/size),Math.floor(edge.z/size))
    if(!edges.has(id))edges.set(id,[])
@@ -377,20 +407,20 @@ export function drawGardens(model){
    }
    if(near){
      saum(face,i,j)
+     natur(face,i,j)
      const seeds=generator(i*71,j*67)
      // Kleine freie Inseln bleiben zwischen den Blumen stehen.
      for(let n=0;n<60;n++){
        const x=(i+seeds())*size,z=(j+seeds())*size
        const type=ways.cover(x,z)
-       if(type!=='field'&&type!=='garden'&&type!=='grove')continue
-       const meadow=type==='field',count=meadow?17:10
-       const colour=meadow?(seeds()>.54?0xfff2bc:0xefd34c):blossom[Math.floor(seeds()*blossom.length)]
-       for(let q=0;q<count;q++){
+       if(type!=='garden'&&type!=='grove')continue
+       const colour=blossom[Math.floor(seeds()*blossom.length)]
+       for(let q=0;q<10;q++){
          const X=x+(seeds()-.5)*2.8,Z=z+(seeds()-.5)*2.8
          if(keepClear(X,Z,.55)||ways.cover(X,Z)!==type||ground.occupied(X,Z,.2))continue
          const y=height(X,Z)
          if(type==='grove')shrub(face,X,y,Z,.7+seeds()*2.2,.78,seeds,true,footEdge)
-         else tuft(face,X,y,Z,seeds,meadow,seeds()>(meadow?.81:.57)?colour:0)
+         else tuft(face,X,y,Z,seeds,false,seeds()>.57?colour:0)
        }
      }
    }

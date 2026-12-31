@@ -9,19 +9,19 @@ import {ausstattung} from './gartenmoebel.js'
 import {wandprofil} from './hofprofil.js'
 
 const felder=[
- // Typ, Breite, Tiefe und maximaler Höhenunterschied der Stellfläche.
- ['Hochbeet',2.09,1.12,.235],
- ['Schaukel',2.66,2.11,.173],
- ['Gasgrill',1.45,.83,.116],
- ['Liegestuhl',2.09,1.42,.145],
- ['Sandkasten',1.81,1.62,.151],
- ['Gartenbank',1.97,.89,.182],
- ['Trampolin',3.25,3.25,.128],
- ['Kugelgrill',.86,.84,.109],
- ['Pflanztisch',1.65,.93,.164],
- ['Picknicktisch',2.19,1.91,.133],
- ['Kräuterkasten',1.69,.78,.23],
- ['Rutschbahn',2.69,1.11,.135]
+ // Form, Breite, Tiefe, maximaler Höhenunterschied und zweite Bauweise.
+ ['Hochbeet',2.09,1.12,.235,'Spalierbeet'],
+ ['Schaukel',2.66,2.11,.173,'Turngerüst'],
+ ['Gasgrill',1.45,.83,.116,'Smoker'],
+ ['Liegestuhl',2.09,1.42,.145,'Gartensofa'],
+ ['Sandkasten',1.81,1.62,.151,'Spielhaus'],
+ ['Gartenbank',1.97,.89,.182,'Blumenbank'],
+ ['Trampolin',3.25,3.25,.128,'Rechtecktrampolin'],
+ ['Kugelgrill',.86,.84,.109,'Feuerschale'],
+ ['Pflanztisch',1.65,.93,.164,'Setzlingsregal'],
+ ['Picknicktisch',2.19,1.91,.133,'Bistrogruppe'],
+ ['Kräuterkasten',1.69,.78,.23,'Stufenbeet'],
+ ['Rutschbahn',2.69,1.11,.135,'Wippe']
 ]
 
 const index=(x,z)=>Math.floor(x/10)*1024+Math.floor(z/10)
@@ -42,7 +42,7 @@ export function freiraum({trees,ways}){
  }
  for(const [x,z] of [...(trees??[]),...ways.land.crowns])put(x/4,z/4,1.15)
  for(const [x,z] of ways.land.shrubs)put(x/4,z/4,.56)
- for(const {x,z} of places)put(x,z,2.36)
+ for(const {x,z,freiraum=2.36} of places)put(x,z,freiraum)
  for(const [,x,z,dx,dz,w,d] of ways.land.patios)put(x-dz*d*.5,z+dx*d*.5,Math.min(w*.5,d*.5)+.24)
  return (x,z,r)=>{
    const k=index(x,z)
@@ -88,7 +88,8 @@ function wohnhaus(buildings){
 
 function grundriss(model,raum,x,z,dx,dz,typ,seed){
  const {ground,ways,footEdge,height}=model
- const [kind,w,d,limit]=felder[typ]
+ const [kind,w,d,limit,alternative]=felder[typ]
+ const motiv=seed&0x1000000?alternative:kind
  const radius=Math.hypot(w,d)*.5
  if(ground.occupied(x,z,radius+.47)||ways.cover(x,z)!=='garden'||!raum(x,z,radius))return
  if(footEdge(x,z,radius+.49)||keepClear(x,z,radius)||byGarage(x,z,radius))return
@@ -105,7 +106,7 @@ function grundriss(model,raum,x,z,dx,dz,typ,seed){
  // Die rechteckige Aufstellfläche bleibt für die Platzprüfung massgebend.
  // Beim Vorbeigehen sind runde Körper nur bis zum tatsächlichen Rand fest.
  const ring=[]
- if(kind==='Trampolin'||kind==='Kugelgrill'){
+ if(motiv==='Trampolin'||kind==='Kugelgrill'){
    const r=kind==='Trampolin'?1.525:.4
    for(let i=0;i<12;i++){
      const phi=i*Math.PI/6
@@ -113,7 +114,7 @@ function grundriss(model,raum,x,z,dx,dz,typ,seed){
      if(!i&&kind==='Trampolin')ring.push(...at(.56,-1.55))
    }
  }else ring.push(...at(-a,-b),...at(a,-b),...at(a,b),...at(-a,b))
- return {x,z,dx,dz,kind,seed,w,d,low,high,ring}
+ return {x,z,dx,dz,kind,motiv,seed,w,d,low,high,ring}
 }
 
 function gaerten(model){

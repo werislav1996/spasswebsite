@@ -1,11 +1,10 @@
 import {site} from './platzmodell.js'
+import {hauskante as edge} from './puwest.js'
 import {black,charcoal,slate,steel,light,paper,white} from '../druckbogen.js'
 
 // Hausperron. Grenze befestigte Fläche / Bahn nach AV © Kanton Bern.
 // Der Belag endet beim Anschluss an die Unterführung Ost. Die hintere
 // Fuge knickt vor der Fahrgasse ab und läuft an der Buskante entlang.
-const edge=[[-372.53,-248.52],[-368.2,-248.41],[-356.21,-248.19],
- [-299.95,-246.95],[-250.35,-245.76],[-220,-245.03]]
 const back=[[-372.53,-245.7],[-346.57,-245.07],[-346.91,-243.18],
  [-325,-242.66],[-319.4,-242.25],[-302,-241.91],[-293,-241.98],
  [-284,-242.05],[-272,-241.74],[-260,-241.39],[-244,-241.03],[-220,-241.62]]

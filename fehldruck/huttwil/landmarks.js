@@ -1,3 +1,4 @@
+import {bahnanlagen} from './bahnanlagen.js'
 import {bushof} from './bushof.js'
 import {mittelperron} from './mittelperron.js'
 import {perronweg} from './perronweg.js'
@@ -136,20 +137,7 @@ function station(k,height,ground){
      ground.post(x+t,z,.06)
    }
  }
- for(let x=-421;x<-150;x+=44){
-   const z=-265.9+.021*(x+421)
-   for(const v of [0,16.64]){
-     const y=height(x,z+v)
-     k.box(x,(y+5.96)*.5,z+v,.22,5.96-y,.22,slate,6)
-     ground.post(x,z+v,.11)
-   }
-   k.box(x,5.9,z+8.32,.19,.25,16.94,steel,6)
-   for(const v of [0,16.64])k.wire(x,4.61,z+v,x,5.88,z+(v?15.14:1.5),.08,slate)
-   if(x<-170)for(const v of [1.6,11.9,15.4]){
-     k.wire(x,5.9,z+v,x,4.15,z+v,.042,charcoal)
-     k.wire(x,4.15,z+v,x+44,4.15,z+v+.924,.026,charcoal)
-   }
- }
+
 }
 
 function church(k,height,ground){
@@ -343,6 +331,7 @@ export function landmarks(model){
  station(kit,height,ground)
  perronweg(model)
  mittelperron(model)
+ bahnanlagen(model)
  bushof(model)
  church(kit,height,ground)
  furniture(kit,height,ground)

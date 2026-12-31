@@ -6,6 +6,14 @@ export const westPunkt=(u,d)=>[-326+c*u-s*d,-258.9+s*u+c*d]
 export const westKoordinaten=(x,z)=>[(x+326)*c+(z+258.9)*s,(z+258.9)*c-(x+326)*s]
 export const westSohle=-5.935,westDeck=-1.592
 const unten=westSohle,oben=westDeck,schiene=-2.386
+// Gemeinsame AV-Kante Bahn / befestigte Fläche für Belag, Unterbau
+// und Leitlinie. Am Westzugang liegt sie bei d=11.37. Ein konstanter
+// Abstand von der Gleisachse würde an den Knicken Lücken lassen.
+const schnitt=(x,a,b,u,v)=>[x,b+(v-b)*(x-a)/(u-a)]
+export const hauskante=[schnitt(-372.53,-390.88,-248.98,-368.2,-248.41),
+ [-368.2,-248.41],[-356.21,-248.19],[-299.95,-246.95],[-250.35,-245.76],
+ schnitt(-220,-250.35,-245.76,-197.78,-244.5)]
+const kante=hauskante.map(p=>westKoordinaten(...p)),fuge=12.86
 const ring=(a,b,l,r)=>[...westPunkt(a,l),...westPunkt(a,r),...westPunkt(b,r),...westPunkt(b,l)]
 const ort=(u,d,h)=>{const [x,z]=westPunkt(u,d);return [x,h,z]}
 const clamp=t=>Math.min(1,Math.max(0,t))
@@ -43,6 +51,17 @@ export function westBett(edits,terrain){
    const key=x*8192+z,vorher=edits.get(key),h=terrain(x,z)
    edits.set(key,{a:x,b:z,target:Math.min(ziel,vorher?h+(vorher.target-h)*vorher.weight:h),weight:1})
  }
+ // Das Messraster verbindet das tiefe Schotterbett schräg mit dem
+ // Perron. Spitzen abnehmen und den Belag hinter der Randplatte
+ // bis zur Fuge anheben. Die Aussparungen im Tunnel bleiben tief.
+ for(let x=-374;x<=-219;x++)for(let z=-250;z<=-242;z++){
+   const [u,d]=westKoordinaten(x,z)
+   if(u<kante[0][0]-1||u>kante.at(-1)[0]+1||d<10.35||d>fuge+1.03)continue
+   const key=x*8192+z,vorher=edits.get(key),y=terrain(x,z)
+   const h=vorher?y+(vorher.target-y)*vorher.weight:y
+   const anschluss=(u< -15.95||u>7.02)&&d>fuge-1.03&&h>oben-.31
+   if(anschluss||h>oben-.014)edits.set(key,{a:x,b:z,target:oben-.014,weight:1})
+ }
 }
 export function westGleis(height,x,z){
  if(x< -336||x> -316||z< -256||z> -247)return height(x,z)
@@ -63,9 +82,14 @@ export function westBoden(add,base){
      platte(a+t*j,a+t*(j+1),f.l,f.r,h+(j+.5)*(y-h)/n,'betontritt')
    }
  }
- // Deckplatte am Hausperron mit offener Treppenmündung und schmalem
- // Anschluss an die Fahrkante der Busse.
- platte(-16.99,8.06,11.75,14.94,oben)
+ // Durchgehende Randplatte bis zum Podest der PU Ost. Am Westzugang
+ // schliesst die Decke über dem offenen Treppentrog an dieselbe Fuge an.
+ for(let i=1;i<kante.length;i++){
+   const [a,l]=kante[i-1],[b,r]=kante[i]
+   add([...westPunkt(a,l),...westPunkt(a,fuge),...westPunkt(b,fuge),...westPunkt(b,r)],
+     'perron',()=>oben)
+ }
+ platte(-16.99,8.06,fuge,14.94,oben)
  platte(-16.99,-13.45,14.94,17.40,oben)
  // Der Lift fährt durch eine eigene, ausgesparte Deckenöffnung.
  platte(-2.84,3.09,14.94,17.40,oben)
@@ -91,7 +115,7 @@ export function westBau(model){
  // Die Decke trägt die Perrons. Nur über dem Mittelstück läuft
  // der Schotter weiter. Keine ebenerdigen Sperren im Tunnelinnern.
  wand(-3.05,3.20,-1.69,3.47,-3.195,-1.703)
- wand(-2.84,3.13,11.69,17.71,-3.195,-1.703)
+ wand(-2.84,3.13,11.53,17.71,-3.195,-1.703)
  wand(-6.64,6.64,3.43,11.78,-3.206,-2.631)
  wand(-6.64,6.64,3.43,11.78,-2.631,schiene,0x736e62,41)
  wand(-3.05,3.20,-1.74,-1.33,unten-.42,-3.19)
@@ -101,19 +125,23 @@ export function westBau(model){
  wand(-2.85,2.99,-1.34,17.41,unten-.266,unten,0x9d978d,53)
  wand(-3.07,-2.84,-1.33,1.17,unten-.263,unten)
  wand(2.99,3.21,-1.34,1.20,unten-.263,unten)
- // Die eingelassene Taktilmarkierung läuft vom westlichen
- // Rasterabschnitt bis zur Anbindung an den bestehenden Leitstreifen.
- const rand=u=>11.754-.0021*u
- for(let i=-17;i<8;i++){
-   const d=rand(i+.5)
-   box(i+.5,d+.144,-1.966,1,.78,.29,0xc7c4b4)
-   box(i+.5,d+.825,oben+.006,1,.015,.279,0xd5cfb9,4)
-   for(const t of [-.086,0,.086])box(i+.5,d+.825+t,oben+.016,1,.019,.037,0xfaf4dc)
-   if(i%2===0)box(i,d+.146,oben+.021,.015,.013,.29,stahl)
+ // Unterfütterung, vorkragende Randsteine und Einlage. Die drei
+ // Rippen zeichnet perronweg.js durchgehend über die ganze Länge.
+ for(let i=1;i<hauskante.length;i++){
+   const [x,z]=hauskante[i-1],[u,v]=hauskante[i],dx=u-x,dz=v-z
+   const l=Math.hypot(dx,dz),a=-Math.atan2(dz,dx),n=Math.round(l/2)
+   const band=(d,h,b,t,col,m=0)=>k.box((x+u)/2-d*dz/l,oben+h,(z+v)/2+d*dx/l,l,b,t,col,m,0,a)
+   band(.827,-.488,.706,1.504,0x928e81,50)
+   band(.155,-.528,.98,.258,0x958f85,50)
+   band(.149,-.066,.144,.302,0xc7c4b4)
+   band(.046,.004,.012,.071,0xe5ddc7)
+   band(.311,.002,.011,.036,0x393f43)
+   band(.83,-.004,.017,.279,0xd5cfb9,4)
+   for(let j=0;j<n;j++){
+     k.box(x+dx*j/n-.15*dz/l,oben-.066,z+dz*j/n+.15*dx/l,.019,.151,.31,0x656562,4,0,a)
+   }
  }
- for(const d of [13.008,13.369,13.722,14.076,14.43,14.787,15.14,15.496,15.85,16.207,16.562,16.917]){
-   box(2.14,d,oben+.005,.276,.016,.361,0xd5cfb9,4)
- }
+ box(2.13,14.65,oben-.004,.276,.017,4.93,0xd5cfb9,4)
  for(const [a,b,l,r] of [[-40.36,-2.75,-1.33,1.17],[2.96,12.64,-1.34,1.20],[-13.45,-2.56,14.94,17.4]]){
    for(const [v,t] of [[l-.3,l],[r,r+.3]]){
      wand(a,b,v,t,unten-.42,-1.492)

@@ -85,5 +85,5 @@ for(const {pieces} of ways.trails.values())for(const {x,z,dx,dz,len} of pieces){
     messungen++
   }
 }
-assert(messungen>110000&&quer<30&&laengs<115)
+assert(messungen>110000&&quer===0&&laengs<35)
 console.log({strassen:strassen.size,abschnitte:spuren.length,muster,schachtdeckel:frei.length,dreiecke,messungen,quer,laengs})
