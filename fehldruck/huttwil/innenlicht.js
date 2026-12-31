@@ -4,7 +4,9 @@ import {raster} from '../druckbogen.js'
 // gemeinsam ausgespart. Alle übrigen Fassaden behalten ihr Fernmodell.
 export function portal(T){
  const feld=()=>({value:new T.Vector4(0,0,0,0)})
- return {bezug:feld(),tuer:feld(),halle:feld(),anbau:feld(),aufbau:feld(),stockmax:{value:0}}
+ return {bezug:feld(),tuer:feld(),halle:feld(),anbau:feld(),neben:feld(),fluegel:feld(),
+   traufhoehen:feld(),aufbau:feld(),mittelbau:feld(),dachraum:feld(),grenzen:feld(),
+   stockmax:{value:0},unterbau:feld(),sohle:{value:0}}
 }
 
 const lage=`
@@ -15,18 +17,25 @@ vec2 lokal(vec3 p){
 }
 `
 export const durchgang=lage+`
-uniform vec4 aufbau;
-uniform float stockmax;
+uniform vec4 aufbau,neben,fluegel,unterbau,traufhoehen,mittelbau,dachraum,grenzen;
+uniform float stockmax,sohle;
 bool raumteil(vec2 p,vec4 r){
  return p.x>r.x&&p.x<r.y&&p.y>max(r.z,.075)&&p.y<r.w;
 }
 bool ausgespart(vec3 p){
  float y=p.y-tuer.x;
- if(tuer.y==0.||y<-.05||y>max(tuer.w,stockmax))return false;
+ if(tuer.y==0.||y<sohle-.05||y>max(tuer.w,stockmax))return false;
  vec2 q=lokal(p);
- if(y>tuer.w)return raumteil(q,aufbau);
+ if(y<-.05)return raumteil(q,unterbau);
+ // Ein niedriges Nebendach bleibt auch dann sichtbar, wenn im
+ // Haupttrakt das Treppenhaus noch mehrere Stockwerke höher reicht.
+ if(y<=stockmax&&y>grenzen.x){
+   vec4 stockwerk=y>grenzen.z?dachraum:(y>grenzen.y?mittelbau:aufbau);
+   if(raumteil(q,stockwerk))return true;
+ }
  if(abs(q.x)<tuer.y&&q.y>-.74&&q.y<.42&&y<tuer.z)return true;
- return raumteil(q,halle)||raumteil(q,anbau);
+ return (y<=traufhoehen.x&&raumteil(q,halle))||(y<=traufhoehen.y&&raumteil(q,anbau))
+   ||(y<=traufhoehen.z&&raumteil(q,neben))||(y<=traufhoehen.w&&raumteil(q,fluegel));
 }
 `
 
@@ -35,7 +44,7 @@ bool ausgespart(vec3 p){
 export function bodenschatten(T,r){
  const dichte=6,x0=Math.floor(r.links)-1,d0=-1
  const nx=Math.ceil((r.rechts-x0+1)*dichte),nz=Math.ceil((r.t-d0+1)*dichte)
- const boeden=[r,...r.stock]
+ const boeden=[r,...r.etagen]
  const data=new Uint8Array(nx*nz*boeden.length).fill(255)
  const ix=x=>Math.max(0,Math.min(nx,Math.round((x-x0)*dichte)))
  const iz=d=>Math.max(0,Math.min(nz,Math.round((d-d0)*dichte)))
@@ -62,6 +71,7 @@ varying vec4 dye,printUV;
 varying vec2 rim;
 uniform sampler2D sheet,schatten;
 uniform vec4 schattenfeld,etagen;
+uniform float sohle;
 ${raster}
 ${lage}
 // Kurze Bogenstücke in gedrehten Feldern. Gleiche Koordinaten auf
@@ -116,7 +126,10 @@ void main(){
  float k=dot(n,vec3(-.38,.76,.48));
  float licht=k<-.55?.72:k<-.08?.785:k<.28?.87:k<.64?.96:1.;
  float stock=dot(step(etagen.xyz,vec3(y+.005)),vec3(1.));
- if(stock>0.)y-=stock<1.5?etagen.x:stock<2.5?etagen.y:etagen.z;
+ if(sohle<-.1&&y<-.22){
+   stock=etagen.w-1.;
+   y-=sohle;
+ }else if(stock>0.)y-=stock<1.5?etagen.x:stock<2.5?etagen.y:etagen.z;
  if(mode==8.){
    if(!gl_FrontFacing)discard;
    float band=rule((uv.x-.33*y)*.8,.048);
@@ -127,6 +140,11 @@ void main(){
    c*=.97+.045*hash(floor(q));
    c*=1.-(mode==60.?.18:.14)*max(rule(q.x,.004),rule(q.y,.002));
    c+=.036*(belag(p*1.4)-.5);
+ }else if(mode==64.){
+   // Getupfter Wollteppich in den Zimmergeschossen des Guten Hirten.
+   vec2 f=abs(fract(p*5.)-.5);
+   c=mix(c,vec3(.88,.77,.5),.61*fade*(1.-smoothstep(.024,.074,max(f.x,f.y))));
+   c*=.96+.07*belag(p*32.);
  }else if(mode==63.){
    vec2 q=p*vec2(5.3,.66);
    q.y+=hash(vec2(floor(q.x),3.));

@@ -2,6 +2,21 @@
 // liegen unter der örtlichen Dachhaut, nicht pauschal über der ganzen Halle.
 // Treppe = linke Wange, rechte Wange, Antritt, Podestende.
 export const ausbau={
+ stadthaus:{treppe:[1.05,4.38,16.32,21.77],l:-7.38,r:7.31,v:.28,t:21.9,h:3.15,
+   blicke:[[-3.02,13.3,2.547,-.045],[2.243,12.206,-2.834,.017],[.35,14.92,-2.936,-.067]],
+   hoehen:[4.18,7.61,11.98],zuschnitt:[null,{h:4.08},{h:2.56,l:-4.43,r:4.43,v:2.46}],
+   titel:['Gemeinde','Stadthaussaal','Dachboden'],farben:[0xbc9468,0xfff3db,0xede8d8,0x74553c]},
+ hirte:{treppe:[-2.32,.98,6.05,11.59],l:-2.32,r:20.38,v:.29,t:20.75,h:2.75,
+   blicke:[[-.02,15.919,1.527,-.016],[10.77,9.537,.983,-.107],[16.014,7.542,1.243,-.091]],
+   hoehen:[3.57,6.6,9.57],zuschnitt:[null,{t:14.38,h:2.69},{v:2.55,t:11.6,h:2.54}],
+   titel:['Zimmer & Saal','Hotelzimmer','Hirtensuite'],farben:[0x356051,0xf5eada,0xf8efdf,0x66402c],belag:64},
+ lanz:{treppe:[-4.95,-1.52,7.28,13.04],l:-18.83,r:7.55,v:.31,t:14.56,h:3.27,
+   blicke:[[-5.211,5.7,-1.884,-.041]],hoehen:[3.51],titel:['Planungsbüro'],belag:61,
+   farben:[0xbac3c6,0xf4f1e2,0xefefe6,0x1c4683],
+   keller:{y:-3.65,h:3.37,l:-42.49,r:3.62,v:.34,t:44.9,titel:'Metalllager',
+     start:[-4.12,6.58,-2.38,-.056],farben:[0x878986,0xb7bbb9,0xbabab6,0x325677],belag:61}},
+ schuerch:{treppe:[-11.88,-8.53,12.83,18.99],l:-11.98,r:-4.26,v:.43,t:19.09,h:3.02,
+   blicke:[[-8.82,11.47,2.741,-.061]],hoehen:[3.79],titel:['Holzmuster'],farben:[0xc19a6b,0xeddcc1,0xd0ab83,0x754932]},
  post:{treppe:[5.48,8.94,24.51,29.88],l:-14.8,r:9,v:5.6,t:30,h:3.24,
    blicke:[[4,21.4,-.92,-.012]],
    hoehen:[4.33],titel:['Büros & Café'],farben:[0xc3976b,0xeee4d1,0xf9f3dd,0x742c40]},
@@ -40,19 +55,27 @@ export function einrichtung(){
  }
  return {moebel,block,frei}
 }
+// Ein Lauf verbindet zwei Böden. Die Deckenausschnitte, beide
+// Treppenarme und der begehbare Absatz benutzen dieselben Koordinaten.
+function lauf(a,fuss,y){
+ const [l,r,v,t]=a.treppe,hub=y-fuss,n=Math.ceil(hub/.36)
+ const ende=t-Math.min(2.1,(t-v)*.26)
+ return {l,r,v,t,mitte:(l+r)/2,ende,fuss,n,tritt:(ende-v)/n,steigung:hub/(2*n)}
+}
 export function obereEtagen(key){
  const a=ausbau[key]
  if(!a)return []
- const [l,r,v,t]=a.treppe
- return a.hoehen.map((y,i)=>{
-   const fuss=a.hoehen[i-1]??0,hub=y-fuss
-   const n=Math.ceil(hub/.36)
-   // Lange Treppen erhalten ein tieferes Wendepodest. Die Stufen im
-   // Modell und die Laufhöhe stammen aus exakt derselben Teilung.
-   const ende=t-Math.min(2.1,(t-v)*.26)
-   return {...a,...einrichtung(),y,nr:i+1,titel:a.titel[i],start:a.blicke[i],
-     stiege:{l,r,v,t,mitte:(l+r)/2,ende,fuss,n,tritt:(ende-v)/n,steigung:hub/(2*n)}}
- })
+ const {l,r,v,t,h,farben,belag}=a
+ return a.hoehen.map((y,i)=>({l,r,v,t,h,farben,belag,...a.zuschnitt?.[i],
+   ...einrichtung(),y,nr:i+1,titel:a.titel[i],start:a.blicke[i],
+   stiege:lauf(a,a.hoehen[i-1]??0,y)}))
+}
+export function untergeschoss(key){
+ const a=ausbau[key]
+ if(a?.keller)return {...a.keller,...einrichtung(),nr:-1,stiege:lauf(a,a.keller.y,0)}
+}
+export function etagenname(nr){
+ return nr===0?'EG':nr<0?-nr+'. UG':nr+'. OG'
 }
 
 // Eine Höhe wird nur dann gewählt, wenn sie mit einem einzelnen Schritt
@@ -63,7 +86,7 @@ export function treppenstand(stock,x,d,y,radius){
  if(x<l+radius+.06||x>r-radius-.06||d>t-radius-.06)return null
  if(Math.abs(x-mitte)<radius+.045&&d<ende+radius)return null
  if(d<v){
-   if(x>mitte&&y<.3||x<mitte&&y>=stock.at(-1).y-.3)return null
+   if(x>mitte&&y<stock[0].stiege.fuss+.3||x<mitte&&y>=stock.at(-1).y-.3)return null
    return
  }
  if(!Number.isFinite(y))return null
@@ -74,7 +97,8 @@ export function treppenstand(stock,x,d,y,radius){
  }
  return null
 }
-export function nummer(stock,y){
+export function nummer(stock,y,keller){
+ if(keller&&y<-.21)return -1
  let nr=0
  for(const s of stock)if(y>=s.y-.21)nr=s.nr
  return nr

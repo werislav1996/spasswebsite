@@ -1,7 +1,8 @@
 // Lokale Metermasse. x zeigt beim Eintreten nach rechts, d ins Haus.
 // Die Öffnungen folgen den in den Aussenmodellen gesetzten Türmitten.
 // Die Innenaufteilung ist ein Entwurf fürs Spiel, kein Aufmass.
-import {einrichtung,obereEtagen,treppenstand,nummer} from './geschosse.js'
+import {hallenform} from './hallenform.js'
+import {einrichtung,obereEtagen,untergeschoss,treppenstand,nummer} from './geschosse.js'
 import {shops,panes} from './shops.js'
 function laden(id,name){
  const shop=shops.find(s=>s.id===id&&s.name===name)
@@ -37,7 +38,25 @@ const haeuser=[
   farben:[0x525b67,0xc3d2db,0x85939f,0x383c44,0x8ba842]},
  {key:'biofarm',start:[0,2.42,-.16,-.03],name:'Biofarm',id:191990499,front:[1383.06,154.21,1358.19,138.38,14.78],
   l:-4,r:21,t:45,h:6.8,v:13.5,foyer:[-14,14,0,13.5],vorhoehe:3.45,vorboden:0x65696c,breite:2.13,
-  farben:[0xcac5b9,0xe8e4d8,0xd9d4cb,0x4a4c4b,0x8dae4d]}
+  farben:[0xcac5b9,0xe8e4d8,0xd9d4cb,0x4a4c4b,0x8dae4d]},
+ {key:'stadthaus',name:'Stadthaus',id:9017433,front:[133.49,-170.92,128.19,-156.41,7.72],
+  start:[0,1.54,-.29,-.039],l:-7.38,r:7.31,v:0,t:21.9,h:3.9,breite:1.99,belag:60,vorplatz:-3.38,
+  farben:[0xcbb799,0xfff9e8,0xf1ead7,0x664534,0xc29653]},
+ {key:'hirte',name:'Guter Hirte',id:1441599,front:[154.46,-178.79,176.21,-170.99,2.51],
+  start:[0,1.43,1.04,-.088],l:-2.32,r:20.38,v:0,t:20.75,h:3.29,breite:1.88,belag:63,vorplatz:-3.21,
+  farben:[0xad7043,0xf4e6cb,0xf2e5d1,0x694630,0xd7b464]},
+ {key:'remise',name:'Lokremise',id:502117183,front:[-266.26,-287.25,-266.7,-272.14,7.5432],
+  galerie:[6.53,39.16,-2.72,-.119],start:[.22,2.65,-.405,.011],
+  l:-7.36,r:7.39,v:0,t:49.72,h:6.25,breite:4.08,tor:5.19,nullpunkt:-2.301,vorplatz:-4.05,
+  farben:[0x999993,0xe6d6b3,0xccac84,0x38504a,0xe3bb55]},
+ {key:'schuerch',name:'Schürch',id:502116851,front:[553.89,-120.63,541.59,-105.41,12.22],
+  start:[.4,2.5,.185,.074],l:-11.98,r:22.07,v:0,t:73.02,h:7.27,vorhoehe:3.51,breite:5.82,tor:4.85,vorplatz:-4.38,
+  felder:[[-11.98,7.07,0,19.24,7.27],[7.07,22.07,6.27,23.5,5.27],[7.35,22.07,23.5,73.02,5.27]],
+  farben:[0xa3957d,0xdcc493,0xb8966e,0x514334,0xedba47]},
+ {key:'lanz',name:'Lanz Metallbau',id:1441716,front:[607.93,125.52,587.57,108.55,18.62],
+  start:[0,1.32,.58,.029],l:-42.55,r:15.12,v:0,t:45.11,h:9.72,vorhoehe:3.23,breite:2.28,
+  felder:[[-18.88,7.6,0,14.58,3.23],[-42.55,-18.88,0,45.11,9.72],[-18.88,3.77,14.58,45.11,5.24],[3.77,15.12,25.16,45.11,5.13]],
+  farben:[0xacadac,0xd9e1e1,0xced3d6,0x254e8a,0x699ed2]}
 ]
 
 function raum(plan,height){
@@ -52,15 +71,18 @@ function raum(plan,height){
  const links=Math.min(l,foyer?.[0]??l),rechts=Math.max(r,foyer?.[1]??r)
  const reichweite=Math.max(74,Math.hypot(Math.max(-links,rechts),t)+4)
  const rampe=key==='brocki',holz=key==='woodwork'
- const Y=rampe?height(...welt(-2.04,-.84)):height(...welt(0,-.56))+.058
+ const Y=plan.nullpunkt??(rampe?height(...welt(-2.04,-.84)):height(...welt(0,-.56))+.058)
  const anstieg=rampe?0:Y-height(...welt(0,-1.25))
  const p=(x,y,d)=>[X+c*x+s*d,Y+y,Z+s*x-c*d]
  const sicht=(x,d,a=0,pitch=-.06,nr=0)=>{
    const [e,n]=welt(x,d)
-   return {x:e,z:n,yaw:yaw+a,pitch,ebene:nr?Y+stock[nr-1].y:undefined}
+   return {x:e,z:n,yaw:yaw+a,pitch,ebene:nr?Y+(nr<0?keller:stock[nr-1]).y:undefined}
  }
  const radius=.265,b=breite/2
- const {moebel,block,frei}=einrichtung(),stock=obereEtagen(key),podeste=[]
+ const {moebel,block,frei}=einrichtung(),stock=obereEtagen(key),keller=untergeschoss(key),podeste=[]
+ const laeufe=keller?[{nr:0,y:0,stiege:keller.stiege},...stock]:stock
+ const etagen=keller?[...stock,keller]:stock
+ const form=plan.felder&&hallenform(plan.felder)
  function lauf(x1,d1,x2,d2,a,b,stufen=0){
    podeste.push({x1,d1,x2,d2,a,b,stufen})
  }
@@ -78,15 +100,16 @@ function raum(plan,height){
  function boden(x,d,ebene){
    const rel=ebene==null?0:ebene-Y
    if(stock.length){
-     const y=treppenstand(stock,x,d,rel,radius)
+     const y=treppenstand(laeufe,x,d,rel,radius)
      if(y!==undefined)return y===null?null:Y+y
-     const og=stock[nummer(stock,rel)-1]
+     const nr=nummer(stock,rel,keller),og=nr<0?keller:stock[nr-1]
      if(og){
        if(x<=og.l+radius||x>=og.r-radius||d<=og.v+radius||d>=og.t-radius)return null
        return og.frei(x,d,radius)?Y+og.y:null
      }
    }
    if(x<links||x>rechts||d>t)return
+   if(form&&d>=0&&!form.hoehe(x,d))return
    if(v){
      if(d<v&&(x<foyer[0]||x>foyer[1]))return
      if(d>=v&&(x<l||x>r))return
@@ -108,6 +131,9 @@ function raum(plan,height){
      }
      return null
    }
+   if(form){
+     return form.platz(x,d,radius)&&frei(x,d,radius)?Y:null
+   }
    if(d>t-radius)return null
    if(holz&&x>r-radius){
      if(x>=foyer[1]-radius||d>foyer[3]-radius)return null
@@ -119,8 +145,8 @@ function raum(plan,height){
    }
    return frei(x,d,radius)?Y+galerie(x,d):null
  }
- return {...plan,X,Y,Z,c,s,p,yaw,links,rechts,reichweite,anstieg,sicht,lokal,boden,block,moebel,lauf,podeste,stock,
-   ziel:{...sicht(0,rampe?-1.19:-2.42,0,-.095),name:plan.name,raum:true}}
+ return {...plan,X,Y,Z,c,s,p,yaw,links,rechts,reichweite,anstieg,sicht,lokal,boden,block,moebel,lauf,podeste,stock,etagen,keller,laeufe,form,
+   ziel:{...sicht(0,plan.vorplatz??(rampe?-1.19:-2.42),0,-.095),name:plan.name,raum:true}}
 }
 export function raumplaene(height){
  return haeuser.map(p=>raum(p,height))

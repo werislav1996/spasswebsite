@@ -1,3 +1,5 @@
+import {etagenname} from './geschosse.js'
+
 // Platten um das Treppenloch erhalten auch an der Schnittkante eine
 // Stirnfläche. Bei versetzten Räumen betrifft das nur eine der Platten.
 export function deckenplatte(box,a,b,c,d,y,h,farbe,loch,modus=0){
@@ -18,7 +20,7 @@ export function deckenplatte(box,a,b,c,d,y,h,farbe,loch,modus=0){
 export function stockhuelle(r,letzte){
  const {l,v,t,h,box,stiege,farben:[boden,wand,decke,rand]}=r
  const b=r.r
- deckenplatte(box,l,b,v,t,-.09,.18,boden,stiege,r.key==='coop'||r.key==='flyer'?61:63)
+ deckenplatte(box,l,b,v,t,-.09,.18,boden,r.nr<0?null:stiege,r.belag??(r.key==='coop'||r.key==='flyer'?61:63))
  deckenplatte(box,l,b,v,t,h+.048,.096,decke,letzte?null:stiege)
  for(const s of [-1,1]){
    const x=s<0?l:b,d=s<0?v:t
@@ -33,6 +35,10 @@ export function stockhuelle(r,letzte){
 
 // Handlauf, Trittfläche und Einfassung wechseln mit der Nutzung.
 const profile={
+ stadthaus:[0x684936,0xc9b9a6,0xe5d7b9],
+ hirte:[0x56371e,0xab7344,0xe0b77a],
+ lanz:[0x1b407d,0xaeafb2,0xffc638],
+ schuerch:[0x5d3d26,0xc48852,0xf1d39c],
  post:[0x814a35,0xc7b6a0,0xede1c2],
  coop:[0xb26d71,0xbebcb9,0xf3f1e8],
  brocki:[0x744227,0xc58d54,0xf3cd83],
@@ -43,19 +49,20 @@ const profile={
 
 // Zwei gegenläufige Treppenarme teilen sich ein waagrechtes Podest.
 export function treppenhaus(r){
- const {stock,box,sign,wire,farben:[,wand,,rahmen,akzent]}=r
+ const {stock,laeufe,keller,box,sign,wire,farben:[,wand,,rahmen,akzent]}=r
  const {l,r:b,v,t,mitte:m,ende}=stock[0].stiege
  const hoch=stock.at(-1).y+stock.at(-1).h
+ const tief=keller?.y??0,zentrum=(hoch+tief)*.5
  const [griff,stufe,kante]=profile[r.key]
  const stahl=r.key==='coop'?griff:0x595d60,licht=0xfff7d9
- const holz=r.key==='brocki'||r.key==='biofarm'
+ const holz=['brocki','biofarm','schuerch','hirte'].includes(r.key)
  const w=(b-l)*.5,breite=b-l
  for(const s of [-1,1]){
    const x=m+s*(w-.047)
-   box(x,hoch*.5,(v+t)/2,.094,hoch,t-v,wand)
-   box(x,hoch*.5,v+.019,.114,hoch,.093,rahmen)
+   box(x,zentrum,(v+t)/2,.094,hoch-tief,t-v,wand)
+   box(x,zentrum,v+.019,.114,hoch-tief,.093,rahmen)
  }
- box(m,hoch*.5,t-.053,breite-.16,hoch,.106,wand)
+ box(m,zentrum,t-.053,breite-.16,hoch-tief,.106,wand)
  // Bei hohen Hallen bleibt die Wegweisung auf Augenhöhe lesbar.
  for(const side of [-1,1]){
    const x=side<0?l:b
@@ -65,8 +72,9 @@ export function treppenhaus(r){
    box(x+side*.065,y-.214,v+.862,.03,.048,1.482,akzent)
    sign('↑  '+stock[0].titel,x+side*.091,y+.027,v+.862,1.34,.169,licht,rahmen,side*Math.PI/2)
  }
- const halb=[0,...stock.map(g=>g.y)]
- for(const g of stock){
+ const ebenen=[{y:0,nr:0,h:r.vorhoehe??r.h,titel:'Erdgeschoss'},...stock]
+ if(keller)ebenen.unshift(keller)
+ for(const g of laeufe){
    const {n,fuss,tritt,steigung}=g.stiege,mitte=fuss+n*steigung
    box(m,mitte-.094,(ende+t)/2,breite-.182,.188,t-ende,stufe,holz?19:0)
    box(m,mitte+.171,t-.149,breite-.196,.354,.106,rahmen)
@@ -98,26 +106,27 @@ export function treppenhaus(r){
      r.ell(x-side*.073,mitte+2.195,(ende+t)/2,.103,.364,.364,licht,12)
    }
    box(m,mitte+1.709,t-.154,breite-.281,.696,.075,rahmen)
-   sign('↑  '+g.nr+'. OG    /    '+g.titel,m,mitte+1.712,t-.213,breite-.552,.247,licht,rahmen)
+   sign(g.nr?'↑  '+etagenname(g.nr)+'    /    '+g.titel:'↑  Erdgeschoss    /    ↓  Lager',m,mitte+1.712,t-.213,breite-.552,.247,licht,rahmen)
    box(m,mitte+2.148,t-.214,breite-.473,.06,.247,stahl)
    box(m,mitte+2.11,t-.219,breite-.584,.026,.196,licht,12)
  }
- for(const [i,y] of halb.entries()){
-   const decke=i===0?(r.vorhoehe??r.h):stock[i-1].h,h=Math.min(3.06,decke)
+ for(const [i,{nr,y,h:decke}] of ebenen.entries()){
+   const h=Math.min(3.06,decke)
    if(decke>h)box(m,y+(h+decke)*.5,v+.078,breite,decke-h,.128,wand)
-   const a=halb[i+1]===undefined?hoch:halb[i+1]
+   const a=ebenen[i+1]?.y??hoch
    box(m,(y+a)*.5,v+.03,.126,a-y,.148,rahmen)
    box(m,y+h-.17,v+.045,breite,.352,.154,rahmen)
    box(m,y+h-.367,v+.004,breite-.19,.032,.098,akzent)
    for(const s of [-1,1]){
      const x=m+w*.5*s
-     const zu=s<0?i===stock.length:i===0
+     const zu=s<0?i===ebenen.length-1:i===0
      if(zu){
        box(x,y+(h-.303)*.5,v+.094,w-.108,h-.305,.143,wand)
        box(x,y+1.54,v+.004,w-.228,.768,.067,rahmen)
-       sign(i?i+'. OG':'EG',x,y+1.54,v-.054,.61,.364,licht,rahmen)
+       sign(etagenname(nr),x,y+1.54,v-.054,.61,.364,licht,rahmen)
      }else{
-       const label=s<0?'↑  '+stock[i].titel:i===1?'↓  Erdgeschoss':'↓  '+(i-1)+'. OG'
+       const ziel=ebenen[i-s]
+       const label=s<0?'↑  '+ziel.titel:'↓  '+(ziel.nr>0?etagenname(ziel.nr):ziel.titel)
        sign(label,x,y+h-.169,v-.052,w-.182,.171,licht,rahmen)
      }
    }

@@ -24,8 +24,10 @@ paths.draw(model)
 drawHouses(model)
 const vorher=places.map(p=>floor.valid(p.x,p.z,p.unten))
 const {raeume,update}=innenraeume(model,root)
-assert.equal(raeume.length,10)
-assert.equal(raeume.reduce((n,r)=>n+r.stock.length,0),9)
+assert.equal(raeume.length,15)
+assert.equal(raeume.reduce((n,r)=>n+r.stock.length,0),17)
+assert.equal(raeume.filter(r=>r.keller).length,1)
+assert.equal(raeume.filter(r=>r.galerie).length,2)
 assert.deepEqual(places.map(p=>floor.valid(p.x,p.z,p.unten)),vorher)
 for(const r of raeume){
  const {name,lokal,sicht}=r
@@ -52,10 +54,11 @@ for(const r of raeume){
      assert(m.determinant()>0,name+' Volumen')
    }
  })
- assert(!frei((r.l+r.r)/2,r.t-.1),name+' Rückwand')
+ const rueckwand=r.felder?.find(f=>f[3]===r.t)??[r.l,r.r]
+ assert(!frei((rueckwand[0]+rueckwand[1])/2,r.t-.1),name+' Rückwand')
  assert(!frei(r.breite/2,.02),name+' Türpfosten')
  assert(!frei(-r.breite/2,.02),name+' Türpfosten')
- assert(r.moebel.length>=25)
+ assert(r.moebel.length>=25,name+' Einrichtung EG')
 
  // Die Achse der Treppe trifft beim Brocki seitlich auf das Podest.
  const route=r.key==='brocki'?[[-2.04,-4.5],[-2.04,-1.13],[0,-1.13]]:[[0,r.key==='migros'?-6.5:-4.5]]
@@ -75,7 +78,7 @@ for(const r of raeume){
    }
    assert(Math.hypot(q.x-p.x,q.z-p.z)<1e-5,name+' unterbrochen bei '+lokal(p.x,p.z))
  }
- assert(stufe<(['brocki','migros'].includes(r.key)?.18:.055),name+' Stufenhöhe '+stufe)
+ assert(stufe<(['brocki','migros','stadthaus','hirte'].includes(r.key)?.18:.055),name+' Stufenhöhe '+stufe)
  update(ort(0,0))
  for(const {obj,side} of r.fluegel){
    const {x,z}=obj.position
@@ -94,12 +97,12 @@ for(const r of raeume){
  const strahl=new THREE.Raycaster()
  strahl.ray.direction.set(0,1,0)
  for(let x=r.links+.25;x<r.rechts;x+=.75)for(let d=.3;d<r.t;d+=.75){
-   if(r.boden(x,d)===undefined)continue
+   if(r.boden(x,d)===undefined||r.form&&!r.form.hoehe(x,d))continue
    strahl.ray.origin.set(...r.p(x,0,d))
    const hit=strahl.intersectObject(decke).at(-1)
    const anbau=r.foyer&&(d<r.v||r.key==='woodwork'&&x>r.r)
-   let h=anbau&&r.vorhoehe?r.vorhoehe:r.h
-   for(const og of r.stock)if(x>og.l&&x<og.r&&d>og.v&&d<og.t)h=og.y+og.h
+   let h=r.form?.hoehe(x,d)??(anbau&&r.vorhoehe?r.vorhoehe:r.h)
+   for(const og of r.stock)if(x>og.l&&x<og.r&&d>og.v&&d<og.t)h=Math.max(h,og.y+og.h)
    assert(hit&&hit.distance>h+.1,name+' Raumhöhe bei '+[x,d]+' '+hit?.distance+' / '+h)
  }
 
@@ -129,20 +132,27 @@ for(const r of raeume){
      weg.push([x,d,h],[x,u,y],[z,u,y],[z,d,og.y])
      assert.equal(update(sicht(z,d,0,0,og.nr)),name+' · '+og.nr+'. OG')
    }
+   if(r.keller){
+     const y=r.keller.y
+     const ab=[[z,d,0],[z,u,y/2],[x,u,y/2],[x,d,y]]
+     gehe(sicht(z,d),[...ab,...ab.slice(0,-1).reverse()])
+   }
    const start=sicht(x,d)
    gehe(start,[...weg,...weg.slice(0,-1).reverse()])
  }
- if(r.key==='campus'){
+ if(r.galerie){
+   const halle=r.key==='campus',hoehe=halle?2.18:2.16
    const galerie=sicht(...r.galerie)
    assert.equal(update(galerie),name+' · Galerie')
-   assert(Math.abs(floor.stand(galerie)-r.Y-2.18)<1e-6)
-   const weg=[[15,3,0],[15,8.4,2.18],[15,61.5,2.18],[15,67,0]]
-   gehe(sicht(15,3),[...weg,...weg.slice(0,-1).reverse()])
+   assert(Math.abs(floor.stand(galerie)-r.Y-hoehe)<1e-6)
+   const weg=halle?[[15,3,0],[15,8.4,hoehe],[15,61.5,hoehe],[15,67,0]]:
+     [[6.62,28.28,0],[6.62,34,hoehe],[6.62,42,hoehe],[6.62,47.15,0]]
+   gehe(sicht(...weg[0]),[...weg,...weg.slice(0,-1).reverse()])
  }
 
  // Jedes Geschoss im 10-cm-Raster in vier Richtungen fluten.
  // Der Zugang zum nächsten Treppenarm muss im selben Wegenetz liegen.
- for(const og of [{l:r.links,r:r.rechts,t:r.t,nr:0,y:0,moebel:r.moebel},...r.stock]){
+ for(const og of [{l:r.links,r:r.rechts,t:r.t,nr:0,y:0,moebel:r.moebel},...r.etagen]){
    const ortsname=name+' '+og.nr,ebene=r.Y+og.y
    const raster=.1,reihe=1024
    const offen=new Set(),nr=(x,d)=>Math.round(x/raster)+480+reihe*Math.round(d/raster)
@@ -171,18 +181,21 @@ for(const r of raeume){
      return n*raster*raster
    }
    const s=r.stock[0]?.stiege
-   const m2=flaeche(og.nr?nr((s.r+s.mitte)/2,s.v-.67):nr(0,.6))
+   const m2=flaeche(og.nr?nr(((og.nr>0?s.r:s.l)+s.mitte)/2,s.v-.67):nr(0,.6))
    const blick=og.nr?sicht(...og.start,og.nr):besuch
    assert(seen.has(nr(...(og.nr?og.start:r.start))),ortsname+' Innenansicht nicht erreichbar')
    assert(floor.valid(blick.x,blick.z,false,blick.ebene),ortsname+' Startplatz')
    assert(Math.abs(floor.stand(blick)-ebene)<1e-6,ortsname+' Starthöhe')
    if(og.nr){
      assert(og.moebel.length>0,ortsname+' Einrichtung fehlt')
-     assert.equal(update(blick),name+' · '+og.nr+'. OG')
+     assert.equal(update(blick),name+' · '+(og.nr<0?'1. UG':og.nr+'. OG'))
    }
    if(r.galerie)assert(seen.has(nr(...r.galerie)),ortsname+' Galerie')
    if(og.nr<r.stock.length)assert(seen.has(nr((s.l+s.mitte)/2,s.v-.67)),ortsname+' Treppenantritt')
-   assert(m2>(og.nr?30:300),ortsname+' Nutzfläche '+m2)
+   if(r.keller&&og.nr===0)assert(seen.has(nr((s.r+s.mitte)/2,s.v-.67)),ortsname+' Kellerabgang')
+   // Im Altstadtkern haben die Häuser einen deutlich kleineren Grundriss als die Hallen.
+   const flaecheEG=Math.min(300,(r.rechts-r.links)*r.t*.45)
+   assert(m2>(og.nr?30:flaecheEG),ortsname+' Nutzfläche '+m2)
    let rest=0
    for(const i of offen)if(!seen.has(i)){
      const a=flaeche(i)

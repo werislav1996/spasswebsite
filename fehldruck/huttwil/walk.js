@@ -1,3 +1,4 @@
+import {etagenname} from './geschosse.js'
 import {innenraeume} from './innenraeume.js'
 import {hausgarten} from './hausgarten.js'
 import {strassenleben} from './strassenleben.js'
@@ -245,7 +246,7 @@ async function start(){
  const plan=createPlan($('#paper'),{ways,buildings,places:ziele,move,valid:floor.valid})
  function planTip(){
    $('#tip').textContent=atlas.classList.contains('innen')
-     ?'Name für den Eingang wählen. Im Treppenhaus links hinauf und rechts hinunter.'
+     ?'Der Name führt vor die Tür. Im Treppenhaus links hinauf und rechts hinunter.'
      :atlas.classList.contains('bahn')
      ?'Tippe auf die blaue Linie zwischen Bahnhof und Ribimatte oder wähle einen Einstieg.'
      :atlas.classList.contains('wege')
@@ -301,8 +302,8 @@ async function start(){
    inside.onclick=()=>move(blick.x,blick.z,blick)
    pair.append(front,inside)
    $('#raumwahl').append(pair)
-   for(const og of r.stock)
-     stockziel(r.name+' · '+og.nr+'. OG · '+og.titel,r.sicht(...og.start,og.nr))
+   for(const og of r.etagen)
+     stockziel(r.name+' · '+etagenname(og.nr)+' · '+og.titel,r.sicht(...og.start,og.nr))
    if(r.galerie)stockziel(r.name+' · Galerie',r.sicht(...r.galerie))
  }
  $('#zurEtage').onclick=()=>{
