@@ -9,11 +9,18 @@ export function bindControls(ctx) {
     pending = false
   function look(dx, dy) {
     if (ctx.paused) return
+    const opt = ctx.options
+    dx *= ctx.aim ? opt.aimSensitivity : opt.sensitivity
+    dy *= (ctx.aim ? opt.aimSensitivity : opt.sensitivity) * (opt.invert ? -1 : 1)
+    if (a.remote) {
+      a.look(dx, dy)
+      return
+    }
     if (flight.air()) {
       flight.rotate(dx, dy)
       return
     }
-    const gain = 0.0026 / (ctx.phase === 'foot' ? a.status.zoom : ctx.aim ? 2 : 1)
+    const gain = 0.0021 / Math.sqrt(ctx.phase === 'foot' ? a.status.zoom : ctx.aim ? 2 : 1)
     p.yaw += dx * gain
     p.pitch = clamp(p.pitch - dy * gain, -1.54, 1.54)
   }
@@ -22,27 +29,40 @@ export function bindControls(ctx) {
       if (code === 'Escape' || code === 'Tab') ui.dismiss()
       return
     }
+    if (flight.command(code)) return
+    if (flight.air() && code === 'KeyL') {
+      ui.open('map')
+      return
+    }
+    if (ctx.phase === 'foot' && a.command?.(code)) return
+    if (ctx.phase === 'vehicle' && ctx.turret?.status()) {
+      if (/^Digit[123]$/.test(code)) {
+        ctx.turret.select(Number(code.slice(-1)) - 1)
+        return
+      }
+      if (code === 'KeyB' || code === 'KeyQ') {
+        ctx.turret.cycle()
+        return
+      }
+      if (code === 'KeyR') {
+        ctx.turret.reload()
+        return
+      }
+      if (['KeyE', 'KeyV', 'Space', 'ControlLeft'].includes(code)) return
+    }
+    if (ctx.phase === 'vehicle' && ctx.vehicles.gunKey(code)) return
     if (panel[code]) {
       ui.open(panel[code])
       return
     }
     const number = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(code)
-    if (flight.air()) {
-      if (number >= 0) flight.next(number)
-      if (code === 'KeyQ') flight.next()
-      if (code === 'KeyV') flight.thermal()
-      if (code === 'KeyF' || code === 'KeyE') flight.end()
-      return
-    }
+    if (flight.air()) return
     if (code === 'KeyE') ctx.action()
     if (code === 'Space') flight.jump()
     if (code === 'KeyQ') ctx.vehicles.seat()
     if (ctx.phase !== 'foot' || ctx.lift) return
-    if (code === 'KeyG') ctx.seil.aktion(false)
-    if (code === 'KeyB') {
-      if (p.dachY !== undefined) ctx.seil.aktion(true)
-      else a.alt()
-    }
+    if (code === 'KeyG') ctx.seil.aktion(p.dachY !== undefined)
+    if (code === 'KeyB') a.alt()
     if (code === 'KeyR') a.reload()
     if (code === 'KeyV') a.optic()
     if (code === 'KeyX') a.under()
@@ -67,6 +87,17 @@ export function bindControls(ctx) {
     drag = stick = null
     ctx.resetInput()
   })
+  canvas.addEventListener(
+    'wheel',
+    (e) => {
+      if (ctx.paused) return
+      if (flight.air() && flight.active === 'ac') {
+        e.preventDefault()
+        flight.zoom(-Math.sign(e.deltaY))
+      } else if (ctx.phase === 'vehicle') ctx.vehicles.gunKey('KeyV')
+    },
+    { passive: false },
+  )
   canvas.addEventListener('contextmenu', (e) => e.preventDefault())
   canvas.addEventListener('pointerdown', (e) => {
     if (ctx.paused) return
@@ -110,8 +141,47 @@ export function bindControls(ctx) {
   }
   addEventListener('pointerup', release)
   addEventListener('pointercancel', release)
-  ctx.readInput = () => {
+  // Die Tasten am Flugpult folgen der FEHLDRUCK-Belegung. Die linke Hand
+  // bleibt beim Wechsel vom Pult zum Spieler am selben Stick.
+  let lastPad = [],
+    usingPad = false
+  ctx.readInput = (dt) => {
     pending = false
+    const pad = Array.from(navigator.getGamepads?.() || []).find(
+      (v) => v?.connected && v.mapping === 'standard',
+    )
+    if (!pad) {
+      if (usingPad) {
+        ctx.axis.x = ctx.axis.y = 0
+        ctx.fire = ctx.aim = false
+        lastPad = []
+        usingPad = false
+      }
+      return
+    }
+    const button = pad.buttons.map((v) => v.pressed)
+    const dead = (x) => (Math.abs(x) > 0.14 ? x : 0)
+    const [x, y, u, v] = pad.axes.map(dead)
+    if (button.some(Boolean) || x || y || u || v) usingPad = true
+    if (!usingPad) return
+    if (u || v) look(u * dt * 650, v * dt * 650)
+    if (stick == null) {
+      ctx.axis.x = x
+      ctx.axis.y = y
+    }
+    const keys = flight.air()
+      ? { 0: 'KeyF', 2: 'KeyR', 3: 'KeyM', 5: 'KeyB', 8: 'Tab', 9: 'Escape', 13: 'KeyG' }
+      : { 0: 'KeyE', 1: 'KeyC', 2: 'KeyR', 3: 'switch', 5: 'KeyB', 8: 'Tab', 9: 'Escape', 12: 'Space' }
+    if (button[7] || lastPad[7]) ctx.fire = button[7]
+    if (button[6] || lastPad[6]) ctx.aim = button[6]
+    for (const [j, key] of Object.entries(keys))
+      if (button[j] && !lastPad[j]) {
+        if (key === 'switch') {
+          if (ctx.turret?.status()) ctx.turret.cycle()
+          else if (ctx.phase === 'foot') a.toggle()
+        } else action(key)
+      }
+    lastPad = button
   }
   document.addEventListener('pointerlockchange', () => {
     if (!locked() && !ctx.paused) {

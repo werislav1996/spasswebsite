@@ -1,3 +1,29 @@
+import { fahrklang } from '../../swiss-fuhrpark.js'
+
+// Der eigene Wagen nutzt die SWISSMAN-Mischung mit getrennten Ketten,
+// Bremslast und Lenkeinschlag. Die Werkstattmotoren bleiben als räumliche
+// Quelle für fremde Fahrzeuge und als Klangfarbe des eigenen Modells.
+function cabin(ctx, v, c) {
+  const vehicle = v && {
+    id: v.id,
+    kind: c.air ? 'heli' : c.tank ? 'tank' : 'car',
+    speed: v.speed,
+    steer: v.steer,
+    antrieb: {
+      last: v.throttle || 0,
+      bremslicht: v.braking ? 1 : 0,
+      lastL: v.speed + v.turn * 1.42,
+      lastR: v.speed - v.turn * 1.42,
+    },
+    lafette: { rotor: v.power },
+  }
+  const sw = { seat: v?.id, ride: { flotte: v ? [vehicle] : [] } }
+  fahrklang({ p: ctx.player, sw }, (clip, level, pan, smooth, hz, rate, key) => {
+    const tone = v?.kind === 'Mi8' ? 0.84 : c?.btr ? 0.87 : 1
+    ctx.airSound.loop(clip, level * (v?.power ?? 0), pan, smooth, hz, rate * tone, key)
+  })
+}
+
 // Kurze nahtlose Motoraufnahmen werden einmal pro Bauart synthetisiert.
 // Keine Autoplay-Kontexte. Ton läuft nur über den Audiokontext des Einsatzes.
 const { sin, cos, PI, abs, min, max, hypot } = Math
@@ -35,7 +61,12 @@ function sample(audio, kind, air) {
 export function motoren(ctx) {
   const samples = new Map(),
     playing = new Map()
+  let inside
   function stop(v) {
+    if (v === inside) {
+      cabin(ctx)
+      inside = null
+    }
     const a = playing.get(v)
     if (!a) return
     a.source.stop()
@@ -69,12 +100,24 @@ export function motoren(ctx) {
       source.start(0, Math.random())
       playing.set(v, (voice = { source, gain, pan }))
     }
+    const canHear = own && ctx.airSound?.loop && ctx.phase === 'vehicle'
+    if (canHear) {
+      cabin(ctx, v, c)
+      inside = v
+    } else if (inside === v) {
+      cabin(ctx)
+      inside = null
+    }
     const t = audio.currentTime
+    const dt = ctx.time - (voice.time ?? ctx.time)
+    const radial = dt > 0 && dt < 1 ? min(95, max(-95, (d - voice.distance) / dt)) : 0
+    voice.distance = d
+    voice.time = ctx.time
     const rev = abs(v.speed / c.top)
     const frequency = c.air ? 0.21 + 0.79 * v.power + rev * 0.048 : 0.6 + rev * 0.8
     const volume = ((c.air ? 0.31 : 0.28) * v.power) / (1 + (d / (c.air ? 38 : 14)) ** 1.55)
-    voice.gain.gain.setTargetAtTime(volume, t, 0.06)
-    voice.source.playbackRate.setTargetAtTime(frequency, t, 0.1)
+    voice.gain.gain.setTargetAtTime(volume * (canHear ? 0.36 : 1), t, 0.06)
+    voice.source.playbackRate.setTargetAtTime(frequency * (343 / (343 + radial)), t, 0.1)
     if (voice.pan) {
       const lateral = (dx * cos(player.yaw) + dz * sin(player.yaw)) / max(2, d)
       voice.pan.pan.setTargetAtTime(own ? 0 : min(1, max(-1, lateral)), t, 0.09)

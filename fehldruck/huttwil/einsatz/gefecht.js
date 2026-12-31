@@ -1,6 +1,7 @@
 import { clamp } from './auftraege.js'
 const T = globalThis.THREE
 const vector = () => new T.Vector3()
+import { spielerschaden } from '../../trefferwert.js'
 export function createCombat(ctx) {
   const { player: p, scene, netz, height } = ctx
   const pool = [],
@@ -65,7 +66,32 @@ export function createCombat(ctx) {
       o.scale.set(r, r, l)
     }
   }
-  function update() {
+  const rounds = []
+  function launch(from, dir, options) {
+    const at = vector().copy(from),
+      v = vector().copy(dir).normalize()
+    rounds.push({ at, v, options, left: options.range || 1500 })
+  }
+  function update(dt = 0) {
+    for (let i = rounds.length - 1; i >= 0; i--) {
+      const { at, v, options: opt, left } = rounds[i]
+      const length = Math.min(left, dt * opt.speed)
+      if (!length) continue
+      const hit = ordnance(at, v, length)
+      const to = hit?.point ?? at.clone().addScaledVector(v, length)
+      ctx.infantry.suppress?.(at, to, opt, hit?.target)
+      if (length > 1) fx(at, to, opt.radius > 4 ? 'tank' : 'rifle', true)
+      if (hit || length >= left) {
+        rounds.splice(i, 1)
+        if (hit) {
+          impact(to, v, { ...opt, silent: true }, hit)
+          if (opt.caliber || opt.bord) ctx.airSound?.impact(opt.caliber || 'spreng')
+        }
+      } else {
+        at.copy(to)
+        rounds[i].left -= length
+      }
+    }
     for (const o of pool) {
       if (!o.visible) continue
       const { birth, life, ball, size } = o.userData,
@@ -84,6 +110,7 @@ export function createCombat(ctx) {
   // Sichtschutz im Raum berücksichtigt Türe, Möbel und Zwischendecken.
   // Ausserhalb schneiden wir das echte Dachnetz und das Höhenprofil.
   function clear(a, b) {
+    if (ctx.monument?.blocked(a, b)) return false
     const interior = ctx.infantry?.insideVisible(a, b)
     if (interior !== undefined) return interior
     if (!netz.sichtbar(a, b)) return false
@@ -119,53 +146,134 @@ export function createCombat(ctx) {
     }
     return max
   }
-  function shoot(from, dir, { damage = 30, range = 1600, radius = 0, spread = 0, silent = false } = {}) {
-    const direction = vector().copy(dir)
-    if (spread) direction.add(shot.randomDirection().multiplyScalar(Math.random() * spread)).normalize()
-    const army = ctx.infantry,
-      cars = ctx.vehicles
-    const unit = army.raycast(from, direction, range),
-      car = cars.raycast(from, direction, unit?.distance ?? range)
+  // Entfernung und Treffer gehören zu derselben Teilstrecke. Flugkörper werden
+  // erst beim Kontakt gewertet, auch wenn sich seit dem Start ein Ziel bewegt.
+  function ordnance(from, dir, range = 1600) {
+    const unit = ctx.infantry.raycast(from, dir, range),
+      car = ctx.vehicles.raycast(from, dir, unit?.distance ?? range)
     const hit = car || unit,
       limit = hit?.distance ?? range
-    const to = vector().copy(from).addScaledVector(direction, limit)
-    // Beim direkten Treffer an der offenen Tür keine verlängerte Strahlprobe
-    // durch die nächste Wand. Rauch beeinflusst Sicht, aber hält keine Kugeln auf.
-    const direct = hit && clear(from, to)
-    if (!direct) to.copy(from).addScaledVector(direction, trace(from, direction, limit))
-    fx(from, to, radius > 2 ? 'tank' : 'rifle', silent)
-    let confirmed = false
+    const point = vector().copy(from).addScaledVector(dir, limit)
+    if (hit && clear(from, point))
+      return {
+        distance: limit,
+        point,
+        target: hit.target,
+        zone: hit.zone,
+        contact: hit.contact,
+        system: car ? ctx.vehicles : ctx.infantry,
+      }
+    const distance = trace(from, dir, limit)
+    if (distance >= limit) return null
+    return { distance, point: point.copy(from).addScaledVector(dir, distance) }
+  }
+  function impact(
+    point,
+    dir,
+    {
+      damage = 30,
+      splashDamage = damage,
+      radius = 0,
+      silent = false,
+      caliber,
+      id,
+      load,
+      source,
+      serial,
+      bord = false,
+    } = {},
+    hit,
+  ) {
+    const to = vector().copy(point),
+      { infantry: army, vehicles: cars } = ctx
+    let result = ''
     function apply(system, target, amount) {
-      system.damage(target, amount, to)
-      confirmed = true
+      if (target.hp <= 0 || target.convoy) return
+      if (
+        id === 'gatling' &&
+        caliber === 'minigun' &&
+        target.kind === 'Steinbock' &&
+        target === hit?.target
+      ) {
+        result = 'Abpraller'
+        return
+      }
+      if (system === cars) {
+        const outcome = cars.damage(target, amount, to, { id, load, bord, druck: target !== hit?.target })
+        if (target.hp <= 0) ctx.strip?.start(target, { id, special: true, vehicle: true, at: to.clone() })
+        if (outcome && result !== 'Zerstört') result = outcome
+      } else
+        system.damage(target, amount, to, {
+          id,
+          load,
+          bord,
+          radius,
+          caliber,
+          dir,
+          source,
+          serial,
+          contact: target === hit?.target ? hit.contact : undefined,
+          zone: target === hit?.target ? hit.zone : null,
+        })
+      if (target.hp <= 0) result = system === cars ? 'Zerstört' : 'Ausgeschaltet'
+      else if (!result) result = 'Treffer'
     }
-    if (direct) apply(car ? cars : army, hit.target, damage)
+    if (hit?.target) apply(hit.system, hit.target, damage)
     if (radius > 0) {
-      fx(from, to, 'explosion', silent && radius < 2, clamp(radius * 0.34, 0.6, 8))
-      const center = to.clone().addScaledVector(direction, -0.21)
+      fx(to, to, 'explosion', silent, clamp(radius * 0.34, 0.6, 8))
+      if (silent && radius >= 2 && !caliber && !bord)
+        ctx.airSound?.impact(id === 'rocket' ? 'schwer' : 'spreng')
+      const center = to.clone().addScaledVector(dir, -0.21)
       for (const system of [army, cars]) {
         for (const target of system === army ? army.units : cars.list) {
-          if (target.hp <= 0 || target === cars.current || (direct && target === hit.target)) continue
+          if (target.hp <= 0 || target === cars.current || target === hit?.target) continue
           const body = vector().copy(target)
           body.y += system === army ? 1 : Math.min(target.h * 0.5 || 1, 2)
           const d = center.distanceTo(body)
-          if (d < radius && clear(center, body)) apply(system, target, damage * (1 - d / radius))
+          if (d < radius && clear(center, body)) apply(system, target, splashDamage * (1 - d / radius))
         }
       }
-    } else if (direct || limit < range || from.distanceTo(to) < range - 0.05) fx(from, to, 'hit', true, 0.14)
-    if (confirmed) ctx.hitUntil = ctx.time + 0.19
+    } else if (hit) fx(to, to, 'hit', true, 0.14)
+    if (result) {
+      ctx.hitUntil = ctx.time + 0.19
+      if (caliber && ctx.flight?.air()) ctx.flight.feedback?.(result)
+    }
     return to
+  }
+  function shoot(from, dir, options = {}) {
+    const { range = 1600, spread = 0, radius = 0, silent = false } = options
+    const direction = vector().copy(dir)
+    if (spread) direction.add(shot.randomDirection().multiplyScalar(Math.random() * spread)).normalize()
+    const hit = ordnance(from, direction, range)
+    const to = hit?.point ?? vector().copy(from).addScaledVector(direction, range)
+    ctx.infantry.suppress?.(from, to, options, hit?.target)
+    fx(from, to, radius > 2 ? 'tank' : 'rifle', silent)
+    return impact(to, direction, { ...options, source: from }, hit)
   }
   function hitPlayer(amount, label = 'Treffer', from) {
     if (!['foot', 'vehicle', 'support'].includes(ctx.phase) || ctx.time < ctx.shieldUntil || p.hp <= 0) return
+    if (ctx.vehicles.hitConvoy?.(amount, from)) return
     if (ctx.vehicles.current) {
-      ctx.vehicles.damage(ctx.vehicles.current, amount, from || p)
+      ctx.vehicles.damage(ctx.vehicles.current, amount, from || p, { incoming: true })
       return
     }
     if (from && ctx.arsenal?.blocked(from)) return
-    p.hp = Math.max(0, p.hp - amount)
+    spielerschaden(p, Math.round(amount))
+    ctx.airSound?.cue?.(p.hp ? 'hurt' : 'death')
+    if (from) ctx.hitFrom = { x: from.x, z: from.z }
     ctx.lastHit = ctx.time
     if (p.hp <= 0) ctx.die(label)
   }
-  return { visible, trace, fx, shoot, hitPlayer, effects: update }
+  return {
+    visible,
+    trace,
+    fx,
+    shoot,
+    ordnance,
+    launch,
+    impact,
+    hitPlayer,
+    effects: update,
+    inFlight: (art) => rounds.filter((q) => q.options.art === art).length,
+  }
 }

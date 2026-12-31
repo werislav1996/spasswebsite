@@ -131,6 +131,21 @@ export function createMap(ctx) {
         c.fillText(p.name, a + 13, b + 4)
       }
     }
+    const train = missions.story?.train?.()
+    for (const landmark of [ctx.monument, train]) {
+      if (!landmark) continue
+      const [a, b] = xy(landmark)
+      c.fillStyle = '#112023'
+      c.fillRect(a - 7, b - 10, 14, 20)
+      c.fillStyle = landmark === train ? mint : gold
+      c.fillRect(a - 3, b - 7, 6, 14)
+      if (k > 0.35 || missions.story || landmark === pick) {
+        c.fillStyle = '#101f22e8'
+        c.fillRect(a + 9, b - 9, c.measureText(landmark.name).width + 8, 18)
+        c.fillStyle = gold
+        c.fillText(landmark.name, a + 13, b + 4)
+      }
+    }
     if (q && !q.id) {
       c.strokeStyle = gold
       c.lineWidth = 3
@@ -205,7 +220,9 @@ export function createMap(ctx) {
       if (!anchor || Math.hypot(e.clientX - anchor.x, e.clientY - anchor.z) > 7) return
       const point = { x: x + (e.offsetX - w / 2) / k, z: z + (e.offsetY - h / 2) / k, name: 'Wegpunkt' }
       if (!ctx.floor.inside(point.x, point.z)) return
-      const nearest = [...infantry.posts].sort(byDistance(point))[0]
+      const nearest = [...infantry.posts, ctx.monument, missions.story?.train?.()]
+        .filter(Boolean)
+        .sort(byDistance(point))[0]
       pick = dist(point, nearest) * k < 19 ? nearest : point
       select(pick)
       draw()

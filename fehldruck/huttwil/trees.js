@@ -433,20 +433,22 @@ export function drawTrees({THREE,root,material,height,ways,ground,trees,footEdge
  const groups=baumbestand(ways,ground,trees,footEdge),ink=material(0xffffff,48)
  kontakt?.staemme(groups,size)
  let lastX=Infinity,lastZ=Infinity
- return function updateTrees(x,z){
+ function updateTrees(x,z){
    if(Math.abs(x-lastX)+Math.abs(z-lastZ)<12)return
    lastX=x;lastZ=z
    for(const g of groups){
      const d=Math.hypot(Math.max(0,g.ox-x,x-g.ox-size),Math.max(0,g.oz-z,z-g.oz-size))
      const lod=d>(g.lod?1060:1000)?0:d<(g.lod===3?86:65)?3:d>=(g.lod>=2?253:224)?1:2
-     if(g.lod===lod)continue
+     if(g.lod===lod&&!g.changed)continue
+     g.changed=false
      if(g.mesh){
        root.remove(g.mesh)
        g.mesh.geometry.dispose()
        g.mesh=null
      }
-     if(lod){
-       g.mesh=new THREE.Mesh(treeGeometry(THREE,g.items,height,lod),ink)
+     const items=g.sicht??g.items
+     if(lod&&items.length){
+       g.mesh=new THREE.Mesh(treeGeometry(THREE,items,height,lod),ink)
        g.mesh.name='Bäume '+g.ox+'/'+g.oz
        g.mesh.layers.enable(2)
        root.add(g.mesh)
@@ -454,4 +456,40 @@ export function drawTrees({THREE,root,material,height,ways,ground,trees,footEdge
      g.lod=lod
    }
  }
+ // Nur auf Anforderung der Mission. Keine Datenänderung am Bestand.
+ // Ausserhalb der Sichtstrahlen bleiben die vorhandenen Kacheln im GPU-Puffer.
+ updateTrees.baumsicht=(eye,points=[])=>{
+   const rays=points.map(p=>{
+     const dx=p.x-eye.x,dy=p.y-eye.y,dz=p.z-eye.z
+     return {dx,dy,dz,k:1/Math.max(1,dx*dx+dz*dz)}
+   })
+   const x=points.map(p=>p.x),z=points.map(p=>p.z)
+   const l=Math.min(...x,eye?.x??Infinity)-20,r=Math.max(...x,eye?.x??-Infinity)+20
+   const n=Math.min(...z,eye?.z??Infinity)-20,s=Math.max(...z,eye?.z??-Infinity)+20
+   function frei(tree){
+     const dx=tree.x-eye.x,dz=tree.z-eye.z
+     const radius=1.5*tree.r+5.5
+     let base
+     for(const v of rays){
+       const f=clip((dx*v.dx+dz*v.dz)*v.k)
+       if((dx-f*v.dx)**2+(dz-f*v.dz)**2>radius*radius)continue
+       base??=height(tree.x,tree.z)
+       const y=eye.y+f*v.dy
+       if(base<y+3&&base+tree.h>y-3)return false
+     }
+     return true
+   }
+   for(const g of groups){
+     let next
+     if(g.ox<r&&g.ox+size>l&&g.oz<s&&g.oz+size>n){
+       const list=g.items.filter(frei)
+       if(list.length<g.items.length)next=list
+     }
+     if(next===g.sicht||next&&g.sicht&&next.length===g.sicht.length&&next.every((v,i)=>v===g.sicht[i]))continue
+     g.sicht=next
+     g.changed=true
+     lastX=Infinity
+   }
+ }
+ return updateTrees
 }

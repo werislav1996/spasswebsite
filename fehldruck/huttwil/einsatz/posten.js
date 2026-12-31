@@ -1,3 +1,5 @@
+import { createSquad } from './trupp.js'
+import { createSoldierHits } from './soldatentreffer.js'
 import { world, dist, oben } from './soldatenwelt.js'
 import { soldiersView } from './soldatenbild.js'
 
@@ -10,13 +12,6 @@ const roles = {
   sniper: { name: 'Scharfschütze', hp: 90, range: 240, speed: 2.5, damage: 22, burst: 1, pause: 5.4 },
 }
 const T = globalThis.THREE
-const hitboxes = [
-  [0.27, 0.265],
-  [0.68, 0.287],
-  [1.098, 0.335],
-  [1.36, 0.286],
-  [1.57, 0.216],
-]
 const clamp = T.MathUtils.clamp
 const armed = (phase) => phase === 'foot' || phase === 'vehicle' || phase === 'support'
 const turn = (u, angle, dt) => {
@@ -32,11 +27,14 @@ export function createInfantry(ctx) {
   const view = soldiersView(ctx)
   const units = [],
     index = new Map()
+  const squad = createSquad(ctx, units, roles, map),
+    hits = createSoldierHits(ctx)
   const saved = ctx.saved?.infantry ?? {},
     dead = new Set(saved.dead)
   const changes = new Map((saved.units ?? []).map((u) => [u.id, u]))
   let alarm = 0,
     quiet = 0,
+    order = 0,
     serial = saved.serial ?? 0
   for (const p of posts) p.captured = saved.posts?.includes(p.id) ?? false
 
@@ -49,6 +47,7 @@ export function createInfantry(ctx) {
     const u = {
       id,
       kind,
+      order: order++,
       role: data.name,
       maxHp: data.hp,
       hp: s?.hp ?? data.hp,
@@ -82,6 +81,8 @@ export function createInfantry(ctx) {
       rig: null,
       target: null,
     }
+    hits.restore(u, s)
+    squad.restore(u, s?.squad)
     index.set(id, u)
     units.push(u)
     return u
@@ -92,8 +93,8 @@ export function createInfantry(ctx) {
       add(u.id, u, u.kind, { postId: u.postId, deployed: true })
     }
 
-  function deploy(x, y, z, postId, kind = 'soldat', sourceId) {
-    const id = 'trupp/' + (sourceId ?? ++serial)
+  function deploy(x, y, z, postId, kind = 'soldat', sourceId, story) {
+    const id = (story ? 'story/' + story + '/' : 'trupp/') + (sourceId ?? ++serial)
     if (index.has(id)) return index.get(id)
     if (dead.has(id)) return
     kind = Object.hasOwn(roles, kind) ? kind : 'soldat'
@@ -108,13 +109,42 @@ export function createInfantry(ctx) {
           !units.some((u) => u.hp > 0 && u.layer === 'street' && dist(p, u) < 1.25),
       ) ?? map.free(x, z, 35)
     if (!p) return
-    const u = add(id, p, kind, { postId, deployed: true })
+    const u = add(id, p, kind, { postId, deployed: true, story })
     u.alert = ctx.time + 10
     u.next = ctx.time + 1.2
     u.yaw = toward(u, ctx.player)
     u.spotted = ctx.time + 3
     ctx.dirty()
     return u
+  }
+
+  function storySpawn(q, kind, tag) {
+    if (!tag) return
+    if (q.roof) {
+      const roof = map.lookout({ x: q.x, z: q.z, y: ctx.height(q.x, q.z) }, null, 2300)
+      if (roof && !units.some((u) => u.hp > 0 && u.layer === 'roof' && dist(u, roof) < 1.5)) {
+        const u = add('story/' + tag + '/' + ++serial, roof, kind, { story: tag, layer: 'roof' })
+        u.alert = ctx.time + 12
+        u.next = ctx.time + 1.45
+        u.yaw = toward(u, ctx.player)
+        return u
+      }
+    }
+    return deploy(q.x, q.y, q.z, null, kind, undefined, tag)
+  }
+  function storyAlive(tag) {
+    return units.filter((u) => u.story === tag && u.hp > 0)
+  }
+  function storyClear(tag) {
+    if (!tag) return
+    for (let i = units.length - 1; i >= 0; i--) {
+      const u = units[i]
+      if (u.story !== tag) continue
+      squad.forget(u)
+      view.release(u)
+      index.delete(u.id)
+      units.splice(i, 1)
+    }
   }
 
   function enemies(post) {
@@ -135,50 +165,17 @@ export function createInfantry(ctx) {
       posts: posts.filter((p) => p.captured).map((p) => p.id),
       dead: [...dead],
       serial,
-      units: units
-        .filter((u) => u.hp > 0 && (u.deployed || u.hp !== u.maxHp || u.heal || dist(u, u.home) > 0.01))
-        .map(({ id, kind, hp, x, y, z, yaw, heal, deployed, postId }) => ({
-          id,
-          kind,
-          hp,
-          x,
-          y,
-          z,
-          yaw,
-          heal,
-          deployed,
-          postId,
-        })),
+      units: units.flatMap((u) => {
+        if (u.hp <= 0 || u.story) return []
+        const state = squad.save(u)
+        if (!state && !u.deployed && u.hp === u.maxHp && !u.heal && dist(u, u.home) <= 0.01) return []
+        const { id, kind, hp, x, y, z, yaw, heal, deployed, postId } = u
+        return [{ id, kind, hp, x, y, z, yaw, heal, deployed, postId, injury: hits.save(u), squad: state }]
+      }),
     }
   }
-
-  // Trefferzonen bleiben bei jedem grafischen Detailgrad identisch.
   function raycast(from, dir, max = 1600) {
-    let distance = max,
-      target = null
-    for (const u of units) {
-      if (u.hp <= 0) continue
-      const dx = u.x - from.x,
-        dz = u.z - from.z,
-        dy = u.y - from.y
-      const xy = dx * dir.x + dz * dir.z,
-        r2 = dx * dx + dz * dz
-      if (r2 > (distance + 1) ** 2) continue
-      const h = 1 - 0.32 * u.crouch
-      for (const [y, r] of hitboxes) {
-        const vertical = dy + y * h
-        const d = xy + vertical * dir.y
-        if (d < 0 || d > distance + r) continue
-        const q = r * r - r2 - vertical * vertical + d * d
-        if (q < 0) continue
-        const hit = Math.max(0.01, d - Math.sqrt(q))
-        if (hit < distance) {
-          target = u
-          distance = hit
-        }
-      }
-    }
-    return target ? { target, distance } : null
+    return hits.raycast(units, from, dir, max)
   }
 
   function alert(u, duration) {
@@ -190,10 +187,11 @@ export function createInfantry(ctx) {
       ally.alert = Math.max(ally.alert, until)
     }
   }
-  function damage(u, amount, point) {
+  function damage(u, amount, point, info) {
     if (u.hp <= 0 || !(amount > 0)) return
-    const head = point && point.y > u.y + 1.435 * (1 - 0.32 * u.crouch) && dist(point, u) < 0.25
-    u.hp = Math.max(0, u.hp - amount * (head ? 2.35 : 1))
+    const result = hits.damage(u, amount, point, info)
+    squad.onDamage(u, point)
+    if (result && point) ctx.airSound?.hit?.(u, result)
     u.hurt = ctx.time
     u.spotted = ctx.time + 6
     u.choose = 0
@@ -202,7 +200,7 @@ export function createInfantry(ctx) {
       u.dead = ctx.time
       u.lift = 0
       u.speed = 0
-      dead.add(u.id)
+      if (!u.story) dead.add(u.id)
     }
     ctx.dirty()
   }
@@ -291,11 +289,12 @@ export function createInfantry(ctx) {
     const travelling = u.layer !== 'roof' && (u.kind !== 'mg' || !u.see || u.hp < u.maxHp * 0.6)
     if (travelling && u.choose <= t) choose(u, t, enemy, range)
     if (!travelling) u.target = null
+    squad.steer(u)
     const p = u.target
     let speed = 0
     if (p) {
       const d = dist(p, u),
-        pace = combat ? roles[u.kind].speed : 1.25
+        pace = (combat ? roles[u.kind].speed : 1.25) * squad.pace(u)
       const len = Math.min(d, pace * dt)
       if (d < 0.05) u.target = null
       else {
@@ -321,25 +320,6 @@ export function createInfantry(ctx) {
     u.speed = lerp(u.speed, speed, dt * 10)
   }
 
-  function heal(u, t) {
-    if (u.kind !== 'sani' || u.heal >= 2 || t - u.lastHeal < 9 || t - u.hurt < 2) return
-    const wounded = units.find(
-      (a) =>
-        a !== u &&
-        a.hp > 0 &&
-        a.hp < a.maxHp * 0.7 &&
-        Math.abs(u.y - a.y) < 1.4 &&
-        dist(u, a) < 5.5 &&
-        clearAim(oben(u), oben(a)),
-    )
-    if (!wounded) return
-    wounded.hp = Math.min(wounded.maxHp, wounded.hp + 24)
-    u.heal++
-    u.lastHeal = t
-    u.next = Math.max(u.next, t + 1.3)
-    ctx.dirty()
-  }
-
   function observe(u, t, enemy, range) {
     const data = roles[u.kind],
       sniper = u.kind === 'sniper'
@@ -360,7 +340,6 @@ export function createInfantry(ctx) {
       // Ein Gegner direkt vor dem Spieler ist auch ohne Aufklärung kenntlich.
       if (range < 24) u.spotted = Math.max(u.spotted, t + 1.6)
     } else if (noisy) u.alert = t + 5
-    heal(u, t)
     u.think = t + 0.19 + Math.random() * 0.11
   }
 
@@ -387,18 +366,23 @@ export function createInfantry(ctx) {
     }
     u.shot = t
     u.spotted = t + 5
-    ctx.fx(u.rig?.muzzle() ?? from, to, 'enemy')
-    if (hit) ctx.hitPlayer(data.damage, u.role, from)
-    if (++u.burst < data.burst) u.next = t + 0.143
+    const w = squad.profile(u)
+    const source = u.rig?.muzzle() ?? from
+    const sounded = ctx.airSound?.enemy?.(w.id, source)
+    ctx.fx(source, to, 'enemy', !!sounded)
+    if (++u.burst < w.burst) u.next = t + w.cadence
     else {
       u.next = t + data.pause * (0.8 + Math.random() * 0.4)
       u.burst = 0
     }
+    squad.fired(u)
+    if (hit) ctx.hitPlayer(w.damage, u.role, from)
   }
 
   function update(dt) {
     const t = ctx.time,
       player = ctx.player
+    squad.update(dt)
     const active = armed(ctx.phase) && player.hp > 0
     const focus = ctx.flight?.air() ? ctx.flight.center : null
     const enemy = oben(player, ctx.phase === 'vehicle' ? 1.2 : (player.eyeHeight ?? 1.68) - 0.32)
@@ -408,10 +392,20 @@ export function createInfantry(ctx) {
     for (const u of units) {
       if (u.hp <= 0) continue
       const d = dist(u, player)
-      if (d > (u.kind === 'sniper' ? 265 : 148) && (!focus || dist(u, focus) > 160)) {
+      if (!u.story && d > (u.kind === 'sniper' ? 265 : 148) && (!focus || dist(u, focus) > 160)) {
         u.see = false
         u.speed = 0
         continue
+      }
+      if (u.impulse) {
+        const v = u.impulse,
+          push = dt * v.speed
+        const x = u.x + push * v.x,
+          z = u.z + push * v.z
+        const y = u.layer === 'roof' ? undefined : step(u, x, z, u.y)
+        if (y !== undefined && !ctx.vehicles?.contains?.(x, z)) Object.assign(u, { x, y, z })
+        v.speed *= Math.exp(-dt * 7)
+        if (v.speed < 0.1) u.impulse = null
       }
       if (u.stunnedUntil > t) {
         u.lift = 0
@@ -422,8 +416,10 @@ export function createInfantry(ctx) {
       }
       if (!active) u.see = false
       else if (t >= u.think) observe(u, t, enemy, d)
+      if (active) squad.before(u, dt, enemy, d)
+      u.loading = squad.loading(u)
       walk(u, dt, t, enemy, d)
-      const attacking = u.see && active
+      const attacking = u.see && active && squad.canShoot(u)
       if (attacking) {
         turn(u, toward(u, enemy), dt)
         u.pitch = Math.atan2(enemy.y - u.y - 1.33, d)
@@ -442,7 +438,7 @@ export function createInfantry(ctx) {
     for (const u of visible) {
       if (ctx.phase === 'dead' || !player.hp) break
       if (!u.burst && units.filter((a) => a.hp > 0 && t - a.shot < 1.2 && a !== u).length >= 3) continue
-      fire(u, t, enemy, dist(u, player))
+      if (squad.canShoot(u)) fire(u, t, enemy, dist(u, player))
     }
     const level = active ? Math.min(5, Math.ceil((contact + 2 * watching) / 4)) : 0
     if (level >= alarm) {
@@ -456,6 +452,7 @@ export function createInfantry(ctx) {
     if (
       (ctx.phase === 'foot' || ctx.phase === 'vehicle') &&
       player.hp > 0 &&
+      !ctx.missions?.story &&
       !ctx.haken?.fahrt &&
       !ctx.lift
     ) {
@@ -480,6 +477,10 @@ export function createInfantry(ctx) {
     raycast,
     damage,
     deploy,
+    storySpawn,
+    storyAlive,
+    storyClear,
+    suppress: squad.suppress,
     postAt,
     insideVisible,
     remaining,

@@ -25,6 +25,7 @@ import {loadWays,drawWays,sidewalks} from './ways.js'
 import {drawMarkings} from './markings.js'
 import {loadBuildings} from './buildings.js'
 import {drawHouses} from './houses.js'
+import {soldatendenkmal} from './soldatendenkmal.js'
 import {ground,places} from './ground.js'
 import {dachformen} from './dachnetz.js'
 import {greifhaken} from './greifhaken.js'
@@ -78,6 +79,7 @@ async function start(){
  const floor=ground(buildings,height,paths.passable)
  const kontakt=bodenkontakt(THREE,buildings,floor)
  const model={THREE,root,kit,material,buildings,ways,trees,height,ground:floor,kontakt,dachformen:dachformen()}
+ const monument=soldatendenkmal(model)
  const updateWays=drawWays({...model,height:paths.base})
  const updatePaths=paths.draw(model)
  const updateTerrain=drawTerrain({...model,height:paths.base,surface:updateWays.surface})
@@ -107,6 +109,7 @@ async function start(){
  const updateAutos=zeichneAutos(model)
  const updateGardens=drawGardens(model)
  const updateTrees=drawTrees(model)
+ if(einsatz)model.baumsicht=updateTrees.baumsicht
  kit.finish()
  detail.traverse(o=>o.layers.enable(2))
  const updateDetails=sichtweite(detail,THREE)
@@ -120,6 +123,7 @@ async function start(){
  const seil=hakenbild(THREE,scene,camera,haken,player)
  // Gleicher Kartenaufbau, getrennte Eingaben, Simulation und Spielstände.
  function umgebung(x,z){
+   monument.update(x,z,performance.now()*.001)
    kontakt.update(x,z)
    updateTerrain(x,z)
    updateWays(x,z)
@@ -135,7 +139,7 @@ async function start(){
    done()
    const {startEinsatz,error}=await modul
    if(error)throw error
-   await startEinsatz({model,scene,camera,renderer,canvas,player,floor,innen,haken,netz:haken.netz,
+   await startEinsatz({model,monument,scene,camera,renderer,canvas,player,floor,innen,haken,netz:haken.netz,
      seil,uhr,fall,shade,ton,umgebung,height,klima,wetter})
    done()
    $('#load').hidden=true

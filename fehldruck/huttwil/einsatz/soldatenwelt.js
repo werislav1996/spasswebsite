@@ -167,8 +167,8 @@ export function world(ctx) {
     }
   }
   // Ein Posten auf dem Dach braucht eine einsehbare Kante und festen Stand.
-  function lookout(origin, id) {
-    for (let i = 2; i < 440; i++) {
+  function lookout(origin, id, samples = 440) {
+    for (let i = 2; i < samples; i++) {
       const a = i * golden,
         d = Math.sqrt(i * 0.86)
       const x = origin.x + d * Math.sin(a),
@@ -295,5 +295,5 @@ export function world(ctx) {
       }
     }
   }
-  return { posts, byId, postAt, insideVisible, roomAt, free, populate }
+  return { posts, byId, postAt, insideVisible, roomAt, free, lookout, populate }
 }

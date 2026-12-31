@@ -1,3 +1,5 @@
+import { dienstfigur } from '../../actors.js'
+import { soldierActor } from './soldatentreffer.js'
 import { soldier } from './crew.js'
 const T = globalThis.THREE
 const box = new T.BoxGeometry(),
@@ -82,28 +84,58 @@ export function soldiersView(ctx) {
   const distant = new T.InstancedMesh(distantModel(), new T.MeshStandardMaterial({ vertexColors: true }), 512)
   distant.frustumCulled = false
   group.add(distant)
+  const world = {
+    armory: 5,
+    op: 'huttwil',
+    p: ctx.player,
+    hof: { wagen: [] },
+    t: 0,
+    huttwilBoden(e, x, z) {
+      const h = ctx.height?.(x, z) ?? e.y
+      return { x, z, y: Math.abs(h - e.y) < 0.2 ? h : e.y, stufe: false }
+    },
+  }
+  function detailed(u, t) {
+    const actor = soldierActor(u, t)
+    const grade = u.kind === 'mg' ? 'laborVisier' : u.kind === 'sturm' ? 'laborWeste' : null
+    const r = dienstfigur(group, actor, world, grade)
+    if (u.kind === 'sniper') {
+      r.glint = new T.Mesh(box, new T.MeshBasicMaterial({ color: 0xfff5ca }))
+      r.glint.position.set(0, 0.094, 0.34)
+      r.weapon.add(r.glint)
+    }
+    if (u.kind === 'sani') {
+      for (const sign of [-1, 1]) {
+        gear(r.node, 0xf0f0dc, sign * 0.293, 1.34, 0.05, 0.048, 0.154, 0.135)
+        gear(r.node, 0x379573, sign * 0.32, 1.34, 0.05, 0.015, 0.036, 0.097)
+        gear(r.node, 0x379573, sign * 0.32, 1.34, 0.05, 0.015, 0.097, 0.036)
+      }
+    }
+    return r
+  }
   const rooms = new Map(ctx.innen.raeume.map((r) => [r.key, r.gruppe]))
   function release(u) {
     if (!u.rig) return
     u.rig.node.visible = false
-    pool.get(u.kind).push(u.rig)
+    pool.get(u.rig.key).push(u.rig)
     u.rig = null
   }
   function draw(units, t) {
+    world.t = t
     const cam = ctx.camera?.position ?? ctx.player
     let count = 0
     for (const u of units) {
       const r = u.layer === 'room' && rooms.get(u.postId)
       const d2 = (u.x - cam.x) ** 2 + (u.z - cam.z) ** 2 + (u.y - cam.y) ** 2
       if (
-        (u.hp <= 0 && (!u.rig || t - u.dead > 5)) ||
+        (u.hp <= 0 && !(t < u.stripUntil) && (!u.rig || t - u.dead > 5)) ||
         (r && (!r.visible || !r.parent.visible)) ||
         d2 > 1600 ** 2
       ) {
         release(u)
         continue
       }
-      const range = u.kind === 'sniper' && u.lift > 0.4 ? 265 : 110
+      const range = u.story ? 1100 : u.kind === 'sniper' && u.lift > 0.4 ? 265 : 110
       if (d2 > range ** 2 && u.hp > 0 && count < distant.instanceMatrix.count) {
         release(u)
         dummy.position.set(u.x, u.y, u.z)
@@ -113,22 +145,40 @@ export function soldiersView(ctx) {
         distant.setMatrixAt(count++, dummy.matrix)
         continue
       }
+      // Grosse Kameraentfernung und Zoom gemeinsam betrachten. Der
+      // Kontaktstreifen erzwingt dieselbe Nahfigur auch bei Lufttreffern.
+      const near =
+        t < u.stripUntil ||
+        d2 < (u.rig?.stellen ? 44 : 36) ** 2 ||
+        (d2 < 1100 ** 2 && ctx.camera?.fov < 12 && (u.story || u.kind === 'sniper'))
+      const key = u.kind + (near ? '/nah' : '')
+      if (u.rig && u.rig.key !== key) release(u)
       if (!u.rig) {
-        if (!pool.has(u.kind)) pool.set(u.kind, [])
-        u.rig = pool.get(u.kind).pop() ?? equip(group, u.kind)
+        if (!pool.has(key)) pool.set(key, [])
+        u.rig = pool.get(key).pop() ?? (near ? detailed(u, t) : equip(group, u.kind))
+        u.rig.key = key
         u.rig.node.visible = true
       }
       const { node, pose, glint } = u.rig
-      const fall = u.hp > 0 ? 0 : Math.min(1, (t - u.dead) * 1.85)
-      node.position.set(u.x, u.y + fall * 0.17, u.z)
-      node.rotation.set(fall * 1.55, u.yaw, fall * 0.25, 'YXZ')
-      pose(u.stride, u.speed, 0, u.crouch, 0, t, false, {
-        lift: u.lift,
-        kick: Math.max(0, 1 - (t - u.shot) * 8),
-        pitch: u.pitch,
-        fall,
-        hit: Math.max(0, 1 - (t - u.hurt) * 4),
-      })
+      if (near) {
+        u.rig.stellen(
+          soldierActor(u, t),
+          world,
+          t < u.stripUntil || d2 < 11 ** 2 ? 2 : d2 < 24 ** 2 ? 1 : 0,
+          ctx.options || { gore: 'full', blutmenge: 1 },
+        )
+      } else {
+        const fall = u.hp > 0 ? 0 : Math.min(1, (t - u.dead) * 1.85)
+        node.position.set(u.x, u.y + fall * 0.17, u.z)
+        node.rotation.set(fall * 1.55, u.yaw, fall * 0.25, 'YXZ')
+        pose(u.stride, u.speed, 0, u.crouch, 0, t, false, {
+          lift: u.loading > 0 ? 0 : u.lift,
+          kick: Math.max(0, 1 - (t - u.shot) * 8),
+          pitch: u.pitch,
+          fall,
+          hit: Math.max(0, 1 - (t - u.hurt) * 4),
+        })
+      }
       if (glint) {
         glint.visible = u.hp > 0 && u.lift > 0.8 && u.next - t < 0.95 && u.stunnedUntil <= t
         glint.scale.setScalar(0.085 + 0.044 * Math.sin(t * 13))
@@ -138,5 +188,5 @@ export function soldiersView(ctx) {
     distant.visible = count > 0
     if (count) distant.instanceMatrix.needsUpdate = true
   }
-  return { draw }
+  return { draw, release }
 }

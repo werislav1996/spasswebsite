@@ -1,3 +1,4 @@
+import { flugliste88 } from '../../werkhof-flug88.js'
 import { himmel, ziffern } from '../tageslauf.js'
 import { createMap } from './karte.js'
 import { createHud, stationed } from './anzeige.js'
@@ -97,8 +98,16 @@ export function createTablet(ctx) {
     pause('dead', 'opResult')
     modal.innerHTML = `<div class="opNotice"><small>Einsatz unterbrochen</small><h2>Ausgefallen</h2>
      <p>${esc(reason)} · Dein Weltfortschritt bleibt erhalten.</p>
-     ${btn('again', m.spawn() ? 'Bei ' + esc(m.spawn().name) + ' starten' : 'Erneut abspringen', 'primary')}${menu}</div>`
+     ${btn('again', m.hasStory ? 'Ab Kontrollpunkt' : m.spawn() ? 'Bei ' + esc(m.spawn().name) + ' starten' : 'Erneut abspringen', 'primary')}${menu}</div>`
     click('again', ctx.respawn)
+  }
+  function storyReport(title, r, kind) {
+    pause('report', 'opResult')
+    modal.innerHTML = `<div class="opNotice"><small>Auftrag abgeschlossen · ${r.completed}. Durchgang</small><h2>${esc(title)}</h2>
+    <p>${r.saved} von ${r.people} Menschen ${kind === 'konvoi' ? 'am Bahnhof angekommen' : 'in Sicherheit'}. ${kind === 'konvoi' ? 'In Adlerauge schützt du ihre Weiterfahrt.' : 'Der Zug hat Huttwil verlassen.'}</p>
+    ${btn('free', 'Frei weiterspielen', 'primary')}${btn('map', 'Zur Karte')}</div>`
+    click('free', close)
+    click('map', () => open('map'))
   }
   function captured(post, first) {
     ctx.save(true)
@@ -123,7 +132,7 @@ export function createTablet(ctx) {
        <h3>${esc(q.name)}</h3><p>${q.id ? stationed(ctx, q) : 'Tippe auf die Karte, um ein Ziel zu wählen.'}</p>
        ${!m.current ? btn('mark', ctx.phase === 'ac130' && q.id ? 'Als Absprungziel wählen' : 'Ziel setzen', 'primary') : ''}
        ${flight.air() ? btn('look', 'Sensor ausrichten') : ''}
-       ${own && ['foot', 'vehicle'].includes(ctx.phase) ? btn('go', 'Schnellreise') : ''}
+       ${!m.story && own && ['foot', 'vehicle'].includes(ctx.phase) ? btn('go', 'Schnellreise') : ''}
        ${!m.current && m.bases().length ? btn('clear', 'Ziel löschen') : ''}`
       if (!m.current)
         click('mark', () => {
@@ -160,6 +169,7 @@ export function createTablet(ctx) {
   function jobs() {
     const base = m.base(),
       current = m.current,
+      stories = m.storyChoices(),
       choices = m.choices()
     let html = section('Einsätze', m.completed + ' abgeschlossen · ' + m.bases().length + ' Posten gesichert')
     if (!m.bases().length)
@@ -173,7 +183,9 @@ export function createTablet(ctx) {
       html += card(
         'Aktiv · ' + esc(m.objective().name),
         current.title,
-        current.brief,
+        m.story
+          ? m.story.status() + ' · ' + Math.round(m.story.progress() * 100) + ' % · ' + current.brief
+          : current.brief,
         btn('resume', 'Weiter', 'primary') + btn('cancel', 'Auftrag abbrechen'),
       )
     else if (!base)
@@ -184,7 +196,20 @@ export function createTablet(ctx) {
         btn('map', 'Karte öffnen'),
       )
     else
-      html += `<p>Aufträge ab ${esc(base.name)} · Zum freien Erkunden das Tablet schliessen.</p><div class="opCards">${choices.map((j, i) => card(esc(m.get(j.target).name) + ' · ' + Math.round(dist(base, m.get(j.target))) + ' m', j.title, j.brief, btn('job' + i, 'Starten →', 'primary'))).join('')}</div>`
+      html += `<div class="opStories">${stories
+        .map((j, i) => {
+          const stats = m.records[j.kind]
+          const note = stats ? ' · Zuletzt ' + stats.saved + '/' + stats.people + ' gerettet' : ''
+          return card(
+            '0' + (i + 2) + ' / ' + (j.kind === 'konvoi' ? 'Geschützturm' : 'Soldatendenkmal') + note,
+            j.title,
+            j.brief,
+            btn(j.kind, 'Einsatz starten →', 'primary'),
+          )
+        })
+        .join(
+          '',
+        )}</div><p>Aufträge ab ${esc(base.name)} · Zum freien Erkunden das Tablet schliessen.</p><div class="opCards">${choices.map((j, i) => card(esc(m.get(j.target).name) + ' · ' + Math.round(dist(base, m.get(j.target))) + ' m', j.title, j.brief, btn('job' + i, 'Starten →', 'primary'))).join('')}</div>`
     content.innerHTML = html
     if ($('#op_map')) click('map', () => open('map'))
     if (current) {
@@ -194,6 +219,10 @@ export function createTablet(ctx) {
         jobs()
       })
     }
+    for (const j of stories)
+      click(j.kind, () => {
+        if (m.start(j.kind)) close()
+      })
     choices.forEach((j, i) =>
       click('job' + i, () => {
         if (m.start(j.kind)) {
@@ -204,10 +233,10 @@ export function createTablet(ctx) {
     )
   }
   function air() {
-    const entries = Object.entries(systems)
+    const entries = flugliste88.map((id) => [id, systems[id]])
     content.innerHTML =
       section('Luftunterstützung', '7 Systeme · Unbegrenzt verfügbar') +
-      '<p>WASD oder Ziehen bewegt den Sensor. Q wechselt die Waffe, V das Wärmebild. F beendet die Fernsteuerung. Nach der Landung bleibt dein Soldat am Boden angreifbar.</p><div class="opCards">' +
+      '<p>1–7 wechseln die Station. B wechselt die Waffe oder Kamera. R schaltet das Wärmebild ein, V kehrt es um. M oder Mausrad wechselt die AC-130-Optik. K aktiviert die Beobachtung, I wechselt das Ziel. Leertaste zeigt die Aussenansicht. F beendet die Fernsteuerung. Nach der Landung bleibt dein Soldat am Boden angreifbar.</p><div class="opCards">' +
       entries
         .map(([key, s], i) =>
           card(
@@ -222,7 +251,12 @@ export function createTablet(ctx) {
     for (const [id] of entries)
       click(id, () => {
         if (flight.select(id)) close()
-        else toast('Nach der Landung wieder verfügbar')
+        else
+          toast(
+            ctx.arsenal.remote
+              ? 'Zuerst mit F zum Spieler zurückkehren'
+              : 'Nach der Landung wieder verfügbar',
+          )
       })
   }
   function cars() {
@@ -308,18 +342,32 @@ export function createTablet(ctx) {
       btn('save', 'Speichern') +
       btn('mute', ctx.muted ? 'Ton einschalten' : 'Ton ausschalten') +
       menu +
-      `<div class="opWeather"><label>Wetter <select id="opWeather">${Object.entries(himmel)
+      `<div class="opWeather"><label>Kontaktstreifen <select id="opStripMode"><option value="full">Voll</option><option value="compact">Kompakt</option><option value="off">Aus</option></select></label></div>
+      <div class="opWeather"><label>Wetter <select id="opWeather">${Object.entries(himmel)
         .map(([id, name]) => `<option value="${id}">${name}</option>`)
         .join('')}</select></label>
      <label>Uhrzeit <input type="time" id="opTime" value="${ziffern(s.stunde)}"></label><select aria-label="Tageslauf" id="opRate"><option value="lauf">Tageslauf</option><option value="fest">Zeit anhalten</option><option value="ch">Ortszeit</option></select></div>
-     <div class="opCards">${card('01 / Unterwegs', 'Bewegung', 'WASD gehen · Shift rennen · C ducken · G Greifhaken an der Dachkante · B abseilen · E Lift oder Fahrzeug · Q Sitzwechsel.')}
+     <div class="opCards">${card('01 / Unterwegs', 'Bewegung', 'WASD gehen · Shift rennen · C ducken · G Greifhaken oder vom Dach abseilen · E Lift oder Fahrzeug · Q Sitzwechsel.')}
      ${card('02 / Arsenal', 'Waffen', 'Linksklick feuern · Rechtsklick zielen · R laden · 1 / 2 wechseln · B Alternativfunktion · X Unterlauf · V Optik · I inspizieren.')}
      ${card('03 / Tablet', 'Schnellzugriff', 'Tab oder M Karte · U Arsenal · T Luftunterstützung · J Aufträge · Esc Pause. Auf dem Touchscreen rechts wischen zum Zielen.')}</div>
-     <p><a href="./einsatz/modelle/README.md" target="_blank" rel="noopener">Fahrzeugmodelle und Lizenzen</a> · ©swisstopo · Amtliche Vermessung vereinfacht © Amt für Geoinformation des Kantons Bern</p>`
+     <p><a href="./einsatz/modelle/README.md" target="_blank" rel="noopener">Fahrzeugmodelle und Lizenzen</a> · Denkmalposition <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-Mitwirkende</a> · ©swisstopo · Amtliche Vermessung vereinfacht © Amt für Geoinformation des Kantons Bern</p>`
+    $('#opStripMode').value = ctx.options.strip
     $('#opWeather').value = s.wetter
     $('#opRate').value = s.modus
     for (const field of root.querySelectorAll('.opWeather select,.opWeather input'))
       field.onchange = () => {
+        if (field.id === 'opStripMode') {
+          ctx.options.strip = field.value
+          ctx.strip.reset()
+          try {
+            const key = 'nassfutter.fehldruck.options.v1'
+            const options = JSON.parse(localStorage.getItem(key)) || {}
+            localStorage.setItem(key, JSON.stringify({ ...options, strip: field.value }))
+          } catch {
+            ctx.toast('Einstellung gilt für diese Runde')
+          }
+          return
+        }
         const [hh, mm] = $('#opTime').value.split(':').map(Number)
         ctx.uhr.stellen($('#opRate').value, hh + mm / 60, $('#opWeather').value, true)
         ctx.clock = ctx.uhr.tick()
@@ -363,6 +411,7 @@ export function createTablet(ctx) {
     dismiss,
     close,
     toast,
+    storyReport,
     captured,
     dead,
     update: display.update,

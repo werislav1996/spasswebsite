@@ -137,8 +137,6 @@ export function lager(saved) {
 // Spielfeld und Sichtweiten sind hier grösser als im Druckereihof.
 // Die Werkbank und die Trefferprüfung verwenden dieselben Einsatzwerte.
 const faktor = {
-  sniper: 5,
-  dmr: 4,
   gewehre: 3,
   lmg: 3,
   mg: 3,
@@ -149,6 +147,16 @@ const faktor = {
   rakete: 3,
   sonstige: 2,
 }
+export function praezision(id) {
+  const klasse = werkbankKlasse.get(id)?.key
+  return klasse === 'sniper' || klasse === 'dmr'
+}
 export function einsatzweite(id, range) {
-  return Math.round(range * (id === 'alpenblick' ? 4 : faktor[werkbankKlasse.get(id)?.key] || 1) * 10) / 10
+  const klasse = werkbankKlasse.get(id)?.key
+  // Am Denkmal liegen die Ziele jenseits der ursprünglichen Hofgrenze.
+  // Auch bei kurzen Läufen bleibt die effektive Reichweite des Laufs relevant.
+  const reichweite = praezision(id)
+    ? (klasse === 'sniper' ? 670 : 610) + 3 * range
+    : range * (faktor[klasse] || 1)
+  return Math.round(reichweite * 10) / 10
 }

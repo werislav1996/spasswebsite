@@ -40,9 +40,6 @@ const ctx = {
   dirty() {},
   fov() {},
   clearGround() {},
-  shoot(a, b, d) {
-    log.push(d)
-  },
   ui: {
     captured(p, first) {
       log.push([p.id, first])
@@ -136,15 +133,43 @@ for (let i = 0; i < 2; i++) {
 }
 assert.equal(m.completed, 6)
 assert.equal(Object.keys(systems).length, 7)
+// Alle Stationen nutzen die echte Flugzeit und denselben Kollisionsraum.
+// Ein kurzer Druck am 25-mm-Rohr löst einen Zweierschuss aus.
+const dummy = { x: player.x, y: 0, z: player.z, hp: 100000 }
+const hits = []
+const sphere = new T.Sphere(new T.Vector3(dummy.x, 1.28, dummy.z), 1.32)
+const ray = new T.Ray(),
+  point = new T.Vector3()
+ctx.infantry.units = [dummy]
+ctx.infantry.raycast = (from, dir, range) => {
+  if (!ray.set(from, dir).intersectSphere(sphere, point)) return
+  const distance = from.distanceTo(point)
+  if (distance < range) return { target: dummy, distance }
+}
+ctx.infantry.damage = (u, n) => hits.push(n)
+ctx.vehicles.list = []
+ctx.vehicles.raycast = () => null
+const combat = createCombat(ctx)
+Object.assign(ctx, combat)
+ctx.flight = air
+function tick(fire) {
+  ctx.time += 1 / 60
+  ctx.fire = fire
+  air.update(1 / 60)
+  ctx.effects(1 / 60)
+}
 for (let i = 0; i < 2; i++)
   for (const [key, s] of Object.entries(systems)) {
     assert.ok(air.select(key))
     assert.equal(ctx.phase, 'support')
     const mode = s.modi.findIndex((w) => w.kraft)
     air.next(mode)
-    ctx.fire = true
-    air.update(0.05)
-    assert.equal(log.pop().damage, s.modi[mode].kraft)
+    hits.length = 0
+    tick(true)
+    assert.deepEqual(hits, [], key)
+    const count = key === 'ac' ? 2 : 1
+    for (let n = 0; n < 330 && hits.length < count; n++) tick(false)
+    assert.deepEqual(hits, Array(count).fill(s.modi[mode].kraft), key)
     air.end()
     assert.equal(ctx.phase, 'foot')
   }
@@ -167,9 +192,6 @@ let damage = 0
 ctx.infantry.units = [{ hp: 100, x: 0, y: 0, z: -7 }]
 ctx.infantry.raycast = () => ({ target: ctx.infantry.units[0], distance: 7 })
 ctx.infantry.damage = (u, n) => (damage += n)
-ctx.vehicles.list = []
-ctx.vehicles.raycast = () => null
-const combat = createCombat(ctx)
 const from = new T.Vector3(0, 1, 0),
   dir = new T.Vector3(0, 0, -1)
 ctx.netz.sichtbar = (a, b) => b.z > -3

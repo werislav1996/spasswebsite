@@ -8,6 +8,7 @@ const gruen=0xc4da39,blau=0x165288,silber=0xc8cfd0,grau=0x676f73
 const fenster=0x273941,rahmen=0x1d262c,blech=0xaab3b6,stahl=0x565f61
 const half=Math.PI/2,seiten=[-1,1]
 export const kontakt=oberkante+5.64
+const station=new WeakMap()
 
 // Eine geschlossene, nach vorne und zum Dach hin schmaler werdende
 // Führerkanzel. Auch die seitlichen Dreiecksscheiben folgen der Flanke.
@@ -120,12 +121,29 @@ function drehgestell({box,p,k,yaw,raeder},u,motor){
  }
 }
 
+function fluegel({box,p,k,yaw},tuer,d,s){
+ const t=tuer+s*.452
+ box(t,1.723,d*1.502,.886,2.19,.055,gruen,54)
+ box(t,1.954,d*1.53,.608,1.383,.038,rahmen)
+ box(t,1.961,d*1.552,.539,1.268,.019,fenster,34)
+ box(t,1.081,d*1.53,.207,.187,.028,steel)
+ k.cyl(...p(t,1.08,d*1.553),.129,.041,.129,0x44783c,0,half,yaw)
+}
+
 function wagen(b,a,e,typ,i){
  const {box,k,p,yaw,richtung,ziel}=b
  const m=(a+e)/2,l=e-a,erste=i===1
- box(m,.802,0,l,.545,2.916,silber,54)
+ // Die Einsatztüren brauchen die tiefe Einstiegsstufe. Am übrigen
+ // Wagenkasten bleibt der höhere Boden unter den Sitzen erhalten.
+ const tuer=typ<0?a+4.36:typ>0?e-4.36:m-.074
+ function boden(h,breite,hoehe){
+   if(!b.fahrt)box(m,h,0,l,hoehe,breite,silber,54)
+   else for(const [von,bis] of [[a,tuer-.9],[tuer+.9,e]])
+     box((von+bis)/2,h,0,bis-von,hoehe,breite,silber,54)
+ }
+ boden(.802,2.916,.545)
  box(m,.573,0,l,.162,2.899,blau,54)
- box(m,1.257,0,l,.376,2.946,silber,54)
+ boden(1.257,2.946,.376)
  box(m,2.982,0,l,.379,2.944,silber,54)
  box(m,3.264,0,l,.196,2.942,gruen,54)
  box(m,3.471,0,l,.241,2.872,grau)
@@ -143,7 +161,6 @@ function wagen(b,a,e,typ,i){
  for(const u of [a+.044,e-.044])box(u,2.128,0,.092,1.511,2.91,grau)
  // Die Niederflureinstiege liegen in den Endwagen nach dem Führerstand,
  // im mittleren Wagen schliessen sie an das Abteil erster Klasse an.
- const tuer=typ<0?a+4.36:typ>0?e-4.36:m-.074
  const fahrgast=(l,r,anzahl)=>{
    const w=(r-l)/anzahl
    for(let j=0;j<anzahl;j++){
@@ -164,6 +181,7 @@ function wagen(b,a,e,typ,i){
        const c=erste?0x5e6562:0x294862
        for(const s of [-1,1]){
          const v=d*(s<0?.619:1.085)
+         if(b.fahrt)b.sitze[i].push({x:u+.15,z:v})
          box(u+.376,1.686,v,.118,.568,.414,c,0,0,.127)
          box(u+.421,1.989,v,.174,.154,.372,erste?0x907257:0x556574)
          box(u+.421,2.091,v,.049,.054,.271,steel)
@@ -175,19 +193,15 @@ function wagen(b,a,e,typ,i){
  }
  fahrgast(a,tuer-1.015,typ===-1?2:typ===1?4:3)
  fahrgast(tuer+1.015,e,typ===1?2:typ===-1?4:3)
- box(tuer,2.09,0,2.08,1.492,2.944,silber)
+ if(!b.fahrt)box(tuer,2.09,0,2.08,1.492,2.944,silber)
+ else for(const s of seiten)box(tuer+s*.967,2.09,0,.132,1.492,2.944,silber)
  for(const d of seiten){
    const az=d>0?yaw:yaw+Math.PI
    const schrift=(str,u,h,w,b,c,g)=>k.sign(str,...p(u,h,d*1.508),w,b,az,c,g,0,0,45)
-   box(tuer,1.712,d*1.478,1.923,2.268,.073,rahmen)
-   for(const s of seiten){
-     const t=tuer+s*.452
-     box(t,1.723,d*1.502,.886,2.19,.055,gruen,54)
-     box(t,1.954,d*1.53,.608,1.383,.038,rahmen)
-     box(t,1.961,d*1.552,.539,1.268,.019,fenster,34)
-     box(t,1.081,d*1.53,.207,.187,.028,steel)
-     k.cyl(...p(t,1.08,d*1.553),.129,.041,.129,0x44783c,0,half,yaw)
-   }
+   if(!b.fahrt||d<0){
+     box(tuer,1.712,d*1.478,1.923,2.268,.073,rahmen)
+     for(const s of seiten)fluegel(b,tuer,d,s)
+   }else for(const s of seiten)box(tuer+s*.958,1.712,1.478,.098,2.268,.073,rahmen)
    box(tuer,.595,d*1.483,1.96,.093,.213,stahl)
    box(tuer,.648,d*1.562,1.846,.033,.073,0xf6c343)
    box(tuer,3.011,d*1.476,1.761,.258,.037,black)
@@ -217,6 +231,7 @@ function wagen(b,a,e,typ,i){
    box(t,3.982,0,2.76,.332,1.486,stahl)
    for(let j=0;j<9;j++)box(t+.248*(j-4),4.169,0,.129,.072,1.385,blech)
  }
+ return tuer
 }
 
 function stromabnehmer(b,t){
@@ -241,6 +256,17 @@ function stromabnehmer(b,t){
  return p(t-.21,h,0)
 }
 
+function gelenk(b,u){
+ const {box}=b
+ drehgestell(b,u,false)
+ box(u,2.104,0,.774,2.882,2.442,black)
+ for(let j=-3;j<=3;j++){
+   const w=j%2?2.525:2.655
+   box(u+j*.092,2.103,0,.054,2.988,w,j%2?charcoal:slate)
+ }
+ box(u,3.715,0,.788,.138,1.603,stahl)
+}
+
 function zug(model,g,x,n,richtung,ziel,nr){
  const {ground,kit:k}=model
  const {z,dx,dz,yaw}=g.bei(x)
@@ -257,24 +283,18 @@ function zug(model,g,x,n,richtung,ziel,nr){
    kanzel(b,f)
    drehgestell(b,(L-4.11)*f,true)
  }
- for(const u of gelenke){
-   drehgestell(b,u,false)
-   box(u,2.104,0,.774,2.882,2.442,black)
-   for(let j=-3;j<=3;j++){
-     const w=j%2?2.525:2.655
-     box(u+j*.092,2.103,0,.054,2.988,w,j%2?charcoal:slate)
-   }
-   box(u,3.715,0,.788,.138,1.603,stahl)
- }
+ for(const u of gelenke)gelenk(b,u)
  for(let i=0;i<n;i++){
    const a=i?gelenke[i-1]+.31:-L+3.435,e=i===n-1?L-3.435:gelenke[i]-.31
    wagen(b,a,e,i===0?-1:i===n-1?1:0,i)
  }
  const buegel=stromabnehmer(b,-richtung*(L-11.34))
- ground.block([[-L,-1.52],[L,-1.52],[L,1.52],[-L,1.52]].flatMap(([u,v])=>{
+ const ring=[[-L,-1.52],[L,-1.52],[L,1.52],[-L,1.52]].flatMap(([u,v])=>{
    const [x,,z]=p(u,0,v)
    return [x,z]
- }))
+ })
+ ground.block(ring)
+ if(n===3)station.set(model,{x,z,L,yaw,ziel,nr,gruppe,ring,umriss:ring.slice()})
  k.end()
  return {x,z,L,n,yaw,richtung,ziel,raeder:b.raeder,buegel}
 }
@@ -282,4 +302,56 @@ function zug(model,g,x,n,richtung,ziel,nr){
 export function regionalzuege(model,gleise){
  return [zug(model,gleise[0],-319.2,3,-1,'Langenthal','032'),
    zug(model,gleise[2],-335,4,1,'Luzern','020')]
+}
+
+// Nur im Einsatz wird der dreiteilige Zug ein zweites Mal in beweglichen
+// Baugruppen gestempelt. Modell, Türpositionen und Texturatlas bleiben gleich.
+export function fahrnina(model){
+ const park=station.get(model)
+ if(park.zug)return park.zug
+ const {L,ziel,nr}=park,{kit:k,THREE:T}=model
+ const root=new T.Group(),teile=[],tuerpaare=[]
+ root.name='Adlerauge · Regionalzug '+ziel
+ const b={...model,k,L,richtung:-1,nr,ziel,fahrt:true,raeder:[],sitze:[[],[],[]],x:0,z:0,yaw:0,
+   p:(u,y,d)=>[u,y,d],box:(u,h,d,w,y,t,col,mode,rx,rz)=>k.box(u,h,d,w,y,t,col,mode,rx,0,rz),
+   wire:(a,e,r,c)=>k.wire(...a,...e,r,c)}
+ function teil(a,e,typ){
+   const g=k.begin()
+   g.name='NINA · '+typ
+   root.add(g)
+   teile.push({a,e,g})
+   b.gruppe=g
+   return g
+ }
+ // Achsabstände zwischen den Jakobsdrehgestellen einsetzen. Wagen und
+ // einzelne Drehgestelle folgen der gekrümmten Schiene unabhängig.
+ const motor=L-4.11
+ const achsen=[-motor,-7.08,7.08,motor]
+ for(let i=0;i<3;i++){
+   const typ=i-1,a=achsen[i],e=achsen[i+1]
+   const g=teil(a,e,'Wagen '+(i+1))
+   if(typ)kanzel(b,typ)
+   const u=wagen(b,typ<0?-L+3.435:a+.31,typ>0?L-3.435:e-.31,typ,i)
+   if(i===2)stromabnehmer(b,L-11.34)
+   k.end()
+   const paar=[]
+   for(const s of seiten){
+     const o=k.begin()
+     fluegel(b,u,1,s)
+     k.end()
+     g.add(o)
+     paar.push({o,s})
+   }
+   const sitze=b.sitze[i].sort((a,b)=>Math.abs(a.x-u)-Math.abs(b.x-u))
+   tuerpaare.push({u,paar,g,sitze})
+ }
+ for(const u of achsen){
+   teil(u-1,u+1,'Drehgestell')
+   if(Math.abs(u)>10)drehgestell(b,u,true)
+   else gelenk(b,u)
+   k.end()
+ }
+ k.finish()
+ park.zug={root,teile,tuerpaare,park}
+ return park.zug
 }

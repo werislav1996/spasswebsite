@@ -23,21 +23,32 @@ const plätze = ['Primär', 'Sekundär']
 const sondertext = {
   chronos: 'B schaltet die Zielmarkierung ein. Feuer halten, bis zu fünf Ziele markieren und loslassen.',
   throwing: 'Feuer wirft ein Messer. B löst einen Hieb aus.',
-  tomahawk: 'B kurz drücken, um das Beil zu werfen. Zum Bergen in seine Nähe gehen.',
-  luchs: 'B wechselt zwischen Selbstspanner und Handhebel.',
+  tomahawk: 'B kurz drücken zum Werfen, halten für die Parade. Zum Beil gehen, um es aufzuheben.',
+  luchs:
+    'Mit X Normalbolzen, Kamera oder Geräuschsensor wählen. Nach einem Kameratreffer mit B verbinden, mit X die Kamera wechseln.',
   gaemse: 'Feuer setzt den Greifhaken. B löst das Seil.',
-  alpenblick: 'Feuer halten, bis das Ziel bestätigt ist. Loslassen fordert einen Luftschlag an.',
-  hornisse: 'B wählt zwischen Zielmarkierung und Angriff. Feuer schickt die Drohne zum Ziel.',
-  murmeltier: 'Ziel anvisieren und die Wirkung des gewählten Drohnenmoduls auslösen.',
-  steinwaechter: 'Mobiles Maschinengewehr mit Gurtzuführung.',
-  intervention: 'B misst die Entfernung zum Ziel.',
-  sticky: 'Bis zu sechs Haftladungen setzen. B zündet alle Ladungen.',
-  tvrocket: 'Anvisieren und direkt auf das Ziel feuern.',
-  javelin: 'Im Visier werden Ziele erfasst. B wechselt zwischen direktem und hohem Anflug.',
-  mortar: 'Ziel anvisieren und aus der Höhe treffen.',
-  billard: 'Granatwerfer mit Aufschlagzünder.',
+  alpenblick:
+    'B wechselt den Luftauftrag. Feuer bis zur Bestätigung halten und loslassen. F beendet die Kamera.',
+  hornisse:
+    'B wählt Angriff oder Aufklärung. Mit Feuer starten, mit WASD fliegen. Mit Leertaste steigen, mit C sinken. R ruft die Aufklärungsdrohne zurück.',
+  murmeltier:
+    'Feuer setzt die Raupe ab. WASD fährt, B wechselt die Sicht. X schaltet Wache, Folgen und Handbetrieb durch. R ruft zurück.',
+  steinwaechter:
+    'Mit X auf einer ebenen Fläche aufstellen oder wieder aufnehmen. B schaltet auf die Turmkamera, F zurück zur Wache.',
+  intervention:
+    'Beim Zielen misst das Visier automatisch. B hält die Entfernung fest oder gibt sie wieder frei. V wechselt den Zoom.',
+  sticky:
+    'Bis zu sechs Haftladungen setzen. X schaltet zwischen allen, einzelnen, Näherung und Lichtschranke um. B zündet.',
+  tvrocket:
+    'Feuer startet die Rakete. Über die Bordkamera lenken. F löst die Verbindung und die Rakete fliegt weiter.',
+  javelin:
+    'Ziel im Visier halten. B wechselt vor dem Schuss den Anflug, danach die Flugkamera. F kehrt zurück.',
+  mortar:
+    'Zielen zeigt die Flugbahn. B wählt den Bogen. X übernimmt ein markiertes Ziel oder wählt den Doppelschlag.',
+  billard:
+    'B wechselt zwischen direktem Aufschlag und einem Abpraller. Zielen zeigt Flugbahn und Kontaktpunkt.',
   shield: 'B hebt oder senkt den Schild. Während des Schusses ist die Deckung offen.',
-  quad: 'B schaltet die Zielsuche ein und aus.',
+  quad: 'B schaltet die Zielsuche ein. Visier bis zur Bestätigung auf dem Gegner halten, dann feuern.',
   taser: 'Ein direkter Treffer setzt einen Gegner vorübergehend ausser Gefecht.',
 }
 const zeichnen = (tag, text, klasse) => {

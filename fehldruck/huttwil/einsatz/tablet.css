@@ -936,3 +936,178 @@
     background: var(--sea);
   }
 }
+
+/* Das gemeinsame FEHLDRUCK-Bordvisier zeichnet Magazine und Temperaturen selbst. */
+#view.opIR {
+  filter: grayscale(1) contrast(1.68) brightness(0.82);
+}
+#view.opIR.opBlack {
+  filter: grayscale(1) contrast(1.68) brightness(0.82) invert(1);
+}
+#view.opNight {
+  filter: grayscale(1) brightness(1.68) sepia(1) hue-rotate(77deg) saturate(2.3);
+}
+#opHud:not([data-mode='remote']) .remote,
+#opHud:not([data-ac='true']) .ac {
+  display: none;
+}
+#opHud[data-mode='air'] .opBar {
+  display: none;
+}
+#opHud[data-ac='true'] #opAction {
+  bottom: calc(4.5em + 1.5vh);
+}
+#opHud[data-mode='air'] #opZone {
+  display: block;
+}
+#opHud[data-mode='air'] .opGoal {
+  max-width: 40vw;
+}
+#opHud[data-mode='air'] #opZone {
+  font-size: clamp(10px, 1.46vh, 14px);
+}
+@media (pointer: coarse) {
+  #opHud[data-mode='air'] .opKeys {
+    max-width: min(35vw, 228px);
+  }
+  #opHud[data-mode='air'] .opKeys button {
+    padding: 5px 8px;
+    min-height: 34px;
+  }
+}
+@media (max-height: 560px) {
+  #opHud[data-mode='air'] .opGoal {
+    gap: 1px;
+    padding: 4px 8px;
+  }
+  #opHud[data-mode='air'] #opTitle {
+    font-size: 18px;
+  }
+  #opHud[data-mode='air'] #opAction {
+    bottom: 46px;
+    left: 50%;
+  }
+  #opHud[data-mode='air'] .opKeys {
+    right: 1.5vw;
+    bottom: 37%;
+  }
+}
+#opStrip {
+  position: absolute;
+  top: 1.8%;
+  left: 50%;
+  width: 47%;
+  height: 15.5%;
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+  align-items: center;
+}
+#opStrip canvas {
+  height: 96%;
+  width: auto;
+  max-width: 32%;
+  border: 4px solid var(--paper);
+  border-bottom-width: 9px;
+  object-fit: cover;
+  transform: rotate(-3deg);
+  box-shadow: 3px 4px 0 #000;
+  animation: opDevelop 0.14s ease-out;
+  clip-path: polygon(
+    0 0,
+    98% 0,
+    100% 8%,
+    98% 14%,
+    100% 26%,
+    98% 37%,
+    100% 51%,
+    99% 64%,
+    100% 100%,
+    0 98%,
+    2% 88%,
+    0 74%,
+    1% 42%,
+    0 31%
+  );
+}
+#opStrip canvas:nth-child(2) {
+  height: 109%;
+  transform: rotate(2deg);
+}
+#opStrip canvas:nth-child(3) {
+  transform: rotate(-1deg);
+}
+#opStrip:after {
+  content: attr(data-count);
+  font: 30px Block;
+  color: white;
+  transform: rotate(8deg);
+  background: #bf2020;
+}
+#opStrip[hidden] {
+  display: none;
+}
+#opStrip {
+  pointer-events: none;
+  z-index: 2;
+}
+#opStrip:not(:empty) ~ .opGoal {
+  max-width: calc(26vw - 1rem);
+  overflow-wrap: anywhere;
+}
+#opStrip:not(:empty) ~ #opAlert {
+  top: 21%;
+}
+@keyframes opDevelop {
+  from {
+    filter: brightness(2.4);
+  }
+}
+@media (max-width: 759px), (max-height: 469px) {
+  #opStrip {
+    width: 30%;
+    height: 18%;
+    top: 3%;
+  }
+  #opStrip canvas {
+    max-width: 100%;
+    border-width: 2px;
+    border-bottom-width: 5px;
+  }
+  #opStrip:after {
+    font-size: 18px;
+  }
+  #opStrip:not(:empty) ~ #opAlert {
+    top: 25%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #opStrip canvas {
+    animation: none;
+  }
+}
+.opStories {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 305px), 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+#op .opStories .opCard {
+  background: #153435;
+  color: var(--paper);
+  border-top: 5px solid #f0b842;
+}
+#op .opStories .opCard small {
+  color: #ffd77b;
+}
+#op .opStories .opCard h3 {
+  font-size: clamp(25px, 4vh, 36px);
+  color: white;
+}
+#op .opStories .opCard p {
+  color: #eef3e3;
+}
+#opHud[data-turret='true']
+  :is([data-key='KeyQ'], [data-key='Space'], [data-key='ControlLeft'], [data-key='KeyV'], #opPad) {
+  display: none;
+}

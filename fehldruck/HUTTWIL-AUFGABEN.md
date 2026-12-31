@@ -2,7 +2,7 @@
 
 In der Spielebibliothek führt die Suche nach «Huttwil» zu FEHLDRUCK. Dort steht **Huttwil Open World** direkt unter **Kampagne · SWISSMAN**. **Huttwil frei erkunden** öffnet den Rundgang. [Spielablauf, Bedienung und Tests](HUTTWIL-EINSATZ.md)
 
-**Stand** · Der erste spielbare Durchgang ist integriert. Nächster Schritt ist eine manuelle Runde auf Zielgeräten vom Absprung bis zum ersten Posten. Automatisierte Tests sind unten separat ausgewiesen.
+**Stand** · Huttwil verwendet Kampf-, Waffen- und Darstellungscode aus FEHLDRUCK. Konvoi und Adlerauge sind über das Einsatzmenü nach der ersten Einnahme integriert. Automatisierte Tests sind unten separat ausgewiesen.
 
 ## Vereinbarte Spielregeln
 
@@ -29,6 +29,27 @@ Ein Haken bedeutet, dass der Code vorhanden ist. Die separaten Prüfpunkte dokum
 - [x] Eigener dauerhafter Weltstand mit Ausrüstung, Besatzung, Fahrzeugen, Uhrzeit und Fortschritt.
 - [x] Quellen, Lizenzen, Bedienung, Grenzen und Änderungen dokumentieren.
 
+## FEHLDRUCK-Abgleich vor den neuen Missionen
+
+- [x] Gemeinsamer AC-130-Abzug mit Werkhof, Wechsel, Flugzeit, Nachladen, Hitze, Zoom, IR, Aussenkamera und Täuschkörpern.
+- [x] Eigenes Flugverhalten, Visiere und Abwurf-, Transport- oder Lenkfunktionen der sechs weiteren Systeme.
+- [x] Originalklänge für Triebwerke, Mechanik, Schüsse und Treffer. Gemeinsame Lautstärke- und Steuerungseinstellungen.
+- [x] Spezialfunktionen von Hornisse, Murmeltier, TV-Rakete, Billard, Javelin, Steinwächter und Alpenblick. Kollisionen gegen Gelände und Gebäudeelemente der offenen Karte.
+- [x] Dienstprofile und Truppreaktionen mit Nachladen, Deckung, Verstärkungsruf, Unterdrückung und Hilfe für Verletzte.
+- [x] Körperkapseln, Direkt- und Flächenschaden, Schutzplatten, Verletzungsfolgen, Bewegungs- und Kampfeinschränkungen sowie Spielerschutz.
+- [x] FEHLDRUCK-Nahfiguren, Treffer auf der Kleidung, Fallanimationen und Kontaktstreifen mit Voll, Kompakt und Aus.
+- [x] Fahrzeugspezifische Bordwaffen, Antrieb, Schadenszustände und Reaktion auf Beschuss.
+
+## Missionen ab dem ersten Posten
+
+- [x] Beide Einsätze und die bisherigen fünf Auftragstypen anbieten. Weltstand weiterverwenden und Missionsfiguren beim Abbruch entfernen.
+- [x] Konvoi auf zwei Strassenrouten mit Fahrern, drei wechselbaren Turmwaffen, Sperre, Verfolgung, Kampfheli und Ausstieg am Bahnhof.
+- [x] Soldatendenkmal samt Kartenzeichen, Geländehöhe, Kollision und Sichtprüfung.
+- [x] Adlerauge mit Beobachtung, Evakuierung, Einstieg und Abfahrt des Zuges. Personenzahl aus dem letzten Konvoi übernehmen.
+- [x] Kontrollpunkte, Wiederaufnahme, Ergebnis und erneuter Missionsstart.
+- [x] Missionsabläufe in Simulationen und Tablet, Kontaktstreifen und Abbruch im zusammengeführten Spiel prüfen.
+- [x] Veröffentlichung als gemeinsamen Stand für `codex/fehldruck-huttwil` und `main` vorbereiten. Der aktuelle [Auslieferungsstatus von GitHub Pages](https://github.com/werislav1996/spasswebsite/actions) ist am jeweiligen Commit sichtbar.
+
 ## Abnahme
 
 - [x] Beide Menüwege öffnen. Den Rundgang ohne Kampfmodus starten.
@@ -53,6 +74,14 @@ Ein Haken bedeutet, dass der Code vorhanden ist. Die separaten Prüfpunkte dokum
 - **Browser** · Beide Menüzugänge, der Einsatzbildschirm, die AC-130 und der Black Hawk wurden in Chromium mit WebGL geöffnet. Ein separater beschleunigter Test nutzt die Spielsimulation mit echten Kartendaten und ohne fortlaufende 3D-Ausgabe. Er wechselt 14-mal die Unterstützung, springt ab, landet und prüft die Einnahmesperre durch Fahrzeuge. Im Test werden die Verteidiger gezielt per Schadensfunktion entfernt. Danach folgen freie Erkundung, Auftragswahl, Seitenreload, zweite Einnahme, Humvee und Wiedereinstieg.
 - **Touch und Last** · Chromium mit Touch-Emulation im Querformat. Ein Gegenangriff lief über 24 simulierte Sekunden mit elf Fahrzeugen und 248 Soldateneinträgen einschliesslich Gefallener. Das ist kein Laufzeitvergleich mit einem echten Handy.
 
+### Erweiterung nach dem ersten Posten
+
+- **AC-130 und Fernstationen** · Gemeinsamen Feuertakt bei 15, 30, 60 und 144 Bildern pro Sekunde, Geschossflug nach Verlassen, Optiken, Täuschkörper, die übrigen sechs Stationen und die Übernahme per Tablet geprüft. Der Audiotest lädt die originalen PCM-Bereiche und prüft 36 benötigte Klänge auf nutzbare Samples.
+- **Infanterie** · Alle sechs Rollen an vier Körperstellen mit der FEHLDRUCK-Nahfigur geprüft. Wiederherstellung verbrauchter Schutzplatten, Durchschlag, Bewegung nach Verletzung, Deckung, Feuerpausen und Versorgung getestet.
+- **Konvoi** · Zwei simulierte Fahrten mit echtem Strassennetz, Fahrzeugmodellen und Gegnern. Am Bahnhof kamen auf einer Strecke acht Personen an, bei absichtlichem Verlust eines Transporters auf der zweiten Strecke vier. Alle drei Waffen, Halte, Tod, Wiederholung und Abbruch geprüft.
+- **Adlerauge** · Sichtlinien mit Höhenmodell, Dachnetz und Baumgeometrie getestet. Ein Schuss mit der Intervention vom Denkmal zum Missionsgegner wurde bis zur tatsächlichen Kollision simuliert. BLS-NINA, Einstieg, Abfahrt, Mi-8 mit acht abgeseilten Soldaten, Apache, Zugschaden und Räumen der Szene nach Abbruch geprüft.
+- **Chromium** · Einzelne WebGL-Bilder der AC-130, des Konvoiturms, des Denkmals, des Zielfernrohrs und des dreiteiligen Kontaktstreifens geprüft. Der Test steuert Spielzeit und Positionen. Die Prüfung belegt keine Bildrate und ersetzt keine manuelle Runde.
+
 ## Nächste Spielprobe
 
 - [ ] Mission 01 ohne Testeingriffe spielen. Sicht auf Schützen, Schwierigkeitsgrad, Landepunkt und Weg zum ersten Gebäude beurteilen.
@@ -61,6 +90,4 @@ Ein Haken bedeutet, dass der Code vorhanden ist. Die separaten Prüfpunkte dokum
 
 ## Weiterer Ausbau
 
-- [ ] Für Hornisse, Murmeltier, TV-Rakete, Billard und Steinwächter die vereinfachten Spezialfunktionen ausbauen. FPV-Steuerung und autonomes Geschütz stehen aus.
-- [ ] Eigene grosse Storymission Adlerblick und weitere vertonte Einsätze.
 - [ ] Nach Spieltests über Balancing und mögliche Begrenzungen der Luftunterstützung entscheiden.

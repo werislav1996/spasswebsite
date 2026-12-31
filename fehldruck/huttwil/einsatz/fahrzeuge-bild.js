@@ -249,17 +249,23 @@ export function werkstatt(ctx, release) {
       a.team = { node, frame: new T.Object3D(), unit: createCrew(node, a.c, () => {}) }
     }
     const { node, frame, unit } = a.team
-    node.visible = d < (v.drop ? 128 : 50)
+    node.visible = d < (v.drop && v.story ? 1100 : v.drop ? 128 : 50)
     if (!v.drop && !v.fall && !node.visible) return
     node.position.y = v.drop?.ground ?? ground
     frame.position.copy(a.root.position)
     frame.position.y -= node.position.y
     frame.quaternion.copy(a.root.quaternion)
-    const state = { battle: true, health: v.hp, alt: frame.position.y, view: 'outside', crash: v.hp <= 0 }
+    const state = {
+      battle: !v.convoy,
+      health: v.hp,
+      alt: frame.position.y,
+      view: 'outside',
+      crash: v.hp <= 0,
+    }
     unit.update(dt, state, frame, v.drop?.mode || '', v.drop?.elapsed ?? 0)
     unit.troops.forEach((u, i) => {
       if (u.status === 'ground' && !(v.exited & (1 << i))) release(v, u.node.position, i)
-      if (v.exited & (1 << i)) u.node.visible = false
+      if (!v.convoy && v.exited & (1 << i)) u.node.visible = false
     })
   }
   function animate(a, v, dt, own) {
@@ -309,17 +315,21 @@ export function werkstatt(ctx, release) {
       a.turret.rotation.y = -angle(v.aim - v.yaw)
       a.mount.rotation.x = v.hp ? v.elevation : -0.29
       a.mount.position.z = a.mountRest + v.recoil * (c.tank ? 0.35 : 0.053)
-      if (a.gunner) a.gunner.node.visible = !!(v.hp && v.hostile && !own)
+      // Für den Spieler zeichnet das Konvoi-Geschütz einen eigenen Nahbereich.
+      if (v.convoy) a.mount.visible = !(own && ctx.phase === 'vehicle')
+      if (a.gunner) a.gunner.node.visible = !!(v.hp && (v.hostile || v.escort) && !own)
     }
   }
   function update(v, dt, own = false) {
     const focus = ctx.flight?.air() ? ctx.flight.center : ctx.player
     const d = own ? 0 : dist(v, focus)
     let a = actors.get(v)
-    if (!a && !v.drop && d > 720) return
+    const mission = !!v.story || ctx.time < v.stripUntil
+    const limit = mission ? 1100 : 720
+    if (!a && !v.drop && d > limit) return
     a ??= add(v)
     const c = a.c,
-      show = d < 720
+      show = d < limit
     const ground = show || v.troops ? ctx.height(v.x, v.z) : v.y
     a.root.visible = show
     a.root.position.set(v.x, v.y + 0.036, v.z)
@@ -329,8 +339,8 @@ export function werkstatt(ctx, release) {
       a.shade.position.set(v.x, ground + 0.061, v.z)
       a.shade.rotation.set(-PI / 2, -v.yaw, 0, 'YXZ')
     }
-    if (!a.body && !a.loading && !c.apache && d < 350) build(a, v)
-    const detail = !!a.body && (c.apache || d < 270)
+    if (!a.body && !a.loading && !c.apache && d < (mission ? limit : 350)) build(a, v)
+    const detail = !!a.body && (c.apache || mission || d < 270)
     a.proxy.visible = !detail
     if (a.body) a.body.visible = detail
     if (show) {
@@ -343,7 +353,7 @@ export function werkstatt(ctx, release) {
       a.team.node.removeFromParent()
       a.team = null
     }
-    const damaged = show && v.hp <= v.maxHp * 0.5 && d < 425 && v.wreckAge < 42
+    const damaged = show && v.hp <= v.maxHp * 0.5 && (mission || d < 425) && v.wreckAge < 42
     if (a.smoke) a.smoke.mesh.visible = damaged
     if (damaged) {
       if (!a.smoke) {

@@ -1,3 +1,5 @@
+import { createAirSound } from './bordton.js'
+import { mischeEigenklang, tonlage } from '../../audio/nahklang.js'
 import { dampedKey } from '../../arsenalklang.js'
 import { griff42 } from '../../audio/waffen42.js'
 
@@ -33,6 +35,16 @@ export function waffenton(ctx) {
     worker = new Worker(new URL('./arsenal-ton-worker.js', import.meta.url), { type: 'module' })
     worker.onmessage = ({ data }) => spuren.set(data.name, data.samples)
   }
+  function clip(name) {
+    let value = spuren.get(name)
+    if (value instanceof Float32Array && ctx.audioContext) {
+      const b = ctx.audioContext.createBuffer(1, value.length, 32000)
+      b.getChannelData(0).set(value)
+      spuren.set(name, (value = b))
+    }
+    return value
+  }
+  ctx.airSound = createAirSound(ctx, clip)
   function vorbereiten(id) {
     if (bestellt.has(id)) return
     bestellt.add(id)
@@ -67,18 +79,13 @@ export function waffenton(ctx) {
       pegel = e.inspection ? 0.09 : 0.15
     }
     if (!name) return
-    let b = spuren.get(name)
-    if (b instanceof Float32Array) {
-      const data = b
-      b = ac.createBuffer(1, data.length, 32000)
-      b.getChannelData(0).set(data)
-      spuren.set(name, b)
-    }
+    const b = clip(name)
+    if (schuss) mischeEigenklang(b, id, !!e.silencer)
     const src = ac.createBufferSource(),
       gain = ac.createGain()
     src.buffer = b
-    src.playbackRate.value = e.load === 'subsonic' ? 0.93 : 1
-    gain.gain.value = pegel
+    src.playbackRate.value = (e.load === 'subsonic' ? 0.93 : 1) * tonlage(e)
+    gain.gain.value = (pegel * (ctx.options?.master ?? 0.82) * (ctx.options?.effects ?? 0.91)) / 0.75
     src.connect(gain).connect(ac.destination)
     src.start()
     return true

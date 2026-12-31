@@ -22,13 +22,22 @@ export function createMissions(ctx) {
     if (p?.captured) return p
   }
   const first = get('brocki') || posts[0]
+  const records = old.records || {}
+  const isStory = (kind) => kind === 'konvoi' || kind === 'adlerauge'
+  let story = null
   let current = old.current || null,
     completed = old.completed || 0
   let mark = old.mark || null,
     last = get(old.last)
   const entry = () => get(mark?.post) || first
   const objective = () =>
-    current ? get(current.target) : mark?.post ? get(mark.post) : mark || (!bases().length ? first : null)
+    story
+      ? (story.objective() ?? get(current.origin))
+      : current
+        ? (get(current.target) ?? get(current.origin))
+        : mark?.post
+          ? get(mark.post)
+          : mark || (!bases().length ? first : null)
   function waypoint(point) {
     mark = point
       ? point.id && get(point.id)
@@ -81,21 +90,90 @@ export function createMissions(ctx) {
     )
     return jobs
   }
+  function storyChoices() {
+    const here = base()
+    if (!here || current || !ctx.createStory) return []
+    return [
+      {
+        kind: 'konvoi',
+        title: 'Konvoi',
+        origin: here.id,
+        route: (records.konvoi?.completed || 0) % 2,
+        people: 8,
+        brief:
+          'Der Fahrer übernimmt die Strecke. Halte vom Turm aus den Weg zum Bahnhof frei. Mit 1, 2 und 3 wechselst du zwischen MG, Granatwerfer und Minigun.',
+      },
+      {
+        kind: 'adlerauge',
+        title: 'Adlerauge',
+        origin: here.id,
+        people: records.konvoi?.saved || 8,
+        brief:
+          'Sichere vom Soldatendenkmal aus die Evakuierung am Bahnhof. Empfohlen sind Intervention oder Gotthard mit Zielfernrohr im Arsenal. Schütze die Menschen bis zur Abfahrt und begleite den Zug mit dem Zielfernrohr.',
+      },
+    ]
+  }
+  function restartStory(retry = true) {
+    if (story || !isStory(current?.kind)) return
+    if (ctx.phase === 'support') ctx.flight.end()
+    if (ctx.vehicles.current) ctx.vehicles.leave()
+    ctx.lift = null
+    ctx.haken.reset()
+    ctx.phase = 'foot'
+    story = ctx.createStory(ctx, current)
+    story.start(retry)
+    ctx.dirty()
+  }
+  function stopStory(reason) {
+    if (!story) return
+    if (ctx.phase === 'support') ctx.flight.end()
+    const previous = story
+    story = null
+    previous.stop(reason)
+  }
+  function finishStory(result = {}) {
+    if (!story) return
+    const { kind, people, title } = current
+    const saved = clamp(Math.round(result.saved ?? people), 0, people)
+    const old = records[kind]
+    records[kind] = {
+      completed: (old?.completed || 0) + 1,
+      saved,
+      people,
+      best: Math.max(saved, old?.best || 0),
+    }
+    stopStory('success')
+    current = null
+    completed++
+    ctx.dirty()
+    ctx.save(true)
+    ctx.ui.storyReport(title, records[kind], kind)
+  }
   function start(kind) {
-    const job = choices().find((j) => j.kind === kind)
+    const job = [...storyChoices(), ...choices()].find((j) => j.kind === kind)
     if (!job) return false
     if (kind === 'defend' && !ctx.vehicles.reinforce(get(job.target), true)) {
       ctx.toast('Gebiet noch umkämpft oder kein freier Anflug')
       return false
     }
     mark = null
+    if (isStory(kind) && ctx.arsenal?.remote) {
+      ctx.toast('Zuerst mit F zum Soldaten zurückkehren')
+      return false
+    }
     current = job
+    if (isStory(kind)) {
+      restartStory(false)
+      ctx.save(true)
+    }
     ctx.dirty()
     return true
   }
   function cancel() {
+    stopStory('cancel')
     current = null
     ctx.dirty()
+    ctx.save?.(true)
   }
   function complete() {
     const title = current.title
@@ -109,13 +187,15 @@ export function createMissions(ctx) {
     if (mark?.post === post.id) mark = null
     if (current?.kind === 'capture' && current.target === post.id) complete()
     ctx.dirty()
-    ctx.ui.captured(post, bases().length === 1)
+    if (story) ctx.toast(post.name + ' gesichert')
+    else ctx.ui.captured(post, bases().length === 1)
   }
   function update(dt) {
     const p = ctx.player,
       here = base()
     if (here) last = here
-    if (!current || !['foot', 'vehicle'].includes(ctx.phase)) return
+    if (story) return story.update(dt)
+    if (!current || isStory(current.kind) || !['foot', 'vehicle'].includes(ctx.phase)) return
     const d = dist(p, get(current.target))
     switch (current.kind) {
       case 'defend':
@@ -145,6 +225,7 @@ export function createMissions(ctx) {
     }
   }
   function title() {
+    if (story) return story.title()
     if (!bases().length) return '01  /  Einen Aussenposten einnehmen'
     if (!current) return 'Freies Spiel'
     if (current.kind === 'defend') return 'Gegenangriff · Bereich verteidigen'
@@ -161,6 +242,17 @@ export function createMissions(ctx) {
     objective,
     waypoint,
     choices,
+    storyChoices,
+    restartStory,
+    stopStory,
+    finishStory,
+    records,
+    get story() {
+      return story
+    },
+    get hasStory() {
+      return isStory(current?.kind)
+    },
     start,
     cancel,
     capture,
@@ -173,6 +265,6 @@ export function createMissions(ctx) {
       return completed
     },
     spawn: () => (last?.captured ? last : bases()[0]),
-    save: () => ({ current, completed, mark, last: last?.id }),
+    save: () => ({ current, records, completed, mark, last: last?.id }),
   }
 }

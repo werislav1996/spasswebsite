@@ -15,6 +15,7 @@ import { moduleNamen, unterVorrat } from '../../unterlauf.js'
 import { lager, titel } from './arsenal-lager.js'
 import { werkbank } from './arsenal-tablet.js'
 import { waffenton } from './arsenal-ton.js'
+import { hinweis, fernstatus } from './arsenal-bild.js'
 import { wirkung } from './arsenal-wirkung.js'
 
 // Der Einsatz hat eigene Ärmel. Die Geometrie der gemeinsamen Waffen
@@ -53,8 +54,10 @@ export function createArsenal(ctx) {
   // Die Huttwiler Sichtlinien liefert ctx.trace.
   const schwer142 = { karte: { solids: [], decks: [], ramps: [], rails: [] }, wagen: [], boxen: [] }
   const s = { w: inventar.w, t: 4, p, op: 'huttwil', enemies: [], projectiles: [], schwer142 }
-  const feld = wirkung(ctx, s)
-  const einstellungen = { motion: globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches }
+  const feld = wirkung(ctx, s, audio)
+  const einstellungen = ctx.options ?? {
+    motion: globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+  }
   let arme,
     tablet,
     dtBild = 0,
@@ -77,12 +80,14 @@ export function createArsenal(ctx) {
   }
   function toggle(slot) {
     if (ctx.phase !== 'foot') return
+    if (feld.remote()) feld.end()
     absetzen()
     select(s.w, slot === 0 || slot === 1 ? slot : 1 - s.w.slot, s.t)
     ctx.dirty()
   }
   function beziehen(slot, id, profil) {
     absetzen()
+    feld.clear()
     inventar.beziehen(slot, id, profil, s.t)
     s.w = inventar.w
     audio.vorbereiten(id)
@@ -102,15 +107,15 @@ export function createArsenal(ctx) {
   }
 
   function ereignis(e) {
-    if (e.type === 'hint') {
-      ctx.toast(e.text.replace('unter U', 'im Tablet').replace('T wechseln', 'Lauf abkühlen lassen'))
+    if (e.type === 'trace') feld.emit(e)
+    else if (e.type === 'hint') {
+      ctx.toast(e.text.replace('unter U', 'im Tablet').replace(/\bT\b/g, 'X'))
     } else if (e.type === 'shot' || e.type === 'melee') {
       feld.schuss(e, !!audio.ton(e))
       ctx.dirty()
     } else if (e.type === 'dry' || e.type === 'mechanic' || e.type === 'case') {
       audio.ton(e)
       if (e.action === 'swing') feld.schuss({ type: 'melee', id: e.id })
-      if (e.action === 'wurf' && e.id === 'tomahawk') feld.beil()
       if (e.type === 'dry')
         ctx.toast(reserveOf(current(s.w)) ? 'R · Nachladen' : 'Keine Reserve · Munition im Tablet auffüllen')
     }
@@ -124,7 +129,7 @@ export function createArsenal(ctx) {
       rechts = !!ctx.aim && !zielen
     feuer = !!ctx.fire
     zielen = !!ctx.aim
-    const input = {
+    let input = {
       ...impulse,
       aim: !hand && zielen,
       fire: feuer || (!!hand && zielen),
@@ -135,23 +140,12 @@ export function createArsenal(ctx) {
       rechtsDruck: rechts,
       sprint: p.speed > 3.6 && ctx.held?.has('ShiftLeft'),
       altHeld: ctx.held?.has('KeyB'),
-      impulse: 0.5,
+      impulse: einstellungen.impulse ?? 0.5,
       motion: einstellungen.motion,
     }
     impulse = {}
-    // Nur für die Zielkarte die native Halte- und Freigabezeit benutzen.
-    // Die eigentliche Geländeprüfung und Schadensanwendung liegen in Huttwil.
-    s.schaufenster142 = g.id === 'alpenblick'
-    s.flags = s.schaufenster142 || g.id === 'metalstorm' ? {} : undefined
-    if (input.alt && g.id === 'intervention') {
-      feld.messen()
-      input.alt = false
-    }
-    if (input.alt && g.id === 'quad') {
-      w.zielsuche = !w.zielsuche
-      ctx.toast(w.zielsuche ? 'Zielsuche aktiv' : 'Freier Schuss')
-      input.alt = false
-    }
+    feld.before(dt)
+    input = feld.input(input, dt)
     if (input.alt && g.id === 'gaemse') {
       if (ctx.haken?.fahrt) ctx.seil?.aktion(true)
       else ctx.toast('Feuern · Greifhaken setzen')
@@ -160,12 +154,17 @@ export function createArsenal(ctx) {
     if (g.id === 'chronos') feld.markieren(input, g)
     updateWeapons(s, input, dt, ereignis)
     if (w.zuenden120) feld.zuenden()
+    feld.tick(dt)
   }
   function update(dt) {
+    feld.prepare()
     feld.update()
     if (ctx.phase !== 'foot') {
       if (aktiv) absetzen()
       aktiv = false
+      s.t += dt
+      feld.tick(dt)
+      feld.display()
       return
     }
     const a = ctx.player
@@ -188,9 +187,10 @@ export function createArsenal(ctx) {
     // ihre Zeitmarken. Ein einzelner Tastendruck gilt nur im ersten Schritt.
     const n = Math.max(1, Math.ceil(dt * 60))
     for (let i = 0; i < n; i++) schritt(dt / n)
+    feld.display()
   }
   function render() {
-    if (ctx.phase !== 'foot') return
+    if (ctx.phase !== 'foot' || feld.currentCamera()) return
     arme ??= einsatzarme()
     // arms.render zeichnet in einer separaten Nahkamera, löscht nur den
     // Tiefenpuffer und stellt autoClear auch bei einem Fehler wieder her.
@@ -213,7 +213,13 @@ export function createArsenal(ctx) {
       mode: modeLabel(g.id, g.fireMode),
       reloading: !!w.reload,
       reload: !!w.reload,
-      thermal: g.optic === 'thermal' && !u && !g.akimbo && w.aim > 0.84,
+      hint: hinweis(s),
+      remoteLabel: feld.remote() ? fernstatus(s) : '',
+      night: s.boden138?.dienst === 'hand' && s.boden138.modus === 1,
+      thermal:
+        s.boden138?.dienst === 'hand'
+          ? s.boden138.modus === 2
+          : g.optic === 'thermal' && !u && !g.akimbo && w.aim > 0.84,
       zoom: zoom(w),
       kick: weaponKick(s),
       aim: w.aim,
@@ -233,6 +239,15 @@ export function createArsenal(ctx) {
     under: aktion('under'),
     inspect: aktion('inspect'),
     optic: aktion('optik'),
+    get remote() {
+      return feld.remote()
+    },
+    get timeScale() {
+      return ctx.phase === 'foot' && s.w.chronos && !s.w.chronos.serie ? 0.36 : 1
+    },
+    command: feld.command,
+    look: feld.look,
+    drawHud: (c, w, h) => feld.drawHud(c, w, h, feld.flug.preview, feld.currentCamera()),
     get status() {
       return status()
     },

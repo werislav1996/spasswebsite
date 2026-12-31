@@ -1,3 +1,8 @@
+import { createConvoy } from './konvoi.js'
+import { createEagle } from './adlerauge.js'
+import { createContactStrip } from './kontaktstreifen.js'
+import { profil } from '../../swiss-profil.js'
+import { gameOptions } from './optionen.js'
 import { amLift, liftFahrt } from '../westlift.js'
 import { createMissions, saveKey, readWorld, byDistance, dist, clamp } from './auftraege.js'
 import { createArsenal } from './arsenal.js'
@@ -23,6 +28,7 @@ export async function startEinsatz(ctx) {
   Object.assign(ctx, {
     phase: 'intro',
     saved,
+    options: gameOptions(),
     time: 0,
     shieldUntil: 0,
     lastHit: -100,
@@ -54,13 +60,20 @@ export async function startEinsatz(ctx) {
     audio,
     resetInput,
   })
-  Object.assign(p, { hp: 100, eyeHeight: 1.68, y: floor.stand(p) })
+  Object.assign(p, {
+    hp: 100,
+    armor: profil({ difficulty: 'normal' }).armor,
+    eyeHeight: 1.68,
+    y: floor.stand(p),
+  })
   scene.add(camera)
   const sky = new T.HemisphereLight(0xfff8e9, 0x9da0a3, 2.1)
   const sun = new T.DirectionalLight(0xffe6bb, 2.25)
   scene.add(sky, sun)
   Object.assign(ctx, createCombat(ctx))
   ctx.infantry = createInfantry(ctx)
+  ctx.createStory = (world, job) =>
+    job.kind === 'konvoi' ? createConvoy(world, job) : createEagle(world, job)
   ctx.missions = createMissions(ctx)
   ctx.vehicles = createVehicles(ctx)
   // Die Meldungen des Seilwerfers gehören im Einsatz ins HUD.
@@ -73,6 +86,7 @@ export async function startEinsatz(ctx) {
   ctx.arsenal = createArsenal(ctx)
   ctx.flight = createAir(ctx)
   ctx.ui = createTablet(ctx)
+  ctx.strip = createContactStrip(ctx)
   bindControls(ctx)
   ctx.uhr.stellen(
     saved.clock?.modus || 'lauf',
@@ -112,6 +126,8 @@ export async function startEinsatz(ctx) {
     ctx.axis.x = ctx.axis.y = 0
     if (document.pointerLockElement) document.exitPointerLock()
     ctx.vehicles.silence()
+    ctx.turret?.silence()
+    ctx.airSound?.silence()
   }
   function start(restart = false) {
     if (restart && saved.version) {
@@ -138,6 +154,7 @@ export async function startEinsatz(ctx) {
       } else respawn()
     } else if (saved.version && !saved.preflight) respawn()
     else ctx.flight.begin()
+    ctx.missions.restartStory()
     ctx.dirty()
   }
   function save(force = false) {
@@ -145,7 +162,7 @@ export async function startEinsatz(ctx) {
     const { x, z, yaw, pitch, hp, dachY, unten, ebene } = p
     const position =
       hp > 0 && ['foot', 'vehicle', 'support'].includes(ctx.phase) && !ctx.lift && !haken.fahrt
-        ? { x, z, yaw, pitch, hp, dachY, unten, ebene }
+        ? { x, z, yaw, pitch, hp, armor: p.armor, dachY, unten, ebene }
         : null
     if (position && ctx.vehicles.current) {
       // Keine Heliposition in der Luft als Fussgänger wiederherstellen.
@@ -190,7 +207,7 @@ export async function startEinsatz(ctx) {
     p.y = floor.stand(p)
   }
   function travel(post) {
-    if (!post?.captured) return false
+    if (ctx.missions.story || !post?.captured) return false
     if (ctx.vehicles.current) ctx.vehicles.leave()
     ctx.lift = null
     clearGround(post)
@@ -206,7 +223,10 @@ export async function startEinsatz(ctx) {
   }
   function die(reason) {
     if (ctx.phase === 'dead') return
+    ctx.missions.stopStory('death')
+    if (ctx.phase === 'support') ctx.flight.end()
     if (ctx.vehicles.current) ctx.vehicles.leave()
+    ctx.strip.reset()
     ctx.phase = 'dead'
     p.hp = 0
     ctx.lift = null
@@ -216,10 +236,12 @@ export async function startEinsatz(ctx) {
   }
   function respawn() {
     p.hp = 100
+    p.armor = profil({ difficulty: 'normal' }).armor
     p.eyeHeight = 1.68
     ctx.lastHit = -100
     ctx.ui.close()
     if (!travel(ctx.missions.spawn())) ctx.flight.ride()
+    ctx.missions.restartStory()
     ctx.dirty()
   }
   function action() {
@@ -232,7 +254,11 @@ export async function startEinsatz(ctx) {
       return
     }
     if (ctx.lift || haken.fahrt || !['foot', 'vehicle'].includes(ctx.phase)) return
-    if (ctx.vehicles.interact()) return
+    if (ctx.arsenal.remote) {
+      ctx.arsenal.command('KeyF')
+      return
+    }
+    if (ctx.turret?.status() || ctx.vehicles.interact()) return
     if (amLift(p)) {
       ctx.lift = { start: { ...p }, t: 0 }
       return
@@ -266,6 +292,10 @@ export async function startEinsatz(ctx) {
     const dy = (down('ArrowUp') - down('ArrowDown')) * dt
     if (ctx.flight.air()) {
       ctx.flight.rotate(dx * 265, -dy * 265)
+      return
+    }
+    if (ctx.arsenal.remote) {
+      if (dx || dy) ctx.arsenal.look(dx * 700, -dy * 700)
       return
     }
     p.yaw += dx * 1.91
@@ -307,25 +337,27 @@ export async function startEinsatz(ctx) {
   }
   function step(dt) {
     ctx.time += dt
-    ctx.readInput()
+    ctx.readInput(dt)
+    if (ctx.paused) return
     move(dt)
     ctx.flight.update(dt)
     if (['fall', 'chute', 'foot'].includes(ctx.phase)) {
       camera.position.set(p.x, p.y + p.eyeHeight, p.z)
       camera.rotation.set(p.pitch + (ctx.phase === 'foot' ? ctx.arsenal.status.kick : 0), -p.yaw, 0, 'YXZ')
       const a = ctx.arsenal.status
-      fov(ctx.phase === 'foot' ? (camera.aspect < 1 ? 83 : 70) / a.zoom : 83)
+      fov(ctx.phase === 'foot' ? (camera.aspect < 1 ? 83 : ctx.options.fov) / a.zoom : 83)
     }
-    reinforce()
+    if (!ctx.missions.story) reinforce()
+    ctx.missions.story?.drive?.(dt)
     ctx.vehicles.update(dt)
     if (ctx.phase === 'vehicle') {
       ctx.vehicles.driveCamera()
-      fov(ctx.aim ? 43 : 76)
+      fov(ctx.vehicles.gunFov())
     }
     ctx.infantry.update(dt)
     if (ctx.phase === 'dead') return
     ctx.arsenal.update(dt)
-    ctx.effects()
+    ctx.effects(dt)
     ctx.missions.update(dt)
     if (ctx.time - ctx.lastHit > 8 && p.hp < 100) p.hp = Math.min(100, p.hp + dt * 6)
     if (ctx.tap) {
@@ -335,7 +367,7 @@ export async function startEinsatz(ctx) {
     save()
   }
   function draw(dt) {
-    const { x, z } = ctx.flight.air() ? ctx.flight.center : p
+    const { x, z } = ctx.arsenal.remote ? camera.position : ctx.flight.air() ? ctx.flight.center : p
     ctx.umgebung(x, z)
     const haus = ctx.innen.update(ctx.phase === 'foot' ? p : { ...p, air: true })
     ctx.clock = ctx.uhr.tick(dt, Date.now(), quiet.matches)
@@ -348,14 +380,16 @@ export async function startEinsatz(ctx) {
     ctx.ton.update(p, s, !!haus, roof)
     ctx.seil.zeichnen(ctx.phase !== 'foot' || !!ctx.lift)
     renderer.render(scene, camera)
+    ctx.strip.render()
     if (ctx.phase === 'foot' && !haken.fahrt) ctx.arsenal.render()
+    if (ctx.phase === 'vehicle') ctx.turret?.render()
     ctx.ui.update(haus)
   }
   function frame(now) {
     const dt = frameTime ? clamp((now - frameTime) / 1000, 0.001, 0.1) : 0
     frameTime = now
     if (!document.hidden && (drawOnce || !ctx.paused)) {
-      if (!ctx.paused) step(dt)
+      if (!ctx.paused) step(dt * (ctx.arsenal.timeScale ?? 1))
       draw(ctx.paused ? 0 : dt)
       drawOnce = false
     }

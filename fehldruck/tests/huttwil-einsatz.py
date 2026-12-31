@@ -42,7 +42,9 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
     check = page.evaluate
 
     def start():
-        page.wait_for_function('window.game && document.querySelector("#load").hidden')
+        page.wait_for_function('''(window.game && document.querySelector("#load").hidden) ||
+            document.querySelector("#status").innerText.includes('nicht geladen')''')
+        assert check("!!window.game"), check("document.querySelector('#status').innerText")
         page.click('#op_begin')
         return check('advance()')
 
@@ -90,12 +92,48 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
     page.click('#op_free')
     assert check('game.missions.bases().length') == 1
     assert check('game.missions.choices().length') == 5
+    # Kontrollpunkt, alle drei Turmwaffen und Abbruch über das Tablet.
+    page.keyboard.press('j')
+    page.click('#op_konvoi')
+    assert check('advance(4)') == 'vehicle'
+    for key in '231':
+        page.keyboard.press(key)
+        assert check('advance(4);game.turret.status().index') == int(key)-1
+    page.tap('.drive[data-key="KeyB"]')
+    assert check('advance(4);game.turret.status().index') == 1
+    check("game.die('Kontrollpunkt')")
+    page.click('#op_again')
+    assert check('advance(); game.missions.story.convoy().length') == 4
+    page.keyboard.press('j')
+    page.click('#op_cancel')
+    assert check('!game.vehicles.list.some(v=>v.convoy) && !game.turret')
+    page.click('#op_dismiss')
+    check('game.travel(game.missions.spawn());advance()')
+    page.keyboard.press('j')
+    page.click('#op_adlerauge')
+    assert check("game.missions.objective().name") == 'Soldatendenkmal'
+    assert check('''() => {
+      const m=game.monument
+      game.clearGround({x:m.x+4,z:m.z-3})
+      advance(2)
+      return game.missions.story.train().people
+    }''') == 8
+    page.keyboard.press('j')
+    page.click('#op_cancel')
+    assert check('!game.infantry.units.some(u=>u.story) && !game.vehicles.list.some(v=>v.story)')
+    page.click('#op_dismiss')
+    check('game.travel(game.missions.spawn());advance()')
+    page.keyboard.press('Escape')
+    page.select_option('#opStripMode', 'compact')
+    page.click('#op_dismiss')
+    assert check('game.options.strip') == 'compact'
     page.keyboard.press('j')
     page.click('#op_job0')
     assert check('game.missions.current.kind') == 'capture'
     check('game.save(true)')
     page.reload(wait_until='domcontentloaded')
     assert start() == 'foot'
+    assert check('game.options.strip') == 'compact'
     assert check('game.missions.current.kind') == 'capture'
     clear_zone()
     assert check('game.missions.bases().length') == 2
@@ -112,4 +150,4 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
     assert check('game.missions.base().captured && game.player.hp===100')
     assert not errors, errors[:3]
     browser.close()
-    print('OK · 14 Aufrufe, Absprung, 2 Posten, Folgeauftrag, Laden, Gegenangriff und Wiedereinstieg')
+    print('OK · 14 Aufrufe, Absprung, 2 Posten, Konvoi, Adlerauge, Folgeauftrag, Laden, Gegenangriff und Wiedereinstieg')

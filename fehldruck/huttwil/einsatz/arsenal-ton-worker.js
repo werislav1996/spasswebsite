@@ -1,3 +1,6 @@
+import { trefferBank } from '../../audio/treffer50.js'
+import { handgriffe } from '../../audio/handgriffe.js'
+import { installNight } from '../../audio/nachtsatz.js'
 // Die vorhandenen FEHLDRUCK-Klangerzeuger berechnen ihre Mono-Spuren
 // im Hintergrund. AudioContext und Lautstärke bleiben beim Hauptspiel.
 import { installArsenal } from '../../arsenalklang.js'
@@ -44,13 +47,64 @@ async function bank(datei, tabelle, teile) {
 }
 
 const ende = ([i, n]) => i + n
-bank('werk', werk, [
+// Zusammenhängende Blöcke für Werkhof, Bordwaffen und Handwaffen. Auf
+// statischen Hosts ohne Range-Support genügt weiterhin ein einziger Abruf.
+const ranges = [
   [0, ende(werk.shell3)],
   [werk.dual0[0], ende(werk.prisma3)],
-]).catch(console.warn)
+]
+for (const id of [
+  'bell',
+  'dockBrake',
+  'railRun',
+  'railPoints',
+  'coupler',
+  'scopeWarn',
+  'lmg0',
+  'lmg1',
+  'lmg2',
+  'lmg3',
+  'paper0',
+  'hurt',
+  'death',
+  'diesel',
+  'belt',
+  'tyres',
+  'latch',
+  'stamp',
+  'explode',
+  'metal1',
+  'rotor',
+  'airValve',
+  'chainLoad',
+  'liftCable',
+  'hook',
+  'squelch',
+  'steamBurst',
+  'gateWarn',
+  'roller',
+  'winchWheel',
+  'shortCircuit',
+  'insert',
+  'erfassung',
+  'lock',
+]) {
+  const v = werk[id]
+  if (v) ranges.push([v[0], ende(v)])
+}
+const merged = []
+for (const part of ranges.sort((a, b) => a[0] - b[0])) {
+  const prev = merged.at(-1)
+  if (prev && prev[1] + 96000 >= part[0]) prev[1] = Math.max(prev[1], part[1])
+  else merged.push(part)
+}
+bank('werk', werk, merged).catch(console.warn)
 bank('arsenal42', arsenal42, [[0, Math.max(...Object.values(arsenal42).map(ende))]]).catch(console.warn)
 installArsenal(pcm, clips)
 installSpecial(pcm, clips)
+handgriffe(pcm, clips)
+installNight(pcm, clips)
+trefferBank(pcm, clips)
 fertig()
 
 // Neuere Serien sind pro Modell abrufbar. Nur tatsächlich bezogene

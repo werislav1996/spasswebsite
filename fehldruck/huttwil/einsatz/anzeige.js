@@ -26,7 +26,7 @@ export function createHud(ctx, host) {
   const { player: p, missions, infantry, vehicles, flight, camera } = ctx
   const btn = (key, name, cls = '') => `<button class="${cls}" data-key="${key}">${name}</button>`
   host.innerHTML = `
- <canvas id="opGlass"></canvas>
+ <canvas id="opGlass"></canvas><div id="opStrip" aria-label="Kontaktstreifen" hidden></div>
  <div class="opGoal"><small id="opLine"></small><b id="opTitle"></b><span id="opZone"></span></div>
  <div class="opTop"><span id="opClock"></span>
    <button data-page="map"><kbd>Tab</kbd> Tablet</button><button data-page="pause" aria-label="Pause"><i class="opPause"></i></button>
@@ -38,9 +38,12 @@ export function createHud(ctx, host) {
  <b id="opWeapon"></b><span id="opAmmo"></span></div>
  <div id="opHeat"></div>
  <div class="opTouch"><div id="opPad"><i></i></div>
- <div class="opKeys">${btn('KeyG', 'Gämse', 'walk')}${btn('KeyB', 'Alt / Seil', 'walk')}${btn('sprint', 'Rennen', 'walk')}${btn('crouch', 'Ducken', 'walk')}
+ <div class="opKeys">${btn('KeyG', 'Gämse', 'walk')}${btn('KeyB', 'Alternativ', 'walk')}${btn('sprint', 'Rennen', 'walk')}${btn('crouch', 'Ducken', 'walk')}
  ${btn('Space', 'Steigen', 'drive')}${btn('ControlLeft', 'Sinken', 'drive')}${btn('KeyQ', 'Sitz', 'drive')}
- ${btn('KeyQ', 'Waffe', 'air')}${btn('KeyV', 'IR', 'air')}${btn('switch', 'Wechsel', 'walk')}
+ ${btn('KeyQ', 'Waffe', 'air')}${btn('KeyR', 'IR / Tag', 'air')}${btn('KeyV', 'IR ±', 'air')}${btn('KeyM', 'Zoom', 'ac')}${btn('KeyG', 'Flares', 'ac')}
+ ${btn('KeyK', 'Auto', 'air')}${btn('KeyI', 'Kontakt', 'air')}${btn('Space', 'Aussen', 'air')}
+ ${btn('KeyB', 'Waffe', 'drive')}${btn('KeyR', 'Laden', 'drive')}${btn('KeyV', 'Optik', 'drive')}
+ ${btn('KeyB', 'Modus', 'remote')}${btn('KeyX', 'Aktion', 'remote')}${btn('KeyR', 'Rückruf', 'remote')}${btn('KeyF', 'Zurück', 'remote')}${btn('switch', 'Wechsel', 'walk')}
  ${btn('KeyR', 'Laden', 'walk')}${btn('KeyX', 'Modul', 'walk')}${btn('KeyV', 'Optik', 'walk')}</div>
  <div class="opTrigger">${btn('aim', 'Ziel')}${btn('shoot', 'Feuer', 'opFire')}</div></div>`
   const $ = (id) => host.querySelector('#op' + id)
@@ -127,7 +130,8 @@ export function createHud(ctx, host) {
   }
   function guide(q) {
     if (!q || dist(q, p) < 5) return
-    const visible = project(q, 2.2)
+    const scope = ctx.phase === 'foot' && ctx.arsenal.status.aim > 0.65
+    const visible = project(q, missions.story?.train ? 0 : 2.2)
     let x = X(),
       y = Y()
     if (!visible) {
@@ -135,6 +139,7 @@ export function createHud(ctx, host) {
       x = innerWidth / 2 + Math.sin(yaw) * innerWidth * 0.43
       y = innerHeight / 2 - Math.cos(yaw) * innerHeight * 0.32
     }
+    if (visible && scope) y -= 32
     x = clamp(x, 42, innerWidth - 42)
     y = clamp(y, 88, innerHeight - 90)
     if (Math.abs(x - innerWidth * 0.5) < 159 && y > innerHeight - 222 && innerHeight > 500)
@@ -149,11 +154,12 @@ export function createHud(ctx, host) {
     g.strokeRect(-6, -6, 12, 12)
     g.restore()
     g.fillStyle = '#101a1ee0'
-    g.fillRect(x - 29, y + 12, 58, 17)
+    const top = scope ? y - 30 : y + 12
+    g.fillRect(x - 29, top, 58, 17)
     g.fillStyle = '#ffda7c'
     g.font = 'bold 11px monospace'
     g.textAlign = 'center'
-    g.fillText(Math.round(dist(q, p)) + ' m', x, y + 24)
+    g.fillText(Math.round(dist(q, p)) + ' m', x, top + 12)
   }
   function update(haus) {
     if (ctx.paused) return
@@ -166,32 +172,53 @@ export function createHud(ctx, host) {
     const alt = Math.round(p.y - ctx.height(p.x, p.z))
     const status = ctx.arsenal.status
     const touch = touchMedia.matches
-    host.dataset.mode = air ? 'air' : flying ? 'flight' : v ? 'drive' : 'walk'
+    const ac = air && flight.active === 'ac'
+    const remote = phase === 'foot' && ctx.arsenal.remote
+    const turret = !air && v && ctx.turret?.status()
+    host.dataset.turret = turret ? 'true' : 'false'
+    const gun = !air && v && vehicles.gunStatus()
+    host.dataset.ac = ac ? 'true' : 'false'
+    host.dataset.mode = remote ? 'remote' : air ? 'air' : flying ? 'flight' : v ? 'drive' : 'walk'
     write(
       $('Line'),
-      air ? systems[flight.active].name + '  /  ' + (flight.infrared ? 'IR' : 'Farbe') : missions.title(),
+      air
+        ? systems[flight.active].name +
+            '  /  ' +
+            (flight.infrared ? (flight.inverted ? 'IR −' : 'IR +') : 'TAG')
+        : missions.title(),
     )
     write(
       $('Title'),
       air
-        ? label(flight.mode())
-        : flying
-          ? { ride: 'Black Hawk', fall: 'Freier Fall', chute: 'Fallschirm' }[phase] + ' · ' + alt + ' m'
-          : haus || zone?.name || current?.name || 'Huttwil',
+        ? flight.guided
+          ? 'Predator · Anflug'
+          : label(flight.mode())
+        : remote
+          ? status.remoteLabel || status.name
+          : flying
+            ? { ride: 'Black Hawk', fall: 'Freier Fall', chute: 'Fallschirm' }[phase] + ' · ' + alt + ' m'
+            : missions.story
+              ? missions.story.status()
+              : haus || zone?.name || current?.name || 'Huttwil',
     )
     write(
       $('Zone'),
       air
-        ? touch
-          ? 'Steuerknüppel · Sensor schwenken'
-          : 'WASD · Schwenken  /  Q · Waffe  /  V · IR'
-        : flying
-          ? missions.entry().name + ' · ' + Math.round(dist(p, missions.entry())) + ' m'
-          : zone
-            ? stationed(ctx, zone)
-            : current
-              ? Math.round(dist(p, current)) + ' m bis zum Ziel'
-              : missions.bases().length + ' / ' + infantry.posts.length + ' Posten',
+        ? flight.status
+        : missions.story
+          ? Math.round(missions.story.progress() * 100) +
+            ' % · ' +
+            (current?.name || 'Ziel') +
+            (current ? ' · ' + Math.round(dist(p, current)) + ' m' : '')
+          : gun?.damage
+            ? gun.damage
+            : flying
+              ? missions.entry().name + ' · ' + Math.round(dist(p, missions.entry())) + ' m'
+              : zone
+                ? stationed(ctx, zone)
+                : current
+                  ? Math.round(dist(p, current)) + ' m bis zum Ziel'
+                  : missions.bases().length + ' / ' + infantry.posts.length + ' Posten',
     )
     write(
       $('Clock'),
@@ -208,52 +235,110 @@ export function createHud(ctx, host) {
           ? 'Leertaste · Schirm öffnen'
           : phase === 'chute'
             ? ''
-            : prompt
-              ? 'E · ' + prompt
-              : amLift(p)
-                ? 'E · Lift'
-                : missions.base()
-                  ? 'E · Einsätze'
-                  : ''
+            : remote || turret
+              ? ''
+              : prompt
+                ? 'E · ' + prompt
+                : amLift(p)
+                  ? 'E · Lift'
+                  : missions.base()
+                    ? 'E · Einsätze'
+                    : ''
     write(action, touch ? primary.replace(/^(Leertaste|[FE]) · /, '') : primary)
     action.hidden = !primary
     write(
       $('Action').firstChild,
       air
         ? touch
-          ? 'Ziehen · Kamera bewegen'
-          : 'Linksklick · Auslösen    Rechtsklick · Zoom'
-        : phase === 'chute'
-          ? touch
-            ? 'Schirm links lenken'
-            : 'WASD · Schirm lenken'
-          : flying
-            ? 'Blick mit Maus oder Wischen'
-            : v
+          ? ''
+          : flight.external
+            ? 'Leertaste · Zur Optik'
+            : flight.guided
+              ? 'Maus · Lenken   Erneut klicken · Boost   B · Übersicht'
+              : ac
+                ? 'B · Waffe   M / Rad · Zoom   R · Wärme   V · Polarität   G · Flares'
+                : 'B · Wechsel   R · Wärme   V · Polarität   I · Ziel   K · Auto   1–7 · Fluggerät'
+        : turret
+          ? (touch ? 'B · Wechsel   R · Laden' : '1 MG   2 Granatwerfer   3 Minigun   R · Laden') +
+            (turret.hint ? ' · ' + turret.hint : '')
+          : remote || (status.hint && !v)
+            ? status.hint || 'F · Zurück'
+            : phase === 'chute'
               ? touch
-                ? ''
-                : v.role === 'Pilot'
-                  ? 'Leertaste · Steigen   Strg · Sinken   Q · Sitz'
-                  : 'Q · Sitz wechseln   WASD · Steuern'
-              : p.dachY !== undefined
-                ? 'B · Abseilen'
-                : touch
-                  ? ''
-                  : 'G · Gämse   R · Laden   T · Luftunterstützung',
+                ? 'Schirm links lenken'
+                : 'WASD · Schirm lenken'
+              : flying
+                ? 'Blick mit Maus oder Wischen'
+                : v
+                  ? touch
+                    ? ''
+                    : v.role === 'Pilot'
+                      ? 'Leertaste · Steigen   Strg · Sinken   Q · Sitz'
+                      : gun?.alt
+                        ? 'B · Waffe   R · Laden   V · Zoom   Q · Sitz'
+                        : 'Q · Sitz wechseln   WASD · Steuern'
+                  : p.dachY !== undefined
+                    ? 'G · Abseilen'
+                    : touch
+                      ? ''
+                      : 'G · Gämse   R · Laden   T · Luftunterstützung',
     )
-    write($('Health'), v ? 'Fahrzeug ' + Math.ceil((v.hp / v.maxHp) * 100) + ' %' : 'LP ' + Math.ceil(p.hp))
+    write(
+      $('Health'),
+      v
+        ? 'Fahrzeug ' + Math.ceil((v.hp / v.maxHp) * 100) + ' %'
+        : 'LP ' + Math.ceil(p.hp) + (p.armor ? '  ·  Schutz ' + p.armor : ''),
+    )
     host.querySelector('meter').value = v ? (v.hp / v.maxHp) * 100 : p.hp
-    write($('Weapon'), air ? systems[flight.active].name : v ? v.name : status.name)
-    write($('Ammo'), air ? '∞' : v ? v.role : status.reload ? 'Lädt …' : status.ammo + ' / ' + status.reserve)
+    write(
+      $('Weapon'),
+      air ? systems[flight.active].name : v ? turret?.name || gun?.name || v.name : status.name,
+    )
+    write(
+      $('Ammo'),
+      air
+        ? flight.status
+        : turret
+          ? turret.ammo + ' / ' + turret.capacity + '  ·  Hitze ' + Math.round(turret.heat * 100) + ' %'
+          : v
+            ? gun?.text || v.role
+            : status.reload
+              ? 'Lädt …'
+              : status.ammo + ' / ' + status.reserve,
+    )
     write($('Alert'), infantry.alarm ? 'Alarm ' + infantry.alarm + ' / 5' : '')
-    $('Reticle').hidden = flying || (!air && !v && status.aim > 0.86)
+    $('Reticle').hidden = flying || air || !!remote || (!air && !v && status.aim > 0.86)
     $('Reticle').classList.toggle('hit', ctx.hitUntil > ctx.time)
     $('Heat').style.opacity = String(Math.max(0, 1 - (ctx.time - ctx.lastHit) * 1.7))
     const infrared = flight.infrared || (phase === 'foot' && status.thermal)
+    ctx.canvas.classList.toggle('opNight', !!(phase === 'foot' && status.night))
+    ctx.canvas.classList.toggle('opBlack', !!(flight.infrared && flight.inverted))
     ctx.canvas.classList.toggle('opIR', infrared)
     g.clearRect(0, 0, glass.width, glass.height)
+    if (ctx.hitFrom && ctx.time - ctx.lastHit < 1.2 && !air) {
+      const angle = Math.atan2(ctx.hitFrom.x - p.x, p.z - ctx.hitFrom.z) - p.yaw
+      g.save()
+      g.translate(glass.width / 2, glass.height / 2)
+      g.rotate(angle)
+      g.strokeStyle = '#cf3b29'
+      g.globalAlpha = 1 - (ctx.time - ctx.lastHit) / 1.2
+      g.lineWidth = 5
+      g.beginPath()
+      g.arc(0, 0, Math.min(glass.height, glass.width) * 0.19, -1.84, -1.3)
+      g.stroke()
+      g.restore()
+    }
     if (infrared) scan()
-    if (!air) {
+    if (air) {
+      for (const v of flight.contacts)
+        if (v && project(v)) {
+          g.strokeStyle = '#ffd56d'
+          g.lineWidth = 2
+          g.strokeRect(X() - 13, Y() - 13, 26, 26)
+        }
+      flight.draw(g, glass.width, glass.height)
+    }
+    if (!air && !remote) {
       radar()
       guide(current)
       const a = document.getElementById('anker')
@@ -271,6 +356,7 @@ export function createHud(ctx, host) {
         g.stroke()
       }
     }
+    if (phase === 'foot') ctx.arsenal.drawHud?.(g, glass.width, glass.height)
   }
   return { update, resize }
 }

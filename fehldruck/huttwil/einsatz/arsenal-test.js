@@ -20,7 +20,27 @@ function pruefstand(id, teile = {}, load = 'normal', daten) {
     player: { x: -201, y: 180, z: -31, yaw: 0, pitch: 0, hp: 100 },
     held: new Set(),
     height: () => 180,
-    trace: () => 20,
+    floor: { inside: () => true, stand: () => 180, valid: () => true },
+    camera: new T.PerspectiveCamera(),
+    move: { x: 0, y: 0 },
+    fov(f) {
+      assert.ok(Number.isFinite(f))
+    },
+    fx() {},
+    trace(p, d, r) {
+      const boden = d.y < 0 ? (180 - p.y) / d.y : r
+      const wand = d.z < 0 ? (-41 - p.z) / d.z : r
+      return Math.min(r, boden >= 0 ? boden : r, wand >= 0 ? wand : r)
+    },
+    ordnance(v, d, r) {
+      const distance = this.trace(v, d, r)
+      if (distance >= r) return null
+      return { distance, point: v.clone().addScaledVector(d, distance) }
+    },
+    impact(p, d, o) {
+      assert.ok(Number.isFinite(p.x + p.y + p.z + o.damage + o.radius), id)
+      ereignisse.push(o)
+    },
     visible: () => true,
     toast() {},
     dirty() {},
@@ -54,6 +74,7 @@ for (const id of katalog) {
   const { a, ctx, ereignisse, simulieren } = pruefstand(id)
   ctx.fire = ctx.aim = true
   simulieren(118)
+  const ferngesteuert = a.remote
   ctx.fire = ctx.aim = false
   simulieren(20)
   a.reload()
@@ -62,7 +83,7 @@ for (const id of katalog) {
   simulieren(40)
   a.inspect()
   simulieren(3)
-  assert.ok(ereignisse.length, id + ' löst nicht aus')
+  assert.ok(ereignisse.length || ferngesteuert, id + ' löst nicht aus')
   assert.ok(Number.isFinite(a.status.zoom) && a.status.zoom >= 1)
   const daten = kopie(a.save())
   const nachLaden = pruefstand(id, {}, 'normal', daten).a.status
@@ -130,8 +151,10 @@ for (const id of katalog) {
   assert.equal(a.status.under, true)
   ctx.fire = true
   simulieren(2)
+  assert.notEqual(ereignisse.at(-1).id, 'werfer')
+  simulieren(30)
   assert.equal(ereignisse.at(-1).id, 'werfer')
-  assert.equal(ereignisse.at(-1).radius, 4)
+  assert.equal(ereignisse.at(-1).radius, 3.75)
   ctx.fire = false
   a.under()
   simulieren(36)
@@ -148,6 +171,8 @@ for (const id of katalog) {
     ziel = new T.Vector3(-201, 182, -51)
   ctx.fire = true
   simulieren(1)
+  assert.ok(!a.obscured(start, ziel))
+  simulieren(30)
   assert.ok(a.obscured(start, ziel))
   ctx.fire = false
   simulieren(315)
@@ -170,13 +195,13 @@ for (const id of katalog) {
   const { a, ctx, ereignisse, simulieren } = pruefstand('sticky')
   ctx.fire = true
   simulieren(1)
-  assert.equal(ereignisse[0].damage, 0)
+  assert.equal(ereignisse.length, 0)
   ctx.fire = false
   simulieren(90)
   a.alt()
   simulieren(2)
   assert.ok(ereignisse.at(-1).damage > 0)
-  assert.equal(ereignisse.at(-1).radius, 4)
+  assert.equal(ereignisse.at(-1).radius, 3)
 }
 {
   const { a, ctx, ereignisse, simulieren } = pruefstand('chronos')
@@ -196,7 +221,9 @@ for (const id of katalog) {
   ctx.vehicles = { list: [v] }
   ctx.fire = true
   simulieren(1)
-  assert.equal(v.stunnedUntil, ctx.time + 4)
+  assert.ok(!v.stunnedUntil)
+  simulieren(12)
+  assert.ok(v.stunnedUntil > ctx.time + 3.9)
 }
 console.log(
   'Arsenal · ' +
