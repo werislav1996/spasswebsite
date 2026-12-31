@@ -1,3 +1,4 @@
+import {vitrinen,regalboeden as shelves} from './vitrinen.js'
 // Eigene, freigestellte Auslagen für FEHLDRUCK. Koordinaten pro Druckmotiv
 // 160 × 240. Wand, Auslage und Regalkante liegen in drei verschiedenen Tiefen.
 // Der Stempelatlas teilt die Motive über alle Geschäfte derselben Branche.
@@ -114,7 +115,6 @@ function pendant(d,x,y,c){
 
 // Geteilte Böden bei Reihenware. Die Vorderkante wird als Körper gesetzt.
 const shelfTypes=new Set(['food','pharmacy','bakery','optics','shoes','books','gifts','toys'])
-const shelves=[92,148,204]
 function merchandise(d,kind,alt){
  const {rect,oval,line,poly,group}=d
  for(let row=0;row<shelves.length;row++){
@@ -665,6 +665,7 @@ export function display(s,kind,u,width,bottom,top,seed=0,accent=0x865b41){
    const variant=kind==='fashion'?(s.id+Math.floor((seed+i)/2))%3:0
    const stamp=k.stamp('Auslage '+kind+alt+'/'+variant,2/3,(g,W,H)=>stillLife(press(g,W,H),kind,alt,variant),240)
    poster(stamp,x,bottom+.5*h,.219,w,h)
+   if(regular&&s.p&&!s.flach)vitrinen(s,kind,x,w,bottom,h,seed+i)
    if(regular&&i>0)box(u+w*(i-count/2),bottom+h*.39,.13,.024,h*.78,.072,accent)
  }
  const base=regular ? .15 : 1/15

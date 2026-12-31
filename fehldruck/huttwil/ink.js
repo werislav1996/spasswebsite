@@ -1,6 +1,7 @@
 // Dieselbe Schraffur, derselbe Stempelatlas und dieselben sRGB-Farben wie im Druckhaus.
 // Für die gemessenen Dreiecke gibt es zusätzlich lokale Fassadenkoordinaten.
 import {durchgang,portal} from './innenlicht.js'
+import {gebrauch} from './gebrauch.js'
 import {materialtinte} from './baustoffe.js'
 import {zimmereinblick} from './zimmereinblick.js'
 import {lichtwerte,tageslicht,himmelskuppel,uhrwerk} from './atmosphaere.js'
@@ -21,6 +22,8 @@ varying vec2 rim;
  attribute vec4 laub;
 #endif
 #ifdef BAU
+ attribute float ueberBoden;
+ varying float mauerhoehe;
  attribute vec4 pigment;
  attribute vec4 panel;
  attribute vec2 treatment;
@@ -34,6 +37,7 @@ void main(){
  norm=mat3(modelMatrix)*normal;
  rim=vec2(.5);
  #ifdef BAU
+   mauerhoehe=ueberBoden;
    dye=pigment;
    printUV=panel;
    rim=treatment;
@@ -147,6 +151,7 @@ vec3 workshop(vec3 wall,vec2 p,vec2 dim,float seed){
 
 ${waterInk}
 ${materialtinte}
+${gebrauch}
 vec3 haus(vec3 base,vec4 f,float d){
  vec2 p=f.xy;
  vec3 farbe=base*(.985+.024*hash(floor(p*9.)));
@@ -158,6 +163,9 @@ vec3 haus(vec3 base,vec4 f,float d){
  float profile=floor(code),id=fract(code);
  float sockel=1.-smoothstep(.31,.43,p.y);
  farbe=art<.5?mix(farbe,farbe*.69,sockel):mauer(farbe,p,art,d);
+ #ifdef BAU
+   farbe=putzspur(farbe,p,mauerhoehe,art,id,normalize(norm),d);
+ #endif
  if(f.z<.1||f.w<.01||d>215.)return farbe;
  vec2 grid=vec2(f.z,f.w);
  vec2 index=floor(p/grid);
@@ -279,6 +287,11 @@ void main(){
    c*=1.-.145*max(rule(q.x,.009),rule(q.y,.009));
  }else if(mode==6.||mode==57.){
    c*=1.-.31*rule(uv.y*5.,.025);
+   if(mode==57.&&max(c.r,max(c.g,c.b))<.34)c=gusseisen(c,uv,d,grain);
+ }else if(mode==78.){
+   c=gusseisen(c,uv,d,grain);
+ }else if(mode==79.){
+   c=steinspur(c,uv,n,d,grain);
  }else if(mode==8.){
    // Scheiben sind geschlossene Körper. Die zweite Grenzfläche soll
    // dieselbe Auslage nicht ein zweites Mal abdunkeln.
@@ -399,6 +412,7 @@ void main(){
    q*=vec2(4.25,3.84);
    q.x+=.5*mod(floor(q.y),2.);
    c*=.93+.1*hash(floor(q))*fade;
+   c=ziegelspur(c,world,n,d);
    if(a.y<.995)c*=1.-.37*max(rule(q.x,.035),rule(q.y,.055));
  }else if(mode==33.){
    // Gerundete Biberschwanzziegel am Bahnhof, vom Sockel bis zur Traufe.
@@ -428,6 +442,7 @@ void main(){
      c*=.84+.22*fract(rim.y*23.);
    }else c*=1.13;
  }else if(mode==37.){
+   c=steinspur(c,uv,n,d,grain);
    vec2 q=uv*vec2(.83,1.69);
    q.x+=.5*mod(floor(q.y),2.);
    c*=.925+.084*hash(floor(q))+.075*(grain-.5)*fade;
@@ -451,6 +466,9 @@ void main(){
    c+=vec3(.059,.061,.016)*step(.93,leaves)*fade;
    #endif
  }
+ #ifdef MARKIERUNG
+   c=farbabrieb(c,world.xz,d);
+ #endif
  c=witterung(c,world,n,mode,d);
  if(mode==12.||mode==1.)light=1.;
  else{

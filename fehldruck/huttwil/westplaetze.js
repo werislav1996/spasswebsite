@@ -102,6 +102,20 @@ const rows=[
 export function westGround(){
  const out=[]
  const add=(surface,flat)=>out.push({type:surface==='garden'?'garden':'yard',surface,rings:[flat]})
+ // Hinter dem Übergang Hirschmattstrasse. Die offene Seite des
+ // Einzelplatzes bis zur AV-Trottoirkante an den Hof anschliessen.
+ // Die Einfahrt liegt vollständig südlich des Schotterbetts.
+ add('drive',[-538.93,-220.75,-537.27,-221.26,-533.09,-220.56,-533.62,-217.42,
+   -535.63,-217.69,-537.18,-216.36,-539.38,-215.95])
+ // Signalstrasse. Die Fahrgasse zwischen den beiden Reihen läuft am
+ // Gleis um die westliche Reihe. Den Grünstreifen zur Bahn aussparen.
+ add('drive',[-591.24,-250.41,-584.24,-249.16,-591.11,-209.86,-592.23,-203.47,
+   -606.48,-205.94,-605.51,-210.55,-602.51,-211.69,-598.14,-210.98])
+ // Bei der Ausfahrt liegt eine kleine bepflanzte Insel zwischen Pfeil
+ // und Langenthalstrasse. Abgerundete Ecke am Lampenfuss freihalten.
+ add('drive',[-598.76,-255.39,-593.55,-254.97,-588.65,-254.31,-585.41,-254.03,
+   -577.44,-252.71,-577.97,-249.38,-584.24,-249.16,-591.24,-250.41,
+   -595.1,-251.25,-596.38,-252.68,-597.23,-253.27,-598.92,-253.5])
  add('gravel',[-1416,648,-1409,632,-1403,596,-1398,584,-1373,555,-1365,551,-1358,552,-1286,604,-1282,619,-1395,647,-1411,651])
  add('drive',[-1418,655,-1409,648,-1393,643,-1383.5,678.7,-1434,691])
  add('slabs',[-1439,704.9,-1386.4,691.5,-1388,685.8,-1434,697.4])

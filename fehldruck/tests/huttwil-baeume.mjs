@@ -38,15 +38,18 @@ for(const tree of kinds.values()){
     previous=p.count
     totals[lod-1]+=p.count/3
     let top=false,root=false
+    const astenden=new Set()
     for(let i=0;i<p.count;i++){
       const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
       assert(Number.isFinite(x+y+z))
       assert(y<=base+tree.h+.0001,'Zu hohe Krone '+tree.kind)
       assert(Math.hypot(normal.getX(i),normal.getY(i),normal.getZ(i))>.99)
       if(laub.array[4*i+3]===19&&y<base)root=true
+      if(laub.array[4*i+3]===19&&y>base+.34*tree.h)astenden.add([x,y,z].join())
       if(Math.hypot(x-tree.x,y-base-tree.h,z-tree.z)<.0002)top=true
     }
     assert(root&&top,'Verankerung '+tree.kind+' auf Stufe '+lod)
+    if(lod===3)assert(astenden.size>=12,'Verzweigung '+tree.kind)
     mesh.dispose()
   }
 }

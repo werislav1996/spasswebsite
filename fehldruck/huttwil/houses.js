@@ -1,3 +1,6 @@
+import {hangdach} from './tscharandi.js'
+import {zentrumsfluegel} from './zentrumsfluegel.js'
+import {mauerfuss} from './gebrauch.js'
 import {hallenhof} from './hallenhof.js'
 import {schopftor} from './schopftore.js'
 import {entwurf} from './baustoffe.js'
@@ -106,6 +109,7 @@ export function drawHouses(model){
    const top=(id===191946375?0xadb3b7:id===191982542?0xaba499:undefined)??roofColour(id)??surveyRoof(surveyId??id)??(infill&&!flat?[0x54515a,0x5b5758,0x404651][seed%3]:flat?0x736e64:roofTones[seed%roofTones.length])
    const colors=color(plaster,id===station?33:30),tiles=color(top,glasshouses.has(id)||id===9017489||id===191946375||id===191982542?0:31)
    thickenRoof(b,roofs,tiles,id)
+   if(id===1441970)hangdach(model,roofs)
    const canopy=color(0x65707a,6), brick=color(0xaf7359,33),green=color(0x748259,23)
    const planted=plantedTops.has(id)
    const slabs=planted?color(0xb9aa93,39):null
@@ -153,6 +157,7 @@ export function drawHouses(model){
        dressShopHouse(model,id,faces)
      }
    }
+   if(id===191751391)zentrumsfluegel(model,faces,roofs)
    hallenhof(model,id,faces)
    for(const f of faces)f.offset=windows.record(f)
    if(!custom&&!special.has(id)&&!shopsByHouse.has(id))hofseiten(model,id,faces)
@@ -193,6 +198,7 @@ export function drawHouses(model){
    const g=new THREE.BufferGeometry()
    for(const [name,array,count] of [['position',data.xyz,3],['panel',data.panels,4],['pigment',data.color,4],['treatment',data.treatment,2]])
      g.setAttribute(name,new THREE.Float32BufferAttribute(array,count))
+   mauerfuss(THREE,g,height)
    g.computeVertexNormals()
    g.computeBoundingSphere()
    const mesh=new THREE.Mesh(g,shell)

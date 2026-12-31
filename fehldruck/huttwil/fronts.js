@@ -1,3 +1,5 @@
+import {fluegel} from './fensterprofil.js'
+import {zentrumsfenster} from './zentrumsfluegel.js'
 import {stoff} from './wind.js'
 import {postEtage} from './postzaentrum.js'
 import {flagStamp} from './fahnen.js'
@@ -132,14 +134,24 @@ function windowBay(s,u,y,w,h,shutter,flowers=false){
  box(u,y,.135,w+.052,h+.064,.046,0x564c43)
  const room=Math.round(s.x*127+s.z*389+u*83+y*227)
  const profile=s.type==='saal'||s.type==='stadthaus'?0:s.type==='bank'?3:s.id%3
- box(u,y,.162,w,h,.024,0x314959,(s.type==='saal'||s.type==='bank'?paneMode:wohnglas)(room,profile))
+ const wohnen=s.type!=='saal'&&s.type!=='bank'
+ box(u,y,.162,w,h,.024,0x314959,wohnen?wohnglas(room,profile,true):paneMode(room,profile))
+ if(wohnen)fluegel(box,u,y,w,h,profile,shutter||0xdbcfb9)
+ // Die profilierte Verdachung bleibt niedriger als der vorhandene Sturz.
+ const farbe=s.type==='bäckerei'?0x824536:s.type==='stadthaus'?0xc4b193:0xc6bba9
+ box(u,y+h*.5+.057,.145,w+.207,.064,.194,farbe)
+ box(u,y-h*.5-.126,.289,w+.218,.049,.074,0x867f6e)
  box(u,y-h/2-.09,.143,w+.26,.114,.35,limestone)
  if(shutter){
    const sw=Math.min(w*.48,(s.len/s.n-w-.25)*.44)
    if(sw>.19)for(const i of [-1,1]){
      const x=u+i*(w/2+.108+sw/2)
      box(x,y,.086,sw,h+.072,.109,shutter,35)
-     for(const j of [-1,1])box(x-i*(sw*.48),y+j*h*.36,.148,.052,.12,.043,dark)
+     for(const j of [-1,1]){
+       box(x-i*(sw*.48),y+j*h*.36,.148,.052,.12,.043,dark)
+       box(x,y+j*(h*.5-.036),.147,sw,.09,.036,shutter)
+     }
+     box(x+i*(sw*.5-.023),y,.137,.046,h,.042,shutter)
    }
  }
  if(flowers)boxFlowers(s,u,y-h/2-.037,w*(.87+.022*(room%4)),room%3===0,.35+inset)
@@ -323,12 +335,9 @@ function centre(s){
    const wide=i%3===0,ww=wide?2.04:1.58
    for(let j=0;j<2;j++){
      const y=base+(j+.5)*(top-base)/2
-     box(u,y,.047,ww+.182,2.516,.134,0xcac6bb)
      const room=13*j+i
      const span=[2.29,2.348,1.74,2.348,.49,1.16,2.21,1.014,.19,2.348,.85,1.56,2.12,2.348,1.03,2.16,2.348,.27,1.83,.55,2.29,2.348,1.31,.97,2.348][room]
-     box(u,y,.127,ww,2.36,.058,0x374755,paneMode(191751391+room,wide?3:2))
-     box(u,y+1.18-span/2,.168,ww-.036,span,.043,room%3?0x754c4c:0x815751,6)
-     box(u,y+1.18-span,.192,ww-.025,.046,.052,0x503735)
+     zentrumsfenster(box,u,y,ww,2.36,191751391+room,span,[7,17].includes(room))
    }
  }
  // Die Fahnen stehen am östlichen Ende vor der Blumeninsel, etwas

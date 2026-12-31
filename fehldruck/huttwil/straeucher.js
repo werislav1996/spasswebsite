@@ -96,6 +96,25 @@ export function strauch(dreieck,{height,footEdge,ways},x,z,h,nah){
        face(um[j],um[i],oben,ton)
      }
    }
+   // Im Vordergrund brechen kleine Blattbüschel die langen Kanten
+   // der Kronen auf. Sie haben einen gemeinsamen Ansatz im Hauptast.
+   // Kein zusätzlicher Zufallszug, die Fernform bleibt deckungsgleich.
+   if(nah){
+     for(let i=haupt?0:1;i<m;i+=haupt?2:4){
+       const phi=a+tau*i/m,du=Math.cos(phi),dw=Math.sin(phi)
+       const f=.5+.5*Math.sin(5.47*phi+winkel)
+       const U=(um[i][0]+kappen[i][0])*.5-x,V=(um[i][2]+kappen[i][2])*.5-z
+       const L=r*(.163+.132*f),y1=b+(t-b)*(.43+.26*f),H=(t-b)*.184
+       const q=(l,v,k)=>p(U+L*(du*l-dw*k),y1+H*v,V+L*(dw*l+du*k))
+       const unten=q(-.34,-.72,.27),oben=q(.35,1.15,.08)
+       const innen=q(-.94,.06,0),rand=q(.94,.31,0),links=q(.19,-.14,-.72),rechts=q(0,.11,.89)
+       const c=mischen(ton,licht,.38+.59*f)
+       face(unten,links,innen,schatten);face(unten,innen,rechts,ton)
+       face(unten,rechts,rand,ton);face(unten,rand,links,ton)
+       face(oben,innen,links,ton);face(oben,rechts,innen,c)
+       face(oben,rand,rechts,licht);face(oben,links,rand,c)
+     }
+   }
    if(nah&&zeigt){
      for(let i=0;i<m;i+=haupt?2:4){
        const [X,Y,Z]=kappen[i],r=typ===11?.032:typ===7?.056:.079

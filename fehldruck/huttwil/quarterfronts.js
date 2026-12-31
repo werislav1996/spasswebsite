@@ -1,3 +1,4 @@
+import {fluegel,gewand,treppenachse} from './fensterprofil.js'
 import {ridgeFronts} from './ridgeFronts.js'
 import {ridgeLoggias,ridgeDoors,storageCells,towerWall,depot,garageRow} from './ridgeBuildings.js'
 import {valleyFronts} from './valleyFronts.js'
@@ -336,22 +337,28 @@ function door(s,u,y,w,trim,kind,key){
 }
 function opening(s,u,y,w,h,trim,profile,kind,pitch,key,bay){
  const {box}=s
+ const stiege=kind==='stiege'
  const strip=kind==='band'||kind==='halle'
  const deep=kind==='schule'||kind==='stein'||kind==='portal'
  const surround=strip?trim:deep?0xbdae91:0xe6d9bb
  const sw=Math.min(.55,(pitch-w-.35)*.46)
- const wohnen=!strip&&!deep&&kind!=='laube'&&kind!=='atelier'&&!bay&&h>=1.03&&w>=.785
+ const wohnen=!stiege&&!strip&&!deep&&kind!=='laube'&&kind!=='atelier'&&!bay&&h>=1.03&&w>=.785
  // Lamellen statt Läden an modernen Wohnzeilen. Die Farbe ist
  // fassadenweise gleich, jede Wohnung regelt die Höhe separat.
  const raffstore=profile===3&&(wohnen||kind==='stein'&&!bay&&h>1.12&&w>.81&&
    Math.abs(Math.round(s.f.x*33+s.f.z*67))%3===0)
- const laden=!strip&&!deep&&kind!=='laube'&&!bay&&!raffstore&&sw>.23
+ const laden=!stiege&&!strip&&!deep&&kind!=='laube'&&!bay&&!raffstore&&sw>.23
  ;(s.fenster??=[]).push([u,w/2+(laden?.123+sw:.176)])
  box(u,y,.042,w+.226,h+.238,.158,surround)
  box(u,y,.118,w+.069,h+.082,.048,edge)
- const glas=strip||kind==='schule'||kind==='portal'||kind==='atelier'||h<1.03||w<.685?paneMode:wohnglas
- box(u,y,.149,w,h,.039,key%9===0?0x63574b:0x385668,glas(key,strip?3:profile,raffstore))
+ const haus=Math.abs(Math.round(s.f.x*139+s.f.z*307))
+ const pfosten=wohnen&&!raffstore&&(haus%3!==0||key%4===0)||kind==='stein'&&!bay&&!raffstore&&w>.82&&h>1.15
+ const glas=stiege||strip||kind==='schule'||kind==='portal'||kind==='atelier'||h<1.03||w<.685?paneMode:wohnglas
+ box(u,y,.149,w,h,.039,key%9===0?0x63574b:0x385668,glas(key,stiege?2:strip?3:profile,raffstore||pfosten))
  box(u,y-h/2-.108,.14,w+.293,.098,.325,strip?steel:stone)
+ if(pfosten)fluegel(box,u,y,w,h,profile,trim)
+ if(stiege||pfosten&&!deep)gewand(s,u,y,w,h,trim,profile,stiege,haus)
+ if(stiege)return
  if(strip){
    box(u,y+h*.172,.186,w,.053,.061,trim)
    if(h>3)box(u,y-.16*h,.186,w,.075,.06,trim)
@@ -631,6 +638,7 @@ function front(s,id,info,profile,trim,decks){
    workshop(s,id,cols,entry,ceiling,trim)
    return true
  }
+ const treppe=treppenachse(kind,entry,pitch,cols,rows)
  const served=fittedBalconies(id)?new Map(decks.map(d=>[d,new Set()])):null
  for(let j=0;j<rows;j++){
    const y0=footing+h*j
@@ -650,7 +658,8 @@ function front(s,id,info,profile,trim,decks){
      const access=accesses.get(i)
      const garden=kind==='garten'&&j===0
      const slim=kind==='atelier'&&cols>3&&i===(id%cols)
-     const w=slim?.83:Math.min(pitch*(strip?.826:school?.556:garden?.627:.486),strip?3.08:school||garden?1.82:1.39)
+     const stiege=i===treppe&&j>0&&!access
+     const w=stiege?Math.min(.878,pitch*.338):slim?.83:Math.min(pitch*(strip?.826:school?.556:garden?.627:.486),strip?3.08:school||garden?1.82:1.39)
      const centre=(i+.5)*pitch
      const u=access?Math.max(access.left+w/2+.20,Math.min(access.right-w/2-.20,centre)):centre
      if(!free(u,.32,.145)||j===0&&entry!==undefined&&Math.abs(u-entry)<w/2+1.04)continue
@@ -669,13 +678,13 @@ function front(s,id,info,profile,trim,decks){
        if(type==='dach'||u+half<l||u-half>r)continue
        for(const v of levels)if(v>y0+h*.7)limit=Math.min(limit,v-.26)
      }
-     const axis=y0+h*(kind==='halle'?.572:garden?.464:slim?.59:.537)
-     const wh=bay?Math.min(2.15,limit-access.y-.297):Math.min(h*(school?.591:strip?.634:garden?.66:slim?.419:.525),kind==='halle'?4.35:school?2.37:1.886,2*(limit-axis-.182))
+     const axis=y0+h*(stiege?.556:kind==='halle'?.572:garden?.464:slim?.59:.537)
+     const wh=bay?Math.min(2.15,limit-access.y-.297):Math.min(h*(stiege?.429:school?.591:strip?.634:garden?.66:slim?.419:.525),kind==='halle'?4.35:school?2.37:1.886,2*(limit-axis-.182))
      if(wh<.93||bay&&wh<1.97)continue
      const y=bay?access.y+wh*.5+.105:axis
      if(y-wh*.5<Math.max(foot(u),foot(u-half),foot(u+half))+.164)continue
      if(bay&&served)served.get(access.deck).add(access.y)
-     opening(s,u,y,w,wh,trim,profile,kind,pitch,id+Math.round(171*f.x+317*f.z)+i*37+j*59,bay)
+     opening(s,u,y,w,wh,trim,profile,stiege?'stiege':kind,pitch,id+Math.round(171*f.x+317*f.z)+i*37+j*59,bay)
    }
  }
  for(const deck of decks){

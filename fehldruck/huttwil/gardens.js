@@ -1,4 +1,6 @@
+import {stuetzmauer} from './stuetzmauern.js'
 import {strauch} from './straeucher.js'
+import {schnitthecke} from './schnitthecken.js'
 import {naturboden} from './waldboden.js'
 import {wegsaum} from './wegsaum.js'
 import {westGarden} from './westgaerten.js'
@@ -76,7 +78,10 @@ function batch({THREE,material}){
    const red=(colour>>16)/255,green=(colour>>8&255)/255,blue=(colour&255)/255
    for(let i=0;i<3;i++)pigment.push(red,green,blue,mode)
    if(boden===undefined)biegung.push(0,0,0)
-   else for(const p of [a,b,c])biegung.push(Math.min(255,Math.max(0,Math.round((p[1]-boden)*hebel))))
+   else for(const p of [a,b,c]){
+     const fuss=typeof boden==='function'?boden(p):boden
+     biegung.push(Math.min(255,Math.max(0,Math.round((p[1]-fuss)*hebel))))
+   }
  }
  function finish(name,shadow){
    if(!xyz.length)return null
@@ -130,16 +135,18 @@ function shrub(dreieck,x,y,z,h,r,rand,near,footEdge,hue){
  }
 }
 
-function tuft(dreieck,x,y,z,rand,field,bloom){
+function tuft(dreieck,x,y,z,rand,field,bloom,frei){
  const face=(a,b,c,f)=>dreieck(a,b,c,f,32,y,468)
  const size=(field?.22:.11)*(.47+rand()*.64)
  const hue=wild[Math.floor(rand()*wild.length)]
  for(let i=0;i<4;i++){
    const dx=(rand()-.5)*.33,dz=(rand()-.5)*.33,r=.017+.023*rand()
    const a=x+dx,b=z+dz
-   face([a-r,y-.04,b-r],[a+r,y-.04,b+r],[a+.061,y+size*rand()+.045,b-.034],hue)
+   const h=size*rand()+.045
+   if(frei&&!frei(a,b))continue
+   face([a-r,y-.04,b-r],[a+r,y-.04,b+r],[a+.061,y+h,b-.034],hue)
  }
- if(!bloom)return
+ if(!bloom||frei&&!frei(x,z))return
  const u=y+size+.092
  face([x-.013,y-.03,z],[x+.019,y-.03,z],[x+.014,u,z-.018],0x34653d)
  const left=[x-.054,u,z],right=[x+.064,u,z],front=[x,u-.031,z+.065],back=[x,u+.027,z-.05]
@@ -149,7 +156,8 @@ function tuft(dreieck,x,y,z,rand,field,bloom){
 
 // Mauern aus der amtlichen Vermessung erhalten ein Geländerelief und
 // eine abgesetzte Deckplatte. Die tatsächlichen Mauerhöhen sind unbekannt.
-export function addWalls({ways,ground,kit,height}){
+export function addWalls(model){
+ const {ways,ground,kit,height}=model
  garagen({ground,kit,height})
  daehlenWalls({ground,kit})
  let count=0
@@ -172,6 +180,10 @@ export function addWalls({ways,ground,kit,height}){
    // Wangen der Unterführung werden in langenthal.js einzeln modelliert.
    if((x===-813.5&&z===-365.8)||(x===-840.7&&z===-370.9))continue
    if(x>70&&x<280&&z> -209&&z< -98)continue
+   if(stuetzmauer(model,ring,(x,z)=>!keepClear(x,z,.88)&&!byGarage(x,z,.85))){
+     ground.block(ring);count++
+     continue
+   }
    const h=.49+(Math.floor(Math.abs(x+z))%5)*.098
    for(let i=0,j=ring.length-2;i<ring.length;j=i,i+=2){
      const x0=ring[j],z0=ring[j+1],u=ring[i]-x0,v=ring[i+1]-z0
@@ -209,14 +221,7 @@ function verge(face,segment,near,height,footEdge){
    if(low>0){face(a,m,b,c,mode);face(a,n,m,c,mode)}
  }
  if(kind===1){
-   const high=Math.max(.65,Math.min(h,2.34))
-   const c=leaves[Math.floor(rand()*leaves.length)]
-   prism(-.012,len+.012,.21,.785,-.12,high*.85,c,0x62803c,32)
-   const n=near?Math.ceil(len/.42):Math.ceil(len/.86)
-   for(let j=0;j<n;j++){
-     const [X,Y,Z]=at(len*(j+.5)/n,.47,high*.7)
-     shrub(face,X,Y,Z,high*(.26+.09*rand()),.34+rand()*.098,rand,false,footEdge,c)
-   }
+   schnitthecke(face,segment,near,at,rand,height)
    if(near)prism(0,len,.06,.2,-.16,.155,0x7c7868,0xa9a08b)
    return
  }
@@ -340,7 +345,15 @@ function gardenEdges(model){
        const last=segments.at(-1)
        if(last?.zaun===zaun&&Math.hypot(last.x+dx*last.len-X,last.z+dz*last.len-Z)<.001)last.anschluss=true
      }
-     segments.push({x:X,z:Z,dx,dz,len,kind,h:high,bed,zaun})
+     const teil={x:X,z:Z,dx,dz,len,kind,h:high,bed,zaun}
+     if(kind===1){
+       const vor=segments.at(-1)
+       teil.reihe=key
+       teil.anfang=vor?.reihe!==key||Math.hypot(vor.x+dx*vor.len-X,vor.z+dz*vor.len-Z)>.001
+       if(!teil.anfang)vor.ende=false
+       teil.ende=true
+     }
+     segments.push(teil)
    }
    for(let t=0;t<d-.01;t+=length)trim(t,length)
    for(const r of blocks)ground.block(r)
@@ -446,6 +459,10 @@ function boeschungen({ways,ground,height,footEdge},size,key){
 
 export function drawGardens(model){
  const {ways,root,height,ground,footEdge}=model
+ // An der Bahnhofstrasse und im Städtli reicht die Pflästerung über
+ // die vermessene Trottoirkante hinaus. Auf den tatsächlichen Vorplätzen
+ // wachsen auch dann keine Grashorste, wenn der Untergrund Garten ist.
+ const rasen=(x,z)=>ways.cover(x,z)==='garden'&&(!model.basis||height(x,z)-model.basis(x,z)<.006)
  const shrubs=new Map(),beds=new Map(),edges=new Map(),loaded=new Map(),size=32
  const key=(i,j)=>i*512+j
  const boeschung=boeschungen(model,size,key)
@@ -476,7 +493,7 @@ export function drawGardens(model){
    boeschung(key(i,j),face,near)
    for(const edge of edges.get(key(i,j))??[])verge(face,edge,near,height,footEdge)
    if(near)for(const [x,z,h] of beds.get(key(i,j))??[]){
-     if(ways.cover(x,z)!=='garden'||ground.occupied(x,z,.36))continue
+     if(!rasen(x,z)||ground.occupied(x,z,.36))continue
      const blossoms=generator(Math.round(x*37),Math.round(z*13))
      const flower=blossom[Math.floor(blossoms()*blossom.length)],rise=Math.min(.55,.112+h*.48)
      const y=height(x,z)
@@ -488,7 +505,7 @@ export function drawGardens(model){
      }
    }
    for(const [x,z,h] of shrubs.get(key(i,j))??[]){
-     if(ways.cover(x,z)!=='garden'||ground.occupied(x,z,.38))continue
+     if(!rasen(x,z)||ground.occupied(x,z,.38))continue
      if(x>203&&x<272&&z>5&&z<153||x> -276&&x< -243&&z> -344&&z< -313)continue
      strauch(face,model,x,z,h,near)
    }
@@ -507,8 +524,9 @@ export function drawGardens(model){
          const X=x+(seeds()-.5)*2.8,Z=z+(seeds()-.5)*2.8
          if(keepClear(X,Z,.55)||ways.cover(X,Z)!==type||ground.occupied(X,Z,.2))continue
          const y=height(X,Z)
-         if(type==='grove')shrub(face,X,y,Z,.7+seeds()*2.2,.78,seeds,true,footEdge)
-         else tuft(face,X,y,Z,seeds,false,seeds()>.57?colour:0)
+         if(type==='grove'){
+           if(!model.basis||y-model.basis(X,Z)<.006)shrub(face,X,y,Z,.7+seeds()*2.2,.78,seeds,true,footEdge)
+         }else tuft(face,X,y,Z,seeds,false,seeds()>.57?colour:0,rasen)
        }
      }
    }

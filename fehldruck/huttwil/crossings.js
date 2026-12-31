@@ -1,3 +1,4 @@
+import {gleisrampe} from './bahnuebergaenge.js'
 import {absenkungen} from './ausfallstrassen.js'
 import {zebraAxes} from './roadpaint.js'
 
@@ -227,6 +228,7 @@ export function kerbHeight(cover){
       }
   }
   for(const [a,b,u,v] of ramps)lower(a,b,u,v)
+  gleisrampe(lower)
   // Drei AV-Fusswege münden direkt in die Trottoirhinterkante.
   // Deren Breite übernehmen und die Höhe neben dem Weg auslaufen lassen.
   lower(77.49,-217.22,78.38,-216.53,.009,.82,1.64)

@@ -1,3 +1,5 @@
+import {einlaeufe} from './einlaeufe.js'
+import {hoehenweg} from './stuetzmauern.js'
 import {hofkanten,durchgang} from './hofkanten.js'
 import {aufgangBett,hausaufgaenge,hausgelaender} from './hausaufgaenge.js'
 import {dornacker,dornackerBett} from './dornacker.js'
@@ -301,26 +303,6 @@ function tile(poly,out,level,a=0){
 
 function quad(out,a,b,c,d){out.push(...a,...b,...d,...b,...c,...d)}
 
-// Modellierte Einlaufroste auf langen, geraden Abschnitten der Rinne.
-// Abgesenkte Randsteine und kurze Stücke an Einmündungen bleiben frei.
-function drains(out,base,level,a,b){
-  const length=a.distanceTo(b)
-  if(length<17)return
-  const dx=(b.x-a.x)/length,dz=(b.y-a.y)/length
-  const n=Math.ceil((length-16)/32)
-  for(let i=0;i<n;i++){
-    const t=(i+.5)*length/n,x=a.x+dx*t,z=a.y+dz*t
-    if(level(x,z)-base(x,z)<.085)continue
-    const p=(s,d)=>[x+s*dx-d*dz,z+s*dz+d*dx]
-    const panel=(target,l,r,near,far,dy)=>{
-      tile([p(l,near),p(r,near),p(r,far),p(l,far)],target,(x,z)=>base(x,z)+dy)
-    }
-    panel(out.drain,-.275,.275,.049,.387,.016)
-    for(let j=-4;j<=4;j++)panel(out.side,j*.053-.012,j*.053+.012,.08,.356,.019)
-    panel(out.side,-.235,.235,.199,.225,.019)
-  }
-}
-
 // Das Profil besteht aus der geschlossenen Stirnfläche, dem behauenen
 // Randstein mit Fase und einer hellen, flacheren Rinne auf der Strassenseite.
 function profile(out,base,level,a,b,front,start,end,step){
@@ -337,20 +319,28 @@ function profile(out,base,level,a,b,front,start,end,step){
     const h=(d)=>base(x+d*u,z+d*v)
     return [p(-.205,h(-.205)+.008),p(-.035,h(-.035)+.012),
       p(-.033,base(x,z)-.022),p(-.033,y-.012),p(-.015,y+.008),
-      p(.105,level(x+.105*u,z+.105*v)+.008)]
+      p(.105,level(x+.105*u,z+.105*v)+.008),
+      p(.105,level(x+.105*u,z+.105*v)-.018),
+      p(-.225,h(-.225)+.004),p(-.225,h(-.225)-.031)]
   }
   let p=section(0)
   for(let j=1;j<=n;j++){
     const q=section(j/n)
     if(front){
+      // Asphaltfuge zum flachen Stein und eine geschlossene Rückkante
+      // an der Gehwegplatte. Das Profil bleibt auch bei Absenkungen dicht.
+      quad(out.side,p[7],q[7],q[0],p[0])
+      quad(out.side,p[8],q[8],q[7],p[7])
+      quad(out.side,p[5],q[5],q[6],p[6])
       quad(out.gutter,p[0],q[0],q[1],p[1])
+      quad(out.side,p[1],q[1],q[2],p[2])
       quad(out.side,p[2],q[2],q[3],p[3])
       quad(out.lip,p[3],q[3],q[4],p[4])
       quad(out.lip,p[4],q[4],q[5],p[5])
       // Schmale Fugen quer zur Rinne, ungefähr alle Meter.
       if(j%2===0&&l/n>.14){
         const seam=(i,d)=>[q[i][0]+d*dx/l,q[i][1]+.003,q[i][2]+d*dz/l]
-        for(const [a,b] of [[0,1],[4,5]])
+        for(const [a,b] of [[0,1],[3,4],[4,5]])
           quad(out.side,seam(a,-.012),seam(a,0),seam(b,0),seam(b,-.012))
       }
     }else if(step){
@@ -395,7 +385,6 @@ function meshes(model,base,part,cover){
     const run=(a,b)=>{
       profile(out,underside,level,a,b,front[i],a===pts[i]&&cuts[i],b===pts[j]&&cuts[j],step)
       if(kind==='walk'){
-        if(front[i])drains(out,base,level,a,b)
         details(out,part,base,cover,tile,a,b,front[i])
       }
     }
@@ -411,8 +400,8 @@ function meshes(model,base,part,cover){
 function groupMeshes({THREE,material},kind,out,top){
   const group=new THREE.Group()
   const ink=kind==='Rinne'?
-    [['side',0x77776b,0],['lip',0xb5b1a3,0],['gutter',0x969187,0],['drain',0x3e4140,0],['grit',0x958b76,41]]:
-    [['top',...top],['paving',0xa8a397,5],['side',0x8a8173,0],['lip',0xe6e1d1,0],['gutter',0xbfbdb4,0],['drain',0x3e4140,0]]
+    [['side',0x77776b,0],['lip',0xb5b1a3,0],['gutter',0x969187,79],['drain',0x3e4140,78],['grit',0x958b76,41]]:
+    [['top',...top],['paving',0xa8a397,5],['side',0x8a8173,0],['lip',0xe6e1d1,0],['gutter',0xbfbdb4,79],['drain',0x3e4140,78]]
   for(const [k,...colour] of ink){
     if(!out[k].length)continue
     const g=new THREE.BufferGeometry()
@@ -453,7 +442,7 @@ function stufenbett(edits,height){
 
 export function sidewalks(ways,height){
   height=channelGrade(ways,height)
-  const cells=new Map(),parts=[]
+  const cells=new Map(),parts=[],wiese={top:[],paving:[],side:[],lip:[],gutter:[],drain:[]}
   const {rise,driveways,lower}=kerbHeight(ways.cover)
   const level=(x,z)=>base(x,z)+rise(x,z)
   const parked=bays(ways.layers??[])
@@ -473,7 +462,9 @@ export function sidewalks(ways,height){
     const lots=kind==='walk'||kind==='station'?nearby(parked,bounds):[]
     const item={r,kind,bounds,front,level:surface,lots}
     // Die Kiestritte werden gemeinsam mit ihrem Holzrahmen gezeichnet.
-    if(kind!=='kiestritt')parts.push(item)
+    if(kind==='hangbank'){
+      for(let i=0;i<r.length;i+=2)wiese.top.push(r[i],surface(r[i],r[i+1]),r[i+1])
+    }else if(kind!=='kiestritt')parts.push(item)
     for(let x=Math.floor(l/32);x<=Math.floor(b/32);x++)
       for(let z=Math.floor(t/32);z<=Math.floor(h/32);z++){
         const id=x*1024+z
@@ -512,6 +503,9 @@ export function sidewalks(ways,height){
   dornackerBett(changes,terrain)
   aufgangBett(changes,terrain,ways.cover)
   const base=floraweg(stairBase(sideGrade(terrain,parts,ways.cover,sampler,changes),sampler))
+  // Alle Dreiecke der neuen Hangkante teilen sich ein Mesh.
+  hoehenweg(add,base)
+  parts.push({bounds:[277,-403,314,-384],stufen:wiese,farbe:[0x668046,4]})
   for(const [r,count] of station)add(r,'station',level,count)
   gallery(add)
   bahnhofStufen(add)
@@ -577,8 +571,10 @@ export function sidewalks(ways,height){
       if(Math.abs(lastX-x)+Math.abs(lastZ-z)<6)return
       if(!visibleParts){
         const deckel=freieDeckel(ways.belag?.deckel??[],model.root,base,standing)
+        const roste=einlaeufe(ways,parts,margins,model.root,base,standing)
+        model.strasseneinlaeufe=roste
         const offen=model.ground?.valid?zufahrten.filter(e=>durchgang(e,model.ground)!==undefined):zufahrten
-        visibleParts=parts.concat(marginTiles(margins,deckel.concat(offen)))
+        visibleParts=parts.concat(marginTiles(margins,deckel.concat(offen,roste)))
       }
       lastX=x;lastZ=z
       for(const part of visibleParts){

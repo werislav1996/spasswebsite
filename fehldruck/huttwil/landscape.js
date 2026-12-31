@@ -1,3 +1,4 @@
+import {kantonsgrenze} from './kantonsgrenze.js'
 import {vorplaetze} from './ausfallstrassen.js'
 import {bernVorplatz} from './bernstrasse.js'
 import {dorfBoden} from './schwarzenbach.js'
@@ -115,7 +116,10 @@ export function decodeLandscape(data,quarters,forms,ground){
 // werden nach Z-Bändern unterteilt. Innenhöfe bleiben ausgespart.
 export function makeSurfaceIndex(areas){
  const cells=new Map(),key=(i,j)=>i*512+j
- for(const {rings,type,surface} of areas){
+ for(const {rings,type,surface,kulisse} of areas){
+   // Die Fortsetzung jenseits der Gemeinde verbindet die Karte optisch.
+   // Die amtlichen Achsen und begehbaren Kontrollpunkte bleiben dieselben.
+   if(kulisse)continue
    let left=Infinity,right=-Infinity,north=Infinity,south=-Infinity
    const rows=new Map()
    for(const ring of rings)for(let i=0,j=ring.length-2;i<ring.length;j=i,i+=2){
@@ -213,6 +217,7 @@ export function layers(ways){
   ...friloSurfaces(),...garageSurfaces(),...poolSurfaces(),...farmyard,...worksGround(),...westGround(),...townGround(),...sportsAreas,
   ...westVorplatz(),...ostVorplatz(),...bernVorplatz(),...dorfBoden(),...luzernVorplatz(),...luzernOstGrund(),
   ...vorplaetze(),...tankGround(),...zufahrten.filter(ueberGarten),...last.filter(a=>a.type==='parking'),
+  ...kantonsgrenze(ways.areas),
   ...after.filter(a=>a.type!=='paved'&&a.type!=='walk'&&a.type!=='island'),
   ...last.filter(a=>a.type==='bus'),...after.filter(a=>a.type==='walk'||a.type==='island'),
   ...parkingSurfaces()]

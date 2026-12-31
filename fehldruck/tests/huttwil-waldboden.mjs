@@ -23,7 +23,7 @@ const blueten=new Set([0xfff7e3,0xf5c62d,0x8278cc,0xcd4932,0xd493b3])
 const halme=new Set([0x617f35,0x738833,0x8c9745,0x9da545,0xa6ae56,0xb2ab63])
 const hoch=new Set(),farben=new Set()
 const offset=new THREE.Vector3(),a=new THREE.Vector3(),b=new THREE.Vector3()
-let stock=0,totholz=0,unterholz=0,spitzen=0,zahl=0,max=0
+let stock=0,totholz=0,unterholz=0,spitzen=0,zahl=0,max=0,triebe=0
 // In Wald, Obstwiese und Hanglagen auch die äusseren Spitzen gegen
 // Wege, befestigte Flächen und Wasser prüfen. Die letzte Gruppe liegt
 // im Städtli und muss ohne Waldboden und Wiesenblumen bleiben.
@@ -38,6 +38,7 @@ for(const [X,Z] of [[1409,362],[-91,141],[-1766,-712],[318,2306],[-1820,-1104],[
      if(c===0xa48252)stock++
      if(c===0xab9061)totholz++
      if(c===0x63472f)unterholz++
+     if(c===0x536331)triebe++
      for(const [x,y,z] of [p,q,r]){
        const h=y-walk.height(x,z)
        if(h<=.035)continue
@@ -55,5 +56,7 @@ for(const [X,Z] of [[1409,362],[-91,141],[-1766,-712],[318,2306],[-1820,-1104],[
 }
 assert.equal(farben.size,5)
 assert(hoch.size>=5&&stock>0&&totholz>0&&unterholz>0)
+assert(triebe>50)
+console.log('Junge Ruten an Lichtungen und Waldrändern',triebe)
 assert(max<20000&&spitzen>150000)
 console.log('Wald und Wiesen ·',zahl,'Kacheln,',spitzen,'Eckpunkte über Boden,',farben.size,'Blütenfarben,',hoch.size,'Höhenklassen, max.',max,'Dreiecke je Kachel')

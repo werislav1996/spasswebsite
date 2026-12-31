@@ -174,8 +174,8 @@ export function paintDistricts({stroke,path,dashed,yieldLine,parking,text,gelb,b
   [-1447.89,666.74]],gelb)
  yieldLine([-1534.75,760.03],[-1542.01,769.35],16)
  dashed([-1534.75,760.03],[-1538.19,755.66],1,1)
- yieldLine([-1541.33,788.73],[-1533.04,778.09],18)
- dashed([-1541.33,788.73],[-1547.62,797.09])
+ yieldLine([-1541.63,788.63],[-1533.34,777.99],18)
+ dashed([-1541.63,788.63],[-1547.62,797.09])
  path([[-1536.03,796.29],[-1530.81,805.24],[-1527.16,815.76]])
 
  // Mittellinien und Parkplatzabzweiger während der folgenden Kurve.
@@ -221,12 +221,13 @@ export function paintDistricts({stroke,path,dashed,yieldLine,parking,text,gelb,b
  path([[-1147.45,-684.38],[-1137.87,-671.68]])
  rhythm(.5,.5,[[-1137.87,-671.68],[-1126.19,-658.4]])
  path([[-1126.19,-658.4],[-1120,-651.81],[-1105.3,-637.94]])
- yieldLine([-1332.05,-1186.47],[-1329.08,-1179.92],10)
- stroke([-1332.05,-1186.47],[-1334.76,-1185.57],.19)
+ yieldLine([-1331.65,-1186.67],[-1328.68,-1180.12],10)
+ stroke([-1331.65,-1186.67],[-1334.76,-1185.57],.19)
  stroke([-1335.28,-1185.41],[-1336.39,-1185.02])
 
- // Ausfahrten bei den Gewerbebauten am Stadtrand.
- yieldLine([-597.96,-258.87],[-595.69,-258.31],4)
- stroke([-597.96,-258.87],[-598.51,-256.12],.19)
- stroke([-598.68,-255.19],[-598.91,-254.13])
+ // Signalstrasse. Drei Dreiecke auf der rechten Hälfte der vier Meter
+ // breiten Fahrbahn. Der Parkplatz daneben hat einen eigenen Ausfahrtspfeil.
+ yieldLine([-599.11,-259.13],[-597.23,-258.67],3)
+ stroke([-599.11,-259.13],[-599.68,-256.34],.19)
+ stroke([-599.86,-255.46],[-600.08,-254.4])
 }

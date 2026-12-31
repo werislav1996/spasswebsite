@@ -154,9 +154,9 @@ export function paintOutskirts({stroke,path,dashed,arrow,parking,text,weiss,gelb
  // mit T-Stücken angezeichnet. Pfeile an beiden Zufahrten.
  parking([-591.24,-250.41],[-598.14,-210.98],[-595.62,-251.14],16,weiss,'front')
  parking([-584.24,-249.16],[-591.11,-209.86],[-579.59,-248.38],16,weiss,'front')
- arrow([-595.39,-251.07],[-600.97,-252.23])
+ arrow([-590.65,-252.72],[-596.16,-253.75])
  arrow([-577.92,-251.02],[-584.29,-252.14])
- arrow([-604.23,-205.11],[-598.65,-204.26])
+ arrow([-604.17,-207.96],[-598.62,-206.99])
  stroke([-584.7,-250.55],[-577.27,-249.26],.12,gelb)
 
  // 58 Friloweg, Parkreihen im Knick und kurze unterbrochene

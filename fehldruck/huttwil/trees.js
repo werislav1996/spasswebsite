@@ -218,7 +218,7 @@ export function treeGeometry(THREE,items,height,lod){
  for(const tree of items){
    const {x,z,h,r,kind,fir,slim,old,forest,tint,bark,phase,aspect,fork,edge,seed,
      age,shoulder,span,base,count,sway}=tree
-   const y=height(x,z),rand=zufall(seed^35277),twigs=zufall(seed^22595)
+   const y=height(x,z),rand=zufall(seed^35277),twigs=zufall(seed^22595),trieb=zufall(seed^47606)
    // Verjüngte Stämme und Äste verwenden dieselbe Biegelinie wie die
    // Laubkörper. In allen drei Detailstufen bleibt die Wurzel fest.
    boden=y
@@ -271,32 +271,47 @@ export function treeGeometry(THREE,items,height,lod){
      tri(p,q,first,c,19);tri(first,q,ring[0],c,19)
      return ring
    }
+   // Ein sehr dünner, zum Ende auslaufender Zweig. Der Ansatz steckt
+   // im tragenden Ast. Die Spitze reicht in das zugehörige Blattbüschel.
+   function zweig(v,e,a,R){
+     const u=R*Math.cos(a),s=R*Math.sin(a)
+     const P=trim([v[0]-u,v[1]-.51*R,v[2]-s])
+     const Q=trim([v[0]+u,v[1]-.51*R,v[2]+s])
+     const S=trim([v[0],v[1]+R,v[2]])
+     tri(P,Q,e,bark,19);tri(Q,S,e,bark,19);tri(S,P,e,bark,19)
+     tri(Q,P,S,bark,19)
+   }
    // Geschlossene Blattkörper mit zwei versetzten Umringen, oder ein
    // spitzer Nadelquirl mit gesenktem Saum. Der oberste Trieb behält
    // in jeder Detailstufe dieselbe Höhe und die gemessene Lage.
    function krone(a,offset,lo,hi,width,t,n,profil=0,leader=false){
      const [X,,Z]=pos(a,0,offset),R=r*width
      const cone=profil===1,klein=profil===2
-     const top=leader?[x,y+h,z]:trim([X+.13*R*Math.cos(a),y+h*hi,Z+.09*R*Math.sin(a)])
-     const foot=trim([X,y+h*lo,Z]),bottom=colour(t,.775),bright=colour(t,1.108)
-     const shoulderR=leader?.647+.083*shoulder:willow?.89:open?.73:.814
-     const lower=cone?.149:klein?.419:willow?.55:.322
-     const upper=willow?.816:pine?.645:.717
+     const hang=willow||birch,seite=Math.sin(a*3+phase)
+     const oben=cone?.06:hang?-.17:.27+.16*seite
+     const top=leader?[x,y+h,z]:trim([X+oben*R*Math.cos(a),y+h*hi,Z+oben*R*Math.sin(a)*aspect])
+     const fuss=hang?.29:klein?-.27:-.11
+     const foot=trim([X+R*fuss*Math.cos(a),y+h*lo,Z+R*fuss*Math.sin(a)*aspect])
+     const bottom=colour(t,.762),bright=colour(t,1.112)
+     const shoulderR=leader?.563+.117*shoulder:willow?.89:open?.78:.837
+     const lower=cone?.149:klein?.42+.132*seite:willow?.55:.276
+     const upper=willow?.816:pine?.734:slim?.68:.761
      const twist=tau*.258/n,ct=Math.cos(twist),st=Math.sin(twist)
      let p,q
      for(let j=0;j<=n;j++){
        const i=j%n,u=a+i*tau/n
        const b=phase*1.413+i*3.835+a*1.869
-       const scale=R*(.95+(cone?.206:.173)*Math.cos(b))*(cone&&i%2&&n>6?.825:1)
+       const scale=R*(.943+(cone?.246:.21)*Math.cos(b))*(cone&&i%2&&n>6?.825:1)
        const dx=scale*Math.cos(u),dz=scale*Math.sin(u)
-       const v=.094*Math.sin(.56*a+i*2.61+phase)
+       const v=(cone?.107:.141)*Math.sin(.56*a+i*2.61+phase)
        const A=trim([X+dx,y+h*(lo+(hi-lo)*(lower+v)),Z+dz*aspect])
-       const B=cone||klein?A:trim([X+(dx*ct-dz*st)*shoulderR,
-          y+h*(lo+(hi-lo)*(upper-v*.69)),Z+(dx*st+dz*ct)*aspect*shoulderR])
+       const k=shoulderR*(.994-.17*Math.cos(b+1.46))
+       const B=cone||klein?A:trim([X+(dx*ct-dz*st)*k,
+          y+h*(lo+(hi-lo)*(upper-v*.71)),Z+(dx*st+dz*ct)*aspect*k])
        if(j){
          tri(A,foot,p,bottom)
          if(B!==A){tri(p,q,A,t);tri(A,q,B,t)}
-         tri(q,top,B,bright)
+         tri(q,top,B,near&&Math.sin(b*1.35)<-.22?t:bright)
        }
        p=A;q=B
      }
@@ -315,7 +330,7 @@ export function treeGeometry(THREE,items,height,lod){
      if(fir){
        krone(phase,0,base,.818,.99,colour(tint,.89),4,1)
        krone(phase+1,0,base+(1-base)*.456,1,.606,tint,4,1,true)
-     }else krone(phase,sway*.41,base,1,slim?.872:.981,tint,4,0,true)
+     }else krone(phase,sway*.41,base,1,slim?.872:.981,tint,slim||fork<.55?4:5,0,true)
      continue
    }
    const joint=limb(root,trunk,w*1.195,w*.81,near?6:4)
@@ -334,14 +349,30 @@ export function treeGeometry(THREE,items,height,lod){
        const hi=i===n-1?1:Math.min(.985,low+(1-low)*(f+(laerche?1.73:2.08)/n))
        const R=1-(kind==='tanne'?.776:.861)*f
        const t=colour(tint,.805+.315*f+.053*Math.sin(i+a))
-       krone(a,sway*(1-f)*.37,low+(.887-low)*f,hi,R,t,near?8:5,1,i===n-1)
-       // Kränze aus einzelnen Zweigen geben der Silhouette Lücken.
+       const lo=low+(.887-low)*f
+       krone(a,sway*(1-f)*.37,lo,hi,R*(near&&i<n-1?.716:1),t,near?7:5,1,i===n-1)
+       // Die unteren Nadeläste senken sich unter ihrem Gewicht.
+       // Jeder Ast läuft vom Stamm durch einen gefalteten Nadelfächer.
+       // Der nächste Kranz ist versetzt, so bleibt die Spitze schmal.
        if(near&&i<n-1){
-         const lo=low+(.887-low)*f
-         for(let j=0;j<(forest?2:3);j++){
-           const phi=a+2.34*j
-           krone(phi,R*(.68+.07*Math.sin(phi)),Math.max(.063,lo-.061*R),
-             lo+(hi-lo)*.52,R*(laerche?.316:.384),colour(t,.98+.094*Math.cos(phi)),4,1)
+         const nA=forest?3:4
+         for(let j=0;j<nA;j++){
+           const phi=a+tau*(j+.23*trieb())/nA
+           const d=R*(.86+.34*trieb()),breit=laerche?.334:.428
+           const alt=lo+(hi-lo)*(.39+.21*trieb())
+           const tief=Math.max(.049,lo-R*(.012+.058*trieb()))
+           const spitze=trim(pos(phi,tief,d))
+           const kern=trim(pos(phi,alt,.131*d))
+           const links=trim(pos(phi+breit,lo+.018*trieb(),.688*d))
+           const rechts=trim(pos(phi-breit,lo+.034*trieb(),.681*d))
+           const grat=trim(pos(phi,lo+.35*(alt-lo),d*.718))
+           const unten=trim(pos(phi,tief-.014,d*.574))
+           const T=colour(t,.96+.196*trieb()),B=colour(t,.715+.127*trieb())
+           tri(kern,links,grat,t);tri(kern,grat,rechts,T)
+           tri(links,spitze,grat,T);tri(spitze,rechts,grat,t)
+           tri(kern,unten,links,B);tri(kern,rechts,unten,B)
+           tri(spitze,links,unten,B);tri(rechts,spitze,unten,B)
+           zweig(pos(phase,alt-.013,.26*sway),unten,phi+1.571,w*(.18+.13*R))
          }
        }
      }
@@ -363,24 +394,30 @@ export function treeGeometry(THREE,items,height,lod){
      const hi=willow?.753+.151*q:Math.min(.978,mid+half)
      const W=(.371+rand()*.136)*(slim?.88:pine?1.07:1)
      const t=colour(tint,.796+.29*p+.107*rand())
-     krone(a,d,lo,hi,near?W:W*1.17,t,near?5:4)
+     krone(a,d,lo,hi,near?W:W*1.17,t,near&&j%2?5:4)
      if(!near)continue
      const end=pos(a,(lo+hi)*.5,d)
      const elbow=pos(a-.17+.26*twigs(),split+(mid-split)*(old||oak?.337:.54),d*.51)
      const from=trunk.map((v,i)=>v+(head[i]-v)*p*.41)
      if(forest&&!oak)limb(from,end,w*.45,w*.135,3)
      else{
-       const bend=limb(from,elbow,w*.56,w*.342,4)
-       limb(elbow,end,w*.342,w*.106,4,bark,bend)
+       const bend=limb(from,elbow,w*.56,w*.342,3)
+       limb(elbow,end,w*.342,w*.106,3,bark,bend)
      }
      const satellite=willow?3:forest?1:2
      for(let k=0;k<satellite;k++){
-       const b=a+(k-.5)*.42,u=twigs()
+       const b=a+(k-.5)*(.34+.19*trieb()),u=twigs()
        const low=willow?.051+u*.212:lo+(hi-lo)*(.022+.32*u)
        const high=willow?hi-.061:low+(hi-low)*(.54+twigs()*.415)
        const width=W*(willow?.284:.33+twigs()*.23)
        const C=kind==='bluete'&&q>.53?0xf6ddd1:colour(t,.92+u*.244)
-       krone(b,d+W*(willow?.69:.66),low,high,width,C,4,willow?0:2)
+       const auslage=d+W*(willow?.69:.52+.35*trieb())
+       krone(b,auslage,low,high,width,C,4,willow&&k===0?0:2)
+       if(!k){
+         const ast=forest&&!oak?from.map((v,i)=>v+(end[i]-v)*.55):elbow
+         const spitze=trim(pos(b,low+(high-low)*(willow?.87:.44),auslage))
+         zweig(ast,spitze,b+1.571,w*(.16+.18*trieb()))
+       }
      }
    }
  }

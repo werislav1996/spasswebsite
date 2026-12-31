@@ -113,6 +113,34 @@ function strauch(face,x,y,z,h,rand){
  }
 }
 
+// Ein Paar schräger Schösslinge mit wechselständigen Blattgruppen.
+// Die Blattunterseiten liegen hinter der Mittelrippe. Die äusseren
+// Spitzen folgen dem Luftzug, die Ruten sind am Waldboden verankert.
+function ausschlag(face,x,y,z,h,rand){
+ const rot=tau*rand()
+ const druck=(p,q,r,c)=>face(p,q,r,c,32,y,128)
+ for(let j=0;j<2;j++){
+   const a=rot+2.21*j,s=Math.sin(a),c=Math.cos(a)
+   const H=h*(j?.56+.37*rand():1)
+   const punkt=(u,v,w)=>[x+H*(u*c-w*s),y+H*v,z+H*(u*s+w*c)]
+   const A=punkt(-.023,-.087,0),B=punkt(.016,-.087,.018),C=punkt(.016,-.087,-.018)
+   const ende=punkt(.222,.893,0)
+   druck(A,B,ende,0x536331);druck(B,C,ende,0x5b5126)
+   druck(C,A,ende,0x594925);druck(B,A,C,0x534934)
+   for(let i=0;i<4;i++){
+     const t=.206+.214*i,d=(i%2?-1:1)*(.24+.14*rand())
+     const u=.222*t,v=-.087+.98*t
+     const ansatz=punkt(u,v,0),spitze=punkt(u+.156,v+.067+.085*rand(),d)
+     const links=punkt(u-.081,v+.104,d*.48),rechts=punkt(u+.172,v+.098,d*.43)
+     const grat=punkt(u+.037,v+.207,d*.57)
+     const ton=saum[i===3?4:1+Math.floor(rand()*3)]
+     druck(ansatz,links,grat,ton);druck(links,spitze,grat,ton)
+     druck(rechts,ansatz,grat,saum[i+1]);druck(spitze,rechts,grat,saum[i+1])
+     druck(links,ansatz,rechts,saum[0]);druck(links,rechts,spitze,saum[1])
+   }
+ }
+}
+
 // Ein Stammstück mit Borke und zwei helleren Bruchflächen. Die drei
 // Querschnitte folgen dem Boden auch bei seitlicher Hangneigung.
 function totholz(face,height,x,z,r,rand){
@@ -163,6 +191,10 @@ export function naturboden({ways,ground,height,footEdge,trees},size,frei){
  }
  return function pflanzen(face,i,j){
    const rand=zufall(i,j)
+   // Eigener Zufallsstrom für die Lichtungen. Das Ergänzen des
+   // Waldrands verschiebt weder bestehende Pflanzen noch Totholz.
+   const randholz=zufall(i+572,j-906)
+   let triebe=0
    // Kurze und hohe Inseln treten gehäuft auf. Je Kachel dieselbe
    // Auswahl beim Hin- und Rückweg, auch nach einem Ortswechsel.
    for(let t=0;t<121;t++){
@@ -185,6 +217,30 @@ export function naturboden({ways,ground,height,footEdge,trees},size,frei){
        continue
      }
      const r=rand(),wuchs=rand()**2
+     // Lücken im Baumsaum, Waldwege und Übergänge zu offenem Gelände.
+     // Wo Licht in den Wald fällt, wachsen Gruppen aus Schösslingen,
+     // Farnen und jungen Nadelbäumen. Höchstens 2300 weitere Dreiecke.
+     if(triebe<41&&randholz()<.36+.39*mosaik){
+       const d=3.2+4.6*randholz(),a=randholz()*tau
+       for(let k=0;k<4;k++){
+         const b=a+k*tau/4,u=Math.cos(b),v=Math.sin(b)
+         if(ways.cover(x+d*u,z+d*v)==='forest')continue
+         const zahl=2+Math.floor(4*randholz())
+         for(let s=0;s<zahl&&triebe<41;s++){
+           const quer=3.4*(randholz()-.5),vor=2.15*randholz()
+           const X=x+vor*u-quer*v,Z=z+vor*v+quer*u
+           const h=.42+randholz()*(.37+.61*mosaik),typ=randholz()
+           const R=.064+h*(typ<.24?.55:.72)
+           if(!fleck(X,Z,R,art)||baum(X,Z,R*.61))continue
+           const y=height(X,Z)
+           if(typ<.24)jungwuchs(face,X,y,Z,h*1.38,randholz)
+           else if(typ<.43)rosette(face,X,y,Z,h*.68,true,randholz)
+           else ausschlag(face,X,y,Z,h,randholz)
+           triebe++
+         }
+         break
+       }
+     }
      const platz=breite=>{
        if(!ok(x,z,breite)||baum(x,z,breite))return false
        for(let d=0;d<8;d++)if(ways.cover(x+Math.cos(d*tau/8)*breite,z+Math.sin(d*tau/8)*breite)!==art)return false

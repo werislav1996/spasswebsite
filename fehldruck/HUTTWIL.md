@@ -17,6 +17,7 @@ Im FEHLDRUCK-Hauptmenü **Huttwil → Frei erkunden** auswählen. Der [Rundgang]
 | Balkone und Terrasse | Im Ortsplan führt **Balkone** zur Staldenstrasse 3. **Terrasse** zeigt die Rückseite der Luzernstrasse 14 von der Eriswilstrasse aus. |
 | Zeit, Wetter und Ton | **T** drücken oder die Uhr antippen. Uhrzeit und Wetter mit **Übernehmen** bestätigen. **Ton aus** schaltet die Umgebungsgeräusche ein. |
 | Blickrichtung wechseln | **R** wechselt zwischen Start und [Rückweg](./huttwil/rueckweg.js) der gewählten Strasse. Im Ortsplan lässt sich im Feld **Start** auch **Rückweg** wählen. |
+| Fünf Standorte je Strasse | Unter **M → Strassen** im Feld **Start** bis **Fünf Standorte** scrollen. **A hin** bis **E retour** wählen und **Zur Strasse** drücken. An diesen fünf Punkten kehrt **R** die Blickrichtung am gewählten Ort um. |
 | Hausnummer besuchen | Bei den Strassen 11 bis 90 im Ortsplan das Feld **Start** öffnen, eine Nummer wählen und **Zum Haus** drücken. Ohne Nummer bleibt **Zur Strasse** aktiv. |
 | Nahansichten | Mit **M** im Ortsplan zu **Passage** bis **Stockrosen** scrollen. **Klappläden** führt zur Spitalstrasse 14, **Podest** zur Aussentreppe am Dornackerweg 16a. |
 | Weitere Nahansichten | Ganz unten im Ortsplan liegen 16 Ziele von **Bübü** bis **Bioladen** mit Läden, Hauseingängen, Hangwegen und Werkhöfen. |
@@ -427,13 +428,39 @@ Der [Wind](./huttwil/wind.js) bewegt Blätter, Gräser und Fahnen. Der [Ortston]
 
 ### Huttwil aus 1,68 m Augenhöhe
 
-**Fenster und Dächer.** Bei 13 482 Wohnfenstern verschiebt sich der [Blick ins Zimmer](./huttwil/zimmereinblick.js) beim Vorbeigehen. Regale, Lampen und Fensterbänke liegen in verschiedenen Tiefen. Die Zimmer sind Kulissen. An den Fassaden sitzen 905 Lamellenstoren, 1 169 Kräutertöpfe und 5 944 [Ladenbänder](./huttwil/fensterbeschlag.js). An 58 Häusern folgen [Rinnen und 71 Fallrohre](./huttwil/spenglerei.js) der Dachkante. Form, Farbe und Ausstattung dieser Details sind für das Spiel entworfen.
+**Fenster und Dächer.** Bei 13 463 Wohnfenstern verschiebt sich der [Blick ins Zimmer](./huttwil/zimmereinblick.js) beim Vorbeigehen. Regale, Lampen und Fensterbänke liegen in verschiedenen Tiefen. Die Zimmer sind Kulissen. An den Fassaden sitzen 882 Lamellenstoren, 1 158 Kräutertöpfe und 5 914 [Ladenbänder](./huttwil/fensterbeschlag.js). An 58 Häusern folgen [Rinnen und 71 Fallrohre](./huttwil/spenglerei.js) der Dachkante. Form, Farbe und Ausstattung dieser Details sind für das Spiel entworfen.
 
-**Wege und Einfahrten.** Die [Hofkanten](./huttwil/hofkanten.js) verbinden an 75 Strassen 467 Einfahrten direkt mit der Fahrbahn und 174 mit der Rückseite des Trottoirs. Die freien Abschnitte ergeben zusammen rund 1,73 km, davon 40 mit einer Entwässerungsrinne. Bei 77 Absenkungen an 15 Strassen bleibt die Stufe in der Mitte unter 15 mm. An der Einmündung in die Luzernstrasse liegen die STOP-Schrift und die Haltelinie jetzt ganz auf der Fahrbahn. Der Belagtest prüft die Ausdehnung von 154 Schriftzügen und 55 Querbalken, einschliesslich der Sonderflächen für BUS und LKW.
+**Wege und Einfahrten.** Die [Hofkanten](./huttwil/hofkanten.js) verbinden 469 Abschnitte direkt mit der Fahrbahn und 180 mit der Rückseite des Trottoirs. Die freien Abschnitte ergeben zusammen rund 1,75 km, davon 42 mit einer Entwässerungsrinne. Bei 77 Absenkungen an 15 Strassen bleibt die Stufe in der Mitte unter 15 mm. An der Einmündung in die Luzernstrasse liegen die STOP-Schrift und die Haltelinie jetzt ganz auf der Fahrbahn. Der Belagtest prüft die Ausdehnung von 154 Schriftzügen und 55 Querbalken, einschliesslich der Sonderflächen für BUS und LKW.
 
 **Gärten.** [Zwölf Wuchsformen](./huttwil/straeucher.js) reichen vom flachen Wacholder bis zur hohen Säuleneibe. In [Nutzgärten](./huttwil/nutzgarten.js) an 68 Strassen stehen 322 zusätzliche Holzunterstände, Wäschespinnen, Tomatenhäuser, Kompostplätze und Beerenspaliere. 196 davon liegen hinter dem Haus. Diese Verteilung folgt den verfügbaren Flächen und freien Zugängen. Sie ist kein Inventar privater Gärten.
 
 **Parkplätze und Licht.** Zu den acht zusätzlichen Fahrzeugformen gehören der offene Roadster, das Reisebusli und zwei verschiedene Pritschenwagen. [Dachträger, Velos, Rohre und Setzlinge](./huttwil/autozubehoer.js) passen zum jeweiligen Wagen. Beim Bahnhof sind vier Fahrzeuge an den Parkfeldern ausgerichtet. [Weiche Schatten](./huttwil/bodenkontakt.js) verbinden Reifen, Baumstämme und Hauswände mit dem Boden. Die Masten von Strassenlampen und Flutlicht bleiben auch bei grösserem Abstand sichtbar.
+
+### Fünf Standorte pro Strasse
+
+Die [Standortwahl](./huttwil/standorte.js) beginnt an der dem Zentrum zugewandten Seite der Strasse. Auf der jeweiligen Strassenachse und seitlich davon sucht sie nach freier Sicht und Platz für fünf Meter Fussweg in beide Richtungen. Sie bevorzugt zusammenhängende Trottoirs. Wo diese fehlen, kann der Standort auch auf der Fahrbahn liegen. Die Schleife des Höhenwegs folgt stellenweise einem befestigten Vorplatz. Die übrigen Punkte verteilen sich auf möglichst grosse Lücken. A bis E sind nach Entfernung vom Brunnenplatz geordnet. Bei Abzweigungen und Schleifen entspricht das nicht zwingend der Reihenfolge eines Spaziergangs.
+
+Die Blickrichtungen unterscheiden sich horizontal um 180 Grad. Die Neigung folgt jeweils dem Gelände voraus. Bei **R** bleibt der gewählte Standort erhalten. Die bisherigen Ziele **Start** und **Rückweg** behalten ihre beiden getrennten Standorte. Die Perspektive liegt 1,68 m über dem Laufboden.
+
+Die 450 Standorte verteilen sich auf 367 Fahrbahnpositionen, 79 Trottoirs, einen Fussweg und drei Punkte auf einem befestigten Vorplatz. Der kleinste Abstand zweier Standorte derselben Strasse beträgt 10,67 m. Für die Sichtkontrolle liegen alle 900 Ansichten bei gleicher Tageszeit und klarem Wetter vor. Sie zeigen den Spielstand. Ein öffentliches Strassenpanorama kann einen anderen Aufnahmeort und ein anderes Aufnahmedatum haben.
+
+**Gebäude und Auslagen.** [Fensterprofile](./huttwil/fensterprofil.js) variieren nach Haus, Fensterachse und Nutzung des Treppenhauses. Das [Coop-Gebäude](./huttwil/zentrumsfluegel.js) erhält am Kreisel und am Bahnhofplatz zwei individuell ausgearbeitete Flügel mit 62 Wohnöffnungen, darunter 14 Loggien, und zehn Glasfeldern. Als Vorlagen für Achsen, Blenden und Stoffstoren dienen die [Aufnahme von vbarchitekten](https://www.vba.ch/images/content/projekte/1628_huttwil_bahnhofstrasse/00.jpg) und die [Projektbilder von HRS](https://www.hrs.ch/de/projekte/einkaufszentrum-coop). Loggientiefen, verdeckte Anschlüsse und Waren sind gestalterische Annäherungen.
+
+Die [Schaufenster](./huttwil/vitrinen.js) erhalten gestaffelte Waren und Regale zwischen Rückwand und Glas. Sechs [Aushänge](./huttwil/ladenzeiten.js) orientieren sich an den regulären Öffnungszeiten von [Bübü](https://www.xn--bb-xkab.ch/c/filialehuttwil.aspx), [Dosenbach](https://www.dosenbach.ch/de-ch/storefinder/DOS110), [Schär](https://www.schaer-beck.ch/kontakt), [Wegmüller Optik](https://www.wegmueller-optik.ch/kontakt) und [Lienhart](https://www.baeckerei-lienhart.ch/). Sie bleiben im Spiel statisch. Lage und Gestaltung der Zettel sind frei gewählt. Die Zeiten belegen weder die Fassade noch eine Öffnung an einem bestimmten Tag.
+
+**Gelände und Strassenrand.** Die [Stützmauern](./huttwil/stuetzmauern.js) folgen bei 62 Mauerzügen den vermessenen Linien und den Höhen auf beiden Seiten. Am Höhenweg schliesst der Hang an die Rückseite an. Die Mauerhöhe ist aus dem Gelände abgeleitet. Die Lage der [Strasseneinläufe](./huttwil/einlaeufe.js) ergibt sich aus Gefälle, Platz für die Rinne und Abstand zu Markierungen, Einfahrten und Übergängen. Die 922 Einläufe, davon 296 am Trottoir, sind kein amtliches Inventar.
+
+An der **Luzernstrasse bei E** führen die [Asphaltflächen am Kartenrand](./huttwil/kantonsgrenze.js) über die Kantonsgrenze hinaus. Vier vermessene Kanten an zwei Einmündungen und der in swissALTI3D erkennbare Damm geben den Verlauf vor. Diese Fortsetzung ist eine angenäherte Kulisse. Die begehbare Strassenachse bleibt unverändert.
+
+**Markierungen und Gleise.** An der **Signalstrasse bei B** liegt der Ausfahrtspfeil innerhalb der Fahrgasse vor dem Randstein. Die drei Dreiecke der Wartelinie stehen auf der Fahrbahn. Der [Belagtest](./tests/huttwil-linien.mjs) prüft jeweils den Schaft und beide Flügel der 20 Richtungspfeile sowie alle 478 Dreiecke der 49 Wartelinien. Zwei davon liegen am Busplatz.
+
+An der **Hirschmattstrasse bei B** senkt sich das Trottoir zum [Bahnübergang](./huttwil/bahnuebergaenge.js). Zwischen den Einlagen und den Schienen bleiben die Spurrillen frei. Das einzelne Parkfeld am Gleis hat eine kurze Zufahrt zum Hof. Auch an den Übergängen bei **Staldenstrasse C**, **Friloweg A**, **Feldstrasse A** und an beiden Gleisen bei **Silostrasse C** folgen die Platten dem Verlauf von Strasse und Gleis. Breite und Aufbau der Einlagen sind angenähert.
+
+Bei **Krummackerweg D** und **Tscharandistrasse A** ist das auskragende [Dach über der Zufahrt](./huttwil/tscharandi.js) von zwei Seiten zu sehen. Die sieben Dreiecke der Dachfläche stammen aus swissBUILDINGS3D. Für den im Datensatz fehlenden Unterbau sind sieben Stützen mit Sockeln, Träger und eine Rückwand zum Hang hin ergänzt. Die Bauweise ist geschätzt.
+
+**Vegetation.** Auf den bestehenden Baumstandorten verzweigen sich die Kronen zum Rand hin. Die [Schnitthecken](./huttwil/schnitthecken.js) umfassen 405 Abschnitte mit sechs Schnittformen auf rund 2,36 km. Das [Unterholz](./huttwil/waldboden.js) verdichtet sich in Gruppen am Waldrand. Gräser berücksichtigen zusätzlich den Trottoirbelag neben der Bahnhofstrasse.
+
+**Oberflächen.** Die [Gebrauchsspuren](./huttwil/gebrauch.js) sind an den lokalen Koordinaten verankert. Der Spritzwassersaum folgt der Bodenhöhe an den Mauerecken. Flechten sind auf schattigen Dachflächen ausgeprägter. Kalk, Beton, Gusseisen und Strassenfarbe altern unterschiedlich. Alle diese Spuren sind für den Grafikstil gestaltet.
 
 ### 20 begehbare Gebäude und ihre Etagen
 
@@ -517,12 +544,18 @@ Vierzehn zusätzliche Prüfungen verwenden dieselben Modelle und Kartendaten wie
 | `huttwil-nachtlicht.mjs` | Lage und Verteilung der Lichtquellen bei Strassen, Häusern, Läden, Bahnhof und Gärten |
 | `huttwil-wetter.mjs` | Dachschutz bei allen 20 Innenräumen, beiden Unterführungen und einer Tankinsel, Radspuren und Tiefenkarte |
 | `huttwil-windton.mjs` | Wind an Bäumen und Fahnen, Bachabschnitte, stehende Gewässer und Stundenschlag |
+| `huttwil-standorte.mjs` | 450 getrennte Standorte, 900 Blickrichtungen, begehbare Hin- und Rückwege und Höhe der Mauersockel |
+| `huttwil-kantonsgrenze.mjs` | Vier Anschlüsse am Rand der amtlichen Vermessung und 1 590 Querprofile der Luzernstrasse |
+| `huttwil-tscharandi.mjs` | Sieben Stützen mit Bodenkontakt, begehbare Einfahrt und unveränderte Standorte |
+| `huttwil-hirschmatt.mjs` | Höhen der Schienen, offene Spurrillen und begehbare Querungen |
+| `huttwil-stuetzmauern.mjs` | Mauerprofile, Hanganschluss am Höhenweg und Abstände der Strasseneinläufe |
+| `huttwil-vitrinen.mjs` | Öffnungen am Coop, Aushänge und Einbautiefe der Auslagen |
 | `huttwil-wohnfenster.mjs` | Wohnfenster, Storen, Fensterbänke, Ladenbänder und die Lage der Regenrohre |
 | `huttwil-hofkanten.mjs` | Anschlüsse der Einfahrten, Profil der Randsteine und Lage der Rinnen |
 | `huttwil-straeucher.mjs` | Wuchsformen, Befestigung am Boden und Detailstufen der Sträucher |
 | `huttwil-hausgarten.mjs` | Bodenbedeckung aller Beetgeometrien, Abstände zum Gehweg und zu den Eingängen |
 
-Für die Sichtkontrolle lässt sich mit **N** jede Strasse aus Augenhöhe aufrufen. Mit **R** wechselt die Ansicht zum zweiten Standort derselben Strasse. Der Richtungsvergleich umfasst 180 Spielansichten. Für den Wettervergleich in Version 28 gibt es zusätzlich je vier Aufnahmen vom gleichen Startpunkt pro Strasse auf 1,68 m Augenhöhe. Bei Sonne, Regen und Schnee steht die Uhr auf 13 Uhr, bei klarem Nachthimmel auf 22.30 Uhr. Das ergibt 360 vergleichbare Ansichten. Die automatischen Messungen entlang der Achsen ergänzen diesen Rundgang. Die Stichproben belegen keine vollständige Übereinstimmung mit aktuellen Aufnahmen vor Ort.
+Für die Sichtkontrolle lässt sich mit **N** jede Strasse aus Augenhöhe aufrufen. Mit **R** wechselt die Ansicht zum zweiten Standort derselben Strasse. Der Richtungsvergleich umfasst 180 Spielansichten. Für den Wettervergleich in Version 28 gibt es zusätzlich je vier Aufnahmen vom gleichen Startpunkt pro Strasse auf 1,68 m Augenhöhe. Bei Sonne, Regen und Schnee steht die Uhr auf 13 Uhr, bei klarem Nachthimmel auf 22.30 Uhr. Das ergibt 360 vergleichbare Ansichten. In Version 29 umfasst die Prüfung bei Sonne um 14.30 Uhr fünf Standorte pro Strasse mit je zwei Blickrichtungen, insgesamt 900 Spielansichten. Die automatischen Messungen entlang der Achsen ergänzen diesen Rundgang. Die Stichproben belegen keine vollständige Übereinstimmung mit aktuellen Aufnahmen vor Ort.
 
 ## Daten neu importieren
 
@@ -549,6 +582,12 @@ node fehldruck/tests/huttwil-tageslauf.mjs
 node fehldruck/tests/huttwil-nachtlicht.mjs
 node fehldruck/tests/huttwil-wetter.mjs
 node fehldruck/tests/huttwil-windton.mjs
+node fehldruck/tests/huttwil-standorte.mjs
+node fehldruck/tests/huttwil-kantonsgrenze.mjs
+node fehldruck/tests/huttwil-tscharandi.mjs
+node fehldruck/tests/huttwil-hirschmatt.mjs
+node fehldruck/tests/huttwil-stuetzmauern.mjs
+node fehldruck/tests/huttwil-vitrinen.mjs
 node fehldruck/tests/huttwil-wohnfenster.mjs
 node fehldruck/tests/huttwil-ufer.mjs
 node fehldruck/tests/huttwil-autos.mjs

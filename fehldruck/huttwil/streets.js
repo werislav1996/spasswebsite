@@ -1,5 +1,6 @@
 // Amtliche Strassenachsen ©swisstopo, Distanz ab dem Brunnenplatz.
 // Kurven, Abzweige und unterbrochene Segmente bleiben getrennte Linien.
+import {ansicht} from './standorte.js'
 import {rueckweg} from './rueckweg.js'
 const centre=[199.1,-126.2]
 const length=(x,z)=>Math.hypot(x-centre[0],z-centre[1])
@@ -304,7 +305,7 @@ export function homeVisits(model){
  return homes
 }
 
-export function streetWalk(controls,list,plan,go,homes){
+export function streetWalk(controls,list,plan,go,homes,punkte){
  const select=controls.querySelector('#street'),house=controls.querySelector('#house')
  const back=controls.querySelector('[data-back]'),next=controls.querySelector('[data-next]')
  const destination=controls.querySelector('[data-visit]')
@@ -312,8 +313,13 @@ export function streetWalk(controls,list,plan,go,homes){
    select.append(new Option(String(i+1).padStart(2,'0')+' · '+name,String(i)))
  }
  const current=()=>list[select.selectedIndex]
- const chosen=()=>homes.get(current().name)?.[house.selectedIndex-2]
- const sicht=()=>house.value==='rueckweg'?rueckweg(current().name):current().site
+ const blick=()=>/^blick[0-4][ab]$/.test(house.value)
+ const chosen=()=>blick()?null:homes.get(current().name)?.[house.selectedIndex-2]
+ function sicht(){
+   if(!blick())return house.value==='rueckweg'?rueckweg(current().name):current().site
+   const p=punkte(current())[Number(house.value[5])]
+   return p?ansicht(p,house.value.endsWith('b')):current().site
+ }
  let visited=false
  function resetNumbers(){
    const group=homes.get(current().name)
@@ -324,6 +330,13 @@ export function streetWalk(controls,list,plan,go,homes){
      for(const {nr} of group)nummern.append(new Option(nr,nr))
      house.append(nummern)
    }
+   const stellen=document.createElement('optgroup')
+   stellen.label='Fünf Standorte'
+   for(let i=0;i<5;i++){
+     const buchstabe='ABCDE'[i]
+     stellen.append(new Option(buchstabe+' hin','blick'+i+'a'),new Option(buchstabe+' retour','blick'+i+'b'))
+   }
+   house.append(stellen)
    destination.textContent='Zur Strasse'
  }
  function jump(){
@@ -352,7 +365,8 @@ export function streetWalk(controls,list,plan,go,homes){
  resetNumbers()
  return n=>{
    if(n)return cycle(n,true)
-   house.value=house.value==='rueckweg'?'':'rueckweg'
+   if(blick())house.value=house.value.slice(0,-1)+(house.value.endsWith('a')?'b':'a')
+   else house.value=house.value==='rueckweg'?'':'rueckweg'
    destination.textContent='Zur Strasse'
    jump()
  }

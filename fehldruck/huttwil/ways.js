@@ -11,7 +11,7 @@ import {contains} from './ground.js'
 // Die gleichen Umrisse dienen dem Ortsplan und der begehbaren 3D-Welt.
 import {loadWater,joinWater,printWater} from './water.js'
 import {wiesenbach} from './footbridges.js'
-import {embedded,paintPanels} from './bahnuebergaenge.js'
+import {embedded,paintPanels,unterPlatte,einlage} from './bahnuebergaenge.js'
 import {fusswege,paintPath} from './pfade.js'
 import {paintTrails} from './hangwege.js'
 import {trackLevel} from './langenthal.js'
@@ -98,7 +98,7 @@ export function roadSeams(areas){
   return cuts
 }
 function atlas(ways) {
-  const cells = new Map(),cuts=roadSeams(ways.areas)
+  const cells = new Map(),cuts=roadSeams(ways.layers??ways.areas)
   function add(type, rings, closed, surface, water) {
     let x1=Infinity,z1=Infinity,x2=-Infinity,z2=-Infinity
     const path=new Path2D()
@@ -394,6 +394,7 @@ function segments(ways) {
       }
       const u=dx/length, v=dz/length
       for (;tie<length;tie+=.64) {
+        if(unterPlatte(x+u*tie,z+v*tie))continue
         const span=schwelle(x+u*tie,u)
         if(!span)continue
         const w=2.56+span[1]-span[0],t=1.28+span[1]
@@ -453,8 +454,9 @@ function details(THREE,cell,height,material) {
       }
     }
   }
-  for (const [key,colour,style] of [['rail',0xa9aca9,6],['tie',0x55473d,19],['fuss',0x654e41,0],['steg',0x83624e,0],['klammer',0x413a35,0]]) {
-    if (!items[key].length) continue
+  Object.assign(items,einlage(cell,height))
+  for (const [key,colour,style] of [['rail',0xa9aca9,6],['tie',0x55473d,19],['fuss',0x654e41,0],['steg',0x83624e,0],['klammer',0x413a35,0],['gummi',0x424746,4],['fuge',0x222221,0]]) {
+    if (!items[key]?.length) continue
     const g=new THREE.BufferGeometry()
     g.setAttribute('position',new THREE.Float32BufferAttribute(items[key],3))
     g.computeVertexNormals()

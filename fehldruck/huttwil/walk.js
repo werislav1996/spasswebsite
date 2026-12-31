@@ -1,3 +1,4 @@
+import {standorte} from './standorte.js'
 import {bodenkontakt} from './bodenkontakt.js'
 import {galerieziele} from './schlafgalerien.js'
 import {etagenname} from './geschosse.js'
@@ -308,7 +309,13 @@ async function start(){
    $('#places').scrollTop=0
  }
  shopWalk($('#shopwalk'),floor,move,plan.showFront)
- const stepStreet=streetWalk($('#streetwalk'),guide.list,plan,move,homes)
+ // Nur für tatsächlich besuchte Strassen und erst nach Aufbau aller Hindernisse.
+ const ausblicke=new Map()
+ function punkte(strasse){
+   if(!ausblicke.has(strasse))ausblicke.set(strasse,standorte(model,guide,strasse))
+   return ausblicke.get(strasse)
+ }
+ const stepStreet=streetWalk($('#streetwalk'),guide.list,plan,move,homes,punkte)
  $('#plan').onclick=$('#showMap').onclick=openPlan
  $('#pause').onclick=pause
  $('#wetter').onclick=$('#zumWetter').onclick=zeigeWetter

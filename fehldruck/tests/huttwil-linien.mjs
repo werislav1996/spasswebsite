@@ -23,7 +23,7 @@ const floor=ground(buildings,height,passable)
 // Auch die äusseren Buchstaben müssen auf dem zugehörigen Belag liegen.
 // Bei der STOP-Linie an der Luzernstrasse lag die alte Vorlage teilweise
 // auf dem Vorplatz. Breite und Höhe in der jeweiligen Fahrtrichtung messen.
-let zeichen=0,baender=0
+let zeichen=0,baender=0,pfeile=0,warteLinien=0,dreiecke=0,busplatz=0
 const nichts=()=>{}
 function pruefeBelag(label,x,z,u,v,quer,laengs,art){
  for(let i=-16;i<=16;i++)for(let j=-6;j<=6;j++){
@@ -31,7 +31,34 @@ function pruefeBelag(label,x,z,u,v,quer,laengs,art){
    assert.equal(ways.cover(X,Z),art,label+' bei '+X+'/'+Z)
  }
 }
-layout({path:nichts,dashed:nichts,zebra:nichts,yieldLine:nichts,arrow:nichts,parking:nichts,warning:nichts,
+layout({path:nichts,dashed:nichts,zebra:nichts,parking:nichts,warning:nichts,
+ arrow([x,z],[a,b]){
+   // Den Schaft und die beiden Flügel gemeinsam auf demselben Belag prüfen.
+   // Ein Pfeil quer vom Parkplatz über den Randstein wäre sonst zulässig.
+   const len=Math.hypot(a-x,b-z),u=(a-x)/len,v=(b-z)/len,art=ways.cover(x,z)
+   assert.ok(['road','paved','yard','parking'].includes(art))
+   pruefeBelag('Pfeilschaft',(x+a)/2,(z+b)/2,u,v,.085,len/2,art)
+   for(let t=0;t<=48;t++)for(let j=-8;j<=8;j++){
+     const d=2.35*t/48,q=.45*j*t/(8*48)
+     assert.equal(ways.cover(a-u*d-v*q,b-v*d+u*q),art,'Pfeil bei '+a+'/'+b)
+   }
+   pfeile++
+ },
+ yieldLine([x,z],[a,b],anzahl){
+   const len=Math.hypot(a-x,b-z),u=(a-x)/len,v=(b-z)/len
+   const art=ways.cover((x+a)/2,(z+b)/2)
+   assert.ok(art==='road'||art==='bus')
+   if(art==='bus')busplatz++
+   for(let i=0;i<anzahl;i++){
+     const s=len*(i+.5)/anzahl
+     for(let t=0;t<=16;t++)for(let j=-8;j<=8;j++){
+       const d=s+.25*(1-t/16)*j/8,q=.64*t/16
+       assert.equal(ways.cover(x+u*d-v*q,z+v*d+u*q),art,'Wartelinie bei '+x+'/'+z)
+     }
+     dreiecke++
+   }
+   warteLinien++
+ },
  text(label,[x,z],[a,b],size,ink,width=size){
    const len=Math.hypot(a-x,b-z),breite=label==='30'?.356*size:((label.length-1)*.235+.19)*width
    const art=label==='BUS'?'bus':label==='LKW'?'parking':'road'
@@ -47,6 +74,10 @@ layout({path:nichts,dashed:nichts,zebra:nichts,yieldLine:nichts,arrow:nichts,par
 })
 assert.equal(zeichen,154)
 assert.equal(baender,55)
+assert.equal(pfeile,20)
+assert.equal(warteLinien,49)
+assert.equal(busplatz,2)
+console.log(pfeile,'Pfeile und',warteLinien,'Wartelinien mit',dreiecke,'Dreiecken')
 console.log(zeichen,'Schriftzüge und',baender,'Querbalken auf dem vorgesehenen Belag')
 
 // Die äusseren 18 cm jeder Bucht gehören zum Belag. Auch dort keine

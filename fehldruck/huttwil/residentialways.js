@@ -1,3 +1,4 @@
+import {einlauf} from './einlaeufe.js'
 import {hofband} from './hofkanten.js'
 import {gussdeckel} from './strassenbelag.js'
 // Quartierstrassen vom Brunnenplatz nach aussen. Die Mitte kommt aus dem
@@ -170,6 +171,7 @@ export function drawMargins(margins,base,tile,quad){
   for(const item of margins){
     if(item.trottoir!==undefined){hofband(out,item,base,tile,quad);continue}
     if(item.stil!==undefined){gussdeckel(out,item,base,tile,quad);continue}
+    if(item.rost){einlauf(out,item,base,tile,quad);continue}
     const {x,z,u,v,drive,verge}=item
     const dx=u-x,dz=v-z,len=Math.hypot(dx,dz)
     const p=(t,d)=>[x+dx*t+dz*d/len,z+dz*t-dx*d/len]
@@ -225,15 +227,9 @@ export function drawMargins(margins,base,tile,quad){
     }else{
       stone(out.gutter,gap,1-gap,.105,.238,.008)
       stone(out.lip,gap,1-gap,.002,.105,.024)
-      // Vereinzelte modellierte Schlitzroste neben dem Randstein.
-      if(len>.82&&Math.abs(Math.round(x*17+z*5))%23===0){
-        const a=.246/len
-        band(out.drain,.5-a,.5+a,.11,.391,.012)
-        for(let j=-4;j<=4;j++){
-          const t=.5+j*.05/len
-          band(out.side,t-.012/len,t+.012/len,.13,.367,.015)
-        }
-      }
+      // Zwischen Granit und Asphalt die schmale, im Rostbereich
+      // abgedeckte Vergussfuge bis an die Kante des Nachbarsteins ziehen.
+      band(out.side,0,1,.238,.259,.006)
     }
   }
   return out

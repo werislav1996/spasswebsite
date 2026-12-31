@@ -1,3 +1,4 @@
+import {wochenplan} from './ladenzeiten.js'
 import {passageAuslage} from './postzaentrum.js'
 import {sonderauslage,innendetails} from './sonderauslage.js'
 import {ladendetails} from './ladendetails.js'
@@ -203,6 +204,7 @@ function door(s,shop,x,w,cap,pair,first){
        box(v,y+1.047,.383,.042,.883,.042,bronze,6)
        for(const d of [-1,1])box(v,y+1.047+d*.379,.336,.036,.038,.101,bronze)
      }
+     if(!j&&first&&wochenplan(s,shop,u,y+1.511))continue
      box(u,y+1.499,.311,.282,.376,.024,ivory)
      box(u,y+1.62,.333,.239,.077,.022,shop.sign)
      for(let k=0;k<4;k++)box(u,y+1.51-k*.041,.334,.188,.012,.021,shadow)
@@ -217,6 +219,7 @@ function door(s,shop,x,w,cap,pair,first){
      box(u,y+1.455,.315,.104,.32,.014,0x83be40)
      box(u,y+1.455,.315,.32,.104,.014,0x83be40)
    }else if(!j&&first&&shop.name){
+     if(wochenplan(s,shop,u,y+1.529))continue
      // Eigener kleiner Aushang ohne erfundene Öffnungszeiten.
      box(u,y+1.49,.304,.271,.326,.016,ivory)
      box(u,y+1.593,.316,.227,.048,.012,metal)
@@ -239,7 +242,7 @@ function bay(s,shop,u,w,cap,sill,seed){
  }else if(id===1441545&&s.len>12&&Math.abs(u-s.len/2)<2.7){
    // Kleiner Mauervorsprung auf der Platzseite. Regale flacher setzen,
    // damit die Putzfläche die Auslage nicht überdeckt.
-   const shallow={...s,
+   const shallow={...s,flach:true,
      box:(x,y,v,b,h,d,...rest)=>box(x,y,.26+.33*v,b,h,.33*d,...rest),
      poster:(stamp,x,y,v,b,h)=>s.poster(stamp,x,y,.26+.33*v,b,h)}
    display(shallow,kind,u,w-.079,sill+.039,cap-.063,seed,frame)
