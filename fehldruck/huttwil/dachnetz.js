@@ -14,15 +14,16 @@ export function dachformen(){
  return {platten,teile,platte,sperre}
 }
 
-const zelle=x=>Math.floor(x/8)
+const breite=8,zelle=x=>Math.floor(x/breite)
 const rand=[[.28,0],[-.28,0],[0,.28],[0,-.28]]
 export function dachnetz({buildings,dachformen:form}){
  const zellen=new Map()
- function eintrag(art,wert,x0,z0,x1,z1){
+ function eintrag(art,wert,x0,z0,x1,z1,hoch){
    for(let i=zelle(x0);i<=zelle(x1);i++)for(let j=zelle(z0);j<=zelle(z1);j++){
      const key=i*8192+j
      let fach=zellen.get(key)
-     if(!fach){fach={dach:[],teil:[]};zellen.set(key,fach)}
+     if(!fach){fach={dach:[],teil:[],hoch:-Infinity};zellen.set(key,fach)}
+     fach.hoch=Math.max(fach.hoch,hoch)
      fach[art].push(wert)
    }
  }
@@ -38,12 +39,12 @@ export function dachnetz({buildings,dachformen:form}){
      const fest=sx*sx+sz*sz<=1.78**2&&!glasshouses.has(id)&&
        !(id===191069470&&Math.max(y,p[i+4],p[i+7])>40)
      eintrag('dach',{id,x,y,z,ux,uz,vx,vz,sx,sz,fest},
-       Math.min(x,bx,cx),Math.min(z,bz,cz),Math.max(x,bx,cx),Math.max(z,bz,cz))
+       Math.min(x,bx,cx),Math.min(z,bz,cz),Math.max(x,bx,cx),Math.max(z,bz,cz),Math.max(y,p[i+4],p[i+7]))
    }
  }
  for(const teil of form?.teile??[]){
    const {x,z,u,v}=teil,r=Math.hypot(u,v)+.28
-   eintrag('teil',teil,x-r,z-r,x+r,z+r)
+   eintrag('teil',teil,x-r,z-r,x+r,z+r,teil.y)
  }
  function flaeche(x,z,abstand=0){
    const fach=zellen.get(zelle(x)*8192+zelle(z))
@@ -70,7 +71,7 @@ export function dachnetz({buildings,dachformen:form}){
  }
  // Die grobe Zielsuche kann schmale Giebelspitzen übersehen. Den endgültigen
  // Sehstrahl exakt an den Dreiecksseiten und den gedrehten Aufbauten kürzen.
- function sichtbar(a,b){
+ function sichtbar(a,b,ab=0){
    const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z
    let l,r
    function halbebene(w,d){
@@ -82,10 +83,9 @@ export function dachnetz({buildings,dachformen:form}){
    function verdeckt(h,d){
      return Math.max(h+l*d,h+r*d)>.001
    }
-   const x1=zelle(Math.max(a.x,b.x)),z1=zelle(Math.max(a.z,b.z))
-   for(let i=zelle(Math.min(a.x,b.x));i<=x1;i++)for(let j=zelle(Math.min(a.z,b.z));j<=z1;j++){
+   function frei(i,j,tief){
      const fach=zellen.get(i*8192+j)
-     if(!fach)continue
+     if(!fach||tief>fach.hoch)return true
      for(const f of fach.dach){
        l=0;r=1
        const x=a.x-f.x,z=a.z-f.z,u=x*f.ux+z*f.uz,v=x*f.vx+z*f.vz
@@ -100,8 +100,30 @@ export function dachnetz({buildings,dachformen:form}){
        if(halbebene(t.u+u,du)&&halbebene(t.u-u,-du)&&halbebene(t.v+v,dv)&&
           halbebene(t.v-v,-dv)&&verdeckt(t.y-a.y,-dy))return false
      }
+     return true
    }
-   return true
+   // Nur die tatsächlich berührten 8-m-Zellen von der letzten freien
+   // Position bis zum Ziel. Die Schnitte oben bleiben auf a → b bezogen.
+   if(!Number.isFinite(dx+dz)||!(ab>=0&&ab<=1))return false
+   const x1=zelle(b.x),z1=zelle(b.z),sx=Math.sign(dx),sz=Math.sign(dz)
+   // Rundung direkt an der Zellgrenze darf den Start nicht hinter
+   // die Zielzelle verschieben.
+   const x0=zelle(a.x+ab*dx),z0=zelle(a.z+ab*dz)
+   let i=sx>0?Math.min(x0,x1):Math.max(x0,x1)
+   let j=sz>0?Math.min(z0,z1):Math.max(z0,z1),t=ab
+   while(true){
+     const tx=i===x1?Infinity:((i+(sx>0?1:0))*breite-a.x)/dx
+     const tz=j===z1?Infinity:((j+(sz>0?1:0))*breite-a.z)/dz
+     const weiter=Math.min(tx,tz,1)
+     const tief=a.y+dy*(dy<0?weiter:t)
+     if(!frei(i,j,tief))return false
+     if(i===x1&&j===z1)return true
+     // An Ecken auch die beiden nur im Eckpunkt berührten Zellen testen.
+     if(Math.abs(tx-tz)<1e-12&&(!frei(i+sx,j,tief)||!frei(i,j+sz,tief)))return false
+     if(tx<=tz)i+=sx
+     if(tz<=tx)j+=sz
+     t=weiter
+   }
  }
  // Nur landen, wenn auch um die Schuhe herum eine zusammenhängende
  // Fläche liegt. Firste gehen nahtlos ineinander über, Abstürze nicht.

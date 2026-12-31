@@ -55,6 +55,7 @@ export function createAirspace(ctx) {
     },
     luftraum: {
       sichtbar,
+      zeichensicht,
       punkt,
       markierbar,
       markiert,
@@ -87,6 +88,42 @@ export function createAirspace(ctx) {
   }
   function sichtbar(b, e) {
     return hostile(e) && !e.ko && !e.disarmed && ctx.visible(b, punkt(e))
+  }
+  // Nur die Verdeckung ferner HUD-Zeichen kurz behalten. Die Projektion
+  // folgt jedem Bild. Zielbindung, Abwehr und Geschosse fragen direkt ab.
+  const zeichen = new WeakMap()
+  let folge = 0
+  function zeichensicht(b, e, p) {
+    const a = hof.luft
+    if (!markierbar(e) || e.disarmed) return false
+    if (a?.art !== 'ac' || e.h || e.layer === 'room' || dist(a, p) < 18 || dist(b, p) < 90)
+      return ctx.visible(b, p)
+    let q = zeichen.get(e)
+    if (!q) {
+      q = { phase: (folge++ % 6) / 6 }
+      zeichen.set(e, q)
+    }
+    // Unterschiedliche Phasen verhindern eine gemeinsame Lastspitze bei
+    // einer neu sichtbaren Gruppe. Die erste Prüfung findet sofort statt.
+    const takt = Math.floor(ctx.time * 12 + q.phase)
+    if (
+      q.takt !== takt ||
+      q.start !== a.ab ||
+      (p.x - q.x) ** 2 + (p.y - q.y) ** 2 + (p.z - q.z) ** 2 > 0.25 ** 2 ||
+      (b.x - q.bx) ** 2 + (b.y - q.by) ** 2 + (b.z - q.bz) ** 2 > 4 ** 2
+    ) {
+      q.takt = takt
+      q.start = a.ab
+      q.x = p.x
+      q.y = p.y
+      q.z = p.z
+      q.bx = b.x
+      q.by = b.y
+      q.bz = b.z
+      q.frei = ctx.visible(b, p)
+      return q.frei
+    }
+    return q.frei && !ctx.arsenal?.obscured?.(b, p) && !ctx.arsenal?.deckt?.(b, p)
   }
   function markierbar(e) {
     return hostile(e) && !e.ko

@@ -157,36 +157,47 @@ export function createCombat(ctx) {
   }
   // Sichtschutz im Raum berücksichtigt Türe, Möbel und Zwischendecken.
   // Ausserhalb schneiden wir das echte Dachnetz und das Höhenprofil.
-  function clear(a, b) {
+  function interior(a, b) {
     if (ctx.arsenal?.deckt?.(a, b)) return false
     if (ctx.monument?.blocked(a, b)) return false
-    const interior = ctx.infantry?.insideVisible(a, b)
-    if (interior !== undefined) return interior
-    if (!netz.sichtbar(a, b)) return false
+    return ctx.infantry?.insideVisible(a, b)
+  }
+  const hoeher = height?.hoeher ?? ((x, z, y) => height(x, z) > y)
+  function exterior(a, b, ab) {
+    if (!netz.sichtbar(a, b, ab)) return false
     const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 2.5)
     for (let k = 1; k < n; k++) {
       const f = k / n
-      if (height(a.x + (b.x - a.x) * f, a.z + (b.z - a.z) * f) > a.y + (b.y - a.y) * f + 0.07) return false
+      if (hoeher(a.x + (b.x - a.x) * f, a.z + (b.z - a.z) * f, a.y + (b.y - a.y) * f + 0.07)) return false
     }
     return true
+  }
+  function clear(a, b) {
+    return interior(a, b) ?? exterior(a, b, 0)
   }
   function visible(a, b) {
     return !ctx.arsenal?.obscured?.(a, b) && clear(a, b)
   }
   function trace(a, dir, max = 1600) {
-    const at = (t) => up.copy(a).addScaledVector(dir, t)
-    // Kürzere Abschnitte halten die Zahl der abgefragten Dachzellen klein.
+    // Nur für das statische Dachnetz ist der bereits freie Teil sicher.
+    // Die Geländestützpunkte hängen von der Länge des gesamten Strahls ab.
+    let freiBis = 0
+    function frei(d) {
+      const b = up.copy(a).addScaledVector(dir, d)
+      const innen = interior(a, b)
+      if (innen !== undefined) return innen
+      if (!exterior(a, b, freiBis / d) || b.y < height(b.x, b.z)) return false
+      freiBis = d
+      return true
+    }
     let last = 0
     for (let end = Math.min(4, max); end > last; end = Math.min(max, end + Math.min(60, end))) {
-      const b = at(end)
-      if (!clear(a, b) || (b.y < height(b.x, b.z) && ctx.infantry?.insideVisible(a, b) === undefined)) {
+      if (!frei(end)) {
         let lo = last,
           hi = end
         while (hi - lo > 0.045) {
-          const m = (lo + hi) * 0.5,
-            q = at(m)
-          if (clear(a, q) && (q.y >= height(q.x, q.z) || ctx.infantry?.insideVisible(a, q) !== undefined))
-            lo = m
+          const m = (lo + hi) * 0.5
+          if (frei(m)) lo = m
           else hi = m
         }
         return lo

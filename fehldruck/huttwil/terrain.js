@@ -139,7 +139,7 @@ export function drawTerrain({THREE, root, material, height, ways, surface, dista
       tiles.push({x, z, edge, step: 0, mesh: null})
     }
   }
-  function build(tile, step) {
+  function* build(tile, step, flug) {
     const key = step * 10 + tile.edge
     if (!templates.has(key)) templates.set(key, template(step, tile.edge))
     const {points, index} = templates.get(key)
@@ -158,6 +158,9 @@ export function drawTerrain({THREE, root, material, height, ways, surface, dista
       normals[m] = a * s
       normals[m + 1] = 2 * s
       normals[m + 2] = b * s
+      // Auf dem Boden muss die Kachel sofort bereitstehen. In der Luft
+      // bleibt die bisherige Kachel bis zur vollständigen Verfeinerung liegen.
+      if (flug && (k & 511) === 510) yield
     }
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.BufferAttribute(vertices, 3))
@@ -165,24 +168,73 @@ export function drawTerrain({THREE, root, material, height, ways, surface, dista
     g.setIndex(new THREE.BufferAttribute(index, 1))
     const mesh = new THREE.Mesh(g, surface?.(tile.x, tile.z, step, grass) || grass)
     mesh.name = 'Gelände ' + tile.x + '/' + tile.z
-    root.add(mesh)
-    return mesh
+    tauschen(tile, step, mesh)
+  }
+  function tauschen(tile, step, mesh) {
+    if (tile.mesh) {
+      root.remove(tile.mesh)
+      tile.mesh.geometry.dispose()
+      if (tile.mesh.material !== grass) tile.mesh.material.dispose()
+    }
+    tile.mesh = mesh
+    tile.step = step
+    if (mesh) root.add(mesh)
+  }
+  // Die Grundabdeckung folgt dem Orbit (bis 246 m Versatz plus 1250 m
+  // Sensorreichweite). Beim Schwenk bleiben bereits scharfe Kacheln erhalten.
+  let begonnen
+  function flugkarte(x, z, luft) {
+    for (const tile of tiles) {
+      const dx = Math.max(tile.x - x, x - tile.x - size, 0)
+      const dz = Math.max(tile.z - z, z - tile.z - size, 0)
+      const d = Math.sqrt(dx * dx + dz * dz)
+      const basis = terrainStep(luft.ox, luft.oz, tile.x, tile.z, 1650, tile.edge)
+      if (!basis) {
+        if (tile.mesh) tauschen(tile, 0, null)
+        continue
+      }
+      // Auch nach einem Sprung auf der Tabletkarte zuerst den Untergrund
+      // zeigen. Erst danach folgen Strassenauflösung und feinere Höhen.
+      if (!tile.step && d < 360) build(tile, 20, false).next()
+      const innen = d < 60 && luft.stufe ? (luft.stufe === 2 ? 1 : 2) : d < 290 ? 4 : 20
+      const step = Math.max(tile.edge, Math.min(Math.max(4, basis), innen))
+      if (tile.step === step) continue
+      // Rückschwenk mit Puffer. Auf Dauer nur die nähere Umgebung in
+      // hoher Auflösung halten, auch nach einer Rundumsicht mit 5°.
+      const zurueck = tile.step && tile.step < step
+      if (zurueck && d < (tile.step === 1 ? 250 : tile.step === 2 ? 440 : 880)) continue
+      const rang = !tile.step ? d - 350 : zurueck ? 210 : d + 45
+      luft.merken(rang, ende => {
+        // Bei einem kleinen Schwenk in derselben Kachel weiterbauen.
+        if (begonnen?.tile !== tile || begonnen.step !== step) {
+          begonnen = { tile, step, arbeit: build(tile, step, true) }
+        }
+        do {
+          if (begonnen.arbeit.next().done) {
+            begonnen = null
+            return
+          }
+        } while (performance.now() < ende)
+        return false
+      })
+    }
   }
   let lastX = Infinity, lastZ = Infinity
-  return function updateTerrain(x, z) {
+  return function updateTerrain(x, z, luft) {
+    if (luft) {
+      lastX = Infinity
+      flugkarte(x, z, luft)
+      return
+    }
+    begonnen = null
     if (Math.abs(x - lastX) + Math.abs(z - lastZ) < 8) return
     lastX = x
     lastZ = z
     for (const tile of tiles) {
       const step = terrainStep(x, z, tile.x, tile.z, distance, tile.edge)
       if (step === tile.step) continue
-      if (tile.mesh) {
-        root.remove(tile.mesh)
-        tile.mesh.geometry.dispose()
-        if (tile.mesh.material !== grass) tile.mesh.material.dispose()
-      }
-      tile.mesh = step ? build(tile, step) : null
-      tile.step = step
+      if (step) build(tile, step, false).next()
+      else tauschen(tile, 0, null)
     }
   }
 }

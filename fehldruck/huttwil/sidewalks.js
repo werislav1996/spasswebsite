@@ -136,7 +136,7 @@ function streetLevel(height){
 // Floraweg 5. Das 1-m-Raster zieht den seitlichen Hang quer durch die
 // Haustür. Den schmalen Zugang vom Türmittelpunkt zum Fahrbahnrand mit
 // dem Längsgefälle des Geländes führen. Seitlich in die Böschung übergehen.
-function floraweg(height){
+function floraweg(height,sample){
   const patch=new Float32Array(14*13)
   const start=height(72.976,-429.498),end=height(78.88,-427.48)
   for(let i=0;i<patch.length;i++){
@@ -147,7 +147,7 @@ function floraweg(height){
     const y=height(x,z),grade=start+(end-start)*v/6.24+.014*u
     patch[i]=y+(grade-y)*weight
   }
-  return sampler(height,69,-435,14,13,patch)
+  return sample(height,69,-435,14,13,patch)
 }
 
 function sampler(height,x0,z0,w,h,patch,step=1){
@@ -502,7 +502,22 @@ export function sidewalks(ways,height){
   bahndamm(changes,terrain)
   dornackerBett(changes,terrain)
   aufgangBett(changes,terrain,ways.cover)
-  const base=floraweg(stairBase(sideGrade(terrain,parts,ways.cover,sampler,changes),sampler))
+  // Im 32-m-Raster von sideGrade liegt jedes Dreieck höchstens so hoch
+  // wie sein höchster Eckpunkt. kerbHeight.rise addiert höchstens 11 cm.
+  // Eigene Stufen und Stege werden stets gesondert geprüft.
+  const obergrenze=new Map(),maxRise=.12
+  function raster(f,x,z,w,h,patch,step=1){
+    if(w===33&&h===33&&step===1&&x%32===0&&z%32===0){
+      let hoch=-Infinity
+      for(let i=0;i<patch.length;i++)hoch=Math.max(hoch,patch[i])
+      obergrenze.set(key(x,z),hoch+maxRise)
+    }else{
+      for(let i=Math.floor(x/32);i<=Math.floor((x+(w-1)*step)/32);i++)
+        for(let j=Math.floor(z/32);j<=Math.floor((z+(h-1)*step)/32);j++)obergrenze.delete(i*1024+j)
+    }
+    return sampler(f,x,z,w,h,patch,step)
+  }
+  const base=floraweg(stairBase(sideGrade(terrain,parts,ways.cover,raster,changes),raster),raster)
   // Alle Dreiecke der neuen Hangkante teilen sich ein Mesh.
   hoehenweg(add,base)
   parts.push({bounds:[277,-403,314,-384],stufen:wiese,farbe:[0x668046,4]})
@@ -535,11 +550,30 @@ export function sidewalks(ways,height){
   const waldstufen=bergpfade(ways,add,base,(r,out,farbe)=>{
     parts.push({bounds:limits(r),stufen:out,farbe})
   })
-  function standing(x,z){
-    let y=base(x,z)
-    const area=cells.get(key(x,z))
+  function belag(x,z,y,area){
     if(area)for(const {r,level,lots} of area)if(contains(r,x,z)&&!onBay(lots,x,z))y=Math.max(y,level(x,z))
     return y
+  }
+  function standing(x,z){
+    return belag(x,z,base(x,z),cells.get(key(x,z)))
+  }
+  const sonderflaechen=new Map()
+  for(const [id,area] of cells){
+    const sonder=area.filter(p=>p.level!==level)
+    if(sonder.length)sonderflaechen.set(id,sonder)
+  }
+  let letzte,grenze,alle,sonder
+  standing.hoeher=(x,z,y)=>{
+    const id=key(x,z)
+    if(id!==letzte){
+      letzte=id
+      grenze=obergrenze.get(id)??Infinity
+      alle=cells.get(id)
+      sonder=sonderflaechen.get(id)
+    }
+    if(y>grenze)return sonder!==undefined&&belag(x,z,-Infinity,sonder)>y
+    const grund=base(x,z)
+    return belag(x,z,grund,y>grund+maxRise?sonder:alle)>y
   }
   const zufahrten=hofkanten(ways,parts,margins,rise,lower,base,standing)
   function draw(model){
@@ -567,8 +601,8 @@ export function sidewalks(ways,height){
     // Die Markierungsdreiecke entstehen nach den Gehwegflächen, aber
     // noch vor dem ersten Bild. Erst dann freie Schachtstandorte wählen.
     let lastX=Infinity,lastZ=Infinity,visibleParts
-    return (x,z)=>{
-      if(Math.abs(lastX-x)+Math.abs(lastZ-z)<6)return
+    return (x,z,luft)=>{
+      if(!luft&&Math.abs(lastX-x)+Math.abs(lastZ-z)<6)return
       if(!visibleParts){
         const deckel=freieDeckel(ways.belag?.deckel??[],model.root,base,standing)
         const roste=einlaeufe(ways,parts,margins,model.root,base,standing)
@@ -576,15 +610,19 @@ export function sidewalks(ways,height){
         const offen=model.ground?.valid?zufahrten.filter(e=>durchgang(e,model.ground)!==undefined):zufahrten
         visibleParts=parts.concat(marginTiles(margins,deckel.concat(offen,roste)))
       }
-      lastX=x;lastZ=z
+      lastX=luft?Infinity:x;lastZ=z
       for(const part of visibleParts){
         const [l,t,b,h]=part.bounds
         const dx=Math.max(0,l-x,x-b),dz=Math.max(0,t-z,z-h),d=dx*dx+dz*dz
         if(d<90*90&&!part.group){
-          part.group=part.stufen?groupMeshes(model,'Hangstufen',part.stufen,part.farbe):part.margins?
-            groupMeshes(model,'Rinne',drawMargins(part.margins,base,tile,quad)):
-            meshes(model,base,part,ways.cover)
-          model.root.add(part.group)
+          const bauen=()=>{
+            part.group=part.stufen?groupMeshes(model,'Hangstufen',part.stufen,part.farbe):part.margins?
+              groupMeshes(model,'Rinne',drawMargins(part.margins,base,tile,quad)):
+              meshes(model,base,part,ways.cover)
+            model.root.add(part.group)
+          }
+          if(!luft)bauen()
+          else if(luft.stufe===2)luft.merken(Math.sqrt(d)+90,bauen)
         }else if(d>114*114&&part.group){
           model.root.remove(part.group)
           for(const m of part.group.children)m.geometry.dispose()

@@ -295,7 +295,14 @@ export function createInfantry(ctx) {
       const offset = dist(u.home, p)
       if ((room && Math.abs(u.home.y - p.y) < 0.1 && offset > 3.8) || (!active && !approach && offset > 10))
         continue
-      if (units.some((o) => o !== u && o.hp > 0 && Math.abs(o.y - p.y) < 1.8 && dist(p, o.target || o) < 1.1))
+      if (
+        units.some((o) => {
+          const q = o.target || o
+          return (
+            o !== u && o.hp > 0 && Math.abs(o.y - p.y) < 1.8 && Math.abs(q.x - p.x) < 1.1 && dist(p, q) < 1.1
+          )
+        })
+      )
         continue
       let score = 2 + Math.random()
       if (approach) score += dist(post, u) - dist(post, p)
@@ -318,7 +325,7 @@ export function createInfantry(ctx) {
     u.choose = t + (best ? (active ? 2.6 : 5) + Math.random() * 2 : 0.85)
   }
 
-  function walk(u, dt, t, enemy, range) {
+  function walk(u, dt, t, enemy, range, patrols) {
     const combat = u.alert > t
     const travelling = u.layer !== 'roof' && (u.kind !== 'mg' || !u.see || u.hp < u.maxHp * 0.6)
     const r = u.layer === 'room' && rooms.get(u.postId)
@@ -343,7 +350,11 @@ export function createInfantry(ctx) {
     if (u.weg?.length && r) {
       u.target = u.see || squad.busy(u) ? null : u.weg[0]
     } else {
-      if (travelling && u.choose <= t) choose(u, t, enemy, range)
+      if (travelling && u.choose <= t) {
+        if (patrols && !combat && !u.see && !u.story && !u.deployed && !u.impact && !squad.busy(u))
+          patrols.push(u)
+        else choose(u, t, enemy, range)
+      }
       if (!travelling) u.target = null
       squad.steer(u)
     }
@@ -453,6 +464,7 @@ export function createInfantry(ctx) {
     squad.update(dt)
     const active = armed(ctx.phase) && player.hp > 0
     const focus = ctx.flight?.air() ? ctx.flight.center : null
+    const patrols = focus && ctx.flight.active === 'ac' ? [] : null
     const enemy = oben(player, ctx.phase === 'vehicle' ? 1.2 : (player.eyeHeight ?? 1.68) - 0.32)
     let watching = 0,
       contact = 0
@@ -487,7 +499,7 @@ export function createInfantry(ctx) {
       else if (t >= u.think) observe(u, t, enemy, d)
       if (active) squad.before(u, dt, enemy, d)
       u.loading = squad.loading(u)
-      walk(u, dt, t, enemy, d)
+      walk(u, dt, t, enemy, d, active && d <= 148 ? null : patrols)
       const attacking = u.see && active && squad.canShoot(u)
       if (attacking) {
         turn(u, toward(u, enemy), dt)
@@ -501,6 +513,20 @@ export function createInfantry(ctx) {
       u.crouch = lerp(u.crouch, duck ? 0.89 : 0, dt * 6)
       u.lift = lerp(u.lift, attacking ? 1 : 0, dt * 6)
       if (u.alert > t && d < 115) contact++
+    }
+    // Beim ersten Schwenk sind die Patrouillen eines ganzen Viertels fällig.
+    // Nur die Wegsuche der ruhigen Wachen verteilen. Bewegung, Alarm und
+    // Gegenfeuer laufen im normalen Takt. Nach einem weiteren Schwenk ist
+    // die Liste automatisch neu, ohne alte Aufträge am vorherigen Ziel.
+    if (patrols?.length) {
+      patrols.sort((a, b) => dist(a, focus) - dist(b, focus))
+      const count = Math.min(patrols.length, 4, Math.ceil(dt * 90))
+      for (let i = 0; i < count; i++) {
+        const u = patrols[i]
+        if (u.choose > t || u.alert > t) continue
+        choose(u, t, enemy, dist(u, player))
+        squad.steer(u)
+      }
     }
     // Eine begrenzte Zahl gleichzeitiger Salven vermeidet einen sofort tödlichen Kreuzbeschuss.
     visible.sort((a, b) => a.next - b.next)

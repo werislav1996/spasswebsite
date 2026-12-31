@@ -66,12 +66,9 @@ function cockpit(body, c) {
   return wheel
 }
 // Die Kettenglieder folgen den Rollen des K-71 auf zwei geschlossenen Bahnen.
-// Eine Zeichnung genügt für beide Seiten des Panzers.
-function tracks(body) {
-  const obj = new T.Object3D(),
-    chain = []
-  const belt = new T.InstancedMesh(tread, graphite, 168)
-  body.add(belt)
+// Einmal beim Laden abtasten, auch wenn mehrere Panzer in Sicht kommen.
+function trackPath() {
+  const chain = []
   for (const s of [-1, 1]) {
     for (let i = 0; i <= 16; i++) {
       const a = (PI * i) / 16
@@ -81,13 +78,20 @@ function tracks(body) {
   }
   const route = new T.CurvePath()
   chain.forEach((v, i) => route.add(new T.LineCurve3(v, chain[(i + 1) % chain.length])))
-  const total = route.getLength(),
-    pos = [0, 0]
+  const total = route.getLength()
   const samples = Array.from({ length: 840 }, (_, i) => {
     const p = route.getPoint(i / 840),
       dir = route.getPoint((i / 840 + 0.001) % 1).sub(p)
     return { y: p.y, z: p.z, pitch: -Math.atan2(dir.y, dir.z) }
   })
+  return { total, samples }
+}
+const { total, samples } = trackPath()
+function tracks(body) {
+  const obj = new T.Object3D(),
+    pos = [0, 0]
+  const belt = new T.InstancedMesh(tread, graphite, 168)
+  body.add(belt)
   function move(dt, speed, turn) {
     for (let j = 0; j < 2; j++) {
       const side = j ? 1 : -1
@@ -234,7 +238,7 @@ export function werkstatt(ctx, release) {
     if (a.loading) return a.loading
     a.loading = loadModel(v.kind)
       .then(({ body, materials, doors }) => {
-        if (!actors.has(v)) {
+        if (actors.get(v) !== a) {
           for (const m of materials.values()) m.dispose()
           return
         }
@@ -293,6 +297,21 @@ export function werkstatt(ctx, release) {
   function prepare(v) {
     const a = actors.get(v) || add(v)
     return build(a, v)
+  }
+  // Beim Schwenk gibt es sofort die Silhouette und die reguläre Trefferhülle.
+  // Abseits der eigenen und der Auftragsfahrzeuge nur ein GLB gleichzeitig
+  // aufbauen. Das nächste Modell folgt der jeweils aktuellen Blickrichtung.
+  let candidate,
+    loading = false
+  function loadNext() {
+    if (!candidate) return
+    const { a, v } = candidate
+    candidate = null
+    if (actors.get(v) !== a) return
+    loading = true
+    build(a, v).finally(() => {
+      loading = false
+    })
   }
   function crew(a, v, dt, ground, d) {
     // Das Abseilen der Werkstatt bewegt sich relativ zur Null-Ebene des
@@ -375,7 +394,8 @@ export function werkstatt(ctx, release) {
     }
   }
   function update(v, dt, own = false) {
-    const focus = ctx.flight?.air() ? ctx.flight.center : ctx.player
+    const air = ctx.flight?.air()
+    const focus = air ? ctx.flight.center : ctx.player
     const d = own ? 0 : dist(v, focus)
     let a = actors.get(v)
     const mission = !!v.story || ctx.time < v.stripUntil
@@ -384,6 +404,10 @@ export function werkstatt(ctx, release) {
     a ??= add(v)
     const c = a.c,
       show = d < limit
+    if (!show && !a.root.visible && !v.troops && !v.drop && !a.team) {
+      sound.tick(v, c, own)
+      return
+    }
     const ground = show || v.troops ? ctx.height(v.x, v.z) : v.y
     a.root.visible = show
     a.root.position.set(v.x, v.y + 0.036, v.z)
@@ -393,7 +417,10 @@ export function werkstatt(ctx, release) {
       a.shade.position.set(v.x, ground + 0.061, v.z)
       a.shade.rotation.set(-PI / 2, -v.yaw, 0, 'YXZ')
     }
-    if (!a.body && !a.loading && !c.apache && d < (mission ? limit : 350)) build(a, v)
+    if (!a.body && !a.loading && !c.apache && d < (mission ? limit : 350)) {
+      if (own || mission || !air || ctx.flight.active !== 'ac') build(a, v)
+      else if (!loading && (!candidate || d < candidate.d)) candidate = { a, v, d }
+    }
     const detail = !!a.body && (c.apache || mission || d < 270)
     a.proxy.visible = !detail
     if (a.body) a.body.visible = detail
@@ -444,5 +471,5 @@ export function werkstatt(ctx, release) {
     dir.set(0, 0, -1).applyQuaternion(q)
     return { at, dir, q }
   }
-  return { update, prepare, destroy, optic, stopAll: sound.stopAll }
+  return { update, prepare, loadNext, destroy, optic, stopAll: sound.stopAll }
 }

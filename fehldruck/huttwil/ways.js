@@ -470,15 +470,19 @@ function details(THREE,cell,height,material) {
 export function drawWays({THREE,root,material,height,ways,kontakt}) {
   const cells=segments(ways)
   let lastX=Infinity, lastZ=Infinity
-  function updateWays(x,z) {
-    if (Math.abs(lastX-x)+Math.abs(lastZ-z)<8) return
-    lastX=x; lastZ=z
+  function updateWays(x,z,luft) {
+    if (!luft && Math.abs(lastX-x)+Math.abs(lastZ-z)<8) return
+    lastX=luft?Infinity:x; lastZ=z
     for (const c of cells) {
       const dx=Math.max(0,c.ox-x,x-c.ox-100)
       const dz=Math.max(0,c.oz-z,z-c.oz-100)
       if (dx*dx+dz*dz < 100*100 && !c.group) {
-        c.group=details(THREE,c,height,material)
-        root.add(c.group)
+        const bauen=()=>{
+          c.group=details(THREE,c,height,material)
+          root.add(c.group)
+        }
+        if (!luft) bauen()
+        else if (luft.stufe) luft.merken(Math.hypot(dx,dz)+65,bauen)
       } else if (dx*dx+dz*dz > 125*125 && c.group) {
         root.remove(c.group)
         for (const child of c.group.children) child.geometry.dispose()

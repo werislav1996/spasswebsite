@@ -1,7 +1,8 @@
-import { waermePerson } from '../../swiss-waerme.js'
+import { restwaerme, waermePerson } from '../../swiss-waerme.js'
 import { dienstfigur } from '../../actors.js'
-import { soldierActor } from './soldatentreffer.js'
+import { jobs, soldierActor } from './soldatentreffer.js'
 import { soldier } from './crew.js'
+import { fernbild } from './soldaten-fernbild.js'
 const T = globalThis.THREE
 const box = new T.BoxGeometry(),
   farben = new Map()
@@ -54,41 +55,20 @@ function equip(scene, kind) {
   return rig
 }
 
-// Für die Übersicht aus der Luft wird der entfernte Trupp in einem Aufruf gezeichnet.
-function distantModel() {
-  const points = [],
-    colors = []
-  function chunk(x, y, z, w, h, d, c) {
-    const p = box.clone().scale(w, h, d).translate(x, y, z).toNonIndexed().attributes.position
-    const color = new T.Color(c)
-    for (let i = 0; i < p.count; i++) colors.push(color.r, color.g, color.b)
-    points.push(...p.array)
-  }
-  for (const i of [-1, 1]) chunk(i * 0.105, 0.44, i * 0.075, 0.17, 0.88, 0.18, 0x333e32)
-  chunk(0, 1.08, 0, 0.53, 0.62, 0.43, 0x596248)
-  chunk(0, 1.28, 0, 0.562, 0.085, 0.45, 0xab4332)
-  chunk(0, 1.53, 0, 0.28, 0.31, 0.31, 0x3b4736)
-  chunk(0.15, 1.19, -0.48, 0.09, 0.13, 0.79, 0x1c2526)
-  const g = new T.BufferGeometry()
-  g.setAttribute('position', new T.Float32BufferAttribute(points, 3))
-  g.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
-  g.computeVertexNormals()
-  return g
-}
-
 export function soldiersView(ctx) {
   const group = new T.Group(),
     pool = new Map(),
-    dummy = new T.Object3D()
+    fern = fernbild(group),
+    auge = new T.Vector3()
   group.name = 'Huttwil · Besatzungen'
   ctx.scene.add(group)
-  const distant = new T.InstancedMesh(distantModel(), new T.MeshStandardMaterial({ vertexColors: true }), 512)
-  distant.frustumCulled = false
-  const warm = new T.InstancedMesh(distant.geometry, distant.material, distant.instanceMatrix.count)
-  warm.frustumCulled = false
-  warm.visible = distant.visible = false
-  waermePerson(warm, true)
-  group.add(distant, warm)
+  // Die erste Figur baut die Geometrie für den ganzen Trupp einschliesslich
+  // der Fahrzeugbesatzungen. Das gehört ins Laden, nicht in den ersten Schwenk.
+  for (const kind of Object.keys(jobs)) {
+    const rig = equip(group, kind)
+    rig.node.visible = false
+    pool.set(kind, [rig])
+  }
   const world = {
     armory: 5,
     op: 'huttwil',
@@ -143,12 +123,35 @@ export function soldiersView(ctx) {
     pool.get(u.rig.key).push(u.rig)
     u.rig = null
   }
+  // Der Drehpunkt des Sensors bleibt beim normalen Orbit stehen. Nur ein
+  // tatsächlicher Schwenk oder Zoom hält die teuren Neuaufbauten kurz an.
+  let zielX,
+    zielZ,
+    winkel,
+    ruhigAb = 0
+  function schwenk(ziel, fov, t) {
+    if (!ziel) {
+      zielX = undefined
+      return false
+    }
+    if (
+      zielX === undefined ||
+      Math.hypot(ziel.x - zielX, ziel.z - zielZ) > 0.2 ||
+      Math.abs(fov - winkel) > 0.08
+    )
+      ruhigAb = t + 0.06
+    zielX = ziel.x
+    zielZ = ziel.z
+    winkel = fov
+    return t < ruhigAb
+  }
   function draw(units, t) {
     world.t = t
     const cam = ctx.camera?.position ?? ctx.player
     const ir = ctx.vehicleIR || ctx.flight?.infrared || (ctx.phase === 'foot' && ctx.arsenal?.status?.thermal)
-    let count = 0,
-      countIR = 0
+    const bord = ctx.flight?.active === 'ac' && ctx.flight.air?.() && ctx.camera?.isPerspectiveCamera
+    fern.start(bord ? ctx.camera : null, ctx.canvas?.height || 540)
+    let aufbau = !schwenk(bord && ctx.flight.center, ctx.camera?.fov, t)
     for (const u of units) {
       const r = u.layer === 'room' && rooms.get(u.postId)
       const d2 = (u.x - cam.x) ** 2 + (u.z - cam.z) ** 2 + (u.y - cam.y) ** 2
@@ -162,26 +165,37 @@ export function soldiersView(ctx) {
         release(u)
         continue
       }
-      const thermal = ir && !ctx.arsenal?.obscured?.(cam, { x: u.x, y: u.y + 1.4, z: u.z })
+      // Aus dem hohen Orbit braucht nur das erweiterte Kamerafeld Geometrie.
+      // Schützen mit Sicht auf den Spieler behalten ihren echten Mündungspunkt.
       const range = u.story ? 1100 : u.kind === 'sniper' && u.lift > 0.4 ? 265 : 110
-      if (d2 > range ** 2 && u.hp > 0 && (thermal ? countIR : count) < distant.instanceMatrix.count) {
+      const fernziel = bord && d2 > 110 ** 2 && u.hp > 0 && (!u.see || d2 > range ** 2) && !(t < u.stripUntil)
+      const px = fernziel ? fern.groesse(u) : 0
+      if (px < 0) {
         release(u)
-        dummy.position.set(u.x, u.y, u.z)
-        dummy.rotation.y = u.yaw
-        dummy.scale.y = 1 - 0.3 * u.crouch
-        dummy.updateMatrix()
-        if (thermal) warm.setMatrixAt(countIR++, dummy.matrix)
-        else distant.setMatrixAt(count++, dummy.matrix)
+        continue
+      }
+      const thermal = ir && !ctx.arsenal?.obscured?.(cam, auge.set(u.x, u.y + 1.4, u.z))
+      if (d2 > range ** 2 && u.hp > 0 && fern.eintragen(u, thermal, px)) {
+        release(u)
         continue
       }
       // Grosse Kameraentfernung und Zoom gemeinsam betrachten. Der
       // Kontaktstreifen erzwingt dieselbe Nahfigur auch bei Lufttreffern.
-      const near =
+      let near =
         (u.hp <= 0 && d2 < 44 ** 2) ||
         t < u.stripUntil ||
         d2 < (u.rig?.stellen ? 44 : 36) ** 2 ||
         (d2 < 1100 ** 2 && ctx.camera?.fov < 12 && (u.story || u.kind === 'sniper'))
-      const key = u.kind + (near ? '/nah' : '')
+      let key = u.kind + (near ? '/nah' : '')
+      // Mehrere neu sichtbare Missionsfiguren über Bilder verteilen.
+      // Bis ihr Skelett bereit ist, bleiben sie als Fernfigur im Bild.
+      if (fernziel && u.rig?.key !== key && !pool.get(key)?.length) {
+        if (aufbau) aufbau = false
+        else if (u.rig) {
+          key = u.rig.key
+          near = !!u.rig.stellen
+        } else if (fern.eintragen(u, thermal, px)) continue
+      }
       if (u.rig && u.rig.key !== key) release(u)
       if (!u.rig) {
         if (!pool.has(key)) pool.set(key, [])
@@ -190,7 +204,8 @@ export function soldiersView(ctx) {
         u.rig.node.visible = true
       }
       const { node, pose, glint } = u.rig
-      if (node.userData.ir) waermePerson(node, false)
+      // Nur die Nahfigur wechselt bei der Animation ihre sichtbaren Teile.
+      if (node.userData.ir && (near || !thermal)) waermePerson(node, false)
       if (near) {
         u.rig.stellen(
           soldierActor(u, t),
@@ -210,18 +225,17 @@ export function soldiersView(ctx) {
           hit: Math.max(0, 1 - (t - u.hurt) * 4),
         })
       }
-      if (thermal) waermePerson(node, true, u, t)
+      if (thermal) {
+        const waerme = restwaerme(u, t)
+        if (!node.userData.ir || u.rig.waerme !== waerme) waermePerson(node, true, u, t)
+        u.rig.waerme = waerme
+      }
       if (glint) {
         glint.visible = !thermal && u.hp > 0 && u.lift > 0.8 && u.next - t < 0.95 && u.stunnedUntil <= t
         glint.scale.setScalar(0.085 + 0.044 * Math.sin(t * 13))
       }
     }
-    warm.count = countIR
-    warm.visible = countIR > 0
-    if (countIR) warm.instanceMatrix.needsUpdate = true
-    distant.count = count
-    distant.visible = count > 0
-    if (count) distant.instanceMatrix.needsUpdate = true
+    fern.ende()
   }
   return { draw, release, foto }
 }

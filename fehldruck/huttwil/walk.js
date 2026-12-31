@@ -10,6 +10,7 @@ import {zeichneAutos} from './karosserie.js'
 import {grundstuecke} from './grundstuecke.js'
 import {strassenrand} from './strassenrand.js'
 import {sichtweite} from './sichtweite.js'
+import {flugdetails} from './flugdetails.js'
 import {uferleben} from './uferleben.js'
 import {hofdetails} from './hofdetails.js'
 import {amLift,liftFahrt} from './westlift.js'
@@ -105,7 +106,7 @@ export async function start(host=null){
  if(einsatz)model.baumsicht=updateTrees.baumsicht
  kit.finish()
  detail.traverse(o=>o.layers.enable(2))
- const updateDetails=sichtweite(detail,THREE)
+ const updateDetails=sichtweite(detail,THREE,einsatz)
  const innen=innenraeume(model,scene)
  const ziele=[...places,...innen.raeume.map(r=>r.ziel)]
  const player=Object.assign(host?.state.p??{},places[0],{air:false})
@@ -115,8 +116,26 @@ export async function start(host=null){
  dachnamen.set(-9842944,'Gleis 3')
  const seil=hakenbild(THREE,scene,camera,haken,player,einsatz)
  // Gleicher Kartenaufbau, getrennte Eingaben, Simulation und Spielstände.
- function umgebung(x,z){
+ const luft=flugdetails()
+ function umgebung(x,z,ac){
    monument.update(x,z,performance.now()*.001)
+   if(ac){
+     // Kontaktlicht wirkt nur unter der Kamera, nicht am Fadenkreuz.
+     kontakt.update(ac.optik.x,ac.optik.z)
+     if(luft.planen(ac)){
+       updateTerrain(x,z,luft)
+       updateTrees(x,z,luft)
+       updateAutos(x,z,luft)
+       updateGardens(x,z,luft)
+       updateWays(x,z,luft)
+       updatePaths(x,z,luft)
+       updateHouses(x,z)
+       updateDetails(x,z,luft.stufe===0)
+     }
+     luft.weiter()
+     return
+   }
+   luft.verlassen()
    kontakt.update(x,z)
    updateTerrain(x,z)
    updateWays(x,z)
@@ -133,7 +152,7 @@ export async function start(host=null){
    const {startEinsatz,error}=await modul
    if(error)throw error
    return startEinsatz({...host,model,monument,scene,camera,renderer,canvas,player,floor,innen,haken,netz:haken.netz,
-     seil,uhr,fall,shade,ton,umgebung,height})
+     seil,uhr,fall,shade,ton,umgebung,height,einsammeln:updateDetails.einsammeln})
  }
  let selectedTarget=null,ride=null
  let lastTime=0,frame=0,dirty=true

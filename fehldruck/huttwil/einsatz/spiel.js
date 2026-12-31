@@ -206,6 +206,7 @@ export async function startEinsatz(ctx) {
       used.add(q)
       q.dispose?.()
     }
+    ctx.einsammeln()
     scene.traverse((o) => {
       if (o.isInstancedMesh) release(o)
       release(o.geometry)
@@ -470,14 +471,15 @@ export async function startEinsatz(ctx) {
   }
   function draw(dt) {
     const { x, z } = ctx.arsenal.remote ? camera.position : ctx.flight.air() ? ctx.flight.center : p
-    ctx.umgebung(x, z)
+    const ac = ctx.flight.air() && ctx.flight.active === 'ac' ? ctx.flight.state : null
+    ctx.umgebung(x, z, ac)
     const haus = ctx.innen.update(ctx.phase === 'foot' ? p : { ...p, air: true })
     ctx.clock = ctx.uhr.tick(dt, Date.now(), quiet.matches)
     const s = ctx.clock
     sky.intensity = 2.15 - s.nacht * 1.29
     sun.position.set(s.ost, Math.max(0.2, s.hoch), s.sued)
     sun.intensity = s.direkt * 2
-    ctx.shade(x, ctx.height(x, z), z, s)
+    ctx.shade(x, ctx.height(x, z), z, s, ac)
     const roof = ctx.fall.update(camera, s, p)
     ctx.ton.update(p, s, !!haus, roof)
     ctx.anker = ctx.seil.zeichnen(ctx.phase !== 'foot' || !!ctx.lift)

@@ -4,6 +4,25 @@ In der Spielebibliothek führt die Suche nach «Huttwil» zu FEHLDRUCK. Dort ste
 
 **Stand** · Der Menüknopf öffnet die Einsatzkarte im laufenden FEHLDRUCK-Client. Hauptmenü, HUD, Einstellungen, Steuerung, Renderer und Bildschleife gehören zum Hauptspiel. Die Karte, ihre Missionsabläufe und der Weltstand bleiben Huttwil-spezifisch.
 
+## AC-130 · Erster Schwenk über neue Gegner
+
+- [x] [Zielstrahlen](tests/huttwil-sichtlinie.mjs) durch die berührten Dachzellen verfolgen. Geprüfte Strecken und sicher freie Höhen überspringen. Die Sicht auf Dachkanten, Sonderflächen und Innenräume bleibt massgeblich.
+- [x] [Gegner vor dem Bildrand](tests/huttwil-fernbild.mjs) vorbereiten. Gemeinsame Geometrie für Tag und IR verwenden und die sechs Rollen beim Laden bereithalten. Beim Schwenk sofort eine Fernfigur anzeigen. Neue aufwendige Missionsmodelle nach 60 ms ruhigem Sensor einzeln ergänzen.
+- [x] [Fernmarkierungen](tests/huttwil-flugdetails.mjs) sofort prüfen und in jedem Bild an die aktuelle Position zeichnen. Die Verdeckung ferner Soldaten anschliessend mit 12 Hz gestaffelt prüfen. Neu auftauchende Ziele, Ziele nahe dem Fadenkreuz, Fahrzeuge, Zielbindung und Treffer bleiben unmittelbar geprüft.
+- [x] Die Detailstufe an die Grösse im Bild anpassen. In der weiten Übersicht statische Kleinteile bündeln und im Zoom die ursprünglichen Kartengruppen sowie feinere Soldatenmodelle verwenden.
+- [x] [Ruhige Patrouillen und Fahrzeugmodelle](tests/huttwil-hintergrund.mjs) über mehrere Bilder verteilen. Alarm, Schüsse und Aussteigen bleiben aktiv. Für die Karte höchstens drei Bauaufträge pro Bild anstossen. Das Zeitbudget von 1,5 ms wird zwischen Aufträgen und innerhalb der Geländeberechnung geprüft. Einzelne Aufträge können länger dauern.
+- [x] [Werkhof-Vergleich](tests/huttwil-luftgleichheit.mjs) nach dem Umbau wiederholen. Empfindlichkeit, Orbit, Eingabetakt, 53° / 15° / 5°, Kaliber, IR, Visiere und Töne bleiben beim Original.
+
+### Prüfungen
+
+- [Schwenktest](tests/huttwil-schwenk.py) ab Brocki gegen `c25d6be` mit denselben Eingaben und 810 × 392 Pixeln in Chromium mit Touch-Emulation. Der Zielpunkt und der Bildwinkel stimmten in allen 304 Bildern exakt überein. In beiden Läufen stieg die Anzahl der erfassten Gegner beim ersten Schwenk von 20 auf 83.
+- Auf den 44 Bildern pro Lauf, in denen zum ersten Mal weitere Gegner markiert wurden, sank der Median von 158,7 auf 18,2 ms. Über alle 104 Bilder des Hinwegs sank der Median von 129,3 auf 16,5 ms und das 95. Perzentil von 506,1 auf 37,1 ms. Der Zoom blieb im Median ähnlich bei 12,2 und 12,6 ms.
+- Gemessen wurde die Rechenzeit mit Szenenaufbereitung und HUD ohne WebGL-Ausgabe. Die Läufe erfolgten nacheinander auf demselben Rechner. Das langsamste Bild des optimierten Hinwegs dauerte 90,4 ms, in einem weiteren Lauf 304,8 ms. Einzelne Aussetzer bleiben möglich. Die Bildrate auf einem echten Smartphone ist offen.
+- Der Vergleich mit dem Stand `c25d6be` ergab bei 8’351 Sicht- und Strahlabfragen auf der Karte identische Ergebnisse. Er umfasste 361 Fernzielstrahlen bis 1’250 m. Für den Höhenfilter wurden zusätzlich zwei Millionen Punkte gegen die ungekürzte Prüfung verglichen.
+- Im Test an der Post sank die maximale Zahl der Bodenprüfungen pro Bild von 2’047 auf 211. Alle 30 ruhigen Wachen erhielten bei simulierten 60 Hz innerhalb von 0,25 s ihre Wegplanung. Für drei gleichzeitig auftauchende Fahrzeuge blieben Silhouette und Trefferfläche direkt verfügbar.
+- Der Test mit 236 Gegnern und zwölf Posten senkte die mittlere Zahl der für Wärmebild und Darstellung vorbereiteten Figuren von 167 auf 86 bei 53°, 39 bei 15° und 13 bei 5°. Die übrigen Gegner bleiben in der Spielwelt.
+- Im WebGL-Test mit Chromium und SwiftShader verringerte allein das Bündeln der statischen Kartendetails bei 53° die Zeichenaufrufe am Start von 1’324 auf 671 und beim ersten Blick Richtung Zentrum von 1’992 auf 922. Die Bilder bei 53° und 5° wurden zusätzlich visuell geprüft.
+
 ## Abgleich mit dem Hauptspiel
 
 - [x] Den Seitenwechsel und den zweiten WebGL-Renderer aus dem Einsatz entfernen. Alte Lesezeichen auf den Einstieg im Hauptspiel führen.
@@ -117,6 +136,7 @@ Ein Haken bedeutet, dass der Code vorhanden ist. Die separaten Prüfpunkte dokum
 
 ## Nächste Spielprobe
 
+- [ ] Auf einem echten Handy das erste Schwenken von Brocki Richtung Zentrum und den Rückweg vergleichen. Bei 53°, 15° und 5° jeweils auch auf der Feuertaste nachführen und dabei die längsten Einzelbilder prüfen.
 - [ ] Mission 01 ohne Testeingriffe spielen. Sicht auf Schützen, Schwierigkeitsgrad, Landepunkt und Weg zum ersten Gebäude beurteilen.
 - [ ] Auf einem echten Mobilgerät und einem Gaming-PC Ladezeit, Bildrate und Speicherbedarf bei einem grossen Gefecht messen.
 - [ ] Touch-Profile, Gyroskop, gleichzeitiges Zielen und Feuern auf dem Handy sowie den Wechsel zum Controller am Gerät prüfen.

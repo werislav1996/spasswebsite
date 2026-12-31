@@ -86,6 +86,10 @@ node fehldruck/tests/huttwil-auftraege.mjs
 node fehldruck/tests/huttwil-ton.mjs
 node fehldruck/tests/huttwil-bord.mjs
 node fehldruck/tests/huttwil-luftgleichheit.mjs
+node fehldruck/tests/huttwil-sichtlinie.mjs
+node fehldruck/tests/huttwil-fernbild.mjs
+node fehldruck/tests/huttwil-flugdetails.mjs
+node fehldruck/tests/huttwil-hintergrund.mjs
 node fehldruck/tests/huttwil-fuss.mjs
 node fehldruck/tests/huttwil-gefecht-original.mjs
 node fehldruck/tests/huttwil-soldatenwege.mjs
@@ -109,3 +113,16 @@ Der [Browsertest](tests/huttwil-einsatz.py) benötigt Python, Playwright und Chr
 ```sh
 python3 fehldruck/tests/huttwil-einsatz.py
 ```
+
+Der [Schwenktest](tests/huttwil-schwenk.py) misst den Rechenaufwand beim ersten Schwenk ab Brocki, dem Rückweg und dem Zoom. Er ersetzt die WebGL-Ausgabe durch die Aktualisierung der Szenenmatrizen. Für einen Vergleich mit dem bisherigen Stand laufen dieselben Eingaben mit beiden JavaScript-Versionen. Dabei bleibt das Arbeitsverzeichnis unverändert.
+
+```sh
+basis=$(mktemp -d)
+git archive c25d6be:fehldruck -- '*.js' | tar -x -C "$basis"
+python3 -B fehldruck/tests/huttwil-schwenk.py --js "$basis" --json "$basis/vorher.json"
+python3 -B fehldruck/tests/huttwil-schwenk.py --vergleich "$basis/vorher.json"
+```
+
+Der Vergleich prüft in allen 304 Bildern den Zielpunkt auf der Karte und den Bildwinkel. Schon eine Abweichung über der Rundungstoleranz lässt ihn fehlschlagen. Die Anzahl entdeckter Gegner kann je nach Patrouillenweg leicht schwanken.
+
+Mit `python3 -B fehldruck/tests/huttwil-schwenk.py --webgl` rendert Chromium nach jeder der fünf Phasen ein vollständiges Bild, zählt die Zeichenaufrufe und prüft den WebGL-Kontext auf Fehler. Für den Zeitvergleich die Messungen ohne `--webgl` und nacheinander laufen lassen.

@@ -1,7 +1,9 @@
+import {flugkulisse} from './flugkulisse.js'
+
 // Jede statische Charge aus dem Druckbogen hat eine Kugel in
 // Weltkoordinaten. Nur benachbarte Kacheln gehören zum Szenengraphen.
 // Die beweglichen Gruppen (z. B. der Lift) bleiben eigenständig.
-export function sichtweite(detail,THREE){
+export function sichtweite(detail,THREE,einsatz=false){
  const raster=new Map(),gruppen=[]
  const alt=detail.children.slice()
  detail.clear()
@@ -27,12 +29,18 @@ export function sichtweite(detail,THREE){
  // Vier Meter Puffer sichern den alten Sichtradius von 255 m
  // zwischen zwei Aktualisierungen, auch bei diagonaler Bewegung.
  const tiles=[...raster.values()]
- let a=Infinity,b=Infinity
- return (x,z)=>{
+ // Beim Laden bündeln, damit ein schneller Schwenk nur die fertigen
+ // Gruppen einblendet. Der Rundgang braucht keine zweite Detailstufe.
+ if(einsatz)for(const tile of tiles)tile.luft=flugkulisse(tile.node,THREE)
+ let a=Infinity,b=Infinity,weit=false
+ function update(x,z,uebersicht=false){
    for(const g of gruppen)g.visible=(x-g.position.x)**2+(z-g.position.z)**2<305**2
-   if((x-a)**2+(z-b)**2<16)return
-   a=x;b=z
-   for(const {node,u,v,r} of tiles){
+   if(weit===uebersicht&&(x-a)**2+(z-b)**2<16)return
+   a=x;b=z;weit=uebersicht
+   for(const tile of tiles){
+     const {u,v,r}=tile,node=weit&&tile.luft||tile.node
+     if(tile.aktiv&&tile.aktiv!==node)detail.remove(tile.aktiv)
+     tile.aktiv=node
      if((u-x)**2+(v-z)**2>(r+259)**2){
        if(node.parent)detail.remove(node)
        continue
@@ -44,4 +52,12 @@ export function sichtweite(detail,THREE){
      }
    }
  }
+ // Vor dem Freigeben der Spielwelt auch abgehängte GPU-Puffer erfassen.
+ update.einsammeln=()=>{
+   for(const {node,luft} of tiles){
+     if(!node.parent)detail.add(node)
+     if(luft&&!luft.parent)detail.add(luft)
+   }
+ }
+ return update
 }

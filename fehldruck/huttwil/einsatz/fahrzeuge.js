@@ -680,9 +680,10 @@ export function createVehicles(ctx) {
     const desiredYaw = angular(v.yaw, yaw, dt * 1.37)
     const rate = (c.apache ? 0.22 : -0.18) * min(1, radius / max(d, 1))
     const q = forward(home, bearingNow + dt * rate, approach(d, radius, dt * (v.story ? 17.5 : 7.1)))
-    const altitude = max(space.obstacle(q.x, q.z, c.rotor) + 8, home.y + 28, height(q.x, q.z) + 23)
+    const obstacle = space.obstacle(q.x, q.z, c.rotor)
+    const altitude = max(obstacle + 8, home.y + 28, height(q.x, q.z) + 23)
     v.y = approach(v.y, altitude, dt * 7.5)
-    if (v.y >= space.obstacle(q.x, q.z, c.rotor) + 2.5) Object.assign(v, q)
+    if (v.y >= obstacle + 2.5) Object.assign(v, q)
     v.yaw = desiredYaw
     v.pitch = approach(v.pitch, -0.09, dt * 0.36)
     v.bank = approach(v.bank, c.apache ? 0.15 : -0.13, dt * 0.39)
@@ -935,6 +936,7 @@ export function createVehicles(ctx) {
       view.update(v, dt, v === current)
       if (v === current && v.convoy) ctx.turret?.update(dt, v, view.optic(v))
     }
+    view.loadNext()
   }
   return {
     ready,

@@ -433,27 +433,34 @@ export function drawTrees({THREE,root,material,height,ways,ground,trees,footEdge
  const groups=baumbestand(ways,ground,trees,footEdge),ink=material(0xffffff,48)
  kontakt?.staemme(groups,size)
  let lastX=Infinity,lastZ=Infinity
- function updateTrees(x,z){
-   if(Math.abs(x-lastX)+Math.abs(z-lastZ)<12)return
-   lastX=x;lastZ=z
+ function setzen(g,lod){
+   g.changed=false
+   if(g.mesh){
+     root.remove(g.mesh)
+     g.mesh.geometry.dispose()
+     g.mesh=null
+   }
+   const items=g.sicht??g.items
+   if(lod&&items.length){
+     g.mesh=new THREE.Mesh(treeGeometry(THREE,items,height,lod),ink)
+     g.mesh.name='Bäume '+g.ox+'/'+g.oz
+     g.mesh.layers.enable(2)
+     root.add(g.mesh)
+   }
+   g.lod=lod
+ }
+ function updateTrees(x,z,luft){
+   if(!luft&&Math.abs(x-lastX)+Math.abs(z-lastZ)<12)return
+   lastX=luft?Infinity:x;lastZ=z
    for(const g of groups){
      const d=Math.hypot(Math.max(0,g.ox-x,x-g.ox-size),Math.max(0,g.oz-z,z-g.oz-size))
-     const lod=d>(g.lod?1060:1000)?0:d<(g.lod===3?86:65)?3:d>=(g.lod>=2?253:224)?1:2
+     // Kronen behalten, während der Sensor weiterzieht. Die feinsten
+     // Zweige sind nur vom Boden aus sichtbar.
+     const lod=luft?d>1140?0:d<175&&luft.stufe?2:d<380&&g.lod>=2?g.lod:1:
+       d>(g.lod?1060:1000)?0:d<(g.lod===3?86:65)?3:d>=(g.lod>=2?253:224)?1:2
      if(g.lod===lod&&!g.changed)continue
-     g.changed=false
-     if(g.mesh){
-       root.remove(g.mesh)
-       g.mesh.geometry.dispose()
-       g.mesh=null
-     }
-     const items=g.sicht??g.items
-     if(lod&&items.length){
-       g.mesh=new THREE.Mesh(treeGeometry(THREE,items,height,lod),ink)
-       g.mesh.name='Bäume '+g.ox+'/'+g.oz
-       g.mesh.layers.enable(2)
-       root.add(g.mesh)
-     }
-     g.lod=lod
+     if(luft&&lod)luft.merken(d+(g.lod?48:0),()=>setzen(g,lod))
+     else setzen(g,lod)
    }
  }
  // Nur auf Anforderung der Mission. Keine Datenänderung am Bestand.

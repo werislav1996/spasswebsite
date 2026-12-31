@@ -194,7 +194,14 @@ export async function lesenGLB(data, readTexture = textureFrom) {
       for (const [tag, idx] of Object.entries(prim.attributes))
         if (names[tag]) geo.setAttribute(names[tag], attribute(idx))
       geo.setIndex(attribute(prim.indices))
-      geo.computeBoundingSphere()
+      // Die Werkstatt exportiert die lokalen Grenzen jedes Teilnetzes.
+      // So muss der erste Schwenk nicht jeden einzelnen Scheitelpunkt
+      // für die Sichtprüfung lesen. Kollisionen nutzen eigene Volumen.
+      const pos = doc.accessors[prim.attributes.POSITION]
+      if (pos.min && pos.max) {
+        geo.boundingBox = new T.Box3(new T.Vector3(...pos.min), new T.Vector3(...pos.max))
+        geo.boundingSphere = geo.boundingBox.getBoundingSphere(new T.Sphere())
+      } else geo.computeBoundingSphere()
       group.add(new T.Mesh(geo, materials[prim.material]))
     }
     return group

@@ -546,14 +546,16 @@ export function printWorld(renderer,scene,detail,fall){
  // Ein Schattenpass für die Häuser und Bäume der unmittelbaren Umgebung.
  // Auf gleicher Position bleibt das Tiefenbild beim Umschauen erhalten.
  let cx=Infinity,cz=Infinity,az=Infinity,h=Infinity
- function shade(x,y,z,s){
+ function shade(x,y,z,s,ac){
    kit.uniforms.bildhoehe.value=renderer.domElement.height
    licht.setze(s)
    lichter.update(x,z,s.stunde,s.nacht)
    shared.luftzug.value.set(s.bildzeit,s.ruhig?0:s.wind)
    shared.waterTime.value=s.bildzeit
    // Auch im Stand folgt die Schattenkarte dem wechselnden Sonnenstand.
-   if(s.direkt<.001)return
+   // Der Shader liest diesen lokalen Schatten nur bis 161 m Kameradistanz.
+   // Im hohen Orbit entfällt der zweite Weltdurchlauf für jeden Schwenk.
+   if(s.direkt<.001||ac&&ac.optik.y-y>240)return
    const winkel=Math.atan2(s.ost,s.sued)
    if(Math.hypot(cx-x,cz-z)<32&&Math.abs(az-winkel)<.008&&Math.abs(h-s.hoch)<.004)return
    cx=x;cz=z;az=winkel;h=s.hoch

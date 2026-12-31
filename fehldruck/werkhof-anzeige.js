@@ -467,7 +467,7 @@ function gegnerzeichen(s,c,h,project,klein){
   const p=raum?raum.punkt(e):wagen?{x:e.x,y:e.box.high+.1,z:e.z}:eyes(e),v=project(p)
   if(!v.visible||v.y<h*.16||v.y>h*.82)continue
   if(raum){
-   if(!raum.sichtbar(b,e))continue
+   if(!raum.zeichensicht(b,e,p))continue
    raum.markiert(e)
   }else if(!smokeFree(s,b,p)||!gasClear(s,b,p)||!clear(s,b,p,.05,false,wagen?e.id:null))continue
   c.save();c.translate(v.x,v.y-(wagen?0:10));c.beginPath()

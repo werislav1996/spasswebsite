@@ -458,23 +458,28 @@ export function zeichneAutos({THREE,root,ground,material}){
    tiles.get(key).autos.push(car)
  }
  let a=Infinity,b=Infinity
- return (x,z)=>{
-   if((x-a)**2+(z-b)**2<16)return
-   a=x;b=z
+ function wechseln(tile,neu){
+   if(tile.group){
+     root.remove(tile.group)
+     for(const mesh of tile.group.children)mesh.geometry.dispose()
+     tile.group=null
+   }
+   tile.stufe=neu
+   if(!neu)return
+   tile.group=fahrzeuggruppe(THREE,material,tile.autos,neu)
+   root.add(tile.group)
+ }
+ return (x,z,luft)=>{
+   if(!luft&&(x-a)**2+(z-b)**2<16)return
+   a=luft?Infinity:x;b=z
    for(const tile of tiles.values()){
      const d=Math.hypot(Math.max(0,Math.abs(x-tile.x)-16),Math.max(0,Math.abs(z-tile.z)-16))
      const s=tile.stufe
-     const neu=d>(s?288:270)?0:d<(s===3?49:39)?3:d<(s>=2?108:93)?2:1
+     const neu=luft?d>(s?410:300)?0:d<84&&luft.stufe===2?2:s||1:
+       d>(s?288:270)?0:d<(s===3?49:39)?3:d<(s>=2?108:93)?2:1
      if(neu===s)continue
-     if(tile.group){
-       root.remove(tile.group)
-       for(const mesh of tile.group.children)mesh.geometry.dispose()
-       tile.group=null
-     }
-     tile.stufe=neu
-     if(!neu)continue
-     tile.group=fahrzeuggruppe(THREE,material,tile.autos,neu)
-     root.add(tile.group)
+     if(luft&&neu)luft.merken(d,()=>wechseln(tile,neu))
+     else wechseln(tile,neu)
    }
  }
 }

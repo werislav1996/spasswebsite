@@ -533,21 +533,25 @@ export function drawGardens(model){
    return finish(near?'Gärten · Laub und Blüten':'Gärten · Hecken',true)
  }
  let lastX=Infinity,lastZ=Infinity
- return function updateGardens(x,z){
-   if(Math.hypot(x-lastX,z-lastZ)<7)return
-   lastX=x;lastZ=z
+ return function updateGardens(x,z,luft){
+   if(!luft&&Math.hypot(x-lastX,z-lastZ)<7)return
+   lastX=luft?Infinity:x;lastZ=z
    const active=new Set()
    for(let i=Math.floor((x-178)/size);i<=Math.floor((x+178)/size);i++){
      for(let j=Math.floor((z-178)/size);j<=Math.floor((z+178)/size);j++){
        const id=key(i,j),d=Math.hypot((i+.5)*size-x,(j+.5)*size-z)
-       const old=loaded.get(id),near=d<(old?.near?79:65)
+       const old=loaded.get(id),near=!luft&&d<(old?.near?79:65)
        if(d>178||(!near&&!shrubs.has(id)&&!edges.has(id)&&!boeschung.hat(id)))continue
        active.add(id)
-       if(old?.near===near)continue
-       if(old?.mesh){root.remove(old.mesh);old.mesh.geometry.dispose()}
-       const mesh=plant(i,j,near)
-       if(mesh)root.add(mesh)
-       loaded.set(id,{near,mesh})
+       if(old?.near===near||luft&&old)continue
+       const bauen=()=>{
+         if(old?.mesh){root.remove(old.mesh);old.mesh.geometry.dispose()}
+         const mesh=plant(i,j,near)
+         if(mesh)root.add(mesh)
+         loaded.set(id,{near,mesh})
+       }
+       if(luft)luft.merken(d+50,bauen)
+       else bauen()
      }
    }
    for(const [id,{mesh}] of loaded)if(!active.has(id)){
