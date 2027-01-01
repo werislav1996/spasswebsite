@@ -48,6 +48,40 @@ for(const m of levels){
 assert.equal(plans.size,27);assert.equal(types.size,22);
 for(const name of ['super','shotgun','launcher','plasmaGun','gatling','bfg','chainsaw','visor','invuln','invisible','berserk','mega','backpack','suit','scanner'])assert(items.has(name),name);
 console.log(checks+' map/skill spawns and save round trips, '+plans.size+' layouts');
+// Check the new architecture independently of the campaign solver, including
+// the v5 door list saved before the optional return passages were added.
+let shutters=0;
+for(const m of levels){
+  const g=new Model({level:m.id}),s=g.state,{hall,gallery,passage}=s.layout;
+  assert(s.decor.some(d=>d.monument&&d.type===hall.feature),m.id+' landmark');
+  for(const d of s.decor.filter(d=>d.scene))assert.equal(s.map.tiles[d.y|0][d.x|0],0,m.id+' scenery '+d.type);
+  assert(Math.abs(g.floorAt(gallery.x,gallery.y))>=.79,m.id+' gallery stairs');
+  const {x,y,dx,dy}=s.layout.trail;
+  assert(s.doors.some(d=>d.hidden&&d.seam&&d.x===x&&d.y===y));
+  for(const n of [1,2])assert.equal(s.map.tiles[y+n*dy][x+n*dx],0,m.id+" secret approach");
+  const door=s.doors.at(-1);
+  if(door?.id==='passage'){
+    shutters++;
+    assert(door.locked&&s.layout.tasks.includes(door.requires),m.id+' passage trigger');
+    const old=g.exportCheckpoint(true);
+    old.snapshot.state.doors.pop();
+    const loaded=new Model();
+    assert(loaded.importCheckpoint(old),m.id+' pre-expansion save');
+    assert(loaded.state.doors.at(-1).locked);
+    s.objectives[door.requires]=true;
+    g._refreshObjectives();
+    assert(door.targetOpen&&!door.locked);
+    door.open=1;
+  }
+  for(const [i,a] of passage.entries()){
+    assert(g.isWalkable(a.x,a.y),m.id+' passage '+i);
+    if(!i)continue;
+    const b=passage[i-1];
+    assert(g.canStep(a.x,a.y,b.x,b.y)&&g.canStep(b.x,b.y,a.x,a.y),m.id+' passage step '+i);
+  }
+}
+assert.equal(shutters,9);
+console.log('27 landmarks, galleries and two-way passages, 9 legacy shutter upgrades OK');
 
 // Fixed point over reachable actions. Never assume a keyed door is already open.
 // Actors can be killed, so this graph tests architecture and inventory, not combat balance.
@@ -156,7 +190,7 @@ function solve(g,explore){
       assert(landed,fail('lift landing'));galleries.add(top.x+','+top.y);
     }
     const reach=a=>galleries.has(a.x+','+a.y)||phases.some(p=>p[0](a)),back=a=>phases.some(p=>p[1](a));
-    for(const a of [...s.pickups,...l.pads,...s.enemies,...s.barrels,...l.stations,l.bowl]){
+    for(const a of [...s.pickups,...l.pads,...s.enemies,...s.barrels,...l.stations,l.gallery,...l.passage,l.bowl]){
       assert(reach(a),fail('unreachable '+a.id));assert(back(a),fail('one-way '+a.id));
     }
     for(const a of l.pads){

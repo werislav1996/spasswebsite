@@ -11,6 +11,174 @@ globalThis.TedoomMaps = ({enemy,makeDoor,legacy,ENEMY,skills}) => {
   const gates={R:'key',U:'blue',Y:'yellow',A:'switch',B:'plate',F:'boss',D:''};
   const labels={key:'ROT',blue:'BLAU',yellow:'GELB',switch:'STROM',plate:'BODENPLATTE',boss:'BOSS',leader:'WACHE'};
   const keys={r:'key',u:'blue',y:'yellow'};
+  // Gallery mouth (x,y,normal), cross-section, focal hall (x,y,radii),
+  // roof profile, set piece and local sound. Coordinates are in world tiles.
+  const districts={
+    E1M1:[46,45,'S','split',31,35,10,8,'court','gantry','dock'],
+    E1M2:[45,44,'S','nest',28,26,14,8,'truss','gantry','chain'],
+    E1M3:[34,41,'N','bay',38,18,13,5,'vault','relay','signal'],
+    E1M4:[45,42,'N','drain',27,32,11,14,'court','vent','drain'],
+    E1M5:[50,57,'N','crypt',33,18,9,7,'truss','vent','steam'],
+    E1M6:[25,57,'N','split',38,24,22,14,'dome','turbine','reactor'],
+    E1M7:[34,56,'N','nest',43,34,25,14,'court','gantry','dock'],
+    E1M8:[15,41,'N','split',33,23,22,10,'truss','blast','alarm'],
+    E1M9:[38,41,'N','bay',33,23,20,10,'vault','relay','signal'],
+    E2M1:[30,37,'S','drain',20,28,9,5,'truss','vent','chain'],
+    E2M2:[14,36,'N','split',33,38,26,5,'truss','gantry','steam'],
+    E2M3:[40,56,'E','bay',38,43,31,7,'court','ruin','siren'],
+    E2M4:[28,50,'S','nest',38,47,24,6,'truss','wreck','alarm'],
+    E2M5:[38,51,'N','crypt',38,40,8,6,'dome','specimen','signal'],
+    E2M6:[19,62,'N','drain',38,33,25,5,'vault','vent','drain'],
+    E2M7:[55,60,'S','bay',38,18,13,5,'court','ruin','siren'],
+    E2M8:[14,50,'S','crypt',38,14,23,10,'dome','heart','beat'],
+    E2M9:[29,51,'N','split',38,33,18,6,'vault','relay','signal'],
+    E3M1:[33,46,'N','crypt',38,21,18,8,'court','spire','rift'],
+    E3M2:[39,21,'N','nest',38,33,22,10,'court','idol','rift'],
+    E3M3:[16,35,'S','crypt',21,13,7,8,'vault','altar','choir'],
+    E3M4:[58,61,'N','drain',33,53,12,13,'vault','ossuary','chain'],
+    E3M5:[43,61,'N','split',38,38,20,6,'vault','bell','bell'],
+    E3M6:[34,61,'N','bay',38,43,16,6,'dome','idol','rift'],
+    E3M7:[34,51,'N','nest',48,32,32,15,'court','spire','choir'],
+    E3M8:[20,41,'N','split',43,13,24,9,'vault','throne','bell'],
+    E3M9:[48,51,'N','crypt',48,18,23,10,'dome','throne','choir']
+  };
+  // Each digit is a traversable stair. A central pier splits the paths
+  // around the firing position. The far wall stays sealed from other rooms.
+  const galleries={
+    split:['11###11','22###22','3333333','4444444'],
+    nest:['1111111','222#222','#33333#','##444##'],
+    bay:['#11111#','1222221','2333332','##444##'],
+    drain:['11#1#11','2222222','33###33','4444444'],
+    crypt:['#1###1#','#22222#','333#333','#44444#']
+  };
+  // Shortcuts join two places already connected without a door, key,
+  // teleport, lift or damaging floor. One narrow throat at each end.
+  const passages={
+    E1M1:[38,37,0,10],E1M2:[21,15,0,6],E1M3:[56,20,0,6],
+    E1M4:[43,44,0,7],E1M5:[25,26,1,6],E1M6:[46,50,0,6],
+    E1M7:[10,50,0,6],E1M8:[6,25,0,6],E1M9:[25,25,0,6],
+    E2M1:[6,21,1,8],E2M2:[6,45,0,6],E2M3:[45,4,1,6],
+    E2M4:[15,50,0,6],E2M5:[56,20,0,6],E2M6:[38,45,0,6],
+    E2M7:[30,57,1,6],E2M8:[6,30,0,6],E2M9:[10,15,0,6],
+    E3M1:[20,29,1,6],E3M2:[30,15,1,16],E3M3:[3,31,0,5],
+    E3M4:[6,45,0,6],E3M5:[35,55,0,6],E3M6:[51,15,0,6],
+    E3M7:[9,45,0,6],E3M8:[65,35,0,6],E3M9:[31,20,0,6]
+  };
+  function architecture(meta,data,prop){
+    const {map,layout,doors,decor,enemies}=data;
+    const [x,y,dir,plan,cx,cy,w,h,roof,feature,sound]=districts[meta.id];
+    const [dx,dy]=({N:[0,-1],S:[0,1],E:[1,0],W:[-1,0]})[dir];
+    const point=(u,v)=>[x+dx*v-dy*u,y+dy*v+dx*u];
+    const hell=meta.episode===3,street=meta.id==='E2M3',arena=meta.arena;
+    const open=(i,j)=>map.tiles[j]?.[i]===0;
+    const protectedAt=(i,j)=>doors.some(d=>Math.abs(d.x-i)+Math.abs(d.y-j)<=1)||
+      layout.windows.some(a=>a.x===i&&a.y===j)||
+      layout.sectors.some(a=>i>=a.x&&i<a.x+a.w&&j>=a.y&&j<a.y+a.h);
+    const beacon=(i,j,kind)=>layout.lights.push({x:i,y:j,kind});
+    const scene=(type,i,j,extra={})=>prop(type,i,j,'',{scene:true,...extra});
+    const step=plan==='drain'?-.2:.21;
+    galleries[plan].forEach((line,n)=>[...line].forEach((c,k)=>{
+      if(c==='#')return;
+      const [i,j]=point(k-3,n+1);
+      if(open(i,j))throw Error(meta.id+' gallery intersects existing room');
+      map.tiles[j][i]=0;map.floorHeights[j][i]=step*Number(c);
+      map.ceilingHeights[j][i]=3.6+Math.min(k,6-k)*.64;
+      map.sky[j][i]=plan==='nest'||street;
+      map.light[j][i]=.48+n*.16;
+    }));
+    const [ax,ay,east,len]=passages[meta.id],south=1-east;
+    const narrow=['E2M7','E3M2','E3M3'].includes(meta.id);
+    layout.passage=[];
+    for(let n=1;n<len;n++){
+      const edge=Math.min(n,len-n),width=narrow||edge===1?0:1;
+      const i=ax+n*east,j=ay+n*south;
+      layout.passage.push({x:i+.5,y:j+.5});
+      for(let k=-width;k<=width;k++){
+        const u=i+k*south,v=j+k*east;
+        if(open(u,v))throw Error(meta.id+' passage overlaps room');
+        map.tiles[v][u]=0;
+        map.floorHeights[v][u]=Math.min(edge,4)*(hell||plan==='drain'?-.2:.19);
+        map.ceilingHeights[v][u]=map.floorHeights[v][u]+(k?2.4:3.15);
+        map.light[v][u]=.32+.4*Math.abs(Math.cos(n*Math.PI/len));
+        map.sky[v][u]=meta.lake||street||meta.id==='E1M1';
+      }
+      if(n===Math.floor(len/2)){
+        if(width)scene(hell?'torch':plan==='drain'?'vent':'lamp',i+south,j+east,{sound});
+        beacon(i,j,sound);
+      }
+    }
+    const trigger=({E1M3:'blue',E1M5:'switch',E1M6:'switch',E2M2:'plate',E2M5:'leader',
+      E2M7:'blue',E3M4:'plate',E3M5:'yellow',E3M7:'key'})[meta.id];
+    if(trigger){
+      const d=makeDoor('passage',ax+east,ay+south,'RÜCKWEG',trigger);
+      d.wall=true;doors.push(d);
+      beacon(d.x,d.y,'signal');
+    }
+    const [gx,gy]=point(0,4);
+    layout.gallery={x:gx+.5,y:gy+.5};
+    scene(feature,gx,gy,{sound});beacon(gx,gy,sound);
+    // Shift a nearby marksman to the flank. Leave scripted patrols intact.
+    const [sx,sy]=point(plan==='crypt'?1:plan==='drain'?2:0,3);
+    const guard=enemies.filter(e=>!e.frozen&&!e.leader&&!e.sentry&&/^s\d+_/.test(e.group)&&
+      ['gunner','martin','gatling','zombie','diana','skeleton'].includes(e.type)&&
+      Math.hypot(e.x-x,e.y-y)<14).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];
+    if(guard)Object.assign(guard,{x:sx+.5,y:sy+.5,angle:Math.atan2(-dy,-dx)});
+    layout.hall={x:cx,y:cy,w,h,roof,feature,sound};
+    // Keep lifts, sight slits and door apertures at their authored heights.
+    for(let j=1;j<map.height-1;j++)for(let i=1;i<map.width-1;i++){
+      if(!open(i,j)||protectedAt(i,j))continue;
+      const u=Math.abs(i-cx),v=Math.abs(j-cy),r=Math.hypot(u/w,v/h);
+      if(u>w||v>h||roof==='dome'&&r>1)continue;
+      const ridge=roof==='vault'?1-u/w:roof==='dome'?1-r:0;
+      const beam=roof==='truss'&&v%5===2||roof==='vault'&&v%5===0;
+      map.sky[j][i]=roof==='court';
+      map.ceilingHeights[j][i]=Math.max(map.floorHeights[j][i]+(arena?4.6:3.2),
+        roof==='court'?8:5.7+Math.round(ridge*7)*.62-(beam?1.55:0));
+      map.light[j][i]=Math.max(.32,Math.min(1.16,meta.light+.27-.41*r+(beam?-.13:0)));
+    }
+    // Splayed corners on the 3x3 supports open diagonal firing lanes.
+    for(let j=0;j<meta.plan.length;j++)for(let i=0;i<meta.plan[j].length;i++){
+      if(meta.plan[j][i]!=='+')continue;
+      const a=i*5+3,b=j*5+3;
+      for(const u of [-1,1])for(const v of [-1,1]){
+        const px=a+u,py=b+v;
+        map.tiles[py][px]=0;
+        for(const field of ['sky','ceilingHeights','floorHeights','light'])map[field][py][px]=map[field][py][px+u];
+      }
+    }
+    const busy=(i,j)=>[...decor,...data.pickups,...data.barrels,...enemies].some(a=>Math.hypot(a.x-i-.5,a.y-j-.5)<1.15);
+    function place(type,a,b,opts){
+      for(let radius=0;radius<=4;radius++)for(let v=-radius;v<=radius;v++)for(let u=-radius;u<=radius;u++){
+        const i=a+u,j=b+v;
+        if(Math.max(Math.abs(u),Math.abs(v))!==radius||!open(i,j)||protectedAt(i,j)||busy(i,j)||
+          map.hazards.some(q=>i>=q.x&&i<q.x+q.w&&j>=q.y&&j<q.y+q.h))continue;
+        scene(type,i,j,opts);beacon(i,j,sound);return;
+      }
+    }
+    place(feature,cx,cy-Math.floor(h*.6),{sound,monument:true});
+    for(const side of [-1,1]){
+      const i=cx+side*Math.round(w*.62);
+      place(hell?'spire':street?'ruin':meta.episode===2?'wreck':'relay',i,cy+2,{sound});
+      if(roof==='vault'||arena)place(hell?'ossuary':arena?'blast':'vent',i,cy-3);
+    }
+    const a=Math.floor(layout.spawn.x),b=Math.floor(layout.spawn.y);
+    for(const side of [-1,1]){
+      const secondary=['relay','vent','crate','lamp','wreck','terminal','relay','wreck','terminal'][meta.index%9];
+      const type=side===1?feature:hell?(meta.mission%2?'torch':'spire'):meta.episode===2?(meta.mission%2?'vent':'relay'):secondary;
+      place(type,a+side*(3+meta.mission%3),b-4-(meta.mission+side)%4,{sound});
+    }
+    // Lead the eye from the entrance into the first hall.
+    for(let j=b-10;j<=b;j++)for(let i=a-5;i<=a+5;i++){
+      if(!open(i,j)||protectedAt(i,j))continue;
+      const d=Math.abs(i-a);
+      map.light[j][i]=Math.max(.32,meta.light+.24-d*.095);
+      if(!map.sky[j][i])map.ceilingHeights[j][i]=Math.max(map.ceilingHeights[j][i],4.9-d*.36);
+    }
+    for(const key of data.pickups.filter(q=>['key','blue','yellow'].includes(q.type))){
+      beacon(Math.floor(key.x),Math.floor(key.y),'signal');
+      place(hell?'ossuary':'wreck',Math.floor(key.x)-2,Math.floor(key.y)-2);
+    }
+  }
   function build(meta,difficulty,classic=false){
     const old=meta.legacy!=null,rows=meta.plan,width=rows[0].length*5+2,height=rows.length*5+2;
     const grid=v=>Array.from({length:height},()=>Array(width).fill(v));
@@ -40,6 +208,7 @@ globalThis.TedoomMaps = ({enemy,makeDoor,legacy,ENEMY,skills}) => {
         ['LOSER NIET','KALTE FUGE','HOHLRAUM'][doors.filter(d=>d.hidden).length%3],'',true);
       const clue=doors.filter(d=>d.hidden).length;
       door.sunken=clue===1;door.seam=clue===2;
+      if(door.seam)layout.trail={x:door.x,y:door.y,dx,dy};
       doors.push(door);
       rect('tiles',x-1,y-1,3,3,0);map.tiles[door.y][door.x]=0;
       rect('light',x-1,y-1,3,3,1.08);map.light[door.y][door.x]=.92;
@@ -365,6 +534,7 @@ globalThis.TedoomMaps = ({enemy,makeDoor,legacy,ENEMY,skills}) => {
       if(meta.id==='E1M4'||meta.id==='E2M6')item('suit',x+1,y+1);
     }
     if(!classic){
+      architecture(meta,data,prop);
       for(const it of pickups)if(['health','mouse','energy','food','rocket','armor','fuel'].includes(it.type))
         it.amount=Math.ceil(it.amount*skill.stock);
       if(skill.pace<1)item('health',Math.floor(layout.spawn.x)-1,Math.floor(layout.spawn.y)+1,50);

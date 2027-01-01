@@ -813,6 +813,18 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
             r=lit?171:19;gg=lit?101:12;b=lit?62:27;
           }else if((x*53+y*47)%797===1){r=179;gg=179;b=215;}
         }
+        if(theme==='base'&&!far){
+          const sun=Math.hypot(x-124,y-72),halo=Math.max(0,1-sun/49);
+          r+=55+halo*100;gg+=halo*62;b-=24;
+          if(sun<12){r=255;gg=216;b=146;}
+        }
+        if(theme==='inferno'){
+          const tower=Math.abs(x%64-32);
+          if(tower<9&&y>56+tower*3){
+            const slit=tower<2&&y>80&&y<94;
+            r=slit?250:31;gg=slit?103:11;b=12;
+          }
+        }
         if(y>165){r*=.8;gg*=.8;b*=.8;}
         data.data[i]=Math.round((r+n)/6)*6;data.data[i+1]=Math.round((gg+n)/6)*6;data.data[i+2]=Math.round((b+n)/6)*6;data.data[i+3]=255;
       }
@@ -863,11 +875,11 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
         data[i]=tex[k]*shade;data[i+1]=tex[k+1]*shade;data[i+2]=tex[k+2]*shade;data[i+3]=255;z[n]=distance;
       }
     }
-    paintWall(x,distance,low,high,material,u,light,side,baseLow=low,baseHigh=high,lift=0,door=null){
+    paintWall(x,distance,low,high,material,u,light,side,baseLow=low,baseHigh=high,lift=0,door=null,facade=null){
       if(high<=low||distance<.015)return;
       const top=this.half+(this.eyeZ-high)*this.focal/distance,bottom=this.half+(this.eyeZ-low)*this.focal/distance;
       const first=Math.max(0,Math.ceil(top-.5)),last=Math.min(this.height-1,Math.floor(bottom-.5));if(first>last)return;
-      const texture=this.texturePixels[clamp(material,1,7)]||this.texturePixels[1],tx=(Math.floor(u*128)&127),data=this.floorImage.data,z=this.depthPixels,w=this.width;
+      const texture=facade||this.texturePixels[clamp(material,1,7)]||this.texturePixels[1],tx=(Math.floor(u*128)&127),data=this.floorImage.data,z=this.depthPixels,w=this.width;
       let shade=clamp(light*1.32/(1+distance*.047)*(side?.82:1)+(this.worldFlash?Math.max(0,.17-distance*.015):0),.12,1.08);shade=Math.floor(shade*24)/24;
       const heat=this.fireLights?.length&&!this.cold&&!this.vision?this.wallGlow(distance):0;
       const scale=128/Math.max(.1,baseHigh-baseLow),edge=door&&!door.ambush&&!door.wall&&(tx<8||tx>119);
@@ -1056,6 +1068,104 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
       g.save();g.globalCompositeOperation='screen';
       g.drawImage(sprite,x-size/2,(boreY??y)-size/2,size,size);g.restore();
     }
+    // Bake details once per level. The ray loop only needs texture lookups.
+    districtTextures(state){
+      const {map,layout:{spawn,hall}}=state;
+      this.tracks=new Array(map.width*map.height);
+      this.facades=new Array(this.tracks.length);
+      if(!hall)return;
+      const city=this.activeTheme==='city',hell=this.activeTheme==='inferno';
+      const accent=hell?'#ecaa47':city?'#aee9ff':['#ffc53e','#56dcea','#f56636'][state.levelIndex%3];
+      const cache=new Map(),random=rnd(411+state.levelIndex);
+      const bake=(mat,kind)=>{
+        const key=mat+':'+kind;
+        if(cache.has(key))return cache.get(key);
+        const wall=kind==='wall',n=wall?128:64;
+        const g=makeCanvas(n,n).getContext('2d');
+        const data=g.createImageData(n,n);
+        data.data.set(wall?this.texturePixels[mat]:this.floorTextures[mat].floor);g.putImageData(data,0,0);
+        const box=(x,y,w,h,color)=>{g.fillStyle=color;g.fillRect(x,y,w,h);};
+        if(wall){
+          if(city){
+            box(0,0,n,n,'#151330c9');
+            for(let y=9;y<103;y+=33)for(let x=8;x<128;x+=30){
+              box(x-2,y-2,25,26,'#0b0b15');box(x,y,21,21,random()<.42?'#df8845':'#394062');
+              box(x+9,y,3,21,'#17172c');box(x,y+11,21,2,'#17172c');
+            }
+          }else if(hell){
+            for(let i=0;i<6;i++){
+              const x=9+i*4;
+              g.fillStyle=['#140d12','#724137','#30171d','#ac6437','#341622','#170c16'][i];
+              g.beginPath();g.moveTo(x,117);g.lineTo(x,49+i*3);g.lineTo(64,3+i*4);
+              g.lineTo(128-x,49+i*3);g.lineTo(128-x,117);g.fill();
+            }
+            for(let y=39;y<98;y++){
+              const half=Math.round(13*Math.sin((y-39)*Math.PI/59));
+              box(64-half,y,half*2,1,'#a42710');box(63,y,3,1,accent);
+            }
+          }else{
+            for(const x of [0,114]){
+              box(x,0,14,128,'#171921');box(x+2,0,8,128,'#585458');
+              for(let y=8;y<121;y+=14)box(x+3,y,5,3,'#191a1f');
+            }
+            box(14,16,100,13,'#19141a');box(18,19,92,5,accent);box(20,20,88,2,'#fff7d0');
+            box(14,99,100,9,'#19141a');
+            for(let i=16;i<107;i+=15)for(let y=0;y<8;y++)box(i+y,99+y,6,1,accent);
+          }
+          box(0,117,128,11,'#0d0913be');box(0,118,128,2,accent);
+        }else if(hell){
+          box(0,0,64,64,state.levelIndex%3===1?'#1c151a99':'#710e13aa');
+          if(kind==='edge'){
+            for(const x of [6,53])box(x,0,4,64,accent);
+            for(let i=0;i<32;i++)for(const sign of [-1,1])box(30+sign*Math.abs(i-16),i*2,4,2,'#be7637');
+          }
+        }else{
+          box(0,0,64,64,city?'#111422cd':'#16181f91');
+          if(kind==='edge'){
+            box(21,0,21,64,'#14141b');box(22,0,3,64,accent);box(38,0,3,64,accent);
+            for(let i=0;i<64;i++)if((i%16)<8)box(26,i,11,1,accent);
+          }else if(kind==='lane')box(29,7,6,43,'#fff2c196');
+        }
+        for(let i=0;i<n*3;i++)box(random()*n|0,random()*n|0,random()*5|0,1,'#130e1644');
+        const result=g.getImageData(0,0,n,n).data;cache.set(key,result);return result;
+      };
+      for(let y=1;y<map.height-1;y++)for(let x=1;x<map.width-1;x++){
+        const n=y*map.width+x;
+        const entry=Math.abs(x-Math.floor(spawn.x))<=6&&Math.abs(y-Math.floor(spawn.y))<=12;
+        const inside=Math.abs(x-hall.x)<=hall.w+1&&Math.abs(y-hall.y)<=hall.h+1;
+        if(!entry&&!inside&&!city)continue;
+        if(map.tiles[y][x]){
+          if(city||(x+y)%4===0)this.facades[n]=bake(map.tiles[y][x],'wall');
+        }else{
+          const dist=Math.abs(x-(entry?Math.floor(spawn.x):hall.x));
+          const span=[2,1,3,2,1,2,3,3,1][state.levelIndex%9];
+          if(dist<=span&&(!entry||y<=spawn.y+2)){
+            const kind=dist===span?'edge':dist===0&&(city||span===2)?'lane':'path';
+            if(!entry||state.levelIndex%3!==1||kind!=='path')this.tracks[n]=bake(this.themeGrid[n],kind);
+          }
+        }
+      }
+      // A broken trail on the public side of one concealed door per level.
+      // Orient the taper towards the seam, never towards the reward.
+      const door=state.layout.trail;
+      if(!door)return;
+      const {dx,dy}=door;
+      for(let step=1;step<=2;step++){
+        const n=(door.y+step*dy)*map.width+door.x+step*dx;
+        const floor=(this.tracks[n]||this.floorTextures[this.themeGrid[n]].floor).slice();
+        for(let drop=0;drop<19;drop++){
+          const along=random()*52-26,across=(random()-.5)*29;
+          const x=Math.round(32+along*dx-across*dy),y=Math.round(32+along*dy+across*dx);
+          const radius=1+Math.floor(random()*4/step);
+          for(let u=-radius;u<=radius;u++)for(let v=-radius;v<=radius;v++){
+            if(u*u+v*v>radius*radius)continue;
+            const k=((y+v)*64+x+u)*4;
+            floor[k]=69+floor[k]*.43;floor[k+1]*=.15;floor[k+2]*=.19;
+          }
+        }
+        this.tracks[n]=floor;
+      }
+    }
     drawWorld(state,flash=false){
       const p=state.player,map=state.map,w=this.width,h=this.height,data=this.floorImage.data;
       const dirX=Math.cos(p.angle),dirY=Math.sin(p.angle),planeX=-dirY*this.fov,planeY=dirX*this.fov;
@@ -1076,7 +1186,7 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
           if(!valid)break;
           const floor=this.floorGrid[index],ceiling=this.ceilGrid[index],light=this.vision?1.2:this.lightGrid[index],material=this.themeGrid[index],hazard=!!this.hazardGrid[index];
           const side=nextX<nextY?0:1,far=Math.min(64,side?nextY:nextX),tex=this.floorTextures[material]||this.floorTextures[1];
-          this.paintPlane(x,near,far,floor,hazard?this.slimeTexture:tex.floor,light,dx,dy,p.x,p.y,hazard);
+          this.paintPlane(x,near,far,floor,hazard?this.slimeTexture:this.tracks?.[index]||tex.floor,light,dx,dy,p.x,p.y,hazard);
           if(!this.skyGrid[index])this.paintPlane(x,near,far,ceiling,tex.ceiling,light*.9,dx,dy,p.x,p.y,false);else this.debug.skyColumns++;
           const door=this.doorGrid.get(index);
           if(door){
@@ -1094,7 +1204,7 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
           const nx=mx+(side?0:stepX),ny=my+(side?stepY:0),nextIndex=ny*map.width+nx;
           let u=side?p.x+far*dx:p.y+far*dy;u-=Math.floor(u);if((!side&&dx<0)||(side&&dy>0))u=1-u;
           const solid=this.tile(map,nx,ny);
-          if(solid){const wallTop=this.skyGrid[index]?Math.min(ceiling,floor+2.35):ceiling;this.paintWall(x,far,floor,wallTop,solid,u,light,side,floor,wallTop);this.zBuffer[x]=Math.min(this.zBuffer[x],far);break;}
+          if(solid){const wallTop=this.skyGrid[index]?Math.min(ceiling,floor+2.35):ceiling;this.paintWall(x,far,floor,wallTop,solid,u,light,side,floor,wallTop,0,null,this.facades?.[nextIndex]);this.zBuffer[x]=Math.min(this.zBuffer[x],far);break;}
           const nextFloor=this.floorGrid[nextIndex],nextCeiling=this.ceilGrid[nextIndex];
           if(Math.abs(nextFloor-floor)>.001){this.paintWall(x,far,Math.min(floor,nextFloor),Math.max(floor,nextFloor),material,u,light,side,Math.min(floor,nextFloor),Math.min(floor,nextFloor)+WALL_HEIGHT);this.debug.risers++;}
           if(Math.abs(nextCeiling-ceiling)>.001&&!(this.skyGrid[index]&&this.skyGrid[nextIndex]))this.paintWall(x,far,Math.min(ceiling,nextCeiling),Math.max(ceiling,nextCeiling),material,u,light,side,floor,Math.max(ceiling,nextCeiling));
@@ -1127,14 +1237,23 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
       }
       this.pending.length=0;this.effects=this.effects.filter(e=>t-e.start<(e.type==='enemyDeath'?1.05:/[Ee]xplosion/.test(e.type)?(this.reduced||e.type==='bfgExplosion'?.72:1):.5)).slice(-48);
       this.prepareMap(state.map,state.doors);
+      if(newWorld)this.districtTextures(state);
       const map=state.map;
       for(const a of state.layout.sectors)for(let y=a.y;y<a.y+a.h;y++)for(let x=a.x;x<a.x+a.w;x++){
         const i=y*map.width+x;this.floorGrid[i]=map.floorHeights[y][x];this.ceilGrid[i]=map.ceilingHeights[y][x];
       }
+      const phase=state.bossActive?state.enemies.find(e=>e.type==='boss')?.phase||1:1;
       for(const a of state.layout.lights){
-        const flicker=this.reduced?0:Math.sin(t*4+a.x)*.08+Math.sin(t*19+a.y)*.046;
-        for(let y=a.y-2;y<=a.y+2;y++)for(let x=a.x-2;x<=a.x+2;x++)
-          this.lightGrid[y*map.width+x]=clamp(map.light[y][x]+flicker+(state.objectives.switch?.18:0),.2,1.1);
+        const pulse=a.kind==='beat'?Math.pow(Math.max(0,Math.sin(t*phase*4)),4):
+          a.kind==='alarm'||a.kind==='siren'?.5+.5*Math.sin(t*5):.5+.34*Math.sin(t*3+a.x)+.16*Math.sin(t*17+a.y);
+        const strength=this.reduced?.23:.08+pulse*(.28+phase*.07);
+        const radius=a.kind?4:2;
+        for(let y=Math.max(0,a.y-radius);y<=Math.min(map.height-1,a.y+radius);y++)
+          for(let x=Math.max(0,a.x-radius);x<=Math.min(map.width-1,a.x+radius);x++){
+            const falloff=Math.max(0,1-((x-a.x)**2+(y-a.y)**2)/(radius+1)**2);
+            const gain=a.kind?falloff*strength:this.reduced?0:Math.sin(t*4+a.x)*.08+Math.sin(t*19+a.y)*.046;
+            this.lightGrid[y*map.width+x]=clamp(map.light[y][x]+gain+(state.objectives.switch?.12:0),.2,1.25);
+          }
       }
       this.vision=p.visor>0;this.cold=state.levelId==='E1M5'&&!state.objectives.switch;
       if(state.collapse>0&&!this.reduced)this.eyeZ+=Math.sin(t*21)*state.collapse*.013;
@@ -1178,6 +1297,7 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
         const explosion=/[Ee]xplosion/.test(o.obj.type);sprite=this.effectSprite(o.obj,t);worldH=explosion?clamp(num(o.obj.radius,2.2)*.75,1.2,o.obj.type==='bfgExplosion'?3.2:2.8):.6;z=Number.isFinite(o.obj.z)?o.obj.z-ground-worldH*.5:explosion?.04:.75;
       }else{
         const d=o.obj,type=o.kind==='barrel'?'barrel':d.type;sprite=this.propSprite(type,d,state);worldH=TedoomArt.heights[type]||{crate:.85,barrel:1.03,bowl:.53,terminal:1.25,switch:1.05,pillar:2.4,lamp:1.76,sign:.72,carrotcrate:.79,bagpile:.66,secret:1.8}[type]||.75;
+        if(d.scene)worldH=Math.min(worldH*(d.monument?1.55:1),this.ceilGrid[Math.floor(o.y)*state.map.width+Math.floor(o.x)]-ground-.08);
         if(d.fault&&!this.reduced&&Math.sin(t*11)>.37)return;if(type==='sign')z=1.1;if(type==='secret')z=.05;if(d.id&&/statue|hub_bowl/.test(d.id))worldH=1.08;
       }
       if(!sprite)return;const sh=this.focal*worldH/depth,sw=sh*sprite.width/sprite.height,left=center-sw/2,top=floor-sh-z*this.focal/depth;
@@ -1211,6 +1331,11 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
       if(visible){
         g.clip();g.imageSmoothingEnabled=false;
         const index=Math.floor(o.y)*state.map.width+Math.floor(o.x),ambient=this.lightGrid[index]||.8;
+        if(o.obj.scene){
+          const opacity=clamp((depth-.75)/2.25,0,1);
+          const coversAim=Math.abs(center-w*.5)<sw*.38;
+          g.globalAlpha=opacity*(coversAim&&!o.obj.monument&&depth<5?.46:1);
+        }
         if(o.kind==='trail')g.globalAlpha=.56*(1-o.age/.18);
         const shade=o.kind==='trail'||o.obj.type==='torch'||o.kind==='projectile'||o.kind==='effect'?0:clamp(1-ambient*1.12/(1+depth*.025),0,.60);
         if(o.kind==='enemy'&&o.obj.hp>0&&(o.obj.finisherReady||o.obj.state==='stagger'||num(o.obj.staggerTime)>0)){
@@ -2321,7 +2446,13 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
       };
       switch(e.type){
         case 'ambient':
-          if(e.enemyType)fx(e.enemyType+'_ready',.15);
+          if(e.scenery){
+            const [sample,speed]=({dock:['door',.52],chain:['pumpback',.54],signal:['switch',.72],
+              drain:['slime',.66],steam:['fireball',.55],reactor:['firecharge',.48],alarm:['canlock',.59],
+              siren:['imp',.44],beat:['stomp',.65],rift:['demonfire',.55],choir:['baron',.46],bell:['canlock',.39]})[e.kind]||['door',.65];
+            fx(sample,.16,0,spatial.pan,speed);
+            fx(sample,e.kind==='beat'?.13:.055,e.kind==='beat'?.24:.39,-spatial.pan,speed*.95);
+          }else if(e.enemyType)fx(e.enemyType+'_ready',.15);
           else fx(({secret:'canlock',torch:'fireball',pump:'slime',foot:'stomp',lift:'door',drain:'slime'})[e.kind]||'pumpback',.18,0,spatial.pan,.63);
           break;
         case 'warp':fx('bfglaunch',.22,0,spatial.pan,1.6);note(76,.13,.11);break;

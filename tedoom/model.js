@@ -1068,7 +1068,12 @@
           if(!restore&&roof<1.45&&inside(p,r))this._hurt(9,p.x,p.y,0,'press');
           continue;
         }else if(r.kind==='column'){
-          floor=s.objectives.boss?0:wave*2.25;
+          // The fortress raises its blast shields, the heart pulses in pairs
+          // and the titan loses cover as the throne room breaks apart.
+          const stage=s.bossActive?s.enemies.find(e=>e.type==='boss')?.phase||1:1;
+          const lift=s.levelId==='E2M8'?.5+.5*Math.sin(s.time*1.25+(r.x>38?Math.PI:0)):wave;
+          const height=s.levelId==='E3M8'?2.25-(stage-1)*.75:2.25+(stage-1)*.38;
+          floor=s.objectives.boss?0:lift*height;
           if(floor>.22&&[p,...s.enemies].some(a=>a.hp>0&&inside(a,r)))floor=.2;
         }else floor=(r.base||0)+wave*(LEVELS[s.levelIndex].tower?2.4:1.1);
         for(let y=r.y;y<r.y+r.h;y++)map.floorHeights[y].fill(floor,r.x,r.x+r.w);
@@ -1078,6 +1083,10 @@
         const e=s.enemies.find(e=>e.hp>0&&!e.active&&near(e));
         const a=l.sectors.find(near)||s.decor.find(d=>['torch','pump','reactor','terminal'].includes(d.type)&&near(d));
         if(e||a){const v=e||a;this.emit('ambient',{x:v.x,y:v.y,enemyType:e?.type,kind:a?.kind||a?.type});}
+        if(!e&&Math.floor(s.time/3)%2===1){
+          const source=s.decor.filter(d=>d.sound&&near(d)).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
+          if(source)this.emit('ambient',{x:source.x,y:source.y,kind:source.sound,scenery:true});
+        }
         const secret=s.doors.find(d=>d.hidden&&!d.targetOpen&&Math.hypot(d.x+.5-p.x,d.y+.5-p.y)<4);
         if(secret)this.emit('ambient',{x:secret.x,y:secret.y,kind:'secret'});
       }
@@ -1179,6 +1188,10 @@
       if(s.finisher&&(!s.enemies.some(e=>e.id===s.finisher.enemyId)||!finiteFields(s.finisher,'elapsed duration impactTime')))return false;
       if(!unique(s.pickups)||s.pickups.length>base.pickups.length+s.enemies.length||base.pickups.some((b,i)=>!matches(b,s.pickups[i],'id type x y amount')))return false;
       if(s.pickups.slice(base.pickups.length).some(a=>!a.dropped||!['mouse','food'].includes(a.type)||!validPos(a)))return false;
+      // Before the gallery expansion, v5 saves ended one door earlier.
+      const passage=base.doors.at(-1);
+      if(passage?.id==='passage'&&s.doors.length===base.doors.length-1)
+        s.doors.push({...passage});
       if(s.doors.length!==base.doors.length||s.doors.some((d,i)=>!matches(d,base.doors[i],'id x y requires hidden')||typeof d.locked!=='boolean'||typeof d.targetOpen!=='boolean'||
         !!d.timed!==!!base.doors[i].timed||d.timed&&d.open>0&&!Number.isFinite(d.hold)||!Number.isFinite(d.open)||d.open<0||d.open>1))return false;
       if(s.barrels.length!==base.barrels.length||s.barrels.some((b,i)=>!matches(b,base.barrels[i],'id x y maxHp core')||!Number.isFinite(b.hp)))return false;

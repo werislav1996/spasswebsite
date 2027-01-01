@@ -663,7 +663,8 @@ globalThis.TedoomArt=(()=>{
     heavy:['200','#499ceb'],blueArmor:['200','#499ceb'],bonus:['+','#8ad3ff'],mega:['200','#fccc5d'],
     invuln:['∞','#b0ff40'],invisible:['?','#8f84b9'],suit:['S','#c7df4a'],visor:['V','#f34d26'],
     berserk:['!','#e83127'],scanner:['M','#52cba4'],super:['9','#ee7543']};
-  const heights={coffee:3.45,burger:3.1,rocket:5.6,reactor:3.3,torch:2.1,statue:3.9,sofa:3.1,
+  const heights={gantry:4.5,blast:4.7,relay:2.4,turbine:4.3,vent:2.1,wreck:2.1,ruin:5.5,
+    specimen:3.3,heart:4.6,spire:4.3,idol:4,altar:2.5,ossuary:2.2,bell:4.6,throne:5.2,coffee:3.45,burger:3.1,rocket:5.6,reactor:3.3,torch:2.1,statue:3.9,sofa:3.1,
     pump:2.1,press:2.9,desk:1.1,printer:1.7,neon:2.5,ice:2.25,car:1.43,tank:2.9,plate:.18,portal:1.9};
   function prop(r,type,o,s){
     const k=type.replace('pickup-',''),reward=rewards[k];
@@ -682,7 +683,97 @@ globalThis.TedoomArt=(()=>{
     };
     const pulse=['#ff6326','#ffb426','#ffffa5','#ffb426'][frame];
     oval(40,76,34,4,'#0c050750');
-    if(reward){
+    if(k==='gantry'||k==='blast'){
+      metal(12,8,56,9);metal(18,17,44,5);
+      for(const x of [14,60]){
+        metal(x,19,6,55);
+        for(let y=20;y<68;y+=9)rod(x,y,x+6,y+8,2,gold);
+        box(x-2,5,10,3,pulse);metal(x-3,69,12,7);
+      }
+      if(k==='blast'){
+        for(const x of [22,42]){metal(x,24,16,50);box(x,49,16,6,'#441713');box(x,50,16,2,pulse);}
+        label('08',40,43,13);
+      }else{
+        rod(40,19,40,36+frame,2,iron);oval(40,39+frame,5,5,gold);oval(42,37+frame,3,3,iron);
+        for(let x=20;x<59;x+=8)rod(x,10,x-4,15,3,'#ed9c35');
+      }
+    }else if(k==='relay'||k==='turbine'){
+      metal(25,58,30,16);metal(14,71,52,6);metal(15,12,50,48);
+      for(const x of [10,65]){metal(x,16,5,48);box(x,19,3,34,'#42c7e0');}
+      if(k==='relay'){
+        box(19,16,42,28,'#09222d');
+        for(let y=19;y<43;y+=3)box(20,y,40,1,'#195156');
+        for(let i=0;i<39;i++)box(20+i,29+Math.sin(i*.45+frame)*Math.sin(i*.08)*9,2,2,'#75ffcb');
+        for(let i=0;i<8;i++)box(20+i*5,49,3,4,i===frame?pulse:iron);
+        rod(50,12,54,1,2,iron);box(53,0,3,3,pulse);
+      }else{
+        for(let i=0;i<6;i++)oval(40,36,23-i*3,23-i*3,[iron,'#cdc2aa','#20475b','#27cbea','#9ffbff','#ffffff'][i]);
+        for(let i=0;i<8;i++){
+          const a=i*Math.PI/4+frame*Math.PI/16;
+          rod(40+10*Math.cos(a),36+10*Math.sin(a),40+20*Math.cos(a+.3),36+20*Math.sin(a+.3),3,iron);
+        }
+      }
+    }else if(k==='vent'||k==='wreck'||k==='ruin'){
+      if(k==='ruin'){
+        path(iron,9,76,9,8,27,2,33,23,45,14,46,47,65,35,70,76);
+        for(let x=14;x<64;x+=9)for(let y=12+(x>40?36:x>22?17:0);y<68;y+=9)
+          box(x,y,5,6,(x+y+frame)%5<2?pulse:'#09090f');
+      }
+      metal(9,56,62,18);metal(16,48,48,8);
+      for(let x=15;x<66;x+=6)box(x,60,3,10,iron);
+      if(k==='vent'){
+        for(let i=0;i<14;i++){
+          const n=(i*7+frame*3)%40;oval(40+Math.sin(i*9+frame)*n*.4,47-n,4+n*.22,5+n*.12,'#c3def2'+(95-n*2).toString(16).padStart(2,'0'));
+        }
+      }else{
+        for(let i=0;i<10;i++){
+          const x=13+i*6;path(i%2?'#941e10':'#ec4813',x-5,57,x+frame*2,20+(i*13+frame*7)%25,x+6,57);
+          path(pulse,x-3,56,x+3,40+(i*7+frame*3)%12,x+4,56);
+          box(x,5+(i*13-frame*4+40)%36,2,2,gold);
+        }
+      }
+    }else if(k==='specimen'||k==='heart'){
+      for(const x of [12,58]){metal(x,9,9,65);rod(x+5,14,40,25,5,'#792022');}
+      if(k==='specimen'){
+        box(23,10,34,60,'#113332');box(24,14,31,54,'#357d66');box(25,15,4,51,'#92f3cb');
+        for(let i=0;i<8;i++)oval(31+i*3,62-(i*17+frame*3)%43,1,2,'#aaffdd');
+        metal(18,6,44,7);metal(18,68,44,7);
+      }
+      const n=[0,3,1,0][frame];
+      for(const x of [33,46]){
+        rod(x,30,x-5,12,5,'#691720');oval(x,36,10+n,14+n,'#991828');oval(x-3,29,4,3,'#ff775a');
+      }
+      path('#791322',23-n,39,40,61+n,57+n,39);rod(40,29,36,49,2,pulse);rod(37,41,46,35,2,pulse);
+      for(let i=0;i<4;i++)oval(40,75-i,29-i*4,4,'#68151d');
+    }else if(['spire','idol','altar','ossuary','bell','throne'].includes(k)){
+      const stone='#47303a',rim='#a27152';
+      for(let i=0;i<3;i++){box(6+i*4,73-i*5,68-i*8,5,stone);box(6+i*4,73-i*5,68-i*8,1,rim);}
+      const skull=(x,y,r)=>{
+        oval(x,y,r,r,ivory);box(x-r*.6,y,r*1.2,r*1.3,'#bf9067');
+        for(const d of [-1,1])oval(x+d*r*.47,y,r*.32,r*.37,iron);
+        box(x-1,y+r*.4,2,3,iron);
+      };
+      if(k==='spire'||k==='idol'){
+        path('#221821',19,63,28,22,40,1,52,22,61,63);
+        path(stone,26,62,40,7,40,62);path(rim,27,62,40,8,31,62);
+        path(pulse,39,18,47,36,39,54,34,36);path(iron,40,26,44,36,40,45,37,36);
+        if(k==='idol'){for(const d of [-1,1])path(rim,40,30,40+d*32,6,40+d*23,35);skull(40,32,14);}
+      }else if(k==='bell'){
+        for(const x of [14,60])metal(x,11,6,54);metal(9,5,62,8);
+        const x=40+[0,4,0,-4][frame];rod(40,14,x,49,4,gold);oval(x,52,5,6,rim);
+        path('#ad6929',x-22,48,x-14,39,x-11,24,40,16,x+11,24,x+14,39,x+22,48);
+        box(x-22,46,44,3,gold);box(x-9,28,4,15,gold);
+      }else{
+        if(k==='throne'){
+          for(let x=16;x<=64;x+=8)path(rim,x-5,56,x,3+Math.abs(x-40)*.6,x+5,56);
+          box(21,19,38,40,stone);box(25,22,30,33,'#761828');skull(40,26,8);
+        }
+        box(18,46,44,18,stone);box(11,43,58,5,rim);
+        for(const x of [15,61]){box(x,33,4,11,ivory);oval(x+2,30,3,4+frame,pulse);}
+        if(k==='ossuary')for(let i=0;i<3;i++)for(let j=i;j<4;j++)skull(22+j*12-i*6,37-11*i,6);
+        if(k==='altar'){box(24,43,31,3,'#ad151e');for(const x of [27,32,44])box(x,46,3,x%7+7,'#98141c');skull(40,34,8);}
+      }
+    }else if(reward){
       const [symbol,col]=reward;g.translate(0,-[0,2,4,2][frame]);
       if(k==='super'){
         for(const y of [32,40]){metal(5,y,63,7);box(8,y,44,2,ivory);}
