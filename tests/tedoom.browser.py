@@ -142,6 +142,27 @@ def combat_checks(page):
             check(regions.every(n=>n>0),'empty split fixture');
             return {rows,upper,raster:[r.width,r.height]};
         }
+        const cast=new Map();
+        for(const level of TedoomModel.LEVELS){
+            const world=new TedoomModel({level:level.id,seed:101}).state;
+            for(const e of world.enemies)cast.set(e.type==='boss'?e.bossForm:e.type,e);
+        }
+        check(cast.size===24,'invasion roster');
+        for(const [name,e] of cast){
+            const front=r.enemySprite(e,0,true);
+            const rect=r.portraitRects.get(front);
+            check(rect&&rect.face!=='ted'&&rect.height>0,'finisher anchor '+name);
+            const actor={...e,state:'move',anim:1,walkAngle:0};
+            const poses=new Set();
+            for(let i=0;i<8;i++){
+                const a=i*Math.PI/4;
+                poses.add(r.enemySprite(actor,.1,false,{x:e.x+Math.cos(a),y:e.y+Math.sin(a)}));
+            }
+            check(poses.size===8,'view angles '+name);
+            for(const phase of [{state:'windup',attackProgress:.75},{state:'attack'},{hit:.1},{hp:0,deadTime:.42}]){
+                check(r.enemySprite({...e,...phase},.1,false)!==front,'combat pose '+name);
+            }
+        }
         const visibility=aperture();
 
         // Actual door interaction, then an attack down the narrow west passage.

@@ -50,12 +50,12 @@
   role('knight','HÖLLENRITTER MARTIN','martin',205,2.05,.42,1.42,12,.81,2.1,17,{meleeRange:1.55});
   role('skeleton','SKELETT-MARTIN','martin',107,1.98,.32,1.96,16,.71,2.55,12,{meleeRange:1.55});
   role('spider','SPINNEN-DIANA','diana',174,1.46,.46,1.56,16,.65,1.87,7,{projectile:8});
-  role('reviver','DIE WIEDERERWECKERIN','diana',155,2,.33,1.63,13,1.65,3.45,19);
-  role('general','VERFLUCHTER GENERAL TED','ted',196,1.66,.4,1.74,14,.74,2.6,10);
-  role('worker','VERDORBENER MITARBEITER','martin',81,1.72,.29,2.08,1.5,.5,1.34,8,{meleeRange:1.5});
-  role('vacuum','HÖLLENSAUGER','ted',112,.92,.38,1.27,9,.97,1.96,15,{charge:6.9});
-  role('soul','SCHWEBENDE DOSENSEELE','ted',38,.68,.21,1.6,14,.68,2.9,4,{flying:true,hover:1.32});
-  role('cat','VERFLUCHTE WACHKATZE','ted',57,.88,.26,2.5,4.3,.55,1.4,10,{charge:7.5});
+  role('reviver','FEUERPRIESTERIN LARA','lara',155,2,.33,1.63,13,1.65,3.45,19);
+  role('general','GENERAL MARTIN','martin',196,1.66,.4,1.74,14,.74,2.6,10);
+  role('worker','KLINGEN-MARTIN','martin',81,1.72,.29,2.08,1.5,.5,1.34,8,{meleeRange:1.5});
+  role('vacuum','PANZERBRECHER',null,112,.92,.38,1.27,9,.97,1.96,15,{charge:6.9});
+  role('soul','SEELENWÄCHTER',null,38,.68,.21,1.6,14,.68,2.9,4,{flying:true,hover:1.32});
+  role('cat','HÖLLENHUND',null,57,.88,.26,2.5,4.3,.55,1.4,10,{charge:7.5});
   const ENEMY=Object.freeze({
     ...species,
     martin:{face:'martin',label:'STURM-MARTIN',flying:false,height:1.86,aimHeight:.95,hp:62,radius:.28,speed:1.30,windup:.55,cooldown:2.35,damage:6,projectile:5.7,range:13},
@@ -63,9 +63,9 @@
     lara:{face:'lara',label:'PANZER-LARA',flying:false,height:1.92,aimHeight:1.05,hp:145,radius:.4,speed:1.18,windup:.9,cooldown:2.4,damage:14,charge:5.3,range:8},
     boss:{face:'lara',label:'CYBER-LARA',flying:false,height:2.24,aimHeight:1.25,hp:800,radius:.53,speed:1.05,windup:1.05,cooldown:1.8,damage:18,charge:5.7,projectile:4.8,range:14},
     caco:{face:'lara',label:'SCHWEBE-LARA',flying:true,height:1.35,aimHeight:.70,hover:.65,hp:120,radius:.45,speed:1.0,windup:.9,cooldown:2.6,damage:12,projectile:4.4,range:14,meleeRange:1.4},
-    skull:{face:'diana',label:'FLUCHSCHÄDEL',flying:true,height:.58,aimHeight:.30,hover:1.05,hp:36,radius:.23,speed:1.45,windup:.60,cooldown:1.7,damage:9,charge:6.4,range:9},
+    skull:{face:null,label:'FLUCHSCHÄDEL',flying:true,height:.58,aimHeight:.30,hover:1.05,hp:36,radius:.23,speed:1.45,windup:.60,cooldown:1.7,damage:9,charge:6.4,range:9},
     pinky:{face:'martin',label:'PINKY-MARTIN',flying:false,height:1.10,aimHeight:.62,hp:115,radius:.39,speed:2.3,windup:.38,cooldown:1.15,damage:12,range:1.35,meleeRange:1.35},
-    baron:{face:'diana',label:'BARON-DIANA',flying:false,height:1.90,aimHeight:1.15,hp:250,radius:.44,speed:.82,windup:.95,cooldown:2.45,damage:15,projectile:5.1,range:14,meleeRange:1.6}
+    baron:{face:'diana',label:'BLUTWACHE DIANA',flying:false,height:1.90,aimHeight:1.15,hp:250,radius:.44,speed:.82,windup:.95,cooldown:2.45,damage:15,projectile:5.1,range:14,meleeRange:1.6}
   });
   const MAX_STEP=.26;
   // Doom's 35 Hz friction, integrated in seconds; release braking is tightened for this small map.
@@ -677,8 +677,10 @@
         const sign=e.strafeDir*(Math.sin(this.state.time*.65+e.id.length)>0?1:-1);vx=Math.cos(a+sign*Math.PI/2);vy=Math.sin(a+sign*Math.PI/2);
         if(dist<2.5){vx-=Math.cos(a)*.45;vy-=Math.sin(a)*.45;}else if(dist>4.8){vx+=Math.cos(a)*.35;vy+=Math.sin(a)*.35;}const n=Math.hypot(vx,vy);vx/=n;vy/=n;
       }
+      const oldX=e.x,oldY=e.y;
       let moved=this._move(e,vx*speed*dt,vy*speed*dt,e.radius,true);
       if(moved<speed*dt*.15){const side=e.strafeDir; moved+=this._move(e,-vy*speed*dt*side,vx*speed*dt*side,e.radius,true);}
+      if(moved>.0001)e.walkAngle=Math.atan2(e.y-oldY,e.x-oldX);
       e.anim+=moved*3.8;e.movePhase+=moved;e.angle=Math.atan2(p.y-e.y,p.x-e.x);e.state=moved>.0001?'move':'idle';
     }
     _projectile(e,type,offset=0,lockedAngle=null){
@@ -983,7 +985,7 @@
     context(){
       const s=this.state,o=s.objectives,l=s.layout;if(s.phase!=='playing'||s.finisher)return null;
       const finisher=this.finisherTarget();
-      if(finisher)return{type:'finisher',id:finisher.id,label:finisher.type==='boss'?'BOSS-FINALE · '+s.bossName:'RIP & TEAR · NASSFUTTER'};
+      if(finisher)return{type:'finisher',id:finisher.id,label:finisher.type==='boss'?'BOSS-FINALE · '+s.bossName:'RIP & TEAR · VERBANNUNG'};
       if(l.switch&&!o.switch&&this._nearFacing(l.switch.x,l.switch.y,1.85))return{type:'switch',label:l.switchLabel,id:'napf_switch'};
       for(const r of l.stations)if(r.kind==='switch'&&!o.relays.includes(r.id)&&this._nearFacing(r.x,r.y,1.85))
         return{type:'switch',label:r.label+' SCHALTEN',id:r.id};
@@ -1091,7 +1093,7 @@
         const phase=boss.hp<=boss.maxHp/3?3:boss.hp<=boss.maxHp*2/3?2:1;
         if(phase>(boss.phase||1)){
           boss.phase=phase;
-          const lines=[['ZIEL ERFASST','SALVE GELADEN'],['MEIN WERK. MEINE REGELN.','TED! RUNTER VOM TISCH!'],['DIE DOSE BLEIBT HIER!','ICH WOLLTE NUR FEIERABEND!']];
+          const lines=[['ZIEL ERFASST','SALVE GELADEN'],['DIE TOTEN DIENEN MIR!','MEIN HERZ BRENNT NOCH!'],['ALLE GESCHÜTZE FEUERN!','DAS TOR BLEIBT OFFEN!']];
           this.emit('notice',{message:s.bossName+' · '+lines[m.boss][phase-2]});
           if(m.id==='E2M8'){s.map.hazards.push({x:phase===2?26:46,y:26,w:4,h:9,type:'slime'});s.map.revision=(s.map.revision||0)+1;}
         }
@@ -1120,7 +1122,8 @@
     }
     _migrate(snapshot){
       const old=snapshot.state,i=old.levelIndex,m=LEVELS[indexOf(legacyId(i))];
-      if(old.version!==4||!m||old.levelName!==m.name||old.theme!==m.theme||old.bossName!==BOSSES[m.boss].name)return null;
+      const v4Names=['HANGAR 01','NASSFUTTERWERK','KATHEDRALE DER DOSEN'];
+      if(old.version!==4||!m||old.levelName!==v4Names[i]||old.theme!==m.theme||old.bossName!==BOSSES[m.boss].name)return null;
       const baseline=build(m,old.difficulty,true);
       for(const k of ['width','height','tiles','floorHeights','ceilingHeights'])if(JSON.stringify(old.map[k])!==JSON.stringify(baseline.map[k]))return null;
       const {map,decor,...state}=old;
@@ -1185,6 +1188,13 @@
         !Array.isArray(o.found)||new Set(o.found).size!==o.found.length||o.found.some(id=>!s.doors.some(d=>d.hidden&&d.id===id))||
         t.totalSecrets!==base.stats.totalSecrets||t.secrets!==o.found.length||t.totalItems!==base.stats.totalItems||t.items!==s.pickups.filter(q=>q.taken&&!q.dropped).length||
         t.totalEnemies!==base.stats.totalEnemies+s.enemies.filter(e=>e.summoned).length||t.kills!==s.enemies.filter(e=>e.counted).length)return false;
+      // Keep saved actor IDs and combat state, refresh campaign identities.
+      const identities=new Map(base.enemies.map(e=>[e.id,e]));
+      for(const enemy of s.enemies){
+        const source=identities.get(enemy.id)||ENEMY[enemy.type];
+        enemy.face=source.face;
+        enemy.label=source.label;
+      }
       map.explored=s.explored.map(row=>Array.from(row,c=>c==='1'));map.hazards=s.hazards;
       delete s.explored;delete s.hazards;
       this.state={...s,layout:base.layout,map,decor:base.decor,theme:m.theme,levelName:m.name,levelIndex:m.index,bossName:base.bossName};

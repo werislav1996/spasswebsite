@@ -35,7 +35,9 @@ for(const m of levels){
       ...s.layout.returnEnemies.map(([id,type,x,y])=>({id,type,x,y})),s.layout.bowl]){
       assert(g.isWalkable(a.x,a.y,a.radius||.18),m.id+' spawn '+a.id+' '+a.x+','+a.y);
     }
-    for(const e of s.enemies){types.add(e.type);assert(Model.ENEMY[e.type]);}
+    for(const e of s.enemies){types.add(e.type);assert(Model.ENEMY[e.type]);
+      assert.notEqual(e.face,'ted');assert(!/\bTED\b|SAUGER|DOSENSEELE|WACHKATZE/.test(e.label));
+    }
     for(const a of s.pickups)items.add(a.type);
     for(const p of s.layout.pads)assert.equal(s.layout.pads.filter(v=>v.pair===p.pair).length,2);
     restore(g);checks++;
@@ -597,3 +599,17 @@ for(const level of levels){
   restore(g);
 }
 console.log('Emergency stop and five seconds of live movement/fire on each map OK');
+
+// Old saves retain combat progress, but must not turn Ted into an enemy.
+for(const level of ['E2M5','E2M9','E3M9']){
+  const game=new Model({level}),save=game.exportCheckpoint(true);
+  const previous=save.snapshot.state.enemies.filter(e=>['cat','vacuum','general','soul','reviver'].includes(e.type));
+  assert(previous.length);
+  for(const e of previous){e.face='ted';e.label='VIZE-TED';e.hp--;}
+  const restored=new Model();assert(restored.importCheckpoint(save));
+  for(const old of previous){
+    const e=restored.state.enemies.find(a=>a.id===old.id);
+    assert.equal(e.hp,old.hp);assert.equal(e.face,Model.ENEMY[e.type].face);
+    assert.equal(e.label,game.state.enemies.find(a=>a.id===old.id).label);
+  }
+}
