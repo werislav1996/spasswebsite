@@ -1,0 +1,87 @@
+/* Kein bildschirmfüllender Eingabebereich. Nur der Kreis und die vier
+   Tasten seiner Werkzeugleiste liegen vor den üblichen Spielgesten. */
+#opMinikarte,
+#opMiniWerkzeug {
+  position: absolute;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  pointer-events: auto;
+}
+#opMinikarte {
+  border-radius: 50%;
+  clip-path: circle(50%);
+  padding: 0;
+  transform: none;
+  background: transparent !important;
+  color: var(--mint) !important;
+}
+#opMinikarte canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+#opMinikarte[aria-expanded=true] {
+  cursor: grab;
+}
+#opMinikarte[aria-expanded=true]:active {
+  cursor: grabbing;
+}
+#opMinikarte:is(:focus-visible, [aria-expanded=true])::after {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  border: 2px dashed var(--mint);
+  border-radius: inherit;
+}
+#opMiniWerkzeug {
+  z-index: 4;
+  width: max-content;
+  background: #0d181df5;
+  border: 1px solid #84f2e47a;
+  color: var(--paper);
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  box-shadow: 0 2px 6px #0508088c;
+}
+#opMiniWerkzeug button {
+  text-align: center;
+  min-width: 44px;
+  min-height: 44px;
+  background: #1d3034;
+  padding: 5px 9px;
+  font: 17px/1 Block, sans-serif;
+  touch-action: none;
+}
+#opMiniWerkzeug :is(#opMiniMinus, #opMiniPlus) {
+  color: var(--mint);
+  font: bold 24px/1 Text, sans-serif;
+}
+#opMiniWerkzeug button:disabled {
+  opacity: 0.45;
+}
+#opMiniWerkzeug #opMiniFertig {
+  background: var(--mint);
+  color: var(--ink);
+}
+@media (max-height: 360px), (max-width: 360px) {
+  #opMiniWerkzeug {
+    gap: 1px;
+    padding: 0;
+  }
+  #opMiniWerkzeug button {
+    width: 42px;
+    min-width: 42px;
+    min-height: 42px;
+    padding: 0;
+    font-size: 13px;
+  }
+  #opMiniWerkzeug #opMiniStandard {
+    font-size: 0;
+  }
+  #opMiniWerkzeug #opMiniStandard::after {
+    content: '↺';
+    font: 24px/1 Arial, sans-serif;
+  }
+}

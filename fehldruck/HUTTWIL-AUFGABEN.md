@@ -4,6 +4,20 @@ In der Spielebibliothek führt die Suche nach «Huttwil» zu FEHLDRUCK. Dort ste
 
 **Stand** · Der Menüknopf öffnet die Einsatzkarte im laufenden FEHLDRUCK-Client. Hauptmenü, HUD, Einstellungen, Steuerung, Renderer und Bildschleife gehören zum Hauptspiel. Die Karte, ihre Missionsabläufe und der Weltstand bleiben Huttwil-spezifisch.
 
+## Huttwil · Minikarte und Stürze im Nahbereich
+
+- [x] **Umgebung anzeigen.** Die [Minikarte](huttwil/einsatz/minikarte.js) dreht sich mit der Blickrichtung oder Bordoptik. Sie zeigt lebende Gegner auch in Gebäuden, Höhenunterschiede, feindliche Fahrzeuge und Helikopter, gesicherte Posten sowie das Ziel. Der Radius beträgt 75 m zu Fuss und 150 m im Fahrzeug. Die Karte verwendet einen gepufferten 2D-Ortsplan. Sie gibt keine neuen Ziele an die Fernstationen oder das Tablet weiter.
+- [x] **Auf dem Handy bedienen.** [Tippen](huttwil/einsatz/minikarte-ui.js) öffnet die Tabletkarte. Nach einer halben Sekunde Halten lässt sich der Kreis verschieben und skalieren. Position und Grösse werden für Hoch- und Querformat getrennt gespeichert. Die Minikarte weicht den FEHLDRUCK-Tasten aus. Im Flugpult, beim Absprung, im Waffenrad, in der Werkstatt und in Menüs bleibt sie ausgeblendet. Im schmalen Hochformat nutzt der Huttwiler Postenbericht den Platz bis zur Tablet-Taste.
+- [x] **Aufrechte Gefallene korrigieren.** Die [Bodenprüfung](impact-kontakt.js) berücksichtigt gültige Huttwiler Geländehöhen unter dem lokalen Nullpunkt. Der [Trefferablauf](huttwil/einsatz/soldatentreffer.js) lässt die normale FEHLDRUCK-Fallbewegung ablaufen. Bleibt ein Körper nach 2,65 s am Boden senkrecht verkeilt, sucht er eine freie Seite zum Liegen. Bei späteren Druckwellen wird die Physik wieder aktiv.
+- [x] **Darstellung und Eingaben prüfen.** [Minikartentest](tests/huttwil-minikarte.mjs), [Sturztest](tests/huttwil-sturz.mjs) und [mobile Nahaufnahmen](tests/huttwil_nahbereich.py) ergänzen den [Einsatztest](tests/huttwil-einsatz.py). Die bisherigen Tasten und die Aufklärung der AC-130 bleiben unverändert.
+
+### Prüfergebnisse
+
+- Bei der Brocki wurde derselben Wache aus 3,7 m Entfernung ein tödlicher Gewehrtreffer eingespielt. Nach 2 und 6,2 Sekunden hatte die sichtbare Figur bei jeweils 0 Lebenspunkten in `11f0c29` einen Winkel von **1,03° zur Senkrechten**, mit Korrektur **87,20°**. Nach dem Entfernen um 180 m und der Rückkehr blieb sie liegen.
+- 45 Testprogramme bestanden. Geprüft wurden unter anderem Strasse, Dach, Innenraum, sechs gleichzeitige Treffer, Druckwellen, Modellwechsel und blockierte Gelenke. Getötete Gegner und zerstörte Fahrzeuge verschwinden mit dem nächsten Kartenbild.
+- Im mobilen Chromium liefen Hoch- und Querformat, Waffenrad, Fahrzeug- und Sitzwechsel, Absprung, alle sieben Luftstationen, Konvoi, Adlerauge, Laden und die Rückkehr ins Hauptspiel. Im Werkhof war die ursprüngliche 5°-Taste wieder vorhanden.
+- Die WebGL-Aufnahmen und Touchgesten laufen mit 392 × 810 und 810 × 392 CSS-Pixeln bei doppelter Pixeldichte. Die Tests verwenden Chromium mit Touch-Emulation und SwiftShader. Ein Durchlauf auf einem physischen Smartphone steht aus.
+
 ## Huttwil · Flugleistung, Sicht und Grafikausfälle
 
 - [x] **Helikopter und Grafik stabilisieren.** [Fahrzeugmodelle](huttwil/einsatz/fahrzeuge-modelle.js) teilen Geometrien und Texturen. Den Black Hawk vor dem ersten Flug vorbereiten, weitere GLBs nacheinander laden und beim Spielen pro Bild höchstens eine Fahrzeugtextur übertragen. Bei Grafikverlust pausiert Huttwil, sichert den Spielstand und gibt alte Grafikressourcen frei. Nach der Wiederherstellung durch den Browser mit kleineren Texturen und kleinerem Puffer weiterspielen.

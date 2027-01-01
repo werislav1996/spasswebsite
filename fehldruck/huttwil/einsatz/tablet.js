@@ -371,6 +371,7 @@ export function createTablet(ctx) {
         'Aufklärung',
         'Alarm ' + army.alarm + ' / 5 · ' + vehicles.airborne() + ' Verstärkungen unterwegs',
       ) +
+      '<p>Die Minikarte zeigt Gegner bis 75 m zu Fuss und 150 m im Fahrzeug, auch hinter Mauern. Rote Dreiecke zeigen nach oben oder unten, wenn ein Gegner höher oder tiefer steht. Orange markiert Fahrzeuge und Helis. Tippe für die Karte oder halte den Kreis gedrückt, um ihn anzupassen.</p>' +
       '<p>Das Wärmebild der Luftunterstützung markiert sichtbare Gegner für 15 Sekunden. Feindliche Schüsse verraten kurz die Position.</p><div class="opCards">' +
       (units.length
         ? units
@@ -497,8 +498,10 @@ export function createTablet(ctx) {
     dead,
     update: display.update,
     sync: display.sync,
+    verbergen: display.verbergen,
     dispose() {
       clearTimeout(timer)
+      display.dispose()
       restore?.()
       root.remove()
     },

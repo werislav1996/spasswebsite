@@ -1,4 +1,4 @@
-import {floorAt,rails} from './layout.js'
+import {bodenImGebiet,floorAt,rails} from './layout.js'
 import {spielorte} from './extras.js'
 import {trainingsplatz} from './trainingsart.js'
 import {karte} from './swiss-karte.js'
@@ -41,7 +41,7 @@ function holm(s,a,b,r,k,richtung){
 }
 export function auflage(s,p,r){
  const f=floorAt(p.x,p.z,p.y-r,s)
- if(f>=0&&Math.abs(p.y-r-f)<.039)return true
+ if(bodenImGebiet(s,p.x,p.z,f)&&Math.abs(p.y-r-f)<.039)return true
  return !!wall(s,p,unten,r+.042).body
 }
 function fenster(s,h,v,r,emit){
@@ -87,12 +87,16 @@ export function kontakt(s,a,b,r,stabil=false,emit,anprall,fahrzeug){
      anprall.pos={x:b.x,y:b.y,z:b.z}
     }
    }
-   if(floorAt(b.x,b.z,a.y,s)<-1)b[k]=a[k]
+   // Huttwil hat gültige Strassen, Dächer und Geschosse unter y = −1.
+   // Dort begrenzt allein der Kartenrand den seitlichen Sturz.
+   const f=floorAt(b.x,b.z,a.y,s)
+   const ausserhalb=s.schwer142?.huttwil ? !bodenImGebiet(s,b.x,b.z,f) : f < -1
+   if(ausserhalb)b[k]=a[k]
   }
   a[k]=b[k]
  }
  const f=floorAt(b.x,b.z,b.y-r,s)
- if(f>=0&&b.y-r<f+.003&&f<b.y+.34){b.y=f+r;grund=true}
+ if(bodenImGebiet(s,b.x,b.z,f)&&b.y-r<f+.003&&f<b.y+.34){b.y=f+r;grund=true}
  return grund
 }
 

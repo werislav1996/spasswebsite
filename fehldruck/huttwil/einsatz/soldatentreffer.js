@@ -1,6 +1,8 @@
 // Die Feldposten verwenden dieselbe Treffer-, Reaktions- und Fallauflösung
 // wie der Werkhof. Nur Boden, Sicht und die Zuordnung zum Posten sind lokal.
 import { schnitt, koerper, gehfaehig, haende } from '../../impact-pose.js'
+import { ergaenzen, radien, ruheWerte } from '../../impact-gelenke.js'
+import { add, vec } from '../../space.js'
 import { injure, fireBack } from '../../combat.js'
 import { bodyStep, fallProfil, fallAuswahl, weaponStep, nachstoss, druckstoss } from '../../dienst-sturz.js'
 import { sicht51 } from '../../anzeige-spuren.js'
@@ -317,6 +319,49 @@ export function createSoldierHits(ctx) {
     if (!['foot', 'vehicle', 'support'].includes(ctx.phase) || !ctx.visible(source, aim)) return false
     return fireBack(s, e, source, aim, boss, send, profile, (_s, n, src) => ctx.hitPlayer(n, u.role, src))
   }
+  // Nur wenn der Körper nach der üblichen Fallzeit am Boden senkrecht
+  // verkeilt ist. Dieselbe Gelenklage dient der Nahfigur und Nachtreffern.
+  function verkeilungLoesen(e) {
+    const b = e.bodyFall
+    if (b.air || state.t - b.start < 2.65 || (b.arc > 0.85 && b.arc < 2.29)) return
+    const y = fuss.floorAt(e.x, e.z, e.y)
+    if (!Number.isFinite(y) || Math.abs(e.y - y) > 1.5) return
+    const fussort = { x: e.x, y: y + radien[0], z: e.z }
+    // Zuerst entlang des Impulses, an Wänden oder Dachkanten quer dazu.
+    let yaw = b.yaw,
+      pose
+    for (const winkel of [yaw, yaw + Math.PI / 2, yaw - Math.PI / 2, yaw + Math.PI]) {
+      const richtung = vec(winkel)
+      const kopf = add(fussort, richtung, 1.5)
+      if (!fuss.inside(kopf.x, kopf.z) || !state.huttwilSicht(fussort, kopf)) continue
+      const n = [fussort, add(fussort, richtung, 0.73), add(fussort, richtung, 1.15)]
+      for (const i of [1, 2]) n[i].y = fuss.floorAt(n[i].x, n[i].z, y) + radien[i]
+      if (!n.every((p) => Math.abs(p.y - fussort.y) < 0.45)) continue
+      pose = n
+      yaw = winkel
+      break
+    }
+    // Ohne Platz zum Ausstrecken bleiben die Beine angezogen.
+    const n = pose ?? [fussort, add(fussort, vec(yaw), 0.35), add(fussort, vec(yaw), 0.77)]
+    e.y = y
+    const { art, start, nachAt, strength } = b
+    const arc = Math.atan2(1.15, n[2].y - n[0].y)
+    e.bodyFall = {
+      art,
+      start,
+      nachAt,
+      strength,
+      time: state.t,
+      yaw,
+      arc,
+      roll: yaw - e.yaw,
+      fold: pose ? 0 : 0.7,
+      still: 0,
+      air: false,
+      landed: true,
+    }
+    e.bodyFall.rest = ruheWerte(e, ergaenzen(e, n))
+  }
   function update(dt) {
     frame()
     const t = ctx.time
@@ -342,8 +387,12 @@ export function createSoldierHits(ctx) {
     spurTakt(state)
     const detailed = fallAuswahl(state)
     for (const [e, u] of owners) {
-      if (!u.hp && (u.dead == null || (t - u.dead > 5 && !(e.bodyFall?.nachAt > t - 2.5)))) continue
-      if (!u.hp && e.bodyFall) bodyStep(state, e, dt, emit, detailed.has(e))
+      // Auch spätere Druckwellen und Nachtreffer wecken die Fallphysik erneut.
+      if (!u.hp && (u.dead == null || t - (e.bodyFall?.start ?? u.dead) > 5)) continue
+      if (!u.hp && e.bodyFall) {
+        bodyStep(state, e, dt, emit, detailed.has(e))
+        verkeilungLoesen(e)
+      }
       if (e.drop || e.sideDrop || e.parts || e.zeug51) weaponStep(state, e, dt, emit)
       if (!e.hp) {
         if (e.impact) e.impact.clock = t

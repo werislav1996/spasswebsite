@@ -136,6 +136,7 @@ export async function startEinsatz(ctx) {
   function suspend(mode) {
     ctx.paused = true
     state.mode = mode
+    ctx.ui.verbergen()
     resetInput()
     controls.unlock()
     ctx.ton.pause(true)
@@ -498,6 +499,7 @@ export async function startEinsatz(ctx) {
     ctx.flight.render()
     renderer.render(scene, camera)
     if (state.mode === 'montage') {
+      ctx.ui.verbergen()
       const montage = ctx.montage.view(options.leftHanded, options.motion)
       ctx.arms.render(renderer, { ...state, montage }, 0, options)
       ctx.montage.lines(ctx.arms.anchors())
@@ -516,7 +518,10 @@ export async function startEinsatz(ctx) {
     const dt = clamp(ms / 1000, 0, 0.1)
     frameTime = now
     ctx.mobile = controls.mobile()
-    if (state.mode === 'feld53') return
+    if (state.mode === 'feld53') {
+      ctx.ui.verbergen()
+      return
+    }
     if (state.mode === 'play' && !ctx.paused && dt > 0) {
       ctx.grafik.messen(ms)
       step(dt * (ctx.arsenal.timeScale ?? 1), now)

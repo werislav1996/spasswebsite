@@ -2,6 +2,7 @@ import { amLift } from '../westlift.js'
 import { instrumente } from '../../swiss-cockpit.js'
 import { raute } from '../../swiss-auftrag-bild.js'
 import { dist } from './auftraege.js'
+import { minikartenUI } from './minikarte-ui.js'
 const T = globalThis.THREE
 export function stationed(ctx, post) {
   if (post.captured && ctx.infantry.remaining(post) === 0) return 'Gesichert'
@@ -31,6 +32,7 @@ export function createHud(ctx) {
   const $ = (id) => document.getElementById(id)
   const game = $('game'),
     tablet = $('tabletTaste10')
+  const minikarte = minikartenUI(ctx)
   const ray = new T.Vector3()
   let scanAt = 0
   function sync() {
@@ -209,6 +211,16 @@ export function createHud(ctx) {
   function update() {
     sync()
     ctx.hud.draw(s, ctx.options, ctx.mobile, { instrumente: instrument })
+    // Erst nach dem FEHLDRUCK-HUD stehen die aktiven Touchflächen fest.
+    // Auch bei Fernsteuerung aus einem Fahrzeug bleibt das Flugbild frei.
+    const fahrt = ctx.phase === 'vehicle' && !!vehicles.current
+    const sichtbar =
+      (ctx.phase === 'foot' || fahrt) &&
+      !ctx.arsenal.remote &&
+      s.mode === 'play' &&
+      !ctx.paused &&
+      $('weaponWheel').hidden
+    minikarte.update(sichtbar, fahrt ? 150 : 75)
   }
-  return { sync, update }
+  return { sync, update, verbergen: () => minikarte.update(false), dispose: minikarte.dispose }
 }

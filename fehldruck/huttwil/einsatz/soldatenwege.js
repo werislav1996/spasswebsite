@@ -23,7 +23,8 @@ export function dienstBoden(ctx, owners) {
     Object.assign(e, { x, y, z })
     return true
   }
-  return { floorAt, stand, move, ground: () => 'concrete' }
+  const inside = (x, z) => ctx.floor?.inside?.(x, z) ?? true
+  return { floorAt, stand, move, inside, ground: () => 'concrete' }
 }
 
 // Vor dem Treppenantritt navigiert der normale FEHLDRUCK-Pfad im lokalen

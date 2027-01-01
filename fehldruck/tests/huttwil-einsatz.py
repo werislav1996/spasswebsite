@@ -1,6 +1,7 @@
 """Beschleunigter Integrationstest im Browser mit echten Huttwil-Daten.
 
 python3 fehldruck/tests/huttwil-einsatz.py [--optik-bilder ORDNER]
+Mit --nah-bilder ORDNER Minikarte, Touch und den Sturz an der Brocki prüfen.
 Mit --last DATEI die sieben Stationen, 50 Zoomwechsel und eine erzwungene
 WebGL-Wiederherstellung mit fortlaufender Ausgabe prüfen.
 Mit --flug-bilder ORDNER die sechs zusätzlichen Stationen auf dem Handy prüfen.
@@ -23,9 +24,10 @@ parser = argparse.ArgumentParser(description=__doc__)
 aufnahmen = parser.add_mutually_exclusive_group()
 aufnahmen.add_argument('--optik-bilder', type=Path)
 aufnahmen.add_argument('--flug-bilder', type=Path)
+aufnahmen.add_argument('--nah-bilder', type=Path)
 aufnahmen.add_argument('--last', type=Path)
 args = parser.parse_args()
-bilder = args.optik_bilder or args.flug_bilder
+bilder = args.optik_bilder or args.flug_bilder or args.nah_bilder
 
 source = (GAME / 'huttwil/einsatz/spiel.js').read_text(encoding='utf-8')
 hook = '  function frame(now) {'
@@ -51,8 +53,8 @@ instrumented = source.replace(hook, """
     }
   }
   window.huttwilTest = ctx
-  window.advance = (n=1) => {
-    for(let i=0;i<n && !ctx.paused;i++)step(.1, performance.now() + 150)
+  window.advance = (n=1, delta=.1) => {
+    for(let i=0;i<n && !ctx.paused;i++)step(delta, performance.now() + 150)
     draw(0)
     return ctx.phase
   }
@@ -184,6 +186,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Probe, directory=GAME.parent)
         assert page.locator('#touch [data-icon="zoom"]:visible').count() == 1
 
     eine_lupe()
+    mini = page.locator('#opMinikarte')
+    assert mini.count() == 1 and mini.is_hidden()
     if args.last:
         page.on('console', lambda msg: errors.append(msg.text[:180]) if 'INVALID_' in msg.text else None)
         belasten(page, touch, eine_lupe, args.last)
@@ -192,6 +196,12 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Probe, directory=GAME.parent)
         raise SystemExit(0)
     if bilder:
         bilder.mkdir(parents=True, exist_ok=True)
+        if args.nah_bilder:
+            from huttwil_nahbereich import pruefen
+            pruefen(page, cdp, touch, ausrichtung, aufnahme)
+            browser.close()
+            assert not errors, errors
+            raise SystemExit(0)
         if args.flug_bilder:
             from huttwil_flugbilder import pruefen
             pruefen(page, touch, ausrichtung, aufnahme)
@@ -298,14 +308,18 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Probe, directory=GAME.parent)
     touch('alt')
     assert check('huttwilTest.flight.index') == 1
     assert touch('use') == 'ride'
+    assert mini.is_hidden()
     assert touch('use') == 'fall'
     check('advance(15)')
     assert touch('use') == 'chute'
+    assert mini.is_hidden()
     assert check('advance(239)') == 'foot'
+    assert mini.is_visible()
     assert check("huttwilTest.vehicles.list.some(v=>v.kind==='Apache' && v.hostile)")
     assert check("huttwilTest.vehicles.list.some(v=>v.kind==='Mi8' && v.hostile)")
     gesture('swap')
     assert page.locator('#weaponWheel').is_visible()
+    assert mini.is_hidden()
     page.tap('#radleiste [data-rad="ablegen"]', timeout=15000)
     check('advance(9)')
     assert check("!!huttwilTest.arsenal.ablage()")
@@ -333,6 +347,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Probe, directory=GAME.parent)
           advance()
         }''', model)
         assert touch('use') == 'vehicle'
+        assert mini.is_visible()
         touch('swap')
         assert check('huttwilTest.vehicles.current.role') == 'Schütze'
         if model == 'Steinbock':
@@ -378,6 +393,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Probe, directory=GAME.parent)
     check('huttwilTest.travel(huttwilTest.missions.spawn());advance()')
     key('u')
     assert check('huttwilTest.state.mode') == 'montage'
+    assert mini.is_hidden()
     page.keyboard.press('Escape')
     assert check('huttwilTest.state.mode') == 'play'
     page.keyboard.press('Escape')
@@ -412,6 +428,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Probe, directory=GAME.parent)
     page.tap('#pause')
     page.tap('#home')
     assert page.locator('#menu').is_visible()
+    assert not page.locator('#opMinikarte, #opMiniWerkzeug').count()
     assert check("!document.querySelector('#op') && window.bisher === document.querySelector('#view')")
     # Die gemeinsame Touch-Oberfläche muss nach Huttwil wieder die
     # ursprüngliche Wechseltaste mit der 5°-Nahstufe des Werkhofs zeigen.

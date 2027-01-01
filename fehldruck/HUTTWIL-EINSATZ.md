@@ -32,7 +32,11 @@ Wähle in der [Spielebibliothek](../index.html#spiele) **FEHLDRUCK**. Direkt unt
 
 Auf dem Smartphone steuerst du wie in FEHLDRUCK. Ziehe links über den Ring hinaus zum Sprinten und rechts auf der Feuertaste zum Nachführen. Halte die Wechseltaste für das Waffenrad, die Werkstatt und die Feldbefehle. Unter **Pause → Optionen → Touch-Tasten verschieben** kannst du die Tasten für Hoch- und Querformat einrichten. Über **Tablet** öffnest du die pausierte Karte. Über **Flugpult** wechselst du die Station. Mit **Schliessen** übernimmst du die Steuerung. Während einer Fernsteuerung bleibt der Soldat am Boden angreifbar.
 
-**Karte und Aufklärung** zeigen gesicherte und besetzte Posten, Fahrzeuge und aufgeklärte Gegner. Ein weisser Pfeil markiert die eigene Position, Gelb das Ziel, Rot Gegner und Grün eigene Posten. Du kannst in der Übersicht einen Posten auswählen, die Waffenstation darauf ausrichten oder zu einem gesicherten Posten reisen.
+**Minikarte** · Der weisse Pfeil zeigt immer in Blickrichtung. Der Kreis dreht sich mit dir und zeigt Gegner in **75 m** Umkreis zu Fuss und **150 m** im Fahrzeug, auch hinter Mauern. Rote Punkte stehen für Soldaten. Dreiecke zeigen nach oben oder unten, wenn der Höhenunterschied mehr als zwei Meter beträgt. Orange Rauten markieren feindliche Fahrzeuge, orange Rotoren die Helikopter. Grün steht für gesicherte Posten, Gelb für das Ziel. Dicht beieinander liegende Symbole sind durch kurze Linien mit ihrem Standort verbunden.
+
+Tippe auf den Kreis, um die Tabletkarte zu öffnen. Halte ihn eine halbe Sekunde gedrückt, um ihn zu verschieben oder mit **−** und **+** zu skalieren. **Fertig** speichert deine Wahl für das aktuelle Bildschirmformat. **Standard** setzt sie zurück. Die bisherigen Touch-Tasten bleiben an ihrem Platz.
+
+**Karte und Aufklärung** zeigen gesicherte und besetzte Posten, Fahrzeuge und aufgeklärte Gegner. Die Kontakte der Minikarte allein decken keine Gegner für das Tablet oder die Luftunterstützung auf. Du kannst in der Übersicht einen Posten auswählen, die Waffenstation darauf ausrichten oder zu einem gesicherten Posten reisen.
 
 **Luftunterstützung** steht ohne Kontingent, Kosten oder Wartezeit für einen erneuten Aufruf bereit. AC-130, Predator, Reaper, Apache, A-10, Black Hawk und Little Bird werden als Fernstationen auf der Huttwil-Karte bedient. Jedes Waffensystem hat seine eigene Schussfolge. F kehrt zum Spieler zurück. Die Transportmodi ermöglichen eine Landung, eine Rückkehr zum eigenen Posten oder eine Fahrzeuglieferung. Du spielst allein.
 
@@ -117,6 +121,8 @@ node fehldruck/tests/huttwil-arsenal-spezial.mjs
 node fehldruck/tests/huttwil-arsenal-fern.mjs
 node fehldruck/tests/huttwil-trupp.mjs
 node fehldruck/tests/huttwil-treffer.mjs
+node fehldruck/tests/huttwil-sturz.mjs
+node fehldruck/tests/huttwil-minikarte.mjs
 node fehldruck/tests/huttwil-fahrzeuge-bord.mjs
 node fehldruck/tests/huttwil-konvoi-waffen.mjs
 node fehldruck/tests/huttwil-konvoi.mjs
@@ -132,10 +138,13 @@ Der [Browsertest](tests/huttwil-einsatz.py) benötigt Python, Playwright und Chr
 ```sh
 python3 fehldruck/tests/huttwil-fahrzeuggrafik.py
 python3 fehldruck/tests/huttwil-einsatz.py
+python3 fehldruck/tests/huttwil-einsatz.py --nah-bilder /tmp/huttwil-nah
 python3 fehldruck/tests/huttwil-einsatz.py --last /tmp/huttwil-last.json
 python3 fehldruck/tests/huttwil-einsatz.py --optik-bilder /tmp/huttwil-optik
 python3 fehldruck/tests/huttwil-einsatz.py --flug-bilder /tmp/huttwil-flug
 ```
+
+Mit `--nah-bilder ORDNER` prüft der [Nahbereichstest](tests/huttwil_nahbereich.py) die Wache vor der Brocki nach einem direkt eingespielten tödlichen Treffer. Er misst die Lage der sichtbaren Figur beim Sturz und nach der Rückkehr, prüft die Bedienung der Minikarte in beiden Bildschirmformaten und kontrolliert den Wechsel zwischen Fussweg, Fahrersitz und Geschütz.
 
 Der separate [Fahrzeugtest im Browser](tests/huttwil-fahrzeuggrafik.py) lädt die fünf GLB-Modelle mit Besatzungen, einer Aussenlast und einem beschädigten Heli. Er prüft die Texturübertragung, zwei Wiederherstellungen aus dem Wärmebild, die Nebelgrenze und die Freigabe aller Fahrzeugressourcen.
 
