@@ -887,6 +887,7 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
       const first=Math.max(0,Math.ceil(top-.5)),last=Math.min(this.height-1,Math.floor(bottom-.5));if(first>last)return;
       const texture=this.texturePixels[clamp(material,1,7)]||this.texturePixels[1],tx=(Math.floor(u*128)&127),data=this.floorImage.data,z=this.depthPixels,w=this.width;
       let shade=clamp(light*1.32/(1+distance*.047)*(side?.82:1)+(this.worldFlash?Math.max(0,.17-distance*.015):0),.12,1.08);shade=Math.floor(shade*24)/24;
+      const heat=this.fireLights?.length&&!this.cold&&!this.vision?this.wallGlow(distance):0;
       const scale=128/Math.max(.1,baseHigh-baseLow),edge=door&&!door.ambush&&!door.wall&&(tx<8||tx>119);
       for(let y=first;y<=last;y++){
         const n=y*w+x;if(distance>=z[n]+.001)continue;
@@ -897,16 +898,172 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
           const gain=shade*(ty%24<4?.55:1);data[i]=rgb[0]*gain;data[i+1]=rgb[1]*gain;data[i+2]=rgb[2]*gain;
         }
         else{data[i]=texture[ti]*shade*(this.cold?.64:1);data[i+1]=texture[ti+1]*shade;data[i+2]=texture[ti+2]*shade*(this.cold?1.55:1);}
+        if(heat){
+          const dz=worldZ-this.glowHeight,warm=heat*Math.max(0,1-dz*dz*.31);
+          data[i]+=warm*(54+data[i]*.49);data[i+1]+=warm*(17+data[i+1]*.19);
+        }
         data[i+3]=255;z[n]=distance;
       }
+    }
+    // Small, fixed sprite sets shared across maps. All animation uses game time.
+    fireFrame(key,frame,size,paint){
+      const cache=this.fireCache??=new Map(),id=key+':'+frame;
+      if(!cache.has(id)){
+        const c=makeCanvas(size,size);
+        paint(c.getContext('2d'));
+        cache.set(id,c);
+      }
+      return cache.get(id);
+    }
+    torchPhase(d,t){
+      return this.reduced?3:(Math.floor(t*20)+Math.floor(d.x*17.7+d.y*29.3))&15;
+    }
+    torchSprite(d,state){
+      const f=this.torchPhase(d,state.time);
+      return this.fireFrame('torch',f,80,g=>{
+        const base=TedoomArt.prop(this,'torch',d,state),a=TAU*f/16;
+        g.drawImage(base,0,32,80,48,0,32,80,48);
+        const halo=g.createRadialGradient(40,22,3,40,22,29);
+        halo.addColorStop(0,'#ffac22aa');halo.addColorStop(1,'#ff450000');
+        g.fillStyle=halo;g.fillRect(0,0,80,52);
+        for(let j=-2;j<=2;j++){
+          const x=40+j*6,h=24-5*Math.abs(j)+4*Math.sin(a*2+j*2)+2*Math.cos(a*3-j);
+          for(let y=0;y<h;y++){
+            const u=y/h,w=Math.ceil(7*(1-u)),cx=Math.round(x+u*(4*Math.sin(a+j-u*4)+2*Math.cos(3*a+j)));
+            rect(g,cx-w,31-y,w*2,1,u>.74?'#ee4810':'#ff8a0c');
+            if(w>2)rect(g,cx-w+2,31-y,2*w-4,1,u>.38?'#ffcb25':'#fff5a4');
+          }
+        }
+        for(let j=0;j<6;j++){
+          const u=((f+5*j)%16)/16;
+          rect(g,Math.round(24+6*j+3*Math.sin(a+j)),27-24*u|0,1,2,u>.6?'#ff671a':'#ffe67e');
+        }
+      });
+    }
+    // Trail samples use actual projectile positions, including turns and spawn points.
+    addTrails(objects,state){
+      const t=state.time;
+      let budget=this.compactFire?12:36;
+      for(const q of state.projectiles||[]){
+        if(!budget)break;
+        if(q.type!=='fireball'&&q.type!=='rocket')continue;
+        let path=this.firePaths.get(q);
+        if(!path)this.firePaths.set(q,path=[]);
+        while(path.length&&t-path[0].time>.18)path.shift();
+        for(let i=path.length-1;i>=0&&budget;i--){
+          const point=path[i],age=t-point.time;
+          if(age<.018)continue;
+          objects.push({kind:'trail',obj:point,x:point.x,y:point.y,age});
+          budget--;
+        }
+        if(!path.length||t-path[path.length-1].time>=.028)path.push({x:q.x,y:q.y,z:q.z,time:t});
+      }
+    }
+    flameSprite(f,trail){
+      return this.fireFrame(trail?'tail':'orb',f,48,g=>{
+        const a=TAU*f/8;
+        for(let i=0;i<10;i++){
+          const b=TAU*i/10,r=12+3*Math.sin(a+i*3);
+          ellipse(g,24+r*Math.cos(b),24+r*Math.sin(b),6,6,'#f9420bc0');
+          rect(g,23+21*Math.cos(b+a),23+21*Math.sin(b+a),2,2,'#ffde66');
+        }
+        ellipse(g,24,24,15,15,'#ff8713');
+        ellipse(g,24,24,11,11,'#ffdf4c');
+        if(!trail)ellipse(g,24+Math.sin(a),24,8,8,'#fffde1');
+      });
+    }
+    blastSprite(age){
+      const f=clamp(Math.floor(age*24),0,23);
+      return this.fireFrame('blast',f,96,g=>{
+        const u=f/24,rndBlast=rnd(781);
+        // Hot lobes separate, cool to cinders, then drift upward as ash.
+        for(let i=0;i<14;i++){
+          const a=i*TAU/14,d=(14+10*rndBlast())*Math.min(1,u*6);
+          const x=48+d*Math.cos(a)+u*5*Math.sin(i),y=53+d*.8*Math.sin(a)-22*u*u;
+          const r=(8+9*rndBlast())*Math.min(1,.3+u*6);
+          g.globalAlpha=Math.min(.87,(1-u)*1.2);
+          ellipse(g,x,y,r,r,u<.25?'#c9330c':u<.42?'#8d3c21':'#393236');
+          ellipse(g,x,y-r*.26,r*.86,r*.67,u<.3?'#ff8312':u<.46?'#bb6131':'#776762');
+          if(u<.42)ellipse(g,x,y,r*(1-u*2.25),r*(1-u*2.25),'#ffdc42');
+        }
+        g.globalAlpha=1;
+        if(u<.36)ellipse(g,48,52,6+10*Math.sin(u*9),6+9*Math.sin(u*9),u<.12?'#fffad5':'#ffae20');
+        for(let j=0;j<24;j++){
+          const a=j*2.4,d=(24+rndBlast()*22)*Math.sqrt(u);
+          g.globalAlpha=1-u;
+          rect(g,48+d*Math.cos(a),50+d*.75*Math.sin(a)-u*16,2,3,j%2?'#ff7812':'#fff49a');
+        }
+      });
+    }
+    collectFireLights(state){
+      const p=state.player,t=state.time,lights=[];
+      const add=(o,z,power)=>{
+        const dist=(p.x-o.x)**2+(p.y-o.y)**2;
+        if(dist<18*18&&power>0)lights.push({x:o.x,y:o.y,z,power,dist});
+      };
+      for(const d of state.decor||[])if(d.type==='torch'&&!(d.prison&&state.objectives.switch))
+        add(d,this.floorAt(state.map,d.x,d.y)+1.56,.8+.11*Math.sin(this.torchPhase(d,t)*TAU/16));
+      if(!this.reduced){
+        for(const q of state.projectiles||[])if(q.type==='fireball'||q.type==='rocket')add(q,q.z,.75);
+        for(const e of this.effects)if(e.type==='explosion'||e.type==='barrelExplosion')
+          add(e,num(e.z,this.floorAt(state.map,e.x,e.y)+.8),1.7-4*(t-e.start));
+      }
+      this.fireLights=lights.sort((a,b)=>a.dist-b.dist).slice(0,this.compactFire?4:8);
+    }
+    // Test the path to the near side of each wall. Closed doors block light too.
+    wallGlow(distance){
+      const p=this.lastPlayer,map=this.lastWorldMap;
+      const x=p.x+this.rayX*(distance-.002),y=p.y+this.rayY*(distance-.002);
+      let glow=0,height=0;
+      for(const l of this.fireLights){
+        const dx=x-l.x,dy=y-l.y,k=1-(dx*dx+dy*dy)/8;
+        if(k<=0)continue;
+        let blocked=false;
+        const steps=Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))*6);
+        for(let j=0;j<steps;j++){
+          const mx=Math.floor(l.x+dx*j/steps),my=Math.floor(l.y+dy*j/steps);
+          if(this.tile(map,mx,my)||this.doorGrid.has(my*map.width+mx)){blocked=true;break;}
+        }
+        if(!blocked){const amount=k*k*l.power;glow+=amount;height+=l.z*amount;}
+      }
+      this.glowHeight=glow?height/glow:0;
+      return Math.min(1.3,glow);
+    }
+    drawIgnition(slot,elapsed){
+      // Atlas-space bore height, radius, duration, rays and energy colour.
+      const spec=({
+        2:[66,49,.045,7,'#ff9a1c'],3:[58,60,.085,11,'#ff671a'],
+        4:[58,72,.085,9,'#ff480d'],5:[80,35,.032,6,'#ffb323'],
+        6:[72,51,.068,8,'#53caff'],7:[95,86,.135,13,'#a4ff33'],
+        9:[0,39,.075,9,'#ff8713']
+      })[slot];
+      if(!spec||elapsed>=spec[2]||elapsed<0)return;
+      const [y,r,duration,count,color]=spec,u=elapsed/duration,g=this.g;
+      const f=Math.floor(u*5);
+      const sprite=this.fireFrame('shot'+slot,f,96,ctx=>{
+        for(let i=0;i<count;i++){
+          const a=TAU*(i+.14*f)/count,len=26+17*Math.sin(3*i+slot)**2;
+          const point=(angle,n)=>[48+Math.cos(angle)*n,48+Math.sin(angle)*n];
+          poly(ctx,[point(a-.32,9),point(a,len),point(a+.32,9)],color);
+          poly(ctx,[point(a-.24,6),point(a,len*.7),point(a+.24,6)],'#fffbd2');
+          const [x,y]=point(a+.25,31+3*f);
+          rect(ctx,x,y,2,3,color);
+        }
+      });
+      g.save();g.globalCompositeOperation='lighter';g.globalAlpha=.72*(1-u);
+      const size=r*(1.45+.55*Math.sin(Math.PI*u));
+      g.drawImage(sprite,128-size/2,y-size/2,size,size);g.restore();
     }
     drawWorld(state,flash=false){
       const p=state.player,map=state.map,w=this.width,h=this.height,data=this.floorImage.data;
       const dirX=Math.cos(p.angle),dirY=Math.sin(p.angle),planeX=-dirY*this.fov,planeY=dirX*this.fov;
+      this.compactFire=w<=400||!!window.matchMedia?.('(pointer: coarse)').matches;
+      this.collectFireLights(state);
       this.worldFlash=flash;this.depthPixels.fill(Infinity);this.zBuffer.fill(64);
       this.debug.rays=w;this.debug.risers=0;this.debug.skyColumns=0;
       for(let x=0;x<w;x++){
         const cam=2*(x+.5)/w-1,dx=dirX+planeX*cam,dy=dirY+planeY*cam;
+        this.rayX=dx;this.rayY=dy;
         const skyX=(Math.floor((Math.atan2(dy,dx)/TAU+.5)*512)&511);
         for(let y=0;y<h;y++){const i=(y*w+x)*4,sy=Math.min(191,Math.max(0,Math.floor(42+y/h*145))),si=(sy*512+skyX)*4;data[i]=this.skyPixels[si];data[i+1]=this.skyPixels[si+1];data[i+2]=this.skyPixels[si+2];data[i+3]=255;}
         let mx=Math.floor(p.x),my=Math.floor(p.y),near=.015,entrySide=0;
@@ -950,7 +1107,7 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
       if(!state?.map||!state.player)return;
       const t=num(state.time),p=state.player,g=this.g,w=this.width,h=this.height,previousTime=this.lastTime,newWorld=this.lastWorldMap!==state.map;
       const reset=t<this.lastTime-.01||newWorld;
-      if(reset){this.effects.length=0;this.pending.length=0;this.shotTime=-20;this.lastWeaponPose=null;this.sawActiveTime=-20;this.lastPlayer=null;this.walkClock=0;this.motionAmount=0;this.weaponChanged=t-.5;this.lastWeapon=p.weapon;this.switchFrom=p.weapon;this.cameraBaseZ=this.floorAt(state.map,p.x,p.y);}
+      if(reset){this.firePaths=new WeakMap();this.effects.length=0;this.pending.length=0;this.shotTime=-20;this.lastWeaponPose=null;this.sawActiveTime=-20;this.lastPlayer=null;this.walkClock=0;this.motionAmount=0;this.weaponChanged=t-.5;this.lastWeapon=p.weapon;this.switchFrom=p.weapon;this.cameraBaseZ=this.floorAt(state.map,p.x,p.y);}
       let travelled=0;if(this.lastPlayer){travelled=Math.hypot(p.x-this.lastPlayer.x,p.y-this.lastPlayer.y);if(travelled<2)this.walkClock+=travelled*5.2;}
       this.lastPlayer={x:p.x,y:p.y};this.lastWorldMap=state.map;this.lastTime=t;this.reduced=!!options.reducedMotion;
       this.setTheme(state.levelId==='E2M3'?'city':state.theme||'base');
@@ -966,7 +1123,7 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
         if(e.type==='shot'||e.type==='melee'){this.shotTime=t;this.shotWeapon=e.weapon||p.weapon;}
         if(Number.isFinite(e.x)&&Number.isFinite(e.y)&&['spark','hit','enemyDeath','bossDead','heal','pickup','key','switch','explosion','barrelExplosion','plasmaHit','bfgExplosion','sawHit','finisherImpact'].includes(e.type))this.effects.push({...e,start:t});
       }
-      this.pending.length=0;this.effects=this.effects.filter(e=>t-e.start<(e.type==='enemyDeath'?1.05:/[Ee]xplosion/.test(e.type)?.72:.5)).slice(-48);
+      this.pending.length=0;this.effects=this.effects.filter(e=>t-e.start<(e.type==='enemyDeath'?1.05:/[Ee]xplosion/.test(e.type)?(this.reduced||e.type==='bfgExplosion'?.72:1):.5)).slice(-48);
       this.prepareMap(state.map,state.doors);
       const map=state.map;
       for(const a of state.layout.sectors)for(let y=a.y;y<a.y+a.h;y++)for(let x=a.x;x<a.x+a.w;x++){
@@ -988,6 +1145,7 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
       for(const q of state.pickups||[])if(!q.taken)objects.push({kind:'pickup',obj:q,x:q.x,y:q.y});
       for(const e of state.enemies||[]){if(state.finisher?.enemyId===e.id)continue;if(this.enemySpec(e).flying&&e.hp>0)objects.push({kind:'shadow',obj:e,x:e.x,y:e.y});objects.push({kind:'enemy',obj:e,x:e.x,y:e.y});}
       for(const q of state.projectiles||[])objects.push({kind:'projectile',obj:q,x:q.x,y:q.y});
+      if(!this.reduced)this.addTrails(objects,state);
       for(const fx of this.effects)objects.push({kind:'effect',obj:fx,x:fx.x,y:fx.y});
       for(const o of objects){const dx=o.x-p.x,dy=o.y-p.y;o.depth=dx*dirX+dy*dirY;o.horizontal=(-dx*dirY+dy*dirX)/this.fov;}
       objects.sort((a,b)=>b.depth-a.depth);
@@ -1009,6 +1167,9 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
         sprite=this.flightShadow(o.obj.type);worldH=o.obj.type==='skull'?.15:.27;z=.012;
       }else if(o.kind==='pickup'){
         sprite=this.propSprite('pickup-'+o.obj.type,o.obj,state);worldH=['super','shotgun','launcher','gatling','plasmaGun','bfg','chainsaw'].includes(o.obj.type)?.57:.41;z=.025;
+      }else if(o.kind==='trail'){
+        sprite=this.flameSprite(Math.floor(t*32)&7,true);
+        worldH=.44*(1-o.age/.2);z=o.obj.z-ground-worldH*.5;
       }else if(o.kind==='projectile'){
         sprite=this.projectileSprite(o.obj.type,t);worldH={rocket:.43,fireball:.61,bag:.53,carrot:.31,plasma:.29,bfg:.76,cacoBall:.46,baronBall:.49}[o.obj.type]||.31;z=num(o.obj.z,ground+.87)-ground-worldH*.5;
       }else if(o.kind==='effect'){
@@ -1048,7 +1209,8 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
       if(visible){
         g.clip();g.imageSmoothingEnabled=false;
         const index=Math.floor(o.y)*state.map.width+Math.floor(o.x),ambient=this.lightGrid[index]||.8;
-        const shade=o.kind==='projectile'||o.kind==='effect'?0:clamp(1-ambient*1.12/(1+depth*.025),0,.60);
+        if(o.kind==='trail')g.globalAlpha=.56*(1-o.age/.18);
+        const shade=o.kind==='trail'||o.obj.type==='torch'||o.kind==='projectile'||o.kind==='effect'?0:clamp(1-ambient*1.12/(1+depth*.025),0,.60);
         if(o.kind==='enemy'&&o.obj.hp>0&&(o.obj.finisherReady||o.obj.state==='stagger'||num(o.obj.staggerTime)>0)){
           g.globalAlpha=this.reduced?.95:.78+.22*Math.sin(t*9);g.drawImage(this.staggerOutline(sprite),left,top,sw,sh);g.globalAlpha=1;this.debug.staggered++;
         }
@@ -1235,6 +1397,7 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
     drawBag(g,x,y,w,h,col){g.save();g.translate(x,y);poly(g,[[4,8],[w*.24,7],[w*.27,0],[w*.39,0],[w*.41,12],[w*.63,12],[w*.65,0],[w*.79,0],[w*.82,8],[w-2,9],[w,h-4],[w*.7,h],[w*.25,h-2],[0,h-7]],col+'cf','#6eaaa1',2);line(g,[[w*.22,21],[w*.3,h-9]],'#effffb90',2);line(g,[[w*.75,18],[w*.68,h-8]],'#56877e60',2);this.pawIcon(g,w*.5,h*.57,w*.13,'#5b8e80');g.restore();}
 
     propSprite(type,obj,state){
+      if(type==='torch')return this.torchSprite(obj,state);
       const extra=TedoomArt.prop(this,type,obj,state);if(extra)return extra;
       const on=type==='switch'?state.objectives.switch||state.objectives.relays.includes(obj.id):type==='bowl'?state.objectives.ready:type==='terminal'&&Math.sin(state.time*4)>0,label=String(obj.label||''),key=type+':'+label+':'+on+':'+(obj.id||'')+':'+!!obj.exploded;
       if(this.decorCache.has(key))return this.decorCache.get(key);
@@ -1328,6 +1491,7 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
       if(this.decorCache.size>110)this.decorCache.delete(this.decorCache.keys().next().value);this.decorCache.set(key,c);return c;
     }
     projectileSprite(type,t){
+      if(type==='fireball')return this.flameSprite(this.reduced?0:Math.floor(t*24)&7,false);
       const frame=Math.floor(t*12)%6,key='doom-projectile:'+type+':'+frame;if(this.decorCache.has(key))return this.decorCache.get(key);
       const c=makeCanvas(64,64),g=c.getContext('2d'),data=g.createImageData(64,64),random=rnd(1933+frame*23);
       if(type==='rocket'){
@@ -1352,6 +1516,7 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
       if(this.decorCache.size>160)this.decorCache.delete(this.decorCache.keys().next().value);this.decorCache.set(key,c);return c;
     }
     effectSprite(e,t){
+      if(!this.reduced&&(e.type==='explosion'||e.type==='barrelExplosion'))return this.blastSprite(t-e.start);
       const age=Math.max(0,t-e.start),explosion=/[Ee]xplosion/.test(e.type),frame=Math.min(8,Math.floor(age/(explosion?.08:.06))),key='fx:'+e.type+':'+frame+':'+!!this.reduced;
       if(this.decorCache.has(key))return this.decorCache.get(key);
       const c=makeCanvas(64,64),g=c.getContext('2d'),random=rnd(917+frame*43);
@@ -1516,7 +1681,19 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
         if(active&&!charging&&slot>=2&&slot<=7)frame=3;
       }
       const pose=this.lastWeaponPose={time:t,slot,drop,recoil,elapsed,pump,frame,raster:true,charging,chargeProgress,sawing,sawContact,spin,rotor,pulse,ready};
-      if(slot===9){TedoomArt.gun(this,state,options,pose);return;}
+      if(slot===9){
+        TedoomArt.gun(this,state,options,pose);
+        if(!reduced&&elapsed<.075){
+          const scale=Math.min(w*.73,h*.92)/160;
+          g.save();g.translate(w/2+Math.sin(this.walkClock)*this.motionAmount*2,h);
+          g.scale(scale,scale);
+          for(const dx of [-8,8]){
+            g.save();g.translate(dx-128,recoil+drop*.625-69);this.drawIgnition(slot,elapsed);g.restore();
+          }
+          g.restore();
+        }
+        return;
+      }
       if(!this.weaponFrames[slot-1]){this.fallbackWeapon(options,pose);return;}
       const size=Math.min(w*(slot===8?.68:slot===7?.66:.60),h*({1:.70,2:.66,3:.76,4:.80,5:.74,6:.73,7:.86,8:.88}[slot]||.70));
       const walk=reduced?0:Math.sin(this.walkClock)*num(this.motionAmount),bob=reduced?0:Math.abs(Math.sin(this.walkClock*2))*size*.009*num(this.motionAmount);
@@ -1533,6 +1710,7 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
       else if(frame===2&&slot===4)g.drawImage(frames[2],-2,45);
       else if(slot===3&&pump>0)this.drawPump(frames[3],pump);
       else g.drawImage(frames[frame],0,0);
+      if(!reduced&&active&&!charging)this.drawIgnition(slot,elapsed);
       if(slot===5&&spin>0&&!reduced)this.drawRotor(rotor,spin);
       if(sawing&&!sawContact&&!reduced){
         // Carry a glint along the teeth, arrested briefly on actual contact.
