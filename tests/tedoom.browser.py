@@ -236,12 +236,16 @@ def combat_checks(page):
             }
             return {s,p,enemy,tick};
         }
+        for(const name of ['pump','double']){
+            const sprite=r.images[name];
+            check(sprite.naturalWidth===256&&sprite.naturalHeight===256,'shotgun sprite '+name);
+        }
         const ssg=action(9);
         const poses=[];
         for(const [i,frame] of [[0,'fire'],[5,'break'],[11,'eject'],[17,'load'],[20,'load'],[24,'close']]){
             while(ssg.s.time<(i+.5)*.05)ssg.tick(.05,ssg.s.time===0);
             const pose=r.lastWeaponPose;
-            check(pose.mesh&&pose.muzzle.length===2&&pose.muzzle.flat().every(Number.isFinite),'projected twin barrels');
+            check(pose.raster&&pose.muzzle.length===2&&pose.muzzle.flat().every(Number.isFinite),'projected twin barrels');
             if(i===0)check(pose.muzzle[0][0]<pose.muzzle[1][0],'distinct muzzle positions');
             if(i===11)check(pose.open>.99&&pose.seated===0,'open empty breech');
             check(pose.frame===frame,'shotgun phase '+pose.frame+' at '+i);
@@ -250,6 +254,8 @@ def combat_checks(page):
             poses.push(pose.seated);
         }
         check(poses[3]===1&&poses[4]===2,'shell seating');
+        while(ssg.s.time<1.6)ssg.tick(.05);
+        check(r.lastWeaponPose.frame==='idle'&&r.lastWeaponPose.open===0&&r.lastWeaponPose.seated===2,'closed breech');
         const cueOffsets=cueTimes.map(t=>Math.round((t-cueTimes[0])*1000));
         check(cueOffsets.join()==='0,180,260,580,720,940','shell sound spacing '+cueOffsets);
         check(voices().length>0,'reload not scheduled');
