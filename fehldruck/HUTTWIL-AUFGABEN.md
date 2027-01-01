@@ -4,6 +4,28 @@ In der Spielebibliothek führt die Suche nach «Huttwil» zu FEHLDRUCK. Dort ste
 
 **Stand** · Der Menüknopf öffnet die Einsatzkarte im laufenden FEHLDRUCK-Client. Hauptmenü, HUD, Einstellungen, Steuerung, Renderer und Bildschleife gehören zum Hauptspiel. Die Karte, ihre Missionsabläufe und der Weltstand bleiben Huttwil-spezifisch.
 
+## Huttwil · Dynamische Open World
+
+Diese Erweiterung läuft ausschliesslich im Huttwil-Einsatz. [Spielregeln und Bedienung](HUTTWIL-EINSATZ.md#huttwil-befreien) · [Weltablauf](huttwil/einsatz/welt.js) · [Regeltests](tests/huttwil-welt.mjs)
+
+- [x] **1 · Gegenangriffe.** Der erste eigene Posten bleibt vor automatischen Angriffen geschützt. Ab dem zweiten kann ein Posten angegriffen werden. Das Tablet bietet Karte und Schnellreise. Nach 120 Spielsekunden entscheidet die tatsächliche Präsenz am Boden. Überlebende bleiben nach einem Verlust als Besatzung vor Ort. Eine Rückeroberung zählt in der Bilanz.
+- [x] **2 · Strassenverkehr.** Ein bewaffneter Humvee patrouilliert zwischen feindlichen Posten. Ein BTR-80 mit Eskorte liefert bis zu vier Soldaten. Routen müssen befahrbar sein und brauchen Platz zum Halten. Bei blockierten Verbindungen wartet die KI. [Nachschub und Patrouille](huttwil/einsatz/versorgung.js) · [Prüfung](tests/huttwil-versorgung.mjs)
+- [x] **3 · Verstärkung.** Anhaltender Alarm der Stufen 2 bis 5 ruft einen Humvee, einen Mi-8 mit Abseiltrupp, einen Steinbock oder einen Apache. Aktive feindliche Verstärkung sichert den Zielposten. Nur eine zusätzliche Alarmwelle gleichzeitig. [Fahrzeuge](huttwil/einsatz/fahrzeuge.js)
+- [x] **4 · Flugabwehr.** Vier zerstörbare Stellungen mit Sichtprüfung, Vorwarnung, Salven und persistentem Schaden. Auf der Tabletkarte sind Standort und Reichweite wählbar. Sie greifen selbst geflogene Helis an. Alle sieben Unterstützungen bleiben verfügbar. [Flak](huttwil/einsatz/flugabwehr.js) · [Prüfung](tests/huttwil-flugabwehr.mjs)
+- [x] **5 · Eigene Posten.** Zwei blau gekennzeichnete Wachen patrouillieren vor dem Eingang und verteidigen ihn mit begrenzter Munition. Treffer zählen zur Abwehr. Die Spielerstatistik und die Kill-Einblendung bleiben dem Spieler vorbehalten. Auf Mobile werden höchstens zwei Wachmodelle gleichzeitig dargestellt. [Wachen](huttwil/einsatz/besatzung.js) · [Prüfung](tests/huttwil-besatzung.mjs)
+- [x] **6 · Huttwil befreien.** Etappen bei 5, 10 und 15 Posten. Bei 20 gleichzeitig gehaltenen Posten ist Huttwil befreit. Die Einsatzübersicht zeigt Fortschritt, Beststand, Verteidigungen, Verluste, Rückeroberungen und Lieferungen. Die freie Welt bleibt danach spielbar.
+
+### Zusammenspiel und Abnahme
+
+- [x] Alte lokale Spielstände weiterverwenden. Laufende Angriffe, Schäden, Schussreserve der Wachen, Restzeiten und Fahrten speichern. Während Aufträgen stehen die freien Ereignisse still. Für die neun Missionen und den Funk gelten ihre eigenen Regeln.
+- [x] Steuerung, HUD und Flugpult im gemeinsamen FEHLDRUCK-Code unverändert lassen. [Vergleich](tests/huttwil-luftgleichheit.mjs) mit drei Zoomstufen, drei Kalibern, Flugbahn, HUD, Ton und sieben Stationen. Keine Kosten, Aufruflimits oder zusätzlichen Wartezeiten für Unterstützung.
+- [x] [Mobile Grundprobe](tests/huttwil-einsatz.py) mit Hoch- und Querformat, einer Lupe, 14 Stationswechseln, Absprung, Waffenrad, Steinbock, Humvee, zwei Posten, Konvoi, Adlerauge, Laden und Gegenangriff.
+- [x] 52 Node-Prüfprogramme für Huttwil, Werkhof und SWISSMAN bestanden. Geprüft sind auch beide Konvoirouten, die sechs späteren Storymissionen und die zehn Funkeinsätze. Beim Absprung aus einem selbst geflogenen Heli bleiben Angreifer und Fahrzeuge während Freifall und Fallschirmflug aktiv.
+- [x] [Freispielprobe](tests/huttwil_welt.py) mit Touch und am Desktop. Zwei eigene Posten, beweglicher Wegpunkt, Angriff bei der Spinnerei, Schnellreise, Missionswechsel, Abwehr, Nachschubverlust, gegnerische Einnahme, Panzer bei Alarm 4 und Abschlussansicht mit 20 Posten. Flak Nord in beiden Browserproben über die Karte mit der AC-130 anvisiert und bei 28,6× mit 105 mm ausgeschaltet.
+- [x] Nachschub und Patrouillen auf 12 Strassenachsen geprüft. Der Geländetest umfasste 106 befahrbare Routen. Die Eskorte sichert bei einem Überfall den Angriffsort. Für eine Lieferung zur Spinnerei fehlt ein geeigneter Haltepunkt an diesen Achsen.
+
+Die Browserproben laufen in Chromium mit WebGL und SwiftShader. Die Mobilprobe verwendet simulierte Touch-Eingaben im Hoch- und Querformat. Die Freispielprobe beschleunigt die Uhr, setzt Ausgangsposten und Alarm, spielt einzelne Treffer ein und schützt die Spielfigur. Für die Abschlussansicht werden die restlichen Posten gesetzt. Eine Messung auf einem physischen Smartphone bleibt offen.
+
 ## Huttwil · Phasen 1 bis 4
 
 Gilt für den Open-World-Einsatz in FEHLDRUCK. Die gemeinsame Steuerung, das AC-130-Flugpult und das HUD bleiben beim Hauptspiel. Die sieben Luftsysteme lassen sich weiterhin ohne Kosten, Einsatzlimit oder zusätzliche Wartezeit aufrufen. Die gewohnten Ladezeiten der einzelnen Waffen bleiben erhalten.
@@ -279,6 +301,8 @@ Ein Haken bedeutet, dass der Code vorhanden ist. Die separaten Prüfpunkte dokum
 - **Chromium** · Einzelne WebGL-Bilder der AC-130, des Konvoiturms, des Denkmals, des Zielfernrohrs und des dreiteiligen Kontaktstreifens geprüft. Der Test steuert Spielzeit und Positionen. Die Prüfung belegt keine Bildrate und ersetzt keine manuelle Runde.
 
 ## Nächste Spielprobe
+
+- [ ] Auf einem echten Handy eine Verteidigung mit Wachen, gleichzeitigem Nachschub und selbst geflogenem Heli spielen. Reaktionszeit, Schwierigkeitsgrad, Lesbarkeit der Warnungen und Bildrate beurteilen.
 
 - [ ] Auf einem echten Handy das erste Schwenken von Brocki Richtung Zentrum und den Rückweg vergleichen. Bei 53°, 15° und 2° jeweils auch auf der Feuertaste nachführen und dabei die längsten Einzelbilder prüfen.
 - [ ] Mission 01 von Hand spielen. Sicht auf Schützen, Schwierigkeitsgrad, Landepunkt und Weg zum ersten Gebäude beurteilen.

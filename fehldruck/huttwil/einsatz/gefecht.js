@@ -211,8 +211,9 @@ export function createCombat(ctx) {
   // erst beim Kontakt gewertet, auch wenn sich seit dem Start ein Ziel bewegt.
   function ordnance(from, dir, range = 1600) {
     const unit = ctx.infantry.raycast(from, dir, range),
-      car = ctx.vehicles.raycast(from, dir, unit?.distance ?? range)
-    const hit = car || unit,
+      car = ctx.vehicles.raycast(from, dir, unit?.distance ?? range),
+      flak = ctx.flugabwehr?.raycast(from, dir, car?.distance ?? unit?.distance ?? range)
+    const hit = flak || car || unit,
       limit = hit?.distance ?? range
     const point = vector().copy(from).addScaledVector(dir, limit)
     if (hit && clear(from, point))
@@ -222,7 +223,7 @@ export function createCombat(ctx) {
         target: hit.target,
         zone: hit.zone,
         contact: hit.contact,
-        system: car ? ctx.vehicles : ctx.infantry,
+        system: flak ? ctx.flugabwehr : car ? ctx.vehicles : ctx.infantry,
       }
     const distance = trace(from, dir, limit)
     if (distance >= limit) return null
@@ -247,7 +248,7 @@ export function createCombat(ctx) {
     hit,
   ) {
     const to = vector().copy(point),
-      { infantry: army, vehicles: cars } = ctx
+      { infantry: army, vehicles: cars, flugabwehr: flak } = ctx
     let result = '',
       kills = 0,
       wreck = false
@@ -268,7 +269,7 @@ export function createCombat(ctx) {
       return exponiert(wave, soldierActor(target, ctx.time), center, radius, splashDamage)
     }
     function apply(system, target, amount, field) {
-      if (target.hp <= 0 || target.convoy) return
+      if (target.hp <= 0 || target.convoy || (system === flak && !flak?.active)) return
       if (
         id === 'gatling' &&
         caliber === 'minigun' &&
@@ -298,7 +299,7 @@ export function createCombat(ctx) {
         })
       if (target.hp <= 0) {
         kills++
-        if (system === cars) wreck = true
+        if (system === cars || system === flak) wreck = true
         result = wreck ? 'Zerstört' : 'Ausgeschaltet'
       } else if (!result) result = 'Treffer'
     }
@@ -309,8 +310,8 @@ export function createCombat(ctx) {
       fx(to, to, 'explosion', silent, clamp(radius * 0.34, 0.6, 8), caliber)
       if (silent && radius >= 2 && !caliber && !bord)
         ctx.airSound?.impact(id === 'rocket' ? 'schwer' : 'spreng', to)
-      for (const system of [army, cars]) {
-        for (const target of system === army ? army.units : cars.list) {
+      for (const system of flak?.active ? [army, cars, flak] : [army, cars]) {
+        for (const target of system === army ? army.units : system.list) {
           if (target.hp <= 0 || target === cars.current || target === hit?.target) continue
           if (system === army) {
             if (center.distanceToSquared(target) > (radius + 2) ** 2) continue
@@ -331,7 +332,7 @@ export function createCombat(ctx) {
         !feldEffekt({
           type: 'impact',
           pos: to,
-          mat: hit.system === cars ? 'metal' : 'stone',
+          mat: hit.system === cars || (flak && hit.system === flak) ? 'metal' : 'stone',
           force: 2,
           acWaffe: caliber,
         })

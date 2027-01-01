@@ -485,7 +485,7 @@
 .opListLabel {
   padding: 16px;
 }
-#op #opPosts button {
+#op :is(#opPosts, #opZiele) button {
   display: flex;
   align-items: center;
   gap: 13px;
@@ -496,12 +496,11 @@
   padding: 11px 16px;
   text-align: left;
 }
-#op #opPosts button:hover,
-#op #opPosts button.chosen {
+#op :is(#opPosts, #opZiele) button:is(:hover, .chosen) {
   background: #2b444d;
   color: #fff;
 }
-#opPosts i {
+:is(#opPosts, #opZiele) i {
   display: block;
   width: 9px;
   height: 9px;
@@ -511,10 +510,10 @@
 #opPosts i.own {
   background: var(--sea);
 }
-#opPosts span {
+:is(#opPosts, #opZiele) span {
   flex: 1;
 }
-#opPosts small {
+:is(#opPosts, #opZiele) small {
   color: var(--fog);
 }
 @media (max-width: 760px), (max-height: 530px) {
@@ -787,4 +786,103 @@
   background: var(--red);
   border-color: var(--red);
   color: white;
+}
+
+/* Lage und freie Ziele im Huttwil-Tablet */
+#opZiele i.opFlak {
+  border-radius: 50%;
+  outline: 1px solid #fe866e;
+  outline-offset: 2px;
+}
+#opZiele i.opLaster {
+  transform: none;
+  width: 13px;
+  background: #ffda79;
+}
+#opPosts .opUmkaempft i {
+  background: #ffda79;
+}
+#op .opUmkaempft small,
+#op .opEreignis.dringend strong {
+  color: #ffda79;
+}
+.opFeldzug {
+  margin: 0 0 14px;
+  background: var(--feld);
+  border-radius: 6px;
+  border: 1px solid var(--hair);
+  color: var(--paper);
+}
+.opFeldzug details {
+  padding: 0 14px;
+}
+.opFeldzug details[open] {
+  padding-bottom: 12px;
+}
+#kommando10 #op .opFeldzug summary {
+  border: 0;
+  padding: 12px 0;
+  cursor: pointer;
+  color: var(--mint);
+  font: 600 15px/1.35 Text, sans-serif;
+}
+.opFeldzug summary span {
+  float: right;
+  font-size: 13px;
+  color: var(--fog);
+}
+.opFeldzug summary:focus-visible {
+  outline: 2px solid var(--mint);
+}
+.opFortschritt {
+  display: flex;
+  clear: both;
+  padding-top: 10px;
+  gap: 3px;
+}
+.opFortschritt i {
+  flex: 1;
+  height: 5px;
+  border-radius: 1px;
+  background: #ffffff18;
+}
+.opFortschritt .next {
+  background: #95cfbe66;
+}
+.opFortschritt .own {
+  background: var(--mint);
+}
+.opEreignis {
+  display: flex;
+  align-items: center;
+  padding: 9px 14px;
+  border-top: 1px solid var(--hair);
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#kommando10 #op .opEreignis button {
+  width: auto;
+  flex: 0 0 auto;
+  text-align: center;
+}
+.opEreignis strong {
+  flex: 1 1 185px;
+  font: 600 15px Text, sans-serif;
+}
+#op .opEtappe {
+  color: var(--mint);
+}
+@media (max-width: 610px) {
+  #kommando10 #op .opEreignis button {
+    flex-grow: 1;
+    font-size: 14px;
+  }
+  .opEreignis strong {
+    flex-basis: 100%;
+  }
+  .opFeldzug summary span {
+    float: none;
+    display: block;
+    margin-top: 4px;
+  }
 }

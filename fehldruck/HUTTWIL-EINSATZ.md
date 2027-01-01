@@ -9,6 +9,19 @@ Wähle in der [Spielebibliothek](../index.html#spiele) **FEHLDRUCK**. Direkt unt
 3. Sichere einen beliebigen Posten. Kontrolliere das Gebäude, sein Dach und das markierte Umfeld. Auf dem Weg dorthin können Bodentruppen und Helikopter nachrücken. Ein eintreffender Transport zählt mit, solange er zur Verstärkung gehört. Im HUD und auf der Karte siehst du, auf welchen Stockwerken noch Verteidiger sind.
 4. Betritt die freie Zone zu Fuss oder mit einem Fahrzeug. Mit **einem** gesicherten Posten ist Mission 01 abgeschlossen. Wähle einen Auftrag oder spiele direkt frei weiter. Jeder eigene Posten ist Startpunkt, Fahrzeugausgabe, Rückkehrziel und Schnellreiseziel.
 
+## Huttwil befreien
+
+Nach der ersten Einnahme läuft das freie Spiel. Unter **Tablet → Einsätze** siehst du deinen Fortschritt. Tippe auf die Leiste für die Statistik. Auf der **Karte** kannst du einen Posten, ein fahrendes Ziel oder eine Flak wählen. Mit **Ziel setzen** folgt der Wegpunkt einem Fahrzeug. In der Luftansicht richtet **Sensor ausrichten** die Kamera einmalig auf die gewählte Position.
+
+- **Posten halten.** Dein erster Posten bleibt vor automatischen Angriffen geschützt. Bei älteren Spielständen übernimmt ein bereits eigener Posten diese Rolle. Zwei Wachen mit blauen Helmen sichern jeden eigenen Eingang. Sie helfen bei der Abwehr vor Ort und bleiben beim Posten.
+- **Angriff abwehren.** Sobald dir mindestens zwei Posten gehören, kann die Gegenseite einen davon angreifen. Öffne unter **Einsätze** die Karte oder nutze **Schnellreise**. Du hast 120 Spielsekunden. Wer alle Angreifer besiegt, hält den Ort sofort. Bei Fristablauf zählen überlebende Angreifer am Boden innerhalb des Radius. Einen verlorenen Posten kannst du wieder räumen und einnehmen.
+- **Nachschub abfangen.** Zwischen besetzten Posten fahren eine bewaffnete Humvee-Patrouille und ein BTR-80 mit Begleitschutz. Eine Lieferung bringt vier Soldaten. Abfangen verschiebt den nächsten Angriff um 55 Sekunden, eine erfolgreiche Zustellung kann ihn um bis zu 25 Sekunden vorziehen. Die Fahrzeuge nutzen freie Strassen und geeignete Haltepunkte. An der Spinnerei ist kein passender Halt verfügbar.
+- **Alarm beachten.** Bleibst du mindestens zehn Sekunden ab Stufe 2 im Alarm, kann nahe einem besetzten Posten Verstärkung eintreffen. Bei Stufe 2 kommt ein Humvee, bei 3 ein Mi-8 mit Abseiltrupp, bei 4 ein Steinbock und bei 5 ein Apache. Die zusätzliche Welle läuft jeweils nur einmal gleichzeitig.
+- **Luftraum sichern.** Die vier Flak-Stellungen erfassen selbst geflogene Helis über sechs Metern Flughöhe mit freier Sicht bis 270 m. Nach der Warnung bleiben 2,6 Sekunden bis zur ersten Salve. Nutze Deckung oder schalte die Stellung vom Boden oder aus der Luft aus. Jede zerstörte Stellung verlängert die Pause nach künftigen Angriffen um 15 Sekunden. Alle sieben Unterstützungen bleiben unbegrenzt.
+- **Befreiung.** Erreiche erstmals 5, 10 und 15 gleichzeitig gehaltene Posten, um jeweils eine Minute zu gewinnen. Mit 20 von 20 ist Huttwil befreit. Es starten keine neuen automatischen Angriffe, solange dir alle Posten gehören. Du kannst frei weiterspielen und offene Aufträge oder Flak-Ziele abschliessen.
+
+Die Zeit läuft während der Luftunterstützung weiter. Im Tablet, während laufender Aufträge und bei geschlossenem Spiel pausieren die freien Ereignisse. Die eigenen Regeln von Mission 09 bleiben gültig. Dein lokaler Huttwil-Spielstand enthält auch die Restzeit der Verteidigung, den Nachschub, die Flak-Schäden und deine Bilanz.
+
 ## Tablet und Steuerung
 
 | Eingabe | Funktion |
@@ -149,6 +162,10 @@ Vom Stammverzeichnis des Repos einen statischen HTTP-Server starten und `/fehldr
 ```sh
 node fehldruck/tests/huttwil-einsatz.mjs
 node fehldruck/tests/huttwil-auftraege.mjs
+node fehldruck/tests/huttwil-welt.mjs
+node fehldruck/tests/huttwil-besatzung.mjs
+node fehldruck/tests/huttwil-versorgung.mjs
+node fehldruck/tests/huttwil-flugabwehr.mjs
 node fehldruck/tests/huttwil-ton.mjs
 node fehldruck/tests/huttwil-bord.mjs
 node fehldruck/tests/huttwil-luftgleichheit.mjs
@@ -191,6 +208,13 @@ python3 fehldruck/tests/huttwil-einsatz.py --nah-bilder /tmp/huttwil-nah
 python3 fehldruck/tests/huttwil-einsatz.py --last /tmp/huttwil-last.json
 python3 fehldruck/tests/huttwil-einsatz.py --optik-bilder /tmp/huttwil-optik
 python3 fehldruck/tests/huttwil-einsatz.py --flug-bilder /tmp/huttwil-flug
+```
+
+Die [Freispielprobe](tests/huttwil_welt.py) bedient das Tablet im laufenden Huttwil-Client. Sie stellt einige Posten und den Alarm gezielt ein, beschleunigt die Spieluhr und setzt für den Ablauf den Spielerschaden aus. Auf Mobile prüft sie zusätzlich beide Ausrichtungen und lädt den lokalen Spielstand während eines Gegenangriffs neu.
+
+```sh
+python3 -B fehldruck/tests/huttwil-einsatz.py --welt-bilder /tmp/huttwil-mobil
+python3 -B fehldruck/tests/huttwil-einsatz.py --pc-welt-bilder /tmp/huttwil-pc
 ```
 
 Der [Kampagnentest](tests/huttwil-kampagne.mjs) lädt Huttwils Geometrie, Innenräume und Fahrzeuge. Er prüft die sechs Kapitel, alle sieben Zimmer, Kontrollpunkte, Abbruch, das Ergebnis der Verteidigung und die zehn Funkaufträge. Mit `--kapitel-bilder ORDNER` prüft der [mobile Durchlauf](tests/huttwil_kapitel.py) Touch, Sitzwechsel, Start des Helis, Zugfahrt und Zeitungsdruck. Beide Tests verkürzen Wege und spielen Treffer ein. Im Browser werden einzelne WebGL-Bilder ausgegeben.

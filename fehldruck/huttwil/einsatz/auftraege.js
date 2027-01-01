@@ -47,12 +47,16 @@ export function createMissions(ctx) {
         ? (get(current.target) ?? get(current.origin))
         : mark?.post
           ? get(mark.post)
-          : mark || (!bases().length ? first : null)
+          : mark?.welt
+            ? ctx.welt?.ziel(mark.welt)
+            : mark || (!bases().length ? first : null)
   function waypoint(point) {
     mark = point
       ? point.id && get(point.id)
         ? { post: point.id }
-        : { x: point.x, z: point.z, name: point.name || 'Wegpunkt' }
+        : point.welt
+          ? { welt: point.welt }
+          : { x: point.x, z: point.z, name: point.name || 'Wegpunkt' }
       : null
     ctx.dirty()
   }
@@ -190,6 +194,7 @@ export function createMissions(ctx) {
     }
     mark = null
     current = job
+    ctx.welt?.pause()
     if (isStory(job)) {
       if (restartStory(false) === false) return false
       if (job.funk) funk.weiter()
@@ -212,12 +217,13 @@ export function createMissions(ctx) {
     ctx.toast(title + ' abgeschlossen · Neue Aufträge an jedem eigenen Posten')
   }
   function capture(post) {
+    const etappe = ctx.welt?.erobert(post)
     last = post
     if (mark?.post === post.id) mark = null
     if (current?.kind === 'capture' && current.target === post.id) complete()
     ctx.dirty()
     if (story) ctx.toast(post.name + ' gesichert')
-    else ctx.ui.captured(post, bases().length === 1)
+    else ctx.ui.captured(post, bases().length === 1, etappe)
   }
   function update(dt) {
     const p = ctx.player,
@@ -291,6 +297,10 @@ export function createMissions(ctx) {
     start,
     cancel,
     capture,
+    verlust(post) {
+      if (last === post) last = bases()[0]
+      if (funk?.angebot?.origin === post.id) funk.weiter()
+    },
     update,
     title,
     get current() {

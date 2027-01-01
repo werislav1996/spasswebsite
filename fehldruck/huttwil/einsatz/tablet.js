@@ -161,27 +161,49 @@ export function createTablet(ctx) {
     click('free', close)
     click('map', () => open('map'))
   }
-  function captured(post, first) {
+  function captured(post, first, etappe) {
     ctx.save(true)
     pause('won', 'opResult')
     modal.innerHTML = `<div class="opNotice dialog"><small>${first ? 'Mission 01 abgeschlossen' : 'Aussenposten gesichert'} · ${m.bases().length} / ${army.posts.length}</small>
     <h2>${esc(post.name)} gesichert</h2>
     <p>${first ? 'Ab jetzt kannst du Folgeaufträge starten oder Huttwil frei erkunden.' : 'Dieser Posten ist für Schnellreise und neue Aufträge bereit.'}</p>
+    ${etappe ? '<p class="opEtappe">' + esc(etappe) + '</p>' : ''}
     ${btn('jobs', 'Einsätze auswählen', 'primary')}${btn('free', 'Frei weiterspielen')}</div>`
     click('free', close)
     click('jobs', () => open('jobs'))
   }
-  function renderMap() {
+  function renderMap(fokus) {
+    const lage = ctx.welt.lage()
+    const ziele = ctx.welt.ziele()
+    const angriff = !lage.pausiert && lage.angriff
     content.innerHTML = `<div class="opMap"><div class="opAtlas"><canvas aria-label="Ortsplan, zum Markieren antippen"></canvas>
    <div class="opZoom"><button data-map="in">+</button><button data-map="out">−</button>
    <button data-map="location">Ich</button><button data-map="all">Alle</button></div><b>N ↑</b></div>
-   <div class="opList"><div id="opFocus"></div><div class="opListLabel">Posten · ${m.bases().length} / ${army.posts.length}</div><div id="opPosts"></div></div></div>`
+   <div class="opList"><div id="opFocus"></div><div id="opZiele"></div><div class="opListLabel">Posten · ${m.bases().length} / ${army.posts.length}</div><div id="opPosts"></div></div></div>`
     const detail = $('#opFocus'),
-      list = $('#opPosts')
+      list = $('#opPosts'),
+      punkte = $('#opZiele')
     function select(q) {
       const own = q.captured
-      detail.innerHTML = `<small>${q.id ? (own ? 'Gesichert' : 'Besetzt') : 'Markierung'} &nbsp; / &nbsp; ${Math.round(dist(p, q))} m</small>
-       <h3>${esc(q.name)}</h3><p>${q.id ? stationed(ctx, q) : 'Tippe auf die Karte, um ein Ziel zu wählen.'}</p>
+      const art =
+        q === angriff
+          ? 'Angriff · ' + lage.rest + ' s'
+          : own
+            ? q.id === lage.hauptposten
+              ? 'Hauptposten'
+              : 'Gesichert'
+            : q.id
+              ? 'Besetzt'
+              : q.welt
+                ? 'Einsatzziel'
+                : 'Markierung'
+      const info = q.info
+        ? esc(q.info)
+        : q.id
+          ? stationed(ctx, q) + (own ? ' · ' + ctx.besatzung.staerke(q) + ' Wachen' : '')
+          : 'Tippe auf die Karte, um ein Ziel zu wählen.'
+      detail.innerHTML = `<small>${art} &nbsp; / &nbsp; ${Math.round(dist(p, q))} m</small>
+       <h3>${esc(q.name)}</h3><p>${info}</p>
        ${!m.current ? btn('mark', ctx.phase === 'ac130' && q.id ? 'Als Absprungziel wählen' : 'Ziel setzen', 'primary') : ''}
        ${flight.air() ? btn('look', 'Sensor ausrichten') : ''}
        ${!m.story && own && ['foot', 'vehicle'].includes(ctx.phase) ? btn('go', 'Schnellreise') : ''}
@@ -204,11 +226,27 @@ export function createTablet(ctx) {
           close()
         })
       for (const row of list.children) row.classList.toggle('chosen', row.dataset.id === q.id)
+      for (const row of punkte.children) row.classList.toggle('chosen', row.dataset.welt === q.welt)
     }
-    for (const post of [...army.posts].sort(byDistance(p))) {
+    for (const q of ziele) {
+      const row = document.createElement('button')
+      row.dataset.welt = q.welt
+      row.innerHTML = `<i class="${q.range ? 'opFlak' : 'opLaster'}"></i><span>${esc(q.name)}</span><small>${Math.round(dist(p, q))} m</small>`
+      row.onclick = () => {
+        select(q)
+        map.choose(q)
+        detail.parentNode.scrollTop = 0
+      }
+      punkte.append(row)
+    }
+    const reihenfolge = byDistance(p)
+    for (const post of [...army.posts].sort(
+      (a, b) => Number(b === angriff) - Number(a === angriff) || reihenfolge(a, b),
+    )) {
       const row = document.createElement('button')
       row.dataset.id = post.id
-      row.innerHTML = `<i class="${post.captured ? 'own' : ''}"></i><span>${esc(post.name)}</span><small>${Math.round(dist(p, post))} m</small>`
+      if (post === angriff) row.className = 'opUmkaempft'
+      row.innerHTML = `<i class="${post.captured ? 'own' : ''}"></i><span>${esc(post.name)}</span><small>${post === angriff ? 'Angriff · ' + lage.rest + ' s' : Math.round(dist(p, post)) + ' m'}</small>`
       row.onclick = () => {
         select(post)
         map.choose(post)
@@ -223,7 +261,46 @@ export function createTablet(ctx) {
       $('.opZoom').append(airButton)
     }
     map.mount(content, select)
+    if (fokus) {
+      select(fokus)
+      map.choose(fokus)
+    }
   }
+
+  function feldzug(lage, konvoi) {
+    const { jetzt, gesamt, angriff, rest, ziel, pausiert } = lage
+    if (!jetzt) return ''
+    const titel = jetzt === gesamt ? 'Huttwil befreit' : 'Nächstes Ziel · ' + ziel + ' Posten halten'
+    const flakHinweis =
+      lage.flak === lage.stellungen
+        ? 'Alle Flak-Stellungen sind ausgeschaltet.'
+        : 'Die übrigen Flak-Stellungen kannst du auf der Karte markieren und ausschalten.'
+    const hinweis =
+      jetzt === gesamt
+        ? '<p>Alle Posten sind gesichert. Solange du sie hältst, gibt es keine automatischen Gegenangriffe. Du kannst Huttwil weiter erkunden und Aufträge starten.</p>'
+        : `<p>Dein Hauptposten ${esc(m.get(lage.hauptposten)?.name)} bleibt sicher. Hilf den Wachen an den übrigen Posten. Nach 120 Sekunden zählt, ob noch Feinde in der Zone sind. Abgefangener Nachschub verzögert den nächsten Angriff.</p>`
+    const leiste = Array.from(
+      { length: gesamt },
+      (_, i) => '<i class="' + (i < jetzt ? 'own' : i < ziel ? 'next' : '') + '"></i>',
+    ).join('')
+    let html = `<div class="opFeldzug"><details>
+      <summary><b>${titel}</b><span>${jetzt} / ${gesamt} Posten · ${lage.flak} / ${lage.stellungen} Flak${pausiert ? ' · pausiert' : ''}</span>
+      <div class="opFortschritt" aria-hidden="true">${leiste}</div></summary>
+      ${hinweis}
+      <p>${flakHinweis} Die Luftunterstützung bleibt jederzeit verfügbar.</p>
+      <p>Beststand ${lage.rekord} / ${gesamt} · ${lage.verteidigt} verteidigt · ${lage.verloren} verloren · ${lage.rueckerobert} zurückerobert · ${lage.abgefangen} Lieferungen gestoppt · ${lage.geliefert} durchgekommen</p>
+      ${!pausiert ? btn('lage', 'Auf Karte zeigen') : ''}
+      </details>`
+    if (angriff && !pausiert)
+      html += `<div class="opEreignis dringend"><strong>Angriff · ${esc(angriff.name)} · ${rest} s</strong>
+       ${btn('abwehr', 'Auf Karte zeigen')}${['vehicle', 'foot'].includes(ctx.phase) ? btn('verteidigen', 'Schnellreise', 'primary') : ''}</div>`
+    if (konvoi)
+      html += `<div class="opEreignis"><strong>${esc(konvoi.name)}</strong>${btn('lieferung', 'Verfolgen')}</div>`
+    if (lage.hilfe && !pausiert)
+      html += `<div class="opEreignis"><strong>Alarm ${lage.alarm} · Verstärkung bei ${esc(lage.hilfe.name)}</strong>${btn('alarm', 'Auf Karte zeigen')}</div>`
+    return html + '</div>'
+  }
+
   function jobs() {
     const base = m.base(),
       current = m.current,
@@ -231,6 +308,9 @@ export function createTablet(ctx) {
       choices = m.choices(),
       fronten = m.story?.fronten?.() ?? []
     let html = section('Einsätze', m.completed + ' abgeschlossen · ' + m.bases().length + ' Posten gesichert')
+    const lage = ctx.welt.lage()
+    const konvoi = ctx.welt.ziele().find((q) => q.welt.startsWith('konvoi/'))
+    html += feldzug(lage, konvoi)
     const angebot = m.empfang()
     if (angebot) {
       const q = m.get(angebot.target)
@@ -303,6 +383,16 @@ export function createTablet(ctx) {
       )
     if (!current && m.records.ausgabe?.paper) html += btn('zeitung', 'Letzte Ausgabe lesen')
     content.innerHTML = html
+    if ($('#op_lage')) click('lage', () => open('map', lage.angriff || ctx.welt.ziele()[0]))
+    if ($('#op_abwehr')) click('abwehr', () => open('map', lage.angriff))
+    if ($('#op_verteidigen')) click('verteidigen', () => ctx.travel(lage.angriff))
+    if ($('#op_alarm')) click('alarm', () => open('map', lage.hilfe))
+    if (konvoi)
+      click('lieferung', () => {
+        m.waypoint(konvoi)
+        if (flight.air()) flight.focus(konvoi)
+        close()
+      })
     if (angebot) {
       click('funk', () => {
         if (m.start(angebot.kind)) close()
@@ -532,7 +622,7 @@ export function createTablet(ctx) {
       system()
     })
   }
-  function open(key) {
+  function open(key, fokus) {
     if (['intro', 'dead'].includes(ctx.phase)) return
     pause(key, 'opOverlay')
     dock()
@@ -541,9 +631,15 @@ export function createTablet(ctx) {
     tab.setAttribute('aria-pressed', 'true')
     tab.scrollIntoView({ block: 'nearest', inline: 'nearest' })
     content = $('#opContent')
-    ;({ map: renderMap, jobs, air, cars, intel, pause: system, arms: () => ctx.arsenal.mount(content) })[
-      key
-    ]()
+    ;({
+      map: () => renderMap(fokus),
+      jobs,
+      air,
+      cars,
+      intel,
+      pause: system,
+      arms: () => ctx.arsenal.mount(content),
+    })[key]()
     content.scrollTop = 0
   }
   root.addEventListener('click', (e) => {

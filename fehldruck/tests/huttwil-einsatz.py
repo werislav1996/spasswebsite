@@ -3,6 +3,8 @@
 python3 fehldruck/tests/huttwil-einsatz.py [--optik-bilder ORDNER]
 Mit --spielprobe ORDNER die Missionen 01 bis 09 über Touch mit regulärem Schaden prüfen.
 Mit --pc-spielprobe dieselben Missionen mit Maus und Tastatur ohne Bilder prüfen.
+Mit --welt-bilder ORDNER die dynamische Welt per Touch prüfen.
+Mit --pc-welt-bilder ORDNER die dynamische Welt am Desktop prüfen.
 Mit --kapitel-bilder ORDNER die sechs neuen Missionen über das Tablet prüfen.
 Mit --nah-bilder ORDNER Minikarte, Touch und den Sturz an der Brocki prüfen.
 Mit --last DATEI die sieben Stationen, 50 Zoomwechsel und eine erzwungene
@@ -30,11 +32,14 @@ aufnahmen.add_argument('--optik-bilder', type=Path)
 aufnahmen.add_argument('--flug-bilder', type=Path)
 aufnahmen.add_argument('--nah-bilder', type=Path)
 aufnahmen.add_argument('--kapitel-bilder', type=Path)
+aufnahmen.add_argument('--welt-bilder', type=Path)
+aufnahmen.add_argument('--pc-welt-bilder', type=Path)
 aufnahmen.add_argument('--spielprobe', type=Path)
 aufnahmen.add_argument('--pc-spielprobe', action='store_true')
 aufnahmen.add_argument('--last', type=Path)
 args = parser.parse_args()
-bilder = args.optik_bilder or args.flug_bilder or args.nah_bilder or args.kapitel_bilder or args.spielprobe
+welt = args.welt_bilder or args.pc_welt_bilder
+bilder = welt or args.optik_bilder or args.flug_bilder or args.nah_bilder or args.kapitel_bilder or args.spielprobe
 
 source = (GAME / 'huttwil/einsatz/spiel.js').read_text(encoding='utf-8')
 hook = '  function frame(now) {'
@@ -108,8 +113,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Probe, directory=GAME.parent)
     browser = pw.chromium.launch(
         executable_path=None if Path(pw.chromium.executable_path).exists() else which('chromium'),
         args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-dev-shm-usage'])
-    mobil = not args.pc_spielprobe
-    page = browser.new_page(has_touch=mobil, is_mobile=mobil, device_scale_factor=2 if bilder else 1,
+    mobil = not (args.pc_spielprobe or args.pc_welt_bilder)
+    page = browser.new_page(has_touch=mobil, is_mobile=mobil, device_scale_factor=2 if mobil and bilder else 1,
                             viewport={'width': 810, 'height': 392} if mobil else {'width': 1440, 'height': 900})
     auswahl = page.tap if mobil else page.click
     page.set_default_timeout(260000)
@@ -201,6 +206,14 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Probe, directory=GAME.parent)
         if bilder:
             bilder.mkdir(parents=True, exist_ok=True)
         pruefen(page, cdp, touch, ausrichtung, aufnahme, mobil)
+        browser.close()
+        assert not errors, errors
+        raise SystemExit(0)
+
+    if welt:
+        from huttwil_welt import pruefen
+        bilder.mkdir(parents=True, exist_ok=True)
+        pruefen(page, touch, ausrichtung, aufnahme, mobil, start)
         browser.close()
         assert not errors, errors
         raise SystemExit(0)

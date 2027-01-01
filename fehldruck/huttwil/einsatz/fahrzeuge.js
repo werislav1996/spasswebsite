@@ -25,6 +25,7 @@ export function createVehicles(ctx) {
   const { player: p, height } = ctx
   const saved = ctx.saved?.vehicles
   const list = []
+  const pausiert = []
   const orders = new Set(saved?.orders)
   let raids = saved?.raids || 0
   let current = null,
@@ -83,7 +84,7 @@ export function createVehicles(ctx) {
   }
   function save() {
     // Niemals Objekte des laufenden Spiels als veränderliche Kopien zurückgeben.
-    const world = [...list.filter((v) => !v.story), ...(reservation?.waiting ?? [])]
+    const world = [...list.filter((v) => !v.story), ...pausiert, ...(reservation?.waiting ?? [])]
     const units = world.map((v) => ({
       ...v,
       mode: v === current ? 'park' : v.mode,
@@ -96,6 +97,7 @@ export function createVehicles(ctx) {
     return { orders: [...orders], raids, serial, units: JSON.parse(JSON.stringify(units)) }
   }
   function contains(x, z, r = 0.3, ignore) {
+    if (ctx.flugabwehr?.contains?.(x, z, r)) return true
     return list.some((v) => {
       if (v === ignore) return false
       const c = fuhrpark[v.kind],
@@ -125,9 +127,37 @@ export function createVehicles(ctx) {
     const pos = lane.length ? { ...lane[0], yaw: bearing(lane[0], lane[1]) } : space.park(post, c)
     if (!pos) return
     const v = spawn(kind, pos, patrol ? 'patrol' : 'route', true)
-    Object.assign(v, { path: lane, next: 1, sign: 1, troops: !patrol, home: point(post) })
+    Object.assign(v, { path: lane, next: 1, sign: 1, troops: !patrol && !!c.seats.length, home: point(post) })
     if (!patrol) v.postId = post.id
     return v
+  }
+  // Nachschub und Fernpatrouille sind normale feindliche Weltfahrzeuge.
+  function fernfahrt(path, post, { voraus, streife = false } = {}) {
+    const pos = { ...path[0], yaw: bearing(path[0], path[1]) }
+    const v = spawn(voraus || streife ? 'Humvee' : 'BTR80', pos, 'fernfahrt', true)
+    if (streife) v.name = 'Humvee · Fernpatrouille'
+    return Object.assign(v, {
+      nachschub: !streife,
+      streife,
+      path,
+      next: 1,
+      sign: 1,
+      home: point(post),
+      troops: !streife && !voraus,
+      voraus,
+    })
+  }
+  function nachschubPause(pause) {
+    if (!pause) {
+      list.push(...pausiert.splice(0))
+      return
+    }
+    for (let i = list.length - 1; i >= 0; i--) {
+      const v = list[i]
+      if ((!v.nachschub && !v.streife) || !v.hostile) continue
+      pausiert.push(v)
+      remove(v)
+    }
   }
   function approachFlight(kind, lz, post, rope) {
     const c = fuhrpark[kind]
@@ -149,6 +179,31 @@ export function createVehicles(ctx) {
     })
     return v
   }
+  function gunship(post, yaw = 0) {
+    const q = forward(post, yaw + 1.29, 98)
+    const v = spawn(
+      'Apache',
+      { ...q, y: space.obstacle(q.x, q.z, 7.4) + 36, yaw: bearing(q, post) },
+      'cover',
+      true,
+    )
+    return Object.assign(v, { home: point(post), postId: post.id, orbit: bearing(post, q) })
+  }
+  // Einzelne Einsatzfahrzeuge zählen nicht als reguläre Postenwelle.
+  // Das Tag geht beim Aussteigen mit an die Infanterie.
+  function verstaerkung(post, kind, tag, rope = false) {
+    if (!post || !tag || !Object.hasOwn(fuhrpark, kind)) return null
+    const c = fuhrpark[kind]
+    let v
+    if (c.apache) v = gunship(post)
+    else if (c.air) {
+      const lz = space.landing(post, c, rope)
+      if (lz) v = approachFlight(kind, lz, post, rope)
+    } else v = spawnRoad(kind, post)
+    if (!v) return null
+    v.story = tag
+    return v
+  }
   // Reguläre Verstärkung rückt einmal pro umkämpftem Posten an.
   // Erst ein freiwilliger Verteidigungsauftrag löst eine weitere Welle aus.
   function reinforce(post, counter = false) {
@@ -165,16 +220,7 @@ export function createVehicles(ctx) {
     const heli = lz && approachFlight(kind, lz, post, fast)
     // Separates Begleitflugzeug. Es bleibt auch beim Verlust des Transporters aktiv.
     if (!road && !heli) return false
-    if (first || wave % 3 === 0) {
-      const q = forward(post, (lz?.yaw || 0) + 1.29, 98)
-      const gunship = spawn(
-        'Apache',
-        { ...q, y: space.obstacle(q.x, q.z, 7.4) + 36, yaw: bearing(q, post) },
-        'cover',
-        true,
-      )
-      Object.assign(gunship, { home: point(post), postId: post.id, orbit: bearing(post, q) })
-    }
+    if (first || wave % 3 === 0) gunship(post, lz?.yaw)
     if (counter) raids++
     else orders.add(post.id)
     ctx.dirty()
@@ -255,6 +301,11 @@ export function createVehicles(ctx) {
     ctx.dirty()
   }
   function startDrop(v) {
+    if (!v.troops) {
+      v.speed = v.turn = 0
+      changeMode(v, 'guard')
+      return
+    }
     const ground = height(v.x, v.z)
     Object.assign(v, {
       mode: 'deploy',
@@ -377,12 +428,14 @@ export function createVehicles(ctx) {
     }
     return true
   }
+  function fortsetzen(v) {
+    if (!v?.id || !Object.hasOwn(fuhrpark, v.kind) || list.some((u) => u.id === v.id)) return null
+    installStation(v)
+    list.push(v)
+    return v
+  }
   if (saved?.units) {
-    for (const u of saved.units) {
-      if (!Object.hasOwn(fuhrpark, u.kind)) continue
-      installStation(u)
-      list.push(u)
-    }
+    for (const u of saved.units) fortsetzen(u)
   } else {
     // Patrouillen abseits des Absprunggebiets. Keine weiteren Wellen pro
     // Bild erzeugen. Sie bewegen sich erst in der Nähe des Spielers.
@@ -480,6 +533,15 @@ export function createVehicles(ctx) {
   }
   function enter(v) {
     const c = fuhrpark[v.kind]
+    if (v.nachschub || v.streife) {
+      // Übernommene Fahrzeuge bleiben nach Ende der Lieferung beim Spieler.
+      v.stock = true
+      v.name = c.title
+      delete v.streife
+      delete v.nachschub
+      delete v.path
+      delete v.voraus
+    }
     Object.assign(v, {
       mode: 'drive',
       hostile: false,
@@ -640,8 +702,11 @@ export function createVehicles(ctx) {
     v.age = 0
   }
   function road(v, c, dt) {
+    const fernfahrt = v.mode === 'fernfahrt'
+    if ((v.nachschub || v.streife) && v.mode === 'withdraw' && v.age > 18 && dist(p, v) > 160) v.remove = true
     if (v.antriebsausfall) {
       if (v.mode === 'route') startDrop(v)
+      if (v.nachschub || v.streife) v.speed = v.turn = 0
       return
     }
     const patrol = v.mode === 'patrol'
@@ -652,13 +717,22 @@ export function createVehicles(ctx) {
         v.sign *= -1
         v.next = v.sign > 0 ? 1 : v.path.length - 2
       } else if (v.mode === 'withdraw') v.remove = true
-      else startDrop(v)
+      else if (!fernfahrt) startDrop(v)
       return
     }
     const d = dist(target, v)
     const course = bearing(v, target)
-    const yaw = angular(v.yaw, course + (v.sign < 0 ? PI : 0), dt * 1.87)
-    const speed = approach(v.speed, (patrol ? 4.9 : 8.35) * (v.laufwerk ? 0.52 : 1) * v.sign, dt * 5.4)
+    // Die lange Fahrzeugfront lenkt schon vor dem Scheitelpunkt einer
+    // Kurve ein. Der Schwerpunkt bleibt auf der vermessenen Fahrbahn.
+    const next = fernfahrt && v.path[v.next + 1]
+    const turn = next && d < 2 ? (angle(bearing(target, next) - course) * (2 - d)) / 4 : 0
+    const yaw = angular(v.yaw, course + turn + (v.sign < 0 ? PI : 0), dt * 1.87)
+    let limit = (patrol ? 4.9 : 8.35) * (v.laufwerk ? 0.52 : 1)
+    if (fernfahrt && v.voraus) {
+      const lead = list.find((u) => u.id === v.voraus)
+      if (lead) limit = min(limit, max(0, dist(v, lead) - 9))
+    }
+    const speed = approach(v.speed, limit * v.sign, dt * 5.4)
     const step = min(d, abs(speed) * dt)
     const q = forward(v, course, step)
     if (space.fits(q.x, q.z, yaw, c, v) && !(ctx.phase === 'foot' && dist(p, q) < c.width * 0.58 + 1.45)) {
@@ -669,6 +743,9 @@ export function createVehicles(ctx) {
       if (step >= d - 0.008) v.next += v.sign
     } else {
       v.speed = v.turn = 0
+      // Bei engen Einmündungen zuerst einschlagen. Sonst prüft der Wagen
+      // aus dem Stand immer wieder denselben blockierten Lenkwinkel.
+      if (fernfahrt && space.fits(v.x, v.z, yaw, c, v)) v.yaw = yaw
       v.blocked = (v.blocked || 0) + dt
       if (v.blocked > 1.7) {
         if (patrol) {
@@ -676,7 +753,7 @@ export function createVehicles(ctx) {
           v.next += v.sign
           v.blocked = 0
         } else if (v.mode === 'route') startDrop(v)
-        else v.remove = true
+        else if (!fernfahrt) v.remove = true
       }
     }
     orient(v, c, dt)
@@ -811,6 +888,7 @@ export function createVehicles(ctx) {
   function ai(v, c, dt) {
     switch (v.mode) {
       case 'patrol':
+      case 'fernfahrt':
       case 'route':
       case 'withdraw':
         road(v, c, dt)
@@ -999,6 +1077,10 @@ export function createVehicles(ctx) {
     damage,
     threats,
     reinforce,
+    verstaerkung,
+    fortsetzen,
+    fernfahrt,
+    nachschubPause,
     interact,
     seat,
     driveCamera,

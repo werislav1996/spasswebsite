@@ -41,12 +41,12 @@ export function createInfantry(ctx) {
     serial = saved.serial ?? 0
   for (const p of posts) p.captured = saved.posts?.includes(p.id) ?? false
 
-  function add(id, p, kind, opts = {}) {
+  function add(id, p, kind, opts = {}, reserve) {
     if (index.has(id)) return index.get(id)
     if (dead.has(id) || (!opts.deployed && map.byId.get(opts.postId)?.captured)) return
     const data = roles[kind] ?? roles.soldat,
-      s = changes.get(id)
-    const pos = s ?? p
+      s = reserve ?? changes.get(id)
+    const pos = reserve ? p : s ?? p
     const u = {
       id,
       kind,
@@ -98,7 +98,7 @@ export function createInfantry(ctx) {
       add(u.id, u, u.kind, { postId: u.postId, deployed: true })
     }
 
-  function deploy(x, y, z, postId, kind = 'soldat', sourceId, story) {
+  function deploy(x, y, z, postId, kind = 'soldat', sourceId, story, reserve) {
     const id = (story ? 'story/' + story + '/' : 'trupp/') + (sourceId ?? ++serial)
     if (index.has(id)) return index.get(id)
     if (dead.has(id)) return
@@ -114,11 +114,13 @@ export function createInfantry(ctx) {
           !units.some((u) => u.hp > 0 && u.layer === 'street' && dist(p, u) < 1.25),
       ) ?? map.free(x, z, 35)
     if (!p) return
-    const u = add(id, p, kind, { postId, deployed: true, story })
-    u.alert = ctx.time + 10
-    u.next = ctx.time + 1.2
-    u.yaw = toward(u, ctx.player)
-    u.spotted = ctx.time + 3
+    const u = add(id, p, kind, { postId, deployed: true, story }, reserve)
+    if (!reserve) {
+      u.alert = ctx.time + 10
+      u.next = ctx.time + 1.2
+      u.yaw = toward(u, ctx.player)
+    }
+    u.spotted = ctx.time + (reserve?.sichtbar ?? 3)
     ctx.dirty()
     return u
   }
@@ -179,7 +181,7 @@ export function createInfantry(ctx) {
     )
   }
   function remaining(post) {
-    return enemies(post).length + (ctx.vehicles?.threats(post) ?? 0)
+    return enemies(post).length + (ctx.vehicles?.threats(post) ?? 0) + (ctx.welt?.sperrt(post) ?? 0)
   }
 
   function save() {
@@ -585,7 +587,7 @@ export function createInfantry(ctx) {
         const defenders = enemies(post)
         // Letzte Verteidiger bleiben beim Räumen auch hinter einer Fassade auf der Karte.
         if (defenders.length <= 3) for (const u of defenders) u.spotted = Math.max(t + 4, u.spotted)
-        if (!defenders.length && !ctx.vehicles?.threats(post)) {
+        if (!defenders.length && !ctx.vehicles?.threats(post) && !ctx.welt?.sperrt(post)) {
           post.captured = true
           ctx.onCapture(post)
           ctx.dirty()
@@ -602,6 +604,11 @@ export function createInfantry(ctx) {
     raycast,
     damage,
     deploy,
+    reserve(u) {
+      const { x, y, z, hp, yaw, kind, heal } = u
+      const sichtbar = Math.max(0, u.spotted - ctx.time)
+      return { x, y, z, hp, yaw, kind, heal, sichtbar, injury: hits.save(u), squad: squad.save(u) }
+    },
     storySpawn,
     storyAlive,
     storyClear,

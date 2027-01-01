@@ -80,6 +80,20 @@ export function createMap(ctx) {
     }
     c.stroke()
     const q = missions.objective()
+    const lage = ctx.welt.lage()
+    const ziele = ctx.welt.ziele()
+    for (const f of ziele) {
+      if (!f.range) continue
+      const aktiv = f.welt === pick?.welt || f.welt === q?.welt
+      c.beginPath()
+      c.arc(...xy(f), f.range * k, 0, Math.PI * 2)
+      c.fillStyle = aktiv ? '#ff765b1c' : '#ff765b09'
+      c.fill()
+      c.strokeStyle = aktiv ? red : '#ff876980'
+      c.setLineDash([5, 5])
+      c.stroke()
+      c.setLineDash([])
+    }
     if (q) {
       c.beginPath()
       c.moveTo(...xy(player))
@@ -107,13 +121,14 @@ export function createMap(ctx) {
     for (const p of posts) {
       const [a, b] = xy(p),
         selected = p === q || p === pick
-      const color = p.captured ? mint : red
+      const angriff = p === lage.angriff && !lage.pausiert
+      const color = angriff ? gold : p.captured ? mint : red
       c.beginPath()
       c.arc(a, b, p.radius * k, 0, Math.PI * 2)
       c.fillStyle = color + '1f'
       c.fill()
-      c.strokeStyle = color + '66'
-      c.lineWidth = 1
+      c.strokeStyle = angriff ? color : color + '66'
+      c.lineWidth = angriff ? 3 : 1
       c.stroke()
       c.save()
       c.translate(a, b)
@@ -124,12 +139,43 @@ export function createMap(ctx) {
       c.lineWidth = 2
       c.strokeRect(-6, -6, 12, 12)
       c.restore()
-      if (k >= 0.63 || selected) {
+      if (k >= 0.63 || selected || angriff) {
         c.fillStyle = '#101f22e8'
         c.fillRect(a + 9, b - 9, c.measureText(p.name).width + 8, 18)
-        c.fillStyle = selected ? gold : '#f4f0df'
+        c.fillStyle = selected || angriff ? gold : '#f4f0df'
         c.fillText(p.name, a + 13, b + 4)
       }
+    }
+    for (const ziel of ziele) {
+      const [a, b] = xy(ziel)
+      if (a < -9 || b < -9 || a > w + 9 || b > h + 9) continue
+      const farbe = ziel.range ? red : gold
+      c.fillStyle = '#0b181b'
+      c.strokeStyle = farbe
+      c.lineWidth = 2
+      c.beginPath()
+      c.arc(a, b, 9, 0, Math.PI * 2)
+      c.fill()
+      c.stroke()
+      c.fillStyle = farbe
+      if (ziel.range) {
+        c.beginPath()
+        c.moveTo(a - 5, b + 2)
+        c.lineTo(a, b - 4)
+        c.lineTo(a + 5, b + 2)
+        c.stroke()
+        c.fillRect(a - 4, b + 4, 8, 1.5)
+      } else {
+        c.fillRect(a - 6, b - 3, 7, 6)
+        c.fillRect(a + 2, b - 2, 3, 5)
+      }
+      if (ziel.welt !== pick?.welt && ziel.welt !== q?.welt && k < 0.65) continue
+      const breite = c.measureText(ziel.name).width + 10
+      const links = clamp(a + breite + 12 < w ? a + 12 : a - breite - 12, 0, w - breite)
+      c.fillStyle = '#101f22ed'
+      c.fillRect(links, b - 10, breite, 20)
+      c.fillStyle = farbe
+      c.fillText(ziel.name, links + 5, b + 4)
     }
     const train = missions.story?.train?.()
     for (const landmark of [ctx.monument, train]) {
@@ -146,7 +192,7 @@ export function createMap(ctx) {
         c.fillText(landmark.name, a + 13, b + 4)
       }
     }
-    if (q && !q.id) {
+    if (q && !q.id && !q.welt) {
       c.strokeStyle = gold
       c.lineWidth = 3
       c.beginPath()
@@ -220,7 +266,7 @@ export function createMap(ctx) {
       if (!anchor || Math.hypot(e.clientX - anchor.x, e.clientY - anchor.z) > 7) return
       const point = { x: x + (e.offsetX - w / 2) / k, z: z + (e.offsetY - h / 2) / k, name: 'Wegpunkt' }
       if (!ctx.floor.inside(point.x, point.z)) return
-      const nearest = [...infantry.posts, ctx.monument, missions.story?.train?.()]
+      const nearest = [...ctx.welt.ziele(), ...infantry.posts, ctx.monument, missions.story?.train?.()]
         .filter(Boolean)
         .sort(byDistance(point))[0]
       pick = dist(point, nearest) * k < 19 ? nearest : point

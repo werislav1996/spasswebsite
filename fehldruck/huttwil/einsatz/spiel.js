@@ -9,6 +9,10 @@ import { createFoot } from './fuss.js'
 import { amLift } from '../westlift.js'
 import { createMissions, saveKey, readWorld, byDistance, dist, clamp } from './auftraege.js'
 import { createArsenal } from './arsenal.js'
+import { feldzug } from './welt.js'
+import { besatzung } from './besatzung.js'
+import { versorgung } from './versorgung.js'
+import { flugabwehr } from './flugabwehr.js'
 import { createVehicles } from './fahrzeuge.js'
 import { createInfantry } from './posten.js'
 import { createCombat } from './gefecht.js'
@@ -97,6 +101,13 @@ export async function startEinsatz(ctx) {
   const bodenwaffen = bodenwaffen142(scene)
   ctx.arsenal = createArsenal(ctx)
   ctx.flight = createAir(ctx)
+  ctx.flugabwehr = flugabwehr(ctx, saved.welt?.flugabwehr, (q) => {
+    const lage = ctx.welt.lage()
+    ctx.toast(q.name + ' zerstört · Flugabwehr ' + lage.flak + ' / ' + lage.stellungen)
+  })
+  ctx.besatzung = besatzung(ctx)
+  ctx.versorgung = versorgung(ctx, saved.welt?.versorgung)
+  ctx.welt = feldzug(ctx, saved.welt)
   Object.assign(ctx, { suspend, resume })
   ctx.ui = createTablet(ctx)
   ctx.strip = createContactStrip(ctx)
@@ -197,6 +208,7 @@ export async function startEinsatz(ctx) {
     life.abort()
     suspend('title')
     ctx.missions.stopStory('death')
+    ctx.welt.dispose()
     ctx.vehicles.dispose()
     ctx.strip.dispose?.()
     ctx.strip.reset()
@@ -283,6 +295,7 @@ export async function startEinsatz(ctx) {
         clock: { stunde, wetter, modus },
         muted: ctx.muted,
         missions: ctx.missions.save(),
+        welt: ctx.welt.save(),
         infantry: ctx.infantry.save(),
         vehicles: ctx.vehicles.save(),
         arsenal: ctx.arsenal.save(),
@@ -315,6 +328,8 @@ export async function startEinsatz(ctx) {
     if (ctx.missions.story || !post?.captured) return false
     if (ctx.vehicles.current) ctx.vehicles.leave()
     ctx.lift = null
+    // Die Wachen am alten Standort sollen nach der Schnellreise sofort ruhen.
+    ctx.besatzung.stop()
     clearGround(post)
     const room = ctx.innen.raeume.find((r) => r.key === post.id)
     p.pitch = -0.08
@@ -413,7 +428,7 @@ export async function startEinsatz(ctx) {
     if (!['foot', 'vehicle'].includes(ctx.phase) || ctx.time < check) return
     check = ctx.time + 0.6
     const target = ctx.infantry.posts.filter((q) => !q.captured).sort(byDistance(p))[0]
-    if (!target || dist(p, target) > 88 || p.y - target.y > 25) return
+    if (!target || dist(p, target) > 88 || p.y - target.y > 25 || ctx.welt.sperrt(target)) return
     if (ctx.time < nextWave && dist(p, target) > target.radius) return
     if (ctx.vehicles.reinforce(target)) {
       nextWave = ctx.time + 52
@@ -478,6 +493,7 @@ export async function startEinsatz(ctx) {
     if (ctx.phase === 'foot') ctx.foot.camera(dt)
     ctx.effects(dt)
     ctx.missions.update(dt)
+    if (!ctx.paused && ctx.phase !== 'dead') ctx.welt.update(dt)
     // Auch eine gescheiterte Rettung oder eine abgelaufene Frist beendet den Schritt.
     if (ctx.phase === 'dead') return
     if (ctx.time - ctx.lastHit > 8 && p.hp < 100) p.hp = Math.min(100, p.hp + dt * 6)
