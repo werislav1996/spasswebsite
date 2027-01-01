@@ -232,12 +232,24 @@ def combat_checks(page):
         audio.events([{type:'weaponSwitch',weapon:2}],ssg.p,ssg.s);
         check(!voices().length,'reload after switch');
         const pump=action(3);
+        record('Futterflinte','Bereit');
         pump.tick(.05,true);
-        for(let i=0;i<7;i++)pump.tick(.05);
+        record('Futterflinte','Schuss');
+        for(let i=1;i<=7;i++){
+            pump.tick(.05);
+            if(i===3)record('Futterflinte','Nachglühen');
+            if(i===7)record('Futterflinte','Hülsenauswurf');
+        }
         check(r.lastWeaponPose.pump>0&&voices().length>0,'pump');
         audio.pause(true);
         check(!audio.voices.size,'reload after pause');
         audio.pause(false);
+        for(let i=0;i<6;i++){
+            pump.tick(.05);
+            if(i===1)record('Futterflinte','Pumpgriff hinten');
+        }
+        check(r.lastWeaponPose.pump===0,'fore-end must return after cycling');
+        record('Futterflinte','Pumpgriff vorn');
         action(4).tick(.016,true);
         check(playing('launcher')===1,'duplicate rocket sound');
         const plasma=action(6,true);
@@ -256,11 +268,14 @@ def combat_checks(page):
         for(let i=0;i<6;i++)bfg.tick(.05);
         check(!r.lastWeaponPose.charging&&bfg.s.stats.shots===1&&bfg.s.projectiles.length===1,'BFG release');
         const saw=action(8);
+        record('Nahkampf','Säge · bereit');
         const air=saw.tick(.05,true);
+        record('Nahkampf','Säge · Leerlauf');
         check(air.sawing&&!air.sawContact,'chain in air');
         saw.s.enemies=[Object.assign(saw.enemy,{x:saw.p.x-1})];
         for(let i=0;i<3;i++)saw.tick(.05,true);
         check(r.lastWeaponPose.sawContact&&playing('sawcontact')===1,'saw contact');
+        record('Nahkampf','Säge · Kontakt');
         check(!saw.tick(.05).sawing,'saw release');
         const gatling=action(5);
         const phases=[.05,.049,.05,.012,.047,.05].map(dt=>gatling.tick(dt,true).rotor);
@@ -270,8 +285,12 @@ def combat_checks(page):
         for(let i=0;i<15;i++)gatling.tick(.05);
         check(r.lastWeaponPose.ready&&!r.lastWeaponPose.spin,'Gatling rest');
         const paw=action(1,true);
-        check(paw.tick(.02,true).frame===1&&paw.tick(.05).frame===2,'paw windup and strike');
+        check(paw.tick(.02,true).frame===1,'paw windup');
+        record('Nahkampf','Pfote · Ausholen');
+        check(paw.tick(.05).frame===2,'paw strike');
+        record('Nahkampf','Pfote · Schlag');
         paw.tick(.05);check(paw.tick(.05).frame===3,'paw recovery');
+        record('Nahkampf','Pfote · Rückzug');
         const hud=new TedoomHUD(document.createElement('canvas'));
         for(const slot of [1,2,3,4,5,6,7,8,9]){
             const {s,p}=scene(slot),box=TedoomHUD.HOTSPOTS[slot]||TedoomHUD.HOTSPOTS.aux;
