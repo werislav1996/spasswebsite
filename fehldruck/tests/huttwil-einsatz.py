@@ -1,6 +1,7 @@
 """Beschleunigter Integrationstest im Browser mit echten Huttwil-Daten.
 
 python3 fehldruck/tests/huttwil-einsatz.py [--optik-bilder ORDNER]
+Mit --kapitel-bilder ORDNER die sechs neuen Missionen über das Tablet prüfen.
 Mit --nah-bilder ORDNER Minikarte, Touch und den Sturz an der Brocki prüfen.
 Mit --last DATEI die sieben Stationen, 50 Zoomwechsel und eine erzwungene
 WebGL-Wiederherstellung mit fortlaufender Ausgabe prüfen.
@@ -25,9 +26,10 @@ aufnahmen = parser.add_mutually_exclusive_group()
 aufnahmen.add_argument('--optik-bilder', type=Path)
 aufnahmen.add_argument('--flug-bilder', type=Path)
 aufnahmen.add_argument('--nah-bilder', type=Path)
+aufnahmen.add_argument('--kapitel-bilder', type=Path)
 aufnahmen.add_argument('--last', type=Path)
 args = parser.parse_args()
-bilder = args.optik_bilder or args.flug_bilder or args.nah_bilder
+bilder = args.optik_bilder or args.flug_bilder or args.nah_bilder or args.kapitel_bilder
 
 source = (GAME / 'huttwil/einsatz/spiel.js').read_text(encoding='utf-8')
 hook = '  function frame(now) {'
@@ -196,6 +198,12 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Probe, directory=GAME.parent)
         raise SystemExit(0)
     if bilder:
         bilder.mkdir(parents=True, exist_ok=True)
+        if args.kapitel_bilder:
+            from huttwil_kapitel import pruefen
+            pruefen(page, cdp, touch, ausrichtung, aufnahme)
+            browser.close()
+            assert not errors, errors
+            raise SystemExit(0)
         if args.nah_bilder:
             from huttwil_nahbereich import pruefen
             pruefen(page, cdp, touch, ausrichtung, aufnahme)

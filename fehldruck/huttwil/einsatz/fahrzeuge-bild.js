@@ -2,6 +2,7 @@
 import { waermeWagen, waermePerson } from '../../swiss-waerme.js'
 import { helikopter } from '../../werkhof-flugmodell88.js'
 import { createCrew, soldier } from './crew.js'
+import { bison } from './bison.js'
 import { loadModel, fahrzeuglager, fuhrpark, sichtweite } from './fahrzeuge-modelle.js'
 import { nebelgrenze } from './flugsicht.js'
 import { dist, angle } from './fahrzeuge-raum.js'
@@ -277,6 +278,7 @@ export function werkstatt(ctx, release) {
         })
         if (a.mount) a.mountRest = a.mount.position.z
         if (c.air) a.nose = noseMount(body, c)
+        if (v.bison) bison(ctx.model.kit, a)
         if (c.tank) a.tracks = tracks(body)
         if (c.btr || c.hum) a.wheel = cockpit(body, c)
         if (c.hum) {
@@ -307,7 +309,7 @@ export function werkstatt(ctx, release) {
     if (a.materials) for (const m of a.materials.values()) m.dispose()
     a.body?.traverse((n) => {
       if (n.isInstancedMesh) {
-        if (a.c.apache) n.geometry.dispose()
+        if (a.c.apache || v.bison) n.geometry.dispose()
         n.dispose()
       }
     })

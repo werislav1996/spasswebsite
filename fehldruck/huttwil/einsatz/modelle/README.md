@@ -10,3 +10,5 @@ Die folgenden vier Modelle wurden unter [CC BY 4.0](https://creativecommons.org/
 Der K-71 Steinbock ist ein fiktiver Eigenentwurf für FEHLDRUCK.
 
 Die GLB-Dateien stammen unverändert aus der FEHLDRUCK-Fahrzeugwerkstatt 3. Die Huttwil-Version steuert die vorhandenen Drehpunkte in Echtzeit an. Sie ergänzt am Black Hawk und am Mi-8 eine schwenkbare Waffenstation mit Optik, im Humvee und im BTR-80 die Lenkung und am K-71 die laufenden Ketten. Rauch und Verfärbungen zeigen Schäden. Der AH-64 aus dem Werkhof wird im Spiel aus Modellteilen aufgebaut.
+
+Der gegnerische K-72 Bison in Stahlgewitter ist eine fiktive Variante des K-71. Das [zusätzliche Modell](../bison.js) ersetzt den Turmaufbau und ergänzt Seitenschürzen und Heckbehälter. Fahrwerk, Rohr, Schaden und Ton verwenden weiterhin die K-71-Technik.

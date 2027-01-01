@@ -46,7 +46,7 @@ export function bindControls(ctx) {
       return
     }
     if (phase === 'foot') {
-      if (i.haken) ctx.seil.aktion(player.dachY !== undefined || !!ctx.haken.fahrt)
+      if (i.haken && !ctx.zug) ctx.seil.aktion(player.dachY !== undefined || !!ctx.haken.fahrt)
       if (!arsenal.remote && !i.inputLocked && ctx.menus(i)) return
       arsenal.input(i)
       ctx.foot.move(i, dt)

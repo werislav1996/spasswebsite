@@ -77,6 +77,53 @@ Das Denkmal ist ein eigenständig modellierter, in den Massen angenäherter Nach
 
 Am Kontrollpunkt erhalten überlebende Fahrzeuge im Konvoi mindestens 57 % Zustand. Der Zug steigt mit mindestens 60 % wieder ein. Verlorene Fahrzeuge kommen bei einer Wiederaufnahme nicht zurück.
 
+## Operation Morgenrot II
+
+Die Kapitel **04–09** stehen an jedem eigenen Posten unter **Tablet → Einsätze**. Die Nummern zeigen die Reihenfolge der Geschichte. Alle Kapitel sind einzeln spielbar und wiederholbar. Die Aktionstaste ist **F** oder das eingeblendete Handsymbol. Luftunterstützung und Arsenal bleiben über das FEHLDRUCK-Tablet erreichbar.
+
+### 04 · Black Hawk Down
+
+Behalte Falke 2 im Blick. Gehe nach dem Absturz zu den beiden Piloten in den orangefarbenen Rettungswesten. Halte die Landezone 24 Sekunden lang und bleibe im Umkreis von 90 Metern um die Absturzstelle. Decke die Piloten, bis beide durch die offene Kabinentür eingestiegen sind und der Rettungsheli abhebt. Bei Wiederholungen wechselt das Gebiet.
+
+### 05 · Nachtschicht
+
+Im Hotel Krone wartet um 02:00 Uhr ein Informant. Sein Zimmer im ersten Stock wechselt bei jedem Durchgang. Achte auf das Schild am Zimmer und befreie ihn mit **F**. Wird die Wache auf dich aufmerksam, rückt Verstärkung an. Gehe mit ihm über die Treppe aus dem Gebäude zum Treffpunkt. Nach einer Fahrt mit Fahrzeug oder Seil musst du dich ihm wieder zu Fuss nähern. Bei längerem Feindkontakt verliert er Gesundheit.
+
+### 06 · Stahlgewitter
+
+Du startest am Werkhof im K-71 Steinbock. Wechsle mit **Q** oder der Sitztaste zum Geschütz. Stoppe zwei Kolonnen mit BTR und K-72 Bison, in der zweiten Welle auch einen Apache. Bei Verlust des Panzers geht der Auftrag zu Fuss weiter. Der Bison ist eine fiktive Variante des Steinbocks mit eigenem Turm.
+
+### 07 · Tiefflug
+
+Steuere den Black Hawk selbst. Räume die Landezone, setze im Umkreis von 16 Metern auf und halte den Heli still, bis alle vier Techniker an Bord sind. Fliege unter Verfolgung zurück zum Werkhof und lande dort. Geht die Maschine vor der Aufnahme verloren, kannst du bei der Gruppe zu Fuss eine Abholung rufen. Decke in diesem Fall den Abflug vom Boden aus.
+
+### 08 · Geisterzug
+
+Der Black Hawk setzt dich auf dem Zugende ab. Gehe über die Übergänge und den niedrigen Container nach vorne. Die gedeckten Wagen schützen vor dem Begleitheli. Schalte die letzten beiden Wachen aus und betätige mit **F** die Bremse am Pult der Lok. Sobald der Zug steht, gehst du einen Wagen zurück und sicherst die gelbe Kiste. Bei der Ausfahrt aus Huttwil ist es zu spät.
+
+### 09 · Die letzte Ausgabe
+
+Um 04:00 Uhr greifen Gegner den Ausgangsposten und bis zu zwei der nächsten eigenen Posten an. Wähle unter **Tablet → Einsätze** eine Front. Die Markierung zeigt den nächsten Angreifer dieser Gruppe. Für die Verteidigung bleiben 150 Spielsekunden. Sobald alle Angreifer besiegt sind, springt die Uhr auf 05:00 Uhr vor. Mindestens ein Posten muss halten.
+
+Erreiche dann die Spinnerei, sichere den Drucksaal und drucke mit **F** die Sonderausgabe. **Erst beim Druck** gehen nicht gehaltene Posten zurück an den Gegner. Sie lassen sich danach wieder erobern. Abbruch und Neustart kosten keine Posten. Das Morgenblatt nennt die verteidigten und verlorenen Orte und zählt die Geretteten der letzten erfolgreichen Durchgänge. Die Reisenden aus Konvoi und Adlerauge zählen einmal. Die letzte Ausgabe ist im Tablet unter den Einsätzen erneut abrufbar.
+
+## Freiwillige Funkeinsätze
+
+Sobald du einen Posten besitzt und ohne Auftrag unterwegs bist, kommt nach 55 Spielsekunden ein erstes Angebot. Im Tablet unter **Einsätze** kannst du es vor Ort annehmen oder ablehnen. Das Angebot bleibt beim Speichern erhalten. Erst die Annahme startet den Einsatz. Weitere Meldungen kommen nach 65 bis 100 freien Spielsekunden. Die Orte richten sich nach deiner Position.
+
+| Funkspruch | Auftrag |
+| --- | --- |
+| Zwei Schatten | Zwei Scharfschützen im Zielgebiet finden |
+| Durchbruch | BTR und Begleitschutz aufhalten |
+| Falsches Kennzeichen | Den markierten Humvee übernehmen und zum eigenen Posten fahren |
+| Verlorene Fracht | Eine am Fallschirm abgesetzte Kiste innerhalb von 90 Sekunden nach der Landung sichern |
+| Am Seil | Mi-8 und Landetrupp abfangen, danach das Gebiet prüfen |
+| Funkstille | Den bewachten Störsender zu Fuss abschalten |
+| Jagdflug | Zwei aufeinanderfolgende Apache-Angriffe abwehren |
+| Nachtkurier | Im Regen eine Nachricht abholen und zum Posten bringen |
+| Erste Hilfe | Beim verletzten Techniker zwölf Sekunden lang Hilfe leisten |
+| Panzersperre | Die Sperre räumen und zehn Sekunden vor Ort bleiben |
+
 ## Folgeaufträge
 
 - **Vorstoss** gibt einen weiteren feindlichen Posten als Ziel vor.
@@ -89,7 +136,7 @@ Die Zielauswahl wechselt nach Abschluss. Wenn alle Posten gesichert sind, bleibe
 
 ## Weltstand und Grenzen
 
-Das Waffenrad hat vier Plätze. Bereits gespeicherte Huttwil-Ausrüstung wird beim Laden übernommen. Der Speicherplatz `fehldruck.huttwil.morgenrot.v1` liegt lokal im Browser. Er umfasst Posten, laufenden Auftrag, Ausrüstung, Gegner, Fahrzeuge, Zeit und Wetter. **Neue Welt** erfordert eine zweite Bestätigung. Konvoi und Adlerauge beginnen nach einem Ausfall oder einem Neuladen am letzten erreichten Kontrollpunkt. Im freien Spiel führt ein Ausfall zum zuletzt besuchten eigenen Posten oder zurück in den Absetzflug. Aus einem gespeicherten Fahrzeug startest du beim Laden zu Fuss in der Nähe. Ein laufender Absetzflug wird ab dem Helikopter fortgesetzt. Das Spiel synchronisiert keine Daten zwischen Geräten.
+Das Waffenrad hat vier Plätze. Bereits gespeicherte Huttwil-Ausrüstung wird beim Laden übernommen. Der Speicherplatz `fehldruck.huttwil.morgenrot.v1` liegt lokal im Browser. Er umfasst Posten, laufenden Auftrag, Ausrüstung, Gegner, Fahrzeuge, Zeit und Wetter. **Neue Welt** erfordert eine zweite Bestätigung. Die Kapitel 02 bis 09 beginnen nach einem Ausfall oder einem Neuladen am letzten erreichten Kontrollpunkt. Der Spielstand enthält die Abschnittsziele und bisherigen Entscheidungen. Fahrzeuge, Gegner und Begleitpersonen des Abschnitts werden neu aufgebaut. Nach zeitgebundenen Einsätzen gelten wieder die vorherigen Wetter- und Uhreinstellungen. Im freien Spiel führt ein Ausfall zum zuletzt besuchten eigenen Posten oder zurück in den Absetzflug. Aus einem gespeicherten Fahrzeug startest du beim Laden zu Fuss in der Nähe. Ein laufender Absetzflug wird ab dem Helikopter fortgesetzt. Das Spiel synchronisiert keine Daten zwischen Geräten.
 
 Die Karte benötigt WebGL 2. Unter anhaltender Last senkt Huttwil die Auflösung der 3D-Ansicht und erhöht sie bei stabiler Darstellung wieder. Die Touch-Flächen und das HUD behalten ihre Grösse. «Ultra» bleibt bis zu einem Grafikausfall von dieser Anpassung ausgenommen.
 
@@ -142,6 +189,13 @@ python3 fehldruck/tests/huttwil-einsatz.py --nah-bilder /tmp/huttwil-nah
 python3 fehldruck/tests/huttwil-einsatz.py --last /tmp/huttwil-last.json
 python3 fehldruck/tests/huttwil-einsatz.py --optik-bilder /tmp/huttwil-optik
 python3 fehldruck/tests/huttwil-einsatz.py --flug-bilder /tmp/huttwil-flug
+```
+
+Der [Kampagnentest](tests/huttwil-kampagne.mjs) lädt Huttwils Geometrie, Innenräume und Fahrzeuge. Er prüft die sechs Kapitel, alle sieben Zimmer, Kontrollpunkte, Abbruch, das Ergebnis der Verteidigung und die zehn Funkaufträge. Mit `--kapitel-bilder ORDNER` prüft der [mobile Durchlauf](tests/huttwil_kapitel.py) Touch, Sitzwechsel, Start des Helis, Zugfahrt und Zeitungsdruck. Beide Tests verkürzen Wege und spielen Treffer ein. Im Browser werden einzelne WebGL-Bilder ausgegeben.
+
+```sh
+node fehldruck/tests/huttwil-kampagne.mjs
+python3 -B fehldruck/tests/huttwil-einsatz.py --kapitel-bilder /tmp/morgenrot
 ```
 
 Mit `--nah-bilder ORDNER` prüft der [Nahbereichstest](tests/huttwil_nahbereich.py) die Wache vor der Brocki nach einem direkt eingespielten tödlichen Treffer. Er misst die Lage der sichtbaren Figur beim Sturz und nach der Rückkehr, prüft die Bedienung der Minikarte in beiden Bildschirmformaten und kontrolliert den Wechsel zwischen Fussweg, Fahrersitz und Geschütz.

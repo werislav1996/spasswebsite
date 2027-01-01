@@ -5,11 +5,13 @@ const T = globalThis.THREE
 const smooth = (u) => u * u * (3 - 2 * u)
 const phase = (t, start, duration) => smooth(clamp((t - start) / duration, 0, 1))
 
-function figure(kit, index) {
-  const color = [0xe7ab2d, 0x227ba1, 0xe96627, 0x35628e][index % 4]
+export function figure(kit, index, beruf = 'Adlerauge · Techniker') {
+  const pilot = beruf === 'Pilot',
+    kontakt = beruf === 'Informant'
+  const color = pilot ? 0x444e3b : kontakt ? 0x91394c : [0xe7ab2d, 0x227ba1, 0xe96627, 0x35628e][index % 4]
   const node = new T.Group(),
     legs = []
-  node.name = 'Adlerauge · Techniker ' + (index + 1)
+  node.name = beruf + ' ' + (index + 1)
   function joint(root, x, y, draw) {
     const o = kit.begin()
     o.position.set(x, y, 0)
@@ -20,8 +22,32 @@ function figure(kit, index) {
   }
   const trunk = joint(node, 0, 0.79, () => {
     kit.box(0, 0.3, 0, 0.436, 0.68, 0.287, color, 6)
-    for (const z of [-0.152, 0.152]) kit.box(0, 0.42, z, 0.431, 0.084, 0.032, 0xfff6d4)
+    if (!kontakt && !pilot)
+      for (const z of [-0.152, 0.152]) kit.box(0, 0.42, z, 0.431, 0.084, 0.032, 0xfff6d4)
     kit.ell(0, 0.78, 0, 0.287, 0.331, 0.289, index % 3 ? 0xbc8662 : 0x8c5943)
+    if (pilot) {
+      kit.ell(0, 0.849, 0.015, 0.359, 0.327, 0.371, 0x263231)
+      kit.box(0, 0.817, -0.141, 0.293, 0.112, 0.114, 0x1a2631)
+      kit.box(0, 0.858, -0.201, 0.238, 0.02, 0.008, 0x7ba2a6)
+      kit.box(0, 0.971, 0, 0.066, 0.024, 0.183, index ? 0xff7426 : 0xf7e8bb)
+      kit.box(0, 0.33, -0.122, 0.443, 0.432, 0.152, 0x222c25)
+      for (const d of [-1, 1]) {
+        kit.box(d * 0.177, 0.772, 0, 0.063, 0.158, 0.134, 0x191e1b)
+        kit.box(d * 0.136, 0.391, -0.181, 0.118, 0.504, 0.116, 0xff831b)
+        kit.box(d * 0.104, 0.143, -0.212, 0.176, 0.145, 0.084, 0x696446)
+        kit.box(d * 0.122, 0.43, 0.148, 0.107, 0.461, 0.058, 0xff831b)
+      }
+      kit.box(0.109, 0.703, -0.134, 0.031, 0.031, 0.224, 0x222826)
+      kit.box(0.076, 0.703, -0.232, 0.094, 0.047, 0.044, 0x121717)
+      return
+    }
+    if (kontakt) {
+      kit.ell(0, 0.886, 0.019, 0.306, 0.178, 0.301, 0x352a25)
+      kit.box(0, 0.79, -0.131, 0.23, 0.045, 0.036, 0x242326)
+      kit.box(0, 0.424, -0.149, 0.046, 0.42, 0.018, 0xefe7d0)
+      kit.box(-0.119, 0.388, -0.151, 0.096, 0.122, 0.018, 0xffd874)
+      return
+    }
     kit.cyl(0, 0.927, 0, 0.372, 0.128, 0.357, index % 3 ? 0xecca41 : 0xfff6d4)
     kit.box(0, 0.89, -0.111, 0.389, 0.05, 0.242, 0xd7ac55)
   })

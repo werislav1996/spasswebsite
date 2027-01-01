@@ -139,10 +139,24 @@ export function createTablet(ctx) {
      ${btn('again', m.hasStory ? 'Ab Kontrollpunkt' : m.spawn() ? 'Bei ' + esc(m.spawn().name) + ' starten' : 'Erneut abspringen', 'primary')}${menu}</div>`
     click('again', ctx.respawn)
   }
+  function ausgabe(r) {
+    const { titel, gehalten, gefallen, gerettet, posten, zug } = r.paper
+    return `<article class="opZeitung">
+      <header><span>Nr. ${esc(r.completed)} · Sonderausgabe</span><span>Huttwil · 05:00</span></header>
+      <div class="opKopf">Huttwiler Morgenblatt</div>
+      <h2>${esc(titel)}</h2>
+      <p><strong>HUTTWIL.</strong> ${zug ? 'Ein Frachtbrief aus dem gestoppten Güterzug führte zur Spinnerei.' : 'In der Spinnerei läuft die Druckmaschine wieder.'} Die erste Ausgabe seit Beginn der Angriffe liegt vor. <strong>${esc(gehalten.join(', '))}</strong> ${gehalten.length === 1 ? 'meldet' : 'melden'} Entwarnung.</p>
+      ${gefallen.length ? `<p>Der Kontakt zu ${esc(gefallen.join(' und '))} ist abgebrochen. Die Posten sind wieder in gegnerischer Hand.</p>` : ''}
+      <footer><b>${esc(posten)} / ${army.posts.length} Posten gesichert</b><b>${esc(gerettet)} gerettet</b></footer>
+      ${btn('free', 'Frei weiterspielen', 'primary')}${btn('map', 'Zur Karte')}
+    </article>`
+  }
   function storyReport(title, r, kind) {
     pause('report', 'opResult')
-    modal.innerHTML = `<div class="opNotice dialog"><small>Auftrag abgeschlossen · ${r.completed}. Durchgang</small><h2>${esc(title)}</h2>
-    <p>${r.saved} von ${r.people} Menschen ${kind === 'konvoi' ? 'am Bahnhof angekommen' : 'in Sicherheit'}. ${kind === 'konvoi' ? 'In Adlerauge schützt du ihre Weiterfahrt.' : 'Der Zug hat Huttwil verlassen.'}</p>
+    modal.innerHTML = r.paper
+      ? ausgabe(r)
+      : `<div class="opNotice dialog"><small>Auftrag abgeschlossen · ${r.completed}. Durchgang</small><h2>${esc(title)}</h2>
+    <p>${r.summary ? esc(r.summary) : `${r.saved} von ${r.people} Menschen ${kind === 'konvoi' ? 'am Bahnhof angekommen' : 'in Sicherheit'}. ${kind === 'konvoi' ? 'In Adlerauge schützt du ihre Weiterfahrt.' : 'Der Zug hat Huttwil verlassen.'}`}</p>
     ${btn('free', 'Frei weiterspielen', 'primary')}${btn('map', 'Zur Karte')}</div>`
     click('free', close)
     click('map', () => open('map'))
@@ -214,8 +228,19 @@ export function createTablet(ctx) {
     const base = m.base(),
       current = m.current,
       stories = m.storyChoices(),
-      choices = m.choices()
+      choices = m.choices(),
+      fronten = m.story?.fronten?.() ?? []
     let html = section('Einsätze', m.completed + ' abgeschlossen · ' + m.bases().length + ' Posten gesichert')
+    const angebot = m.empfang()
+    if (angebot) {
+      const q = m.get(angebot.target)
+      html += card(
+        'Funk · ' + esc(q.name) + ' · ' + Math.round(dist(q, ctx.player)) + ' m',
+        angebot.title,
+        angebot.brief,
+        btn('funk', 'Annehmen', 'primary') + btn('ignorieren', 'Ablehnen'),
+      )
+    }
     if (!m.bases().length)
       html += card(
         'Mission 01',
@@ -243,9 +268,16 @@ export function createTablet(ctx) {
       html += `<div class="opStories">${stories
         .map((j, i) => {
           const stats = m.records[j.kind]
-          const note = stats ? ' · Zuletzt ' + stats.saved + '/' + stats.people + ' gerettet' : ''
+          const note = stats
+            ? j.label
+              ? ' · ' + stats.completed + '× geschafft'
+              : ' · Zuletzt ' + stats.saved + '/' + stats.people + ' gerettet'
+            : ''
           return card(
-            '0' + (i + 2) + ' / ' + (j.kind === 'konvoi' ? 'Geschützturm' : 'Soldatendenkmal') + note,
+            String(i + 2).padStart(2, '0') +
+              ' / ' +
+              (j.label || (j.kind === 'konvoi' ? 'Geschützturm' : 'Soldatendenkmal')) +
+              note,
             j.title,
             j.brief,
             btn(j.kind, 'Einsatz starten →', 'primary'),
@@ -254,7 +286,42 @@ export function createTablet(ctx) {
         .join(
           '',
         )}</div><p>Aufträge ab ${esc(base.name)} · Zum freien Erkunden das Tablet schliessen.</p><div class="opCards">${choices.map((j, i) => card(esc(m.get(j.target).name) + ' · ' + Math.round(dist(base, m.get(j.target))) + ' m', j.title, j.brief, btn('job' + i, 'Starten →', 'primary'))).join('')}</div>`
+    if (fronten.length)
+      html += card(
+        '05:00 · Verteidigung',
+        'Front markieren',
+        'Das Ziel folgt dem nächsten Angreifer am gewählten Posten.',
+        fronten
+          .map((f, i) =>
+            btn(
+              'front' + i,
+              esc(f.name) + ' · ' + (f.count ? f.count + ' Gegner' : 'sicher'),
+              f.active ? 'primary' : '',
+            ),
+          )
+          .join(''),
+      )
+    if (!current && m.records.ausgabe?.paper) html += btn('zeitung', 'Letzte Ausgabe lesen')
     content.innerHTML = html
+    if (angebot) {
+      click('funk', () => {
+        if (m.start(angebot.kind)) close()
+      })
+      click('ignorieren', () => {
+        m.ablehnen()
+        jobs()
+      })
+    }
+    if ($('#op_zeitung'))
+      click('zeitung', () => storyReport('Die letzte Ausgabe', m.records.ausgabe, 'ausgabe'))
+    fronten.forEach((f, i) => {
+      if (f.count)
+        click('front' + i, () => {
+          m.story.waehlen(i)
+          close()
+        })
+      else $('#op_front' + i).disabled = true
+    })
     if ($('#op_map')) click('map', () => open('map'))
     if (current) {
       click('resume', close)

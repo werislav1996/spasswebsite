@@ -158,6 +158,7 @@ export function createCombat(ctx) {
   // Sichtschutz im Raum berücksichtigt Türe, Möbel und Zwischendecken.
   // Ausserhalb schneiden wir das echte Dachnetz und das Höhenprofil.
   function interior(a, b) {
+    if (ctx.zug?.blockiert(a, b)) return false
     if (ctx.arsenal?.deckt?.(a, b)) return false
     if (ctx.monument?.blocked(a, b)) return false
     return ctx.infantry?.insideVisible(a, b)

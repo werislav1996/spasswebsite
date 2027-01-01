@@ -308,6 +308,28 @@ export function createVehicles(ctx) {
     view.prepare(v)
     return v
   }
+  // Missionsfahrzeuge benutzen auch beim Sitzwechsel und nach dem Aussteigen
+  // die normalen Fahrzeugzustände. Nur ihre Lebensdauer gehört zum Auftrag.
+  function storyColumn(q, kind, tag) {
+    const v = spawnRoad(kind, q, true) ?? storyAttack(q, kind, tag)
+    if (!v) return null
+    v.story = tag
+    if (kind === 'Steinbock') {
+      v.name = 'K-72 Bison'
+      v.bison = true
+      v.hp = v.maxHp = 340
+    }
+    view.prepare(v)
+    return v
+  }
+  function storyVehicle(pos, kind, tag, mode = 'park', pilot = false) {
+    const v = mode === 'arrival' ? approachFlight(kind, pos, null, false) : spawn(kind, pos, mode, false)
+    v.story = tag
+    v.boardable = pilot
+    view.prepare(v)
+    if (pilot) enter(v)
+    return v
+  }
   function storyCar(pos, kind, tag, { name, gunner, people, hp }) {
     const v = spawn(kind, pos, 'convoy', false)
     Object.assign(v, { story: tag, convoy: true, name, people, troops: !!people, hp, maxHp: hp })
@@ -387,7 +409,14 @@ export function createVehicles(ctx) {
     for (const v of list) {
       const c = fuhrpark[v.kind],
         d = dist(p, v)
-      if (v.story || v.hp <= 0 || abs(v.y - p.y) > 1.7 || d > c.length * 0.5 + 1.96 || d > distance) continue
+      if (
+        (v.story && !v.boardable) ||
+        v.hp <= 0 ||
+        abs(v.y - p.y) > 1.7 ||
+        d > c.length * 0.5 + 1.96 ||
+        d > distance
+      )
+        continue
       if (
         v.mode !== 'park' &&
         !(
@@ -446,6 +475,10 @@ export function createVehicles(ctx) {
     if (current) return leave()
     const v = nearby()
     if (!v) return false
+    enter(v)
+    return true
+  }
+  function enter(v) {
     const c = fuhrpark[v.kind]
     Object.assign(v, {
       mode: 'drive',
@@ -665,7 +698,7 @@ export function createVehicles(ctx) {
       else {
         changeMode(v, 'park')
         v.openFor = 2.5
-        ctx.toast(v.name + ' gelandet · Zum Einsteigen ans Fahrzeug')
+        if (!v.story) ctx.toast(v.name + ' gelandet · Zum Einsteigen ans Fahrzeug')
         ctx.dirty()
       }
     }
@@ -953,6 +986,8 @@ export function createVehicles(ctx) {
     gunFov: guns.gunFov,
     update,
     storyAttack,
+    storyVehicle,
+    storyColumn,
     reserveLane,
     storyAlive,
     storyClear,

@@ -23,7 +23,17 @@ export function createMissions(ctx) {
   }
   const first = get('brocki') || posts[0]
   const records = old.records || {}
-  const isStory = (kind) => kind === 'konvoi' || kind === 'adlerauge'
+  const funk = ctx.funkverkehr?.(ctx, old.funk ?? {})
+  const empfang = () =>
+    !current && ['foot', 'vehicle'].includes(ctx.phase) && !ctx.lift && !ctx.haken?.fahrt
+      ? funk?.angebot
+      : null
+  const isStory = (job) =>
+    !!job &&
+    (job.kind === 'konvoi' ||
+      job.kind === 'adlerauge' ||
+      !!ctx.chapters?.some((j) => j.kind === job.kind) ||
+      !!(job.funk && funk))
   let story = null
   let current = old.current || null,
     completed = old.completed || 0
@@ -111,17 +121,32 @@ export function createMissions(ctx) {
         brief:
           'Sichere vom Soldatendenkmal aus die Evakuierung am Bahnhof. Empfohlen sind Intervention oder Gotthard mit Zielfernrohr im Arsenal. Schütze die Menschen bis zur Abfahrt und begleite den Zug mit dem Zielfernrohr.',
       },
+      ...(ctx.chapters || []).map(({ kind, title, brief, people, label }) => ({
+        kind,
+        title,
+        brief,
+        people,
+        label,
+        origin: here.id,
+        route: records[kind]?.completed || 0,
+      })),
     ]
   }
   function restartStory(retry = true) {
-    if (story || !isStory(current?.kind)) return
-    if (ctx.phase === 'support') ctx.flight.end()
-    if (ctx.vehicles.current) ctx.vehicles.leave()
-    ctx.lift = null
-    ctx.haken.reset()
-    ctx.phase = 'foot'
+    if (story || !isStory(current)) return
+    if (!current.funk || retry) {
+      if (ctx.phase === 'support') ctx.flight.end()
+      if (ctx.vehicles.current) ctx.vehicles.leave()
+      ctx.lift = null
+      ctx.haken.reset()
+      ctx.phase = 'foot'
+    }
     story = ctx.createStory(ctx, current)
-    story.start(retry)
+    if (story.start(retry) === false) {
+      cancel()
+      ctx.toast('Kein freier Platz für diesen Einsatz · Versuche es später erneut')
+      return false
+    }
     ctx.dirty()
   }
   function stopStory(reason) {
@@ -141,6 +166,8 @@ export function createMissions(ctx) {
       saved,
       people,
       best: Math.max(saved, old?.best || 0),
+      ...(result.summary ? { summary: result.summary } : {}),
+      ...(result.paper ? { paper: result.paper } : {}),
     }
     stopStory('success')
     current = null
@@ -150,20 +177,22 @@ export function createMissions(ctx) {
     ctx.ui.storyReport(title, records[kind], kind)
   }
   function start(kind) {
-    const job = [...storyChoices(), ...choices()].find((j) => j.kind === kind)
+    const job =
+      empfang()?.kind === kind ? empfang() : [...storyChoices(), ...choices()].find((j) => j.kind === kind)
     if (!job) return false
     if (kind === 'defend' && !ctx.vehicles.reinforce(get(job.target), true)) {
       ctx.toast('Gebiet noch umkämpft oder kein freier Anflug')
       return false
     }
-    mark = null
-    if (isStory(kind) && ctx.arsenal?.remote) {
+    if (isStory(job) && ctx.arsenal?.remote) {
       ctx.toast('Zuerst mit F zum Soldaten zurückkehren')
       return false
     }
+    mark = null
     current = job
-    if (isStory(kind)) {
-      restartStory(false)
+    if (isStory(job)) {
+      if (restartStory(false) === false) return false
+      if (job.funk) funk.weiter()
       ctx.save(true)
     }
     ctx.dirty()
@@ -195,7 +224,9 @@ export function createMissions(ctx) {
       here = base()
     if (here) last = here
     if (story) return story.update(dt)
-    if (!current || isStory(current.kind) || !['foot', 'vehicle'].includes(ctx.phase)) return
+    if (!current && funk && !funk.angebot && ['foot', 'vehicle'].includes(ctx.phase))
+      funk.update(dt, bases(), posts)
+    if (!current || isStory(current) || !['foot', 'vehicle'].includes(ctx.phase)) return
     const d = dist(p, get(current.target))
     switch (current.kind) {
       case 'defend':
@@ -243,6 +274,10 @@ export function createMissions(ctx) {
     waypoint,
     choices,
     storyChoices,
+    empfang,
+    ablehnen() {
+      if (empfang()) funk.weiter()
+    },
     restartStory,
     stopStory,
     finishStory,
@@ -251,7 +286,7 @@ export function createMissions(ctx) {
       return story
     },
     get hasStory() {
-      return isStory(current?.kind)
+      return isStory(current)
     },
     start,
     cancel,
@@ -265,6 +300,13 @@ export function createMissions(ctx) {
       return completed
     },
     spawn: () => (last?.captured ? last : bases()[0]),
-    save: () => ({ current, records, completed, mark, last: last?.id }),
+    save: () => ({
+      current,
+      records,
+      completed,
+      mark,
+      last: last?.id,
+      ...(funk ? { funk: funk.save() } : {}),
+    }),
   }
 }

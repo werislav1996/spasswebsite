@@ -13,12 +13,18 @@ import { liftFahrt } from '../westlift.js'
 export function umgebung(ctx, s) {
   const { player: p, floor, netz, haken } = ctx
   function floorAt(x, z, y) {
+    if (ctx.zug) {
+      if (x === p.x && z === p.z) return ctx.zug.ort(ctx.zug.stand.s, ctx.zug.stand.x).y
+      const deck = ctx.zug.boden(x, z)
+      if (deck !== undefined) return deck
+    }
     if (x === p.x && z === p.z) return floor.stand(p)
     const dach = netz?.stand(x, z)
     if (dach && (p.dachY !== undefined || Math.abs(dach.y - y) < 0.62)) return dach.y
     return floor.stand({ x, z, unten: p.unten, ebene: p.ebene })
   }
   function frei(x, z) {
+    if (ctx.zug) return ctx.zug.boden(x, z) !== undefined
     if (p.dachY !== undefined) return !!netz?.stand(x, z)
     return floor.valid(x, z, p.unten, p.ebene)
   }
@@ -49,6 +55,7 @@ export function umgebung(ctx, s) {
   }
   function move(q, dx, dz, r) {
     if ((!dx && !dz) || sperre(q.x + dx, q.y, q.z + dz, r, q.crouch ? 1.1 : 1.76)) return
+    if (ctx.zug && q === p) return ctx.zug.gehen(p, dx, dz)
     if (q.dachY !== undefined) return haken.gehen(q, dx, dz)
     if (ctx.vehicles?.contains?.(q.x + dx, q.z + dz, r) && !ctx.vehicles.contains(q.x, q.z, r)) return
     floor.walk(q, dx, dz)
@@ -85,7 +92,7 @@ export function umgebung(ctx, s) {
     stand,
     noise,
     bump,
-    ground: (q) => (q.dachY !== undefined ? 'metal' : q.ebene !== undefined ? 'wood' : 'concrete'),
+    ground: (q) => (ctx.zug || q.dachY !== undefined ? 'metal' : q.ebene !== undefined ? 'wood' : 'concrete'),
   }
 }
 

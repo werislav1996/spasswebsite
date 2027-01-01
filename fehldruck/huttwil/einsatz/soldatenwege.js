@@ -3,6 +3,8 @@ import { path } from '../../space.js'
 // Die Etage kommt vom jeweiligen Akteur, niemals vom Spieler am anderen Ende der Karte.
 export function dienstBoden(ctx, owners) {
   function floorAt(x, z, y) {
+    const deck = ctx.zug?.boden(x, z)
+    if (deck !== undefined && y >= deck - 0.4) return deck
     const roof = ctx.netz?.stand?.(x, z)
     if (roof && y >= roof.y - 0.4) return roof.y
     return ctx.floor?.stand?.({ x, z, ebene: y }) ?? ctx.height?.(x, z) ?? y

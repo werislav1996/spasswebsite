@@ -1,5 +1,7 @@
 import { bodenwaffen142 } from '../../actors.js'
 import { createConvoy } from './konvoi.js'
+import { funkverkehr } from './funk.js'
+import { chapters, createChapter } from './kampagne.js'
 import { createEagle } from './adlerauge.js'
 import { createContactStrip } from './kontaktstreifen.js'
 import { profil } from '../../swiss-profil.js'
@@ -76,8 +78,14 @@ export async function startEinsatz(ctx) {
   scene.add(sky, sun)
   Object.assign(ctx, createCombat(ctx))
   ctx.infantry = createInfantry(ctx)
+  ctx.chapters = chapters
+  ctx.funkverkehr = funkverkehr
   ctx.createStory = (world, job) =>
-    job.kind === 'konvoi' ? createConvoy(world, job) : createEagle(world, job)
+    job.kind === 'konvoi'
+      ? createConvoy(world, job)
+      : job.kind === 'adlerauge'
+        ? createEagle(world, job)
+        : createChapter(world, job)
   ctx.missions = createMissions(ctx)
   ctx.vehicles = createVehicles(ctx)
   // Die Meldungen des Seilwerfers gehören im Einsatz ins HUD.
@@ -361,6 +369,7 @@ export async function startEinsatz(ctx) {
       ctx.arsenal.command('KeyF')
       return
     }
+    if (ctx.missions.story?.use?.() || ctx.zug) return
     if (ctx.phase === 'foot' && ctx.arsenal.aufnehmen()) return
     if (ctx.turret?.status() || ctx.vehicles.interact()) return
     if (amLift(p)) {

@@ -125,6 +125,23 @@ export function createInfantry(ctx) {
 
   function storySpawn(q, kind, tag) {
     if (!tag) return
+    if (q.wagen) {
+      const u = add('story/' + tag + '/' + ++serial, q, kind, { story: tag, layer: 'roof', wagen: true })
+      u.next = ctx.time + 2.4
+      return u
+    }
+    if (q.room) {
+      const r = rooms.get(q.room)
+      const y = r?.boden(...r.lokal(q.x, q.z), q.y)
+      if (y == null || Math.abs(y - q.y) > 0.2) return
+      return add('story/' + tag + '/' + ++serial, { ...q, y }, kind, {
+        deployed: true,
+        story: tag,
+        layer: 'room',
+        postId: q.room,
+        level: q.level,
+      })
+    }
     if (q.roof) {
       const roof = map.lookout({ x: q.x, z: q.z, y: ctx.height(q.x, q.z) }, null, 2300)
       if (roof && !units.some((u) => u.hp > 0 && u.layer === 'roof' && dist(u, roof) < 1.5)) {

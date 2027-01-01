@@ -94,6 +94,8 @@ export function createHud(ctx) {
     if (phase === 'foot' && !ctx.lift && !ctx.haken.fahrt && !ctx.arsenal.remote) {
       ort.aktion = ctx.arsenal.ablage() ?? ort.aktion
     }
+    const nutzen = !air && !ctx.arsenal.remote && !ctx.haken.fahrt && m.story?.prompt?.()
+    if (nutzen) ort.aktion = action(nutzen, 'hand')
     const q = m.objective(),
       mission = m.title(),
       story = m.story

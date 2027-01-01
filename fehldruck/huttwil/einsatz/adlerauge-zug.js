@@ -15,7 +15,7 @@ export const stopLine = 119
 // Am ersten Abzweig auf den westwärts durchgehenden Strang wechseln.
 // Danach folgt die Strecke der jeweils geradesten Fortsetzung ab dem
 // Endpunkt. Alle Entfernungen sind entlang der Schiene gemessen.
-function route(model, start) {
+export function westgleis(model, start, limit = escapeDistance) {
   const { ways, height } = model
   const { gleise } = gleisplan(ways)
   const main = gleise[0],
@@ -32,7 +32,7 @@ function route(model, start) {
     path.push({ x, z, s: length })
   }
   for (const [x, z] of main.pts.slice().reverse()) if (x < start) append(x, z)
-  while (length < escapeDistance + 30) {
+  while (length < limit + 30) {
     const p = path.at(-1),
       a = path.at(-2),
       next = []
@@ -51,6 +51,7 @@ function route(model, start) {
       const change = Math.abs(Math.atan2(z - v, x - u) - Math.atan2(a.z - p.z, a.x - p.x))
       next.push({ pts, change: ex === join[0] && ez === join[1] ? -1 : change })
     }
+    if (!next.length && length > escapeDistance + 30) break
     if (!next.length) throw Error('Adlerauge · Keine Gleisverbindung nach Westen')
     for (const [x, z] of next.sort((a, b) => a.change - b.change)[0].pts) append(x, z)
   }
@@ -70,6 +71,11 @@ function route(model, start) {
     const y = trackLevel(height, x, z) - embedded(x, z) * 0.132 + 0.146
     return new T.Vector3(x, y + (oberkante - y) * bettanteil(x, z), z)
   }
+  return { path, point, length }
+}
+
+function route(model, start) {
+  const { path, point } = westgleis(model, start)
   // ground.block legt die Referenz im räumlichen Index ab. Der Umriss
   // bleibt einmalig für diese Strecke registriert und ist sonst leer.
   const xs = path.map((p) => p.x),

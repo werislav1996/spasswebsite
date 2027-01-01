@@ -4,6 +4,26 @@ In der Spielebibliothek führt die Suche nach «Huttwil» zu FEHLDRUCK. Dort ste
 
 **Stand** · Der Menüknopf öffnet die Einsatzkarte im laufenden FEHLDRUCK-Client. Hauptmenü, HUD, Einstellungen, Steuerung, Renderer und Bildschleife gehören zum Hauptspiel. Die Karte, ihre Missionsabläufe und der Weltstand bleiben Huttwil-spezifisch.
 
+## Operation Morgenrot II
+
+- [x] 04 · Black Hawk Down – Absturz, Piloten und Evakuierung
+- [x] 05 · Nachtschicht – Krone, Informant und Alarm
+- [x] 06 · Stahlgewitter – Panzer, Geschütz und Ausstieg
+- [x] 07 · Tiefflug – selbst fliegen und Passagiere abholen
+- [x] 08 · Geisterzug – bewegliche Wagen, Lokomotive und Ladung
+- [x] 09 · Die letzte Ausgabe – mehrere Posten und individuelle Zeitung
+- [x] Zehn freiwillige Funkeinsätze mit wechselnden Orten, Annahme und Ablehnung
+- [x] Kontrollpunkte, Wiederholungen und Abbruch mit den bestehenden Einsätzen testen
+- [x] Mobile Bedienung in Chromium mit Touch-Emulation im Quer- und Hochformat prüfen
+- [ ] Leistung und Steuerung auf physischen Smartphones prüfen
+
+### Teststand zu Morgenrot II
+
+- Der [Kampagnentest](tests/huttwil-kampagne.mjs) spielt die Kapitel 04 bis 09 und die zehn Funkaufträge mit geladenen Spielmodellen durch. Er prüft beide Ausgänge der Rettung in Tiefflug, sieben wechselnde Hotelzimmer, die Bremsfrist und die Folgen der Postenverteidigung. Positionen, Zeit und Treffer werden gezielt vorgegeben.
+- Der [Mobiltest](tests/huttwil_kapitel.py) öffnet alle sechs Missionen im Tablet. Er prüft die Abholung der beiden Piloten, das Befreien, den Wechsel an die Panzerkanone, den Heli-Start, die Fahrt zur Lok, Bremsen und Ladung, die Frontwahl und das Drucken. Die Bewegung auf dem Zug erfolgt mit den normalen Bewegungstasten. Das Tablet und die Aktionen werden per Touch bedient. Die Zeitung lässt sich auch nach Abschluss im Hochformat wieder öffnen.
+- Der bestehende Browser-Test deckt Hauptmenü, AC-130, 14 Luftstationswechsel, Absprung, Waffenrad, Bodenfahrzeuge, Posten, Konvoi, Adlerauge, Laden und Gegenangriff ab.
+- Die Huttwil-Anleitung enthält [Ablauf und Testbefehle](HUTTWIL-EINSATZ.md#operation-morgenrot-ii).
+
 ## Huttwil · Minikarte und Stürze im Nahbereich
 
 - [x] **Umgebung anzeigen.** Die [Minikarte](huttwil/einsatz/minikarte.js) dreht sich mit der Blickrichtung oder Bordoptik. Sie zeigt lebende Gegner auch in Gebäuden, Höhenunterschiede, feindliche Fahrzeuge und Helikopter, gesicherte Posten sowie das Ziel. Der Radius beträgt 75 m zu Fuss und 150 m im Fahrzeug. Die Karte verwendet einen gepufferten 2D-Ortsplan. Sie gibt keine neuen Ziele an die Fernstationen oder das Tablet weiter.
