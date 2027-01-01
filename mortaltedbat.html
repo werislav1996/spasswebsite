@@ -1864,7 +1864,7 @@ body.playing:has(#practiceReadout.coaching:not([hidden])) #toast[data-tone=bookm
         <label class="range-label" for="charLevelRange">Charaktergeräusche<output id="charLevelValue" for="charLevelRange">85 %</output></label><input id="charLevelRange" type="range" min="0" max="1" step=".05" value="0.85">
         <label class="range-label" for="voiceLevelRange">Sprecher<output id="voiceLevelValue" for="voiceLevelRange">85 %</output></label><input id="voiceLevelRange" type="range" min="0" max="1" step=".05" value="0.85">
       </div>
-      <div class="music-import"><div><strong>Dein Arena-Track</strong><p id="musicName">Eigener Arcade-Soundtrack</p></div><div class="import-buttons"><button id="musicImportBtn" class="secondary-button" type="button">Audiodatei wählen</button><button id="classicMusic" class="secondary-button" type="button" hidden>Alter Arena-Track</button><button id="musicClearBtn" class="text-button hidden" type="button">Zurück zum Arcade-Beat</button></div><input id="musicFileInput" class="visually-hidden" type="file" accept="audio/*,.mp3,.ogg,.wav,.m4a" aria-label="Eigene Musik auswählen"><p class="settings-note">Eine eigene Datei kannst du hier direkt abspielen. Sie bleibt auf deinem Gerät.</p>
+      <div class="music-import"><div><strong>Dein Arena-Track</strong><p id="musicName">Eigener Arcade-Soundtrack</p></div><div class="import-buttons"><button id="musicImportBtn" class="secondary-button" type="button">Audiodatei wählen</button><button id="classicMusic" class="secondary-button" type="button" hidden>Standardmusik wählen</button><button id="musicClearBtn" class="text-button hidden" type="button">Arcade-Beat wählen</button></div><input id="musicFileInput" class="visually-hidden" type="file" accept="audio/*,.mp3,.ogg,.wav,.m4a" aria-label="Eigene Musik auswählen"><p class="settings-note">Eine eigene Datei kannst du hier direkt abspielen. Sie bleibt auf deinem Gerät.</p>
         <p class="settings-note music-credit hidden" id="soundtrackCredit">«Mortal Kombat» von <a href="https://soundcloud.com/cristianpinn/mortal-kombat" target="_blank" rel="noopener">MusiKris</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="license noopener">CC BY-SA</a></p>
       </div>
       <div class="touch-size-setting"><label class="range-label" for="touchScaleRange"><span>Größe der Touch-Tasten</span><output id="touchScaleValue" for="touchScaleRange">100 %</output></label><input id="touchScaleRange" type="range" min="0.85" max="1.25" step="0.05" value="1"></div>
@@ -2144,7 +2144,9 @@ body.playing:has(#practiceReadout.coaching:not([hidden])) #toast[data-tone=bookm
   function setMuted(value) {preferences.muted=!!value;syncPreferences();call('setMuted',preferences.muted);}
   function setMusicName(name='') {
     const label=String(name||'Eigener Arcade-Soundtrack');setText('musicName',label);
-    $('soundtrackCredit').classList.toggle('hidden',label!=='Mortal Kombat · MusiKris');
+    const classic=label==='Mortal Kombat · MusiKris';
+    $('soundtrackCredit').classList.toggle('hidden',!classic);
+    $('classicMusic').hidden=classic||!/^https?:$/.test(location.protocol);
     const builtin=label==='Eigener Arcade-Soundtrack'||label.endsWith(' · Original');
     $('musicClearBtn').classList.toggle('hidden',builtin);
   }
@@ -2579,7 +2581,6 @@ body.playing:has(#practiceReadout.coaching:not([hidden])) #toast[data-tone=bookm
   $('touchScaleRange').addEventListener('input',event=>{preferences.touchScale=clamp(Number(event.target.value)||1,.85,1.25);syncPreferences();call('setTouchScale',preferences.touchScale);});
   $('musicImportBtn').addEventListener('click',()=>$('musicFileInput').click());
   $('musicFileInput').addEventListener('change',event=>{const file=event.target.files?.[0];if(file)call('importMusic',file);event.target.value='';});
-  $('classicMusic').hidden=!/^https?:$/.test(location.protocol);
   $('classicMusic').addEventListener('click',()=>call('classicMusic'));
   $('musicClearBtn').addEventListener('click',()=>call('clearMusic'));
   $('laraPhotoBtn').addEventListener('click',()=>$('laraPortraitInput').click());
@@ -9643,8 +9644,7 @@ function stageMotion(g,id,t,rage){
     async classicMusic(){
       try{
         await audio.unlock();
-        const track=await audio.loadMusic('assets/audio/mortaltedbat-musikris.mp3','Mortal Kombat · MusiKris');
-        UI.setMusicName(track.name);
+        await loadClassicMusic();
       }catch{UI.toast('Der bisherige Track konnte nicht geladen werden.');}
     },
     clearMusic(){audio.clearImportedMusic();UI.setMusicName(audio.getMusicLabel());},
@@ -9963,6 +9963,14 @@ function stageMotion(g,id,t,rage){
       if(screen==='playing')audio.pressure(match.s);
       hudClock=0;
     }
+  }
+  async function loadClassicMusic(){
+    const track=await audio.loadMusic('assets/audio/mortaltedbat-musikris.mp3','Mortal Kombat · MusiKris');
+    UI.setMusicName(track.name);
+  }
+  if(/^https?:$/.test(location.protocol)){
+    // Keep the arena score if the default track is unavailable or replaced.
+    loadClassicMusic().catch(()=>{});
   }
   renderer.ready.then(()=>{
     rosterArt();ready=true;UI.setPreferences(prefs);UI.setReady(true);UI.setMusicName(audio.getMusicLabel());menu();preview();
