@@ -58,25 +58,188 @@ globalThis.TedoomArt=(()=>{
       g.putImageData(img,0,0);
     });
   }
-  function gun(r,state,opts,pose){
-    const {elapsed:t,drop,recoil,pump,slot}=pose,dbl=slot===9,still=opts.reducedMotion;
+  // Camera-space mesh, +Z down the bores. Inverse depth resolves the inside
+  // of each chamber, the moving extractor and the stock at the hinge.
+  function doubleGun(r,opts,pose,paw){
+    const {elapsed:t,drop,recoil}=pose,still=opts.reducedMotion;
     const ease=n=>clamp(n)**2*(3-2*clamp(n));
-    const lift=dbl?ease((t-reload.break+.12)/.22)*ease((reload.close+.13-t)/.22):0;
-    const open=Math.round(lift*12)/12,slide=Math.round(pump*.68);
-    const g=r.g,{box,oval}=ink(g),scale=Math.min(r.width/244,r.height/194);
-    const kick=still?0:Math.sin(Math.PI*clamp(t/.21))*(dbl?12:9);
-    const sway=still?0:Math.sin(r.walkClock)*r.motionAmount*2;
+    const open=ease((t-reload.break+.12)/.22)*ease((reload.close+.13-t)/.22);
+    const kick=still?0:Math.sin(Math.PI*clamp(t/.21));
+    const walk=still?0:Math.sin(r.walkClock)*r.motionAmount;
+    const W=320,H=220,g=r.g,scale=Math.min(r.width/400,r.height/330);
+    if(!r.twinBuffer){
+      const canvas=sheet(W,H),ctx=canvas.getContext('2d');
+      r.twinBuffer={canvas,ctx,image:ctx.createImageData(W,H),z:new Float32Array(W*H)};
+    }
+    const {canvas,ctx,image,z}=r.twinBuffer,pixels=image.data;
+    const yaw=-.065-open*.29+walk*.038,roll=.072+open*.24-walk*.045;
+    const cy=Math.cos(yaw),sy=Math.sin(yaw),cr=Math.cos(roll),sr=Math.sin(roll);
+    function transform(pitch){
+      const c=Math.cos(pitch),s=Math.sin(pitch);
+      return (x,y,d)=>{
+        const v=(y+.52)*c+(d-.86)*s-.52,w=(d-.86)*c-(y+.52)*s;
+        const u=x*cy+w*sy,depth=5.56+w*cy-x*sy-recoil*.022;
+        return [u*cr-v*sr+.21+open*.33,v*cr+u*sr-2.1+kick*.1,depth];
+      };
+    }
+    const barrels=transform(.12*kick-open*1.03),stock=transform(.12*kick+open*.32);
+    const project=([x,y,d])=>[W/2+x*300/d,H-165-y*300/d,1/d];
+    const muzzle=[-.49,.49].map(x=>project(barrels(x,.14,7.7)));
+    const signature=[yaw,open,kick,recoil,open?t:0,still].join('/');
+    let seated=0,hand;
+    const shells=reload.eject.map((cue,i)=>{
+      const age=t-cue,load=ease((t-reload.seat[i]+.15)/.15);
+      if(age<0||load===1)seated++;
+      return {age,load};
+    });
+    Object.assign(pose,{open,seated,muzzle,mesh:true,frame:t<.13?'fire':t<.35?'break':t<.68?'eject':t<1.1?'load':t<1.32?'close':'idle',
+      eject:clamp((t-reload.eject[0])/.25),load:clamp((t-reload.seat[0])/.31)});
+    if(r.twinBuffer.signature!==signature){
+      z.fill(0);pixels.fill(0);
+      function triangle(a,b,c,color){
+        const x0=Math.max(0,Math.ceil(Math.min(a[0],b[0],c[0]))),x1=Math.min(W-1,Math.floor(Math.max(a[0],b[0],c[0])));
+        const y0=Math.max(0,Math.ceil(Math.min(a[1],b[1],c[1]))),y1=Math.min(H-1,Math.floor(Math.max(a[1],b[1],c[1])));
+        const bx=b[0]-a[0],by=b[1]-a[1],cx=c[0]-a[0],cy=c[1]-a[1],area=bx*cy-by*cx;
+        if(Math.abs(area)<.001)return;
+        for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+          const u=((x-a[0])*cy-(y-a[1])*cx)/area,v=((y-a[1])*bx-(x-a[0])*by)/area;
+          if(u<-.00001||v<-.00001||u+v>1.00001)continue;
+          const depth=a[2]+u*(b[2]-a[2])+v*(c[2]-a[2]),n=y*W+x;
+          if(depth<z[n])continue;
+          z[n]=depth;
+          const grain=((x*31+y*67+x*y*7)&15)-7;
+          pixels[n*4]=(color>>16)+grain;pixels[n*4+1]=((color>>8)&255)+grain;
+          pixels[n*4+2]=(color&255)+grain;pixels[n*4+3]=255;
+        }
+      }
+      function quad(a,b,c,d,color){
+        triangle(a,b,c,color);triangle(c,d,a,color);
+      }
+      // Lathed profiles include annular end faces and recessed bore walls.
+      function lathe(model,x,y,profile,count=32){
+        let prev;
+        for(const [d,radius,paint] of profile){
+          const ring=[];
+          for(let i=0;i<count;i++){
+            const a=i*2*Math.PI/count;
+            ring.push(project(model(x+radius*Math.cos(a),y+radius*Math.sin(a),d)));
+          }
+          if(prev)for(let i=0;i<count;i++){
+            const j=(i+1)%count,a=(i+.5)*2*Math.PI/count;
+            const color=typeof paint==='function'?paint(a):paint;
+            quad(prev[i],prev[j],ring[j],ring[i],color);
+          }
+          prev=ring;
+        }
+      }
+      function block(model,x,y,d,w,h,l,top,side,end){
+        const p=(u,v,k)=>project(model(x+u*w,y+v*h,d+k*l));
+        const a=p(0,0,0),b=p(1,0,0),c=p(1,1,0),e=p(0,1,0);
+        const f=p(0,0,1),q=p(1,0,1),j=p(1,1,1),k=p(0,1,1);
+        quad(a,b,c,e,end);quad(c,e,k,j,top);quad(a,b,q,f,side);
+        quad(a,e,k,f,side);quad(b,c,j,q,side);quad(f,q,j,k,end);
+      }
+      const steel=a=>{
+        const l=Math.max(0,Math.sin(a-.53+roll)),shine=Math.pow(l,38);
+        const v=26+Math.round(68*l+113*shine+49*Math.max(0,Math.cos(a+.18))**12);
+        return (v-4)*65536+v*256+v+9;
+      };
+      const brass=a=>Math.sin(a-.4)>.8?0xffdc84:Math.sin(a)>.1?0xc88539:0x693513;
+      const dark=0x15141c,edge=0xbab9b1;
+      // Walnut fore-end, checkering and rib with front bead.
+      block(barrels,-.87,-.83,.85,1.74,.59,3.96,0x9b5025,0x54210e,0x381613);
+      for(let j=0;j<13;j++)block(barrels,-.9,-.75,1+j*.27,1.8,.54,.06,0xd9833d,0x411810,dark);
+      block(barrels,-.086,.23,0,.172,.21,7.72,0x635f5d,dark,edge);
+      for(let j=0;j<23;j++)block(barrels,-.08,.44,.2+j*.315,.16,.014,.075,dark,dark,dark);
+      block(barrels,-.054,.45,7.51,.108,.16,.13,0xffe1a7,0xb44811,0xff6319);
+      for(const sign of [-1,1]){
+        const x=sign*.49;
+        lathe(barrels,x,0,[[7.7,.345],[7.56,.372,edge],[7.39,.372,steel],[7.38,.352,dark],
+          [1.72,.443,steel],[1.68,.463,edge],[1.59,.463,steel],[1.56,.44,dark],
+          [.31,.484,steel],[.26,.49,edge],[.04,.49,steel],[0,.464,edge],
+          [0,.396,0x645d53],[-.015,.372,0xeadabe],[.05,.344,0x4c4849],[.18,.34,0x262532],
+          [.7,.324,0x0b0b11],[7.7,.292,0x040408],[7.7,.345,edge]]);
+        const {age,load}=shells[(sign+1)/2];
+        if(age>=.26&&load===0||still&&age>=0&&load<1)continue;
+        const u=age>=0&&age<.26?age/.26:0,reach=age>=.26?1-load:0;
+        const spin=u*5*sign+reach*.64,cs=Math.cos(spin),sn=Math.sin(spin);
+        const cartridge=(a,b,d)=>{
+          const v=barrels(x+a*cs+d*sn,b,d*cs-a*sn-u*1.6-reach*1.1);
+          v[0]+=sign*u*2.3+reach*1.5;v[1]+=u*(4-3*u)-reach*1.2;
+          return v;
+        };
+        if(reach)hand=project(cartridge(.25,-.2,0));
+        lathe(cartridge,0,0,[[.93,0],[.93,.295,0x6c1410],[.16,.295,a=>Math.sin(a)>.55?0xfc5030:0xa31c12],
+          [.16,.32,brass],[-.05,.32,brass],[-.05,.364,0xffd365],[-.095,.364,brass],
+          [-.098,.322,0xffe697],[-.098,.28,0x965820],[-.098,.135,0xeeb050],
+          [-.1,.1,0x63351a],[-.1,.043,0xffe5ae],[-.1,0,age<0?dark:0xd19757]],24);
+      }
+      block(stock,-.92,-.87,-1.96,1.84,.69,2.85,0x543322,0x683118,dark);
+      // Bevelled breech with a taper into the grip. The shifting highlights
+      // follow the turned faces instead of a stripe on the screen.
+      const rings=[[-2.25,.67],[-1.48,.79],[-.36,.99],[0,1]];
+      for(let i=1;i<rings.length;i++){
+        const cross=([d,w])=>[[-1,-.45],[-1,.18],[-.96,.31],[-.82,.46],[-.66,.5],
+          [.66,.5],[.82,.46],[.96,.31],[1,.18],[1,-.45]].map(([x,y])=>project(stock(x*w,y,d)));
+        const a=cross(rings[i-1]),b=cross(rings[i]);
+        const finish=[0x372624,0x615857,0xb9b2a4,0x827975,0x39383e,0x68625d,0x302c2f,0x211c21,0x4b2618];
+        for(let j=0;j<finish.length;j++)quad(a[j],a[j+1],b[j+1],b[j],finish[j]);
+        if(i===rings.length-1)for(let j=1;j<b.length-1;j++)triangle(b[0],b[j],b[j+1],0x413a3b);
+      }
+      block(stock,-.72,.5,-.12,1.44,.02,.11,edge,dark,dark);
+      for(const side of [-1,1]){
+        for(let i=0;i<3;i++){
+          const x=side*(.58-i*.082);
+          block(stock,x-.013,.5,-1.93+i*.18,.026,.02,1.73-i*.18,0xc6985b,dark,dark);
+        }
+        block(stock,side*.29-.079,.5,-.34,.158,.108,.27,edge,0x71665b,dark);
+        block(stock,side*.295-.051,.608,-.33,.102,.009,.20,0x2a2623,dark,dark);
+        for(const d of [-.55,-1.36]){
+          const bolt=(x,y,z)=>stock(side*.31+x,.5-z,d+y);
+          lathe(bolt,0,0,[[0,.08],[-.03,.08,0x17141a],[-.03,.055,0xcaa365],[-.032,0,0x806244]],12);
+        }
+      }
+      block(stock,-.147,.5,-1.45,.294,.075,1.32,0x19171e,0x28242e,dark);
+      for(let j=0;j<6;j++)block(stock,-.11,.575,-1.02+j*.115,.22,.025,.038,0x827a70,dark,dark);
+      ctx.putImageData(image,0,0);r.twinBuffer.signature=signature;r.twinBuffer.hand=hand;
+    }
     g.save();g.imageSmoothingEnabled=false;
-    g.translate(Math.round(r.width/2+sway),r.height);
-    g.scale(scale,scale);g.translate(0,Math.round(drop*.65+recoil*.48-kick+slide*.26));
-    if(!still)g.rotate(dbl?-.095*open:.004*slide);
-    const part=(id,paint,dy=0,f=0)=>g.drawImage(gunPart(r,id,f,paint),-120,-180+dy);
+    g.translate(Math.round(r.width/2+walk*3),r.height+Math.round(drop*.95*scale));
+    g.scale(scale,scale);
+    paw(-45+open*50,-48+open*16);
+    g.drawImage(canvas,-W/2,-H);
+    hand=r.twinBuffer.hand;
+    if(hand)paw(hand[0]-W/2+12,hand[1]-H+6,true);
+    else paw(70+open*19,-25,true);
+    if(!still)for(const [x,y] of muzzle){
+      r.drawIgnition(9,t,x-W/2,y-H);
+      const u=(t-.065)/.32;
+      if(u>0&&u<1){
+        g.globalAlpha=.24*(1-u);
+        for(let j=0;j<4;j++)ink(g).oval(x-W/2+Math.sin(j+u*4)*u*16,y-H-(30+9*j)*u,4+10*u,6+11*u,'#dbd2bd');
+        g.globalAlpha=1;
+      }
+    }
+    g.restore();
+  }
+  function gun(r,state,opts,pose){
+    const {elapsed:t,drop,recoil,pump,slot}=pose,still=opts.reducedMotion;
+    const slide=Math.round(pump*.68);
+    const g=r.g,{box,oval}=ink(g),scale=Math.min(r.width/244,r.height/194);
+    const kick=still?0:Math.sin(Math.PI*clamp(t/.21))*9;
+    const sway=still?0:Math.sin(r.walkClock)*r.motionAmount*2;
     function paw(x,y,flip=false){
       g.save();g.translate(x,y);if(flip)g.scale(-1,1);
       if(r.weaponFrames[0])g.drawImage(r.weaponFrames[0][0],0,144,118,112,-43,-4,50,53);
       else r.pawHand(g,0,15,.46);
       g.restore();
     }
+    if(slot===9)return doubleGun(r,opts,pose,paw);
+    g.save();g.imageSmoothingEnabled=false;
+    g.translate(Math.round(r.width/2+sway),r.height);
+    g.scale(scale,scale);g.translate(0,Math.round(drop*.65+recoil*.48-kick+slide*.26));
+    if(!still)g.rotate(.004*slide);
+    const part=(id,paint,dy=0,f=0)=>g.drawImage(gunPart(r,id,f,paint),-120,-180+dy);
     function shell(x,y,angle,spent){
       g.save();g.translate(x,y);g.rotate(angle);
       box(-6,-18,12,23,'#211017');box(-5,-17,10,17,spent?'#962814':'#d12d15');
@@ -84,142 +247,52 @@ globalThis.TedoomArt=(()=>{
       box(-6,-2,12,6,'#bf7728');box(-4,-2,3,6,'#ffe89a');
       oval(0,4,7,3,'#5d3616');oval(0,3,7,2,gold);oval(0,3,2,1,iron);g.restore();
     }
-    const tip=dbl?-69+Math.round(36*open):-77;
-    const breech=-25-Math.round(20*open);
-    if(dbl){
-      paw(-26,-35+open*7);
-      part('walnut',({path,rod,finish,walnut})=>{
-        path('#190e10',-20,-51,20,-51,40,6,-40,6);
-        path(finish(-40,80,walnut),-19,-50,19,-50,38,7,-38,7);
-        for(const side of [-1,1])for(let j=0;j<7;j++)
-          rod(side*(15+j),-44,side*(27+j*1.7),2,1,j%2?'#390d0766':'#ff934033');
-      },Math.round(open*13));
-      // The hinge remains attached to the stock as the chambers tip upwards.
-      if(open>0)part('hinge',({box,path,finish,steel,pin,rod})=>{
-        path('#171315',-20,-37,20,-37,25,-6,-25,-6);
-        path(finish(-23,46,steel),-19,-35,19,-35,23,-8,-23,-8);
-        for(const side of [-1,1]){
-          const x=side*14;
-          pin(x,-26);rod(x,-19,x+side*2,-10,3,iron);
-          rod(x-1,-18,x-1+side*2,-10,1,'#bbb19e');
-        }
-        box(-6,-35,12,26,iron);box(-4,-34,8,20,'#09090e');
-        box(-3,-24,6,8,finish(-3,6,steel));
-      },Math.round(20*(1-open)));
-      part('twins',({tube,path,box,oval,rod})=>{
-        for(const sign of [-1,1]){
-          const x=sign*14;
-          tube(sign*9,tip,9,x,Math.max(tip+1,breech+6),14);
-          if(open>.08){
-            const radius=3+10*open;
-            for(const [inset,color] of [[0,'#100e11'],[1,'#d0b99b'],[2,'#5e5753'],[4,'#19161a'],[5,'#060508']])
-              oval(x,breech,14-inset,radius*(1-inset/14),color);
-          }
-        }
-        if(open<.75){
-          for(const sign of [-1,1]){
-            const x=sign*10;
-            oval(x,tip,9,2,'#17151a');
-            rod(x-6,tip-1,x+3,tip-1,1,'#c1b6a0');
-            for(let j=0;j<3;j++){
-              const y=tip+6+3*j;
-              if(y<breech-8)rod(x+sign*4,y,x+sign*8,y,1,'#0b0a0c');
-            }
-          }
-          path('#141217',-2,tip,2,tip,4,breech,-4,breech);
-          rod(-1,tip,-2,breech,1,'#ae9d7c');
-          for(let j=tip+4;j<breech;j+=3)box(-1,j,3,1,'#514d4b');
-          box(-2,tip-3,4,5,'#18131a');box(-1,tip-3,2,3,'#ff5813');
-        }
-      },0,Math.round(open*12));
-      let seated=0,loadingPaw=null;
-      for(let i=0;i<2;i++){
-        const sign=i*2-1,x=sign*14,age=t-reload.eject[i];
-        const insert=ease((t-reload.seat[i]+.15)/.15);
-        if(age<0||insert===1){
-          seated++;
-          if(open>.1){
-            oval(x,breech,10,9*open,'#713914');oval(x,breech-1,9,8*open,'#ecac47');
-            oval(x,breech-1,7,6*open,'#a46021');oval(x,breech-1,6,5*open,'#ffdc84');
-            oval(x,breech-1,3,3*open,age<0?'#453126':'#bb8b4e');
-          }
-        }else if(age<.25&&!still){
-          const u=age/.25;
-          shell(x+sign*84*u,breech-156*u+250*u*u,sign*u*7,true);
-        }else if(insert>0){
-          const reach=1-insert;
-          shell(x+reach*36,breech+reach*58,reach*.8,false);
-          loadingPaw=[x+13+reach*36,breech+7+reach*52];
-        }
+    const tip=-77;
+    part('slide',({path,rod,finish,walnut})=>{
+      path('#150e10',-14,-58,14,-58,28,-16,-28,-16);
+      path(finish(-22,44,walnut),-13,-57,13,-57,26,-17,-26,-17);
+      for(let i=0;i<9;i++){
+        const y=-53+i*4,w=14+i*1.3;
+        rod(-w,y,w,y,2,'#3e190f');rod(-w,y+1,w,y+1,1,'#f39b52');
       }
-      Object.assign(pose,{open,seated,frame:t<.13?'fire':t<.35?'break':t<.68?'eject':t<1.1?'load':t<1.32?'close':'idle',
-        eject:clamp((t-reload.eject[0])/.25),load:clamp((t-reload.seat[0])/.31)});
-      part('lock',({path,box,rod,finish,steel,pin,g})=>{
-        path('#110f14',-29,-27,29,-27,37,2,28,16,-28,16,-37,2);
-        path(finish(-34,68,steel),-28,-25,28,-25,35,3,-35,3);
-        box(-26,-25,52,2,'#d6bd8a');
-        for(const s of [-1,1]){
-          pin(s*24,-17);
-          for(let i=0;i<3;i++){
-            const x=s*(10+i*5);
-            rod(x,-18+i*3,x+s*5,-13+i*3,1,'#231b18');
-            rod(x,-17+i*3,x+s*5,-12+i*3,1,'#d3b379');
-          }
-          rod(s*27,-23,s*32,-2,1,gold);
-        }
-        path('#211c1e',-9,-21,9,-21,11,4,-11,4);
-        r.pawIcon(g,0,-10,7,gold);
-      },Math.round(18*open));
-      if(loadingPaw)paw(...loadingPaw,true);
-      else paw(31-open*4,-22+open*4,true);
-    }else{
-      part('slide',({path,rod,finish,walnut})=>{
-        path('#150e10',-14,-58,14,-58,28,-16,-28,-16);
-        path(finish(-22,44,walnut),-13,-57,13,-57,26,-17,-26,-17);
-        for(let i=0;i<9;i++){
-          const y=-53+i*4,w=14+i*1.3;
-          rod(-w,y,w,y,2,'#3e190f');rod(-w,y+1,w,y+1,1,'#f39b52');
-        }
-      },slide);
-      paw(-15,-46+slide);
-      part('single',({tube,box,oval,finish,steel,path,pin})=>{
-        tube(0,-77,7,0,-16,15);
-        oval(0,-77,8,2,iron);box(-3,-82,6,7,'#17161c');box(-1,-82,2,4,'#ff591a');
-        for(const [y,w] of [[-67,9],[-37,13]]){
-          box(-w,y,2*w,4,'#151418');box(-w+1,y+1,2*w-2,1,'#b9ab92');
-        }
-        path('#121014',-17,-31,17,-31,24,4,-24,4);
-        path(finish(-20,40,steel),-16,-29,16,-29,22,5,-22,5);
-        box(-16,-29,32,2,'#c1b199');box(-13,-27,26,3,'#211f21');
-        for(const side of [-1,1]){
-          for(let j=0;j<5;j++)box(side*6-1,-63+j*5,3,2,'#17151b');
-          box(side*9-1,-33,2,2,'#ffeab1');
-        }
-        box(-8,-22,16,18,'#121115');box(-7,-21,14,16,finish(-7,14,steel));
-        for(let i=0;i<5;i++)box(-6,-20+i*3,12,1,'#211e20');
-        pin(-14,-11);pin(14,-11);
-        for(const x of [-13,8])box(x,-34,5,7,'#272428');
-      });
-      if(slide>0){
-        box(10,-25,7,slide,'#110f11');box(11,-24,2,slide,'#6b6158');
+    },slide);
+    paw(-15,-46+slide);
+    part('single',({tube,box,oval,finish,steel,path,pin})=>{
+      tube(0,-77,7,0,-16,15);
+      oval(0,-77,8,2,iron);box(-3,-82,6,7,'#17161c');box(-1,-82,2,4,'#ff591a');
+      for(const [y,w] of [[-67,9],[-37,13]]){
+        box(-w,y,2*w,4,'#151418');box(-w+1,y+1,2*w-2,1,'#b9ab92');
       }
-      const u=(t-reload.back)/.31;
-      if(!still&&u>0&&u<1)shell(15+90*u,-18-169*u+230*u*u,u*7,true);
+      path('#121014',-17,-31,17,-31,24,4,-24,4);
+      path(finish(-20,40,steel),-16,-29,16,-29,22,5,-22,5);
+      box(-16,-29,32,2,'#c1b199');box(-13,-27,26,3,'#211f21');
+      for(const side of [-1,1]){
+        for(let j=0;j<5;j++)box(side*6-1,-63+j*5,3,2,'#17151b');
+        box(side*9-1,-33,2,2,'#ffeab1');
+      }
+      box(-8,-22,16,18,'#121115');box(-7,-21,14,16,finish(-7,14,steel));
+      for(let i=0;i<5;i++)box(-6,-20+i*3,12,1,'#211e20');
+      pin(-14,-11);pin(14,-11);
+      for(const x of [-13,8])box(x,-34,5,7,'#272428');
+    });
+    if(slide>0){
+      box(10,-25,7,slide,'#110f11');box(11,-24,2,slide,'#6b6158');
     }
+    const u=(t-reload.back)/.31;
+    if(!still&&u>0&&u<1)shell(15+90*u,-18-169*u+230*u*u,u*7,true);
     if(!still){
-      for(const x of dbl?[-9,9]:[0]){
-        if(t<.26){
-          g.save();g.translate(x,tip-3);g.scale(.58,.58);
-          r.drawIgnition(slot,t,0,0);g.restore();
+      const x=0;
+      if(t<.26){
+        g.save();g.translate(x,tip-3);g.scale(.58,.58);
+        r.drawIgnition(slot,t,0,0);g.restore();
+      }
+      const u=(t-.065)/.34;
+      if(u>0&&u<1){
+        for(let i=0;i<4;i++){
+          g.globalAlpha=.23*(1-u);
+          oval(x+Math.sin(i+u*4)*u*10,tip-5-(20+6*i)*u,3+6*u,4+8*u,'#d4c6b4');
         }
-        const u=(t-.065)/.34;
-        if(u>0&&u<1){
-          for(let i=0;i<4;i++){
-            g.globalAlpha=.23*(1-u);
-            oval(x+Math.sin(i+u*4)*u*10,(dbl?-69:tip)-5-(20+6*i)*u,3+6*u,4+8*u,'#d4c6b4');
-          }
-          g.globalAlpha=1;
-        }
+        g.globalAlpha=1;
       }
     }
     g.restore();

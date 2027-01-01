@@ -241,6 +241,9 @@ def combat_checks(page):
         for(const [i,frame] of [[0,'fire'],[5,'break'],[11,'eject'],[17,'load'],[20,'load'],[24,'close']]){
             while(ssg.s.time<(i+.5)*.05)ssg.tick(.05,ssg.s.time===0);
             const pose=r.lastWeaponPose;
+            check(pose.mesh&&pose.muzzle.length===2&&pose.muzzle.flat().every(Number.isFinite),'projected twin barrels');
+            if(i===0)check(pose.muzzle[0][0]<pose.muzzle[1][0],'distinct muzzle positions');
+            if(i===11)check(pose.open>.99&&pose.seated===0,'open empty breech');
             check(pose.frame===frame,'shotgun phase '+pose.frame+' at '+i);
             const label={fire:'Schuss',break:'Aufklappen',eject:'Auswurf',load:'Laden',close:'Schliessen'};
             record('Doppelflinte',label[frame]+'   +'+(i*.05).toFixed(2)+' s');
