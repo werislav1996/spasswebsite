@@ -311,7 +311,7 @@
           <button type="button" id="rate-value" class="hud-metric hud-income" data-hud-label="Passiv / s" data-action="money-detail" data-label="Passives Einkommen pro Sekunde" data-value="0" aria-label="Passives Einkommen pro Sekunde · vollständigen Betrag anzeigen">0,75 $</button>
           <button type="button" id="task-value" class="hud-metric hud-task" data-hud-label="Pro Aufgabe" data-action="money-detail" data-label="Belohnung pro Aufgabe" data-value="0" aria-label="Belohnung pro Aufgabe · vollständigen Betrag anzeigen">1 $</button>
         </div>
-        <div class="topbar-right"><button class="topbar-utility" id="audio-top-button" data-action="release-audio-toggle" aria-label="Audio aktivieren"><span data-icon="coffee"></span><span id="audio-label">Ton aus</span></button><button class="topbar-utility" data-action="release-help" aria-label="Spielhilfe öffnen"><span data-icon="info"></span><span>Hilfe</span></button><button class="topbar-utility menu-top-button" data-action="release-main-menu" aria-label="Startbildschirm öffnen"><span data-icon="home"></span><span>Menü</span></button><span class="live-chip"><i></i> LOKAL & OFFLINE</span><button class="icon-button mobile-settings" data-action="settings" title="Einstellungen" aria-label="Einstellungen"><span data-icon="settings"></span></button></div>
+        <div class="topbar-right"><button class="topbar-utility" id="audio-top-button" data-action="release-audio-toggle" aria-label="Ton stummschalten"><span data-icon="coffee"></span><span id="audio-label">Ton an</span></button><button class="topbar-utility" data-action="release-help" aria-label="Spielhilfe öffnen"><span data-icon="info"></span><span>Hilfe</span></button><button class="topbar-utility menu-top-button" data-action="release-main-menu" aria-label="Startbildschirm öffnen"><span data-icon="home"></span><span>Menü</span></button><span class="live-chip"><i></i> LOKAL & OFFLINE</span><button class="icon-button mobile-settings" data-action="settings" title="Einstellungen" aria-label="Einstellungen"><span data-icon="settings"></span></button></div>
       </header>
       <section class="workday-banner" id="workday-banner" aria-label="Nächster Arbeitstag" hidden>
         <div class="workday-message"><span class="workday-pause" data-icon="pause" aria-hidden="true"></span><div><strong id="workday-status" role="status" aria-live="polite" aria-atomic="true">Zwischen Arbeitstagen · Produktion pausiert</strong><p id="workday-note">CP und PP ausgeben ist freiwillig.</p></div></div>
@@ -2709,7 +2709,7 @@
     {id:'processes',name:'Abläufe abschließen',description:'Das Team übernimmt die letzten offenen Vorgänge. Auch automatisch abgeholte Büroaufträge zählen.',tasks:0,orders:3,teamSeconds:75,costSeconds:25,minCost:250},
     {id:'handover',name:'Letzte Kundenübergabe',description:'Ein letzter Blick auf die Kundenakten. Alles ist geregelt. Du entscheidest, wann Feierabend ist.',tasks:80,orders:0,teamSeconds:90,costSeconds:35,minCost:500}
   ]);
-  function releaseSettings(){return {tutorial:true,hints:true,quietNotifications:true,audio:{enabled:false,muted:false,music:.22,effects:.35,work:.18,master:.65,track:'auto'}};}
+  function releaseSettings(){return {tutorial:true,hints:true,quietNotifications:true,audio:{enabled:true,muted:false,music:.22,effects:.35,work:.18,master:.65,track:'auto'}};}
   function releaseState(){return {guide:{seen:[],hints:[],replay:false},campaign:{stage:0,quote:null,completed:false,completedAt:0,endingViews:0,snapshot:null,everCompleted:false,totalCompletions:0,bestRunSeconds:0}};}
   const TUTORIAL_STEPS=[
     {id:'welcome',title:'Dein erster Arbeitstag',copy:'Halte „Aufgabe erledigen“ gedrückt oder nutze die Leertaste. Pro Sekunde sind bis zu vier Aufgaben möglich; dauerhaftes Klicken ist nicht nötig.',action:'Selbst arbeiten',view:'team',ready:s=>true,done:s=>s.stats.tasks>=3||s.prestiges>0},
@@ -2772,7 +2772,7 @@
     const r=raw.settings||{},a=r.audio;
     for(const key of ['tutorial','hints','quietNotifications'])s.settings[key]=r[key]!==false;
     if(a&&typeof a==='object'&&!Array.isArray(a)){
-      for(const k of ['enabled','muted'])s.settings.audio[k]=a[k]===true;
+      for(const k of ['enabled','muted'])if(typeof a[k]==='boolean')s.settings.audio[k]=a[k];
       for(const k of ['master','music','effects','work'])if(a[k]!==undefined)s.settings.audio[k]=num(a[k],'audio.'+k,1);
       if(['auto','coffee','focus','evening'].includes(a.track))s.settings.audio.track=a.track;
     }
@@ -3182,8 +3182,7 @@
   function closeModal(){pendingCareerReset=null;$('modal').close();$('modal').classList.remove('ending-modal');}
   function setText(id,text){const el=$(id);if(el&&el.textContent!==String(text))el.textContent=text;}
   function setWidth(id,v){const el=$(id);if(el)el.style.width=E.clamp(v,0,100)+'%';}
-  const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
-  function motionEnabled(){return state.settings.motion&&!reduceMotion.matches;}
+  function motionEnabled(){return state.settings.motion;}
   function syncMotion(){
     const reduced=!motionEnabled();
     if(document.body.classList.contains('reduced-motion')===reduced)return;
@@ -3193,7 +3192,6 @@
       $('office-svg').getAnimations({subtree:true}).forEach(animation=>animation.cancel());
     }
   }
-  reduceMotion.addEventListener('change',syncMotion);
   // Joint angles in degrees at rest, on lift and at contact, from shoulder to fingers.
   // Both reaches keep the sleeve lengths fixed. Only the keyboard changes the target.
   const typingPoses={

@@ -43,7 +43,6 @@
       menuTime = 0,
       lastBlast = 0;
     const actorPaint = ST.weathered(-1, 'actor');
-    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     // Der dynamische Startwert darf die feste Detailstufe nicht verkürzen.
     const detailRatio = () => settings.quality >= 2 ? 1.6 : settings.quality === 1 ? 1 : ratio;
     function resize() {
@@ -378,7 +377,7 @@
         gun = guns.get(id);
         hand.add(gun);
       }
-      ST.weaponPose(gun, g, dt, eye.aspect, settings.motion && !reducedMotion.matches);
+      ST.weaponPose(gun, g, dt, eye.aspect, settings.motion);
       viewFx.tick(gun, g, dt);
       // Match the eye camera's projected muzzle to the world lens for tracer origins.
       const unit = gun.userData.units.find((u) => u.side === p.hand) || gun.userData.units[0];
@@ -401,7 +400,7 @@
         p = g?.p;
       if (g) {
         shake *= Math.exp(-dt * 12);
-        const motion = settings.motion && !reducedMotion.matches ? 1 : 0;
+        const motion = settings.motion ? 1 : 0;
         cam.position.set(p.x, p.y + 0.037 * Math.sin(p.stride * 2) * p.moving * motion, p.z);
         cam.rotation.set(p.pitch + motion * (p.kick * 0.011 + shake * 0.018), -p.yaw, shake * 0.02 * motion, 'YXZ');
         zoom += ((p.zoom ? 1 : 0) - zoom) * (1 - Math.exp(-dt * 24));

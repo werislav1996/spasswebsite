@@ -85,7 +85,7 @@ const $=id=>document.getElementById(id),T=globalThis.THREE
 const optionKey='nassfutter.fehldruck.options.v1'
 const options={
  bulletTime:true,quality:'auto',master:.82,music:.62,effects:.91,dialog:1,sensitivity:1,aimSensitivity:1,fov:67,dive:'sprint',impulse:.5,assist:.5,
- phoneMix:matchMedia('(pointer:coarse)').matches,autoAmmo:true,autoCare:true,invert:false,motion:matchMedia('(prefers-reduced-motion:reduce)').matches,flash:false,gore:'full',
+ phoneMix:matchMedia('(pointer:coarse)').matches,autoAmmo:true,autoCare:true,invert:false,motion:false,flash:false,gore:'full',
  tropfen54:1,nachfedern54:1,blutmenge:1,kamera52:.62,ausruestung52:1,wand52:1,rufe52:1,spurdauer:.5,physik:'auto',koerper:'auto',schmerz:1,blutverlust:false,strip:'full'
 }
 const wahl51={

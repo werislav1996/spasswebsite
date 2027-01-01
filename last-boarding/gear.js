@@ -317,7 +317,7 @@
         if(!prop)return;
         endDemo();spinMode(false);
         const at=performance.now();
-        demo={button,action,rounds,at,last:at,length:duration*1000,fx:window.boardingWeaponFX(prefs,motionPreference.matches)};
+        demo={button,action,rounds,at,last:at,length:duration*1000,fx:window.boardingWeaponFX(prefs)};
         button.classList.add('playing');draw(at);schedule();
       },
       stop(){if(prop){scene.remove(prop);prop=null;renderer.renderLists.dispose();}cancelAnimationFrame(raf);raf=0;fingers.clear();spinMode(false);endDemo();current=-1;key='';}

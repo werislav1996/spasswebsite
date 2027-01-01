@@ -67,7 +67,7 @@ export function createArsenal(ctx) {
   s.schwer142.fuss = umgebung(ctx, s)
   const feld = wirkung(ctx, s, audio)
   const einstellungen = ctx.options ?? {
-    motion: globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+    motion: false,
   }
   const aktionen = handgriffe(ctx, s, ereignis)
   let eingabe

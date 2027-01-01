@@ -167,7 +167,6 @@
     }
     if (!s) {
       s = M.fresh(now);
-      s.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     }
     applySettings();
     persist();

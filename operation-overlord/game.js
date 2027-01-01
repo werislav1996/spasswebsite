@@ -17,7 +17,7 @@ const g = {
     assist: touch,
     music: true,
     voices: true,
-    calm: matchMedia('(prefers-reduced-motion:reduce)').matches,
+    calm: false,
     sensitivity: 100,
     fov: 71,
     resolution: 100,

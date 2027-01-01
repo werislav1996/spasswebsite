@@ -3460,9 +3460,8 @@
  const showTeams=()=>game.teams.map(t=>t.name);
  const storageKey='ted-wars-settings-v1';let saved={};try{saved=JSON.parse(localStorage.getItem(storageKey)||'{}')||{};}catch(_){}
  let mode=['ai','hotseat','training'].includes(saved.mode)?saved.mode:'ai',playerTeam=saved.team===1?1:0,difficulty=['easy','normal','hard'].includes(saved.difficulty)?saved.difficulty:'normal';
- const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
  let ultra=saved.ultra===true,allowEffects=saved.effects!==false;
- let sound=saved.sound!==false,music=saved.music!==false,effects=allowEffects&&!motionPreference.matches,trajectory=saved.trajectory!==false;
+ let sound=saved.sound!==false,music=saved.music!==false,effects=allowEffects,trajectory=saved.trajectory!==false;
  let game,renderer,layout,booted=false,state='loading',helpOrigin='menu',lastTime=0,accumulator=0,hudClock=0,turnBannerUntil=0,toastUntil=0,started=false,freeCamera=false,overview=false;
  let firePointer=null,fireElement=null,charging=false,charge=0,chargeStart=0,lastJump=-1000,pickedWeapon=null,lastUnit=null,reflowPending=false;
  const audio=new WarAudio(),keys=new Set(),holds=new Map(),canvasPointers=new Map();let pinch=null;
@@ -3528,7 +3527,6 @@
   requestAnimationFrame(placeMenuCrew);
   audio.setEnabled(sound);audio.setMusic(music);$('soundButton').classList.toggle('is-muted',!sound);$('soundButton').setAttribute('aria-label',sound?'Ton ausschalten':'Ton einschalten');$('soundButton').setAttribute('aria-pressed',String(sound));
   $('ultraSetting').checked=ultra;
-  $('effectsSetting').disabled=motionPreference.matches;
   $('musicSetting').checked=music;$('effectsSetting').checked=effects;$('trajectorySetting').checked=trajectory;
   document.querySelectorAll('[data-mode]').forEach(b=>{b.classList.toggle('selected',b.dataset.mode===mode);b.setAttribute('aria-pressed',String(b.dataset.mode===mode));});
   document.querySelectorAll('[data-team]').forEach(b=>{b.classList.toggle('selected',Number(b.dataset.team)===playerTeam);b.setAttribute('aria-pressed',String(Number(b.dataset.team)===playerTeam));});
@@ -3589,7 +3587,7 @@ $('crewIntro').addEventListener('click',()=>{if(introEnd)introEnd=1;});
      $(id).title=game.drill?'Übung wiederholen':'Zug beenden';
      $(id).setAttribute('aria-label',$(id).title);
    }
-   introEnd=game.mode==='ai'&&effects&&!matchMedia('(prefers-reduced-motion: reduce)').matches?performance.now()+1450:0;
+   introEnd=game.mode==='ai'&&effects?performance.now()+1450:0;
    $('crewIntro').hidden=!introEnd;
    if(introEnd)$('crewIntro').animate([{opacity:0,scale:'.84'},{opacity:1,scale:'1',offset:.16},{opacity:1,offset:.78},{opacity:0}],1450);
    setScreen('playing');audio.event({type:'start',theme:game.terrain.theme});
@@ -3883,8 +3881,7 @@ $('crewIntro').addEventListener('click',()=>{if(introEnd)introEnd=1;});
    if(renderer){renderer.ultra=ultra;renderer.resize();}
    save();
  });
- function syncMotion(){effects=allowEffects&&!motionPreference.matches;syncSettings();}
- motionPreference.addEventListener('change',syncMotion);
+ function syncMotion(){effects=allowEffects;syncSettings();}
  $('effectsSetting').addEventListener('change',e=>{allowEffects=e.target.checked;syncMotion();save();});
  $('trajectorySetting').addEventListener('change',e=>{trajectory=e.target.checked;syncSettings();save();});
  $('fullscreenButton').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(app.requestFullscreen)await app.requestFullscreen();else toast('Das Spiel passt sich auch ohne Vollbild an dein Display an.');}catch(_){toast('Dein Browser bleibt in der Fensteransicht.');}});document.addEventListener('fullscreenchange',requestReflow);

@@ -241,7 +241,7 @@ body:not(.reduce-motion) .ted-answer{animation:tedReply 1.75s ease-out both}
 <span id="headerProgress" class="header-progress">Weihnachtspost</span>
 <nav class="header-nav" aria-label="Fotos und Einstellungen">
 <button type="button" id="albumButton" class="icon-button" aria-label="Fotoalbum öffnen"><svg aria-hidden="true"><use href="#i-photo"/></svg></button>
-<button type="button" id="soundToggle" class="icon-button" aria-pressed="false" aria-label="Ton einschalten"><svg aria-hidden="true"><use id="soundIcon" href="#i-muted"/></svg></button>
+<button type="button" id="soundToggle" class="icon-button" aria-pressed="true" aria-label="Musik und Effekte ausschalten"><svg aria-hidden="true"><use id="soundIcon" href="#i-sound"/></svg></button>
 <button type="button" id="menuButton" class="icon-button" aria-label="Stationen und Einstellungen öffnen"><svg aria-hidden="true"><use href="#i-menu"/></svg></button>
 </nav>
 </header>
@@ -294,7 +294,6 @@ window.TED_PHOTOS={"sun":{"id":"sun","src":"data:image/webp;base64,UklGRkLjAgBXR
   const integer = (value, fallback = 0) => Number.isInteger(value) ? value : fallback;
   const clone = value => JSON.parse(JSON.stringify(value));
   const STORAGE_KEY = 'ted-christmas-adventure-v5';
-  const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
   const originalIds = Object.keys(PHOTOS).filter(id => !PHOTOS[id].edited);
   const editedIds = Object.keys(PHOTOS).filter(id => PHOTOS[id].edited);
   const dialogs = [$('menuDialog'), $('albumDialog'), $('lightboxDialog')];
@@ -328,7 +327,7 @@ window.TED_PHOTOS={"sun":{"id":"sun","src":"data:image/webp;base64,UklGRkLjAgBXR
   const currentScene = () => scenes[state.index];
   function progressOf(scene = currentScene()) { if (!state.progress[scene.id]) state.progress[scene.id] = {step:0}; return state.progress[scene.id]; }
   const isDone = scene => progressOf(scene).step >= countOf(scene);
-  const motionOn = () => state.motion && !motionQuery.matches;
+  const motionOn = () => state.motion;
   function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {} }
   function announce(text) { $('announcement').textContent = text; }
   function later(callback, delay) { const token = epoch; const timer = setTimeout(() => { sceneTimers.delete(timer); if (token === epoch) callback(); }, delay); sceneTimers.add(timer); return timer; }
@@ -1131,7 +1130,7 @@ window.TED_PHOTOS={"sun":{"id":"sun","src":"data:image/webp;base64,UklGRkLjAgBXR
 function lightboxPage(direction) { lightboxIndex += direction; updateLightbox();turnPage($('lightboxImage'),direction); }
   function applyMotion() {
     document.body.classList.toggle('reduce-motion',!motionOn());
-    $('motionToggle').setAttribute('aria-pressed',String(motionOn())); $('motionToggle').textContent = motionOn() ? 'Bewegungen an' : 'Bewegungen aus'; $('motionToggle').disabled = motionQuery.matches;
+    $('motionToggle').setAttribute('aria-pressed',String(motionOn())); $('motionToggle').textContent = motionOn() ? 'Bewegungen an' : 'Bewegungen aus';
     if (!motionOn()) {
       settleScene();
       for (const node of [$('scenePhoto'),$('lightboxImage')]) {
@@ -1140,11 +1139,13 @@ function lightboxPage(direction) { lightboxIndex += direction; updateLightbox();
     }
   }
 
-  /* SUCHANKER: TED_TON – eigenes Glockenmotiv; freiwillig und beim Start immer aus. */
+  /* SUCHANKER: TED_TON – Start beim ersten Klick oder Tastendruck. */
+  let soundEnabled = true;
+  try { soundEnabled = localStorage.getItem('ted-weihnachten.sound') !== 'off'; } catch {}
   let audioContext = null, master = null, musicTimer = null, musicWanted = false, musicGeneration = 0;
   let foley = null, purring = null, hearth = null, fireBuffer = null;
   const activeTones = new Set(), sceneTones = new Set();
-  function updateSoundButton() { $('soundToggle').setAttribute('aria-pressed',String(musicWanted)); $('soundToggle').setAttribute('aria-label',musicWanted ? 'Musik und Effekte ausschalten' : 'Musik und Effekte einschalten'); $('soundIcon').setAttribute('href',musicWanted ? '#i-sound' : '#i-muted'); }
+  function updateSoundButton() { $('soundToggle').setAttribute('aria-pressed',String(soundEnabled)); $('soundToggle').setAttribute('aria-label',soundEnabled ? 'Musik und Effekte ausschalten' : 'Musik und Effekte einschalten'); $('soundIcon').setAttribute('href',soundEnabled ? '#i-sound' : '#i-muted'); }
   function tone(frequency,when,volume,duration = 1.8,effect = false) {
     if (!audioContext || !master) return;
     const oscillator = audioContext.createOscillator(),gain = audioContext.createGain(); oscillator.type = 'sine'; oscillator.frequency.value = frequency;
@@ -1162,8 +1163,14 @@ function lightboxPage(direction) { lightboxIndex += direction; updateLightbox();
     sceneTones.clear();
   }
   function stopMusic() { musicWanted=false; stopSceneSound(); syncHearth(); musicGeneration++; clearTimeout(musicTimer); musicTimer=null; if (audioContext && master) { const now=audioContext.currentTime; master.gain.cancelScheduledValues(now); master.gain.setTargetAtTime(0,now,.025); for (const oscillator of activeTones) { try { oscillator.stop(now+.1); } catch (_) {} } } updateSoundButton(); }
-  async function toggleMusic() {
-    if (musicWanted) { stopMusic(); return; }
+  function toggleMusic() {
+    soundEnabled = !soundEnabled;
+    try { localStorage.setItem('ted-weihnachten.sound', soundEnabled ? 'on' : 'off'); } catch {}
+    updateSoundButton();
+    if (soundEnabled) startMusic(); else stopMusic();
+  }
+  async function startMusic() {
+    if (!soundEnabled || musicWanted || document.hidden) return;
     const Audio=window.AudioContext || window.webkitAudioContext; if (!Audio) { announce('Dieser Browser kann den Ton leider nicht abspielen.'); return; }
     const generation=++musicGeneration; musicWanted=true; updateSoundButton();
     try {
@@ -1315,7 +1322,12 @@ function lightboxPage(direction) { lightboxIndex += direction; updateLightbox();
     $('lightboxNext').addEventListener('click',() => lightboxPage(1));
     $('motionToggle').addEventListener('click',() => { state.motion=!state.motion; saveState(); applyMotion(); });
     $('soundToggle').addEventListener('click',toggleMusic);
-    if (motionQuery.addEventListener) motionQuery.addEventListener('change',applyMotion);
+    function unlockSound(event) {
+      if ($('soundToggle').contains(event.target) || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+      startMusic();
+    }
+    document.addEventListener('click',unlockSound,true);
+    document.addEventListener('keydown',unlockSound,true);
     for (const control of document.querySelectorAll('[data-close-dialog]')) control.addEventListener('click',() => closeDialog($(control.dataset.closeDialog)));
     for (const dialog of dialogs) dialog.addEventListener('close',syncPause);
     for (const dialog of dialogs) dialog.addEventListener('click',event => { if (event.target!==dialog) return; const rect=dialog.getBoundingClientRect(); if (event.clientX<rect.left || event.clientX>rect.right || event.clientY<rect.top || event.clientY>rect.bottom) closeDialog(dialog); });

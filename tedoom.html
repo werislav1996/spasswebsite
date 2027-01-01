@@ -1029,30 +1029,50 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
       this.glowHeight=glow?height/glow:0;
       return Math.min(1.3,glow);
     }
-    drawIgnition(slot,elapsed){
-      // Atlas-space bore height, radius, duration, rays and energy colour.
+    drawIgnition(slot,elapsed,x=128,boreY){
+      // Bore height, diameter, bright phase, total lifetime, spokes, flame and halo.
       const spec=({
-        2:[66,49,.045,7,'#ff9a1c'],3:[58,60,.085,11,'#ff671a'],
-        4:[58,72,.085,9,'#ff480d'],5:[80,35,.032,6,'#ffb323'],
-        6:[72,51,.068,8,'#53caff'],7:[95,86,.135,13,'#a4ff33'],
-        9:[0,39,.075,9,'#ff8713']
+        2:[66,136,.095,.19,7,'#ff9822','#ff5900'],
+        3:[58,174,.135,.26,11,'#ff8120','#ff4800'],
+        4:[58,198,.14,.28,9,'#ff6721','#ff3400'],
+        5:[80,118,.072,.125,6,'#ffb32c','#ff6500'],
+        6:[72,150,.095,.155,8,'#55caff','#006fff'],
+        7:[95,218,.19,.36,13,'#adff48','#54ff00'],
+        9:[0,96,.145,.24,9,'#ff901c','#ff4700']
       })[slot];
-      if(!spec||elapsed>=spec[2]||elapsed<0)return;
-      const [y,r,duration,count,color]=spec,u=elapsed/duration,g=this.g;
-      const f=Math.floor(u*5);
-      const sprite=this.fireFrame('shot'+slot,f,96,ctx=>{
-        for(let i=0;i<count;i++){
-          const a=TAU*(i+.14*f)/count,len=26+17*Math.sin(3*i+slot)**2;
-          const point=(angle,n)=>[48+Math.cos(angle)*n,48+Math.sin(angle)*n];
-          poly(ctx,[point(a-.32,9),point(a,len),point(a+.32,9)],color);
-          poly(ctx,[point(a-.24,6),point(a,len*.7),point(a+.24,6)],'#fffbd2');
-          const [x,y]=point(a+.25,31+3*f);
-          rect(ctx,x,y,2,3,color);
+      if(!spec||elapsed<0||elapsed>=spec[3])return;
+      const [y,size,burst,life,rays,tint,halo]=spec,g=this.g;
+      const frame=Math.floor(16*elapsed/life);
+      const sprite=this.fireFrame('shot'+slot,frame,128,ctx=>{
+        const u=frame/16,phase=Math.min(1,u*life/burst);
+        const point=(a,r)=>[64+Math.cos(a)*r,64+Math.sin(a)*r];
+        // The hot centre contracts first. A softer glow stays on the barrel.
+        const radius=62-33*u,light=ctx.createRadialGradient(64,64,1,64,64,radius);
+        light.addColorStop(0,'#ffffff');light.addColorStop(.24,tint);
+        light.addColorStop(.56,halo+'80');light.addColorStop(1,halo+'00');
+        ctx.globalAlpha=1-u;ctx.fillStyle=light;ctx.fillRect(0,0,128,128);
+        if(phase<1){
+          ctx.globalAlpha=1-phase**3;
+          for(let i=0;i<rays;i++){
+            const a=TAU*i/rays+.19*slot+.32*phase;
+            const len=(37+18*Math.sin(3*i+slot)**2)*(1-.75*phase**2);
+            poly(ctx,[point(a-.6,13),point(a,len),point(a+.6,13)],tint);
+            poly(ctx,[point(a-.48,10),point(a,len*.73),point(a+.48,10)],'#fffde3');
+          }
+          ellipse(ctx,64,64,16-9*phase,17-9*phase,'#ffffff');
+        }
+        // Stable angles keep the streaks on the same trajectories across frames.
+        ctx.globalAlpha=1-u*u;
+        for(let i=0;i<rays+5;i++){
+          const a=i*2.4+slot,r=15+((i*17)%16)+u*32;
+          const [sx,sy]=point(a,r),[tx,ty]=point(a,r-8*(1-u));
+          const drop=u*u*8;
+          line(ctx,[[tx,ty+drop],[sx,sy+drop]],tint,2);
+          rect(ctx,Math.round(sx),Math.round(sy+drop),2,2,'#fffce1');
         }
       });
-      g.save();g.globalCompositeOperation='lighter';g.globalAlpha=.72*(1-u);
-      const size=r*(1.45+.55*Math.sin(Math.PI*u));
-      g.drawImage(sprite,128-size/2,y-size/2,size,size);g.restore();
+      g.save();g.globalCompositeOperation='screen';
+      g.drawImage(sprite,x-size/2,(boreY??y)-size/2,size,size);g.restore();
     }
     drawWorld(state,flash=false){
       const p=state.player,map=state.map,w=this.width,h=this.height,data=this.floorImage.data;
@@ -1683,7 +1703,7 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
       const pose=this.lastWeaponPose={time:t,slot,drop,recoil,elapsed,pump,frame,raster:true,charging,chargeProgress,sawing,sawContact,spin,rotor,pulse,ready};
       if(slot===9){
         TedoomArt.gun(this,state,options,pose);
-        if(!reduced&&elapsed<.075){
+        if(!reduced&&elapsed<.24){
           const scale=Math.min(w*.73,h*.92)/160;
           g.save();g.translate(w/2+Math.sin(this.walkClock)*this.motionAmount*2,h);
           g.scale(scale,scale);
@@ -1710,7 +1730,7 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
       else if(frame===2&&slot===4)g.drawImage(frames[2],-2,45);
       else if(slot===3&&pump>0)this.drawPump(frames[3],pump);
       else g.drawImage(frames[frame],0,0);
-      if(!reduced&&active&&!charging)this.drawIgnition(slot,elapsed);
+      if(!reduced&&selected&&!charging)this.drawIgnition(slot,elapsed);
       if(slot===5&&spin>0&&!reduced)this.drawRotor(rotor,spin);
       if(sawing&&!sawContact&&!reduced){
         // Carry a glint along the teeth, arrested briefly on actual contact.
@@ -1772,10 +1792,7 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
           const radius=9+(charging?chargeProgress:pulse)*13;
           ellipse(g,120,64,radius,radius,charging?'#baff6d':'#8cf7ff');
         }
-        else if(!options.reducedMotion&&elapsed<(slot===3?.085:slot===5?.032:.065)){
-          const x=120,y=slot===3?55:57;g.save();g.globalCompositeOperation='screen';const glow=g.createRadialGradient(x,y,4,x,y,slot===3?65:38);glow.addColorStop(0,'#fffbd7');glow.addColorStop(.3,'#f3b75eaa');glow.addColorStop(1,'#e78a3a00');g.fillStyle=glow;g.fillRect(x-70,y-70,140,140);g.restore();
-          poly(g,[[x,y-39],[x+11,y-14],[x+39,y-16],[x+17,y+2],[x+29,y+22],[x+5,y+14],[x-13,y+32],[x-14,y+10],[x-39,y+13],[x-18,y-4],[x-27,y-26],[x-7,y-18]],'#f6ce7c');ellipse(g,x,y,12,14,'#fff2bd');
-        }
+        if(!options.reducedMotion&&!charging)this.drawIgnition(slot,elapsed,120,slot===3?55:57);
       }
       g.restore();
     }
@@ -2623,7 +2640,7 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
     pistol:!!saved.pistol,unlimited:!!saved.unlimited,
     level:Math.max(0,levels.findIndex(m=>m.id===(saved.levelId||TedoomModel.legacyId(saved.level)))),
     crosshair: saved.crosshair === true,
-    reduced: typeof saved.reduced === 'boolean' ? saved.reduced : !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    reduced: saved.reduced === true
   };
   const canvas = $('game');
   const assets = window.TEDOOM_ASSETS || {};

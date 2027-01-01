@@ -37,7 +37,7 @@
     storage = localStorage;
   } catch {}
   const coarse = matchMedia('(pointer:coarse)'),
-    save = Z.read(storage, matchMedia('(prefers-reduced-motion: reduce)').matches);
+    save = Z.read(storage, false);
   const clockText = (s) => {
     const ticks = Math.round(s * 100);
     return (

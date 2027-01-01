@@ -4378,9 +4378,8 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
   let difficulty = saved.difficulty === 'easy' ? 'easy' : 'normal';
   let soundEnabled = saved.sound !== false;
   let musicEnabled = saved.music !== false;
-  const motionPreference=window.matchMedia('(prefers-reduced-motion: reduce)');
   let ultra = saved.ultra === true;
-  let reducedFx = saved.reducedFx === true || motionPreference.matches;
+  let reducedFx = saved.reducedFx === true;
   let renderer, game, uiState = 'menu', helpOrigin = 'menu', currentMode = 'mission';
   let announceUntil = 0, radioUntil = 0, lastTime = 0, hudTick = 0, booted = false;
   const control = new window.TedLayout.TouchControl();
@@ -4493,7 +4492,6 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
     $('musicSetting').checked = musicEnabled;
     $('ultraSetting').checked = ultra;
     $('effectsSetting').checked = !reducedFx;
-    $('effectsSetting').disabled = motionPreference.matches;
     $('highScore').textContent = padScore(best);
     document.querySelectorAll('[data-difficulty]').forEach(b => {
       b.classList.toggle('selected', b.dataset.difficulty === difficulty);
@@ -4774,10 +4772,6 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
   $('helpDone').addEventListener('click', closeHelp);
   $('soundBtn').addEventListener('click', () => { audio.unlock(); soundEnabled = !soundEnabled; syncSettings(); save(); });
   $('musicSetting').addEventListener('change', e => { audio.unlock(); musicEnabled = e.target.checked; syncSettings(); save(); });
-  motionPreference.addEventListener('change', e=>{
-    reducedFx=e.matches || saved.reducedFx===true;
-    syncSettings();
-  });
   $('ultraSetting').addEventListener('change', e => {
     ultra = e.target.checked;
     if (renderer) {
@@ -4788,7 +4782,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
   });
   $('effectsSetting').addEventListener('change', e => {
     saved.reducedFx = !e.target.checked;
-    reducedFx = motionPreference.matches || saved.reducedFx;
+    reducedFx = saved.reducedFx;
     syncSettings(); save();
   });
   document.querySelectorAll('[data-difficulty]').forEach(b => b.addEventListener('click', () => { difficulty = b.dataset.difficulty; syncSettings(); save(); }));

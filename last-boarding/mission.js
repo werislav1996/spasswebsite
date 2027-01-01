@@ -1543,18 +1543,15 @@ const book=createFlightBook({$,chapters,chapterFor,foes,onChange:optionsChanged,
   restoring=saved;practice=replay;mode='intro';play();
 }});
 const settings=book.prefs;
-let weaponFx=window.boardingWeaponFX(settings,calm);
+let weaponFx=window.boardingWeaponFX(settings);
 function applyWeaponFX(){
-  weaponFx=window.boardingWeaponFX(settings,calm);
+  weaponFx=window.boardingWeaponFX(settings);
   view.setLocalLight(weaponFx.light&&quality>0);
   const off=!weaponFx.level;
   for(const id of ['flame','light','smoke','cases','marks','particles','weaponKick','cameraKick']){
-    $(id).disabled=off||((id==='light'||id==='flame')&&weaponFx.softFlash)||
-      (calm&&(id==='weaponKick'||id==='cameraKick'));
+    $(id).disabled=off||((id==='light'||id==='flame')&&weaponFx.softFlash);
   }
-  for(const id of ['weaponMotion','cameraMotion','softFlash'])$(id).disabled=calm;
-  $('weaponHint').textContent=calm?'Bewegung reduziert. Nur dezente Mechanik und ruhige Trefferhinweise, ohne Lichtblitze.':
-    off?'Effekte aus. Verschluss, Nachladen und Trefferanzeige bleiben sichtbar.':
+  $('weaponHint').textContent=off?'Effekte aus. Verschluss, Nachladen und Trefferanzeige bleiben sichtbar.':
     settings.softFlash?'Lichtblitze reduziert. Mündungsfeuer und Schusslicht pausieren.':
     'Gilt für Einsatz, Training und Werkstatt. Die Grafikautomatik lässt deine Auswahl unverändert.';
 }

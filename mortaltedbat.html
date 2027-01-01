@@ -1847,6 +1847,7 @@ body.playing:has(#practiceReadout.coaching:not([hidden])) #toast[data-tone=bookm
   <section id="settingsOverlay" class="dialog-overlay utility-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
     <div class="modal-card settings-card"><div class="modal-title-row"><div><span class="eyebrow">SOUND CHECK</span><h2 id="settingsTitle">AUDIO & OPTIONEN</h2></div><button id="closeSettingsBtn" class="icon-button close-button" type="button" aria-label="Optionen schließen"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
       <div class="audioGrid"><div><div class="setting-row"><div><strong>Ton</strong><span>Effekte, Musik und Sprecher ein- oder ausschalten</span></div><button id="effectsToggle" class="switch-button" type="button" role="switch" aria-checked="true" aria-label="Gesamten Ton ein- oder ausschalten"><i></i></button></div>
+      <div class="setting-row"><div><strong>Kampfeffekte</strong><span>Blitze, Partikel und Kamerabewegung</span></div><button id="combatFxToggle" class="switch-button" type="button" role="switch" aria-checked="true" aria-label="Kampfeffekte"><i></i></button></div>
       <div class="setting-row"><div><strong>Arcade-Musik</strong><span>Hintergrundmusik für die Arena</span></div><button id="musicToggle" class="switch-button" type="button" role="switch" aria-checked="true" aria-label="Musik"><i></i></button></div>
       <div class="setting-row"><div><strong>Sprecher</strong><span>Ansagen für Runden und Siege</span></div><button id="voiceToggle" class="switch-button" type="button" role="switch" aria-checked="true" aria-label="Sprecheransagen"><i></i></button></div>
       <div class="voice-kit">
@@ -1951,7 +1952,7 @@ body.playing:has(#practiceReadout.coaching:not([hidden])) #toast[data-tone=bookm
     ted:['Königs\u00adpfote','Dosen-Duo','Miau\u00adwelle','Neun Leben']
   };
   const overlays = {menu:$('menuOverlay'),pause:$('pauseOverlay'),result:$('resultOverlay'),help:$('helpOverlay'),settings:$('settingsOverlay')};
-  const preferences = {muted:false,musicEnabled:true,voiceEnabled:true,voiceLanguage:'en',showJokes:true,volume:.8,touchScale:1};
+  const preferences = {muted:false,combatFx:true,musicEnabled:true,voiceEnabled:true,voiceLanguage:'en',showJokes:true,volume:.8,touchScale:1};
   let fighter = 'martin', arena = 'pit', ready = false, latest = null, setupOpen = false;
   let menuFocus = null, helpFocus = null, settingsFocus = null;
   let announcementTimer = 0, toastTimer = 0, controlsFighter = '', renderedPair = '';
@@ -2113,6 +2114,7 @@ body.playing:has(#practiceReadout.coaching:not([hidden])) #toast[data-tone=bookm
       button.setAttribute('aria-pressed',String(preferences.muted));
     });
     $('effectsToggle').setAttribute('aria-checked',String(!preferences.muted));
+    $('combatFxToggle').setAttribute('aria-checked',String(preferences.combatFx));
     $('musicToggle').setAttribute('aria-checked',String(preferences.musicEnabled));
     $('voiceToggle').setAttribute('aria-checked',String(preferences.voiceEnabled));
     $('voiceLanguage').value=preferences.voiceLanguage;
@@ -2135,7 +2137,7 @@ body.playing:has(#practiceReadout.coaching:not([hidden])) #toast[data-tone=bookm
   }
   function setPreferences(values={}) {
     if(values.voiceLanguage)preferences.voiceLanguage=values.voiceLanguage==='en'?'en':'de';
-    for(const key of ['muted','musicEnabled','voiceEnabled','showJokes'])if(typeof values[key]==='boolean')preferences[key]=values[key];
+    for(const key of ['muted','combatFx','musicEnabled','voiceEnabled','showJokes'])if(typeof values[key]==='boolean')preferences[key]=values[key];
     for(const k of mixKeys)if(Number.isFinite(values[k]))preferences[k]=clamp(values[k],0,1);
     if(Number.isFinite(Number(values.volume)))preferences.volume=clamp(Number(values.volume),0,1);
     if(Number.isFinite(Number(values.touchScale)))preferences.touchScale=clamp(Number(values.touchScale),.85,1.25);
@@ -2564,6 +2566,10 @@ body.playing:has(#practiceReadout.coaching:not([hidden])) #toast[data-tone=bookm
   for(const id of ['closeSettingsBtn','settingsDoneBtn'])$(id).addEventListener('click',()=>closeUtility('settings'));
   $('helpKeyboardTab').addEventListener('click',()=>setHelpTab('keyboard'));$('helpTouchTab').addEventListener('click',()=>setHelpTab('touch'));
   $('effectsToggle').addEventListener('click',()=>setMuted(!preferences.muted));
+  $('combatFxToggle').addEventListener('click',()=>{
+    preferences.combatFx=!preferences.combatFx;
+    call('setCombatFx',preferences.combatFx);syncPreferences();
+  });
   $('musicToggle').addEventListener('click',()=>{preferences.musicEnabled=!preferences.musicEnabled;syncPreferences();call('setMusicEnabled',preferences.musicEnabled);});
   $('voiceLanguage').addEventListener('change',event=>{
     preferences.voiceLanguage=event.target.value;
@@ -7637,7 +7643,7 @@ function stageMotion(g,id,t,rage){
       this.width=1280;this.height=720;this.dpr=1;this.shake=0;this.flash=0;this.lastTime=0;
       this.cameraX=null;this.cameraScale=null;this.spareSparks=[];this.sparks=[];this.impacts=[];this.impactSerial=0;
       this.activeArena='pit';this.fog={pit:fogTexture('#9bb4c8'),pool:fogTexture('#75cda5')};
-      this.reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+      this.reduced=false;
       this.backdrops={pit:this.pitBackdrop(),pool:this.poolBackdrop()};
       this.homes={};
       for(const id of ['inferno','studio','ice','palace','nexus',...Object.keys(sets)]){
@@ -9044,6 +9050,8 @@ function stageMotion(g,id,t,rage){
   const savedVoice=read('voiceLanguage',null);
   prefs.voiceLanguage=savedVoice==='de'||(savedVoice!=='en'&&previousProfile)?'de':'en';
   if(savedVoice===null)save('voiceLanguage',prefs.voiceLanguage);
+  prefs.combatFx=read('combatFx',true)!==false;
+  renderer.reduced=!prefs.combatFx;
   prefs.showJokes=read('showJokes',true)!==false;
   audio.setVoiceLanguage(prefs.voiceLanguage);
   const mixDefaults={musicLevel:.25,fxLevel:.95,charLevel:.85,voiceLevel:.85};
@@ -9608,6 +9616,16 @@ function stageMotion(g,id,t,rage){
       UI.setPortrait(id,url);rosterArt();UI.toast('Laras Foto ist für diese Sitzung geladen.');
     }catch{URL.revokeObjectURL(url);UI.toast('Das Foto konnte nicht geöffnet werden.');}
   }
+  // Use the first user gesture even if the player opens settings first.
+  function startMenuAudio(event){
+    if(event.type==='keydown'&&(event.repeat||event.ctrlKey||event.metaKey||event.altKey))return;
+    if(screen!=='menu'||prefs.muted||!prefs.musicEnabled||!activeWindow)return;
+    window.removeEventListener('click',startMenuAudio,true);
+    window.removeEventListener('keydown',startMenuAudio,true);
+    audio.startMusic();
+  }
+  window.addEventListener('click',startMenuAudio,true);
+  window.addEventListener('keydown',startMenuAudio,true);
   window.TedbatGame={cabinetSound(){if(!prefs.muted)audio.unlock().then(()=>{
       if(screen==='menu'){audio.startMusic();audio.ui();}
     });},start,nextMatch,restart,pause,resume,menu,fullscreen,importPortrait,
@@ -9624,8 +9642,12 @@ function stageMotion(g,id,t,rage){
       clearInput();renderer.resetCamera();accumulator=0;UI.clearAnnouncements();UI.update(state());
     },
     setTrainingGuard(value){if(match?.s.practice){trainingGuard=match.setTrainingGuard(value);UI.update(state());}},
-    setMuted(value){prefs.muted=!!value;audio.setMuted(prefs.muted);save('muted',prefs.muted);},
-    setMusicEnabled(value){prefs.musicEnabled=!!value;audio.setMusicEnabled(prefs.musicEnabled);if(screen==='playing')audio.startMusic();save('musicEnabled',prefs.musicEnabled);},
+    setCombatFx(value){prefs.combatFx=!!value;renderer.reduced=!prefs.combatFx;save('combatFx',prefs.combatFx);},
+    setMuted(value){
+      prefs.muted=!!value;audio.setMuted(prefs.muted);save('muted',prefs.muted);
+      if(!prefs.muted&&(screen==='playing'||screen==='menu'))audio.startMusic();
+    },
+    setMusicEnabled(value){prefs.musicEnabled=!!value;audio.setMusicEnabled(prefs.musicEnabled);if(screen==='playing'||screen==='menu')audio.startMusic();save('musicEnabled',prefs.musicEnabled);},
     setVoiceLanguage(value){
       audio.setVoiceLanguage(value);prefs.voiceLanguage=audio.voiceLanguage;
       save('voiceLanguage',prefs.voiceLanguage);

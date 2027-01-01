@@ -9,7 +9,7 @@
     fx: 0.76,
     music: 0.42,
     mute: false,
-    motion: !matchMedia('(prefers-reduced-motion: reduce)').matches,
+    motion: true,
     sensitivity: 1,
     assist: true,
     guide: 1,

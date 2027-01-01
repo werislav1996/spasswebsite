@@ -7687,7 +7687,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
   }
   const best={redemption:recordFor('best'),classic:recordFor('classic.best')};
   let muted=storage.get('muted',false)===true;
-  let reducedMotion=storage.get('motion',matchMedia('(prefers-reduced-motion: reduce)').matches)===true;
+  let reducedMotion=storage.get('motion',false)===true;
   let ready=false,renderer=null,lastFrame=0,lastUI=0,toastLeft=0,helpFrom='menu',heldPointer=null;
   let arsenalFrom='menu',arsenalReturnFocus=null,lastWeaponVisual=null,lastAmmoVisual=null;
   const arsenalButtons=[];

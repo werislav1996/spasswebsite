@@ -89,7 +89,7 @@
     voices: true,
     subtitles: true,
     guide: true,
-    motion: !matchMedia('(prefers-reduced-motion: reduce)').matches,
+    motion: true,
     height: true,
     clock: false,
     buzz: false,

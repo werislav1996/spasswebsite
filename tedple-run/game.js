@@ -45,7 +45,6 @@
     ['Diana', 'Und das war erst der Eco-Modus.'],
     ['Ted', 'Ich bin nicht geflüchtet. Ich habe die Wohnung inspiziert.'],
   ];
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const icon = (name) => '<svg aria-hidden="true"><use href="#' + name + '"/></svg>';
   const settings = {
     music: 'Musik',
@@ -60,7 +59,7 @@
   } catch {
     /* Browser blocks storage access. */
   }
-  const progress = TedProgress.read(storage, collars.length, reduced);
+  const progress = TedProgress.read(storage, collars.length, false);
   const save = progress.data;
   let canSave = progress.persist();
   function store() {

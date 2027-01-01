@@ -17,7 +17,7 @@
    11:'Löst ihr die Bremse in den ersten 20 Sekunden nach dem Funkruf, spart ihr sieben Sekunden. Die Eilfahrt lockt eine weitere Gruppe an.'
  };
  const endLines=['Die Lok rollt über die Weiche. Hinter euch erlöschen die Lichter der Stadt.','Der Heli dreht nach Süden ab. Unten flackert noch das Landefeuer.','Die Gondel löst sich vom Perron. Tief im Tal wird es hell.'];
- const key='left-4-ted.v1',defaults={music:36,effects:67,sense:82,control:'auto',direction:false,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,quality:'auto'};
+ const key='left-4-ted.v1',defaults={music:36,effects:67,sense:82,control:'auto',direction:false,motion:true,quality:'auto'};
  const clamp=(n,max,def=0)=>Number.isInteger(n)&&n<=max&&n>=0?n:def;
  let data={},persist=true;
  try{data=JSON.parse(localStorage.getItem(key))||{};}catch{data={};}

@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 const $=id=>document.getElementById(id),R=Rex,storeKey='rex-1957.v1',canvas=$('screen');
-const opts={quality:'auto',hero:0,record:0,best:0,mute:false,touchOpt:matchMedia('(pointer:coarse)').matches,reduce:matchMedia('(prefers-reduced-motion)').matches,captions:true,sense:70,effects:78,music:44,voices:80,trackMode:'direct'};
+const opts={quality:'auto',hero:0,record:0,best:0,mute:false,touchOpt:matchMedia('(pointer:coarse)').matches,reduce:false,captions:true,sense:70,effects:78,music:44,voices:80,trackMode:'direct'};
 try{Object.assign(opts,JSON.parse(localStorage.getItem(storeKey)||'{}'))}catch{}
 if(opts.quality!=='ultra')opts.quality='auto';
 const save=()=>{try{localStorage.setItem(storeKey,JSON.stringify(opts));volatileScores=false}catch{volatileScores=true}};

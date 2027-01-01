@@ -188,11 +188,6 @@
   }
   const profile = new CT.Profile(),
     s = profile.s.settings;
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    s.reduced = true;
-    s.shake = false;
-    s.flash = false;
-  }
   const audio = new CT.AudioRack(s),
     view = new CT.Renderer($('world'), s);
   const app = { screen: 'home', audio, s, updateTouch, pause, choose, back };

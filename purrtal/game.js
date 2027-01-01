@@ -53,7 +53,7 @@
     fov: 74,
     look: 1,
     subtitles: true,
-    reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
+    reduced: false,
     quality: 'auto',
   };
   let data = {};

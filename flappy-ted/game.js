@@ -20,7 +20,6 @@
       $('#storage').hidden = false;
     }
   };
-  if (raw?.motion == null) stats.motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
   const lines = {
     menu: [
       'Viel zu wenig Flügel.',

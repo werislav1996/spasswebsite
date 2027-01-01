@@ -35,11 +35,11 @@
     detail: matchMedia('(pointer:coarse)').matches ? 0 : 1,
     cross: 0,
     damageNumbers: true,
-    calmDamage: matchMedia('(prefers-reduced-motion: reduce)').matches,
+    calmDamage: false,
     skill: 1,
     cupLimit: 5,
     regalia: -1,
-    intro: !matchMedia('(prefers-reduced-motion: reduce)').matches,
+    intro: true,
   };
   const stats = {
     stage: 0,

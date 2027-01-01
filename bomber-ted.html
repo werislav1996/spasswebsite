@@ -1841,7 +1841,7 @@ kbd{background:#b7c4e2;border-color:#e9efff;border-bottom-color:#6d7baf;border-r
  const settingKey='bomber-ted-v1';let saved={};try{saved=JSON.parse(localStorage.getItem(settingKey)||'{}')||{};}catch(_){}
  const cast=id=>BOMBER_CAST.find(c=>c.id===id)||BOMBER_CAST[0];
  let character=BOMBER_CAST.some(c=>c.id===saved.character)?saved.character:'ted',difficulty=['easy','normal','hard'].includes(saved.difficulty)?saved.difficulty:'normal',mode=saved.mode==='training'?'training':'arcade';
- let sound=saved.sound!==false,music=saved.music!==false,effects=typeof saved.effects==='boolean'?saved.effects:!matchMedia('(prefers-reduced-motion: reduce)').matches;
+ let sound=saved.sound!==false,music=saved.music!==false,effects=typeof saved.effects==='boolean'?saved.effects:true;
  let game,renderer,layout,booted=false,state='loading',helpOrigin='menu',lastFrame=0,lastStepAt=0,hudTime=0,reflowPending=false,toastUntil=0,goUntil=0,warningUntil=0,lastRoundKey='';
  const audio=new BomberAudio(),keys=new Set(),held=new Map(),pressed=new Map(),keyDirections={KeyW:'up',ArrowUp:'up',KeyD:'right',ArrowRight:'right',KeyS:'down',ArrowDown:'down',KeyA:'left',ArrowLeft:'left'};
  const coarse=matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0;
@@ -1928,7 +1928,7 @@ kbd{background:#b7c4e2;border-color:#e9efff;border-bottom-color:#6d7baf;border-r
  // A bounded, one-shot paper shower. Hidden overlays never retain particles.
  function celebrate(host,winner){
   host.querySelector('.prize-rain')?.remove();
-  if(!winner||!effects||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  if(!winner||!effects)return;
   const layer=make('div','prize-rain');layer.setAttribute('aria-hidden','true');
   for(let i=0;i<32;i++){
    const strip=document.createElement('i');

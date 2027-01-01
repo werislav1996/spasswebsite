@@ -54,7 +54,7 @@
     // Beide Profile nutzen bereits die vollen Canvas- und Partikelgrenzen.
     quality: stored.quality === 'ultra' ? 'ultra' : 'standard',
     reducedMotion:
-      typeof stored.reducedMotion === 'boolean' ? stored.reducedMotion : media('(prefers-reduced-motion: reduce)'),
+      stored.reducedMotion === true,
     voices: stored.voices === true,
     music: clamp(finite(stored.music, 0.38), 0, 1),
     sfx: clamp(finite(stored.sfx, 0.8), 0, 1),

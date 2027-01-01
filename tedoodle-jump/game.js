@@ -11,7 +11,7 @@
   try {
     storage = window.localStorage;
   } catch {}
-  const saved = read(storage, matchMedia('(prefers-reduced-motion: reduce)').matches),
+  const saved = read(storage, false),
     s = saved.s;
   const audio = new JumpSound(),
     panel = $('panel'),

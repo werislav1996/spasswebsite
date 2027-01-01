@@ -4,7 +4,6 @@
   const $ = selector => document.querySelector(selector);
   const control = action => $('[data-action="' + action + '"]');
   const key = 'talking-ted.settings.v1';
-  const systemMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
   function label(el, text) {
     el.title = text;
@@ -25,7 +24,7 @@
   }
 
   function settings() {
-    const values = { voice: .9, cat: .7, room: .45, fx: .75, subtitles: true, reduce: systemMotion.matches };
+    const values = { voice: .9, cat: .7, room: .45, fx: .75, subtitles: true, reduce: false };
     try {
       const stored = JSON.parse(localStorage.getItem(key));
       for (const name in values) {

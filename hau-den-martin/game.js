@@ -24,7 +24,7 @@ const settings = {
   volume: 70,
   ambient: true,
   comments: true,
-  quiet: matchMedia('(prefers-reduced-motion: reduce)').matches,
+  quiet: false,
   ...read('settings', {}),
 };
 const sound = new Sound(settings);

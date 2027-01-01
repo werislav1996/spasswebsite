@@ -94,7 +94,7 @@
     voice: true,
     assist: true,
     ultra: false,
-    shake: !matchMedia('(prefers-reduced-motion: reduce)').matches,
+    shake: true,
     ...saved.settings,
   };
   const save = () => {
