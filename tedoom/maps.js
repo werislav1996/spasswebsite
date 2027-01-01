@@ -40,7 +40,16 @@ globalThis.TedoomMaps = ({enemy,makeDoor,legacy,ENEMY,skills}) => {
     E3M6:[34,61,'N','bay',38,43,16,6,'dome','idol','rift'],
     E3M7:[34,51,'N','nest',48,32,32,15,'court','spire','choir'],
     E3M8:[20,41,'N','split',43,13,24,9,'vault','throne','bell'],
-    E3M9:[48,51,'N','crypt',48,18,23,10,'dome','throne','choir']
+    E3M9:[48,51,'N','crypt',48,18,23,10,'dome','throne','choir'],
+    E4M1:[18,6,'N','nest',43,32,29,13,'court','ruin','rift'],
+    E4M2:[43,11,'N','drain',38,37,25,10,'truss','turbine','steam'],
+    E4M3:[68,6,'N','crypt',38,13,8,6,'vault','ossuary','bell'],
+    E4M4:[23,30,'S','bay',48,51,18,8,'dome','idol','choir'],
+    E4M5:[68,20,'S','split',43,33,34,7,'truss','gantry','chain'],
+    E4M6:[78,51,'N','nest',53,13,27,9,'court','spire','rift'],
+    E4M7:[38,15,'S','crypt',53,35,30,9,'vault','throne','siren'],
+    E4M8:[18,65,'S','split',48,24,39,18,'dome','heart','beat'],
+    E4M9:[63,31,'N','bay',23,14,15,10,'court','bell','bell']
   };
   // Each digit is a traversable stair. A central pier splits the paths
   // around the firing position. The far wall stays sealed from other rooms.
@@ -62,14 +71,17 @@ globalThis.TedoomMaps = ({enemy,makeDoor,legacy,ENEMY,skills}) => {
     E2M7:[30,57,1,6],E2M8:[6,30,0,6],E2M9:[10,15,0,6],
     E3M1:[20,29,1,6],E3M2:[30,15,1,16],E3M3:[3,31,0,5],
     E3M4:[6,45,0,6],E3M5:[35,55,0,6],E3M6:[51,15,0,6],
-    E3M7:[9,45,0,6],E3M8:[65,35,0,6],E3M9:[31,20,0,6]
+    E3M7:[9,45,0,6],E3M8:[65,35,0,6],E3M9:[31,20,0,6],
+    E4M1:[68,20,0,6],E4M2:[18,45,0,6],E4M3:[63,60,0,6],
+    E4M4:[73,55,0,6],E4M5:[18,40,0,6],E4M6:[40,53,1,6],
+    E4M7:[88,40,0,6],E4M8:[68,45,0,6],E4M9:[40,23,1,6]
   };
   function architecture(meta,data,prop){
     const {map,layout,doors,decor,enemies}=data;
     const [x,y,dir,plan,cx,cy,w,h,roof,feature,sound]=districts[meta.id];
     const [dx,dy]=({N:[0,-1],S:[0,1],E:[1,0],W:[-1,0]})[dir];
     const point=(u,v)=>[x+dx*v-dy*u,y+dy*v+dx*u];
-    const hell=meta.episode===3,street=meta.id==='E2M3',arena=meta.arena;
+    const hell=meta.episode>=3,street=meta.id==='E2M3',arena=meta.arena;
     const open=(i,j)=>map.tiles[j]?.[i]===0;
     const protectedAt=(i,j)=>doors.some(d=>Math.abs(d.x-i)+Math.abs(d.y-j)<=1)||
       layout.windows.some(a=>a.x===i&&a.y===j)||
@@ -186,7 +198,7 @@ globalThis.TedoomMaps = ({enemy,makeDoor,legacy,ENEMY,skills}) => {
       ceilingHeights:grid(3.2),floorHeights:grid(0),explored:grid(false),zones:[],hazards:[]},
       layout:{bossAdds:[],returnEnemies:[]},enemies:[],decor:[],pickups:[],doors:[],barrels:[]};
     const {map,layout,doors,enemies,pickups,decor,barrels}=data;
-    const skill=skills[difficulty],hard=skill.pace>1,hell=meta.episode===3;
+    const skill=skills[difficulty],hard=skill.pace>1,hell=meta.episode>=3;
     Object.assign(layout,{tasks:old?['key','switch','boss']:[],stations:[],pads:[],sectors:[],windows:[],lights:[]});
     const pos=(x,y)=>({x:x+.5,y:y+.5});
     const item=(type,x,y,amount=1)=>pickups.push({id:'loot'+pickups.length,type,...pos(x,y),amount,taken:false});
@@ -290,8 +302,8 @@ globalThis.TedoomMaps = ({enemy,makeDoor,legacy,ENEMY,skills}) => {
         }else if(c==='T'||c==='Q'){
           layout.pads.push({...pos(x,y),pair:c});prop('portal',x,y,c);
         }else if(c==='X'){
-          const hp=[1450,1850,2450][meta.episode-1];
-          foe('boss',x,y,'boss',{hp,maxHp:hp,height:meta.episode===3?3.65:2.95,phase:1});
+          const hp=[1450,1850,2450,2700][meta.episode-1];
+          foe('boss',x,y,'boss',{hp,maxHp:hp,height:meta.episode>=3?3.65:2.95,phase:1});
           task('boss');layout.bossArea={x:1,y:1,w:width-2,h:height*.69};layout.finalName=meta.name;
         }else if(c==='N'){barrel(x,y,true);prop('sign',x,y-1,'ENERGIEKERN');}
         else if(c==='M'){
@@ -372,7 +384,15 @@ globalThis.TedoomMaps = ({enemy,makeDoor,legacy,ENEMY,skills}) => {
         E3M5:[[5,3,1,0,'key','nf'],[12,6,0,1,'yellow','fc']],
         E3M6:[[1,1,0,1,'blue','jt'],[12,5,0,1,'switch','gw'],[7,7,0,-1,'yellow','ic']],
         E3M7:[[7,1,-1,0,'key','qw'],[10,2,0,1,'key','tx'],[15,2,-1,0,'key','vn']],
-        E3M9:[[6,2,0,1,'switch','oc'],[14,4,0,1,'switch','ow']]
+        E3M9:[[6,2,0,1,'switch','oc'],[14,4,0,1,'switch','ow']],
+        E4M1:[[5,8,1,0,'key','th'],[11,8,-1,0,'key','nj']],
+        E4M2:[[3,1,1,0,'blue','it'],[10,3,1,0,'switch','vf']],
+        E4M3:[[5,8,1,0,'yellow','jc'],[10,1,-1,0,'leader','tw']],
+        E4M4:[[12,9,1,0,'switch','ft'],[6,9,-1,0,'switch','ns']],
+        E4M5:[[6,1,1,0,'plate','gi'],[11,10,1,0,'plate','vl']],
+        E4M6:[[8,5,1,0,'switch','qi'],[12,5,-1,0,'switch','gt']],
+        E4M7:[[7,4,1,0,'key','fg'],[4,5,1,0,'blue','wi'],[12,4,0,1,'yellow','ns']],
+        E4M9:[[8,1,1,0,'key','jq'],[8,6,-1,0,'switch','qj']]
       };
       for(const [i,j,dx,dy,req,pack] of traps[meta.id]||[]){
         const x=i*5+3,y=j*5+3;
@@ -408,7 +428,16 @@ globalThis.TedoomMaps = ({enemy,makeDoor,legacy,ENEMY,skills}) => {
         E3M6:[[3,3,'S','pit','statue','BLINDER FLECK'],[73,63,'N','steps','torch','SONNENUHR']],
         E3M7:[[8,3,'W','steps','torch','GEDENKFEUER'],[83,58,'E','pit','statue','NEUNTES LEBEN']],
         E3M8:[[3,23,'S','lift','torch','OPFERGABE'],[83,23,'N','steps','statue','MARTINS SCHATZ']],
-        E3M9:[[8,3,'W','hall','sofa','TEDS RUHESITZ'],[88,3,'S','steps','coffee','CHEFKAFFEE'],[8,53,'W','pit','statue','MITARBEITER 01']]
+        E3M9:[[8,3,'W','hall','sofa','TEDS RUHESITZ'],[88,3,'S','steps','coffee','CHEFKAFFEE'],[8,53,'W','pit','statue','MITARBEITER 01']],
+        E4M1:[[78,8,'N','steps','torch','RISSWACHE']],
+        E4M2:[[8,3,'E','pit','pump','RÜCKLAUF']],
+        E4M3:[[13,8,'N','hall','bell','TOTENSTILLE']],
+        E4M4:[[93,23,'S','steps','torch','DAS DRITTE TOR']],
+        E4M5:[[3,63,'N','steps','crate','RESERVELAGER']],
+        E4M6:[[103,63,'N','hall','torch','AUSSENPOSTEN']],
+        E4M7:[[8,73,'E','pit','statue','DIE ERSTE WACHE']],
+        E4M8:[[93,63,'S','steps','torch','LETZTES LICHT']],
+        E4M9:[[8,63,'W','hall','bell','GEGENTON']]
       };
       for(const [x,y,heading,kind,object,text] of vaults[meta.id]||[]){
         const [dx,dy]=({E:[1,0],W:[-1,0],N:[0,-1],S:[0,1]})[heading];
@@ -443,7 +472,10 @@ globalThis.TedoomMaps = ({enemy,makeDoor,legacy,ENEMY,skills}) => {
         E2M3:[[9,25,20,10,4],[45,25,15,10,4]],
         E2M8:[[6,8,18,18,6],[51,8,18,18,6]],
         E2M9:[[6,1,18,13,3]],E3M4:[[21,41,24,19,5]],
-        E3M7:[[31,10,27,14,5]],E3M8:[[27,6,31,14,5]],E3M9:[[31,6,28,14,4]]
+        E3M7:[[31,10,27,14,5]],E3M8:[[27,6,31,14,5]],E3M9:[[31,6,28,14,4]],
+        E4M1:[[1,7,21,11,4],[63,7,20,11,4]], E4M3:[[29,4,18,11,4]],
+        E4M4:[[35,44,26,15,5]], E4M5:[[12,5,20,12,3],[52,5,20,12,3]],
+        E4M7:[[61,1,37,9,4]], E4M8:[[31,6,33,13,5]], E4M9:[[1,30,33,12,3],[51,30,33,12,3]]
       };
       const baseAt=(x,y)=>{
         if(meta.tower||meta.ramps){
@@ -519,7 +551,7 @@ globalThis.TedoomMaps = ({enemy,makeDoor,legacy,ENEMY,skills}) => {
       if(meta.light<.55)item('visor',x+1,y-1);
       item('mouse',x,y-1,36);
       if(meta.episode>1)item('backpack',x+1,y);
-      if(meta.episode===3)item('rocket',x-1,y,6);
+      if(meta.episode>=3)item('rocket',x-1,y,6);
 
       if(meta.id==='E2M2')item('shotgun',x-1,y,12);
       if(meta.id==='E1M9')prop('sign',x+2,y-2,'PAUSE BIS 2099');
@@ -527,6 +559,10 @@ globalThis.TedoomMaps = ({enemy,makeDoor,legacy,ENEMY,skills}) => {
       if(meta.id==='E3M9')prop('sign',x+2,y-2,'CHEF GESUCHT');
       if(meta.id==='E3M2')prop('sign',x-1,y-2,'PORTAL IM WESTEN');
       if(meta.id==='E3M8')prop('sign',x+2,y-2,'3 SIEGEL');
+      if(meta.episode===4){
+        const hints=['WESTTURM','ABLASS LINKS','GELB IM OSTEN','ZWEI TORE','PLATTE OST','ZWEI FEUER','DREI KARTEN','DREI KERNE','LICHT UND NACHT'];
+        prop('sign',x+2,y-2,hints[meta.mission-1]);
+      }
       if(meta.arena){
         item('shotgun',x-1,y-2,18);
         item('armor',x+1,y-2,80);
@@ -535,6 +571,12 @@ globalThis.TedoomMaps = ({enemy,makeDoor,legacy,ENEMY,skills}) => {
     }
     if(!classic){
       architecture(meta,data,prop);
+      // A single mirrored fortress, separated into a sunlit and a dark half.
+      if(meta.id==='E4M9'){
+        for(let y=1;y<height-1;y++)for(let x=1;x<width-1;x++){
+          if(!map.tiles[y][x])map.light[y][x]=x<width/2?Math.min(1.18,map.light[y][x]+.48):Math.max(.28,map.light[y][x]-.07);
+        }
+      }
       for(const it of pickups)if(['health','mouse','energy','food','rocket','armor','fuel'].includes(it.type))
         it.amount=Math.ceil(it.amount*skill.stock);
       if(skill.pace<1)item('health',Math.floor(layout.spawn.x)-1,Math.floor(layout.spawn.y)+1,50);

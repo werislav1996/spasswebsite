@@ -91,11 +91,22 @@ def combat_checks(page):
             const {game,s,p,door,barrel,enemy,pickup}=scene(2);
             const pixels=()=>new Uint32Array(r.g.getImageData(0,0,r.width,r.height).data.buffer);
             const projectile={type:'plasma',x:20.5,y:34.5,z:.78};
+            const near=34*s.map.width+22;
+            door.open=0;
+            r.render(s);const dark=pixels();
+            s.projectiles=[projectile];r.render(s);
+            check(!r.litCells[near]&&pixels().every((v,i)=>v===dark[i]),'closed door blocks plasma and its light');
+            door.open=1;r.render(s);
+            const glow=r.litCells[near];
+            check(glow&&glow.color[2]>glow.color[0],'blue plasma light through open door');
+            s.projectiles=[];
             function count(list,obj,save=false){
-                r.render(s);
+                // A moving plasma light can legitimately illuminate the floor nearer
+                // than its source. Isolate sprite coverage from lighting here.
+                r.render(s,{reducedMotion:true});
                 const empty=pixels();
                 if(save)record('Toxinwerk',Math.round(door.open*100)+' %   ohne Fass',2);
-                s[list]=[obj];r.render(s);s[list]=[];
+                s[list]=[obj];r.render(s,{reducedMotion:true});s[list]=[];
                 const image=pixels();
                 let changed=0;
                 for(let i=0;i<image.length;i++)if(image[i]!==empty[i]){
@@ -163,7 +174,25 @@ def combat_checks(page):
                 check(r.enemySprite({...e,...phase},.1,false)!==front,'combat pose '+name);
             }
         }
+        const lara=cast.get('reactor');
+        check(lara.crowned&&r.enemySprite(lara,0,true).toDataURL()!==
+              r.enemySprite({...lara,crowned:false},0,true).toDataURL(),'distinct final boss');
         const visibility=aperture();
+
+        // Live hitscan into a known hangar wall. Compare the world buffer with
+        // and without the same impacts, independently of HUD, sparks and gun.
+        {
+            const g=new TedoomModel({level:'E1M1'}),s=g.state,p=s.player;
+            Object.assign(p,{angle:Math.PI/2,weapon:9,owned:[1,2,9]});p.ammo.food=4;
+            r.render(s);g._fire();r.events(g.consumeEvents());r.render(s);
+            check(r.marks.holes.length===20&&r.marks.floor.length===2,'double shotgun wall and shells');
+            s.time=1.9;r.render(s);
+            const marked=r.floorImage.data.slice();
+            r.marks.cells.clear();r.render(s);
+            check(marked.some((v,i)=>v!==r.floorImage.data[i]),'visible wall impacts');
+            r.render(new TedoomModel({level:'E4M6'}).state);
+            check(!r.marks.floor.length&&!r.marks.holes.length,'map reset');
+        }
 
         // Actual door interaction, then an attack down the narrow west passage.
         // Reposition existing actors, keep normal damage, movement and AI.
@@ -338,6 +367,11 @@ def combat_checks(page):
                 check(mark()!==ready,'empty mark '+slot);
             }
         }
+        for(const kind of ['wind','drip','boil','press','cavern','grid']){
+            audio.events([{type:'roomTone',kind}],paw.p,paw.s);
+            const buffer=audio.buffers.get('fx:room-'+kind);
+            check(buffer&&buffer.duration>2&&buffer.getChannelData(0).some(x=>Math.abs(x)>.02),'room '+kind);
+        }
         audio.dispose();
         const images=Object.fromEntries(Object.entries(sheets).map(([k,v])=>[k,v.canvas.toDataURL().split(',')[1]]));
         return {visibility,fights,cadence,images};
@@ -362,7 +396,9 @@ def combat_checks(page):
 
 
 def run(pw, url):
-    browser = pw.chromium.launch(channel=os.getenv("TEDOOM_BROWSER", "chrome"), headless=True)
+    executable = os.getenv("TEDOOM_EXECUTABLE")
+    options = {"executable_path": executable} if executable else {"channel": os.getenv("TEDOOM_BROWSER", "chrome")}
+    browser = pw.chromium.launch(headless=True, **options)
     errors = []
     print("Browser", browser.version)
 
@@ -527,16 +563,17 @@ def run(pw, url):
     p.locator("#musicVolume").fill("38")
     p.click("#closeFiles")
     # Each scene uses the normal application entry point. No hero invulnerability needed for spawn frames.
-    for i in range(27):
+    for i in range(36):
         p.evaluate("i=>TEDOOM_API.begin(false,i)", i)
         p.wait_for_function("i=>TEDOOM_API.state.levelIndex===i && TEDOOM_API.state.time>.065", arg=i)
-        if i in [0, 4, 6, 11, 19, 22, 24, 25]:
+        if i in [0, 4, 6, 11, 19, 22, 24, 25, 27, 28, 31, 34, 35]:
             capture(p, f"spawn{i}")
     assert not errors, errors
     for i, hint in [(0,"FEUERFÄCHER"),(9,"SALVE"),(20,"ZWEI FÄCHER"),
-                    (7,"JETZT · PISTOLE"),(16,"AKKU"),(25,"HINTERS SIEGEL")]:
+                    (7,"JETZT · PISTOLE"),(16,"AKKU"),(25,"HINTERS SIEGEL"),(34,"JETZT · PISTOLE")]:
         boss_cue(p,i,hint)
-    print("3 early lessons and 3 finale cues in the live HUD OK")
+    assert p.inner_text("#bossName")=="ASCHE-LARA"
+    print("3 early lessons and 4 finale cues in the live HUD OK")
     p.evaluate("TEDOOM_API.begin(false,10)")
     assert not p.is_visible("#bossCue")
     # Pistol Start owns neither shotgun. Collect both before trying the toggle.
@@ -598,6 +635,9 @@ def run(pw, url):
     p.wait_for_function("TEDOOM_API.screen==='win'")
     p.wait_for_timeout(1150)
     assert "E1M9" in p.inner_text("#winSubtitle")
+    assert p.locator("#routeNodes button").count()==9
+    p.locator("#routeNodes button").last.click()
+    assert "E1M9" in p.inner_text("#routeInfo") and p.evaluate("TEDOOM_API.state.levelId==='E1M3'")
     capture(p, "result")
     p.click("#nextLevelBtn")
     p.wait_for_function("TEDOOM_API.state.levelId==='E1M9'")
@@ -613,7 +653,44 @@ def run(pw, url):
     p.click("#continueBtn")
     assert p.evaluate("TEDOOM_API.state.levelId") == "E1M9"
     p.close()
-    print("27 starts, movement, automap, pause, audio settings, slots, SSG, result, checkpoint OK")
+    print("36 starts, movement, automap, pause, audio settings, slots, SSG, result, checkpoint OK")
+    p = visit(1280,800)
+    p.click('[data-episode="3"]')
+    assert "E4M1" in p.inner_text("#levelChoice")
+    capture(p, "episode4")
+    p.click("#startBtn")
+    p.wait_for_function("TEDOOM_API.active && TEDOOM_API.state.levelId==='E4M1'")
+    p.keyboard.press("F6")
+    p.evaluate("TEDOOM_API.pause()")
+    p.click("#menuBtn")
+    storage="""()=>['checkpoint.v5','slot.v5.quick','progress.v5'].map(k=>localStorage.getItem('tedoom.'+k))"""
+    saved=p.evaluate(storage)
+    assert all(saved)
+    for mode, outcome in [("survival","dead"),("rush","win")]:
+        p.click("#"+mode+"Btn")
+        p.wait_for_function("TEDOOM_API.active")
+        assert p.evaluate("TEDOOM_API.state.arena.mode")==mode
+        p.keyboard.press("F6")
+        p.keyboard.press("F9")
+        p.evaluate("TEDOOM_API.pause()")
+        assert not p.is_visible("#saveBtn") and not p.is_visible("#pauseLoad")
+        p.click("#restartBtn")
+        p.wait_for_function("TEDOOM_API.active")
+        assert p.evaluate("TEDOOM_API.state.arena.mode")==mode
+        capture(p,mode)
+        # Isolate score screens. tests/tedoom.modes.cjs plays through the actual waves.
+        p.evaluate("""end=>{const s=TEDOOM_API.state;s.arena.score=785;
+                           s.phase=end==='win'?'won':'dead'}""",outcome)
+        p.wait_for_function("end=>TEDOOM_API.screen===end",arg=outcome)
+        assert "785" in p.inner_text("#"+outcome+"Screen")
+        assert p.evaluate("m=>localStorage.getItem('tedoom.arena.'+m+'.normal')",mode)=="785"
+        assert not p.is_visible("#checkpointBtn") and not p.is_visible("#nextLevelBtn")
+        p.click("#"+outcome+"MenuBtn")
+        assert p.evaluate(storage)==saved
+    p.click("#continueBtn")
+    assert p.evaluate("TEDOOM_API.state.levelId==='E4M1' && !TEDOOM_API.state.arena")
+    p.close()
+    print("Interactive route, fourth episode and arena restart, scores and save isolation OK")
     for i, expected in enumerate(["E1M1","E2M1","E3M3"]):
         p = visit(1024, 768)
         p.evaluate("""([i,cp])=>{
@@ -692,13 +769,15 @@ def run(pw, url):
     assert p.evaluate("TEDOOM_API.state.levelId==='E1M1'")
     p.close()
     print("Damaged quicksave and storage write failure OK")
-    p=visit(1280,720,target=(ROOT/"tedoom.html").as_uri())
-    p.click("#startBtn")
-    assert p.evaluate("TEDOOM_API.state.levelId==='E1M1'")
-    p.close()
+    if os.getenv("TEDOOM_HTTP_ONLY") != "1":
+        p=visit(1280,720,target=(ROOT/"tedoom.html").as_uri())
+        p.click("#startBtn")
+        assert p.evaluate("TEDOOM_API.state.levelId==='E1M1'")
+        p.close()
+        print("Local file start OK")
     browser.close()
     assert not errors,errors
-    print("Simultaneous touch, portrait and landscape, file start, no page or HTTP errors OK")
+    print("Simultaneous touch, portrait and landscape, no page or HTTP errors OK")
 
 
 if __name__ == "__main__":

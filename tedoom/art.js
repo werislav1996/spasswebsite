@@ -177,16 +177,23 @@ globalThis.TedoomArt=(()=>{
   function creature(r,e,t,reduced,viewer){
     const k=e.type==='boss'?(e.bossForm||'reactor'):e.type;
     const boss=e.type==='boss',hurt=e.hit>0||e.state==='hurt'||e.state==='stagger';
-    const dead=e.hp<=0?Math.min(7,1+Math.floor(e.deadTime*12)):0;
+    const dead=e.hp<=0?(reduced?7:Math.min(7,1+Math.floor((e.deadTime||0)*12))):0;
+    const cause=dead&&dead<7?e.deathWeapon||0:0;
+    const wound=e.hp>0&&e.hp<=e.maxHp*.4;
+    const mutation=!!(boss&&e.phase>=2||wound&&(e.leader||e.raised||['knight','baron','diana','reviver','pinky','caco','general'].includes(k)));
     const wind=e.hp>0&&e.state==='windup'?1+Math.floor(clamp(e.attackProgress||0)*3):0;
     const strike=e.hp>0&&(['burst','attack'].includes(e.state)||e.state==='recover'&&e.timer>.28);
-    const walk=!dead&&!reduced&&e.state==='move'?Math.floor(e.anim*3)%6:0;
+    const recoil=!reduced&&e.state==='burst'&&e.burst%2===1;
+    const lunge=e.hp>0&&e.state==='attack';
+    const swipe=(wind||strike)&&e.attackKind==='melee';
+    const pace=({cat:3.7,worker:3.6,zombie:2.2,knight:2.3,spider:4.2,cannon:1.9,reactor:2.1})[k]||3;
+    const walk=!dead&&!reduced&&(e.state==='move'||lunge)?Math.floor(e.anim*pace)%6:0;
     const pulse=reduced||dead||!e.flying?0:Math.floor(t*5)%4;
     const facing=e.state==='move'&&Number.isFinite(e.walkAngle)?e.walkAngle:e.angle;
     const delta=viewer?Math.atan2(viewer.y-e.y,viewer.x-e.x)-facing:0;
     const dir=viewer?Math.round(Math.atan2(Math.sin(delta),Math.cos(delta))*4/Math.PI):0;
     const side=Math.abs(dir),back=side>=3,profile=side===2;
-    const key=[k,dir,dead,dead?0:walk,hurt,wind,strike,e.leader,e.phase||0,e.flying?pulse:0].join('/');
+    const key=[k,e.crowned,dir,dead,cause,walk,hurt,wound,mutation,wind,strike,recoil,lunge,swipe,e.leader,e.phase||0,e.flying?pulse:0].join('/');
     if(r.spriteCache.has(key))return r.spriteCache.get(key);
     const beast=['pinky','shadow','cat','vacuum'].includes(k);
     const flying=['soul','skull','mother','caco'].includes(k);
@@ -196,13 +203,13 @@ globalThis.TedoomArt=(()=>{
     const {path,box,rod,oval}=ink(g),cx=c.width/2;
     g.lineCap='round';g.lineJoin='round';
     const stride=[0,1,.7,0,-1,-.7][walk],attack=strike?1:wind*.16;
-    const bob=flying?[0,3,0,-3][pulse]:-Math.abs(stride)*4;
+    const bob=flying?[0,3,0,-3][pulse]:-Math.abs(stride)*(beast?7:boss?2:4);
     const black='#130e14',bone='#dec392',steel='#696a72',blood='#a13629';
-    const accent=({heart:'#80ff37',baron:'#b5ff32',knight:'#68e330',soul:'#40ffd9',spider:'#46ccff',
+    const accent=e.crowned?'#f790ff':({heart:'#80ff37',baron:'#b5ff32',knight:'#68e330',soul:'#40ffd9',spider:'#46ccff',
       shadow:'#8bb0ff',mother:'#ffaf18',reviver:'#ffd943',caco:'#aa76ff'})[k]||'#ff5019';
     const hide=({shadow:'#514771',pinky:'#cd6357',cat:'#5b2333',vacuum:'#893527',worker:'#a84933',
       diana:'#924030',heart:'#9c333c',knight:'#873425',baron:'#ad6044',reviver:'#753238'})[k]||'#9b5544';
-    const armour=({martin:'#62623a',zombie:'#505639',general:'#3b4143',gunner:'#885037',lara:'#82543a',
+    const armour=e.crowned?'#613a70':({martin:'#62623a',zombie:'#505639',general:'#3b4143',gunner:'#885037',lara:'#82543a',
       gatling:'#585867',reactor:'#835044',cannon:'#4e4e5c',knight:'#625451',spider:'#4c5260'})[k]||steel;
     function orb(x,y,w,h,col){
       const grad=g.createRadialGradient(x-w*.3,y-h*.5,0,x,y,Math.max(w,h)*1.12);
@@ -252,12 +259,34 @@ globalThis.TedoomArt=(()=>{
     }
     g.translate(cx,0);if(dir<0)g.scale(-1,1);
     if(!flying)oval(0,172,beast?74:47,5,'#07040796');
+    g.save();
     if(dead){
       const v=dead/7;
+      const force=Math.sin(v*Math.PI);
       oval(0,171,56*v,6*v,'#611113');
+      if(cause===4||cause===7)g.translate(-force*12,-force*29);
+      if(cause===3||cause===9)g.translate(-force*(cause===9?23:13),-force*9);
+      if(cause===6||cause===5)g.translate(dead%2?6:-6,0);
+      if(cause===8||cause===1)g.translate(force*16,force*9);
       g.translate(0,170);g.scale(1-v*.14,1-v*(flying?.94:.75));
-      g.rotate(v*(spider||beast?.2:bones?-.85:.63));g.translate(0,-170);
+      const twist=cause===8||cause===1?-.4:cause===4||cause===9?.36:0;
+      g.rotate(v*(spider||beast?.2:bones?-.85:.63)+twist*force);g.translate(0,-170);
     }else if(hurt){g.translate(-6,6);g.rotate(-.055);}
+    if(mutation){
+      // A broken collar, exposed veins and a second pair of horns fan out
+      // around the original portrait when a demon enters its wounded phase.
+      const base=flying?90:beast?96:72,span=boss?101:84;
+      for(const s of [-1,1]){
+        for(let i=0;i<4;i++){
+          const x=s*(span-i*5),y=base-62+i*31-attack*6;
+          path('#441926',s*12,base,x,y,x-s*12,y+28,s*22,base+45);
+          bar(s*20,base+6,x-s*12,y+17,5,'#76303b');
+          spike(x-s*12,y+17,x,y,5,bone);
+          rod(s*24,base+6,x-s*12,y+17,2,accent);
+        }
+        horn(42*s,base-22,s,35);
+      }
+    }
     const turn=[0,.48,1,.55,0][side];
     let hx=turn*15,hy=36+ bob,hw=armed?18:17,hh=21;
     if(boss){hw=20;hh=22;hy=41+bob;}
@@ -284,7 +313,7 @@ globalThis.TedoomArt=(()=>{
       }else{
         const mother=k==='mother';
         for(let i=-4;i<=4;i++){
-          spike(i*13,y-24,i*19,y-80+Math.abs(i)*11,11);
+          spike(i*13,y-24,i*(17+attack*3),y-74+Math.abs(i)*11-attack*7,11);
           if(mother){
             const x=i*12+6*Math.sin(i+pulse);
             bar(i*11,y+33,x,y+68,6,blood);orb(x,y+68,7,9,'#da6016');
@@ -312,9 +341,9 @@ globalThis.TedoomArt=(()=>{
       const y=94+bob+(hound&&wind?wind*4:-attack*10);
       hx=turn*39;hy=y-14;hw=24;hh=25;
       for(const s of [-1,1]){
-        const foot=s*(profile?53:35)+stride*s*10;
-        bar(s*35,y+19,foot,154,24,hide);orb(foot,157,18,13,hide);
-        for(let j=-1;j<=1;j++)spike(foot+j*8,160,foot+j*9+3,173,4);
+        const foot=s*(profile?53:35)+stride*(ram?6:10),lift=Math.max(0,stride*s)*(hound?19:12);
+        bar(s*35,y+19,foot,154-lift,24,hide);orb(foot,157-lift,18,13,hide);
+        for(let j=-1;j<=1;j++)spike(foot+j*8,160-lift,foot+j*9+3,173-lift,4);
       }
       for(let j=-3;j<=3;j++)spike(j*14,y-29,j*20-13,y-78+Math.abs(j)*8,10,ram?steel:bone);
       orb(0,y,63,51,hide);
@@ -328,8 +357,9 @@ globalThis.TedoomArt=(()=>{
       }
       if(hound){
         for(const s of [-1,1]){
-          bar(s*42,y+14,s*54,154,17,hide);
-          for(let j=-1;j<=1;j++)spike(s*54+j*6,152,s*57+j*9,168,5);
+          const lift=Math.max(0,-s*stride)*17+attack*24,foot=s*(54+attack*13);
+          bar(s*42,y+14,foot,154-lift,17,hide);
+          for(let j=-1;j<=1;j++)spike(foot+j*6,152-lift,foot+s*3+j*9,168-lift,5);
         }
       }
       if(hound||ram){
@@ -360,9 +390,9 @@ globalThis.TedoomArt=(()=>{
         hy=y-46;
         for(const s of [-1,1])for(let j=0;j<4;j++){
           const knee=s*(46+j*17),ky=109-j*17+stride*(j%2?6:-6);
-          const foot=s*(43+j*21)+stride*(j%2?7:-7);
-          bar(0,y+14,knee,ky,11,steel);bar(knee,ky,foot,151,9,armour);
-          orb(knee,ky,9,9,steel);flare(knee,ky,3);spike(foot,147,foot+6*s,173,7,steel);
+          const step=stride*(j%2?1:-1),foot=s*(43+j*21)+step*5, lift=Math.max(0,s*step)*14;
+          bar(0,y+14,knee,ky,11,steel);bar(knee,ky,foot,151-lift,9,armour);
+          orb(knee,ky,9,9,steel);flare(knee,ky,3);spike(foot,147-lift,foot+5*s,173-lift,7,steel);
         }
         orb(0,y+17,43,28,armour);
         for(const s of [-1,1])for(let j=0;j<3;j++){
@@ -370,7 +400,10 @@ globalThis.TedoomArt=(()=>{
           flare(s*(19+7*j),y+41,2);
         }
       }else if(priest){
-        for(let i=-5;i<=5;i++)path(i%2?'#5f1630':'#922335',i*3-7,y,i*3+7,y,i*10+8,170-Math.abs(i)*3,i*10-6,171);
+        for(let i=-5;i<=5;i++){
+          const hem=i*10+stride*7;
+          path(i%2?'#5f1630':'#922335',i*3-7,y,i*3+7,y,hem+8,170-Math.abs(i)*3,hem-6,171);
+        }
         for(const s of [-1,1])rod(s*9,y,s*25,166,3,gold);
       }else{
         for(const s of [-1,1]){
@@ -445,8 +478,9 @@ globalThis.TedoomArt=(()=>{
         }
       }
       for(const s of [-1,1]){
-        const shoulder=s*(profile?19:boss?42:31),x=shoulder+s*(armed?8:17)+turn*13;
-        const handY=y+35-(priest?65:40)*attack+s*stride*6;
+        const sweep=swipe&&s<0?(strike?-27:wind*5):0;
+        const shoulder=s*(profile?19:boss?42:31),x=shoulder+s*((armed?8:17)+sweep)+turn*13;
+        const handY=y+35-(priest?65:40)*attack+s*stride*6-(swipe&&s<0?wind*9:0);
         if(bones||k==='reactor'||k==='cannon'){
           const n=k==='cannon'?16:12;
           for(let i=0;i<(k==='cannon'?2:1);i++)cannon(s*(boss?58:39),y-39+i*34,n,wind||strike);
@@ -488,7 +522,7 @@ globalThis.TedoomArt=(()=>{
       }
       if(armed&&!back){
         const heavy=['lara','reactor','cannon'].includes(k),multi=k==='gatling'||k==='martin';
-        const muzzle=turn*32+(strike?13:k==='gunner'?49:multi?37:27),level=y+18-attack*12;
+        const muzzle=turn*32+(strike?13:k==='gunner'?49:multi?37:27),level=y+18-attack*12+(recoil?-8:0)+stride*3;
         bar(-29,y+19,muzzle,level,heavy?24:15,armour);
         plate(-12,y+16,17,10,steel);
         if(multi||k==='gunner'){
@@ -515,7 +549,7 @@ globalThis.TedoomArt=(()=>{
           const x=-36+i*4,dy=y+17+Math.sin(i*.38)*15;
           box(x,dy,5,14,black);box(x+1,dy+1,3,10,gold);box(x+1,dy+2,1,6,ivory);
         }
-      }else if(spider)cannon(0,y+19,15,wind||strike);
+      }else if(spider)cannon(0,y+19-(recoil?7:0),15,wind||strike);
       if(k==='heart'){
         for(const s of [-1,1]){
           for(let j=0;j<3;j++)spike(s*(22+j*8),51,s*(30+j*9),21+j*4,6,gold);
@@ -560,6 +594,21 @@ globalThis.TedoomArt=(()=>{
           bar(-20,hy-16,20,hy-16,5,gold);
           for(let j=-1;j<=1;j++)spike(j*15,hy-18,j*19,hy-36+Math.abs(j)*5,6,gold);
         }
+        if(e.crowned){
+          // Five gilded points fan out from the brow, clear of Lara's portrait.
+          const rim=hy-hh+4;
+          for(let n=-2;n<=2;n++){
+            const tip=rim-20+(Math.abs(n)===1?7:0);
+            spike(hx+n*9,rim,hx+n*15,tip,6,gold);
+          }
+          bar(hx-21,rim,hx+21,rim,5,'#c88637');
+          for(const d of [-1,1]){
+            bar(hx+d*21,rim,hx+d*30,rim+12,4,gold);
+            spike(d*45,64,d*69,22,10,gold);
+            spike(d*54,68,d*86,44,8,'#ac683e');
+          }
+          flare(hx,rim,5);
+        }
         if(k==='general')r.star(g,hx,hy-hh+3,8,gold);
         for(const s of [-1,1])bar(hx+s*hw,hy-7,hx+s*(hw-1),hy+10,5,steel);
         if(k==='gatling'||k==='reactor'||k==='cannon'||spider)flare(hx-hw,hy,4);
@@ -580,9 +629,56 @@ globalThis.TedoomArt=(()=>{
       }
     }
     if(e.leader)for(const s of [-1,1])spike(hx+s*hw,hy-9,hx+s*34,2,6,gold);
+    if(wound){
+      const y=(beast?99:flying?100:spider?87:82)+bob;
+      // Score the exposed shoulder on beasts and chest plates on infantry.
+      g.save();g.globalCompositeOperation='source-atop';
+      const shoulder=beast||flying?-45:armed||spider?-30:-18;
+      for(let i=0;i<3;i++){
+        const x=shoulder+6*i,top=y-12+i*2;
+        spike(x,top,x+9,top+19,3,black);
+        rod(x+2,top+3,x+6,top+12,2,armed||spider?'#e18339':'#ce3d25');
+      }
+      if(mutation){
+        for(const s of [-1,1]){
+          rod(s*32,y-27,s*22,y-5,5,black);
+          rod(s*22,y-5,s*35,y+10,5,black);
+          rod(s*32,y-27,s*22,y-5,2,accent);
+          rod(s*22,y-5,s*35,y+10,2,accent);
+        }
+      }
+      g.restore();
+    }
     if(!dead&&wind)r.star(g,hx+25,hy+15,5+3*wind,accent);
     if(!dead&&hurt)for(let i=0;i<8;i++)box(-42+12*i,hy+13+(i*37)%60,3,4,'#ffb16c');
-    if(dead&&dead<7)for(let j=0;j<12;j++)box(Math.sin(j*13)*dead*13,80+Math.cos(j)*dead*15,4,4,blood);
+    g.restore();
+    if(dead&&dead<7){
+      // The particles keep their own trajectories as the body folds.
+      const p=dead/7,plasma=cause===6||cause===7,blast=cause===4||cause===7;
+      const colour=plasma?(cause===6?'#62cfff':'#7eff44'):blast?'#ff9d3f':blood;
+      if(plasma||blast){
+        const y=95+45*p,radius=(blast?86:56)*(1-p*.62);
+        const glow=g.createRadialGradient(0,y,0,0,y,radius);
+        glow.addColorStop(0,ivory);glow.addColorStop(.41,colour+'ac');glow.addColorStop(1,colour+'00');
+        oval(0,y,radius,radius,glow);
+      }
+      if(cause===1||cause===8){
+        for(let i=-1;i<=1;i++){
+          const x=i*14-47+p*85;
+          spike(x-19,66,x+15,131,4,cause===8?gold:ivory);
+        }
+      }
+      if(cause===5)for(let i=0;i<3;i++){
+        const x=(dead*31+i*17)%39-19,y=61+dead*13+i*7;
+        spike(x,y,x-17,y-9,3,gold);box(x,y,3,3,ivory);
+      }
+      const count=blast?21:cause===9?17:cause===3?12:8;
+      for(let j=0;j<count;j++){
+        const x=Math.sin(j*13)*p*(blast?120:84),y=81+Math.cos(j*3)*p*73+98*p*p;
+        if(plasma||blast)rod(x,y,x*.85,y+7,3,colour);
+        box(x,y,4,4,plasma||blast?ivory:colour);
+      }
+    }
     wear(g,c,0,180,.115);
     r.portraitRects.set(c,{x:cx+(dir<0?-hx:hx)-hw,y:hy-hh,width:2*hw,height:2*hh,face});
     if(r.spriteCache.size>=192)r.spriteCache.delete(r.spriteCache.keys().next().value);
@@ -818,10 +914,14 @@ globalThis.TedoomArt=(()=>{
   }
   function landscape(c,r,episode,mission=0,next=0,secret=false){
     const g=c.getContext('2d'),{box,path,oval,rod,label}=ink(g);
-    const ep=episode-1,shade=['#b2793b','#d45d36','#ff5620'][ep],dark=['#192428','#301c22','#250d19'][ep];
+    const ep=episode-1,shade=['#b2793b','#d45d36','#ff5620','#a953bc'][ep],dark=['#192428','#301c22','#250d19','#150f29'][ep];
     g.save();g.scale(c.width/320,c.height/108);
     for(let i=0;i<=54;i++){box(0,i*2,320,2,shade);g.globalAlpha=Math.abs(i-31)/33;box(0,i*2,320,2,dark);g.globalAlpha=1;}
     oval(218,36,25,25,'#ffce72');
+    if(ep===3){
+      oval(218,36,22,22,'#2b1234');
+      for(let i=0;i<4;i++)path(dark,102+i*23,72,111+i*23,i===1?4:17,122+i*23,72);
+    }
     for(let x=0;x<325;x+=5){const h=30+Math.round(15*Math.sin(.079*x)+9*Math.sin(.23*x));box(x,89-h,5,h+22,'#502d2f');}
     for(let i=0;i<18;i++){
       const x=i*19,y=35+(i*13+episode*5)%36;
@@ -832,23 +932,25 @@ globalThis.TedoomArt=(()=>{
     }
     for(let y=78;y<108;y+=5)rod(0,y,320,y-4,1,'#805044');
     if(!mission){
-      const face=r.photos[['lara','diana','martin'][ep]];
+      const face=r.photos[['lara','diana','martin','lara'][ep]];
       g.imageSmoothingEnabled=true;g.drawImage(face,195,3,ep===1?69:85,96);ted(g,r,35,15,91,ep===0?0:2);
       path('#110e16',0,108,0,84,104,99,184,92,320,78,320,108);r.pawIcon(g,157,81,12,gold);
     }else{
       const route=[
         [[23,81],[51,47],[96,69],[131,40],[171,67],[209,30],[243,59],[292,26],[92,18]],
         [[19,63],[57,83],[93,41],[137,76],[166,36],[209,70],[254,47],[295,74],[137,14]],
-        [[18,80],[63,52],[96,83],[129,49],[175,76],[210,42],[248,66],[288,28],[173,19]]
+        [[18,80],[63,52],[96,83],[129,49],[175,76],[210,42],[248,66],[288,28],[173,19]],
+        [[18,75],[52,40],[96,82],[134,60],[173,82],[213,40],[252,70],[296,33],[147,17]]
       ][ep];
       for(let i=1;i<8;i++)rod(...route[i-1],...route[i],2,'#d6ad67');
-      if(secret){const a=[2,4,4][ep];rod(...route[a],...route[8],1,gold);rod(...route[8],...route[a+1],1,gold);}
+      if(secret){const a=[2,4,4,3][ep];rod(...route[a],...route[8],1,gold);rod(...route[8],...route[a+1],1,gold);}
       route.forEach(([x,y],i)=>{
         if(i===8&&!secret)return;
         oval(x,y,10,10,iron);oval(x,y,8,8,mission===i+1?'#b02718':next===i+1?gold:'#685044');
         label(i+1,x,y+4,11,next===i+1?iron:ivory);
         if(mission===i+1)ted(g,r,x-10,y-27,20,5);
       });
+      g.restore();return route;
     }
     g.restore();
   }

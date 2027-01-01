@@ -1,5 +1,23 @@
 # TEDOOM · Prüfprotokoll
 
+## Vier Episoden und Arena
+
+Aus dem Stammverzeichnis des Repositories ausführen.
+
+```sh
+node --test tests/tedoom.test.cjs tests/tedoom.modes.cjs tests/tedoom.enemies.cjs tests/tedoom.world.cjs
+python -B tests/tedoom.browser.py
+```
+
+Der Browsertest benötigt Playwright für Python und Chrome. Mit `TEDOOM_EXECUTABLE` lässt sich der Pfad zu Chromium wählen. Der Standardlauf umfasst den statischen HTTP-Unterpfad und einen zusätzlichen Start per Datei. Für Browser mit gesperrtem Dateizugriff führt `TEDOOM_HTTP_ONLY=1` die HTTP-Prüfungen aus. Mit `TEDOOM_SHOTS` werden Bildschirmfotos im angegebenen Verzeichnis abgelegt.
+
+- Die Wegprüfung löst die 32 Hauptmissionen und die Route über alle 36 Karten. Start und Speicherstand werden in 180 Kombinationen aus Karte und Schwierigkeit geprüft. Die Kampfprüfungen umfassen alle vier Episodenfinale mit acht Schildkernen.
+- Die Arenatests versetzen die Simulation durch 24 Wellen pro Schwierigkeitsgrad und alle drei Bosskämpfe. Sie lösen Treffer gezielt aus und prüfen Nachschub, Finisher, Punkte und Übergänge. Auf Albtraum werden Rückkehr, Mindestabstand und einmalige Wertung geprüft.
+- Die Gegnertests prüfen Ausweichen, koordinierte Salven und die Todesursache für alle neun Waffen. Die Welttests prüfen Trefferpositionen und Materialien, die Obergrenzen für Spuren, zerbrechliche Objekte sowie gültige und beschädigte Spielstände.
+- Der Browser prüft Sicht und Licht an einer Tür getrennt, sichtbare Einschüsse, Waffenanimationen, Raumklänge, Bossanzeigen, die interaktive Karte, beide Arenamenüs und den Fortbestand des Kampagnenspielstands. Die Tests laufen auf Desktop- und emulierten Touch-Ansichten.
+
+Die folgenden Abschnitte dokumentieren frühere Versionen.
+
 <a id="tueren-und-feuerfolge"></a>
 
 ## Türen und Feuerfolge vom 20. Dezember 2026

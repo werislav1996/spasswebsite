@@ -21,7 +21,10 @@
   const {levels:LEVELS,skills}=globalThis.TedoomCampaign;
   const indexOf=id=>LEVELS.findIndex(m=>m.id===id);
   const legacyId=i=>Number.isInteger(i)?LEVELS.find(m=>m.legacy===i)?.id:undefined;
-  const bossOf=s=>BOSSES[LEVELS[s.levelIndex].boss];
+  const bossOf=s=>{
+    const meta=LEVELS[s.levelIndex],boss=BOSSES[meta.boss];
+    return meta.bossName?{...boss,name:meta.bossName,ending:meta.reward||boss.ending}:boss;
+  };
   // The first encounters share an old actor ID. Their lesson belongs to the map.
   const teaching=(s,e)=>e.type==='boss'&&e.attackCount<=3&&!!LEVELS[s.levelIndex].lesson;
   const pistolWindow=e=>e.state==='windup'&&e.attackKind==='projectile'&&e.attackProgress>=.5;
@@ -277,18 +280,21 @@
     }return lo<=hi&&lo>=0&&lo<=1?lo:null;
   };
 
+  if(typeof module!=='undefined'&&module.exports)require('./modes.js');
+  const modes=globalThis.TedoomModes(enemy);
   class TedoomModel{
     constructor(options={}){
       this.difficulty=Object.hasOwn(skills,options.difficulty)?options.difficulty:'normal';
       this.skill=skills[this.difficulty];this.seed=(Number.isInteger(options.seed)?options.seed:314159)>>>0;
       this._rng=this.seed||1;this._seq=0;this._events=[];this._checkpoint=null;this._flows=new Map();this._flowAge=1;
       this._revealTimer=0;this._useHeld=false;this._finishHeld=false;
-      const i=typeof options.level==='string'?indexOf(options.level):options.level;
+      const entry=modes.entry(options.mode);
+      const i=entry?indexOf(entry):typeof options.level==='string'?indexOf(options.level):options.level;
       const level=Number.isInteger(i)&&LEVELS[i]?i:0,meta=LEVELS[level];
-      const data=levelData(level,this.difficulty),{map,pickups,layout}=data;
+      const data=options.mode==='survival'?modes.ashenRing():levelData(level,this.difficulty),{map,pickups,layout}=data;
       const sidearm=options.pistol||meta.episode===1,ep=meta.episode;
       this.state={version:5,levelId:meta.id,levelIndex:level,levelName:meta.name,theme:meta.theme,
-        bossName:BOSSES[meta.boss]?.name||'',campaign:{start:meta.id,completed:[],pistol:!!options.pistol},
+        bossName:meta.bossName||BOSSES[meta.boss]?.name||'',campaign:{start:meta.id,completed:[],pistol:!!options.pistol},
         next:meta.next,finisher:null,phase:'playing',time:0,difficulty:this.difficulty,seed:this.seed,
         player:{...layout.spawn,z:0,hp:100,armor:sidearm?0:ep*10,weapon:sidearm?2:3,
           ammo:{mouse:sidearm?50:90,food:sidearm?0:12,rocket:sidearm?0:4,energy:sidearm?0:70,fuel:sidearm?0:40},
@@ -304,11 +310,14 @@
       const s=this.state;this._indexDoors();s.player.z=this.floorAt(layout.spawn.x,layout.spawn.y);
       for(const e of s.enemies){
         if(e.type==='boss'){
-          const b=bossOf(s);Object.assign(e,{face:b.face,appearance:b.appearance,bossForm:b.variant,label:b.name});
+          const b=bossOf(s);Object.assign(e,{face:b.face,appearance:b.appearance,bossForm:b.variant,label:s.bossName});
+          if(meta.id==='E4M8')e.crowned=true;
         }
         this._syncAltitude(e,0,true);
       }
-      this._refreshObjectives();this._explore();this._saveCheckpoint(0,meta.name+' · START');
+      this._refreshObjectives();
+      if(entry)modes.start(this,options.mode);
+      this._explore();this._saveCheckpoint(0,meta.name+' · START');
       this._events=[];
     }
     layout(){return this.state.layout;}
@@ -403,7 +412,7 @@
             }
             if(first&&enter>=first.t)continue;
           }
-          if(map.tiles[ty]?.[tx]!==0){first={type:'wall',t:enter};continue;}
+          if(map.tiles[ty]?.[tx]!==0){first={type:'wall',t:enter,x:tx,y:ty,side:enter>start?0:1};continue;}
           let low=map.floorHeights[ty][tx],high=map.ceilingHeights[ty][tx];
           const door=this.doorAt(tx,ty);
           if(door)({low,high}=TedoomModel.doorOpening(door,low,high));
@@ -518,9 +527,44 @@
       }
       return {heading,slope};
     }
-    _shotTarget(angle,range,assist=0){
+    // Props shatter without absorbing combat damage or blocking a mission trigger.
+    _breakProp(d){
+      if(d.broken)return;
+      d.broken=true;
+      this.emit('shatter',{x:d.x,y:d.y,z:this.floorAt(d.x,d.y)+(d.type==='lamp'?1.5:.62),
+        surface:d.type==='lamp'?'glass':d.type==='crate'||d.type==='carrotcrate'?'wood':d.type==='ice'?'glass':'stone'});
+    }
+    _breakables(){
+      const s=this.state;
+      if(this._decorSource!==s.decor){
+        this._decorSource=s.decor;
+        this._fragile=s.decor.filter(d=>!d.monument&&['lamp','crate','carrotcrate','ice','skullpile'].includes(d.type));
+      }
+      return this._fragile;
+    }
+    _breakAlong(ax,ay,az,bx,by,bz){
+      for(const d of this._breakables()){
+        if(d.broken)continue;
+        const bottom=this.floorAt(d.x,d.y),lamp=d.type==='lamp';
+        if(segmentBody(ax,ay,az,bx,by,bz,d.x,d.y,lamp?.16:.36,bottom,bottom+(lamp?1.76:.9))!==null)
+          this._breakProp(d);
+      }
+    }
+    _shotTarget(angle,range,assist=0,pellet=null){
       const p=this.state.player,z=p.z+.78,{heading,slope}=this._aimShot(angle,range,assist);
-      const hit=this._firstImpact(p.x,p.y,z,p.x+Math.cos(heading)*range,p.y+Math.sin(heading)*range,z+slope*range,0);
+      const dx=Math.cos(heading),dy=Math.sin(heading);
+      const hit=this._firstImpact(p.x,p.y,z,p.x+dx*range,p.y+dy*range,z+slope*range,0);
+      if(pellet!==null){
+        const dist=(hit?.t??1)*range,x=p.x+dx*dist,y=p.y+dy*dist;
+        this._breakAlong(p.x,p.y,z,x,y,z+slope*dist);
+        if(hit&&!hit.target&&dist>.12&&p.weapon!==1){
+          const mat=this.state.map.tiles[hit.y]?.[hit.x];
+          // Vary the vertical impact within the struck face without changing auto-aim.
+          const lift=pellet===0?0:Math.sin(pellet*317+p.lastShotTime*23)*Math.min(.46,dist*.049);
+          this.emit('spark',{x:x-dx*.025,y:y-dy*.025,z:z+slope*dist+lift,
+            wall:hit.type==='wall',axis:hit.side,surface:mat===5?'wood':mat===1||mat===6?'stone':'metal'});
+        }
+      }
       return hit?.target||null;
     }
     _recordShot(slot){
@@ -542,24 +586,16 @@
       }
       const hits=new Map(),pellets=p.weapon===9?Array.from({length:20},(_,i)=>(i-9.5)*.024):p.weapon===3?[-.14,-.105,-.07,-.035,0,.035,.07,.105,.14]:[0];
       for(const spread of pellets){
-        const target=this._shotTarget(p.angle+spread,spec.range,p.weapon===1||p.weapon===8?.08:(aimAssist?.04:.006));if(!target)continue;
+        const target=this._shotTarget(p.angle+spread,spec.range,p.weapon===1||p.weapon===8?.08:(aimAssist?.04:.006),spread);if(!target)continue;
         const distance=Math.hypot(target.x-p.x,target.y-p.y);let damage=spec.damage*(p.weapon===1&&p.berserk?4:1);
         if(p.weapon===3||p.weapon===9)damage*=clamp(1-distance/25,.46,1);if(target.type==='boss'&&target.state==='recover')damage*=1.2;
         hits.set(target,(hits.get(target)||0)+damage);
-      }
-      if(!hits.size&&spec.pool&&p.weapon!==8){
-        const z=p.z+.78,dx=Math.cos(p.angle),dy=Math.sin(p.angle);
-        const hit=this._gridHit(p.x,p.y,z,p.x+dx*spec.range,p.y+dy*spec.range,z);
-        if(hit&&hit.t*spec.range>.2){
-          const dist=hit.t*spec.range-.08;
-          this.emit('spark',{x:p.x+dx*dist,y:p.y+dy*dist,z});
-        }
       }
       this.emit(p.weapon===1?'melee':'shot',{x:p.x,y:p.y,z:p.z+.78,weapon:p.weapon,hit:hits.size>0});if(hits.size)this.state.stats.hits++;
       if(p.weapon===8&&hits.size){p.sawHit=.085;this.emit('sawHit',{x:p.x,y:p.y,z:p.z+.78,weapon:8});}
       for(const [target,damage]of hits){
         if(target.type==='barrel'){this._damageBarrel(target,damage);continue;}
-        this._damageEnemy(target,damage);
+        this._damageEnemy(target,damage,false,p.weapon);
         if(target.type==='boss'&&this.state.bossActive&&LEVELS[this.state.levelIndex].counter==='pistol'&&
            p.weapon===2&&pistolWindow(target)){
           target.state='recover';target.timer=1.6;target.attackProgress=0;target.attackCooldown=ENEMY.boss.cooldown;
@@ -578,7 +614,7 @@
       const p=this.state.player;if(p.chargeTime<=0)return;p.chargeTime=Math.max(0,p.chargeTime-dt);
       if(p.chargeTime<=1e-7){const assist=p.chargeAimAssist;p.chargeTime=0;p.chargeWeapon=0;p.chargeAimAssist=false;this._recordShot(7);p.face='fire';p.faceTime=.35;this._launchPlayerProjectile(7,assist);}
     }
-    _damageEnemy(e,amount,finisherImpact=false){
+    _damageEnemy(e,amount,finisherImpact=false,weapon=0){
       if(e.hp<=0||(e.type==='boss'&&e.finisherReady&&!finisherImpact))return;
       if(e.frozen)return;
       if(e.type==='boss'&&!finisherImpact){
@@ -589,6 +625,8 @@
       const bossProfile=bossOf(this.state);e.hp=Math.max(0,e.hp-amount);e.hit=.17;e.active=true;this.emit('hit',{x:e.x,y:e.y,z:this._aimZ(e),value:amount,enemyType:e.type});
       if(e.type==='boss'&&e.hp<=0&&!finisherImpact){e.hp=1;e.finisherReady=true;e.state='exhausted';e.timer=0;e.attackProgress=0;e.attackCooldown=9999;this.emit('bossExhausted',{x:e.x,y:e.y,z:this._aimZ(e),bossName:bossProfile.name,variant:bossProfile.variant,message:bossProfile.name+' ERSCHÖPFT · F/E: FINALE'});this._refreshObjectives();return;}
       if(e.hp<=0){
+        // Use the actual impact, even if Ted switched weapons during flight.
+        e.deathWeapon=finisherImpact?1:weapon;
         e.state='dead';e.finisherReady=false;e.deadTime=0;e.timer=0;if(!e.counted){this.state.stats.kills++;e.counted=true;}this.emit('enemyDeath',{x:e.x,y:e.y,z:this._aimZ(e),enemyType:e.type,finisher:finisherImpact,bossName:e.type==='boss'?bossProfile.name:undefined,variant:e.type==='boss'?bossProfile.variant:undefined});
         if(!e.dropped&&(e.type==='martin'||e.type==='lara'||e.type==='gunner'&&this.random()<.55)){
           e.dropped=true;
@@ -598,7 +636,7 @@
         if(e.leader){this.state.objectives.leader=true;this._refreshObjectives();this.emit('notice',{message:e.label+' BESIEGT'});}
         if(e.type==='boss'){
           if(LEVELS[this.state.levelIndex].arena)this.state.collapse=3.6;
-          this.state.objectives.boss=true;this.state.bossActive=false;this.emit('bossDead',{x:e.x,y:e.y,z:this._aimZ(e),bossName:bossProfile.name,variant:bossProfile.variant,finisher:finisherImpact,message:bossProfile.ending});this._refreshObjectives();}
+          this.state.objectives.boss=true;this.state.bossActive=false;this.emit('bossDead',{x:e.x,y:e.y,z:this._aimZ(e),bossName:bossProfile.name,variant:bossProfile.variant,finisher:finisherImpact,message:this.state.arena?this.state.bossName+' BESIEGT':bossProfile.ending});this._refreshObjectives();}
       }else if(e.type!=='boss'&&!e.staggerUsed&&e.hp<=e.maxHp*(e.type==='skull'?.5:.35)){
         e.staggerUsed=true;e.staggerTime=STAGGER_DURATION;e.state='stagger';e.timer=STAGGER_DURATION;e.attackProgress=0;this.emit('stagger',{x:e.x,y:e.y,z:this._aimZ(e),enemyType:e.type,duration:STAGGER_DURATION});
       }else if(e.type!=='boss'&&e.state!=='stagger'&&e.painCooldown<=0&&this.random()<(e.type==='baron'?.16:.34)){
@@ -631,7 +669,9 @@
     /* Blast propagation uses wall/door sight lines; dead barrels cannot trigger twice. */
     _explode(x,y,damage,radius,type='explosion',z=this.floorAt(x,y)+.45){
       this.emit(type,{x,y,z,value:damage,radius});let hits=0;
-      for(const e of this.state.enemies){const targetZ=clamp(z,e.z+.04,e.z+this._bodyHeight(e)-.04),d=Math.hypot(e.x-x,e.y-y,targetZ-z);if(e.hp>0&&d<radius+e.radius&&this._verticalClear(x,y,z,e.x,e.y,targetZ)){this._damageEnemy(e,damage*clamp(1-d/(radius+e.radius),.18,1));hits++;}}
+      for(const d of this._breakables())if(!d.broken&&Math.hypot(d.x-x,d.y-y)<radius&&
+        this._verticalClear(x,y,z,d.x,d.y,this.floorAt(d.x,d.y)+.62))this._breakProp(d);
+      for(const e of this.state.enemies){const targetZ=clamp(z,e.z+.04,e.z+this._bodyHeight(e)-.04),d=Math.hypot(e.x-x,e.y-y,targetZ-z);if(e.hp>0&&d<radius+e.radius&&this._verticalClear(x,y,z,e.x,e.y,targetZ)){this._damageEnemy(e,damage*clamp(1-d/(radius+e.radius),.18,1),false,type==='bfgExplosion'?7:4);hits++;}}
       for(const b of this.state.barrels){const d=Math.hypot(b.x-x,b.y-y,this._aimZ(b)-z);if(b.hp>0&&d<radius+b.radius&&this._verticalClear(x,y,z,b.x,b.y,this._aimZ(b))){this._damageBarrel(b,damage*clamp(1-d/(radius+b.radius),.15,1));hits++;}}
       const p=this.state.player,d=Math.hypot(p.x-x,p.y-y,p.z+.65-z);if(d<radius&&this._verticalClear(x,y,z,p.x,p.y,p.z+.65))this._hurt(Math.min(34,damage*.27)*clamp(1-d/radius,.15,1),x,y,0,'blast');return hits;
     }
@@ -641,7 +681,7 @@
       p.armor=Math.max(0,p.armor-absorbed);p.hp=Math.max(0,p.hp-(incoming-absorbed));s.damageTaken+=incoming-absorbed;
       p.hurt=.38;p.invulnerable=.3;p.hitAngle=Math.atan2(y-p.y,x-p.x);p.slow=Math.max(p.slow,slow);p.face='hurt';p.faceTime=.48;
       this.emit('hurt',{x,y,value:incoming-absorbed,slow:slow>0,source});
-      if(p.hp<=0){s.phase='dead';p.face='dead';p.faceTime=99;p.chargeTime=0;p.chargeWeapon=0;p.chargeAimAssist=false;this.resetMotion();this.emit('dead',{message:'NEUN LEBEN. EIN KONTROLLPUNKT.'});}return true;
+      if(p.hp<=0){s.phase='dead';p.face='dead';p.faceTime=99;p.chargeTime=0;p.chargeWeapon=0;p.chargeAimAssist=false;this.resetMotion();this.emit('dead',{message:s.arena?'ARENA BEENDET':'NEUN LEBEN. EIN KONTROLLPUNKT.'});}return true;
     }
     _flowField(flying=false){
       const s=this.state,m=s.map,p=s.player,key=Math.floor(p.x)+','+Math.floor(p.y)+':'+flying;if(this._flowAge>=.4){this._flows.clear();this._flowAge=0;}
@@ -680,8 +720,13 @@
       const oldX=e.x,oldY=e.y;
       let moved=this._move(e,vx*speed*dt,vy*speed*dt,e.radius,true);
       if(moved<speed*dt*.15){const side=e.strafeDir; moved+=this._move(e,-vy*speed*dt*side,vx*speed*dt*side,e.radius,true);}
-      if(moved>.0001)e.walkAngle=Math.atan2(e.y-oldY,e.x-oldX);
-      e.anim+=moved*3.8;e.movePhase+=moved;e.angle=Math.atan2(p.y-e.y,p.x-e.x);e.state=moved>.0001?'move':'idle';
+      e.angle=Math.atan2(p.y-e.y,p.x-e.x);
+      if(moved>.0001){
+        // Keep the weapon facing the target when backpedalling or strafing.
+        const step=Math.atan2(e.y-oldY,e.x-oldX);
+        e.walkAngle=strafe?e.angle+clamp(angleDiff(step-e.angle),-.85,.85):step;
+      }
+      e.anim+=moved*3.8;e.movePhase+=moved;e.state=moved>.0001?'move':'idle';
     }
     _projectile(e,type,offset=0,lockedAngle=null){
       const spec=ENEMY[e.type],p=this._target(e),angle=(lockedAngle===null?Math.atan2(p.y-e.y,p.x-e.x):lockedAngle)+offset,speed=spec.projectile||4.8;
@@ -796,6 +841,59 @@
         default:shoot('cacoBall');
       }
     }
+    // Offset the release of up to two nearby squadmates. Each ally still has
+    // to aim, play its own warning and keep line of sight before firing.
+    _signalVolley(e){
+      const s=this.state,p=s.player;
+      if(!e.group||e.volleyUntil>s.time||p.invisible>0||this.skill.pace<1)return;
+      let n=0;
+      for(const a of s.enemies){
+        if(a===e||a.hp<=0||a.frozen||a.type==='boss'||!a.active||a.group!==e.group||
+           a.volleyUntil>s.time||a.rivalUntil>s.time||a.state!=='move'&&a.state!=='idle')continue;
+        const spec=ENEMY[a.type];
+        if(spec.range<5||spec.charge||Math.hypot(a.x-e.x,a.y-e.y)>8||
+           Math.hypot(a.x-p.x,a.y-p.y)>=spec.range||!this.lineClear(e.x,e.y,a.x,a.y)||
+           !this._verticalClear(a.x,a.y,this._aimZ(a),p.x,p.y,p.z+.73))continue;
+        const delay=e.windupDuration+.23*(1+n)-spec.windup/this.skill.pace;
+        // Don't bypass a recent attack's recovery to coordinate a volley.
+        if(delay*this.skill.pace+.45<a.attackCooldown)continue;
+        a.attackCooldown=Math.max(.12,delay*this.skill.pace);
+        a.volleyUntil=e.volleyUntil=s.time+3;
+        if(++n===2)break;
+      }
+    }
+    _sidestep(e,dt){
+      const distance=dt*2.85,moved=this._move(e,e.evadeX*distance,e.evadeY*distance,e.radius);
+      if(moved<distance*.5){e.evadeUntil=0;return false;}
+      e.walkAngle=e.angle+clamp(angleDiff(Math.atan2(e.evadeY,e.evadeX)-e.angle),-.85,.85);e.anim+=moved*3.8;
+      e.movePhase+=moved;e.state='move';return true;
+    }
+    _evadeProjectile(e,dt){
+      const s=this.state;
+      if(e.evadeUntil>s.time)return this._sidestep(e,dt);
+      if(this.skill.pace<1||e.evadeReady>s.time||e.volleyUntil>s.time||
+         !['spider','martin','diana','worker','skeleton','caco'].includes(e.type))return false;
+      for(const q of s.projectiles){
+        if(q.owner!=='player'||q.life<=0)continue;
+        const x=e.x-q.x,y=e.y-q.y,speed=Math.hypot(q.vx,q.vy);
+        if(!speed)continue;
+        const u=q.vx/speed,v=q.vy/speed,eta=(x*u+y*v)/speed,offset=y*u-x*v;
+        // No last-instant dodges against close-range shots.
+        if(eta<.25||eta>Math.min(.43,q.life)||Math.abs(offset)>e.radius+q.radius+.08)continue;
+        const z=q.z+q.vz*eta;
+        if(z<e.z-q.radius||z>e.z+this._bodyHeight(e)+q.radius||
+           !this._verticalClear(q.x,q.y,q.z,e.x,e.y,z,q.radius))continue;
+        const sign=Math.abs(offset)<.04?e.strafeDir:Math.sign(offset);
+        for(const side of [sign,-sign]){
+          const dx=-side*v,dy=side*u,nx=e.x+dx*.78,ny=e.y+dy*.78;
+          if(!this.isWalkable(nx,ny,e.radius)||this._blockedByActor(nx,ny,e.radius,e)||
+             !e.flying&&(!this.canStep(e.x,e.y,nx,ny)||this.hazardAt(nx,ny)))continue;
+          e.evadeX=dx;e.evadeY=dy;e.evadeUntil=s.time+.27;e.evadeReady=s.time+2.6;
+          return this._sidestep(e,dt);
+        }
+      }
+      return false;
+    }
     _updateEnemies(dt){
       const s=this.state;
       for(const e of s.enemies){
@@ -851,11 +949,13 @@
           continue;
         }
         const boss=e.type==='boss';
+        if(!boss&&!e.sentry&&p===s.player&&visible&&d>2.4&&this._evadeProjectile(e,dt))continue;
         if(visible&&d<spec.range&&e.attackCooldown<=0){
           e.attackCount++;e.interrupted=false;
           e.attackKind=(e.type==='diana'||spec.meleeRange)&&d<=(spec.meleeRange||1.4)?'melee':
             spec.charge&&(!boss||e.bossForm!=='heart'&&e.attackCount%3===0)&&e.type!=='lara'?'charge':'projectile';
           e.windupDuration=(e.attackKind==='melee'?.36:spec.windup)/this.skill.pace+(teaching(s,e)?.65:0);
+          if(!boss&&p===s.player&&e.attackKind==='projectile')this._signalVolley(e);
           e.state='windup';e.timer=e.windupDuration;e.attackProgress=0;
           const a=e.angle+(p.invisible>0?(this.random()-.5)*.8:0);e.chargeX=Math.cos(a);e.chargeY=Math.sin(a);e.chargeZ=(p.z+.65-this._aimZ(e))/Math.max(.4,d);
           this.emit('windup',{x:e.x,y:e.y,z:this._aimZ(e),enemyType:e.type,attackKind:e.attackKind,
@@ -879,11 +979,15 @@
         }
         const ax=bullet.x,ay=bullet.y,az=finite(bullet.z,this.floorAt(bullet.x,bullet.y)+.78),nx=ax+bullet.vx*dt,ny=ay+bullet.vy*dt,nz=az+finite(bullet.vz)*dt,span=Math.hypot(nx-ax,ny-ay);
         const impact=this._firstImpact(ax,ay,az,nx,ny,nz,bullet.radius,bullet.owner==='player'?null:bullet.source??'');
+        if(bullet.owner==='player'){
+          const f=impact?.t??1;
+          this._breakAlong(ax,ay,az,ax+(nx-ax)*f,ay+(ny-ay)*f,az+(nz-az)*f);
+        }
         if(impact){
           const t=Math.max(0,impact.t-.015/(span||1));bullet.x=ax+(nx-ax)*t;bullet.y=ay+(ny-ay)*t;bullet.z=az+(nz-az)*t;bullet.life=0;
           if(bullet.type==='rocket'||bullet.type==='bfg'){const hits=this._explode(bullet.x,bullet.y,bullet.damage,bullet.blastRadius||2.8,bullet.type==='bfg'?'bfgExplosion':'explosion',bullet.z);if(hits)s.stats.hits++;}
           else if(bullet.type==='plasma'){
-            this.emit('plasmaHit',{x:bullet.x,y:bullet.y,z:bullet.z,hit:!!impact.target});if(impact.target){if(impact.type==='barrel')this._damageBarrel(impact.target,bullet.damage);else this._damageEnemy(impact.target,bullet.damage);s.stats.hits++;}
+            this.emit('plasmaHit',{x:bullet.x,y:bullet.y,z:bullet.z,hit:!!impact.target});if(impact.target){if(impact.type==='barrel')this._damageBarrel(impact.target,bullet.damage);else this._damageEnemy(impact.target,bullet.damage,false,6);s.stats.hits++;}
           }
           else if(impact.type==='player')this._hurt(bullet.damage,bullet.x,bullet.y,bullet.slow||0);
           else if(impact.type==='barrel'){
@@ -971,7 +1075,7 @@
         return labels[t];
       };
       const mission=MISSIONS[m.legacy];
-      o.stage=o.ready?'EXIT · FUTTERNAPF SICHERN':
+      o.stage=o.ready&&s.arena?'RUNDE GESCHAFFT':o.ready?'EXIT · FUTTERNAPF SICHERN':
         s.enemies.some(e=>e.finisherReady)?s.bossName+' · F/E FINALE':
         cores?'ENERGIEKERNE ZERSTÖREN · '+cores:
         s.bossActive?s.bossName+' STOPPEN':
@@ -1081,10 +1185,14 @@
       if(Math.floor(s.time/3)!==Math.floor((s.time-dt)/3)){
         const near=a=>Math.hypot(a.x-p.x,a.y-p.y)<12;
         const e=s.enemies.find(e=>e.hp>0&&!e.active&&near(e));
+        const open=map.sky[p.y|0]?.[p.x|0],hot=this.hazardAt(p.x,p.y);
+        const room=hot?'boil':open?'wind':s.theme==='inferno'?'cavern':
+          /KÜHL|KANAL|KLÄR|WASSER|PUMPE/i.test(s.roomName)?'drip':s.theme==='factory'?'press':'grid';
+        this.emit('roomTone',{kind:room});
         const a=l.sectors.find(near)||s.decor.find(d=>['torch','pump','reactor','terminal'].includes(d.type)&&near(d));
         if(e||a){const v=e||a;this.emit('ambient',{x:v.x,y:v.y,enemyType:e?.type,kind:a?.kind||a?.type});}
         if(!e&&Math.floor(s.time/3)%2===1){
-          const source=s.decor.filter(d=>d.sound&&near(d)).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
+          const source=s.decor.filter(d=>!d.broken&&d.sound&&near(d)).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
           if(source)this.emit('ambient',{x:source.x,y:source.y,kind:source.sound,scenery:true});
         }
         const secret=s.doors.find(d=>d.hidden&&!d.targetOpen&&Math.hypot(d.x+.5-p.x,d.y+.5-p.y)<4);
@@ -1115,6 +1223,7 @@
     }
     _explore(){const s=this.state,p=s.player,m=s.map;for(let y=Math.max(0,Math.floor(p.y)-7);y<Math.min(m.height,Math.floor(p.y)+8);y++)for(let x=Math.max(0,Math.floor(p.x)-7);x<Math.min(m.width,Math.floor(p.x)+8);x++)if(Math.hypot(x+.5-p.x,y+.5-p.y)<7.2&&this.lineClear(p.x,p.y,x+.5,y+.5,true))m.explored[y][x]=true;}
     _saveCheckpoint(tier,label){
+      if(this.state.arena)return;
       const s=this.state;s.checkpointTier=tier;s.checkpoint=label;
       this._checkpoint=this._snapshot();
       this.emit('checkpoint',{message:'KONTROLLPUNKT · '+label});
@@ -1123,7 +1232,8 @@
       const {map,layout,decor,...state}=this.state;
       // Static level geometry is rebuilt from the ID. Moving sectors use the saved clock.
       const explored=map.explored.map(row=>row.map(Number).join(''));
-      return clone({state:{...state,explored,hazards:map.hazards},rng:this._rng,seq:this._seq});
+      const broken=decor.flatMap((d,i)=>d.broken?[i]:[]);
+      return clone({state:{...state,explored,hazards:map.hazards,broken},rng:this._rng,seq:this._seq});
     }
     exportCheckpoint(live=false){
       if(!this._checkpoint||live&&this.state.phase!=='playing')return null;
@@ -1159,6 +1269,8 @@
     }
     _restore(snapshot){
       const s=snapshot.state,base=this.state,p=s.player,m=LEVELS[base.levelIndex],map=base.map;
+      // v5 saves from before episode four ended at E3M8.
+      if(s.levelId==='E3M8'&&s.next===null)s.next=m.next;
       const finiteFields=(obj,keys)=>keys.split(' ').every(k=>Number.isFinite(obj[k]));
       const validPos=a=>finiteFields(a,'x y')&&map.tiles[Math.floor(a.y)]?.[Math.floor(a.x)]===0;
       const unique=list=>new Set(list.map(t=>t.id)).size===list.length;
@@ -1182,7 +1294,11 @@
       if(s.explored.length!==map.height||s.explored.some(row=>typeof row!=='string'||row.length!==map.width||/[^01]/.test(row)))return false;
       if(!Array.isArray(s.hazards)||s.hazards.length>map.hazards.length+2||s.hazards.some(r=>!finiteFields(r,'x y w h')))return false;
       if(!Array.isArray(s.enemies)||!unique(s.enemies)||s.enemies.length>220||s.enemies.some(e=>!ENEMY[e.type]||!validPos(e)||
-        !finiteFields(e,'hp maxHp radius z timer attackCooldown angle anim hit deadTime attackCount')||e.hp<0||e.hp>e.maxHp||e.radius!==ENEMY[e.type].radius))return false;
+        !finiteFields(e,'hp maxHp radius z timer attackCooldown angle anim hit deadTime attackCount')||
+        ['evadeUntil','evadeReady','evadeX','evadeY','volleyUntil'].some(k=>e[k]!==undefined&&!Number.isFinite(e[k]))||
+        e.evadeUntil>s.time&&(!finiteFields(e,'evadeX evadeY')||Math.hypot(e.evadeX,e.evadeY)>1.001)||
+        e.deathWeapon!==undefined&&(!Number.isInteger(e.deathWeapon)||e.deathWeapon<0||e.deathWeapon>9)||
+        e.hp<0||e.hp>e.maxHp||e.radius!==ENEMY[e.type].radius))return false;
       if(base.enemies.some(b=>!s.enemies.some(e=>matches(b,e,'id type maxHp'))))return false;
       if(!Array.isArray(s.projectiles)||s.projectiles.length>512||s.projectiles.some(q=>!finiteFields(q,'x y z vx vy vz life radius damage')))return false;
       if(s.finisher&&(!s.enemies.some(e=>e.id===s.finisher.enemyId)||!finiteFields(s.finisher,'elapsed duration impactTime')))return false;
@@ -1207,9 +1323,19 @@
         const source=identities.get(enemy.id)||ENEMY[enemy.type];
         enemy.face=source.face;
         enemy.label=source.label;
+        if(source.crowned)enemy.crowned=true;else delete enemy.crowned;
       }
       map.explored=s.explored.map(row=>Array.from(row,c=>c==='1'));map.hazards=s.hazards;
       delete s.explored;delete s.hazards;
+      if(s.broken!==undefined){
+        if(!Array.isArray(s.broken)||s.broken.length>base.decor.length||new Set(s.broken).size!==s.broken.length)return false;
+        const fragile=new Set(this._breakables());
+        for(const i of s.broken){
+          if(!Number.isInteger(i)||!fragile.has(base.decor[i]))return false;
+          base.decor[i].broken=true;
+        }
+        delete s.broken;
+      }
       this.state={...s,layout:base.layout,map,decor:base.decor,theme:m.theme,levelName:m.name,levelIndex:m.index,bossName:base.bossName};
       this._indexDoors();this._rng=snapshot.rng;this._seq=snapshot.seq;
       // Older v5 saves only carried the animation timer. Input itself never survives loading.
@@ -1223,7 +1349,7 @@
       try{
         if(data?.game!=='tedoom'||![4,5].includes(data.version)||!Object.hasOwn(skills,data.difficulty)||!Number.isInteger(data.seed))return false;
         const {state}=data.snapshot,id=data.version===4?legacyId(state.levelIndex):state.levelId;
-        if(indexOf(id)<0)return false;
+        if(state.arena||indexOf(id)<0)return false;
         const fresh=new TedoomModel({level:id,difficulty:data.difficulty,seed:data.seed});
         const copy=clone(data.snapshot);
         if(!fresh._restore(data.version===4?fresh._migrate(copy):copy))return false;
@@ -1238,7 +1364,12 @@
     step(dt,input={}){
       if(this.state.phase!=='playing')return this.state;dt=clamp(finite(dt),0,.05);if(dt<=0)return this.state;
       const s=this.state,p=s.player;s.time+=dt;this._flowAge+=dt;
-      if(s.finisher){this._updateFinisher(dt);this._useHeld=!!input.use;this._finishHeld=!!input.finish;return s;}
+      if(s.finisher){
+        this._updateFinisher(dt);this._useHeld=!!input.use;this._finishHeld=!!input.finish;
+        // Resolve a finished wave before any suspended projectile gets a turn.
+        if(s.arena&&!s.finisher)modes.update(this,dt);
+        return s;
+      }
       if(!input.fire||p.firing!==p.weapon)this.releaseFire();
       // dt is capped below every weapon interval. Carry only this frame's excess,
       // never idle time, and leave shot effects on the actual launch clock.
@@ -1253,6 +1384,7 @@
       this._updateCharge(dt);
       if(input.fire)this._fire(!!input.aimAssist,overrun);
       if(s.phase!=='playing')return s;this._pickupItems();this._updateProgress();this._updateEnemies(dt);this._updateProjectiles(dt);this._updateHazard(dt);
+      modes.update(this,dt);
       if((this._revealTimer-=dt)<=0){this._explore();this._revealTimer=.2;}return s;
     }
   }

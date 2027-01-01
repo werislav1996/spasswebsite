@@ -5,8 +5,8 @@ require('../tedoom/campaign.js');
 require('../tedoom/maps.js');
 const Model=require('../tedoom/model.js');
 const levels=Model.LEVELS,dirs=[[1,0],[-1,0],[0,1],[0,-1]];
-assert.equal(levels.length,27);
-assert.equal(new Set(levels.map(m=>m.id)).size,27);
+assert.equal(levels.length,36);
+assert.equal(new Set(levels.map(m=>m.id)).size,36);
 assert.equal(Object.keys(Model.ENEMY).length,22);
 assert.equal(Object.keys(Model.WEAPONS).length,9);
 assert.equal(Model.legacyId(undefined),undefined);
@@ -45,7 +45,7 @@ for(const m of levels){
   }
   assert(sizes.at(-1)>sizes[0],m.id+' difficulty');
 }
-assert.equal(plans.size,27);assert.equal(types.size,22);
+assert.equal(plans.size,36);assert.equal(types.size,22);
 for(const name of ['super','shotgun','launcher','plasmaGun','gatling','bfg','chainsaw','visor','invuln','invisible','berserk','mega','backpack','suit','scanner'])assert(items.has(name),name);
 console.log(checks+' map/skill spawns and save round trips, '+plans.size+' layouts');
 // Check the new architecture independently of the campaign solver, including
@@ -81,7 +81,7 @@ for(const m of levels){
   }
 }
 assert.equal(shutters,9);
-console.log('27 landmarks, galleries and two-way passages, 9 legacy shutter upgrades OK');
+console.log('36 landmarks, galleries and two-way passages, 9 legacy shutter upgrades OK');
 
 // Fixed point over reachable actions. Never assume a keyed door is already open.
 // Actors can be killed, so this graph tests architecture and inventory, not combat balance.
@@ -218,8 +218,32 @@ for(const explore of [false,true]){
     else assert.deepEqual(g.state.player.owned,[1,2]);
     restore(g);
   }while(true);
-  assert.equal(g.state.levelId,'E3M8');assert(!g.advanceLevel());assert.equal(visited.length,explore?27:24);
+  assert.equal(g.state.levelId,'E4M8');assert(!g.advanceLevel());assert.equal(visited.length,explore?36:32);
   console.log('Route OK',visited.join(' '));
+}
+// Episode four appends to the v5 campaign. Preserve old Titan checkpoints
+// without allowing invalid next-level IDs on any other mission.
+{
+  const previous=new Model({level:'E3M8'}).exportCheckpoint(true);
+  previous.snapshot.state.next=null;
+  const g=new Model();assert(g.importCheckpoint(previous));assert.equal(g.state.next,'E4M1');
+  const wrong=new Model({level:'E4M1'}).exportCheckpoint(true);
+  wrong.snapshot.state.next=null;assert(!g.importCheckpoint(wrong));
+  // Even when every other door opens, each colour still bars the crown guard.
+  const guard=new Model({level:'E4M7'});
+  const {doors,layout}=guard.state;
+  for(const key of ['key','blue','yellow']){
+    for(const door of doors)door.open=door.requires===key||door.hidden?0:1;
+    assert(!flood(guard,layout.spawn)(layout.bowl),'bypass of '+key+' gate');
+  }
+  const pair=new Model({level:'E4M4'}).state;
+  assert.equal(pair.layout.pads.length,4);
+  assert.equal(pair.layout.stations.length,2);
+  assert(pair.layout.secretExit);
+  const finale=new Model({level:'E4M8'}).state;
+  assert.equal(finale.bossName,'ASCHE-LARA');
+  assert.equal(finale.barrels.filter(b=>b.core).length,3);
+  assert.equal(finale.next,null);
 }
 const legacy=JSON.parse(zlib.gunzipSync(fs.readFileSync(__dirname+'/tedoom-v4.json.gz')));
 legacy.forEach((cp,i)=>{
@@ -268,7 +292,7 @@ for(const original of legacy){
   assert.equal(p.ammo.energy,40);assert(!g.selectWeapon(1));assert.equal(s.projectiles.length,0);
   g._updateCharge(.61);assert.equal(s.projectiles[0].type,'bfg');restore(g);
 }
-for(const level of ['E2M8','E3M8']){
+for(const level of ['E2M8','E3M8','E4M8']){
   const g=new Model({level}),s=g.state,boss=s.enemies.find(a=>a.type==='boss');
   g._damageEnemy(boss,99999);assert.equal(boss.hp,boss.maxHp);
   place(g,boss);g._updateProgress();g._damageEnemy(boss,99999);
@@ -301,7 +325,7 @@ const pairs=[
   ['E2M1','E2M8','heart',/SALVE/,'baronBall',2],
   ['E3M3','E3M8','cannon',/ZWEI FÄCHER/,'fireball',5]
 ];
-assert.deepEqual(levels.filter(m=>m.boss!=null).map(m=>m.id),pairs.flatMap(pair=>pair.slice(0,2)));
+assert.deepEqual(levels.filter(m=>m.boss!=null).map(m=>m.id),[...pairs.flatMap(pair=>pair.slice(0,2)),'E4M8']);
 for(const [early,final,form,hint,shot,count] of pairs){
   const {g,s,b,windup,release}=duel(early),arena=duel(final);
   assert.equal(b.id,'turbo_lara');assert.equal(b.bossForm,form);assert.equal(arena.b.bossForm,form);
@@ -373,7 +397,26 @@ for(const level of ['E2M8','E3M8']){
     assert(approach(g,b,()=>true));assert(g.startFinisher());g._updateFinisher(2.3);assert(s.objectives.boss);
   }
 }
-console.log('3 early lessons, old and new counters in E1M8, E2M8 and E3M8, all 5 cores and finishers OK');
+{
+  const {g,s,b,windup}=duel('E4M8');
+  assert.equal(b.label,'ASCHE-LARA');assert(b.crowned);
+  const cores=s.barrels.filter(a=>a.core);
+  assert.equal(cores.length,3);
+  windup();
+  for(let i=0;i<12;i++)g.step(.05);
+  assert.match(g.bossHint(b),/JETZT · PISTOLE/);
+  g.step(.01,{fire:true});
+  assert.equal(b.state,'recover');
+  g.releaseFire();
+  const saved=restore(g);
+  assert(saved.state.enemies.find(e=>e.type==='boss').crowned);
+  for(const core of cores)g._damageBarrel(core,100);
+  g._damageEnemy(b,b.hp);
+  assert(b.finisherReady);
+  assert(approach(g,b,()=>true));assert(g.startFinisher());g._updateFinisher(2.3);
+  assert(s.objectives.boss);assert.equal(s.next,null);
+}
+console.log('3 early lessons, 4 arena counters, all 8 cores and finishers OK');
 
 // Small controlled combat scenes built from ordinary campaign actors.
 const roster=new Map();

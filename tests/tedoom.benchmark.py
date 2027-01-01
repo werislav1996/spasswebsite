@@ -37,7 +37,7 @@ if __name__ == "__main__":
                 page = browser.new_page(viewport={"width":1366,"height":768})
                 for label, index in zip(("E1M1","E2M1","E3M3"), indices):
                     load, fps = sample(page, path, index)
-                    assert page.evaluate("TedoomModel.LEVELS.length") == (3 if version=="v4" else 27)
+                    assert page.evaluate("TedoomModel.LEVELS.length") == (3 if version=="v4" else 36)
                     print(i+1,version,label,load,round(fps,2))
                     results.setdefault((version,label),[]).append((load,fps))
                 page.close()

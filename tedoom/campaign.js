@@ -1,14 +1,14 @@
 /* TEDOOM · Fünf Felder pro Zeichen. Legende und Wegprüfung in README.md. */
 (() => {
   'use strict';
-  const episodes=['Der erste Riss','Die besessene Stadt','Die letzte Legion'];
+  const episodes=['Der erste Riss','Die besessene Stadt','Die letzte Legion','Die Aschekrone'];
   const levels=[];
   function map(id,name,story,par,light,landmark,places,rewards,plan='',extra={}){
     const episode=Number(id[1]),mission=Number(id[3]);
-    const next=mission===9?['E1M4','E2M6','E3M6'][episode-1]:
-      mission===8?(episode===3?null:'E'+(episode+1)+'M1'):'E'+episode+'M'+(mission+1);
+    const next=mission===9?['E1M4','E2M6','E3M6','E4M5'][episode-1]:
+      mission===8?(episode===episodes.length?null:'E'+(episode+1)+'M1'):'E'+episode+'M'+(mission+1);
     levels.push(Object.freeze({id,index:levels.length,name,story,par,light,landmark,episode,mission,
-      chapter:episodes[episode-1],theme:['base','factory','inferno'][episode-1],next,
+      chapter:episodes[episode-1],theme:['base','factory','inferno','inferno'][episode-1],next,
       places:places.split('|'),rewards:rewards.split(' '),plan:plan.trim().split(/\s+/),...extra}));
   }
   map('E1M1','HANGAR 01','Ein Funkspruch mit Martins Stimme öffnet den Riss im Hangar. Nur Ted entkommt der ersten Welle.',185,.78,'crate','Hangar|Reaktorkern','backpack berserk','',{legacy:0,boss:0,lesson:'fan'});
@@ -335,7 +335,7 @@
     #&.8.+..5..+..3.$#
     ######...@...#####
   `,{minor:['LEGIONSKOMMANDANT','general'],outdoor:true});
-  map('E3M8','TITAN MARTIN','Drei Siegel speisen die Kanonen des Titanen. Brich die Siegel und schliesse den Riss für immer.',300,.79,'statue','Flammentor|Eisenthron|Schlund','mega invuln heavy',`
+  map('E3M8','TITAN MARTIN','Drei Siegel speisen die Kanonen des Titanen. Brich die Siegel und halte den Titanen auf.',300,.79,'statue','Flammentor|Eisenthron|Schlund','mega invuln heavy',`
     #######.>.#######
     ##...*..F..*...##
     #.N..+..X..+..N.#
@@ -364,6 +364,150 @@
     #$.4.*.79.6.*.5.0#
     ####..H..@..3.####
   `,{minor:['GENERAL MARTIN','general'],music:'break',circuit:'SIEGEL',reward:'KOMMANDOSIEGEL'});
+  map('E4M1','HINTER DEM RISS','Beim Sturz des Titanen zerbrach der Boden des Thronsaals. Hinter dem Riss hört Ted Laras Stimme. Hol die rote Karte aus dem Westturm.',255,.78,'torch','Westturm|Rissbrücke|Wachtor','visor mega berserk',`
+    #######.>.#######
+    #r.t..##R##..v.?#
+    #.+.*.#...#.*.+.#
+    #.6..-D.n.D-..0.#
+    ##-#I#..*..#I#-##
+    .f..^...=...^..i.
+    .+.~~=~~=~~=~~.+.
+    .0.=.t.===.g.=.4.
+    $.+..#..p..#..+.&
+    #..d.#I###I#.h..#
+    ##-#...9*5...#-##
+    #.8.+..H.0..+.3.#
+    ######..@..######
+  `,{outdoor:true});
+  map('E4M2','DIE SCHMELZE','Die Legion giesst hier die Zacken der Aschekrone. Öffne den Ablass am Westbecken, dann überquere den Lavagraben zur blauen Karte.',305,.66,'turbine','Ablass|Gussgraben|Kühlwerk','mega plasmaGun suit',`
+    #?#####>#######
+    #.##.##U##.#.u#
+    #.s.4.+.+.I.i.#
+    ##-##-#I###...#
+    .a.t#v.0..#-.-#
+    .+..#I###I##A##
+    .*.q.=.f..=..x.
+    .~~=~~~=~~~=~~.
+    .n.6..==..t.*.$
+    #I##-#D#-###-##
+    &..c.#.g.5-..j.
+    #.+..-..H.#.+.#
+    ###8..9..3..0##
+    #####..@..#####
+  `,{drain:true,circuit:'ABLASS'});
+  map('E4M3','DAS BEINHAUS','Die Feuerpriesterin hat die Toten aus der Wachgruft gerufen. Öffne ihre Kapelle mit der gelben Karte.',335,.43,'ossuary','Totengang|Kapelle|Wachgruft','scanner invuln heavy',`
+    ######.>.#######
+    ##?.#.*M*.#..t.#
+    #.n.I..0..I..+.#
+    #-#I###Y###I##-#
+    #j.-..4..s..-..$
+    #-#-##*+*##-##-#
+    #v#..g...f.-.i.#
+    #D##I##-##I##-##
+    #.0..#...#*.c..#
+    #.+.d-.^.-..+..#
+    #9#-##...#-###-#
+    #6..p#I#I#n...y#
+    ##-##h...#######
+    &..-..H.3.-.8.0#
+    ######.@.#######
+  `,{music:'quiet',minor:['GRUFTPRIESTERIN','reviver']});
+  map('E4M4','DIE ZWILLINGSTORE','Jedes Portal führt zu einem anderen Siegel. Die beiden Siegel öffnen das Mitteltor. Eine Fuge im Osten birgt einen dritten Weg.',355,.66,'idol','Morgenstern|Siegeltor|Abendstern','suit mega invuln',`
+    #a...q..###..w...a#
+    #.*.+...###...+.*.#
+    #..n.~=.###.=~.v..#
+    #I#.#~=.###.=~#.#I#
+    ?..+..t.###.i..+..&
+    #T..6..0###0..4..Q#
+    ###################
+    ###..####>####..###
+    #T.i..###A###..t.Q#
+    #.+...#..n..#...+.#
+    #.H.h...+.+...g.0.#
+    ##I##I#..9..#I##I##
+    $.c...-..3..-..f..#
+    #######..@..#######
+  `,{secret:'E4M9',circuit:'SIEGEL',outdoor:true});
+  map('E4M5','DIE KRIEGSSCHMIEDE','Die Pressen schlagen im Takt der Marschkolonnen. Folge den Bändern zur Freigabeplatte. Am Ausgang versperrt dir die Eisenwache den Weg.',355,.73,'press','Erzschacht|Amboss|Zeughaus','heavy mega bfg',`
+    #######M.>#######
+    #.t.###.*.###.b.#
+    #..+.###B###.+..#
+    #.i.-..v...-.o..$
+    ##I###-#I#-###I##
+    ..!.n.4.*.6.l.!..
+    .//.!//.t.//!.//.
+    .+..*.+...+.*..+.
+    #D##I###-###I##D#
+    #p.%.g-..0-^..i.#
+    #.+..##I.I##..+.#
+    #..h.#.5*8.#.n..#
+    ?.9..-..H..-..3.&
+    #######.@.#######
+  `,{minor:['EISENWACHE','spider']});
+  map('E4M6','DIE ZINNEN','Hoch über dem Lavameer hält die Legion zwei Feuertürme. Lösche beide Leuchtfeuer und nimm den Pass zur Kronwacht.',380,.85,'spire','Westzinne|Hochpass|Ostzinne','invuln mega plasmaGun',`
+    ##a..q..##>##..i..a##
+    #...+..:##A##:..+...#
+    #.t...=...M...=...v.#
+    ##-###~#I#.#I#~###-##
+    #.f..*~=..6..=~*..n.#
+    #.+...=.#.+.#.=...+.#
+    #.4.9.#..:.:..#.0.7.#
+    #D##I###-###-###I##D#
+    #..n.+...*.*...+.w..$
+    #.*.###I##D##I###.*.#
+    #.q..:..#.g.#..:..t.#
+    #.+....5..H..8....+.#
+    ?.0..h..+...+..p..3.&
+    ########..@..########
+  `,{minor:['FLAMMENWÄCHTER','knight'],circuit:'FEUER',outdoor:true,tower:true});
+  map('E4M7','DIE KRONWACHT','Rot im Westen, Blau im Osten, Gelb im Nordturm. Die drei Karten öffnen den Weg durch das Spalier der Kronwacht.',415,.76,'statue','Kettenhof|Königsweg|Henkersaal','bfg mega invuln',`
+    ###..y...###...>..###
+    #..v.+.w.###.*.M..+.#
+    #.6..*.0.######Y#####
+    ###-##-########U#####
+    #r..#..#...####R###u#
+    #.+.#.t.^.q...+..v..#
+    #.g.*..+..*..+..*.i.#
+    ?.0...~~~===~~~...4.$
+    ##I#-.=..n.n..=.-#I##
+    #f..+.=..+.+..=.+..t#
+    #.n...=~..7..~=...w.#
+    #-#I###-#I#I#-###I#-#
+    #.h..5..9.H.6..8..j.#
+    #.+..0..+...+..3..+.#
+    #&######..@..########
+  `,{minor:['KRONWACHE','baron'],outdoor:true});
+  map('E4M8','DIE ASCHEKRONE','Lara trägt die Krone. Zerstöre ihre drei Kerne. Triff sie mit der Pistole, sobald sich ihre Rüstung vor der Salve öffnet.',395,.86,'torch','Brandmal|Aschethron|Eidstein','invuln heavy mega',`
+    #########>#########
+    ####...*.F.*...####
+    #.N..+...X...+..N.#
+    #....:..*.*..:....#
+    #.+.6.~~.=.~~.4.+.#
+    ?...*.=..N..=.*...$
+    #.:...~..+..~...:.#
+    #..t..==...==..n..#
+    #.0..+..7.7..+..H.#
+    ##.#I#....4..#I#.##
+    #..i..:..*..:..q..#
+    #.+...6.....9...+.#
+    #.5.0..3.H.8..0.4.&
+    ########.@.########
+  `,{boss:0,bossName:'ASCHE-LARA',arena:true,counter:'pistol',reward:'DIE ASCHEKRONE IST ZERBROCHEN.'});
+  map('E4M9','DAS NEGATIV','Das dritte Tor führt in eine gespiegelte Festung. Suche die rote Karte im Licht und den Schalter zum Rückweg im Schatten.',335,.45,'bell','Tagseite|Spiegel|Nachtseite','mega invuln bfg',`
+    #r...+..#..+...a#
+    #.+..t..#..i..+.#
+    #..~=.T.#.Q.=~..#
+    ?..=..q.#.w..=..$
+    #.n...*.#.*...v.#
+    ##-##-#####-##-##
+    #.0..6..#..4..0.#
+    #.Q..*..#..*..T.#
+    #..+..^.#.^..+..#
+    ###I###-#-###I###
+    #...+.9...3.+...#
+    #.t...#I#I#..####
+    #&.5..-.@.-.HRA>#
+  `,{music:'quiet',circuit:'SPIEGEL'});
   const skills={
     kitten:{label:'Nur mein Nassfutter',damage:.42,pace:.72,stock:1.65},
     easy:{label:'Entspannt',damage:.62,pace:.86,stock:1.32},
