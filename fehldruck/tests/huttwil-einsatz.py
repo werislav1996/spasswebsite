@@ -1,6 +1,8 @@
 """Beschleunigter Integrationstest im Browser mit echten Huttwil-Daten.
 
 python3 fehldruck/tests/huttwil-einsatz.py [--optik-bilder ORDNER]
+Mit --spielprobe ORDNER die Missionen 01 bis 09 über Touch mit regulärem Schaden prüfen.
+Mit --pc-spielprobe dieselben Missionen mit Maus und Tastatur ohne Bilder prüfen.
 Mit --kapitel-bilder ORDNER die sechs neuen Missionen über das Tablet prüfen.
 Mit --nah-bilder ORDNER Minikarte, Touch und den Sturz an der Brocki prüfen.
 Mit --last DATEI die sieben Stationen, 50 Zoomwechsel und eine erzwungene
@@ -8,8 +10,9 @@ WebGL-Wiederherstellung mit fortlaufender Ausgabe prüfen.
 Mit --flug-bilder ORDNER die sechs zusätzlichen Stationen auf dem Handy prüfen.
 Mit --optik-bilder nur die mobile AC-130 mit WebGL auf den Dachposten richten.
 Nur der lokale Testserver ersetzt die Bildschleife. Bewegungen, Absetzen,
-Gegner und Speicherung verwenden denselben Code wie das Spiel. Für die
-Einnahme wird Schaden direkt eingespielt. Keine Messung der Bildrate.
+Gegner und Speicherung verwenden denselben Code wie das Spiel. Im Basistest
+wird Schaden direkt eingespielt. Die beiden Spielproben verwenden den normalen
+Waffenablauf. Keine Messung der Bildrate.
 """
 import argparse
 from base64 import b64encode
@@ -27,9 +30,11 @@ aufnahmen.add_argument('--optik-bilder', type=Path)
 aufnahmen.add_argument('--flug-bilder', type=Path)
 aufnahmen.add_argument('--nah-bilder', type=Path)
 aufnahmen.add_argument('--kapitel-bilder', type=Path)
+aufnahmen.add_argument('--spielprobe', type=Path)
+aufnahmen.add_argument('--pc-spielprobe', action='store_true')
 aufnahmen.add_argument('--last', type=Path)
 args = parser.parse_args()
-bilder = args.optik_bilder or args.flug_bilder or args.nah_bilder or args.kapitel_bilder
+bilder = args.optik_bilder or args.flug_bilder or args.nah_bilder or args.kapitel_bilder or args.spielprobe
 
 source = (GAME / 'huttwil/einsatz/spiel.js').read_text(encoding='utf-8')
 hook = '  function frame(now) {'
@@ -68,6 +73,13 @@ instrumented = source.replace(hook, """
     return
 """)
 
+if args.spielprobe or args.pc_spielprobe:
+    instrumented = instrumented.replace('  window.huttwilTest = ctx', """
+  window.huttwilTest = ctx
+  window.stepper = dt => step(dt, performance.now() + 150)
+  window.draw0 = () => draw(0)
+""")
+
 if args.last:
     from huttwil_last import lastprobe, belasten
     instrumented = source.replace(hook, lastprobe)
@@ -96,8 +108,10 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Probe, directory=GAME.parent)
     browser = pw.chromium.launch(
         executable_path=None if Path(pw.chromium.executable_path).exists() else which('chromium'),
         args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-dev-shm-usage'])
-    page = browser.new_page(has_touch=True, is_mobile=True, device_scale_factor=2 if bilder else 1,
-                            viewport={'width': 810, 'height': 392})
+    mobil = not args.pc_spielprobe
+    page = browser.new_page(has_touch=mobil, is_mobile=mobil, device_scale_factor=2 if bilder else 1,
+                            viewport={'width': 810, 'height': 392} if mobil else {'width': 1440, 'height': 900})
+    auswahl = page.tap if mobil else page.click
     page.set_default_timeout(260000)
     errors = []
     page.on('pageerror', lambda e: (print(e.stack[:650]), errors.append(str(e))))
@@ -129,13 +143,13 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Probe, directory=GAME.parent)
 
     def start():
         check("window.bisher = document.querySelector('#view')")
-        page.tap('#swissman + button#huttwil')
+        auswahl('#swissman + button#huttwil')
         page.wait_for_function("""window.huttwilTest && document.querySelector('#loading').hidden ||
             !document.querySelector('#reloadGraphics').hidden""")
         assert check("!!window.huttwilTest"), (errors, page.locator('#loading').inner_text())
         assert check("window.bisher === huttwilTest.canvas && !!document.querySelector('#game #touch')")
         print('Huttwil geladen')
-        page.tap('#op_begin')
+        auswahl('#op_begin')
         return check('advance()')
 
     def aufnahme(name):
@@ -182,6 +196,15 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Probe, directory=GAME.parent)
     menu = f'http://127.0.0.1:{server.server_port}/fehldruck/'
     page.goto(menu + 'index.html', wait_until='domcontentloaded')
     assert start() == 'ac130'
+    if args.spielprobe or args.pc_spielprobe:
+        from huttwil_spielprobe import pruefen
+        if bilder:
+            bilder.mkdir(parents=True, exist_ok=True)
+        pruefen(page, cdp, touch, ausrichtung, aufnahme, mobil)
+        browser.close()
+        assert not errors, errors
+        raise SystemExit(0)
+
     zoom = page.locator('#touch [data-key="aim"]')
     def eine_lupe():
         assert zoom.is_visible() and page.locator('#touch [data-key="swap"]').is_hidden()

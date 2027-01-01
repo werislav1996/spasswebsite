@@ -4,6 +4,69 @@ In der Spielebibliothek führt die Suche nach «Huttwil» zu FEHLDRUCK. Dort ste
 
 **Stand** · Der Menüknopf öffnet die Einsatzkarte im laufenden FEHLDRUCK-Client. Hauptmenü, HUD, Einstellungen, Steuerung, Renderer und Bildschleife gehören zum Hauptspiel. Die Karte, ihre Missionsabläufe und der Weltstand bleiben Huttwil-spezifisch.
 
+## Huttwil · Phasen 1 bis 4
+
+Gilt für den Open-World-Einsatz in FEHLDRUCK. Die gemeinsame Steuerung, das AC-130-Flugpult und das HUD bleiben beim Hauptspiel. Die sieben Luftsysteme lassen sich weiterhin ohne Kosten, Einsatzlimit oder zusätzliche Wartezeit aufrufen. Die gewohnten Ladezeiten der einzelnen Waffen bleiben erhalten.
+
+### Phase 1 · Missionsregeln und Kontrollpunkte
+
+- [x] **04 · Black Hawk Down.** Die 24 Sekunden zählen innerhalb von 90 m um die Absturzstelle. Beim Verlassen stoppt die Haltezeit, die Welt läuft weiter. Die Rückkehr setzt den Zähler fort.
+- [x] **08 · Geisterzug.** Am Dach werden Zugposition, Wagenposition und seitlicher Stand gespeichert. Daraus ergibt sich beim Wiederholen dieselbe Restzeit. Bei weniger als 30 Sekunden bleibt der Einstieg am Zugende erhalten. Alte Spielstände lassen sich laden.
+- [x] **09 · Die letzte Ausgabe.** Angreifer gehören zum nächsten Posten innerhalb von 90 m. Im Anflug und während der Absetzung bleibt die Front offen. Um 05:00 Uhr entscheidet die tatsächliche Position. Ein entfernter Soldat kostet keinen Posten.
+
+### Phase 2 · Rettung und Eskorte
+
+- [x] **04 und 07.** [Rettungswege](huttwil/einsatz/rettungswege.js) prüfen Gelände, Gebäude, Wracks und den Rumpf des Helis. Piloten und Techniker weichen aus, wählen eine freie Tür, warten aufeinander, steigen über die Schwelle und sitzen auf eigenen Plätzen. Wer noch am Boden steht, braucht nach einem Frühstart eine neue Landung.
+- [x] **05 · Nachtschicht.** Der Informant folgt durch Zimmer, Flur, Treppe und Tür. Hindernisse lösen eine neue Wegsuche aus. Bei Alarm kann eine Wache ihn beschiessen. Treffer, Deckung und Fehlschüsse laufen über das bestehende Schadenssystem.
+- [x] **Treppenecke in der Krone.** Bei einem diagonalen Schritt an die innere Treppenwange blieb der Informant im ersten Stock zurück. Die Eskorte kann jetzt über eine freie Ecke abbiegen. Der rekonstruierte Abschnitt ist mit drei Schrittzeiten und einer Lücke in der Spur abgesichert.
+- [x] **Prüfung.** [Kampagne](tests/huttwil-kampagne.mjs) mit vier Absturzorten, allen sieben Hotelzimmern, Alarm, Kontrollpunkten, Selbstflug und Ersatzabholung. [Einstieg und Deckung](tests/huttwil-rettungswege.mjs) mit gesperrter Tür, Abheben während des Einstiegs und Abbruch.
+
+### Phase 3 · Karte, Figuren und Helikopter
+
+- [x] **Karte.** Statische Kartenteile behalten ihre Transformation. Nicht sichtbare Detailgruppen verlassen den aktiven Szenenbaum. Der Wechsel zwischen parkierter und fahrender NINA sowie das Aufräumen der Szene bleiben abgedeckt.
+- [x] **Heli und Figuren.** Schon am Boden gelten die Regeln für die Helikamera. Nahe Schützen bleiben detailliert. Nicht verwendete Figuren pausieren die Berechnung ihrer Gelenke bis zum nächsten Einsatz.
+- [x] **Prüfung.** [Karte und Helikopter](tests/huttwil-kartenlast.mjs) sowie [AC-130-Vergleich](tests/huttwil-luftgleichheit.mjs) mit dem FEHLDRUCK-Werkhof.
+
+Beim Vergleich mit dem Stand `ebffaaa` waren Zielpunkt, Bildwinkel, sichtbare Gegner und erfasste Kontakte in allen 304 Bildern der AC-130 gleich. Gemessen wurde die Anzahl lokaler Matrixberechnungen am Ende jedes Abschnitts.
+
+| Abschnitt | Vorher | Jetzt |
+| --- | ---: | ---: |
+| AC-130 schwenken | 3 852 | 342 |
+| AC-130 zoomen | 4 175 | 392 |
+| Absetzflug | 4 192 | 322 |
+| Black Hawk selbst fliegen | 3 753 | 428 |
+
+Beim Selbstflug waren Bildwinkel und Anzahl sichtbarer Gegner gleich. Mit zufälligem KI-Takt schwankte die Summe der Markierungen im Flug um einen Kontakt. Beim Wiederverwenden der Modelle stimmten 2 736 geprüfte Werte für Positionen, Ausrichtungen und Waffenmündungen überein.
+
+Der [mobile WebGL-Test](tests/huttwil_last.py) zeichnete 99 Bilder mit 50 Zoom- und 14 Stationswechseln sowie zwei Absprüngen und Landungen. Ein absichtlich unterbrochener WebGL-Kontext wurde wiederhergestellt. Es gab keinen ungeplanten Abbruch. Gemessen wurde in Chromium mit SwiftShader. Daraus lässt sich keine Bildrate für ein bestimmtes Smartphone ableiten.
+
+### Phase 4 · Mobile Spielprobe und Schwierigkeit
+
+Der [Prüfspieler](tests/huttwil-spielprobe.js) verwendet normale Bewegung, Waffen, Fahrzeugphysik und Schaden. Die [Browserprobe](tests/huttwil_spielprobe.py) öffnet das Menü und das Tablet per Touch. Bewegung und Zielen sind automatisiert, Ziele sind dem Test bekannt. Die Simulation läuft mit einer Testuhr. Es gibt weder künstlich vergebene Treffer noch Schutz vor dem Gegnerfeuer durch den Test.
+
+- [x] Die AC-130 mit dem Werkhof pro Simulationsschritt vergleichen. Geprüft sind Flugbahn, drei Kaliber, drei Zoomstufen, Ton und HUD. Der Touch-Test prüft 53° → 15° → 2° → 53° in beiden Ausrichtungen und das Nachführen beim Feuern.
+- [x] Die Startmeldung der Verteidigung nennt die bedrohte Front und warnt vor dem Mi-8 und seinen Abseilern. Der Spieler kann im Tablet zwischen den angegriffenen Posten wechseln. Gegnerstärke, Waffenwirkung und Unterstützung bleiben unverändert.
+
+| Einsatz | PC | Touch | Ergebnis beider Durchläufe |
+| --- | :---: | :---: | --- |
+| 01 · Erster Brückenkopf | ✓ | ✓ | AC-130, Absprung, Fallschirm und Brocki bis ins Obergeschoss gesichert |
+| 02 · Konvoi | ✓ | ✓ | Drei Bordwaffen gewechselt, acht Reisende am Ziel |
+| 03 · Adlerauge | ✓ | ✓ | Anflug zum Soldatendenkmal, acht Personen im BLS-Zug evakuiert |
+| 04 · Black Hawk Down | ✓ | ✓ | Absturzstelle gefunden, zwei Piloten ausgeflogen |
+| 05 · Nachtschicht | ✓ | ✓ | Rosenbeet, nach der Korrektur ab gespeichertem Kontrollpunkt über die Treppe zum Treffpunkt |
+| 06 · Stahlgewitter | ✓ | ✓ | Sitzwechsel, Panzerkanone und Unterstützung gegen beide Wellen |
+| 07 · Tiefflug | ✓ | ✓ | Vier Techniker aufgenommen. Nach Abschuss auf dem Rückweg ab Kontrollpunkt alle vier zum Werkhof geflogen |
+| 08 · Geisterzug | ✓ | ✓ | Auf dem fahrenden Zug bis zum Führerstand, gebremst und Ladung gesichert |
+| 09 · Die letzte Ausgabe | ✓ | ✓ | Brocki verteidigt, Drucksaal gesichert, Sonderausgabe gedruckt und im Tablet erneut geöffnet |
+
+- [x] **Speicherstand.** Beide Durchläufe endeten mit einem Posten und acht abgeschlossenen Folgeeinsätzen. Die Zeitung nennt 15 Gerettete. Acht Reisende, zwei Piloten, ein Informant und vier Techniker wurden gezählt. Der zusätzliche Kampagnentest prüft auch drei gleichzeitige Fronten und verlorene Posten.
+- [x] **Schwierigkeit.** Die ersten Rückflüge in 07 gingen in beiden Durchläufen verloren. Ein höherer Rückflug mit erneutem Aufruf der AC-130 gelang. In 08 erreichte der Testspieler die Bremse beide Male mit vier Lebenspunkten. Diese beiden Abschnitte beim manuellen Test zuerst beurteilen. Die zwei Proben liefern keine belastbare Erfolgsquote.
+- [x] **Kontrollpunkte.** Bei Missionsverlust endet der Simulationsschritt vor der Regeneration. Der gescheiterte Einsatz bleibt bis zur Wiederholung mit null Lebenspunkten beendet.
+- [x] **Umfang.** 48 Node-Testprogramme für Huttwil und angrenzende FEHLDRUCK-Systeme bestanden. Die Spielproben liefen abschnittsweise in Chromium bei 1 440 × 900 mit Maus und Tastatur sowie 810 × 392 mit Touch-Emulation. Die Zeitung wurde auch bei 392 × 810 geprüft. Die Tests ergänzen den [Browsertest für die Bedienung](tests/huttwil-einsatz.py).
+
+- [ ] Bildrate, Temperatur, Speicherbedarf und gleichzeitige Gesten auf physischen Smartphones prüfen. Die Touch-Emulation liefert hierfür keine zuverlässigen Werte.
+- [ ] Schwierigkeit und Lesbarkeit von einem Menschen durchspielen lassen. Der automatisierte Durchlauf kann die Spielbarkeit zeigen, das Zieltempo eines Menschen bildet er nicht ab.
+
 ## Operation Morgenrot II
 
 - [x] 04 · Black Hawk Down – Absturz, Piloten und Evakuierung
@@ -218,11 +281,11 @@ Ein Haken bedeutet, dass der Code vorhanden ist. Die separaten Prüfpunkte dokum
 ## Nächste Spielprobe
 
 - [ ] Auf einem echten Handy das erste Schwenken von Brocki Richtung Zentrum und den Rückweg vergleichen. Bei 53°, 15° und 2° jeweils auch auf der Feuertaste nachführen und dabei die längsten Einzelbilder prüfen.
-- [ ] Mission 01 ohne Testeingriffe spielen. Sicht auf Schützen, Schwierigkeitsgrad, Landepunkt und Weg zum ersten Gebäude beurteilen.
+- [ ] Mission 01 von Hand spielen. Sicht auf Schützen, Schwierigkeitsgrad, Landepunkt und Weg zum ersten Gebäude beurteilen.
 - [ ] Auf einem echten Mobilgerät und einem Gaming-PC Ladezeit, Bildrate und Speicherbedarf bei einem grossen Gefecht messen.
 - [ ] Touch-Profile, Gyroskop, gleichzeitiges Zielen und Feuern auf dem Handy sowie den Wechsel zum Controller am Gerät prüfen.
 - [ ] Rotoren, Fahrzeugmotoren, Waffen, Umgebung und räumliche Lautstärke im Zusammenspiel anhören.
 
 ## Weiterer Ausbau
 
-- [ ] Nach Spieltests über Balancing und mögliche Begrenzungen der Luftunterstützung entscheiden.
+- [x] Luftunterstützung in Huttwil auf Wunsch unbegrenzt lassen. Die reguläre Waffenbedienung gilt weiterhin.

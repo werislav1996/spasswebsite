@@ -1,12 +1,22 @@
 import { dist } from './auftraege.js'
 import { forward } from './fahrzeuge-raum.js'
 import { ziel, richtung, grad, rettung } from './kapitel.js'
+import { umweg } from './rettungswege.js'
 
+const radius = 90,
+  dauer = 24
 export function rettungsflug(m) {
   const { ctx, job, tag, cars, p } = m
   let wrack, heli, trupp, abwehr, stopp
+  let gehalten = 0
+  const amWrack = () => dist(p, job.ort) <= radius
+  const rest = () => Math.max(0, Math.ceil(dauer - gehalten - 1e-8))
   const orte = ['campus', 'landi', 'flyer', 'schuerch']
   function start() {
+    // Auch alte Spielstände können noch hinter einer Häuserzeile landen.
+    if (job.ort && !umweg(ctx, job.ort, job.landeplatz)) {
+      job.landeplatz = m.platz(job.ort, job.ort) ?? job.landeplatz
+    }
     if (!job.ort) {
       for (let i = 0; i < orte.length; i++) {
         const ort = ctx.missions.get(orte[(i + job.route) % orte.length])
@@ -41,7 +51,7 @@ export function rettungsflug(m) {
     for (let i = 0; i < 2; i++) {
       const q = forward(wrack, yaw, 6, i ? 1.3 : -1.3)
       q.y = ctx.height(q.x, q.z)
-      trupp.stellen(i, q, -yaw, 0, 0.6)
+      trupp.warten(i, q, -yaw, 0.6)
     }
     job.kontakt = ziel(trupp.leute[0].platz, 'Piloten')
   }
@@ -68,11 +78,14 @@ export function rettungsflug(m) {
         ctx.toast('Zwei Überlebende · Zu Fuss zu den Piloten')
       }
       if (job.kontakt && m.bei(job.kontakt, 4)) {
-        m.weiter(1, 'Piloten gefunden · Landezone 24 Sekunden halten')
+        m.weiter(1, 'Piloten gefunden · ' + dauer + ' s im Umkreis von ' + radius + ' m bleiben')
         verteidigen()
       }
     } else if (m.stufe === 1) {
-      if (m.zeit >= 24 && dist(p, job.ort) < 90) {
+      // Die Uhr läuft auch bei einem Ausflug weiter, die Haltezeit nur am Wrack.
+      if (!amWrack()) return
+      gehalten += dt
+      if (rest() === 0) {
         m.weiter(2, 'Rettung im Anflug · Einstieg decken')
         anflug()
       }
@@ -103,14 +116,20 @@ export function rettungsflug(m) {
     stop() {
       trupp?.stop()
     },
-    objective: () => (!abwehr ? (job.kontakt ?? ziel(wrack, 'Falke 2')) : ziel(job.landeplatz, 'Landezone')),
+    objective() {
+      if (!abwehr) return job.kontakt ?? ziel(wrack, 'Falke 2')
+      if (!heli && !amWrack()) return ziel(job.ort, 'Wrack')
+      return ziel(job.landeplatz, 'Landezone')
+    },
     title: () =>
       !abwehr
         ? job.kontakt
           ? 'Die Piloten erreichen'
           : 'Falke 2 im Blick behalten'
         : !heli
-          ? 'Landezone halten'
+          ? amWrack()
+            ? 'Landezone halten'
+            : 'Zurück zum Wrack'
           : heli.mode === 'depart'
             ? 'Abflug sichern'
             : 'Rettungsteam decken',
@@ -120,9 +139,7 @@ export function rettungsflug(m) {
           ? '2 Überlebende'
           : 'Notruf'
         : !heli
-          ? dist(p, job.ort) > 90
-            ? 'Zurück zum Wrack'
-            : Math.max(0, Math.ceil(24 - m.zeit)) + ' s'
+          ? (amWrack() ? '' : 'Zurück zum Wrack · ') + rest() + ' s'
           : trupp.anBord + '/2 an Bord',
     progress: () =>
       !abwehr
@@ -130,7 +147,7 @@ export function rettungsflug(m) {
           ? 0.2
           : 0.08
         : !heli
-          ? 0.3 + 0.35 * grad(m.zeit / 24)
+          ? 0.3 + 0.35 * grad(gehalten / dauer)
           : 0.68 + 0.14 * trupp.anBord,
   }
 }

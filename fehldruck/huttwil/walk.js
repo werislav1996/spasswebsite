@@ -9,7 +9,7 @@ import {vorplatzautos} from './vorplatzautos.js'
 import {zeichneAutos} from './karosserie.js'
 import {grundstuecke} from './grundstuecke.js'
 import {strassenrand} from './strassenrand.js'
-import {sichtweite} from './sichtweite.js'
+import {sichtweite, ortsfesteKarte} from './sichtweite.js'
 import {flugdetails} from './flugdetails.js'
 import {uferleben} from './uferleben.js'
 import {hofdetails} from './hofdetails.js'
@@ -107,6 +107,7 @@ export async function start(host=null){
  kit.finish()
  detail.traverse(o=>o.layers.enable(2))
  const updateDetails=sichtweite(detail,THREE,einsatz)
+ if(einsatz)ortsfesteKarte(scene,root,detail)
  const innen=innenraeume(model,scene)
  const ziele=[...places,...innen.raeume.map(r=>r.ziel)]
  const player=Object.assign(host?.state.p??{},places[0],{air:false})
@@ -123,8 +124,11 @@ export async function start(host=null){
    // Kartenarbeit weiter in kleinen Schritten. Erst nach dem Abarbeiten
    // der Bodendetails übernimmt wieder die normale Nahbereichslogik.
    const phase=ctx?.phase
+   // Auch vor dem Abheben und knapp über Grund bleiben die vielen
+   // Geländekacheln im Arbeitsbudget der Landung. Die Bodenstufe selbst
+   // ist identisch mit der des Fussgängers.
    const flug=station||phase==='ride'||phase==='fall'||phase==='chute'||
-     phase==='vehicle'&&camera.position.y-height(x,z)>32
+     phase==='vehicle'&&(ctx.vehicles.imHeli||camera.position.y-height(x,z)>32)
    if(flug||luft.aktiv){
      const landung=!station&&(!flug||camera.position.y-height(x,z)<48)
      kontakt.update(camera.position.x,camera.position.z)

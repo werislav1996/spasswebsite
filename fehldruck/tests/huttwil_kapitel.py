@@ -107,6 +107,13 @@ def pruefen(page, cdp, touch, ausrichtung, aufnahme):
     check('advance(49)')
     assert check('!c.zug.stand.fest')
     aufnahme('08-geisterzug')
+    # Die Ausfahrt scheitert im Missionsschritt nach dem Trupptakt.
+    # Die Regeneration darf die Figur jetzt nicht wiederbeleben.
+    check("c.zug.fahren(1529.5);advance(3)")
+    assert check("c.phase==='dead' && p.hp===0 && c.paused")
+    page.tap('#op_again')
+    check("advance(49)")
+    assert check("c.phase==='foot' && p.hp===100 && !c.zug.stand.fest")
     check('sichern();advance(2)')
     page.keyboard.down('w')
     check("advance(108)")

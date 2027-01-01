@@ -443,7 +443,7 @@ export function createInfantry(ctx) {
     u.think = t + 0.19 + Math.random() * 0.11
   }
 
-  function fire(u, t, enemy, range) {
+  function fire(u, t, enemy, range, person) {
     const data = roles[u.kind]
     const from = oben(u, 1.35 - u.crouch * 0.5)
     if (!clearAim(from, enemy)) {
@@ -456,11 +456,14 @@ export function createInfantry(ctx) {
     }
     // Einmal auf den gesichteten Punkt anlegen. Folgeschüsse derselben
     // Salve prüfen das Gelände und den aktuellen Körper statt neu zu würfeln.
-    if (!u.burst || !u.sight) u.sight = enemy.clone()
+    if (!u.burst || !u.sight || !!person !== !!u.eskorte) {
+      u.sight = enemy.clone()
+      u.eskorte = !!person
+    }
     const w = squad.profile(u)
     const muendung = u.rig?.muzzle()
     const source = muendung && Number.isFinite(muendung.x + muendung.y + muendung.z) ? muendung : from
-    if (!hits.incoming(u, source, u.sight, w, data.range + 6)) {
+    if (!hits.incoming(u, source, u.sight, w, data.range + 6, person)) {
       u.next = t + 0.12
       return
     }
@@ -483,6 +486,10 @@ export function createInfantry(ctx) {
     const focus = ctx.flight?.air() ? ctx.flight.center : null
     const patrols = focus && ctx.flight.active === 'ac' ? [] : null
     const enemy = oben(player, ctx.phase === 'vehicle' ? 1.2 : (player.eyeHeight ?? 1.68) - 0.32)
+    // Höchstens eine Wache bindet die Eskorte. Zielhöhe, Deckung und
+    // Salven nutzen denselben Schussablauf wie beim Spieler.
+    const person = ctx.missions?.story?.schutzperson?.()
+    const begleiter = person?.angreifer && oben(person, person.eye)
     let watching = 0,
       contact = 0
     const visible = []
@@ -512,16 +519,19 @@ export function createInfantry(ctx) {
         u.crouch = lerp(u.crouch, 0.8, dt * 7)
         continue
       }
+      const wechsel = u === person?.angreifer
+      const ziel = wechsel ? begleiter : enemy
+      const abstand = wechsel ? dist(u, person) : d
       if (!active) u.see = false
-      else if (t >= u.think) observe(u, t, enemy, d)
+      else if (t >= u.think) observe(u, t, ziel, abstand)
       if (active) squad.before(u, dt, enemy, d)
       u.loading = squad.loading(u)
       walk(u, dt, t, enemy, d, active && d <= 148 ? null : patrols)
       const attacking = u.see && active && squad.canShoot(u)
       if (attacking) {
-        turn(u, toward(u, enemy), dt)
-        u.pitch = Math.atan2(enemy.y - u.y - 1.33, d)
-        if (t >= u.next && t - u.hurt > 0.26 && u.lift > 0.74 && Math.cos(u.yaw - toward(u, enemy)) > 0.96)
+        turn(u, toward(u, ziel), dt)
+        u.pitch = Math.atan2(ziel.y - u.y - 1.33, abstand)
+        if (t >= u.next && t - u.hurt > 0.26 && u.lift > 0.74 && Math.cos(u.yaw - toward(u, ziel)) > 0.96)
           visible.push(u)
         watching++
       } else if (!u.target) u.yaw += dt * 0.32
@@ -550,7 +560,9 @@ export function createInfantry(ctx) {
     for (const u of visible) {
       if (ctx.phase === 'dead' || !player.hp) break
       if (!u.burst && units.filter((a) => a.hp > 0 && t - a.shot < 1.2 && a !== u).length >= 3) continue
-      if (squad.canShoot(u)) fire(u, t, enemy, dist(u, player))
+      if (!squad.canShoot(u)) continue
+      if (u === person?.angreifer) fire(u, t, begleiter, dist(u, person), person)
+      else fire(u, t, enemy, dist(u, player))
     }
     const level = active ? Math.min(5, Math.ceil((contact + 2 * watching) / 4)) : 0
     if (level >= alarm) {

@@ -1,5 +1,6 @@
 import { dist } from './auftraege.js'
-import { ziel, grad, richtung, rettung, innenziel, augen } from './kapitel.js'
+import { ziel, richtung, rettung, innenziel, augen } from './kapitel.js'
+import { folge, anschluss } from './rettungswege.js'
 import { forward } from './fahrzeuge-raum.js'
 
 // Die Namen und Türen entsprechen den Schildern in krone.js.
@@ -23,14 +24,34 @@ export function nachtschicht(m) {
   const weg = []
   let alarm = false,
     entdeckt = 0,
-    gefahr = 0,
-    gesund = 100,
+    humvee,
+    naechsteWahl = 0,
+    naechsterWeg = 0,
+    meldung = 0,
+    schritt = 0,
     posten = [],
     warten = false
+  const person = {
+    ...ziel(z, 'Informant'),
+    yaw: richtung(z, eingang),
+    h: 1.66,
+    eye: 1.2,
+    hp: 100,
+    hit(n) {
+      if (!alarm || m.stufe !== 2 || !this.hp) return
+      this.hp = Math.max(0, this.hp - Math.round(n))
+      if (this.hp && ctx.time >= meldung) {
+        meldung = ctx.time + 1.3
+        ctx.toast('Informant unter Beschuss · ' + this.hp + ' %')
+      }
+    },
+  }
   function angriff() {
-    alarm = true
+    job.alarm = alarm = true
+    naechsteWahl = ctx.time + 2
+    ctx.dirty()
     const q = forward(eingang, r.yaw, -39)
-    m.feind(q, 'Humvee')
+    humvee = m.feind(q, 'Humvee')
     for (const i of [-1, 1]) m.wache(forward(q, r.yaw, 3, 4 * i), 'sturm')
     ctx.toast('Alarm · Verstärkung vor der Krone')
   }
@@ -73,39 +94,74 @@ export function nachtschicht(m) {
   }
   function use() {
     weg.push(ziel(p, 'Flur'))
-    job.alarm = alarm
+    naechsteWahl = ctx.time + 2
     m.weiter(2, 'Folge mir · Zu Fuss zum Treffpunkt')
   }
+  // Nur eine Wache kann sich vom Spieler abwenden. Dazu muss der
+  // Informant näher stehen oder als einziger ein freies Schussfeld bieten.
+  // Der Treffer selbst wird erst beim Schuss gegen die aktuelle Deckung geprüft.
+  function zielwahl() {
+    if (!alarm || ctx.time < naechsteWahl) return
+    naechsteWahl = ctx.time + 0.45
+    const sichtbar = (u, d) =>
+      u?.hp > 0 &&
+      dist(u, person) < d &&
+      (dist(u, person) + 0.35 < dist(u, p) || !ctx.visible(augen(u), augen(p))) &&
+      ctx.visible(augen(u), augen(person))
+    let naechste
+    for (const u of m.army.storyAlive(m.tag)) {
+      if (sichtbar(u, naechste ? dist(naechste, person) : 20)) naechste = u
+    }
+    if (naechste && naechste !== person.angreifer) {
+      naechste.next = Math.max(naechste.next, ctx.time + 0.95)
+      naechste.think = 0
+      naechste.burst = 0
+    }
+    person.angreifer = naechste
+    if (humvee) {
+      const ziel = !naechste && sichtbar(humvee, 65) ? person : null
+      if (ziel && !humvee.storyTarget) humvee.delay = Math.max(humvee.delay, 0.9)
+      humvee.storyTarget = ziel
+    }
+  }
   function eskortieren(dt) {
+    if (!person.hp) return m.verloren('Informant verloren')
     // Die tatsächlich gelaufene Spur enthält Türen, Treppen und Podeste.
     const a = l.platz,
       letzter = weg.at(-1) ?? a
     const luecke = dist(letzter, p)
     // Eine Seilfahrt oder Fahrzeugstrecke kann der Informant nicht zu Fuss nachlaufen.
     warten = luecke > 4 || Math.abs(letzter.y - p.y) > 2.25
-    if (!warten && ctx.phase === 'foot' && !ctx.haken.fahrt && luecke > 0.32) weg.push(ziel(p, 'Weg'))
-    if (weg.length > 1024) return m.verloren('Kontakt zum Informanten abgerissen')
-    if (weg.length && (weg.length > 3 || dist(a, p) > 1.35)) {
-      const b = weg[0],
-        t = grad((3.7 * dt) / Math.max(0.01, Math.hypot(dist(a, b), a.y - b.y)))
-      trupp.stellen(
-        0,
-        { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t },
-        -richtung(a, b),
-        Math.sin(ctx.time * 11),
-      )
-      if (t === 1) weg.shift()
-    }
-    if (alarm && m.feinde().some((u) => u.see && dist(u, a) < 13 && ctx.visible(augen(u), augen(a)))) {
-      gefahr += dt
-      if (gefahr > 3) {
-        gesund -= 20
-        gefahr = 0
-        if (!gesund) return m.verloren('Informant verloren')
-        ctx.toast('Informant unter Beschuss · ' + gesund + ' %')
+    if (!warten && ctx.phase === 'foot' && !ctx.haken.fahrt && luecke > 0.13) weg.push(ziel(p, 'Weg'))
+    if (weg.length > 2048) return m.verloren('Kontakt zum Informanten abgerissen')
+    if (weg.length && (weg.length > 8 || dist(a, p) > 1.25 || warten)) {
+      const { q, meter, blockiert } = folge(ctx, a, weg, dt * 3.7, true)
+      if (meter > 0) {
+        schritt += meter * 3.35
+        person.yaw = richtung(a, q)
+        trupp.stellen(0, q, -person.yaw, Math.sin(schritt))
+        Object.assign(person, q)
       }
-    } else gefahr = 0
-    if (!warten && m.bei(job.treff, 5) && dist(a, job.treff) < 6 && Math.abs(a.y - job.treff.y) < 2.4)
+      if (blockiert && ctx.time >= naechsterWeg) {
+        // Ein umgestellter Wagen oder eine abgekürzte Ecke darf die
+        // durchgehende Spur hinter der Engstelle nicht unbrauchbar machen.
+        naechsterWeg = ctx.time + 0.48
+        if (!anschluss(ctx, r, q, weg)) {
+          weg.length = 0
+          warten = true
+        }
+      }
+    } else if (l.schritt !== schritt) {
+      l.schritt = schritt
+      trupp.stellen(0, a, -richtung(a, p))
+    }
+    zielwahl()
+    if (
+      !warten &&
+      m.bei(job.treff, 5) &&
+      dist(person, job.treff) < 6 &&
+      Math.abs(person.y - job.treff.y) < 2.4
+    )
       m.fertig(
         'Informant evakuiert · ' +
           (alarm ? 'Alarm ausgelöst' : 'unentdeckt geblieben') +
@@ -127,7 +183,12 @@ export function nachtschicht(m) {
     update,
     prompt,
     use,
-    stop: trupp.stop,
+    schutzperson: () => (alarm && m.stufe === 2 && person.hp ? person : null),
+    stop() {
+      if (humvee) humvee.storyTarget = null
+      person.angreifer = null
+      trupp.stop()
+    },
     objective: () =>
       !m.stufe
         ? eingang
@@ -141,7 +202,7 @@ export function nachtschicht(m) {
       warten
         ? 'Zum Informanten zurück'
         : m.stufe === 2
-          ? 'Informant ' + gesund + ' % · ' + Math.ceil(dist(l.platz, p)) + ' m'
+          ? 'Informant ' + person.hp + ' % · ' + Math.ceil(dist(l.platz, p)) + ' m'
           : (alarm ? 'Alarm' : '1. OG') + ' · ' + name,
     progress: () => [0.05, 0.35, 0.74][m.stufe],
   }

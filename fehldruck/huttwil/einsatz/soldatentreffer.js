@@ -314,9 +314,11 @@ export function createSoldierHits(ctx) {
     const scale = Math.min((speed * dt) / d, 1)
     helper.walk = fuss.move(helper, (q.x - helper.x) * scale, (q.z - helper.z) * scale) ? speed : 0
   }
-  function gegenfeuer(s, e, source, aim, boss, send, profile) {
+  function gegenfeuer(s, e, source, aim, boss, send, profile, person = null) {
     const u = owners.get(e)
     if (!['foot', 'vehicle', 'support'].includes(ctx.phase) || !ctx.visible(source, aim)) return false
+    if (person?.hit)
+      return fireBack({ ...s, p: person }, e, source, aim, boss, send, profile, (_s, n) => person.hit(n))
     return fireBack(s, e, source, aim, boss, send, profile, (_s, n, src) => ctx.hitPlayer(n, u.role, src))
   }
   // Nur wenn der Körper nach der üblichen Fallzeit am Boden senkrecht
@@ -426,11 +428,11 @@ export function createSoldierHits(ctx) {
       }
     }
   }
-  function incoming(u, source, aim, profile, range) {
+  function incoming(u, source, aim, profile, range, person) {
     frame()
     const e = soldierActor(u, ctx.time)
     e.burstLeft = u.burst ? profile.burst - u.burst : 0
-    const fired = gegenfeuer(state, e, source, aim, false, emit, { ...profile, range })
+    const fired = gegenfeuer(state, e, source, aim, false, emit, { ...profile, range }, person)
     if (fired) e.attacks++
     return fired
   }

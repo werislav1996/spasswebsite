@@ -63,13 +63,14 @@ export function figure(kit, index, beruf = 'Adlerauge · Techniker') {
     })
     legs.push({ d, leg, knee, arm })
   }
-  function pose(x, y, z, yaw, stride, sit) {
-    node.position.set(x, y + Math.abs(stride) * 0.034, z)
+  function pose(x, y, z, yaw, stride, sit, stufe = 0) {
+    node.position.set(x, y + Math.abs(stride) * 0.034 - stufe * 0.14, z)
     node.rotation.y = yaw
+    trunk.rotation.x = -0.31 * stufe
     for (const { d, leg, knee, arm } of legs) {
-      leg.rotation.x = 0.53 * stride * d + 1.41 * sit
-      knee.rotation.x = -1.28 * sit - 0.25 * Math.max(0, stride * d)
-      arm.rotation.x = -0.38 * stride * d + 0.49 * sit
+      leg.rotation.x = 0.53 * stride * d + 1.41 * sit + stufe * (d > 0 ? 0.96 : 0.27)
+      knee.rotation.x = -1.28 * sit - stufe * (d > 0 ? 1.24 : 0.42) - 0.25 * Math.max(0, stride * d)
+      arm.rotation.x = -0.38 * stride * d + 0.49 * sit + stufe * (d > 0 ? 0.71 : 1.31)
     }
   }
   return { node, pose }

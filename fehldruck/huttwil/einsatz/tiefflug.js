@@ -19,8 +19,7 @@ export function tiefflug(m) {
   function warten() {
     for (const l of trupp.leute) {
       const q = forward(job.abhol, job.abhol.yaw, -4 - l.i * 1.4, 6)
-      l.innen = l.tuer = false
-      trupp.stellen(l.i, { ...q, y: ctx.height(q.x, q.z) }, -job.abhol.yaw, 0, 0.35)
+      trupp.warten(l.i, { ...q, y: ctx.height(q.x, q.z) }, -job.abhol.yaw, 0.35)
     }
   }
   function start() {
@@ -70,6 +69,7 @@ export function tiefflug(m) {
     if (!lz) return ctx.toast('Kein freier Landeplatz')
     heli = cars.storyVehicle(lz, 'UH60', tag, 'arrival')
     ersatz = true
+    abflug = undefined
     warten()
     ctx.toast('Rettung angefordert · Am Boden decken')
   }
@@ -103,7 +103,11 @@ export function tiefflug(m) {
             rueckflug()
           }
         }
-      } else if (!anBord && trupp.leute.some((l) => l.tuer || l.innen)) warten()
+      } else if (!anBord) {
+        if (!heli.hp && trupp.leute.some((l) => l.innen || l.tuer))
+          return m.verloren('Team beim Einstieg verloren')
+        trupp.anflug(heli, dt)
+      }
       if (ersatz && anBord) {
         if (!heli.hp) return m.verloren('Abholung ausgefallen')
         trupp.einsteigen(heli, dt)
@@ -160,6 +164,7 @@ export function tiefflug(m) {
       if (!heli.hp || heli.antriebsausfall || heli.mode === 'abandoned') return 'Zur Gruppe · Abholung rufen'
       if (ersatz && heli.mode === 'arrival') return 'Abholung decken'
       if (!ersatz && cars.current !== heli) return 'Wieder einsteigen'
+      if (trupp.blockiert) return 'Zugang versperrt · Landeplatz wechseln'
       return (
         trupp.anBord + '/4 · ' + (gelandet(heli, ersatz ? heli.target : job.abhol) ? 'Einstieg' : 'Landen')
       )

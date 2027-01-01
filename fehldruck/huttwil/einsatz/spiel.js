@@ -478,6 +478,8 @@ export async function startEinsatz(ctx) {
     if (ctx.phase === 'foot') ctx.foot.camera(dt)
     ctx.effects(dt)
     ctx.missions.update(dt)
+    // Auch eine gescheiterte Rettung oder eine abgelaufene Frist beendet den Schritt.
+    if (ctx.phase === 'dead') return
     if (ctx.time - ctx.lastHit > 8 && p.hp < 100) p.hp = Math.min(100, p.hp + dt * 6)
     if (ctx.tap) {
       ctx.fire = ctx.tap = false

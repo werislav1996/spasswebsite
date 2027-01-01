@@ -1013,6 +1013,9 @@ export function createVehicles(ctx) {
       ctx.turret?.silence()
       view.stopAll()
     },
+    get imHeli() {
+      return !!current && !!fuhrpark[current.kind].air
+    },
     get current() {
       return current
     },

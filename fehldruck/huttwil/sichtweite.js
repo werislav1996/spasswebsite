@@ -5,12 +5,19 @@ import {flugkulisse} from './flugkulisse.js'
 // Die beweglichen Gruppen (z. B. der Lift) bleiben eigenständig.
 export function sichtweite(detail,THREE,einsatz=false){
  const raster=new Map(),gruppen=[]
+ // Der parkierte Zug wird für eine Mission aus seiner Gruppe gelöst
+ // und danach vom Auftrag zurückgegeben. Er braucht auch ausserhalb des
+ // Sichtfelds einen Elternknoten. Niemals selbst gelöste Objekte einblenden.
+ const depot=einsatz?new THREE.Group():null
  const alt=detail.children.slice()
  detail.clear()
  for(const mesh of alt){
    const s=mesh.boundingSphere
    if(!s){
-     detail.add(mesh)
+     // Unsichtbare Gärten und Häusergruppen würden mit allen
+     // Unterobjekten bei jedem Matrixdurchlauf erneut angefasst.
+     if(depot&&mesh.isGroup)depot.add(mesh)
+     else detail.add(mesh)
      if(mesh.isGroup)gruppen.push(mesh)
      continue
    }
@@ -34,7 +41,12 @@ export function sichtweite(detail,THREE,einsatz=false){
  if(einsatz)for(const tile of tiles)tile.luft=flugkulisse(tile.node,THREE)
  let a=Infinity,b=Infinity,weit=false,fokus=0
  function update(x,z,uebersicht=false,radius=0){
-   for(const g of gruppen)g.visible=(x-g.position.x)**2+(z-g.position.z)**2<305**2
+   for(const g of gruppen){
+     g.visible=(x-g.position.x)**2+(z-g.position.z)**2<305**2
+     if(!depot)continue
+     if(g.visible&&g.parent===depot)detail.add(g)
+     else if(!g.visible&&g.parent===detail)depot.add(g)
+   }
    if(weit===uebersicht&&fokus===radius&&(x-a)**2+(z-b)**2<16)return
    a=x;b=z;weit=uebersicht;fokus=radius
    for(const tile of tiles){
@@ -64,10 +76,31 @@ export function sichtweite(detail,THREE,einsatz=false){
      if(besuchen)node.traverse(besuchen)
      else detail.add(node)
    }
+   if(depot){
+     sammeln(depot)
+     // Während der Zugfahrt liegt das Parkmodell in keinem Container.
+     if(besuchen)for(const g of gruppen)if(!g.parent)sammeln(g)
+   }
    for(const {node,luft} of tiles){
      sammeln(node)
      if(luft!==node)sammeln(luft)
    }
  }
  return update
+}
+
+// Der Kartenursprung bewegt sich nie. Three.js erzwingt sonst mit
+// jedem Update der Szene neue Weltmatrizen bis zum letzten Blatt.
+// Unter root liegen ausschliesslich die fertigen Kartennetze. Bei
+// nachgeladenen Kacheln die lokalen Transformationen einmal übernehmen.
+// Figuren, Türen, Lift und Zug sitzen in anderen, beweglichen Gruppen.
+export function ortsfesteKarte(scene,root,detail){
+ function fest(o){
+   if(o.matrixAutoUpdate)o.updateMatrix()
+   o.matrixAutoUpdate=false
+ }
+ fest(scene)
+ fest(detail)
+ root.traverse(fest)
+ root.addEventListener('childadded',({child})=>child.traverse(fest))
 }

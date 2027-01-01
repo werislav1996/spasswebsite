@@ -62,12 +62,32 @@ export function soldiersView(ctx) {
     fern = fernbild(group),
     auge = new T.Vector3()
   group.name = 'Huttwil · Besatzungen'
+  group.matrixAutoUpdate = false
   ctx.scene.add(group)
+  // Auch unsichtbare Skelette werden von Three.js durchgerechnet. Die
+  // Modelle bleiben für den Grafikneustart in der Szene. Beim Ausleihen
+  // genau die zuvor beweglichen Teile wieder einschalten.
+  function parken(rig) {
+    rig.node.visible = false
+    const gelenke = (rig.aktiveMatrizen ??= [])
+    rig.node.traverse((o) => {
+      if (!o.matrixAutoUpdate) return
+      gelenke.push(o)
+      o.matrixAutoUpdate = false
+    })
+  }
+  function aktivieren(rig) {
+    if (rig.aktiveMatrizen) {
+      for (const o of rig.aktiveMatrizen) o.matrixAutoUpdate = true
+      rig.aktiveMatrizen.length = 0
+    }
+    rig.node.visible = true
+  }
   // Die erste Figur baut die Geometrie für den ganzen Trupp einschliesslich
   // der Fahrzeugbesatzungen. Das gehört ins Laden, nicht in den ersten Schwenk.
   for (const kind of Object.keys(jobs)) {
     const rig = equip(group, kind)
-    rig.node.visible = false
+    parken(rig)
     pool.set(kind, [rig])
   }
   const world = {
@@ -108,7 +128,7 @@ export function soldiersView(ctx) {
       const u = units.find((e) => e.hp > 0 && e.kind === kind)
       if (!u || pool.has(key)) continue
       const rig = detailed(u, t)
-      rig.node.visible = false
+      parken(rig)
       pool.set(key, [rig])
     }
   }
@@ -165,7 +185,7 @@ export function soldiersView(ctx) {
   function release(u) {
     if (!u.rig) return
     if (u.rig.node.userData.ir) waermePerson(u.rig.node, false)
-    u.rig.node.visible = false
+    parken(u.rig)
     pool.get(u.rig.key).push(u.rig)
     u.rig = null
   }
@@ -201,7 +221,11 @@ export function soldiersView(ctx) {
     // Auch in der Übersicht und beim Wechsel zum Absprung die bereits
     // vorbereiteten Instanzpuffer und denselben Bildrandfilter nutzen.
     const absprung = ctx.phase === 'ride' || ctx.phase === 'fall' || ctx.phase === 'chute'
-    const bord = luft || (absprung && ctx.camera?.isPerspectiveCamera)
+    // Die Frontkamera ist schon vor dem Trupptakt ausgerichtet. Auch
+    // beim Helistart die Fernpuffer, Zoomgeometrie und den gepufferten
+    // Bildrand nutzen. Nahfiguren und Schützen behalten ihre Skelette.
+    const heli = ctx.phase === 'vehicle' && ctx.vehicles?.imHeli
+    const bord = luft || ((absprung || heli) && ctx.camera?.isPerspectiveCamera)
     fern.start(bord ? ctx.camera : null, ctx.canvas?.height || 540)
     const grenze = luft ? nebelgrenze(ctx.clock?.dunst) ** 2 : 1600 ** 2
     const nah = luft && (fernzoom || (ctx.flight.active === 'ac' && ctx.camera.fov <= 3))
@@ -260,7 +284,7 @@ export function soldiersView(ctx) {
         if (!pool.has(key)) pool.set(key, [])
         u.rig = pool.get(key).pop() ?? (near ? detailed(u, t) : equip(group, u.kind))
         u.rig.key = key
-        u.rig.node.visible = true
+        aktivieren(u.rig)
       }
       const { node, pose, glint } = u.rig
       // Nur die Nahfigur wechselt bei der Animation ihre sichtbaren Teile.

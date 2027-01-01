@@ -5,7 +5,9 @@ import { forward } from './fahrzeuge-raum.js'
 import { dist } from './auftraege.js'
 
 const grenze = 1530,
-  tempo = 10.5
+  tempo = 10.5,
+  // Vom Dach sind es noch 40 m und vier Wachen bis zum Bremspult.
+  mindestzeit = 30
 export function geisterzug(m) {
   const { ctx, job, cars, p, tag } = m
   const zug = gueterzug(ctx),
@@ -13,15 +15,20 @@ export function geisterzug(m) {
   let heli,
     folge,
     abgesetzt,
+    dachErreicht,
     stopp = false,
     speed = tempo
   function start() {
     ctx.zug = zug
-    zug.fahren([116, 593, job.halt][m.stufe])
+    // Nur alte Spielstände ohne Gleisposition nutzen noch ihren bisherigen Einstieg.
+    const dach = job.dach ?? { station: 593, s: 25, x: 0 }
+    zug.fahren([116, dach.station, job.halt][m.stufe])
     abgesetzt = !!m.stufe
+    dachErreicht = !!m.stufe
     zug.stand.fest = !abgesetzt
-    zug.stand.s = [-3, 25, 64][m.stufe]
-    const q = zug.ort(zug.stand.s)
+    zug.stand.s = [-3, dach.s, 64][m.stufe]
+    zug.stand.x = m.stufe === 1 ? dach.x : 0
+    const q = zug.ort(zug.stand.s, zug.stand.x)
     const yaw = zug.wagen(zug.stand.s).yaw
     m.versetzen(q)
     Object.assign(p, q, { yaw, pitch: -0.12 })
@@ -97,12 +104,24 @@ export function geisterzug(m) {
   function update() {
     if (!abgesetzt) return
     if (zug.station >= grenze && !stopp) return m.verloren('Der Zug hat Huttwil verlassen')
-    if (!m.stufe && zug.stand.s >= 24) m.weiter(1, 'Kontrollpunkt · Über das Dach zur Lok')
-    if (m.stufe === 1 && !folge && !stopp) {
-      folge = m.feind(forward(p, zug.wagen(zug.stand.s).yaw, -24, 72), 'Apache')
-      ctx.toast('Apache am Zug · Deckung im Güterwagen')
+    if (!dachErreicht && zug.stand.s >= 24) {
+      dachErreicht = true
+      // Bei sehr später Ankunft kann der Zug noch gebremst werden. Für einen
+      // erneuten Versuch bleibt dann der frühere, spielbare Einstieg bestehen.
+      if (grenze - zug.station >= mindestzeit * tempo) {
+        job.dach = { station: zug.station, s: zug.stand.s, x: zug.stand.x }
+        m.weiter(1)
+      }
     }
-    if (m.stufe === 1 && stopp && speed === 0) {
+    if (dachErreicht && !folge && !stopp) {
+      folge = m.feind(forward(p, zug.wagen(zug.stand.s).yaw, -24, 72), 'Apache')
+      ctx.toast(
+        m.stufe === 1
+          ? 'Kontrollpunkt · Apache am Zug · Deckung im Güterwagen'
+          : 'Apache am Zug · Zu wenig Zeit für einen neuen Kontrollpunkt',
+      )
+    }
+    if (m.stufe !== 2 && stopp && speed === 0) {
       job.halt = zug.station
       if (folge?.hp) {
         folge.mode = 'depart'
@@ -114,7 +133,7 @@ export function geisterzug(m) {
   }
   function prompt() {
     if (ctx.phase !== 'foot' || ctx.arsenal.remote || !abgesetzt) return
-    if (m.stufe === 1 && !stopp && zug.stand.s > 64 && !wachen.some((w) => w.s >= 57 && w.u.hp > 0))
+    if (dachErreicht && !stopp && zug.stand.s > 64 && !wachen.some((w) => w.s >= 57 && w.u.hp > 0))
       return 'Bremsen'
     if (m.stufe === 2 && dist(p, zug.ort(49.2, 0.91)) < 2.3) return 'Sichern'
   }

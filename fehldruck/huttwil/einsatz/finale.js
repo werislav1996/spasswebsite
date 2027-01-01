@@ -3,7 +3,9 @@ import { forward } from './fahrzeuge-raum.js'
 import { ziel, innenziel, augen } from './kapitel.js'
 
 // Eine Stunde Spielzeit im normalen Tageslauf von Huttwil.
-const frist = 150
+const frist = 150,
+  radius = 90,
+  luftreichweite = 188 // wie die Zielerfassung der Helis in fahrzeuge.js
 const drucker = new WeakMap()
 function presse(ctx, q, yaw) {
   let g = drucker.get(ctx.model)
@@ -48,6 +50,7 @@ export function finale(m) {
   const felder = job.felder.map(get)
   let index = 0,
     gruppe,
+    transporter,
     ziele = []
   const gegner = (i) => ziele.filter((u) => u.front === i)
   function fronten() {
@@ -60,22 +63,45 @@ export function finale(m) {
     index = i
     ctx.toast('Ziel · ' + felder[i].name)
   }
+  function frontVon(ort) {
+    let beste = -1,
+      entfernung = radius
+    for (let i = 0; i < felder.length; i++) {
+      const d = dist(ort, felder[i])
+      if (d <= entfernung) {
+        beste = i
+        entfernung = d
+      }
+    }
+    return beste
+  }
+  function front(u) {
+    if (u.remove || u.mode === 'depart' || u.mode === 'withdraw') return -1
+    // Anflug und Luftdeckung verhindern ein vorzeitiges Einsatzende, auch
+    // wenn der letzte Gegner am Boden fällt. Um 05:00 zählt nur der Standort.
+    if (m.zeit < frist && (u.kind === 'Mi8' || u.kind === 'Apache')) {
+      if (u.mode === 'arrival' || u.mode === 'deploy') {
+        if (dist(u, u.target) <= luftreichweite) return frontVon(u.home)
+      }
+      if (u.mode === 'cover' && dist(u, u.home) <= luftreichweite) return frontVon(u.home)
+    }
+    return frontVon(u)
+  }
   function lage() {
-    ziele = m.feinde()
-    for (const u of ziele)
-      if (u.front == null) u.front = felder.indexOf(felder.slice().sort(byDistance(u))[0])
+    ziele = []
+    for (const u of m.feinde()) {
+      // Nachzügler und Truppen aus dem Mi-8 zählen pro Tick zum nächstgelegenen Posten.
+      u.front = front(u)
+      if (u.front !== -1) ziele.push(u)
+    }
     if (ziele.length && !gegner(index).length) waehlen(ziele[0].front)
   }
   function angriff(q, i) {
-    const zuteilen = (u) => {
-      if (u) u.front = i
-    }
     const yaw = (job.route + i) * 2.39
-    for (let n = 0; n < 3; n++)
-      zuteilen(m.wache(forward(q, yaw + n * 1.7, 27 + n * 5), ['sturm', 'mg', 'soldat'][n]))
+    for (let n = 0; n < 3; n++) m.wache(forward(q, yaw + n * 1.7, 27 + n * 5), ['sturm', 'mg', 'soldat'][n])
     const fahrzeug = m.feind(forward(q, yaw, 55), ['Mi8', 'BTR80', 'Apache'][i], !i)
-    if (fahrzeug?.kind === 'Apache') fahrzeug.home = ziel(q, q.name)
-    zuteilen(fahrzeug)
+    if (fahrzeug?.kind === 'Apache' || fahrzeug?.kind === 'Mi8') fahrzeug.home = ziel(q, q.name)
+    if (fahrzeug?.kind === 'Mi8') transporter = fahrzeug
   }
   function drucksaal() {
     gruppe = presse(ctx, maschine, halle.yaw)
@@ -96,7 +122,8 @@ export function finale(m) {
       m.zeitSetzen(4, 'klar')
       felder.forEach(angriff)
       lage()
-      ctx.toast('Angriff auf ' + felder.map((q) => q.name).join(' · ') + ' · Front im Tablet wählen')
+      const warnung = transporter ? 'Mi-8 mit Abseilern im Anflug auf ' : 'Angriff auf '
+      ctx.toast(warnung + felder[0].name + (felder.length > 1 ? ' · Front im Tablet wählen' : ''))
     } else {
       m.zeitSetzen(5, 'klar')
       if (m.stufe === 2) drucksaal()
@@ -119,7 +146,9 @@ export function finale(m) {
   function update() {
     if (!m.stufe) {
       lage()
-      if (!ziele.length || m.zeit >= frist) morgen()
+      // Ein abgeschossener Mi-8 ist kein Ziel mehr. Soldaten, die schon am Seil
+      // hängen, erscheinen erst bei Bodenkontakt als eigenständige Gegner.
+      if (m.zeit >= frist || (!ziele.length && !transporter?.drop)) morgen()
     } else if (m.stufe === 1) {
       if (ctx.phase === 'foot' && dist(p, ort) < 34) {
         drucksaal()
@@ -182,12 +211,14 @@ export function finale(m) {
             : 'Ausgabe drucken',
     status: () =>
       !m.stufe
-        ? fronten().filter((f) => !f.count).length +
-          '/' +
-          felder.length +
-          ' sicher · ' +
-          Math.ceil(frist - m.zeit) +
-          ' s'
+        ? !ziele.length && transporter?.drop
+          ? 'Absetzstelle prüfen'
+          : fronten().filter((f) => !f.count).length +
+            '/' +
+            felder.length +
+            ' sicher · ' +
+            Math.ceil(frist - m.zeit) +
+            ' s'
         : m.stufe === 1
           ? 'Zur Spinnerei'
           : ziele.length

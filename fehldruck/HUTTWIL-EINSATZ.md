@@ -83,11 +83,11 @@ Die Kapitel **04–09** stehen an jedem eigenen Posten unter **Tablet → Einsä
 
 ### 04 · Black Hawk Down
 
-Behalte Falke 2 im Blick. Gehe nach dem Absturz zu den beiden Piloten in den orangefarbenen Rettungswesten. Halte die Landezone 24 Sekunden lang und bleibe im Umkreis von 90 Metern um die Absturzstelle. Decke die Piloten, bis beide durch die offene Kabinentür eingestiegen sind und der Rettungsheli abhebt. Bei Wiederholungen wechselt das Gebiet.
+Behalte Falke 2 im Blick. Gehe nach dem Absturz zu den beiden Piloten in den orangefarbenen Rettungswesten. Halte die Landezone 24 Sekunden lang und bleibe im Umkreis von 90 Metern um die Absturzstelle. Verlässt du die Zone, pausiert die Haltezeit. Die Anzeige zeigt die Entfernung zum Wrack. Nach der Rückkehr läuft die verbleibende Zeit weiter. Decke die Piloten, bis beide durch die offene Kabinentür eingestiegen sind und der Rettungsheli abhebt. Bei Wiederholungen wechselt das Gebiet.
 
 ### 05 · Nachtschicht
 
-Im Hotel Krone wartet um 02:00 Uhr ein Informant. Sein Zimmer im ersten Stock wechselt bei jedem Durchgang. Achte auf das Schild am Zimmer und befreie ihn mit **F**. Wird die Wache auf dich aufmerksam, rückt Verstärkung an. Gehe mit ihm über die Treppe aus dem Gebäude zum Treffpunkt. Nach einer Fahrt mit Fahrzeug oder Seil musst du dich ihm wieder zu Fuss nähern. Bei längerem Feindkontakt verliert er Gesundheit.
+Im Hotel Krone wartet um 02:00 Uhr ein Informant. Sein Zimmer im ersten Stock wechselt bei jedem Durchgang. Achte auf das Schild am Zimmer und befreie ihn mit **F**. Wird die Wache auf dich aufmerksam, rückt Verstärkung an. Gehe mit ihm über die Treppe aus dem Gebäude zum Treffpunkt. Nach einer Fahrt mit Fahrzeug oder Seil musst du dich ihm wieder zu Fuss nähern. Bei Alarm können Wachen auch ihn ins Visier nehmen. Nur ein Treffer verletzt ihn. Bleibe auf dem Treppenweg bei ihm und nutze Deckung, wenn er unter Beschuss gerät.
 
 ### 06 · Stahlgewitter
 
@@ -95,15 +95,15 @@ Du startest am Werkhof im K-71 Steinbock. Wechsle mit **Q** oder der Sitztaste z
 
 ### 07 · Tiefflug
 
-Steuere den Black Hawk selbst. Räume die Landezone, setze im Umkreis von 16 Metern auf und halte den Heli still, bis alle vier Techniker an Bord sind. Fliege unter Verfolgung zurück zum Werkhof und lande dort. Geht die Maschine vor der Aufnahme verloren, kannst du bei der Gruppe zu Fuss eine Abholung rufen. Decke in diesem Fall den Abflug vom Boden aus.
+Steuere den Black Hawk selbst. Räume die Landezone, setze im Umkreis von 16 Metern auf und halte den Heli still, bis alle vier Techniker an Bord sind. Die Techniker laufen zur freien Tür und setzen sich auf eigene Plätze. Hebst du zu früh ab, musst du für die Wartenden erneut aufsetzen. Fliege unter Verfolgung zurück zum Werkhof und lande dort. Geht die Maschine vor der Aufnahme verloren, kannst du bei der Gruppe zu Fuss eine Abholung rufen. Decke in diesem Fall den Abflug vom Boden aus.
 
 ### 08 · Geisterzug
 
-Der Black Hawk setzt dich auf dem Zugende ab. Gehe über die Übergänge und den niedrigen Container nach vorne. Die gedeckten Wagen schützen vor dem Begleitheli. Schalte die letzten beiden Wachen aus und betätige mit **F** die Bremse am Pult der Lok. Sobald der Zug steht, gehst du einen Wagen zurück und sicherst die gelbe Kiste. Bei der Ausfahrt aus Huttwil ist es zu spät.
+Der Black Hawk setzt dich auf dem Zugende ab. Gehe über die Übergänge und den niedrigen Container nach vorne. Die gedeckten Wagen schützen vor dem Begleitheli. Schalte die letzten beiden Wachen aus und betätige mit **F** die Bremse am Pult der Lok. Sobald der Zug steht, gehst du einen Wagen zurück und sicherst die gelbe Kiste. Bei der Ausfahrt aus Huttwil ist es zu spät. Der Kontrollpunkt nach 24 Metern auf dem Zug speichert die aktuelle Zugposition, deine Stelle auf dem Wagen und damit die echte Restzeit. Bleiben weniger als 30 Sekunden, kannst du die Lok noch erreichen. Bei einem Fehlschlag startest du in diesem Fall wie zuvor am Zugende.
 
 ### 09 · Die letzte Ausgabe
 
-Um 04:00 Uhr greifen Gegner den Ausgangsposten und bis zu zwei der nächsten eigenen Posten an. Wähle unter **Tablet → Einsätze** eine Front. Die Markierung zeigt den nächsten Angreifer dieser Gruppe. Für die Verteidigung bleiben 150 Spielsekunden. Sobald alle Angreifer besiegt sind, springt die Uhr auf 05:00 Uhr vor. Mindestens ein Posten muss halten.
+Um 04:00 Uhr greifen Gegner den Ausgangsposten und bis zu zwei der nächsten eigenen Posten an. Wähle unter **Tablet → Einsätze** eine Front. Die Markierung zeigt den nächsten Angreifer der gewählten Front. Der Mi-8 kann an der ersten Front acht weitere Soldaten abseilen. Für die Verteidigung bleiben 150 Spielsekunden. Sind alle Fronten sicher, endet die Verteidigung früher. Ein laufender Anflug, Luftdeckung oder Soldaten am Seil verhindern ein verfrühtes Ende. Um 05:00 Uhr zählt, wer innerhalb von 90 Metern beim jeweiligen Posten steht oder fliegt. Liegen zwei Posten dicht beieinander, zählt ein Gegner nur beim nächstgelegenen. Mindestens ein Posten muss halten.
 
 Erreiche dann die Spinnerei, sichere den Drucksaal und drucke mit **F** die Sonderausgabe. **Erst beim Druck** gehen nicht gehaltene Posten zurück an den Gegner. Sie lassen sich danach wieder erobern. Abbruch und Neustart kosten keine Posten. Das Morgenblatt nennt die verteidigten und verlorenen Orte und zählt die Geretteten der letzten erfolgreichen Durchgänge. Die Reisenden aus Konvoi und Adlerauge zählen einmal. Die letzte Ausgabe ist im Tablet unter den Einsätzen erneut abrufbar.
 
@@ -159,6 +159,8 @@ node fehldruck/tests/huttwil-flugkarte.mjs
 node fehldruck/tests/huttwil-flugsicht.mjs
 node fehldruck/tests/huttwil-fahrzeuglager.mjs
 node fehldruck/tests/huttwil-grafik.mjs
+node fehldruck/tests/huttwil-kartenlast.mjs
+node fehldruck/tests/huttwil-rettungswege.mjs
 node fehldruck/tests/huttwil-hintergrund.mjs
 node fehldruck/tests/huttwil-fuss.mjs
 node fehldruck/tests/huttwil-gefecht-original.mjs
@@ -196,6 +198,13 @@ Der [Kampagnentest](tests/huttwil-kampagne.mjs) lädt Huttwils Geometrie, Innenr
 ```sh
 node fehldruck/tests/huttwil-kampagne.mjs
 python3 -B fehldruck/tests/huttwil-einsatz.py --kapitel-bilder /tmp/morgenrot
+```
+
+Für einen Durchlauf der neun Storyeinsätze mit regulären Trefferpunkten, Gegnerverhalten und Munition gibt es die [Spielprobe](tests/huttwil_spielprobe.py). Sie beginnt bei der AC-130 und öffnet Einsätze, Arsenal, Schnellreise und Unterstützung über das Tablet. Der PC-Modus verwendet Tastatur und Maus. Im Mobilmodus steuert der Test die Touch-Tasten an und speichert Bilder. Der [Prüfspieler](tests/huttwil-spielprobe.js) gibt Lauf-, Flug- und Zielsignale vor der normalen Steuerung ein. Er kennt die Positionen der Ziele. Die Spieluhr läuft in festen Schritten, WebGL zeichnet die Kontrollbilder. Das ist ein Ablauf- und Steuerungstest. Für Bildraten und Bediengefühl braucht es einen Test auf dem Zielgerät.
+
+```sh
+python3 fehldruck/tests/huttwil-einsatz.py --pc-spielprobe
+python3 fehldruck/tests/huttwil-einsatz.py --spielprobe /tmp/huttwil-spielprobe
 ```
 
 Mit `--nah-bilder ORDNER` prüft der [Nahbereichstest](tests/huttwil_nahbereich.py) die Wache vor der Brocki nach einem direkt eingespielten tödlichen Treffer. Er misst die Lage der sichtbaren Figur beim Sturz und nach der Rückkehr, prüft die Bedienung der Minikarte in beiden Bildschirmformaten und kontrolliert den Wechsel zwischen Fussweg, Fahrersitz und Geschütz.
