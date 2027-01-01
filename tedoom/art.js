@@ -47,7 +47,45 @@ globalThis.TedoomArt=(()=>{
     oval(0,0,3,3,spent?'#48251c':'#fff1bc');
     g.restore();
   }
-  function cycleDouble(g,img,pose,still){
+  // The right paw stays on the stock. The left switches poses below the viewport.
+  function supportHand(g,images,t){
+    const reach=smooth(.29,.52,t)*(1-smooth(1.086,1.226,t));
+    if(!reach)return images.double;
+    g.save();g.translate(-64*reach,124*reach);
+    g.drawImage(images.doubleSupport,0,0);g.restore();
+    return images.doubleStock;
+  }
+  function smooth(a,b,t){
+    const u=clamp((t-a)/(b-a));
+    return u*u*(3-2*u);
+  }
+  function insertShells(g,paw,t){
+    if(t<.505||t>1.13)return;
+    const up=smooth(.51,.735,t),away=smooth(.972,1.088,t);
+    const first=smooth(.73,reload.seat[0],t),second=smooth(.842,reload.seat[1],t);
+    const dx=-54*(1-up),dy=106*(1-up),angle=-.39*(1-up);
+    const held=[first,second].map((p,i)=>({
+      x:113+32*i+dx-8*(1-p),y:141+dy+(1-p)*(i?40:32),p
+    }));
+    const {oval,box}=ink(g);
+    for(const {x,y,p} of held){
+      if(p===1)continue; // The chamber now draws the seated cartridge.
+      g.save();g.translate(x,y);g.rotate(angle-.23*(1-p));
+      const length=32*(1-p),rim=Math.min(6,length);
+      oval(0,-length,9,4,'#6b1512');
+      const red=g.createLinearGradient(-9,0,9,0);
+      ['#4e0c0a','#d3271c','#ff694a','#ae180d','#600e09'].forEach((v,i)=>red.addColorStop(i/4,v));
+      box(-9,-length,18,length,red);box(-9,-rim,18,rim,'#e6a441');
+      g.scale(1,.64+.36*p);shell(g,0,0,0,0,false);g.restore();
+    }
+    const x=held[0].x+26-6*first+18*second-93*away;
+    const y=held[0].y+4+15*first-16*second+130*away;
+    g.save();g.translate(x,y);g.rotate(.71+.18*first-.34*away);g.translate(-72,-11);
+    g.shadowColor='#090509aa';g.shadowBlur=4;g.shadowOffsetY=3;
+    g.drawImage(paw,0,0);g.restore();
+  }
+  function cycleDouble(g,images,pose,still){
+    const img=still?images.double:supportHand(g,images,pose.elapsed);
     const t=pose.elapsed,ease=n=>clamp(n)**2*(3-2*clamp(n));
     const open=ease((t-reload.break+.12)/.22)*ease((reload.close+.13-t)/.22);
     const shells=reload.eject.map((cue,i)=>({age:t-cue,load:ease((t-reload.seat[i]+.15)/.15)}));
@@ -83,11 +121,9 @@ globalThis.TedoomArt=(()=>{
       if(age>=0&&age<.29){
         const u=age/.29;
         shell(g,x+dir*180*u,y-296*u+456*u*u,dir*u*9,24,true);
-      }else if(load>0&&load<1){
-        const d=1-load;
-        shell(g,x+dir*46*d,y+134*d,-dir*d*.48,28*d,false);
       }
     }
+    if(!still)insertShells(g,images.doubleLoad,t);
   }
   function gun(r,opts,pose){
     const {slot,elapsed:t,drop,pump,recoil}=pose,still=opts.reducedMotion;
@@ -102,7 +138,7 @@ globalThis.TedoomArt=(()=>{
     if(kick){
       g.translate(128,230);g.scale(1+kick*.05,1+kick*(twin ? .16 : .11));g.translate(-128,-230);
     }
-    if(twin)cycleDouble(g,img,pose,still);
+    if(twin)cycleDouble(g,r.images,pose,still);
     else if(pump){
       part(g,img,foreEnd,true);
       g.save();g.translate(0,pump);part(g,img,foreEnd);g.restore();

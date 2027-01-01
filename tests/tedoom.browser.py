@@ -236,10 +236,11 @@ def combat_checks(page):
             }
             return {s,p,enemy,tick};
         }
-        for(const name of ['pump','double']){
+        for(const name of ['pump','double','doubleStock','doubleSupport']){
             const sprite=r.images[name];
             check(sprite.naturalWidth===256&&sprite.naturalHeight===256,'shotgun sprite '+name);
         }
+        check(r.images.doubleLoad.naturalWidth===126&&r.images.doubleLoad.naturalHeight===189,'loading paw sprite');
         const ssg=action(9);
         const poses=[];
         for(const [i,frame] of [[0,'fire'],[5,'break'],[11,'eject'],[17,'load'],[20,'load'],[24,'close']]){
