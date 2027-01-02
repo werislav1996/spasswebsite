@@ -177,6 +177,46 @@ def combat_checks(page):
         const lara=cast.get('reactor');
         check(lara.crowned&&r.enemySprite(lara,0,true).toDataURL()!==
               r.enemySprite({...lara,crowned:false},0,true).toDataURL(),'distinct final boss');
+        // Trigger each move through the model. Render the approach, extraction,
+        // break and recovery with the real player weapon, including non-shotguns.
+        const moves=new Set();
+        for(const [name,source] of cast){
+            const level=({reactor:'E4M8',heart:'E2M8',cannon:'E3M8'})[name]||'E1M1';
+            const game=new TedoomModel({level,seed:101}),s=game.state,p=s.player;
+            const slot=[3,9,2][moves.size%3],boss=source.type==='boss';
+            Object.assign(p,{hp:63,weapon:slot,owned:[1,2,3,9]});
+            const target={...source,hp:1,x:p.x+Math.cos(p.angle),y:p.y+Math.sin(p.angle),z:p.z,
+                state:boss?'exhausted':'stagger',finisherReady:boss,staggerTime:2,frozen:false};
+            s.enemies=[target];
+            r.render(s);
+            game.step(.01,{finish:true});
+            const f=s.finisher;
+            check(f&&f.enemyId===target.id&&f.boss===boss,'finisher target '+name);
+            check(f.impactTime===(boss?1.18:.44)&&f.duration===(boss?2.2:.86),'timing '+name);
+            const frames=new Set();
+            let impacts=0;
+            for(const time of [0,f.impactTime*.72,f.impactTime-.01,f.impactTime+.13,f.duration-.04]){
+                while(f.elapsed<time-1e-6)game.step(Math.min(time-f.elapsed,.05));
+                const hit=time>=f.impactTime;
+                const events=game.consumeEvents();
+                impacts+=events.filter(e=>e.type==='finisherImpact').length;
+                r.events(events);
+                r.render(s,{reducedMotion:time>f.duration-.05});
+                const pose=r.lastFinisherPose;
+                check(pose?.type===target.type&&pose.faceRect.width>0&&!r.lastWeaponPose,'close-up '+name);
+                check(pose.impact===hit&&p.hp===(hit?88:63)&&s.stats.finishers===+hit&&impacts===+hit,'impact '+name);
+                if(name==='reactor'&&time>2)check(pose.caption==='KRONE GEBROCHEN!','crowned finisher');
+                if(time===0)moves.add(pose.move);
+                frames.add(pose.frame);
+                if((name==='martin'||name==='cannon')&&time>0&&time<f.duration-.05)
+                    record('Finisher',pose.move+'   +'+time.toFixed(2)+' s');
+            }
+            check(frames.size===4,'finisher phases '+name);
+            game.step(.05);r.render(s);
+            check(!s.finisher&&!r.lastFinisherPose&&r.lastWeaponPose?.slot===slot,'weapon return '+name);
+            check(!game.consumeEvents().some(e=>e.type==='finisherImpact'),'no repeat impact '+name);
+        }
+        check(moves.size===24,'one finisher per enemy and boss form');
         const visibility=aperture();
 
         // Live hitscan into a known hangar wall. Compare the world buffer with
@@ -265,11 +305,13 @@ def combat_checks(page):
             }
             return {s,p,enemy,tick};
         }
-        for(const name of ['pump','double','doubleStock','doubleSupport']){
-            const sprite=r.images[name];
+        for(const name of ['pump','double']){
+            const sprite=r.images[name],grip=r.paws[name];
             check(sprite.naturalWidth===256&&sprite.naturalHeight===256,'shotgun sprite '+name);
+            check(grip.rest.width===256&&grip.rest.height===256,'assembled grip '+name);
         }
-        check(r.images.doubleLoad.naturalWidth===126&&r.images.doubleLoad.naturalHeight===189,'loading paw sprite');
+        check(r.images.paws.naturalWidth===896&&r.images.paws.naturalHeight===896,'shared paw pair');
+        check(r.images.pouch.naturalWidth===138&&r.images.morsel.naturalWidth===17,'food sprites');
         const ssg=action(9);
         const poses=[];
         for(const [i,frame] of [[0,'fire'],[5,'break'],[11,'eject'],[17,'load'],[20,'load'],[24,'close']]){
@@ -392,7 +434,7 @@ def combat_checks(page):
     assert [row["hit"] for row in rows] == [False, False, True, True, True, True, True]
     assert [row["solid"] for row in rows] == [True, True, True, True, True, False, False]
     assert result["cadence"] == [[13, 20, 7, 6, 60, 38, 3, 50, 4]] * 7, result["cadence"]
-    print("7 fire rates, weapon poses and audio OK. Door fight / corridor", result["fights"])
+    print("24 finishers, 7 fire rates, weapon poses and audio OK. Door fight / corridor", result["fights"])
 
 
 def run(pw, url):

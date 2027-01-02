@@ -15,6 +15,7 @@ Der Browsertest benötigt Playwright für Python und Chrome. Mit `TEDOOM_EXECUTA
 - Die Arenatests versetzen die Simulation durch 24 Wellen pro Schwierigkeitsgrad und alle drei Bosskämpfe. Sie lösen Treffer gezielt aus und prüfen Nachschub, Finisher, Punkte und Übergänge. Auf Albtraum werden Rückkehr, Mindestabstand und einmalige Wertung geprüft.
 - Die Gegnertests prüfen Ausweichen, koordinierte Salven und die Todesursache für alle neun Waffen. Die Welttests prüfen Trefferpositionen und Materialien, die Obergrenzen für Spuren, zerbrechliche Objekte sowie gültige und beschädigte Spielstände.
 - Der Browser prüft Sicht und Licht an einer Tür getrennt, sichtbare Einschüsse, Waffenanimationen, Raumklänge, Bossanzeigen, die interaktive Karte, beide Arenamenüs und den Fortbestand des Kampagnenspielstands. Die Tests laufen auf Desktop- und emulierten Touch-Ansichten.
+- Für die 21 Gegnertypen und drei Bossformen platziert der Browsertest das Ziel in Reichweite und löst den Finisher über die Spielsteuerung im Modell aus. Er prüft vier Animationsphasen, den einmaligen Treffer, die Heilung von 63 auf 88 Lebenspunkte und die Rückkehr zur gewählten Waffe. Mit `TEDOOM_SHOTS` entstehen zusätzlich Bildfolgen für Sturm-Martin und Titan Martin.
 
 Die folgenden Abschnitte dokumentieren frühere Versionen.
 

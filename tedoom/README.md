@@ -10,6 +10,12 @@ Am Titelbild eine Episode wählen und ein neues Spiel starten. Die vier Episoden
 
 Die oberste Zeile nennt die offenen Ziele. Sammle die farbigen Karten ein, betätige die bezeichneten Konsolen und tritt auf Pfotenplatten. Benannte Wachen gehören zum Auftrag. Übrige Gegner dürfen überleben. Am Ende vor den Napf treten und ihn benutzen. Erschöpfte Bosse brauchen einen Finisher aus der Nähe. Ab der zweiten Episode schützen leuchtende Kerne die Endgegner. Zerstöre alle Kerne, um einen Boss besiegen zu können.
 
+### Finisher
+
+Leuchtet ein Gegner auf, geh nah heran, schau ihn an und drücke **F** oder **E**. Auf dem Touchscreen erscheint dafür **FINISHER**. Ted zieht den Nassfutterbeutel aus dem Gegner und reisst ihn auf. Das bringt bis zu 25 Lebenspunkte zurück. Jeder der 21 Gegnertypen hat eine eigene Bewegung. Bei Sturm-Martin zieht Ted am Munitionsgurt, bei Panzer-Lara hebelt er erst die Panzerplatte ab.
+
+Bei den Bossen greift Ted nach Laras Reaktor, Dianas Höllenkern oder Martins Waffenkern. Asche-Lara trägt zusätzlich ihre Krone. Nach dem Finisher hast du wieder die zuvor gewählte Waffe in den Pfoten.
+
 ### Arena
 
 **Survival** startet im Aschenring. Nach jeder Welle hast du vier Sekunden Pause. Ted bekommt Munition, Leben und Rüstung. In den ersten vier Pausen kommen Doppelflinte, Raketenwerfer, Plasma und BFG hinzu.
@@ -150,12 +156,14 @@ Die Migration liest `tedoom.settings.v1`, `tedoom.best.v4` und den verpackten Ko
 
 ## Aufbau und Erweiterung
 
-[tedoom.html](../tedoom.html) bleibt der Einstieg. Zum Kopieren gehören die sieben Skripte und alle fünf PNG-Dateien im Verzeichnis `tedoom/`. Das Spiel läuft statisch ohne Build, Backend oder nachgeladene Fremdressourcen.
+[tedoom.html](../tedoom.html) bleibt der Einstieg. Zum Kopieren gehören die Skripte, `pump.png`, `double.png` und die drei WebP-Dateien im Verzeichnis `tedoom/`. Das Spiel läuft statisch ohne Build, Backend oder nachgeladene Fremdressourcen.
 
 - [campaign.js](campaign.js) enthält die vier Episoden, die 36 Einträge mit IDs, Geschichten, Richtzeiten, Routen und die fünf Schwierigkeitsprofile.
 - [maps.js](maps.js) übersetzt die handgezeichneten Pläne in Sektoren und ergänzt die drei alten Karten. `traps`, `vaults` und `terraces` enthalten ortsfeste Hinterhalte, Nebenräume und Höhenverläufe. Ein Zeichen umfasst fünf mal fünf Weltfelder. Nur die aktive Karte wird als begehbare Welt aufgebaut.
 - [model.js](model.js) enthält die ursprünglichen drei Grundrisse, Kollision, Bewegung, Kampf, Schalter, Statistik und Speicherprüfung. `nextMission` wählt die nächste ID. `_restore` baut statische Geometrie neu auf und stellt den gespeicherten Simulationszustand wieder her.
-- [art.js](art.js) zeichnet eigene Ausrüstung, Figuren, Requisiten, Flintenanimation und Episodenmotive auf Canvas. Bestehende Körper- und Waffenatlanten, persönliche Porträts, Teds Gesichtsbilder und Finisher liegen im eingebetteten Paket der HTML-Datei. Die neuen Figuren kombinieren diese Vorlagen mit gezeichneten Bauteilen, Posen und Effekten. Blickwechsel nutzen teils gespiegelte Posen.
+- [art.js](art.js) zeichnet eigene Ausrüstung, Figuren, Requisiten, Flintenanimation und Episodenmotive auf Canvas. Körper- und Waffenatlanten, persönliche Porträts, Teds Gesichtsbilder und die Bosskerne liegen im eingebetteten Paket der HTML-Datei.
+- [paws.js](paws.js) verwendet das linke und rechte Vorderbein aus [paws.webp](paws.webp) für beide Flinten, das Nachladen, den Pfotenhieb und alle Finisher. Die untere Zehe liegt beim Greifen vor dem Gegenstand.
+- [finishers.js](finishers.js) legt Griffpunkte, Bewegungen und Effekte je Gegner und Bossform fest. [pouch.webp](pouch.webp) und [morsel.webp](morsel.webp) liefern Beutel und Futterstücke. Das Modell steuert Treffer und Heilung nach 0,44 Sekunden bei normalen Gegnern und nach 1,18 Sekunden bei Bossen.
 - [arsenal.js](arsenal.js) zeichnet Pfotenhieb, Verschluss, fliegende Hülsen, Laufglühen, Rauch, Energiespulen und die bewegliche Sägekette.
 - [world.js](world.js) verwaltet Trefferbilder, Hülsen am Boden, Schatten, Licht und Dampf.
 - [modes.js](modes.js) steuert Survival, Boss-Rush und die Rückkehr gefallener Gegner auf Albtraum.

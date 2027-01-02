@@ -33,12 +33,11 @@ globalThis.TedoomArsenal=(()=>{
     g.fillStyle='#ffd584';g.fillRect(-4,6,8,2);g.fillStyle='#211409';g.fillRect(-3,-8,6,2);
     g.restore();
   }
-  function swipe(g,img,age){
+  function swipe(g,paws,age){
     // Wind up, sweep across the centre, then recover. Keep the guard paw low.
     const rise=curve(age/.092),cut=curve((age-.078)/.112),back=curve((age-.19)/.17);
     const reach=rise*(1-back),turn=cut*(1-back);
-    g.save();g.translate(218-9*reach,158+12*reach);g.scale(-1,1);g.rotate(.29);
-    g.drawImage(img,-62,-6,118,177);g.restore();
+    paws.paint(g,1,193-9*reach,201+12*reach,-.24,.26);
     g.save();g.translate(52+21*reach+108*turn,155-116*reach+66*turn);
     g.rotate(.24-.55*reach+1.24*turn);g.scale(1+.29*reach,1+.29*reach);
     if(reach>.04){
@@ -48,7 +47,7 @@ globalThis.TedoomArsenal=(()=>{
         g.fillStyle='#ffedc9';g.beginPath();g.moveTo(-3,6);g.quadraticCurveTo(-4,-9,6,-22);g.lineTo(0,6);g.fill();g.restore();
       }
     }
-    g.drawImage(img,-68,0,126,189);g.restore();
+    paws.paint(g,-1,21,55,0,.29);g.restore();
   }
   function pistol(g,img,t){
     const slide=curve(t/.048)*(1-curve((t-.048)/.087));

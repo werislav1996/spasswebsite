@@ -18,10 +18,8 @@ globalThis.TedoomArt=(()=>{
   }
   // The receiver, both cartridges and Web Audio use these same cues, in seconds.
   const reload={back:.32,forward:.52,break:.25,eject:[.43,.51],seat:[.83,.97],close:1.19};
-  // Sprite coordinates are 256 square. Split only during cycling so the
-  // resting pose always uses the unmodified artwork in a single draw.
+  // Sprite coordinates are 256 square. Only split the cached grip while cycling.
   const foreEnd=new Path2D('M0 98H115L105 142L101 193L90 256H0Z');
-  const barrels=new Path2D('M0 0H256V169H167Q159 142 130 151Q101 142 91 168L89 256H0Z');
   const bounds=new Path2D();
   bounds.rect(0,0,256,256);
   function part(g,img,mask,invert=false){
@@ -48,18 +46,16 @@ globalThis.TedoomArt=(()=>{
     g.restore();
   }
   // The right paw stays on the stock. The left switches poses below the viewport.
-  function supportHand(g,images,t){
-    const reach=smooth(.29,.52,t)*(1-smooth(1.086,1.226,t));
-    if(!reach)return images.double;
+  function supportHand(g,grip,t,still){
+    const reach=still?0:smooth(.29,.52,t)*(1-smooth(1.086,1.226,t));
     g.save();g.translate(-64*reach,124*reach);
-    g.drawImage(images.doubleSupport,0,0);g.restore();
-    return images.doubleStock;
+    g.drawImage(grip.left,0,0);g.restore();
   }
   function smooth(a,b,t){
     const u=clamp((t-a)/(b-a));
     return u*u*(3-2*u);
   }
-  function insertShells(g,paw,t){
+  function insertShells(g,paws,t){
     if(t<.505||t>1.13)return;
     const up=smooth(.51,.735,t),away=smooth(.972,1.088,t);
     const first=smooth(.73,reload.seat[0],t),second=smooth(.842,reload.seat[1],t);
@@ -80,30 +76,31 @@ globalThis.TedoomArt=(()=>{
     }
     const x=held[0].x+26-6*first+18*second-93*away;
     const y=held[0].y+4+15*first-16*second+130*away;
-    g.save();g.translate(x,y);g.rotate(.71+.18*first-.34*away);g.translate(-72,-11);
+    g.save();
     g.shadowColor='#090509aa';g.shadowBlur=4;g.shadowOffsetY=3;
-    g.drawImage(paw,0,0);g.restore();
+    paws.paint(g,-1,x-12,y+31,.46+.18*first-.24*away,.24,1);g.restore();
   }
-  function cycleDouble(g,images,pose,still){
-    const img=still?images.double:supportHand(g,images,pose.elapsed);
+  function cycleDouble(g,paws,pose,still){
+    const grip=paws.double;
     const t=pose.elapsed,ease=n=>clamp(n)**2*(3-2*clamp(n));
     const open=ease((t-reload.break+.12)/.22)*ease((reload.close+.13-t)/.22);
     const shells=reload.eject.map((cue,i)=>({age:t-cue,load:ease((t-reload.seat[i]+.15)/.15)}));
     pose.open=open;
     pose.seated=shells.filter(s=>s.age<0||s.load===1).length;
     pose.frame=t<.13?'fire':t<.35?'break':t<.68?'eject':t<1.1?'load':t<1.32?'close':'idle';
-    if(!open){g.drawImage(img,0,0);return;}
+    if(!open){g.drawImage(grip.rest,0,0);return;}
     // The breech lifts as the barrels tip down about the hinge.
     const {oval,box}=ink(g);
-    g.save();g.translate(0,15*open);part(g,img,barrels,true);g.restore();
+    supportHand(g,grip,t,still);
+    g.drawImage(grip.stock,0,15*open);
     const steel=g.createLinearGradient(96,0,162,0);
     ['#140f11','#4b3833','#271d20','#493734','#171114'].forEach((color,i)=>steel.addColorStop(i/4,color));
     box(96,148-12*open,66,20+13*open,steel);
     g.save();g.translate(0,151-14*open);g.scale(1,1-.53*open);g.translate(0,-151);
-    g.beginPath();g.rect(0,0,256,151);g.clip();part(g,img,barrels);g.restore();
-    // Keep the support arm attached below the pivot and extending offscreen.
+    g.drawImage(grip.tubes,0,0,256,151,0,0,256,151);g.restore();
+    // The lower lip of the barrels follows the hinge.
     g.save();g.translate(0,151-14*open);g.scale(1,1+.14*open);g.translate(0,-151);
-    g.beginPath();g.rect(0,151,256,105);g.clip();part(g,img,barrels);g.restore();
+    g.drawImage(grip.tubes,0,151,256,105,0,151,256,105);g.restore();
     // The extractor rises between the chambers when the latch opens.
     g.save();g.translate(129,153-12*open);g.scale(1,open);
     box(-32,0,64,18,steel);
@@ -123,11 +120,11 @@ globalThis.TedoomArt=(()=>{
         shell(g,x+dir*180*u,y-296*u+456*u*u,dir*u*9,24,true);
       }
     }
-    if(!still)insertShells(g,images.doubleLoad,t);
+    if(!still)insertShells(g,paws,t);
   }
   function gun(r,opts,pose){
     const {slot,elapsed:t,drop,pump,recoil}=pose,still=opts.reducedMotion;
-    const twin=slot===9,img=twin?r.images.double:r.images.pump,g=r.g;
+    const twin=slot===9,g=r.g;
     const size=Math.round(Math.min(r.width*.60,r.height*.76)),scale=size/256;
     const walk=still?0:Math.sin(r.walkClock)*(r.motionAmount||0);
     const kick=still?0:Math.sin(Math.PI*clamp(t/.23));
@@ -138,11 +135,12 @@ globalThis.TedoomArt=(()=>{
     if(kick){
       g.translate(128,230);g.scale(1+kick*.05,1+kick*(twin ? .16 : .11));g.translate(-128,-230);
     }
-    if(twin)cycleDouble(g,r.images,pose,still);
+    if(twin)cycleDouble(g,r.paws,pose,still);
     else if(pump){
-      part(g,img,foreEnd,true);
-      g.save();g.translate(0,pump);part(g,img,foreEnd);g.restore();
-    }else g.drawImage(img,0,0);
+      const grip=r.paws.pump;
+      g.drawImage(grip.left,0,pump);part(g,grip.right,foreEnd,true);
+      g.save();g.translate(0,pump);part(g,grip.right,foreEnd);g.restore();
+    }else g.drawImage(r.paws.pump.rest,0,0);
     if(!still){
       const age=t-reload.back;
       if(!twin&&age>=0&&age<.34){
