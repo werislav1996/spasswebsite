@@ -1,5 +1,7 @@
 # Spielverzeichnis von Nassfutter Studios
 
+[Neue Spielregeln und Optionen für 54 Spiele](docs/spielverbesserungen.md)
+
 **Katalogstand vom 18. Dezember 2026** · [Katalog](index.html) · [Gestaltungsgrundsätze](GAME_DESIGN.md) · [Figuren](CHARACTERS.md) · [Assets und Technik](ASSET_GUIDE.md) · [Abnahme](QUALITY_CHECKLIST.md)
 
 ## Bestand und Geltung
