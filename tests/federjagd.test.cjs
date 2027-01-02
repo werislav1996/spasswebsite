@@ -1302,3 +1302,18 @@ test('Vorbereitungsphasen stoppen bei Wechsel, die Donnerkanone behält ihren Sc
   assert.equal(times.length,4);
   for(let i=1;i<times.length;i++)close(times[i]-times[i-1],.85,.009);
 });
+
+test('Postbonus zahlt einmal pro Runde und zählt nicht als Huhn', () => {
+  const g = new GameEngine();
+  g.start('classic',true);
+  g.targets=[];
+  const mail=g.classicCover().find(o=>o.kind==='mail');
+  for(let i=0;i<2;i++){
+    g.aimAt(mail.x+mail.w/2,mail.y+mail.h/2);
+    tap(g);
+    advance(g,.8);
+  }
+  assert.equal(g.score,50);
+  assert.equal(g.hits,0);
+  assert.equal(g.stats.bonus,50);
+});

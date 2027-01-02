@@ -121,7 +121,8 @@
       return EFFECTS;
     }
 
-    constructor(seed = 1, levels = {}) {
+    constructor(seed = 1, levels = {}, strict = false) {
+      this.strict = strict;
       this.seed = this._rng = seed >>> 0;
       this.levels = {};
       for (const kind of OFFERS) this.levels[kind] = Math.min(2, Math.max(0, levels?.[kind] | 0));
@@ -617,7 +618,14 @@
     }
 
     _hit(kind) {
-      if (this.invulnerable || this.over) return;
+      if (this.over) return;
+      if (this.strict && kind === 'turn') {
+        this.clearInput();
+        this.over = this.missedTurn = true;
+        this._events.push({ type: 'over', kind });
+        return;
+      }
+      if (this.invulnerable) return;
       this.clearInput();
       this._bumpTuck = kind === 'slide' ? this.tuck : 0;
       if (kind === 'slide') {

@@ -80,7 +80,7 @@
     keys = new Set(),
     badgesUI = {};
   const today = () => dateKey(new Date());
-  const record = (v, d) => (v === 'daily' ? (s.day === d ? s.daily : 0) : s.best);
+  const record = (v, d) => v === 'single' ? s.single : (v === 'daily' ? (s.day === d ? s.daily : 0) : s.best);
   const choiceNames = {
     music: 'Musik',
     sfx: 'Geräusche',
@@ -106,6 +106,7 @@
   function refresh() {
     dayShown = today();
     $('best').textContent = s.best + ' m';
+    document.querySelector('[data-do=single]').title = '1 Herz · Rekord ' + s.single + ' m · Ein Treffer ohne Schutz beendet den Lauf.';
     $('wallet').textContent = s.bank;
     $('today').textContent = record('daily', dayShown) + ' m';
     $('album').textContent = stampCount(saved.moon.stamps) + (saved.moon.complete ? ' ✓' : '');
@@ -238,6 +239,7 @@
         html =
           heading('Rekorde & Aufträge') +
           totals([s.best + ' m', 'Endlos'], [record('daily', today()) + ' m', 'Heute'], [s.runs, 'Läufe']) +
+          '<p>1 Herz · ' + s.single + ' m · Ein Treffer ohne Schutz beendet den Lauf.</p>' +
           '<h3>Wochenaufträge</h3><p class="quiet">Ab Montag gibt es neue Aufträge. Jeder bringt 15 Fischlis.</p>' +
           w.goals
             .map(([label, , target], i) => {
@@ -339,7 +341,7 @@
           (run.defeatedBy ? '<p>Letzter Treffer von <strong>' + enemies[run.defeatedBy].name + '</strong></p>' : '') +
           totals([run.height + ' m', 'Höhe'], [run.fish, 'Fischlis'], [run.bestCombo, 'Herzserie']) +
           '<p class="quiet">' +
-          (variant === 'daily' ? 'Napf des Tages · ' + dateKey(day) : 'Endloslauf') +
+          (variant === 'single' ? '1 Herz' : variant === 'daily' ? 'Napf des Tages · ' + dateKey(day) : 'Endloslauf') +
           ' · Rekord ' +
           record(variant, dateKey(day)) +
           ' m</p>' +
@@ -423,6 +425,7 @@
       recordAtStart,
       // Daily runs use the six rivals from 16 December, based on their local start date.
       v === 'daily' && d < '2026-12-16',
+      v === 'single',
     );
     $('home').hidden = true;
     $('playfield').hidden = false;
@@ -433,7 +436,7 @@
     mode = 'run';
     toastUntil = 0;
     section = -1;
-    $('mode').textContent = run.moon ? 'Mondpost' : v === 'daily' ? 'Napf des Tages' : 'Endloslauf';
+    $('mode').textContent = run.moon ? 'Mondpost' : v === 'single' ? '1 Herz' : v === 'daily' ? 'Napf des Tages' : 'Endloslauf';
     $('envelope').hidden = !run.moon;
     $('counter').setAttribute('href', run.moon ? '#letter' : '#fish');
     audio.begin(s, run.stage);
@@ -564,15 +567,16 @@
     $('balance').textContent = run.moon ? stampCount(run.stamps) : run.fish;
     $('toast').hidden = run.time >= toastUntil || mode === 'fall';
     const knots = $('knots');
-    const status = [run.lives, run.healing, run.netCharge, s.motion].join('-');
+    const maxLives = run.maxLives ?? 3;
+    const status = [maxLives, run.lives, run.healing, run.netCharge, s.motion].join('-');
     if (knots.dataset.n !== status) {
       knots.dataset.n = status;
-      $('lives').innerHTML = '<i>' + '♥'.repeat(run.lives) + '</i>' + '♡'.repeat(3 - run.lives);
+      $('lives').innerHTML = '<i>' + '♥'.repeat(run.lives) + '</i>' + '♡'.repeat(maxLives - run.lives);
       knots.classList.toggle('last', run.lives === 1 && s.motion);
       knots.classList.toggle('full', run.netCharge === 3);
       $('mesh').textContent = run.netCharge === 3 ? 'Netz ✓' : 'Netz ' + run.netCharge + '/3';
-      const progress = run.lives < 3 ? run.healing + ' von 5 Landungen für ein Leben' : '';
-      knots.setAttribute('aria-label', run.lives + ' von 3 Leben, ' + run.netCharge + ' von 3 Maschen. ' + progress);
+      const progress = run.lives < maxLives ? run.healing + ' von 5 Landungen für ein Leben' : '';
+      knots.setAttribute('aria-label', run.lives + ' von ' + maxLives + ' Leben, ' + run.netCharge + ' von 3 Maschen. ' + progress);
       knots.style.setProperty('--healing', 20 * run.healing + '%');
       $('netText').textContent =
         run.netCharge === 3
@@ -734,7 +738,7 @@
     if (act === 'again') return start(variant);
     if (act === 'retry' && run?.moon) return start('moon', run.section, run.stamps);
     if (act === 'home') return goHome();
-    if (act === 'daily' || act === 'endless' || act === 'moon') return start(act);
+    if (act === 'single' || act === 'daily' || act === 'endless' || act === 'moon') return start(act);
     if (act === 'back') return back();
     if (act === 'full') {
       (document.fullscreenElement

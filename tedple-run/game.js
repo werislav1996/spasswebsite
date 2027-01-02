@@ -77,7 +77,7 @@
     rings[kind] = el;
   }
   function refresh() {
-    $('best').textContent = save.best + ' m';
+    $('best').textContent = ($('strict').checked ? save.strict : save.best) + ' m';
     $('balance').textContent = save.bank;
     $('storage').hidden = canSave;
     touchpad.hidden = !save.buttons;
@@ -120,7 +120,7 @@
     ' m</b><small>Distanz</small></div><div><b>' +
     m.fish +
     '</b><small>Fischlis</small></div><div><b>' +
-    save.best +
+    (m.strict ? save.strict : save.best) +
     ' m</b><small>Rekord</small></div></div>';
   const headline = (s) => '<h2 id="headline">' + s + '</h2>';
   function powerShop() {
@@ -178,7 +178,7 @@
         '</div>' +
         '<div class="recordList"><p>Endloslauf <b>' +
         save.best +
-        ' m</b></p><p>Klassiker <b>' +
+        ' m</b></p><p>Fehlkurven-Klassik <b>' + save.strict + ' m</b></p><p>Früherer Klassiker <b>' +
         save.classic +
         ' m</b></p><p>Läufe insgesamt <b>' +
         save.runs +
@@ -196,6 +196,7 @@
         '<p>Ab 300 m zählen Fischlis doppelt, ab 800 m dreifach.</p>' +
         '<p>Leuchtende Abzeichen geben dir Power-ups. Im Hauptmenü kannst du sie dauerhaft verbessern. Dem Saugroboter kannst du ausweichen oder über ihn springen. Im Paketflur rollt Dianas Wäschewagen über zwei Spuren.</p>' +
         '<p>Folge den goldenen Fischlis über brüchige Böden. Wechsle auf schmalen Stegen früh die Spur. Springe über kurze Dachlücken und weiche kippenden Schränken seitlich aus. Ein Absturz beendet den Lauf sofort. Geist und Zoomies tragen dich über den Abgrund.</p>' +
+        '<p>Im Klassikmodus beendet eine verpasste Kurve den Lauf sofort.</p>' +
         '<p>Bei einem Zusammenstoss holt der Sauger auf. Halte sechs Sekunden durch, sonst erwischt er dich beim nächsten Fehler.</p>' +
         '<p>Mit Esc oder P pausierst du. Zusätzliche Pfeiltasten kannst du in den Einstellungen einblenden.</p>' +
         buttons(action('back', 'Alles klar', true));
@@ -260,6 +261,7 @@
         headline(record ? 'Neuer Rekord!' : m.fell ? 'Abgestürzt!' : 'Erwischt!') +
         '</div>' +
         stats() +
+        (m.missedTurn ? '<p>Kurve verpasst! Wische vor der Ecke in Pfeilrichtung.</p>' : '') +
         (m.fell ? '<p>Ted ist abgestürzt. Die goldenen Fischlis zeigen den sicheren Weg.</p>' : '') +
         '<div class="quote"><img alt="" src="../assets/cast/' +
         name.toLowerCase() +
@@ -300,8 +302,9 @@
     if (!m || settled || !m.time) return;
     settled = true;
     const metres = Math.floor(m.distance);
-    record = metres > save.best;
-    save.best = Math.max(save.best, metres);
+    const key = m.strict ? 'strict' : 'best';
+    record = metres > save[key];
+    save[key] = Math.max(save[key], metres);
     save.bank += m.fish;
     save.runs++;
     store();
@@ -333,7 +336,7 @@
       dialog('error');
       return;
     }
-    m = new TedRunModel(Math.floor(Math.random() * 4294967296), save.levels);
+    m = new TedRunModel(Math.floor(Math.random() * 4294967296), save.levels, $('strict').checked);
     intro = save.motion && !introSeen ? introDuration : 0;
     introSeen = true;
     settled = record = false;
@@ -595,6 +598,7 @@
     draw(dt);
     frame = requestAnimationFrame(loop);
   }
+  $('strict').onchange = () => { $('best').textContent = ($('strict').checked ? save.strict : save.best) + ' m'; };
   $('start').onclick = start;
   // After a fast swipe, mobile browsers can suppress the next synthetic click.
   $('stop').onpointerdown = (e) => {

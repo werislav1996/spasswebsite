@@ -235,6 +235,14 @@ kbd{font-family:inherit;font-size:12px;display:inline-block;border:1px solid #a2
 .mode-picker{position:relative}.mode-picker:before,.mode-picker:after{position:absolute;top:28%;font:bold 19px sans-serif;color:#d1ff68;pointer-events:none}
 /* @SN:EXAM — the order ticket sits on the poster, away from the flying objects. */
 .exam-option{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between;gap:6px;min-height:50px;padding:7px 12px;color:#ffdfab;border-style:dashed}
+[data-mode="survival"]>span:last-child{font-size:13px;line-height:1.18}
+@media(orientation:portrait) and (max-height:640px){
+ .menu-layout h1{display:none}
+ .menu-layout .mode-picker{margin-top:8px;gap:5px}
+ .menu-layout .mode-option{padding-block:5px}
+ .menu-layout .exam-option{min-height:40px}
+ .menu-layout .start-button{min-height:44px}
+}
 .exam-option .mode-name{display:flex;align-items:center;gap:8px;min-height:0}
 .exam-option>strong{font-size:19px;letter-spacing:0;white-space:nowrap}
 .exam-option>strong>span{margin-left:4px;font-size:11px;color:var(--paper)}
@@ -349,6 +357,9 @@ kbd{font-family:inherit;font-size:12px;display:inline-block;border:1px solid #a2
             <button type="button" class="mode-option is-selected" data-mode="classic" aria-pressed="true"><span class="mode-name">CLASSIC</span><strong>120<span>SEK</span></strong><small>3 Herzen. Volles Chaos.</small></button>
             <button type="button" class="mode-option" data-mode="zen" aria-pressed="false"><span class="mode-name">ZEN</span><strong>90<span>SEK</span></strong><small>Ted wirft hier nichts.</small></button>
             <button type="button" class="mode-option revenge-option" data-mode="revenge" aria-pressed="false"><span class="mode-name">TED'S REVENGE</span><strong>180<span>SEK</span></strong><small>Mehr Würfe. Mehr Ärger.</small></button>
+            <button type="button" class="mode-option exam-option" data-mode="survival" aria-pressed="false">
+              <span class="mode-name">ÜBERLEBEN</span><strong>∞</strong><span>Bombe = Aus · +1 Herz je 100 Punkte</span>
+            </button>
             <button type="button" class="mode-option exam-option" data-mode="exam" aria-pressed="false">
               <span class="mode-name"><svg viewBox="0 0 26 26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="m4 3 3 2 3-2 3 2 3-2 3 2 3-2v20l-3-2-3 2-3-2-3 2-3-2-3 2Z"/><path d="m8 12 4 4 6-7"/></svg>KÜCHENPRÜFUNG</span><strong>4<span>AUFTRÄGE</span></strong>
             </button>
@@ -393,6 +404,7 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
   'use strict';
   const SN = root.SN = root.SN || {};
   const MODES = {
+    survival: { duration: 120, lives: 3, label: 'Überleben' },
     classic: { duration: 120, lives: 3, label: 'Classic' },
     zen: { duration: 90, lives: 0, label: 'Zen' },
     revenge: { duration: 180, lives: 3, label: 'Teds Revanche' },
@@ -615,7 +627,7 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
       this.state = {
         status: 'menu', mode, width: this.width, height: this.height,
         duration: config.duration, timeLeft: config.duration, elapsed: 0, time: 0,
-        score: 0, lives: config.lives, maxLives: config.lives,
+        score: 0, nextHeart: 100, lives: config.lives, maxLives: config.lives,
         objects: [], halves: [], particles: [], splats: [], popups: [], trails: [],
         actors: Object.fromEntries(['lara', 'ted', 'diana', 'martin'].map(id => [id,
           { id, phase: 'idle', progress: 0, kind: null, throws: 0, radius: 0 }])),
@@ -627,6 +639,7 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
         stats: { sliced: 0, missed: 0, bombs: 0, penaltyHits: 0, penaltyPoints: 0, combos: 0, bestCombo: 0,
           specials: 0, maxStreak: 0, streak: 0 }, result: null
       };
+      if (mode === 'survival') this.state.timeLeft = Infinity;
       this._updateStage(false);
       return this.state;
     }
@@ -870,6 +883,7 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
         : ['AUFWÄRMEN', 'KOMBO-CHAOS', 'TED DREHT DURCH', 'FINGER-FINALE'];
       const subtitles = zen ? ['Ganz ohne Minuspunkte.', 'Mehr Früchte. Mehr Punkte.', 'Bleib in Bewegung.', 'Hol dir deinen Rekord.']
         : ['Sauber schneiden. Teds Würfe meiden.', 'Ein Wisch, mehrere Treffer.', 'Ted meint es persönlich.', 'Alles geben. Sauber bleiben.'];
+      if (s.mode === 'survival') names[3] = 'AUSDAUER';
       s.stage = { name: names[index], subtitle: subtitles[index], index };
       if (index === this._stageIndex) return;
       const previous = this._stageIndex; this._stageIndex = index;
@@ -877,7 +891,7 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
         this.message(s.stage.name, 1.7); this.emit('stage', { index, name: s.stage.name });
         if (index === 2 && !zen) {
           this.say('ted', 'MIAU. Jetzt werfe ich!', 3.4); this.emit('rage');
-        } else if (index === 3) this.say('diana', 'Letzte Runde. Finger bereit!', 2.5);
+        } else if (index === 3) this.say('diana', s.mode === 'survival' ? 'Wie lange hältst du durch?' : 'Letzte Runde. Finger bereit!', 2.5);
         else this.say('martin', 'Jetzt kommen die grossen Würfe!', 2.7);
       }
     }
@@ -1045,7 +1059,7 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
         Object.values(s.actors).filter(a => a.phase === 'windup').length;
       if (activeCount() >= cap) return;
       this._waveCount++;
-      const warm = s.elapsed < 8, hard = s.mode === 'revenge', progress = s.elapsed / s.duration;
+      const warm = s.elapsed < 8, hard = s.mode === 'revenge', progress = Math.min(1, s.elapsed / s.duration);
       const desired = warm ? 1 : 1 + Math.floor(this.random() * (progress > .22 || hard ? 3 : 2));
       let queued = 0, source = this._pickNormalSource();
       for (let i = 0; i < desired && activeCount() < cap; i++) {
@@ -1150,6 +1164,19 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
       group.hits++; group.sum += points; group.last = now;
       group.x = item.x; group.y = item.y;
     }
+    _credit(points) {
+      const s = this.state;
+      s.score += points;
+      if (s.mode !== 'survival' || s.lives <= 0) return;
+      // Each threshold is spent even at full health. Losing points never resets it.
+      while (s.score >= s.nextHeart) {
+        s.nextHeart += 100;
+        if (s.lives < s.maxLives) {
+          s.lives++;
+          this.message('+1 HERZ', 1);
+        }
+      }
+    }
     _finishCombo(strokeId) {
       const group = this._groups.get(String(strokeId));
       if (!group) return;
@@ -1160,13 +1187,13 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
         if (this.state.exam && group.earned === 'mix') {
           this.state.exam.progress = 1; this.state.exam.feedback = 'MIX geschafft!';
         }
-        this.state.score += def.reward;
+        this._credit(def.reward);
         if (!this.state.exam) this.popup(group.x, group.y + 28, group.earned.toUpperCase() + ' +' + def.reward, def.color, 1.1, 23);
         this.emit('challenge', { kind: group.earned, points: def.reward });
       }
       if (group.hits < 3) return;
       const s = this.state, multiplier = Math.min(5, group.hits), points = group.sum * (multiplier - 1);
-      s.score += points; s.stats.combos++; s.stats.bestCombo = Math.max(s.stats.bestCombo, group.hits);
+      this._credit(points); s.stats.combos++; s.stats.bestCombo = Math.max(s.stats.bestCombo, group.hits);
       const x=group.x,y=group.y;
       s.comboMark={x,y,count:group.hits,at:s.time};
       for(const trail of s.trails)if(String(trail.strokeId)===String(strokeId))trail.combo=group.hits;
@@ -1186,6 +1213,13 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
       if (profile) this._makeHalves(item, cut, profile);
       if (s.exam && !special) this._examContact(item, segment);
       if (def.penalty) {
+        if (def.bomb && s.mode === 'survival') {
+          s.lives = 0;
+          s.stats.bombs++; s.stats.penaltyHits++;
+          this._groups.clear();
+          this.emit('penalty', { kind: item.kind, id: item.id, at: s.time, points: 0, x: item.x, y: item.y });
+          return true;
+        }
         // Penalties are fixed signed points, even during a double-points bonus.
         s.score += def.points; s.stats.penaltyHits++; s.stats.penaltyPoints -= def.points;
         if (item.kind === 'bomb') s.stats.bombs++;
@@ -1199,7 +1233,7 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
       }
       const points = def.points * (s.doubleLeft > 0 ? 2 : 1);
       if(item.firstApple)this.say('diana','Los geht’s!',1.6);
-      s.score += points;
+      this._credit(points);
       if (def.ordinary) {
         s.stats.sliced++; s.stats.streak++; s.stats.maxStreak = Math.max(s.stats.maxStreak, s.stats.streak);
         if (!special) {
@@ -1405,7 +1439,8 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
       if (s.status !== 'ready' && s.status !== 'playing') return;
       dt = clamp(Number(dt) || 0, 0, .1);
       if (!dt) return;
-      const remaining = Math.max(0, s.duration - s.elapsed), activeDt = s.exam ? dt : Math.min(dt, remaining);
+      const survival = s.mode === 'survival';
+      const remaining = survival ? Infinity : Math.max(0, s.duration - s.elapsed), activeDt = s.exam ? dt : Math.min(dt, remaining);
       if (!activeDt) { this.finish('time'); return; }
       const segments = tickPaths(Array.isArray(input.segments) ? input.segments : [], s.width, s.height, dt, activeDt);
       const first = segments.next().value;
@@ -1415,11 +1450,11 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
         if (!first) return;
         s.status = 'playing'; this._hasStarted = true; this.emit('start', { mode: s.mode });
         for (const item of s.objects) if (item.practice) { item.practice = false; item.vy = -s.height * .22; item.vx = 0; }
-        if (!s.exam) this.say('diana', 'Die Zeit läuft!', 1.6);
+        if (!s.exam) this.say('diana', survival ? 'Finger weg von Bomben!' : 'Die Zeit läuft!', 1.6);
       }
       s.time += activeDt;
-      if (!s.exam || s.exam.running) s.elapsed = Math.min(s.duration, s.elapsed + activeDt);
-      s.timeLeft = Math.max(0, s.duration - s.elapsed);
+      if (!s.exam || s.exam.running) s.elapsed = survival ? s.elapsed + activeDt : Math.min(s.duration, s.elapsed + activeDt);
+      s.timeLeft = survival ? Infinity : Math.max(0, s.duration - s.elapsed);
       const slow = s.slowLeft > 1e-9 ? CONFIG.slowScale : 1, physicsDt = activeDt * slow;
       s.damageGrace = Math.max(0, s.damageGrace - activeDt);
       s.slowLeft = Math.max(0, s.slowLeft - activeDt);
@@ -1445,7 +1480,7 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
       this._waveTimer -= physicsDt;
       if (this._waveTimer <= 0) {
         this._spawnWave();
-        const progress = s.elapsed / s.duration;
+        const progress = Math.min(1, s.elapsed / s.duration);
         const cadence = s.elapsed < 8 ? 1.15 : s.mode === 'zen' ? 1.0 - .3 * progress :
           s.mode === 'revenge' ? 1.0 - .32 * progress : 1.18 - .42 * progress;
         // A short pause or quick burst changes the rhythm without a fixed loop.
@@ -2561,7 +2596,7 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
   const ui={app:$('app'),canvas:$('game'),stage:$('stage'),menu:$('menu'),pause:$('pause-screen'),result:$('result-screen'),exam:$('exam-screen'),help:$('help-screen'),
     footer:$('cast-footer'),hud:$('game-hud'),motto:$('header-motto'),start:$('start-button'),ready:$('ready-hint'),special:$('special-button'),
     toast:$('toast'),bonuses:$('active-bonuses'),modes:Array.from(doc.querySelectorAll('[data-mode]'))};
-  const MODE_NAMES={classic:'CLASSIC',zen:'ZEN',revenge:"TED'S REVENGE",exam:"KÜCHENPRÜFUNG"},STEP=1/60;
+  const MODE_NAMES={survival:'ÜBERLEBEN',classic:'CLASSIC',zen:'ZEN',revenge:"TED'S REVENGE",exam:"KÜCHENPRÜFUNG"},STEP=1/60;
   const examKey='stinkefinger-ninja:exam:v1',recordKey='stinkefinger-ninja:records:v2',muteKey='stinkefinger-ninja:mute:v1';
   let game,renderer,input,audio,images,ready=false,loading=false,failed=false,loopStarted=false,selectedMode='classic';
   let examBook={},examArt=null;
@@ -2586,7 +2621,7 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
       const saved=JSON.parse(read(examKey));
       if(saved&&Array.isArray(saved.results))examBook=saved;
     }catch(_){}
-    for(const mode of ['classic','zen','revenge']){
+    for(const mode of ['classic','zen','revenge','survival']){
       const row=parsed[mode];
       records[mode]={score:row&&Number.isFinite(row.score)?Math.trunc(row.score):null,
         bestCombo:row&&Number.isFinite(row.bestCombo)&&row.bestCombo>=0?Math.floor(row.bestCombo):0};
@@ -2707,9 +2742,9 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
     if(isRecord||combo>record.bestCombo){records[mode]={score:record.score===null?score:Math.max(score,record.score),bestCombo:Math.max(combo,record.bestCombo)};write(recordKey,JSON.stringify(records));}
     $('result-card').classList.toggle('is-busted',busted);$('result-card').classList.toggle('is-record',isRecord);
     $('result-title').innerHTML=busted?'KNAPP<br><em>DANEBEN.</em>':'SAUBER<br><em>ABGESCHNITTEN.</em>';
-    text('result-eyebrow',MODE_NAMES[mode]+' · '+(busted?'KEIN HERZ MEHR ÜBRIG':'ZEIT UM. GUTE ARBEIT.'));
+    text('result-eyebrow',MODE_NAMES[mode]+' · '+(mode==='survival'&&r.bombs?'BOMBE GETROFFEN':busted?'KEIN HERZ MEHR ÜBRIG':'ZEIT UM. GUTE ARBEIT.'));
     text('result-score',points(score));$('result-score').classList.toggle('is-negative',score<0);text('result-record',isRecord?'NEUER PERSÖNLICHER REKORD!':'DEIN REKORD: '+points((records[mode]||record).score));
-    text('result-description',busted?'Zu viel Gutes vorbeigeflogen. Beim nächsten Mal erwischst du mehr. Teds Würfe darfst du weiter ignorieren.':mode==='zen'?'Ted hat nur zugeschaut. Diana, Martin und Lara haben geliefert.':'Vier Ecken. Viele gute Schnitte. Ted bestreitet jeden Punktabzug.');
+    text('result-description',mode==='survival'&&r.bombs?'Eine Bombe erwischt! Versuch es noch einmal.':busted?'Zu viel Gutes vorbeigeflogen. Beim nächsten Mal erwischst du mehr. Teds Würfe darfst du weiter ignorieren.':mode==='zen'?'Ted hat nur zugeschaut. Diana, Martin und Lara haben geliefert.':'Vier Ecken. Viele gute Schnitte. Ted bestreitet jeden Punktabzug.');
     text('result-sliced',integer(r.sliced));text('result-combo',combo+'×');text('result-missed',integer(r.missed));text('result-penalty-hits',integer(r.penaltyHits));
     text('result-penalty-points',(integer(r.penaltyPoints)>0?'−':'')+points(integer(r.penaltyPoints))+' Punkte');
     text('result-time','Gespielt: '+clock(r.elapsed)+' · Doppelfinger eingesetzt: '+integer(r.specials));updateMenuRecord();
@@ -2736,7 +2771,7 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
   }
   function updateHUD(){
     if(!ready)return;const s=game.state,h=game.getHUD();
-    text('score',points(h.score));$('score').classList.toggle('is-negative',h.score<0);text('time',clock(Math.ceil(h.timeLeft)));text('mode-label',MODE_NAMES[h.mode]||MODE_NAMES[selectedMode]);
+    text('score',points(h.score));$('score').classList.toggle('is-negative',h.score<0);text('time',h.mode==='survival'?'∞':clock(Math.ceil(h.timeLeft)));text('mode-label',MODE_NAMES[h.mode]||MODE_NAMES[selectedMode]);
     $('time').parentElement.classList.toggle('is-urgent',h.timeLeft<=(s.exam?4:15));
     if(s.exam)showExamHUD(s.exam);
     const zen=h.mode==='zen';$('lives').classList.toggle('is-zen',zen);$('lives').setAttribute('aria-label',zen?'Zen: kein Lebensverlust':integer(h.lives)+' von '+integer(h.maxLives)+' Herzen');

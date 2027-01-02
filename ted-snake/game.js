@@ -49,6 +49,7 @@
     self: 0,
     completed: [],
     high: {},
+    results: {},
     sound: true,
     speed: 1,
     maze: 1,
@@ -67,6 +68,12 @@
       for (const mode of Object.keys(modes)) {
         const high = parsed.high?.[mode];
         if (Number.isSafeInteger(high) && high >= 0) saved.high[mode] = high;
+      }
+      for (const [id, score] of Object.entries(parsed.results || {})) {
+        const [name,size,speed] = id.split('/');
+        if (Object.hasOwn(modes,name) && ['17','25','33'].includes(size) &&
+            /^[0-4]$/.test(speed) && Number.isSafeInteger(score) && score >= 0)
+          saved.results[id] = score;
       }
       const validIndex = (i, list) => Number.isInteger(i) && i >= 0 && i < list.length;
       if (Array.isArray(parsed.completed)) {
@@ -212,14 +219,16 @@
   }
   const digits = (value) => String(value).padStart(6, '0');
   const modeOrder = Object.keys(modes);
+  const category = id => [id, id === 'classic' ? saved.size : 17, saved.speed].join('/');
+  const high = id => saved.results[category(id)] || 0;
   function setMeter() {
+    $('best').textContent = digits(high(mode));
     $('meter').style.setProperty('--level', ((saved.speed + 1) * 100) / Snake.speeds.length + '%');
   }
   function choose(next) {
     mode = next;
     saved.mode = next;
     document.body.dataset.boardMode = mode;
-    $('best').textContent = digits(saved.high[mode] || 0);
     $('position').textContent = number(modeOrder.indexOf(mode) + 1) + ' / ' + number(modeOrder.length);
     setMeter();
     for (const b of document.querySelectorAll('[data-mode]'))
@@ -342,7 +351,11 @@
         row('Längste Runde', clock(saved.survival)) +
         row('Gewonnene Runden', saved.wins) +
         row('Selbstkollisionen', saved.self) +
-        '<h3>Lokale Rekorde</h3>' +
+        '<h3>Tempo ' + (saved.speed + 1) + ' · Rekorde</h3>' +
+        Object.entries(modes)
+          .map(([id, label]) => row(label + ' · ' + (id === 'classic' ? saved.size : 17) + ' Felder breit', high(id)))
+          .join('') +
+        '<h3>Alle Varianten inkl. früherer Rekorde</h3>' +
         Object.entries(modes)
           .map(([id, label]) => row(label, saved.high[id] || 0))
           .join('') +
@@ -432,7 +445,9 @@
     saved.last = Math.max(...round.cats.map(Snake.meters));
     saved.best = Math.max(saved.best, saved.last);
     saved.survival = Math.max(saved.survival, round.ms / 1000);
-    saved.high[mode] = Math.max(saved.high[mode] || 0, ...round.cats.map((c) => c.score));
+    const points = Math.max(...round.cats.map(c => c.score));
+    saved.results[category(mode)] = Math.max(high(mode), points);
+    saved.high[mode] = Math.max(saved.high[mode] || 0, points);
     round.cats.forEach((c, i) => {
       const m = Snake.meters(c);
       saved.total += m - previous[i];
@@ -469,7 +484,7 @@
     const duelScore = (cat) => cat.score + ' · ' + Snake.meters(cat) + ' m';
     $('score').innerHTML = duo ? duelScore(c) : icon('fish') + digits(c.score);
     $('length').textContent = duo ? duelScore(s.cats[1]) : Snake.meters(c) + ' m';
-    $('record').innerHTML = icon('cup') + digits(saved.high[mode] || 0);
+    $('record').innerHTML = icon('cup') + digits(high(mode));
     const label = {
       classic: s.n + ' × ' + s.n + '  /  Tempo ' + (saved.speed + 1),
       wrap: mazes[saved.maze][0],
@@ -508,7 +523,7 @@
   function update(tickTime) {
     bites(tickTime);
     const before = round.cats.map(Snake.meters);
-    const best = saved.high[mode] || 0;
+    const best = high(mode);
     Snake.tick(round);
     for (const [i, cat] of round.cats.entries()) {
       const v = visual[i];
@@ -614,7 +629,7 @@
           .map((cat, i) => row(i ? 'Milo' : 'Ted', cat.score + ' Punkte · ' + Snake.meters(cat) + ' m'))
           .join('') +
         row('Zeit', clock(round.ms / 1000)) +
-        row('Rekord', saved.high[mode] || 0) +
+        row('Rekord', high(mode)) +
         '<button id="again" class="primary">' +
         icon('play') +
         (next ? 'Nächstes Level' : 'Nochmal') +

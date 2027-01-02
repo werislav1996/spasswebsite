@@ -211,6 +211,20 @@ h1 span {
   width: min(100%, 348px);
   animation: rise 0.38s 0.13s both;
 }
+.menu .strict {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45em;
+  padding: .45em;
+  color: #fff9dd;
+  background: #091828cc;
+  border-radius: .75em;
+  font-weight: 700;
+  font-size: clamp(12px, 1.75vh, 15px);
+  cursor: pointer;
+}
+.strict input { accent-color: #ffd563; margin: 0; }
 .riches {
   justify-content: center;
   gap: 1.6rem;

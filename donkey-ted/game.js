@@ -4,7 +4,7 @@
   const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
   const home=$("#home"), game=$("#game"), panel=$("#panel"), key="donkey-ted.v1";
   const icon=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>';
-  const modes={campaign:"Kampagne",arcade:"Arcade",endless:"Endlos",time:"Zeitrennen",rush:"Boss-Rush"};
+  const modes={campaign:"Kampagne",arcade:"Arcade",automat:"Automat",endless:"Endlos",time:"Zeitrennen",rush:"Boss-Rush"};
   const store={lastScore:0,highScore:0,music:true,fx:true,talk:true,muted:false,stars:{},best:{},race:{},scores:{}};
   let saved=true;
   try{
@@ -72,7 +72,7 @@
         ' data-act="level-'+id+'">'+number(L)+'<b>'+L.name+'</b><small>'+sub+'</small></'+tag+'>';
     }
     body+="</div>";
-    if(records)body+='<div class="stats">'+["arcade","endless","rush"].map(m=>'<div>'+modes[m]+'<b>'+(store.scores[m]||0)+'</b></div>').join("")+'</div>';
+    if(records)body+='<div class="stats">'+["arcade","automat","endless","rush"].map(m=>'<div>'+modes[m]+'<b>'+(store.scores[m]||0)+'</b></div>').join("")+'</div>';
     const footer=campaign?'<p class="detail">Je eine Pfote fürs Ziel, für alle Dosen und für einen fehlerfreien Lauf in der Zielzeit.</p>':"";
     show(records?"Rekorde":modes[mode],body+footer+warning()+'<div class="stack">'+button("Zurück","home","dark")+"</div>","Welt "+(worldPage+1)+" / 6");
   }
@@ -145,7 +145,7 @@
     }
     const desc={rush:"Sechs Bosse, drei Leben. Jede Maschine hat ihren eigenen Schalter.",arcade:"Drei Leben für alle 30 Level. Jeder Treffer zählt bis zum Ende des Laufs.",endless:"Drei Leben. Ted wird mit jeder Etappe schneller. Wie weit kommst du?"};
     view=mode;
-    show(modes[mode],"<p>"+desc[mode]+"</p>"+tips+'<div class="stack">'+button("Start","begin","primary")+button("Zurück","home","dark")+"</div>");
+    show(modes[mode],"<p>"+desc[mode]+"</p>"+tips+'<div class="stack">'+button("Start","begin","primary")+(mode==="arcade"?button("Automat · Mit Hammer kein Sprung und keine Leiter","automat"):"")+button("Zurück","home","dark")+"</div>");
   }
   document.addEventListener("click",e=>{
     const b=e.target.closest("button");if(!b||b.dataset.key)return;
@@ -170,13 +170,14 @@
       case "prev":pick(view,worldPage-1);break;
       case "more":pick(view,worldPage+1);break;
       case "list":pick(g.mode,g.L.world);break;
+      case "automat":start(0,"automat");break;
       case "begin":start(view==="rush"?4:0,view);break;
       case "settings":settings(context);break;
       case "return":context==="pause"?pause():backHome();break;
       case "help":help();break;
       case "resume":resume();break;
       case "next":start(after(g),g.mode,g.round+1,g.mode==="campaign"?3:g.lives,g.score);break;
-      case "retry":start(["arcade","endless"].includes(g.mode)?0:g.mode==="rush"?4:g.L.id,g.mode);break;
+      case "retry":start(["arcade","automat","endless"].includes(g.mode)?0:g.mode==="rush"?4:g.L.id,g.mode);break;
     }
   });
   panel.addEventListener("cancel",e=>{

@@ -198,6 +198,13 @@
         btn('close', 'Fertig', 'gold'),
     );
   }
+  function medal(gates) {
+    const rank = Math.min(4, Math.floor(gates / 10));
+    const names = ['Keine Medaille', 'Bronze', 'Silber', 'Gold', 'Platin'];
+    const colors = ['#99a8aa', '#d3915d', '#c5ced8', '#ffd24a', '#8aede5'];
+    return '<p><span aria-hidden="true" style="color:' + colors[rank] + '">◆</span> ' +
+      names[rank] + (rank < 4 ? ' · ' + names[rank + 1] + ' ab ' + (rank + 1) * 10 + ' Toren' : ' · 40+ Tore') + '</p>';
+  }
   function records() {
     const numbers = [
       ...Object.keys(modes).map((m) => [modes[m], stats.best[m]]),
@@ -213,7 +220,7 @@
       'Rekorde',
       '<h3>Persönliche Bestwerte</h3><div class="stats">' +
         numbers.map(([label, n]) => '<div class="stat"><b>' + n + '</b>' + label + '</div>').join('') +
-        '</div><h3>Erfolge · ' +
+        '</div><h3>Klassisch</h3>' + medal(stats.best.classic) + '<h3>Erfolge · ' +
         unlocked() +
         ' / 10</h3><p>' +
         stats.done.length +
@@ -412,6 +419,7 @@
         f.flaps +
         (f.flaps === 1 ? ' Flügelschlag' : ' Flügelschläge') +
         '</p>' +
+        (f.mode === 'classic' ? medal(f.passed) : '') +
         taskResult(won) +
         fx.earned.map((name) => '<p class="success">Freigeschaltet · ' + name + '</p>').join('') +
         (next ? btn('level' + (f.level + 1), 'Nächstes Level', 'gold') : '') +

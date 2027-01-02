@@ -313,3 +313,23 @@ test('Nach genau 1,6 Sekunden gehören neue Treffer wieder zur Wertung',()=>{
 });
 
 require('./ted-invaders.mission.cjs');
+
+test('Endlos behält Leben und Punkte über alle Formationen und versetzt die nächste Flotte',()=>{
+  let g=gameState(true,0,Math.random,true);
+  g.lives=2;
+  for(let i=0;i<15;i++){
+    const a=g.fleet.at(-1);
+    const first=gameState(true,i%3).fleet.at(-1);
+    assert.equal(a.y,first.y+Math.min(i*3,30));
+    g.state='playing';
+    g.fleet=[a];
+    g.shot={x:a.x,y:a.y+6};
+    tick(g,1);
+    assert.equal(g.state,'between');
+    const points=g.score;
+    g=advanceWave(g);
+    assert.equal(g.wave,i+1);
+    assert.equal(g.lives,2);
+    assert.equal(g.score,points);
+  }
+});

@@ -272,7 +272,8 @@ kbd{display:inline-flex;align-items:center;justify-content:center;font-family:in
 @container(max-width:380px){#startScreen .key-hint,#startScreen .start-facts,#pauseScreen p{display:none}#startScreen .face-off{margin:4px auto;height:42px}#startScreen .face-off img{height:42px;width:auto}#startScreen h1{margin:4px auto;font-size:24px}#startScreen p{margin-bottom:7px}#overlay .primary{font-size:16px}.maze-switch{font-size:13px}}
 /* Der Laufzettel bleibt ausserhalb des Spielfelds, auch im Fressmodus. */
 .modes,.stations,.choices,.sum{display:flex;align-items:stretch;justify-content:center;gap:6px}
-#shiftButton,.shifts button:not(.primary){background:#301526;border:1px solid #904652;color:var(--cream);border-radius:5px;font-weight:800;font-size:14px;padding:5px 9px;min-height:40px}
+#seriesButton,#shiftButton,.shifts button:not(.primary){background:#301526;border:1px solid #904652;color:var(--cream);border-radius:5px;font-weight:800;font-size:14px;padding:5px 9px;min-height:40px}
+#seriesButton[aria-pressed=true]{background:var(--yellow);color:#341512;border-color:var(--yellow)}
 #shiftButton,#variantButton{color:#93fff8;border-color:#489b99}
 #shiftButton:hover,.shifts button:not(.primary):enabled:hover{background:#592039}
 .shifts .stations button,.shifts .choices button{flex:1 1 auto}
@@ -309,7 +310,7 @@ body[data-shift] .toast{font-family:Pixel,monospace;font-size:20px;letter-spacin
  .ticket p,.ticket .bonus{font-size:13px;line-height:1.25}
  .ticket .bonus{margin-top:6px;padding-top:6px}
  .shifts .eyebrow{font-size:17px;margin-bottom:5px}
- #mapButton,#shiftButton,.shifts button:not(.primary){font-size:12px;padding:4px 6px}
+ #mapButton,#seriesButton,#shiftButton,.shifts button:not(.primary){font-size:12px;padding:4px 6px}
  .choices{margin-top:6px}
 }
 @container(max-width:360px){
@@ -323,7 +324,7 @@ body[data-shift] .toast{font-family:Pixel,monospace;font-size:20px;letter-spacin
  #receiptTitle{margin-bottom:3px}
  #tedLine{margin-top:4px}
  .stations,.choices{gap:4px}
- #shiftButton,#mapButton,.shifts button:not(.primary){font-size:11.5px;min-height:36px;padding:4px}
+ #seriesButton,#shiftButton,#mapButton,.shifts button:not(.primary){font-size:11.5px;min-height:36px;padding:4px}
 }
 @container(max-width:290px){
  #startScreen p,#pauseScreen .pause-symbol,#pauseScreen p{display:none}
@@ -418,6 +419,7 @@ body[data-shift] .toast{font-family:Pixel,monospace;font-size:20px;letter-spacin
           <div class="screen" id="startScreen">
             <div class="modes">
               <button type="button" id="mapButton" title="Labyrinth wechseln" aria-pressed="false">Klassik · Ohne Tunnel</button>
+              <button type="button" id="seriesButton" aria-pressed="false">Endlos</button>
               <button type="button" id="shiftButton" disabled>Spätschicht</button>
             </div>
             <div class="face-off" aria-hidden="true"><img class="hero-head" data-sprite="player" alt=""><span class="versus">VS.</span><img class="cat-head" data-sprite="cat0" alt=""></div>
@@ -664,11 +666,12 @@ const MACMAN_ASSETS = {"player":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoA
     catPoints: 200,
     collisionRadius: 0.61
   });
-  const COLORS = ['#ff6372', '#ffd34f', '#63dfcb'];
-  const CAT_NAMES = ['Jäger', 'Abfänger', 'Chaot'];
+  const COLORS = ['#ff6372', '#ffd34f', '#63dfcb', '#c28cff'];
+  const CAT_NAMES = ['Jäger', 'Abfänger', 'Chaot', 'Flanke'];
   function create(options) {
     options = options || {};
     const shiftId = SHIFTS.includes(options.shiftId) ? options.shiftId : null;
+    const series = !shiftId && !!options.series;
     const stations = STATIONS[shiftId] || null;
     const variant = shiftId && options.variant === 1 ? 1 : 0;
     const arcadeIndex = Number.isInteger(options.mapIndex) && MAPS[options.mapIndex] ? options.mapIndex : 0;
@@ -697,6 +700,7 @@ const MACMAN_ASSETS = {"player":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoA
       }
     }
 
+    if (series) homes.push(walkableCells.find(c => c.x > 0 && c.y > 0 && map[c.y][c.x] === '.'));
     const onEvent = typeof options.onEvent === 'function' ? options.onEvent : function () {};
     const defaultSeed = shiftId ? [13, 29][variant] : Date.now();
     const initialSeed = Number(options.seed ?? defaultSeed) >>> 0;
@@ -759,13 +763,13 @@ const MACMAN_ASSETS = {"player":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoA
         return cat;
       });
       state = {
-        mode: 'ready', cols, rows, map, mapIndex, shiftId, variant, seed: initialSeed, stations,
+        mode: 'ready', series, board: 1, cols, rows, map, mapIndex, shiftId, variant, seed: initialSeed, stations,
         task: shiftId ? {
           carrying: null, delivered: [], stamped: false, poweredStamp: false,
           active: null, confirmed: [], gates: ['open','open'], closeAt: 0,
           bonus: shiftId !== 'kuehlhaus'
         } : null,
-        remaining: CONFIG.totalTime, totalTime: CONFIG.totalTime, elapsed: 0,
+        remaining: series ? Infinity : CONFIG.totalTime, totalTime: series ? Infinity : CONFIG.totalTime, elapsed: 0,
         score: 0, lives: CONFIG.lives, burgersEaten: 0, burgersTotal: pellets.size,
         normalBurgersEaten: 0, powersEaten: 0, catsBonked: 0,
         powerLeft: 0, combo: 0, bestCombo: 0,
@@ -899,12 +903,18 @@ const MACMAN_ASSETS = {"player":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoA
       if (!frightened) {
         const scatter = state.elapsed > 8 && state.elapsed % 16 < 2.3;
         if (scatter) {
-          target = [{x: 1, y: 1}, {x: 17, y: 1}, {x: 17, y: 17}][cat.index];
+          target = [{x: 1, y: 1}, {x: 17, y: 1}, {x: 17, y: 17}, {x: 1, y: 17}][cat.index];
         } else if (cat.index === 1) {
           target = shiftId ? ahead(p) : arcadeTarget(target, p.dir);
           if (shiftId === 'nachtschalter' && state.task.stamped && random() < .25) {
             target = {x: stations.counter[0], y: stations.counter[1]};
           }
+        } else if (cat.index === 3) {
+          // Cut across Mac's path from the side opposite the hunter.
+          const hunter = state.cats[0];
+          const side = p.dir === 'left' || p.dir === 'right'
+            ? (hunter.y < p.y ? 'down' : 'up') : (hunter.x < p.x ? 'right' : 'left');
+          target = arcadeTarget(ahead(p), side);
         } else if (cat.index === 2) {
           if (random() < 0.3) return choices[Math.floor(random() * choices.length)];
           // Only the tunnel-free original keeps its old proximity threshold.
@@ -958,7 +968,7 @@ const MACMAN_ASSETS = {"player":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoA
       state.score += points;
       if (type === 'power') {
         state.powersEaten++;
-        if (state.powerLeft <= 0) state.combo = 0;
+        if (series || state.powerLeft <= 0) state.combo = 0;
         state.powerLeft = CONFIG.powerDuration;
         for (const cat of state.cats) if (cat.respawnLeft <= 0) reverse(cat);
       } else {
@@ -966,7 +976,7 @@ const MACMAN_ASSETS = {"player":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoA
       }
       emit(type, {points, score: state.score, x: p.x, y: p.y,
         eaten: state.burgersEaten, total: state.burgersTotal});
-      if (!shiftId && state.pellets.size === 0) finish('won');
+      if (!shiftId && !series && state.pellets.size === 0) finish('won');
     }
 
     // A closing gate stops admitting traffic immediately. An edge already in
@@ -1110,10 +1120,10 @@ const MACMAN_ASSETS = {"player":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoA
           state.combo++;
           state.bestCombo = Math.max(state.bestCombo, state.combo);
           state.catsBonked++;
-          const points = CONFIG.catPoints * Math.min(state.combo, 3);
+          const points = CONFIG.catPoints * (series ? 2 ** Math.min(state.combo - 1, 3) : Math.min(state.combo, 3));
           state.score += points;
           place(cat, homes[cat.index].x, homes[cat.index].y, cat.index === 1 ? 'up' : 'left');
-          cat.respawnLeft = CONFIG.catRespawn;
+          cat.respawnLeft = series ? Math.max(state.powerLeft, CONFIG.catRespawn) : CONFIG.catRespawn;
           emit('cat', {index: cat.index, points, score: state.score, combo: state.combo, x, y});
         } else if (p.invulnerable <= 0) {
           const x = p.x;
@@ -1161,6 +1171,14 @@ const MACMAN_ASSETS = {"player":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoA
         p.turnAge += delta;
         const travelled = p.travel;
         move(p, CONFIG.playerSpeed * delta, playerDirection, arrive);
+        if (series && !state.pellets.size) {
+          const {score, lives, board, bestCombo, catsBonked} = state;
+          reset();
+          Object.assign(state, {score, lives, board: board + 1, bestCombo, catsBonked, mode: 'playing'});
+          state.player.invulnerable = CONFIG.invulnerableDuration;
+          emit('board', {board: state.board});
+          continue;
+        }
         p.stillAge = p.travel === travelled ? p.stillAge + delta : 0;
         previewTurn();
         if (state.mode !== 'playing') break;
@@ -1170,7 +1188,7 @@ const MACMAN_ASSETS = {"player":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoA
             continue;
           }
           cat.turnAge += delta;
-          const speed = state.powerLeft > 0 ? 2.65 : CONFIG.catSpeeds[cat.index] + state.elapsed / state.totalTime * 0.5;
+          const speed = state.powerLeft > 0 ? 2.65 : (CONFIG.catSpeeds[cat.index] ?? 3.35) + (series ? Math.min(.85, (state.board - 1) * .12) : state.elapsed / state.totalTime * 0.5);
           move(cat, speed * delta, catDirection);
         }
         collide();
@@ -1601,13 +1619,13 @@ const MACMAN_ASSETS = {"player":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoA
       return;
     }
     const record = state.score > best;
-    podium=[...podium,state.score].sort((a,b)=>b-a).slice(0,3);storePreference('macman.top3',JSON.stringify(podium));rankings();
+    podium=[...podium,state.score].sort((a,b)=>b-a).slice(0,3);storePreference(state.series ? 'macman.series.top3' : 'macman.top3',JSON.stringify(podium));rankings();
     const chase=$('startScreen').querySelector('.face-off').cloneNode(true);
     chase.querySelector('.versus').textContent='▶';
     if(event.reason==='won')chase.style.flexDirection='row-reverse';
     $('resultScreen').querySelector('.face-off')?.remove();$('resultScreen').prepend(chase);
-    if (record) { best = state.score; storePreference('macman.best.v1', String(best)); updateBest(); }
-    $('resultEyebrow').textContent = event.reason === 'won' ? 'DAS GANZE MENÜ VERPUTZT' : event.reason === 'lost' ? 'DIE KATZE HAT DICH' : '60 SEKUNDEN. VOLLER EINSATZ.';
+    if (record) { best = state.score; if (!state.series) storePreference('macman.best.v1', String(best)); updateBest(); }
+    $('resultEyebrow').textContent = state.series ? 'ENDLOS · BRETT ' + state.board : event.reason === 'won' ? 'DAS GANZE MENÜ VERPUTZT' : event.reason === 'lost' ? 'DIE KATZE HAT DICH' : '60 SEKUNDEN. VOLLER EINSATZ.';
     $('resultTitle').innerHTML = event.reason === 'won' ? 'BURGER<br><span>KÖNIG.</span>' : event.reason === 'lost' ? 'KATZE SATT.<br><span>DU NOCH NICHT?</span>' : 'ZEIT FÜR<br><span>NACHSCHLAG.</span>';
     $('resultScore').textContent = state.score.toLocaleString('de-DE');
     $('resultBurgers').textContent = state.burgersEaten + '/' + state.burgersTotal;
@@ -1625,6 +1643,11 @@ const MACMAN_ASSETS = {"player":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoA
   }
   function onEvent(event) {
     const state = game.getState();
+    if (event.type === 'board') {
+      toast('BRETT ' + event.board + ' · DIE KATZEN WERDEN SCHNELLER', 1200);
+      announce('Brett ' + event.board);
+      return;
+    }
     if (['pickup','delivery','gate','confirm','stamp','missing'].includes(event.type)) {
       // The third market delivery shares its chime with the final receipt.
       if (!(event.type === 'delivery' && state.task.delivered.length === 3)) shiftSound(event.type, state);
@@ -1706,7 +1729,29 @@ const MACMAN_ASSETS = {"player":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoA
       previousFrame = performance.now();
     }
   }
-  let mapIndex = 0;
+  const intro = document.querySelector('#arcadePanel .intro');
+  const subtitle = document.querySelector('#arcadePanel .tagline span');
+  const normalIntro = intro.textContent, normalTitle = subtitle.innerHTML;
+  let mapIndex = 0, series = false;
+  const regularRanks = {best, podium};
+  const marathonRanks = {best:0, podium:[]};
+  try {
+    marathonRanks.podium = JSON.parse(localStorage.getItem('macman.series.top3') || '[]').filter(Number.isSafeInteger).slice(0,3);
+    marathonRanks.best = Math.max(0, ...marathonRanks.podium);
+  } catch (_) {}
+  $('seriesButton').onclick = () => {
+    Object.assign(series ? marathonRanks : regularRanks, {best, podium});
+    series = !series;
+    ({best, podium} = series ? marathonRanks : regularRanks);
+    $('seriesButton').setAttribute('aria-pressed', String(series));
+    $('seriesButton').textContent = series ? 'Endlos ✓' : 'Endlos';
+    document.querySelector('.start-facts span').textContent = series ? 'OHNE UHR' : '60 SEKUNDEN';
+    document.querySelector('#startScreen p').innerHTML = series
+      ? 'Vier Katzen, drei Leben, immer neue Runden.<br>Fang alle vier für 200 / 400 / 800 / 1600 Punkte.'
+      : 'Hol die Burger. Entkomm der Katze.<br>Mega-Burger? Jetzt jagst du zurück.';
+    rankings();
+    loadBoard({mapIndex, series});
+  };
   let game = MacManEngine.create({onEvent});
   let lastMission = '', slipNote = '', noteUntil = 0;
   drawMaze(game.getState().map);
@@ -1720,6 +1765,12 @@ const MACMAN_ASSETS = {"player":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoA
     game = MacManEngine.create({onEvent, ...options});
     const state = game.getState(), info = shifts[state.shiftId];
     drawMaze(state.map);
+    document.querySelector('.run-pill').textContent = state.series ? 'ENDLOS · 4 KATZEN' : '60 SEK. VOLLGAS.';
+    document.querySelector('.crew-title').textContent = state.series ? 'DREI JÄGER UND EINE FLANKE' : 'EINE KATZE. DREI LAUNEN.';
+    subtitle.innerHTML = state.series ? 'KEIN<br>ZEITLIMIT.' : normalTitle;
+    intro.textContent = state.series
+      ? 'Die violette Katze fällt dir in die Flanke. Räume das Brett ab und nimm Leben und Punkte in die nächste Runde mit.'
+      : normalIntro;
     updateBest();
     if (info) document.body.dataset.shift = state.shiftId;
     else delete document.body.dataset.shift;
@@ -1738,7 +1789,7 @@ const MACMAN_ASSETS = {"player":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoA
 
   function arcade(change) {
     if (change) mapIndex = (mapIndex + 1) % MacManEngine.MAPS.length;
-    loadBoard({mapIndex});
+    loadBoard({mapIndex, series});
     $('mapButton').textContent = mapIndex ? 'Drive-in · 3 Tunnel' : 'Klassik · Ohne Tunnel';
     $('mapButton').setAttribute('aria-pressed',String(!!mapIndex));
     canvas.setAttribute('aria-label',mapIndex ? 'Drive-in mit Tunneln an den farbigen Pfeilen' : 'Klassisches Burger-Labyrinth');
@@ -1814,7 +1865,7 @@ const MACMAN_ASSETS = {"player":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoA
     sound('start');
     const state = game.getState();
     if (!state.shiftId) toast('LOS GEHT’S, MAC MAN!', 1100);
-    announce((state.shiftId ? shifts[state.shiftId].name : 'Die Burgerjagd läuft') + '. 60 Sekunden und drei Leben.');
+    announce(state.series ? 'Endlos mit vier Katzen und drei Leben.' : (state.shiftId ? shifts[state.shiftId].name : 'Die Burgerjagd läuft') + '. 60 Sekunden und drei Leben.');
     updateHud(state);
   }
   function pauseToggle() {
@@ -1873,9 +1924,14 @@ const MACMAN_ASSETS = {"player":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoA
 
   function updateHud(state) {
     if (!state.shiftId && state.score !== lastHudScore) { $('score').textContent = scoreText(state.score); lastHudScore = state.score; }
-    const seconds = Math.ceil(state.remaining);
+    const seconds = state.series ? Infinity : Math.ceil(state.remaining);
+    if (lastSeconds === -1) {
+      $('timerBox').querySelector('label').textContent = state.series ? 'BRETT' : 'ZEIT';
+      $('timerBox').querySelector('small').hidden = state.series;
+    }
+    if (state.series && $('timer').textContent !== String(state.board)) $('timer').textContent = state.board;
     if (seconds !== lastSeconds) {
-      $('timer').textContent = String(seconds).padStart(2, '0');
+      if (!state.series) $('timer').textContent = String(seconds).padStart(2, '0');
       $('timerBox').classList.toggle('urgent', seconds <= 10);
       if (seconds <= 10 && seconds > 0 && state.mode === 'playing' && !(state.powerLeft > 0 && state.powerLeft < 2.3) && !(lastPower > 0 && !state.powerLeft)) sound('tick');
       lastSeconds = seconds;
@@ -2244,10 +2300,11 @@ const MACMAN_ASSETS = {"player":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoA
       ctx.lineTo(Math.cos(a) * r, 1 + Math.sin(a) * r);
     }
     ctx.stroke();
-    const im = images['cat' + cat.index];
+    const im = images['cat' + cat.index] || images.cat0;
     const heading = cat.planned || cat.dir;
     if (im) {
       ctx.save();
+      if (cat.index === 3) ctx.filter = 'hue-rotate(250deg)';
       if (!reducedMotion && !resting) {
         ctx.translate(0, Math.sin(cat.travel * Math.PI) * 1.4);
         const d = MacManEngine.DIRS[heading];

@@ -293,6 +293,7 @@ const types = [
   '120 Sekunden und unbegrenzt Kugeln.',
   'Abwechselnd je drei Kugeln am selben Gerät.',
   'Unbegrenzt Kugeln. Übe in aller Ruhe.',
+  '10 % extra nach jeder Kugel. Bei Tilt verfällt der ganze Kugelbonus.',
 ];
 const storage = 'tedpinball.v1',
   data = {
@@ -323,7 +324,7 @@ try {
 // Keep the v1 key so old local files and hosted games both retain their
 // scores. Rebuild variable-length arrays and clamp partial campaign saves.
 const count = (v) => (Number.isSafeInteger(v) && v > 0 ? v : 0);
-for (const k of ['records', 'timed']) data[k] = tables.map((t, i) => count(data[k]?.[i]));
+for (const k of ['records', 'timed', 'ballRecords']) data[k] = tables.map((t, i) => count(data[k]?.[i]));
 data.wins = tables.map((t, i) => data.wins?.[i] === true);
 data.campaign = tables.map((t, i) => t.targets.map((n, j) => Math.min(n, count(data.campaign?.[i]?.[j]))));
 data.bossStage = tables.map((_, i) => Math.min(3, count(data.bossStage?.[i])));
@@ -382,6 +383,8 @@ const format = (x) => Math.floor(x).toLocaleString('de-CH'),
   fresh = () => ({
     score: 0,
     left: 3,
+    ballBonus: 0,
+    forfeited: false,
     tasks: mode === 1 && !data.wins[index] ? data.campaign[index].slice() : [0, 0, 0, 0],
     miniPlayed: false,
     hits: 0,
@@ -457,8 +460,8 @@ function select(i) {
     }
     return lamp;
   }));
-  $('score').textContent = String((mode === 2 ? data.timed : data.records)[index]).padStart(6, '0');
-  $('scoreTitle').textContent = mode === 2 ? 'ZEITREKORD' : 'TISCHREKORD';
+  $('score').textContent = String((mode === 5 ? data.ballRecords : mode === 2 ? data.timed : data.records)[index]).padStart(6, '0');
+  $('scoreTitle').textContent = mode === 5 ? 'BONUSREKORD' : mode === 2 ? 'ZEITREKORD' : 'TISCHREKORD';
   $('mult').textContent = $('balls').textContent = $('timer').textContent = '';
   $('modeText').textContent = types[mode];
   $('players').hidden = mode !== 3;
@@ -772,7 +775,7 @@ function react(i, txt) {
 }
 function updateHUD() {
   $('scoreTitle').textContent =
-    mode === 3 ? 'SPIELER ' + (turn + 1) : ['PUNKTE', 'KAMPAGNE', 'ZEITATTACKE', 'PARTY', 'TRAINING'][mode];
+    mode === 3 ? 'SPIELER ' + (turn + 1) : ['PUNKTE', 'KAMPAGNE', 'ZEITATTACKE', 'PARTY', 'TRAINING', 'KUGELBONUS'][mode];
   $('score').textContent = String(p.score).padStart(6, '0');
   $('mult').textContent = '×' + multiplier();
   $('balls').textContent =
@@ -795,7 +798,9 @@ function updateHUD() {
     .map((n, i) => '<div>' + t.tasks[i] + '<b>' + n + ' / ' + t.targets[i] + '</b></div>')
     .join('');
   if ($('missions').innerHTML !== markup) $('missions').innerHTML = markup;
-  $('hint').textContent = balls.some((b) => b.held)
+  $('hint').textContent = mode === 5 && !balls.some(b => b.held)
+    ? (p.forfeited ? 'Tilt · Kein Bonus für diese Kugel' : 'Kugelbonus + ' + format(p.ballBonus)) + ' · ' + kits[index].rule
+    : balls.some((b) => b.held)
     ? 'Halte die Leertaste und lass sie los, um abzuschiessen.'
     : p.tasks[3] > 0 && p.tasks[3] < t.targets[3]
       ? 'Schiesse die Kugel mit dem Flipper in eine der beiden Rampen.'
@@ -804,6 +809,8 @@ function updateHUD() {
 }
 let nextBallId = 1;
 function serve() {
+  p.ballBonus = 0;
+  p.forfeited = false;
   balls = [{ id: nextBallId++, x: 509, y: 758, vx: 0, vy: 0, held: true }];
   charge = 0;
   drainWait = 0;
@@ -827,7 +834,7 @@ function shoot() {
 }
 function end(won = false) {
   let best = Math.max(...players.map((q) => q.score)),
-    list = mode === 2 ? data.timed : data.records,
+    list = mode === 5 ? data.ballRecords : mode === 2 ? data.timed : data.records,
     record = best > list[index] && mode !== 4;
   if (record) list[index] = best;
   save();
@@ -1247,6 +1254,7 @@ function score(base, x, y, color) {
   if (tilted > 0) return;
   let amount = base * multiplier();
   p.score += amount;
+  if (mode === 5 && !p.forfeited) p.ballBonus += Math.floor(amount / 10);
   p.hits++;
   chain++;
   combo = 1.7;
@@ -1480,6 +1488,7 @@ function nudge() {
   }
   if (heat > 2.5) {
     tilted = 3;
+    if (mode === 5) { p.ballBonus = 0; p.forfeited = true; }
     heat = 0;
     announce('TILT!', 2);
     tone(125, 0.7, 'sawtooth', 0.25, 55);
@@ -1499,7 +1508,11 @@ function drain() {
   }
   drainWait = 1.5;
   react(3, 'ICH WARTE …');
-  announce('KUGEL VERLOREN', 1.25);
+  if (mode === 5) {
+    p.score += p.ballBonus;
+    announce(p.forfeited ? 'BONUS VERFALLEN' : 'KUGELBONUS +' + format(p.ballBonus), 1.4);
+    p.ballBonus = 0;
+  } else announce('KUGEL VERLOREN', 1.25);
   tone(410, 0.7, 'triangle', 0.5, 60);
   if (mode !== 4 && mode !== 2) p.left--;
 }

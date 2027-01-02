@@ -450,3 +450,16 @@ test('Zug und Tram warnen in beiden Richtungen ab dem bisherigen Abstand von 1,1
     }
   }
 });
+
+test('Alle fünf Arcade-Näpfe sind vom Start aus erreichbar',()=>{
+  for(let round=0;round<12;round++){
+    const level=L.classic(round,true);
+    assert.equal(level.goals.length,5);
+    for(const x of level.goals){
+      const target={...level,goals:[x]};
+      const proof=E.route(target);
+      assert.ok(proof,'Runde '+round+', Napf '+x);
+      assert.ok(replay(target,proof.path).win);
+    }
+  }
+});

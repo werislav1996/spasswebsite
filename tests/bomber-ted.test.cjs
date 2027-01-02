@@ -540,3 +540,25 @@ test('The local audio engine groups simultaneous impacts and leaves later ticks 
   g.placeBomb();walk(g,150);
   assert.deepEqual(events.filter(e=>['tick','fuse'].includes(e.type)).map(e=>e.remaining),[2,1.5,1,.72,.5,.33,.2,.1]);
 });
+
+test('Lokale Plätze bewegen sich unabhängig, setzen eigene Bomben und verhindern Vorspulen', () => {
+  const g = new BomberGame().start({ character: 'lara', players: 4, seed: 0 });
+  assert.deepEqual([...g.seats], ['lara', 'ted', 'martin', 'diana']);
+  g.phase = 'playing';
+  g.update(.1, { x: 1, others: [{ x: 1 }, { x: -1 }, { x: -1 }] });
+  for (const u of g.units) assert.notEqual(u.x, u.spawn.c + .5);
+  for (let i = 0; i < 4; i++) assert.equal(g.placeBomb(i), true);
+  assert.deepEqual(g.bombs.map(b => b.owner).join(), g.seats.join());
+  assert.equal(g.useAbility(1), true);
+  assert.ok(g.units.find(u => u.id === 'ted').sprintUntil);
+  g.player.alive = false;
+  assert.equal(g.skipSpectator(), false);
+  for (const players of [2, 3, 4]) {
+    g.start({players});
+    assert.equal(g.seats.length, players);
+    g.phase = 'roundOver';
+    g.nextRound();
+    assert.equal(g.seats.length, players);
+  }
+  assert.equal(g.start({players: 4, mode: 'training'}).seats.length, 1);
+});

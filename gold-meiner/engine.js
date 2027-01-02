@@ -3,8 +3,8 @@
   'use strict';
   const X = 600, Y = 168, REST = 73, TIP = 5, STEP = 1 / 120;
   const EXTEND = 850, SWEEP = 78 * Math.PI / 180, TAU = 2 * Math.PI;
-  const modes = ['classic', 'relaxed', 'hard', 'endless', 'practice'];
-  const periods = { classic: 3.3, relaxed: 4, hard: 2.85, endless: 3.15, practice: 3.3 };
+  const modes = ['daily', 'classic', 'relaxed', 'hard', 'endless', 'practice'];
+  const periods = { daily: 3.3, classic: 3.3, relaxed: 4, hard: 2.85, endless: 3.15, practice: 3.3 };
   const people = ['martin', 'diana', 'lara'];
   const living = [...people, 'mouse', 'mole', 'bird'];
   const packages = ['bag', 'box'];

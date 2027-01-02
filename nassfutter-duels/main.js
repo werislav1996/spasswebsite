@@ -202,6 +202,7 @@ function preview(g) {
   audio.dialogue.speak([[id, note]])
 }
 function home() {
+  cup = null
   close()
   engine.stop()
   play.hidden = true
@@ -231,6 +232,16 @@ function reset() {
     ],
     cancel,
   )
+}
+let cup = null
+function nextDiscipline() {
+  if (!cup.pool.length) cup.pool = games.filter(g => g !== current)
+  const [g] = cup.pool.splice(Math.floor(Math.random() * cup.pool.length), 1)
+  start(g, Math.floor(Math.random() * g.levels.length))
+}
+function tournament() {
+  cup = { pool: games.slice(), wins: [0, 0] }
+  nextDiscipline()
 }
 function random() {
   const list = games.filter((g) => g !== current)
@@ -287,6 +298,7 @@ function result(receipt) {
   engine.input.clear()
   const { winner } = receipt
   engine.game.receipt = receipt
+  if (cup && winner >= 0) cup.wins[winner]++
   award(data, winner)
   data.first = 1 - first
   save(data)
@@ -306,7 +318,8 @@ function result(receipt) {
   )
 }
 function renderResult({ winner, score, stat, replay, reveal, lines }) {
-  const title = winner < 0 ? 'Unentschieden' : escape(label(winner)) + ' gewinnt!'
+  const champion = cup?.wins.indexOf(3) ?? -1
+  const title = champion >= 0 ? escape(label(champion)) + ' gewinnt das Turnier!' : winner < 0 ? 'Unentschieden' : escape(label(winner)) + ' gewinnt!'
   const panels = data.chars.map((id, p) => {
     const state = winner < 0 ? 'surprise' : winner === p ? 'win' : 'loss'
     const content =
@@ -324,8 +337,11 @@ function renderResult({ winner, score, stat, replay, reveal, lines }) {
   show(
     `<small class="venue">${current.name} · ${current.levels[level]}</small><h2>${title}</h2>
  <div class="actors">${panels.join('')}</div>
- <p>${escape(stat)}</p>${reveal || ''}<span>Gesamtstand</span><div style="display:flex;justify-content:center">${total()}</div>`,
-    [
+ <p>${escape(stat)}</p>${reveal || ''}${cup ? '<h3>Turnier · ' + cup.wins.join(' : ') + ' · 3 Siege nötig</h3>' : ''}<span>Gesamtstand</span><div style="display:flex;justify-content:center">${total()}</div>`,
+    cup ? [
+      champion >= 0 ? ['Neues Turnier', tournament] : ['Nächste Disziplin', nextDiscipline],
+      [champion >= 0 ? 'Zur Arena' : 'Turnier abbrechen', home],
+    ] : [
       ['Revanche', () => start(current, level, replay)],
       ['Zur Arena', home],
       ['Zufallsspiel', random],
@@ -354,4 +370,5 @@ for (const g of games) {
 $('#settings').onclick = settings
 $('#reset').onclick = reset
 $('#random').onclick = random
+$('#cup').onclick = tournament
 document.querySelectorAll('.pause').forEach((b) => (b.onclick = pause))

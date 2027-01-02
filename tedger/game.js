@@ -9,14 +9,14 @@
   const nearText='Knapp vorbei! +50';
   const paws=n=>'<span class="paws" aria-label="'+n+' von 3 Pfoten">'+[1,2,3].map(i=>icon('paw',i<=n?'won':'')).join('')+'</span>';
   const modes={adventure:'Abenteuer',campaign:'Kampagne',classic:'Klassisch',race:'Zeitrennen',
-    fish:'Fischli-Jagd',endless:'Endlos',daily:'Tagesroute'};
+    fish:'Fischli-Jagd',endless:'Endlos',daily:'Tagesroute',arcade:'Arcade'};
   const names=['Ohne Accessoire','Rote Schleife','Schirmmütze','Futterkrone'];
   const unlocks=[0,1,8,40],storeKey='tedger.v1';
   const coarse=matchMedia('(pointer:coarse)').matches, audio=TedSound();
   let saved={},storage=true;
   try {saved=JSON.parse(localStorage.getItem(storeKey))||{};} catch {storage=false;}
   const number=n=>Number.isFinite(n)&&n>=0?Math.floor(n):0;
-  const data={...saved,best:number(saved.best),distance:number(saved.distance),hat:number(saved.hat),
+  const data={...saved,arcadeBest:number(saved.arcadeBest),best:number(saved.best),distance:number(saved.distance),hat:number(saved.hat),
     marks:L.courses.map((_,i)=>Math.min(3,number(saved.marks?.[i]))),
     points:L.courses.map((_,i)=>number(saved.points?.[i])),
     journeys:L.adventures.map((_,i)=>Math.min(3,number(saved.journeys?.[i]))),
@@ -73,10 +73,10 @@
   let queued='',swipe=null,clock=0,age=0,talk=0,fear=0,relief=0,acc=0,previous=performance.now(),lastText='';
   let oldWarning='',lastComment=0;
   let selection=Math.max(0,data.journeys.findIndex(n=>!n)),picker='campaign',toastTime=0;
-  const tile=(id,symbol,label,arrow=true)=>button(id,icon(symbol,'art')+'<span>'+label+'</span>'+(arrow?icon('go','go'):''),'tile'+(id==='adventure'?' primary':''));
-  $('modes').innerHTML=Object.keys(modes).map((id,i)=>tile(id,['compass','map','game','clock','fish','infinite','day'][i],
-    modes[id]+(i?'':'<em>8 Strecken</em>'),!i)).join('');
-  $('extras').innerHTML=tile('records','cup','Rekorde',false)+tile('hats','hat','Accessoires',false);
+  const tile=(id,symbol,label)=>button(id,icon(symbol,'art')+'<span>'+label+'</span>',id==='adventure'?'tile highlight':'tile');
+  $('modes').innerHTML=Object.keys(modes).map((id,i)=>tile(id,['compass','map','game','clock','fish','infinite','day','game'][i],
+    modes[id])).join('');
+  $('extras').innerHTML=tile('records','cup','Rekorde')+tile('hats','hat','Accessoires');
   $('pad').innerHTML=['up','left','down','right'].map((dir,i)=>'<button style="grid-area:'+dir+'" data-dir="'+dir+'" aria-label="'+['Hoch','Links','Runter','Rechts'][i]+'">'+icon('up').replace('<svg','<svg style="transform:rotate('+[0,-90,180,90][i]+'deg)"')+'</button>').join('');
   function volume() {
     $('volume').setAttribute('href',data.sound?'#i-sound':'#i-mute');
@@ -134,7 +134,7 @@
     const recent=Object.keys(data.days).sort().reverse().slice(0,4);
     modal('records','Deine Bestleistungen','Rekorde',
       line('Kampagne',completed()+' / 40')+line('Pfoten',data.marks.reduce((a,b)=>a+b,0)+' / 120')+
-      line('Kampagnenpunkte',data.points.reduce((a,b)=>a+b,0))+line('Klassisch',data.best+' Punkte')+
+      line('Kampagnenpunkte',data.points.reduce((a,b)=>a+b,0))+line('Klassisch',data.best+' Punkte')+line('Arcade',data.arcadeBest+' Punkte')+
       line('Abenteuer',data.journeys.filter(Boolean).length+' / 8')+
       line('Abenteuerpunkte',data.adventurePoints.reduce((a,b)=>a+b,0))+
       line('Zeitrennen',data.catches.filter((_,i)=>data.times['race'+i]).length+' / 48')+
@@ -175,7 +175,7 @@
   function start(mode,index=0,resume=false) {
     const date=day();
     run={mode,index,seed:mode==='daily'?Number(date):Math.floor(Math.random()*1e8),date,section:0,
-      done:[],lives:mode==='classic'?9:mode==='adventure'||index>=40?5:1,score:0,distance:0,penalty:0};
+      done:[],lives:mode==='classic'?9:mode==='arcade'?3:mode==='adventure'||index>=40?5:1,score:0,distance:0,penalty:0};
     load(0,resume);
   }
   function load(startX=0,resume=false) {
@@ -185,8 +185,8 @@
     if(mode==='adventure')level=L.adventure(index);
     else if(mode==='campaign')level=L.campaign(index);
     else if(mode==='race'||mode==='fish')level=L.challenge(mode,index);
-    else if(mode==='classic') {
-      level=L.classic(section);
+    else if(mode==='classic'||mode==='arcade') {
+      level=L.classic(section,mode==='arcade');
       level.goals=level.goals.filter(x=>!run.done.includes(x));
     } else level=E.generate(seed,section,startX,mode==='daily');
     s=E.create(level,startX);
@@ -208,7 +208,7 @@
     $('progress').innerHTML='<i></i>'+(level.sections||[]).slice(1).map(part=>
       '<b style="left:'+100*part.start/level.end+'%"></b>').join('');
     $('mode').textContent=mode==='campaign'?'Level '+(index+1)+' / 40':mode==='daily'?formatDay(run.date):modes[mode]+' · '+(timedMode(mode)?index+1:section+1);
-    $('name').textContent=mode==='classic'?run.done.length+' / 3 Näpfe':timedMode(mode)?level.name:L.worlds[level.world];
+    $('name').textContent=mode==='arcade'?run.done.length+' / 5 Näpfe':mode==='classic'?run.done.length+' / 3 Näpfe':timedMode(mode)?level.name:L.worlds[level.world];
     hud();
   }
   function bankReached() {
@@ -224,6 +224,7 @@
   }
   function checkpoint() {
     if(!s) return;
+    if(run.mode==='arcade') data.arcadeBest=Math.max(data.arcadeBest,run.score+s.score);
     if(run.mode==='classic') data.best=Math.max(data.best,run.score+s.score);
     if(run.mode==='endless') data.distance=Math.max(data.distance,run.distance+s.furthest);
     if(run.mode==='daily') data.days[run.date]=Math.max(data.days[run.date]||0,s.score);
@@ -264,11 +265,11 @@
       toast((s.checkpoint?'Zurück am Napf':'Noch ein Versuch')+(mode==='race'?' · +3 s':''));
       hud();return;
     }
-    if(mode==='classic' && (s.win||run.lives>0)) {
+    if((mode==='classic'||mode==='arcade') && (s.win||run.lives>0)) {
       run.score+=s.score;
       if(s.win) {
         run.done.push(Math.round(s.x));
-        if(run.done.length===3) {run.section++;run.done=[];}
+        if(run.done.length===(mode==='arcade'?5:3)) {run.section++;run.done=[];}
       }
       load();return;
     }
@@ -412,7 +413,7 @@
       direction+'Fischli · '+Math.abs(fish.x-s.x)+' Felder':'';
     if(alert!==oldWarning && alert.startsWith('Martin')) say(quote('burger'));
     oldWarning=alert;
-    const help=mode==='classic'?'Erreiche alle drei Näpfe':mode==='endless'?'Überquere die Ziellinie':
+    const help=mode==='arcade'?'Erreiche alle fünf Näpfe':mode==='classic'?'Erreiche alle drei Näpfe':mode==='endless'?'Überquere die Ziellinie':
       mode==='fish'?'Sammle alle Fischlis auf dem Weg!':s.level.sections?s.level.name:
       data.pad?'Wische oder tippe · Spring zum Napf!':'WASD oder ↑ ↓ ← → · Spring zum Napf!';
     const goals=s.level.goals||[s.level.goal];

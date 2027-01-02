@@ -784,3 +784,17 @@ for(const mode of ["arcade","endless","rush"])test("Durchlauf mit gemeinsamen Le
   }
   assert.equal(round,mode==="rush"?6:30);
 });
+
+test('Automat sperrt Sprünge nur während der Hammerzeit',()=>{
+  const g=create(0,'automat');
+  g.p.powers.hammer=.2;
+  tick(g,{jumpPress:true,jump:true});
+  assert.ok(g.p.floor);
+  for(let i=0;i<40;i++)tick(g);
+  tick(g,{jumpPress:true,jump:true});
+  assert.ok(g.p.vy>0);
+  const classic=create(0,'arcade');
+  classic.p.powers.hammer=.2;
+  tick(classic,{jumpPress:true,jump:true});
+  assert.ok(classic.p.vy>0);
+});
