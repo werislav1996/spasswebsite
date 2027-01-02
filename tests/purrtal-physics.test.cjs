@@ -243,3 +243,13 @@ test('The first contact with a scale catches a fast tin without playing a reboun
     false,
   );
 });
+
+test('Freier Wandaustritt lässt den gedrehten Blick nach der Überquerung stehen',()=>{
+  const sim=new Run(lab);
+  sim.freeExit=true;sim.yaw=.42;sim.pitch=-.84;
+  sim.gates=[basis([0,1,2,'+y']),basis([3,2,1,'+x'])];
+  const expected=sim.dir.transformDirection(transfer(...sim.gates));
+  sim.player.p.copy(sim.gates[0].pos);
+  sim.transport(sim.player,sim.gates[0]);
+  assert.ok(sim.dir.distanceTo(expected)<1e-6);
+});

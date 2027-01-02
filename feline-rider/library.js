@@ -3,12 +3,12 @@
   const F=globalThis.FR,$=selector=>document.querySelector(selector);
   const panel=$('#panel'),content=$('#content'), warning=$('#warning');
   const key='nassfutter.feline-rider.settings.v1';
-  const settings={smooth:.48,magnet:true,dark:false,sfx:.58,music:.22,solved:[],mastered:[]};
+  const settings={hideRoad:false,hideArt:false,lockRoad:false,lockArt:false,smooth:.48,magnet:true,dark:false,sfx:.58,music:.22,solved:[],mastered:[]};
   try{
     const saved=JSON.parse(localStorage.getItem(key));
     if(saved){
       for(const k of ['smooth','sfx','music'])if(Number.isFinite(saved[k])&&saved[k]>=0&&saved[k]<=1)settings[k]=saved[k];
-      for(const k of ['magnet','dark'])if(typeof saved[k]==='boolean')settings[k]=saved[k];
+      for(const k of ['magnet','dark','hideRoad','hideArt','lockRoad','lockArt'])if(typeof saved[k]==='boolean')settings[k]=saved[k];
       if(Array.isArray(saved.solved))settings.solved=saved.solved.filter(n=>Number.isInteger(n)&&n>=1&&n<=15);
       if(Array.isArray(saved.mastered))settings.mastered=[...new Set(saved.mastered.filter(n=>
         Number.isInteger(n)&&F.masteries[n]&&settings.solved.includes(n)))];
@@ -79,6 +79,9 @@
       const slider=(k,label)=>'<label class="row">'+label+'<input type="range" data-pref="'+k+'" min="0" max="100" value="'+Math.round(settings[k]*100)+'"></label>';
       const option=(k,label)=>'<label class="row">'+label+'<input type="checkbox" data-pref="'+k+'" '+(settings[k]?'checked':'')+'></label>';
       show('Einstellungen',slider('smooth','Glättung beim Zeichnen')+option('magnet','Linienenden einrasten')+
+        '<h3>Ebenen im Editor</h3>'+option('hideRoad','Fahrbahn ausblenden')+option('lockRoad','Fahrbahn sperren')+
+        option('hideArt','Deko ausblenden')+option('lockArt','Deko sperren')+
+        '<p>Unsichtbare Linien sind gesperrt. Bei der Fahrt sind beide Ebenen sichtbar.</p>'+
         option('dark','Dunkle Linien bei der Fahrt')+slider('sfx','Geräusche')+slider('music','Musik')+
         '<div class="row"><button data-do="full">Vollbild umschalten</button><button data-do="help">Steuerung</button><button data-do="close" class="cta">Fertig</button></div>');
     }
@@ -213,6 +216,7 @@
     panel.addEventListener('input',ev=>{
       const k=ev.target.dataset.pref;
       if(!k)return;
+      if(/^(lock|hide)/.test(k)){g.editor.reset();g.ui()}
       settings[k]=ev.target.type==='checkbox'?ev.target.checked:+ev.target.value/100;
       g.audio.mix(settings.sfx,settings.music);savePrefs();
     });

@@ -634,6 +634,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
         <p class="lead">Ted jagt. Du fliegst!</p>
         <p class="intro">Zeitjagd am See oder auf zu Teds Vernichter?</p>
         <span id="menu-final-score" class="sr-only">PUNKTE BIS ZUR MINIGUN</span>
+        <label style="display:block;margin:6px 0;font-weight:700"><input type="checkbox" id="post-bonus"> Classic mit Postbonus · einmal +50 für den Briefkasten</label>
         <div class="hunts">
           <button id="start-classic" class="primary" disabled><span><b>Classic</b><small>90 Sekunden · 1 Flinte</small></span>
             <span class="record">REKORD<strong id="classic-best">0</strong></span></button>
@@ -1428,11 +1429,13 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
       this.aim.x=clamp(this.aim.x*sx,0,w); this.aim.y=clamp(this.aim.y*sy,0,h);
     }
 
-    start(variant='redemption') {
+    start(variant='redemption', postBonus=false) {
       const motion=this.reducedMotion;
       this.reset(); this.reducedMotion=motion; this.mode='playing'; this.equipAge=0;
       if(variant==='classic'){
         this.variant=variant;
+        this.postBonus=postBonus;
+        this.delivered=false;
         this.ammo=[FLINTE.ammo]; this.weaponShots=[0]; this.props=[];
         // Immediate, readable choices even on a narrow phone.
         for(const [distance,offset] of [['near',.22],['middle',.51],['far',.76]]){
@@ -2974,6 +2977,12 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
       if(cover){
         if(cover.kind==='mail'){
           this.mailUntil=this.elapsed+1.8;
+          if(this.postBonus&&!this.delivered){
+            this.delivered=true;
+            this.score+=50;
+            this.stats.bonus+=50;
+            this.pointsPopup(x,y,50,true);
+          }
           this.emit('prop',{id:'mail'});
           this.ted.react('bonus');
         }
@@ -7685,7 +7694,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
     const n=storage.get(key,0);
     return Number.isSafeInteger(n)&&n>=0?n:0;
   }
-  const best={redemption:recordFor('best'),classic:recordFor('classic.best')};
+  const best={redemption:recordFor('best'),post:recordFor('post.best'),classic:recordFor('classic.best')};
   let muted=storage.get('muted',false)===true;
   let reducedMotion=storage.get('motion',false)===true;
   let ready=false,renderer=null,lastFrame=0,lastUI=0,toastLeft=0,helpFrom='menu',heldPointer=null;
@@ -7715,11 +7724,12 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
   document.body.dataset.quiet=String(reducedMotion);
   document.body.dataset.mode='menu';
   function showRecords(){
-    for(const [id,score] of [['menu-best',best.redemption],['classic-best',best.classic]]){
+    for(const [id,score] of [['menu-best',best.redemption],['classic-best',$('post-bonus').checked?best.post:best.classic]]){
       $(id).textContent=number(score);
       $(id).classList.toggle('long',score>=10000000);
     }
   }
+  $('post-bonus').onchange=showRecords;
   showRecords(); $('motion').checked=reducedMotion;
   // Classic and Redemption already render the complete effect set by default.
   // Remember the explicit profile separately from motion and both high scores.
@@ -7882,7 +7892,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
     if(!ready)return;
     sound.setPaused(true);sound.setPaused(false);sound.unlock();clearInput();
     $('help').hidden=true;$('arsenal').hidden=true;$('toast').hidden=true;toastLeft=0;
-    engine.start(variant);setMode('playing');syncUI();canvas.focus({preventScroll:true});
+    engine.start(variant,$('post-bonus').checked);setMode('playing');syncUI();canvas.focus({preventScroll:true});
     if(engine.classic){
       $('announcer').textContent='Classic. 90 Sekunden, acht Schuss. Mit R oder Rechtsklick nachladen. H für Hilfe.';
       return;
@@ -7944,7 +7954,8 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
     edgePan=0;drag=null;fingers.clear();engine.aim.active=false;
   }
   function showSummary(){
-    const isNew=engine.completed&&engine.score>best[engine.variant];
+    const recordId=engine.classic&&engine.postBonus?'post':engine.variant;
+    const isNew=engine.completed&&engine.score>best[recordId];
     record=isNew;summaryAge=0;
     engine.ted.react(isNew?'victory':'end');
     $('final-line').textContent='„'+engine.ted.bubble.text+'“';
@@ -7955,8 +7966,8 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
     $('final-rare').textContent=number(stats.gold)+' / '+number(stats.boss);
     $('final-accuracy').title=number(stats.accurate)+' Schüsse trafen mindestens ein Huhn, auch Panzerung oder Eis.';
     if(isNew){
-      best[engine.variant]=engine.score;
-      storage.set(engine.classic?'classic.best':'best',engine.score);
+      best[recordId]=engine.score;
+      storage.set(engine.classic?recordId+'.best':'best',engine.score);
     }
     showRecords();
     $('summary-eyebrow').textContent=isNew?'NEUER REKORD!':'DIE FEDERN SIND GEZÄHLT';
@@ -7964,7 +7975,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
     $('final-score').textContent=number(engine.score);$('final-time').textContent=fmt(engine.elapsed);
     $('final-hits').textContent=number(engine.hits);$('final-combo').textContent=number(engine.bestCombo);
     $('final-weapon').textContent=engine.classic?
-      'Classic · '+number(stats.gold)+' goldene Treffer · Bestmarke '+number(best.classic):
+      (recordId==='post'?'Postbonus +'+stats.bonus:'Classic')+' · '+number(stats.gold)+' goldene Treffer · Bestmarke '+number(best[recordId]):
       WEAPONS[engine.unlocked].name+' ('+(engine.unlocked+1)+' / '+REGULAR_COUNT+') · Bestmarke '+number(best.redemption)+
       (stats.bonus?' · '+number(stats.bonus)+' Bonuspunkte':'')+(stats.multi?' · '+number(stats.multi)+' Mehrfachtreffer':'');
     $('toast').hidden=true;setMode('summary');$('summary').querySelector('.dialog').scrollTop=0;

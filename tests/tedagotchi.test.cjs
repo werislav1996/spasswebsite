@@ -930,3 +930,16 @@ test('night starts at 20:00 local time and ends once at 07:00 across a date chan
   M.away(a, morning);
   assert.deepEqual(a, awake);
 });
+
+test('Die Erwachsenenform hängt von der Pflege ab und bleibt über einen Neustart erhalten',()=>{
+  for(const [i,habits] of [[6,1,0],[2,7,1],[1,2,7],[3,4,4]].entries()){
+    const s=fresh();s.bind=17;s.habits=habits;
+    play(s,2);
+    assert.equal(s.form,i);
+    s.habits=[0,0,20];
+    const saved=reload(s);
+    assert.equal(M.age(saved).name,M.forms[i]);
+    M.away(saved,now+86400000);
+    assert.equal(saved.form,i);
+  }
+});

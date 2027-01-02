@@ -230,7 +230,7 @@
     return true;
   }
   class Game {
-    constructor(seed = 1, record = 0, classic = false) {
+    constructor(seed = 1, record = 0, classic = false, single = false) {
       this.classic = classic;
       this.pending = [];
       this.lastSock = this.lastFoe = 0;
@@ -253,7 +253,8 @@
       this.picnic = 0;
       this.gone = false;
       this.transit = 0;
-      this.lives = 3;
+      this.maxLives = single ? 1 : 3;
+      this.lives = this.maxLives;
       this.healing = 0;
       this.defeatedBy = null;
       this.netCharge =
@@ -656,7 +657,7 @@
         if (p.id > 0) this.highestPad = Math.max(p.id, this.highestPad);
         this.combo = mid ? this.combo + 1 : 0;
         this.bestCombo = Math.max(this.combo, this.bestCombo);
-        if (mid && !p.bonus && this.lives < 3) this.healing++;
+        if (mid && !p.bonus && this.lives < this.maxLives) this.healing++;
         if (this.healing === 5) {
           this.healing = 0;
           this.lives++;

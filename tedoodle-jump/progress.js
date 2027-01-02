@@ -59,6 +59,7 @@
       version: 1,
       bank: 0,
       best: 0,
+      single: 0,
       daily: 0,
       day: '',
       runs: 0,
@@ -86,7 +87,7 @@
           a = null;
         }
         if (a) {
-          for (const k of ['bank', 'best', 'daily', 'runs']) s[k] = count(a[k]);
+          for (const k of ['bank', 'best', 'single', 'daily', 'runs']) s[k] = count(a[k]);
           s.found = count(a.found) & 63;
           for (const k of ['music', 'sfx', 'motion', 'tilt', 'hints'])
             if (typeof a[k] === 'boolean') s[k] = a[k];
@@ -177,7 +178,8 @@
           s.daily = 0;
         }
         s.daily = Math.max(s.daily, run.height);
-      } else s.best = Math.max(s.best, run.height);
+      } else if (mode === 'single') s.single = Math.max(s.single, run.height);
+      else s.best = Math.max(s.best, run.height);
       s.found |= run.used;
       s.runs++;
       badges.forEach((a, i) => {

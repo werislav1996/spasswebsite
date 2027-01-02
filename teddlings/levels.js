@@ -230,5 +230,15 @@
       [pit(362,270,155),key(675,190,'A'),box(735,422),key(437,422,'B'),key(494,661,'C'),gate(655,661,'ABC'),
        flow('belt',345,422,297,-32),trap(895,661,88,7,4,1)],[1005,594],{finale:true})
   ];
+  // The optional workshop has its own record and no campaign prerequisites.
+  const earth = Array.from({length:3},(_,row)=>Array.from({length:24},(_,col)=>{
+    const x=240+col*40;
+    return p(x,300+row*42,x+40,'soft',42);
+  })).flat();
+  TD.workshop=route('sandkasten',1,'Sandkasten','Wo soll der Schacht beginnen? Bestimme den Weg durch drei Schichten Streu.',
+    'Wähle auf dem gelben Boden Buddeln, Stollen oder Knall. Das Ziel liegt rechts unten.',
+    [group(175,300,5,4)],[1160,530],3,85,{dig:2,tunnel:2,burst:1},
+    [p(100,300,240),wall(85,300),...earth,wall(1200,300),
+     p(100,530,1340,'floor'),wall(85,530),wall(1340,530)],[],[650,480],{workshop:true});
   TD.STAGES=TD.LESSONS.concat(TD.LEVELS);
 })(globalThis.TD ||= {});

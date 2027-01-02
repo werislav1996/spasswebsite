@@ -1602,8 +1602,10 @@
     heal() {
       const p = this.p;
       if (this.challenge === 'dry') return this.emit('hint', 'Schwarzer Kaffee · keine Heilung');
-      if (p.med && p.hp < 100) {
-        p.hp = Math.min(100, p.hp + 54);
+      // Reserve only missing HP. Repeated taps cannot spend coffee on overhealing.
+      const pending = p.healing || 0;
+      if (p.med && p.hp + pending < 100 - 1e-6) {
+        p.healing = Math.min(100 - p.hp, pending + 54);
         p.med--;
         this.emit('sound', 'cup');
       }
@@ -3031,6 +3033,12 @@
             this.emit('next');
           }
           continue;
+        }
+        if (p.healing > 0) {
+          // 54 HP over two seconds of player time. The queue travels with the save.
+          const recovered = Math.min(p.healing, 27 * control);
+          p.hp = Math.min(100, p.hp + recovered);
+          p.healing = p.hp === 100 || p.healing - recovered < 1e-6 ? 0 : p.healing - recovered;
         }
         this.environment(sim);
         if (this.ending) continue;

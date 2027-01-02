@@ -112,6 +112,7 @@ const Arcade = (() => {
         score: 0,
         attempts: 0,
         success: 0,
+        reaction: {},
         counts: { martin: 0, diana: 0, lara: 0, ted: 0 },
         combo: 0,
         best: 0,
@@ -289,6 +290,7 @@ const Arcade = (() => {
         }
         if (this.time >= this.nextEvent) this.specialEvent();
         for (const a of this.holes) {
+          if (a && a.appeared == null && this.time >= a.born) a.appeared = this.elapsed;
           if (!a || this.time < (a.hit == null ? a.until : a.hit + 0.4)) continue;
           this.holes[a.i] = null;
           if (a.hit == null && goal(this.mode, a.kind)) {
@@ -345,7 +347,13 @@ const Arcade = (() => {
       }
       shot.result = 'hit';
       const valid = goal(this.mode, a.kind);
-      if (valid) this.success++;
+      if (valid) {
+        this.success++;
+        // Only direct hits count. The elapsed clock stays real-time during slow motion.
+        const sample = this.reaction[a.kind] ??= { count: 0, sum: 0 };
+        sample.count++;
+        sample.sum += this.elapsed - (a.appeared ?? this.elapsed);
+      }
       const targets = [a];
       if (valid && (power === 0 || power === 1)) {
         for (const other of neighbours) {

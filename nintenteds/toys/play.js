@@ -3,7 +3,7 @@ import { mouthPoint } from '../ted/play-motion.js';
 import { pawSweep } from './contact.js';
 import { release } from './objects.js';
 import { freePlay } from './free.js';
-import { hiding, hunt, course, bubbles, training, photography } from './activities.js';
+import { hiding, hunt, course, bubbles, training, photography, showcase } from './activities.js';
 
 export { toyNames,gameNames,trickNames,missionNames };
 
@@ -28,7 +28,7 @@ export function createPlay(env){
     drag=null;
   }
 
-  function begin(mode,playing,option=0){
+  function begin(mode,playing,option=0,variant=''){
     if(!Number.isInteger(mode) || mode<-1 || mode>=gameNames.length ||
        (mode===-1 && (!Number.isInteger(playing) || !toyNames[playing]))) return;
     stop();
@@ -39,7 +39,7 @@ export function createPlay(env){
     scene.add(root);
     const events=[];
     const s=round={
-      ...env,mode,playing,option,root,room,origin,events,time:0,focus:null,framing:null,status:'',locked:false,
+      ...env,mode,playing,option,variant,root,room,origin,events,time:0,focus:null,framing:null,status:'',locked:false,
       pos:(x,z,y=0)=>({x:origin.x+x,y,z:origin.z+z,room}),
       add(obj,pos) {
         root.add(obj);
@@ -108,7 +108,7 @@ export function createPlay(env){
         s.swing=null;
         events.length=0;
         s.focus=null;
-        if(mode>=0) {
+        if(mode>=0 && variant!=='cup') {
           const key='game'+mode;
           state.scores[key]=Math.max(points,state.scores[key]||0);
         }
@@ -133,7 +133,8 @@ export function createPlay(env){
       const counts=state.preferences.toys;
       counts[playing]=(counts[playing]||0)+1;
     }
-    if(mode<=1) freePlay(s);
+    if(variant==='cup')showcase(s);
+    else if(mode<=1) freePlay(s);
     else hooks[mode](s);
   }
 
@@ -183,6 +184,8 @@ export function createPlay(env){
   return {
     stop,pointer,
     toy(index){begin(-1,index);},
+    cup(){begin(6,-1,0,'cup');},
+    spoken(id){if(trickNames[id]&&state.tricks[id]>=3)begin(6,-1,id,'spoken');},
     game(index,option=0){
       if(index===6 && !trickNames[option] || index===7 && !missionNames[option]) option=0;
       begin(index,index===0?3:index===1 || (index===7&&option===3)?1:-1,option);

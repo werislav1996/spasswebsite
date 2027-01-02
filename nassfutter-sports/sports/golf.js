@@ -92,6 +92,7 @@ function landscape(w, h) {
   return map.image
 }
 export function create({
+  cpu = 0,
   w,
   P,
   option,
@@ -197,7 +198,8 @@ export function create({
     grip = null
     meter.value = 0
     phase = 'ready'
-    select.disabled = false
+    timer = 0
+    select.disabled = !!(cpu && who)
     select.value = club
     const r = rigs[who]
     r.root.position.set(b.x - 0.93 * Math.cos(angle), b.y - 0.083, -b.z - 0.93 * Math.sin(angle))
@@ -206,7 +208,7 @@ export function create({
     info()
   }
   function input(type, g) {
-    if (phase !== 'ready') return
+    if (phase !== 'ready' || (cpu && who && g.id !== 'cpu')) return
     if (type === 'down' && grip === null) {
       grip = g.id
       g.aim = angle
@@ -380,6 +382,15 @@ export function create({
     step(dt) {
       t += dt
       timer += dt
+      if (cpu && who && phase === 'ready' && timer > 1.3) {
+        const d = distance(h, b)
+        const inaccuracy = (Math.random() - 0.5) * (0.29 - 0.044 * cpu)
+        const power = clamp(Math.sqrt(d / [220, 177, 125, 61, 16][club]) * (1 + inaccuracy), 0.13, 1)
+        const move = { id: 'cpu', dx: inaccuracy, dy: power * 0.25, back: power * 0.29,
+          age: 0.41, path: [[0, -power * 0.29, 0.16]] }
+        input('down', move)
+        input('up', move)
+      }
       if (phase === 'strike' && timer > 0.19) {
         sound(club === 4 ? 'putt' : club === 0 ? 'golf' : 'iron', 0, 0.52 + force * 0.66)
         if (lie(h, b.x, b.z) === 'Sand') sound('sand', 0, 0.78)

@@ -311,3 +311,32 @@ test('Ein leerer Burgervorrat beendet nur eine Sammelrunde',()=>{
     assert.equal(s.task.confirmed.length,0);
   }
 });
+
+test('Endlos – vier Katzen, Verdopplung und Weitergabe von Leben und Punkten', () => {
+  for (const mapIndex of [0, 1]) {
+    const {g, s, p, events} = setup({series:true, mapIndex});
+    assert.equal(s.cats.length, 4);
+    s.elapsed = 64;
+    s.powerLeft = 4;
+    for (const cat of s.cats) {
+      cat.respawnLeft = 0;
+      place(cat, p.x, p.y);
+    }
+    g.step(1/120);
+    assert.deepEqual(events.filter(e => e.type === 'cat').map(e => e.points), [200, 400, 800, 1600]);
+    assert.equal(s.score, 3000);
+    s.lives = 2;
+    s.pellets.clear();
+    s.pellets.set('8,17', 'burger');
+    place(p,9,17);
+    g.setDirection('left');
+    const next = g.step(cell);
+    assert.equal(next.board, 2);
+    assert.equal(next.lives, 2);
+    assert.equal(next.score, 3000 + M.CONFIG.burgerPoints);
+    assert.equal(next.mode,'playing');
+    assert.equal(next.pellets.size,next.burgersTotal);
+    assert.equal(next.cats.length,4);
+    assert.equal(g.reset().board,1);
+  }
+});

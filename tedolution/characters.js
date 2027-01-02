@@ -175,6 +175,34 @@ function traversal(model, s) {
   return { dodge, tuck, align, slip: (dodge - tuck) * x, brace, swing, absorb, mirror };
 }
 
+// Hold the supporting ankle in world space when velocity changes direction.
+// Limit correction to the leg's comfortable reach and release on the upswing.
+function plant(target, s, phase, weight, scale, mirror) {
+  if (!Number.isFinite(s.x) || !Number.isFinite(s.z) || !target.planted ||
+      weight < 0.65 || phase > 0.5 || s.dead || s.landing) {
+    target.anchor = null;
+    return;
+  }
+  const c = cos(s.yaw || 0), d = sin(s.yaw || 0);
+  if (!target.anchor || phase < target.anchor.phase || mirror !== target.anchor.mirror) {
+    target.anchor = {
+      x: s.x + (target.x * mirror * c + target.z * d) * scale,
+      z: s.z + (target.z * c - target.x * mirror * d) * scale,
+      phase, mirror
+    };
+    return;
+  }
+  const a = target.anchor;
+  a.phase = phase;
+  const x = a.x - s.x, z = a.z - s.z;
+  const dx = (x * c - z * d) * mirror / scale - target.x;
+  const dz = (z * c + x * d) / scale - target.z;
+  const length = Math.hypot(dx, dz);
+  const blend = (1 - smooth(phase, 0.38, 0.5)) * min(1, 0.17 / max(1e-6, length));
+  target.x += dx * blend;
+  target.z += dz * blend;
+}
+
 function legs(model, s, t, dt) {
   const data = model.userData,
     { j } = data,
@@ -240,6 +268,7 @@ function legs(model, s, t, dt) {
     target.z += 0.15 * tuck + (0.21 - 0.11 * dir) * brace - (0.22 + 0.19 * dir) * swing;
     target.pitch = air * (0.34 - 0.76 * stride) - 0.24 * tuck - 0.29 * brace + 0.24 * swing;
     target.planted = !s.vault && !s.dodge && (stride === 0 || weight < 0.01);
+    plant(target, s, phase, weight, scale, motion.mirror);
     hand.copy(thigh.position).applyQuaternion(j.hips.quaternion);
     const dx = hand.x + lateral - target.x,
       dz = hand.z - target.z;
@@ -505,6 +534,7 @@ function clearMotion(data) {
   data.motion?.fill(0);
   if (data.active) service(data.active, {}, 0, data.j.fistR, data.j.fistL);
   data.travelAction = data.travelAngle = null;
+  if (data.contacts) for (const foot of data.contacts) foot.anchor = null;
   data.actor = null;
   data.handling = null;
 }

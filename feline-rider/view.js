@@ -194,7 +194,7 @@
         }
         let prev,acc=80;
         for(const l of t.lines){
-          if(l.type==='green')continue;
+          if(l.type==='green'||g.prefs.hideRoad)continue;
           if(l.group!==prev)acc=80;
           acc+=Math.hypot(l.x2-l.x1,l.y2-l.y1)*z;
           if(acc>=80){arrow(c,l,z,-10);acc=0}
@@ -255,12 +255,15 @@
       const editing=g.mode==='edit', t=editing?g.preview||g.track:g.ride.track;
       const {x,y,z}=g.camera, k=ratio*z,tx=canvas.width/2-x*k,ty=canvas.height/2-y*k;
       const mono=!editing&&g.prefs.dark;
-      const key=[x,y,z,editing,mono].join('/');
+      const {hideRoad,hideArt}=g.prefs;
+      const key=[x,y,z,editing,mono,hideRoad,hideArt].join('/');
       if(cacheKey!==key||lastLines!==t.lines){
         paper.resetTransform();F.drawPaper(paper,cache.width,cache.height,mono);
         if(editing)grid(tx,ty,z);
         paper.setTransform(k,0,0,k,tx,ty);
-        tracks(paper,t.lines,z,g.w,g.h,g.camera,mono);
+        const visible=editing&&(hideRoad||hideArt)?
+          t.lines.filter(l=>l.type==='green'?!hideArt:!hideRoad):t.lines;
+        tracks(paper,visible,z,g.w,g.h,g.camera,mono);
         cacheKey=key;lastLines=t.lines;
       }
       c.resetTransform();c.drawImage(cache,0,0);c.setTransform(k,0,0,k,tx,ty);c.lineCap=c.lineJoin='round';

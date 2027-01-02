@@ -814,3 +814,17 @@ test('1.000 Seeds: zwei andere Räume, identische Rückkehr und freie Boost-Land
     }
   }
 });
+
+test('Fehlkurve beendet nur im strengen Modus sofort den Lauf', () => {
+  for (const strict of [true,false]) {
+    const g = new Game(1,{},strict);
+    g._hit('turn');
+    assert.equal(g.over,strict);
+    if (!strict) assert.equal(g.danger,6);
+  }
+  const g = new Game(1,{},true);
+  g._hit('jump');
+  assert.equal(g.over,false);
+  g._hit('turn');
+  assert.equal(g.over,true);
+});

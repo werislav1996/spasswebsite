@@ -424,6 +424,22 @@ test('Zeitablauf in der Luft, Verlängerung bis zur Landung oder zum Sturz, norm
   }
 });
 
+test('Die letzte Kombo bleibt auch nach fünf Sekunden offen, bis Landung oder Sturz',()=>{
+  for(const bail of [false,true]){
+    const {g,events}=play();
+    g.time=180;g.combo.raw=140;g.combo.total=140;g.combo.multiplier=1;
+    g._checkSessionEnd();
+    g.overtime=5;g._checkSessionEnd();
+    assert.equal(g.phase,'overtime');
+    assert.equal(g.score,0);
+    if(bail)g._bail('landing');else g._bankCombo();
+    g._checkSessionEnd();
+    assert.equal(g.phase,'finished');
+    assert.equal(count(events,'end'),1);
+    assert.equal(g.score,bail?0:140);
+  }
+});
+
 test('Vier Figuren, je vier Direktplätze pro Familie, Rotation, WG und persönlicher Spezialtrick',()=>{
   assert.equal(cast.length,4);
   for(const {id:character,special} of cast){

@@ -2,9 +2,10 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
+  <link rel="icon" href="assets/studio/favicon.png">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f7f6df">
-  <meta name="description" content="Untitled Ted Game mit drei Minuten für drei Streiche oder der Teepause im Wintergarten. Spiele Ted, klaue das Sandwich, verstecke die Schlüssel und schleppe das Handy in deinen Karton. Für PC und Android.">
+  <meta name="description" content="Untitled Ted Game mit drei Streichen auf Zeit oder ohne Uhr und der Teepause im Wintergarten. Spiele Ted, klaue das Sandwich, verstecke die Schlüssel und schleppe das Handy in deinen Karton. Für PC und Android.">
   <title>Untitled Ted Game · Nassfutter Studios</title>
   <style>/* @UT:UI — a cheerful, full-screen apartment caper. */
 :root{color-scheme:light;--ink:#243c33;--paper:#f7f6df;--yellow:#ffda66;--coral:#ec785e;--mint:#b8d9b8;--lilac:#cbb9e1;--line:3px solid var(--ink);font-family:"Trebuchet MS",Arial,Helvetica,sans-serif;font-size:16px;color:var(--ink);background:var(--paper)}
@@ -218,7 +219,7 @@
       <canvas id="game" tabindex="0" aria-label="Spielwelt. Bewegen mit WASD oder Pfeiltasten. E oder Leertaste für die angezeigte Aktion. L für die Streichliste. N für den nächsten Streich im freien Spiel. M oder X: miauen. Esc: Pause."></canvas>
       <div id="photo-roll" hidden aria-live="polite"><strong>Im Bild</strong><span id="photo-names"></span></div>
       <div id="distraction-hud" class="distraction-hud" aria-hidden="true" hidden><span id="distraction-names"></span><span id="distraction-time"></span></div>
-      <div id="ready-hint" class="ready-hint" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-paw"/></svg><span><strong>Alles ruhig. Noch.</strong> Beweg dich, dann läuft die Zeit.</span></div>
+      <div id="ready-hint" class="ready-hint" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-paw"/></svg><span><strong>Alles ruhig. Noch.</strong> Beweg dich, dann geht’s los.</span></div>
       <div id="game-message" class="game-message" role="status" aria-live="polite" hidden></div>
       <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
     </section>
@@ -242,7 +243,7 @@
           <p class="edition"><span class="edition-dot"></span> HEUTE BLEIBT NICHTS AN SEINEM PLATZ.</p>
           <h1 id="game-title"><span>UNTITLED</span><strong>TED</strong><em>GAME.</em></h1>
           <div class="hero-ted" aria-label="Ted, der unschuldige Hauptverdächtige"><span class="hero-halo" aria-hidden="true"></span><span class="innocent-stamp" aria-hidden="true">ICH WAR’S<br>NICHT.</span><img data-photo="ted" alt="Ted mit seinem echten Katzengesicht"><div class="hero-box" aria-hidden="true"><span>TEDS KARTON</span><svg viewBox="0 0 32 32"><use href="#icon-paw"/></svg></div></div>
-          <p class="tagline">Drei Minuten. Drei Streiche.<br><strong>Ein unschuldiger Blick.</strong></p>
+          <p class="tagline"><span id="round-length">Drei Minuten.</span> Drei Streiche.<br><strong>Ein unschuldiger Blick.</strong></p>
           <fieldset class="routine-picker" aria-describedby="routine-copy">
             <legend>Wohnungsroutine</legend>
             <div class="routine-options">
@@ -251,6 +252,7 @@
             </div>
             <p id="routine-copy" class="routine-copy">Martin frühstückt, Lara pflegt die Pflanzen und Diana telefoniert im Wohnzimmer.</p>
           </fieldset>
+          <label style="display:flex;align-items:center;gap:.55em;margin:.4em 0;font-weight:700;cursor:pointer"><input type="checkbox" id="untimed" style="width:1.2em;height:1.2em">Ohne Zeitlimit</label>
           <button id="start-button" class="button button-primary start-button" type="button" disabled><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-paw"/></svg><span id="start-label">TED WIRD GEWECKT …</span></button>
           <button type="button" id="book-open" disabled><span>Streichliste ↗</span><small>Teepause · 6 Streiche · Freies Spiel</small></button>
           <p id="load-status" class="load-status" role="status" aria-live="polite"></p>
@@ -326,7 +328,7 @@
     </section>
 
     <section id="help-screen" class="overlay modal-overlay help-overlay" role="dialog" aria-modal="true" aria-labelledby="help-title" hidden>
-      <div class="modal-card help-card"><button id="help-close" class="close-button" type="button" aria-label="Anleitung schliessen">×</button><p class="eyebrow">DIE KLEINE ANLEITUNG ZUM UNFUG</p><h2 id="help-title">SO GEHT<br><em>KATZE.</em></h2><p>Du bist Ted. Erledige drei Streiche und setz dich innerhalb von drei Minuten in deinen Karton.</p>
+      <div class="modal-card help-card"><button id="help-close" class="close-button" type="button" aria-label="Anleitung schliessen">×</button><p class="eyebrow">DIE KLEINE ANLEITUNG ZUM UNFUG</p><h2 id="help-title">SO GEHT<br><em>KATZE.</em></h2><p>Du bist Ted. Erledige drei Streiche und setz dich in deinen Karton. Du hast drei Minuten. Für eine ruhige Runde wähle „Ohne Zeitlimit“.</p>
         <div class="controls-list"><div><strong>Schleichen</strong><span><kbd>Shift</kbd> halten oder Joystick leicht ziehen</span></div><div><strong>Laufen</strong><span><kbd>WASD</kbd> / Pfeiltasten</span></div><div><strong>Angezeigte Aktion ausführen</strong><span><kbd>E</kbd> / <kbd>Leertaste</kbd></span></div><div><strong>Miauen und ablenken</strong><span><kbd>M</kbd> / <kbd>X</kbd></span></div><div><strong>Streichliste / nächster Tipp</strong><span><kbd>L</kbd> / <kbd>N</kbd></span></div><div><strong>Pause</strong><span><kbd>Esc</kbd> / <kbd>P</kbd></span></div></div>
         <div class="help-notes">
           <p><strong>Die Teepause.</strong> Wähle die Geschichte in der Streichliste. Hol Martins Löffel aus der Küche. Schieb ihn durch die Durchreiche und schlüpf oben hinterher oder trag ihn am Dosenstapel vorbei. Ein Miau lenkt die Wache ab. Beim Teetisch rechts oben wirfst du ihn in die Tasse.</p>
@@ -633,14 +635,14 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
   }
 
   class Game {
-    constructor(options = {}) { this.initialSeed = options.seed || 73191; this.reset(options.routine, options.plan, options.chapters); }
-    reset(routine = this.state?.routine, plan = this.state?.plan, chapters = []) {
+    constructor(options = {}) { this.initialSeed = options.seed || 73191; this.reset(options.routine, options.plan, options.chapters, options.untimed); }
+    reset(routine = this.state?.routine, plan = this.state?.plan, chapters = [], untimed = false) {
       if (plan !== 'tea' && plan !== 'free' && !Object.hasOwn(PLANS,plan)) plan = null;
       const selected = routineId(routine);
       this.events = []; this.seed = this.initialSeed; this._actionDown = false;
       this._meowDown = false; this._focusItem = null; this._phoneTimer = 4; this._pawTimer = 0;
       this.state = Object.assign({
-        mode: 'menu', pausedFrom: null, practice: false, elapsed: 0, timeLeft: plan ? null : C.duration, routine: selected, plan,
+        mode: 'menu', pausedFrom: null, practice: false, elapsed: 0, untimed: !!untimed && !plan, timeLeft: plan || untimed ? null : C.duration, routine: selected, plan,
         time: 0, worldWidth: C.width, worldHeight: C.height,
         toss: null,
         player: { x: 980, y: 760, r: 18, angle: -Math.PI / 2, facing: -1, carrying: null,
@@ -669,7 +671,9 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
     start() {
       if (this.state.mode === 'menu') {
         this.state.mode = 'ready'; this._actionDown = this._meowDown = false;
-        this.message(this.state.plan ? this.planHint() : 'Sandwich, Schlüssel, Handy. Die Uhr startet mit deiner ersten Bewegung.', 3);
+        this.message(this.state.plan ? this.planHint() : this.state.untimed
+          ? 'Sandwich, Schlüssel, Handy. Lass dir Zeit und ab in den Karton!'
+          : 'Sandwich, Schlüssel, Handy. Die Uhr startet mit deiner ersten Bewegung.', 3);
       }
       return this.state;
     }
@@ -1766,8 +1770,8 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       if (s.mode !== 'playing') return;
       dt = clamp(Number(dt) || 0, 0, 0.1);
       if (!dt) return;
-      s.time += dt; s.elapsed = s.practice || s.plan ? s.elapsed + dt : Math.min(C.duration, s.elapsed + dt);
-      s.timeLeft = s.plan ? null : s.practice ? 0 : Math.max(0, C.duration - s.elapsed);
+      s.time += dt; s.elapsed = s.untimed || s.practice || s.plan ? s.elapsed + dt : Math.min(C.duration, s.elapsed + dt);
+      s.timeLeft = s.untimed || s.plan ? null : s.practice ? 0 : Math.max(0, C.duration - s.elapsed);
       p.meowCooldown = Math.max(0, p.meowCooldown - dt);
       p.invulnerable = Math.max(0, p.invulnerable - dt); p.stumble = Math.max(0, p.stumble - dt);
       p.moving = false;
@@ -1830,7 +1834,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
         s.chaos = Math.max(0,s.chaos - dt * 3);
       s.camera.x = p.x; s.camera.y = p.y;
       this.refreshAction();
-      if (!s.plan && !s.practice && s.timeLeft <= 0) this.finish(false);
+      if (s.timeLeft !== null && !s.practice && s.timeLeft <= 0) this.finish(false);
     }
     getHUD() {
       const s = this.state;
@@ -3830,7 +3834,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
         this.rustle(now,rug?380:680,.07,.07);
         this.tone(154,.09,'sine',now,.099,null,91);this.nextFoot=now+(state.player.carrying ? .29 : .231);
       }
-      const urgent=!state.plan&&!state.practice&&state.timeLeft<30;
+      const urgent=state.timeLeft!==null&&!state.practice&&state.timeLeft<30;
       const spacing=urgent ? .19 : walking ? .231 : .49;
       const melody=[60,0,67,0,64,0,67,71,62,0,69,0,65,0,64,62,60,0,67,0,64,0,72,71,69,0,65,0,64,62,60,0];
       let scheduled=0;
@@ -3906,6 +3910,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
     text('best-start',bits.length?bits.join(' · '):'Noch keine Beweise gegen Ted.');
   }
   function recordKey(key){
+    if($('untimed').checked)key+=':untimed';
     return game.state.routine==='breakfast'?key:key+':'+game.state.routine;
   }
   function loadRecords(){
@@ -3981,7 +3986,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
     audio.unlock();clearInput();helpOpen=false;resultRecorded=false;
     const resumeAt=plan==='tea' && game.state.tea && game.state.mode==='paused'
       ? game.state.tasks.filter(t=>t.done).map(t=>t.id) : chapters;
-    game.reset(game.state.routine,plan,resumeAt);game.start();lastFrame=0;lastHUD=0;
+    game.reset(game.state.routine,plan,resumeAt,$('untimed').checked);game.start();lastFrame=0;lastHUD=0;
     syncMode(true);focus(ui.canvas);
   }
   function pause(reason){
@@ -4044,7 +4049,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
     $('result-card').classList.toggle('has-sandwich',secured('sandwich'));
     $('result-title').innerHTML=success?'TED WAR<br><em>DAS NICHT.</em>':'ZEIT UM.<br><em>TED NOCH NICHT.</em>';
     const routine=UT.ROUTINES[s.routine].name;
-    const verdict=practice?'Übung geschafft':success?'Drei Streiche geschafft':'Zeit um';
+    const verdict=practice?'Übung geschafft':s.untimed?'Geschafft · ohne Uhr':success?'Drei Streiche geschafft':'Zeit um';
     text('result-eyebrow',routine.toUpperCase()+' · '+verdict.toUpperCase());
     text('result-description',success
       ? 'Sandwich und Handy im Karton, Schlüssel im Topf. '+extra+' von 3 extra Streichen erledigt.'
@@ -4124,11 +4129,11 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       if(Math.hypot(s.player.x-s.tea.pillow.x,s.player.y-s.tea.pillow.y)<=42) present.push('Ted');
       text('photo-names',present.join(' · ')||'Noch niemand');
     }
-    text('time',countdown?Math.max(1,Math.ceil(s.tea.deadline-s.time))+' s':s.plan?'∞':h.practice?'ÜBUNG':clockText(Math.ceil(h.timeLeft)));
-    text('clock-label',countdown?'FOTO':s.plan?'OHNE UHR':h.practice?'OHNE ZEITDRUCK':'RESTZEIT');
+    text('time',countdown?Math.max(1,Math.ceil(s.tea.deadline-s.time))+' s':s.plan||s.untimed?'∞':h.practice?'ÜBUNG':clockText(Math.ceil(h.timeLeft)));
+    text('clock-label',countdown?'FOTO':s.plan||s.untimed?'OHNE UHR':h.practice?'OHNE ZEITDRUCK':'RESTZEIT');
     $('clock').classList.toggle('is-practice',!!h.practice);
-    $('clock').classList.toggle('is-urgent',!s.plan&&!h.practice&&h.timeLeft<=30);
-    $('clock').setAttribute('aria-label',countdown?'Foto in '+$('time').textContent:s.tea?'Die Teepause, ohne Zeitlimit':s.plan?'Freies Spiel ohne Zeitlimit':h.practice?'Übungsrunde ohne Zeitlimit':'Noch '+clockText(Math.ceil(h.timeLeft)));
+    $('clock').classList.toggle('is-urgent',h.timeLeft!==null&&!h.practice&&h.timeLeft<=30);
+    $('clock').setAttribute('aria-label',countdown?'Foto in '+$('time').textContent:s.tea?'Die Teepause, ohne Zeitlimit':s.untimed?'Drei Streiche ohne Zeitlimit':s.plan?'Freies Spiel ohne Zeitlimit':h.practice?'Übungsrunde ohne Zeitlimit':'Noch '+clockText(Math.ceil(h.timeLeft)));
     text('score',points(h.score));
     if(!s.plan)for(const element of ui.taskItems){
       const id=element.dataset.task,task=h.tasks.find(candidate=>candidate.id===id),done=!!(task&&task.done);
@@ -4227,6 +4232,10 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
   }
 
   // @UT:APP — these are the same actions used by mouse, touch and the diagnostic tests.
+  $('untimed').onchange=()=>{
+    text('round-length',$('untimed').checked?'Alle Zeit der Welt.':'Drei Minuten.');
+    if(ready)loadRecords();
+  };
   ui.start.addEventListener('click',()=>{if(ready)begin();else if(loadFailed)UT.ready=boot();});
   for(const button of doc.querySelectorAll('[name="routine"]'))button.addEventListener('change',()=>{
     if(!button.checked)return;

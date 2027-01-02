@@ -490,6 +490,10 @@ function summary() {
       (record ? 'Neuer Highscore!' : 'Top 5!') +
       ' &nbsp;</label><input id="initials" aria-label="Drei Initialen" maxlength="3" pattern="[A-Za-z]{3}" required autocomplete="off" placeholder="AAA"> <button>OK</button></form>'
     : '';
+  const times = Object.entries(r.reaction).map(([kind, sample]) => {
+    const label = {martin:'Martin', diana:'Diana', lara:'Lara', gold:'Gold'}[kind];
+    return label+' '+Math.round(1000*sample.sum/sample.count)+' ms';
+  });
   const stats = [
     ['Trefferquote', (r.attempts ? Math.round((100 * r.success) / r.attempts) : 0) + ' %'],
     ['Beste Combo', r.best],
@@ -506,7 +510,7 @@ function summary() {
       comparison +
       '<div class="stats">' +
       stats.map(([title, v]) => '<span>' + title + ' <b>' + v + '</b></span>').join('') +
-      '</div><p>Teds Urteil · „' +
+      '</div>' + (times.length ? '<p>Ø Reaktionszeit · ' + times.join(' · ') + '</p>' : '') + '<p>Teds Urteil · „' +
       verdict +
       '“</p>' +
       entry +

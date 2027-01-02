@@ -2419,6 +2419,14 @@
     let amount=0;if(e.seconds)amount=credit(s,eventCash(s,e),'event',true);if(e.focus)s.focus=Math.min(100,s.focus+e.focus);
     if(e.buff)s.buffs[e.buff]=e.buffTime;s.stats.events++;s.event=null;return {ok:true,amount,name:e.name};
   }
+  function ageWorkTimers(s,dt,grace) {
+    s.sinceTask+=dt;s.taskCooldown=Math.max(0,s.taskCooldown-dt);s.deptCooldown=Math.max(0,s.deptCooldown-dt);s.specCooldown=Math.max(0,s.specCooldown-dt);s.orderCooldown=Math.max(0,s.orderCooldown-dt);
+    if(s.orderCooldown<=TIME_EPSILON)s.orderCooldown=0;
+    const decayTime=Math.min(dt,Math.max(0,s.sinceTask-CONFIG.focusGrace-grace));
+    if(!personalActive(s,'focus'))s.focus=Math.max(0,s.focus-decayTime*CONFIG.focusDecay*(has(s,'p2')?.7:1)*(has(s,'p14')?.6:1));
+    s.deepTimers=s.deepTimers.map(t=>t-dt).filter(t=>t>TIME_EPSILON);
+    for(const k of Object.keys(s.buffs))s.buffs[k]=s.buffs[k]-dt>TIME_EPSILON?s.buffs[k]-dt:0;
+  }
   function tick(s,dt,options={}) {
     if(!Number.isFinite(dt)||dt<=0||s.intermission)return {promoted:false,completed:false};
     // Browser passes <=0.25 s; simulation passes <=1 s. Long absences use applyOffline.
@@ -2431,12 +2439,7 @@
       if(dt>left)income=p.passive*left+production(s).passive*(dt-left);
     }
     credit(s,income,'passive',true);s.stats.maxRate=Math.max(s.stats.maxRate,p.passive);
-    s.runSeconds+=dt;s.playSeconds+=dt;s.sinceTask+=dt;s.taskCooldown=Math.max(0,s.taskCooldown-dt);s.deptCooldown=Math.max(0,s.deptCooldown-dt);s.specCooldown=Math.max(0,s.specCooldown-dt);s.orderCooldown=Math.max(0,s.orderCooldown-dt);
-    if(s.orderCooldown<=TIME_EPSILON)s.orderCooldown=0;
-    const decayTime=Math.min(dt,Math.max(0,s.sinceTask-CONFIG.focusGrace-p.office.focusGrace));
-    if(!personalActive(s,'focus'))s.focus=Math.max(0,s.focus-decayTime*CONFIG.focusDecay*(has(s,'p2')?.7:1)*(has(s,'p14')?.6:1));
-    s.deepTimers=s.deepTimers.map(t=>t-dt).filter(t=>t>TIME_EPSILON);
-    for(const k of Object.keys(s.buffs))s.buffs[k]=s.buffs[k]-dt>TIME_EPSILON?s.buffs[k]-dt:0;
+    s.runSeconds+=dt;s.playSeconds+=dt;ageWorkTimers(s,dt,p.office.focusGrace);
     if(s.focus>=80){s.stats.focusStreak+=dt;s.stats.longestFocus=Math.max(s.stats.longestFocus,s.stats.focusStreak);}else s.stats.focusStreak=0;
     let completed=false;
     if(options.events!==false&&s.runEarned>=CONFIG.eventUnlock){s.eventWait-=dt;
@@ -2484,8 +2487,17 @@
     if(!Number.isFinite(seconds)||seconds<=0||s.intermission)return {seconds:0,amount:0,efficiency:offlineInfo(s).efficiency};
     const info=offlineInfo(s),used=Math.min(seconds,info.capHours*3600),rate=production(s).stable;
     const amount=credit(s,rate*used*info.efficiency,'offline',true);if(rate>0)s.stats.offlineSeconds+=used;
-    s.runSeconds+=Math.min(seconds,86400*365);s.focus=0;s.sinceTask=999;s.taskCooldown=0;s.assistant.taskClock=0;s.assistant.clock=0;s.deepTimers=[];s.hyperCount=0;s.event=null;
-    s.deptCooldown=Math.max(0,s.deptCooldown-seconds);s.specCooldown=Math.max(0,s.specCooldown-seconds);s.orderCooldown=Math.max(0,s.orderCooldown-seconds);s.buffs={coffee:0,printer:0,server:0};s.stats.focusStreak=0;s.eventWait=Math.max(10,s.eventWait);
+    s.runSeconds+=Math.min(seconds,86400*365);
+    // Abwesenheit verbraucht Laufzeit, erledigt aber weder Aktionen noch Herausforderungen.
+    ageWorkTimers(s,seconds,production(s).office.focusGrace);
+    if(seconds>=3){s.assistant.taskClock=0;s.assistant.clock=0;}
+    if(s.focus<80)s.stats.focusStreak=0;
+    if(s.event){
+      s.event.remaining-=seconds;
+      if(s.event.remaining<=TIME_EPSILON)s.event=null;
+      else if(s.focus<70)s.event.progress=0;
+    }
+    if(s.runEarned>=CONFIG.eventUnlock)s.eventWait=Math.max(0,s.eventWait-seconds);
     checkAchievements(s);checkChallenge(s);unlockStyles(s);return {seconds:used,amount,efficiency:info.efficiency,capHours:info.capHours};
   }
   function previewPurchase(s,kind,id,count=1) {

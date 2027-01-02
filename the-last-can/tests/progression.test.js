@@ -153,3 +153,13 @@ test('Alle Erfolgsziele reagieren auf Spielstatistiken, bleiben nach Vergabe ein
   assert.equal(p.badges.length,achievements.length)
   const n=p.gold;assert.deepEqual(awards(p),[]);assert.equal(p.gold,n)
 })
+
+test('Letzter Platz warnt vor fehlendem Partner, aber nicht vor Ausbau',async()=>{
+  const {missingPartners}=await import('../views.js')
+  const s=create()
+  s.passives=[1,2,3,4,5].map(type=>({type,level:1}))
+  assert.equal(missingPartners(s,{kind:'passive',type:6}).length,1)
+  assert.equal(missingPartners(s,{kind:'passive',type:1}).length,0)
+  assert.equal(missingPartners(s,{kind:'passive',type:0}).length,0)
+  assert.equal(missingPartners(s).length,1)
+})

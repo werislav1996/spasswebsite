@@ -435,7 +435,7 @@
   }
   function scores() {
     let data = [
-      ...maps.map((m) => ['m' + m.id, m.name]),
+      ...maps.flatMap((m) => [['m' + m.id, m.name], ['life' + m.id, '1 Leben · ' + m.name]]),
       ['survival', 'Survival'],
       ['rush', 'Boss-Rush'],
       ...challenges.map((ch, id) => ['c' + id, ch.name]),
@@ -540,6 +540,8 @@
       oldMedals = medalCount();
     const previousBest = records[k]?.score ?? -1;
     const scored = g.win || g.mode === 'survival';
+    const lifeBest = r.singleLife && g.score > (records['life' + l]?.score ?? -1);
+    if (lifeBest) records['life' + l] = { score: g.score, rank: r.rank, time: g.real };
     if (scored) {
       const time = records[k]?.time;
       const bestTime = !time || (g.mode === 'survival' ? g.real > time : g.real < time) ? g.real : time;
@@ -577,6 +579,7 @@
         '</div><h3>' +
         g.score.toLocaleString('de-CH') +
         ' Punkte</h3>' +
+        (r.singleLife ? '<p>Ein Leben · ' + (lifeBest ? 'neuer Rekord' : 'ohne Kontrollpunkt geschafft') + '</p>' : '') +
         (scored && g.score > previousBest ? '<small class="green">Persönliche Bestleistung</small>' : '') +
         (r.medal
           ? '<div class="medal m' + r.medal + '">' + medalNames[r.medal] + ' · Missionsmedaille</div>'

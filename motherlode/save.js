@@ -89,6 +89,14 @@ const Saves = (() => {
     check(s.cargo.reduce((sum, n, i) => sum + n * ores[i].kg, 0) <= max(3));
     check(Math.abs(s.vx) < 40 && Math.abs(s.vy) <= 50 && [1, -1].includes(s.dir));
     check(!s.escape || (s.locks === 3 && !s.won));
+    if (s.wardenDown !== undefined) check(typeof s.wardenDown === 'boolean' && (!s.wardenDown || s.locks === 3));
+    if (s.warden != null) {
+      const b = s.warden;
+      check(!s.escape && !s.won && !s.report && !s.wardenDown && s.locks === 3 &&
+        integer(b.phase, 2) && number(b.timer) && b.timer > 0 && b.timer <= 4 &&
+        number(b.drilled) && b.drilled >= 0 && b.drilled < 1 &&
+        (b.aim === null || (number(b.aim) && Math.abs(b.aim - 64.5) <= 10)));
+    }
     check(Array.isArray(s.dug) && s.dug.every((i) => integer(i, WIDTH * 1e9)));
     s.dug = new Set(s.dug);
     check(s.loose && Object.entries(s.loose).every(([k, i]) => s.dug.has(+k) && integer(i, ores.length - 1)));

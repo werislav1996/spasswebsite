@@ -197,3 +197,15 @@ for (const seed of [2, 5]) {
   assert.equal(round.remaining, 45);
 }
 require('./hau-den-martin.rhythms.cjs');
+
+{
+  const r = new Round(0,0,12);
+  const a = target(r,'lara',0,{appeared:1.1});
+  const b = target(r,'martin',1,{appeared:1.1});
+  r.elapsed=1.5;
+  r.power=0;
+  r.strike(a,[b]);
+  assert.equal(r.reaction.lara.count,1);
+  assert.equal(Math.round(r.reaction.lara.sum*1000),400);
+  assert.equal(r.reaction.martin,undefined);
+}

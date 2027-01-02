@@ -70,3 +70,25 @@ if (!process.env.NINJA_BASELINE) test('DUO und MIX · einmal pro Wisch, mit Abbr
   assert.equal(points('duo',['apple','apple','bomb']),-40);
   assert.equal(points('duo',['apple','apple'],81),20);
 });
+
+test('Überleben läuft ohne Uhr, vergibt jede Herzschwelle einmal und endet an der Bombe', () => {
+  const game = new Game({seed: 10});
+  const s = game.start('survival');
+  s.status = 'playing';
+  s.elapsed = 120;
+  s.lives = 1;
+  game.update(.1);
+  assert.equal(s.status, 'playing');
+  assert.ok(s.elapsed > 120);
+  game._credit(220);
+  assert.equal(s.lives, 3);
+  s.lives = 2;
+  s.score = 190;
+  game._credit(20);
+  assert.equal(s.lives, 2);
+  game._slice(game.spawnObject('bomb', {x: 100, y: 100}), {strokeId: 'x', x1: 90, x2: 110, y1: 100, y2: 100});
+  game.update(.1);
+  assert.equal(s.status, 'ended');
+  assert.equal(s.result.bombs, 1);
+  assert.equal(s.result.score, 210);
+});

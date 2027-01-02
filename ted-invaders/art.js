@@ -207,7 +207,7 @@ function logo(c,g){
     label(c,name,x,6,4,colors);
   }
   const title=g.mission?(g.state==='ready'?'ALARM IM DOSENLAGER':(g.wave+1)+'/4  '+g.mission.name.toUpperCase()):
-    g.arcade?'ARCADE '+(g.wave+1)+' '+waves[g.wave].name.toUpperCase():'DIE LETZTE DOSE';
+    g.arcade?(g.endless?'ENDLOS ':'ARCADE ')+(g.wave+1)+' '+waves[g.wave%waves.length].name.toUpperCase():'DIE LETZTE DOSE';
   label(c,title,160,45,1,'#f3dc9f');
   for(const side of [-1,1]){
     const x=160+side*(title.length*3+24);
@@ -322,7 +322,7 @@ function render(g,t){
   if(g.state==='between'){
     box(c,0,87,320,238,'#07091ac9');
     label(c,'WELLE '+(g.wave+1)+' GESCHAFFT',160,140,2,'#75f4ca');
-    label(c,'JETZT '+waves[g.wave+1].name.toUpperCase(),160,165,1,'#ffdb67');
+    label(c,'JETZT '+waves[(g.wave+1)%waves.length].name.toUpperCase(),160,165,1,'#ffdb67');
     label(c,g.lives<3?'NEUE DECKUNG +1 LEBEN':'NEUE DECKUNG',160,181,1,'#f2f4ff');
   }
   if(g.state==='paused'||g.state==='lost'||g.state==='won'){

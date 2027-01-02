@@ -85,7 +85,9 @@ export function handling(d, s, i, dt) {
   const near = Number.isFinite(s.clearance)
     ? 1 - smooth(s.clearance, 0.44, i === 7 ? 1.93 : i >= 10 ? 0.92 : 1.52)
     : 0;
-  h.close = follow(h.close, near, near > h.close ? 26 : 10);
+  // A fast turn can put the muzzle against a wall in a single frame.
+  const contact = Number.isFinite(s.clearance) ? 1 - smooth(s.clearance, 0.45, 0.82) : 0;
+  h.close = max(contact, follow(h.close, near, near > h.close ? 26 : 10));
   const peak = m[7],
     end = m[8],
     u = h.age;

@@ -1334,3 +1334,21 @@ test('material and impact shape each beat, including batched land and jump, with
     assert.equal(notes.length, 0);
   }
 });
+
+test('Ein Herz schützt mit Blase und endet beim nächsten ungeschützten Kontakt', () => {
+  const g = new Game(13,0,false,true);
+  const hit = () => {
+    g.foes = [Object.assign(makeFoe('plane',161,20),{phase:'active'})];
+    g.x = 200;
+    g.y = 1;
+    g.hit = 0;
+    g.updateFoes();
+  };
+  g.effects.bubble=2;
+  hit();
+  assert.equal(g.lives,1);
+  assert.equal(g.effects.bubble,0);
+  hit();
+  assert.equal(g.gone,true);
+  assert.equal(g.lives,0);
+});

@@ -272,3 +272,19 @@ test('8×8 ab Feld 27 bringt verschiedene, vollständig bewiesene dichte Bretter
   }
   assert.equal(M.generate(M.board(3,3,7),4,'Mitte'),null);
 });
+
+test('Optionale Fragezeichen lassen sich speichern und ohne Entfernen öffnen', () => {
+  const b=M.board(5,5,2), g=M.round(b,null);
+  M.mark(g,2,0,true);
+  assert.ok(g.flags.has(2));
+  M.mark(g,2,0,true);
+  assert.equal(g.flags.size,0);
+  const copy=M.restore(b,null,M.snapshot(g,50),50);
+  assert.ok(copy.questions.has(2));
+  M.mark(copy,2,50,true);
+  assert.equal(copy.questions.size,0);
+  assert.equal(copy.flags.size,0);
+  M.open(g,2,[1,4],100);
+  assert.equal(g.shown[2],1);
+  assert.equal(g.questions.size,0);
+});

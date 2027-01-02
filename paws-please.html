@@ -309,6 +309,9 @@ body[data-mode="menu"] .window-heading, body[data-mode="menu"] .visitor-caption 
 .shift-ticket strong { color: var(--burgundy); font-size: 9px; letter-spacing: .05em; }
 .shift-ticket > span { padding-left: 9px; border-left: 1px solid #C1B793; }
 .menu-intro { margin-top: 15px; color: #68654F; font-size: 14px; line-height: 1.55; }
+.pay-card { display:block; padding:9px 11px; color:#362a22; background:#eee1bb; border:1px dashed #8a7559; font:700 15px/1.35 var(--ui); }
+.pay-card small { display:block; font:500 13px/1.35 var(--ui); }
+.pay-card input { accent-color:#75402b; vertical-align:middle; width:18px; height:18px; }
 .menu-start-buttons { display: flex; flex-direction: column; gap: 9px; margin-top: 19px; }
 .menu-start { justify-content: space-between; min-height: 64px; text-align: left; }
 .menu-start > span { display: flex; flex-direction: column; gap: 4px; }
@@ -886,7 +889,7 @@ body[data-mode="menu"] .window-heading, body[data-mode="menu"] .visitor-caption 
     </footer>
 
     <section id="menu" class="menu-layer" aria-labelledby="menu-title">
-      <div class="menu-card"><div class="menu-kicker"><span class="status-dot"></span><span lang="ru">ТАМОЖНЯ · СЕВЕРНЫЙ ПОСТ</span><span class="menu-file-number">017</span></div><h1 id="menu-title">Paws,<br><em>Please</em></h1><p class="menu-subtitle">Teds Futterkontrolle</p><div class="shift-ticket"><strong>NACHTDIENST</strong><span>12 Kontrollen</span><span>3 Regelstufen</span></div><p class="menu-intro">Nachtdienst am Nordposten. Prüfe Pässe und Taschen. Ted setzt den letzten Stempel.</p><div class="menu-start-buttons"><button id="btn-start" class="primary-button menu-start" type="button"><span><strong data-label>SCHICHT BEGINNEN</strong><small>3 Minuten aktive Prüfzeit</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v5l-2 3v4h6v5H5v-5h6v-4L9 8ZM5 17h14M4 22h16"/></svg></button><button id="btn-relaxed" class="secondary-button menu-relaxed" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2M3 3l18 18"/></svg><span data-label>OHNE ZEITDRUCK</span></button></div><div class="menu-secondary"><button id="btn-how" class="text-button" type="button" aria-haspopup="dialog"><span data-label>Wie wird kontrolliert?</span></button></div><div class="menu-footer"><span id="menu-best">Noch kein Schichtrekord</span><span>v1.3</span></div></div>
+      <div class="menu-card"><div class="menu-kicker"><span class="status-dot"></span><span lang="ru">ТАМОЖНЯ · СЕВЕРНЫЙ ПОСТ</span><span class="menu-file-number">017</span></div><h1 id="menu-title">Paws,<br><em>Please</em></h1><p class="menu-subtitle">Teds Futterkontrolle</p><div class="shift-ticket"><strong>NACHTDIENST</strong><span>12 Kontrollen</span><span>3 Regelstufen</span></div><p class="menu-intro">Nachtdienst am Nordposten. Prüfe Pässe und Taschen. Ted setzt den letzten Stempel.</p><div class="menu-start-buttons"><label class="pay-card"><input type="checkbox" id="household"> Fünf Nächte für die WG <small id="next-pay"></small><small>Je richtige Kontrolle +5, je Fehler −3. Miete und Futter werden nach Dienstschluss fällig. Ab 0 bleibt die WG zusammen.</small></label><button id="btn-start" class="primary-button menu-start" type="button"><span><strong data-label>SCHICHT BEGINNEN</strong><small>3 Minuten aktive Prüfzeit</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v5l-2 3v4h6v5H5v-5h6v-4L9 8ZM5 17h14M4 22h16"/></svg></button><button id="btn-relaxed" class="secondary-button menu-relaxed" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2M3 3l18 18"/></svg><span data-label>OHNE ZEITDRUCK</span></button></div><div class="menu-secondary"><button id="btn-how" class="text-button" type="button" aria-haspopup="dialog"><span data-label>Wie wird kontrolliert?</span></button></div><div class="menu-footer"><span id="menu-best">Noch kein Schichtrekord</span><span>v1.3</span></div></div>
       <div class="menu-scene-caption" aria-hidden="true"><span class="caption-rule"></span><p>„Die Pfote hat<br>das letzte Wort.“</p><span lang="ru">СЕВЕРНЫЙ ПОСТ · 017</span></div>
     </section>
 
@@ -924,7 +927,7 @@ body[data-mode="menu"] .window-heading, body[data-mode="menu"] .visitor-caption 
     </section>
 
     <section id="results" class="modal-layer results-layer" role="dialog" aria-modal="true" aria-labelledby="result-title" tabindex="-1" hidden>
-      <div data-dialog-scroll class="modal-card results-card"><div class="document-kicker"><span>Abgeschlossenes Schichtprotokoll</span><span>Nr. 017</span></div><span class="eyebrow modal-eyebrow">Amt für Mitternachtssnacks</span><h2 id="result-title">Schicht beendet.</h2><p id="result-detail" class="modal-intro">Der Schalter schließt. Hier ist dein Protokoll.</p><figure class="ending-panel"><canvas id="ending-scene" width="640" height="210" role="img" aria-label="Der Nordposten nach deiner Schicht" aria-describedby="ending-caption"></canvas><figcaption id="ending-caption">Die Schicht ist abgeschlossen.</figcaption></figure><div class="result-score-block"><span>Erreichte Punkte</span><strong id="result-score">0</strong><svg class="result-seal" viewBox="0 0 88 88" aria-hidden="true"><circle cx="44" cy="44" r="40"/><circle cx="44" cy="44" r="34" stroke-dasharray="2 3"/><path d="M29 55c0-9 9-19 15-19s15 10 15 19c0 6-9 3-15 3s-15 3-15-3Z" fill="currentColor" stroke="none"/><ellipse cx="26" cy="35" rx="5" ry="7" fill="currentColor" stroke="none"/><ellipse cx="38" cy="26" rx="5" ry="7" fill="currentColor" stroke="none"/><ellipse cx="51" cy="27" rx="5" ry="7" fill="currentColor" stroke="none"/><ellipse cx="63" cy="37" rx="5" ry="7" fill="currentColor" stroke="none"/></svg></div><div class="result-personal"><span>Dein Schichttitel</span><strong id="result-personal-title">Kontrolleur am Nordposten</strong></div><dl class="result-stats"><div><dt>Richtig</dt><dd id="result-correct">0 / 12</dd></div><div><dt>Kontrolliert</dt><dd id="result-served">0 / 12</dd></div><div><dt>Aktive Prüfzeit</dt><dd id="result-time">0:00</dd></div><div><dt>Eingelassen</dt><dd id="result-admitted">0</dd></div><div><dt>Abgewiesen</dt><dd id="result-rejected">0</dd></div><div><dt>Beschwerden</dt><dd id="result-complaints">0</dd></div></dl><p id="result-best" class="result-best">Dein Schichtrekord wird hier notiert.</p><section class="result-review"><h3>Zum Nachlesen</h3><ol id="review-list" class="review-list"></ol></section><div class="modal-footer result-footer"><div class="result-actions"><button id="btn-again" class="primary-button" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 8M4 4v6h6"/></svg><span data-label>NOCH EINE SCHICHT</span></button><button id="btn-result-menu" class="secondary-button" type="button"><span data-label>HAUPTMENÜ</span></button></div><p class="result-signature">Geprüft und abgelegt. <span>Ted</span></p></div></div>
+      <div data-dialog-scroll class="modal-card results-card"><div class="document-kicker"><span>Abgeschlossenes Schichtprotokoll</span><span>Nr. 017</span></div><span class="eyebrow modal-eyebrow">Amt für Mitternachtssnacks</span><h2 id="result-title">Schicht beendet.</h2><p id="result-detail" class="modal-intro">Der Schalter schließt. Hier ist dein Protokoll.</p><div id="pay-slip" class="pay-card" role="status" hidden></div><figure class="ending-panel"><canvas id="ending-scene" width="640" height="210" role="img" aria-label="Der Nordposten nach deiner Schicht" aria-describedby="ending-caption"></canvas><figcaption id="ending-caption">Die Schicht ist abgeschlossen.</figcaption></figure><div class="result-score-block"><span>Erreichte Punkte</span><strong id="result-score">0</strong><svg class="result-seal" viewBox="0 0 88 88" aria-hidden="true"><circle cx="44" cy="44" r="40"/><circle cx="44" cy="44" r="34" stroke-dasharray="2 3"/><path d="M29 55c0-9 9-19 15-19s15 10 15 19c0 6-9 3-15 3s-15 3-15-3Z" fill="currentColor" stroke="none"/><ellipse cx="26" cy="35" rx="5" ry="7" fill="currentColor" stroke="none"/><ellipse cx="38" cy="26" rx="5" ry="7" fill="currentColor" stroke="none"/><ellipse cx="51" cy="27" rx="5" ry="7" fill="currentColor" stroke="none"/><ellipse cx="63" cy="37" rx="5" ry="7" fill="currentColor" stroke="none"/></svg></div><div class="result-personal"><span>Dein Schichttitel</span><strong id="result-personal-title">Kontrolleur am Nordposten</strong></div><dl class="result-stats"><div><dt>Richtig</dt><dd id="result-correct">0 / 12</dd></div><div><dt>Kontrolliert</dt><dd id="result-served">0 / 12</dd></div><div><dt>Aktive Prüfzeit</dt><dd id="result-time">0:00</dd></div><div><dt>Eingelassen</dt><dd id="result-admitted">0</dd></div><div><dt>Abgewiesen</dt><dd id="result-rejected">0</dd></div><div><dt>Beschwerden</dt><dd id="result-complaints">0</dd></div></dl><p id="result-best" class="result-best">Dein Schichtrekord wird hier notiert.</p><section class="result-review"><h3>Zum Nachlesen</h3><ol id="review-list" class="review-list"></ol></section><div class="modal-footer result-footer"><div class="result-actions"><button id="btn-again" class="primary-button" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 8M4 4v6h6"/></svg><span data-label>NOCH EINE SCHICHT</span></button><button id="btn-result-menu" class="secondary-button" type="button"><span data-label>HAUPTMENÜ</span></button></div><p class="result-signature">Geprüft und abgelegt. <span>Ted</span></p></div></div>
     </section>
   </div>
   <script src="assets/audio/clips.js"></script>
@@ -1908,6 +1911,32 @@ PP.loadAssets=()=>Promise.all(Object.entries(PP.ASSETS).map(([key,src])=>new Pro
     };
   };
 
+  // Getrennte Haushalte für die Zeitprüfung und das entspannte Spiel.
+  // Behalte die geprüfte Fallverteilung jeder Regelstufe. Nur die Wahl der
+  // gesamten Schicht bevorzugt Akten, die in der letzten Nacht nicht vorkamen.
+  PP.nextNightSeed = function(seed,previous) {
+    if(!Number.isSafeInteger(previous))return seed;
+    const seen=new Set(PP.makeShift(previous).map(c=>c.id));
+    let best=seed,overlap=13;
+    for(let i=0;i<32 && overlap>1;i++){
+      const candidate=(seed+Math.imul(i,2654435761))>>>0;
+      const repeats=PP.makeShift(candidate).filter(c=>seen.has(c.id)).length;
+      if(repeats<overlap){best=candidate;overlap=repeats;}
+    }
+    return best;
+  };
+  PP.household = function(raw) {
+    return raw && Number.isInteger(raw.day) && raw.day>=1 && raw.day<=5 &&
+      Number.isInteger(raw.balance) && raw.balance>=0 && raw.balance<=300
+      ? {day:raw.day,balance:raw.balance,previous:Number.isSafeInteger(raw.previous)?raw.previous:null} : {day:1,balance:24};
+  };
+  PP.settleNight = function(account, result) {
+    const {day,balance}=account;
+    const wage=result.correct*5, fines=result.mistakes*3, rent=18, food=9+day*2;
+    const total=balance+wage-fines-rent-food;
+    return {day,balance,wage,fines,rent,food,total,
+      next:day<5 && total>=0 ? {day:day+1,balance:total} : null};
+  };
   PP.Engine = Engine;
 }(typeof window !== 'undefined' ? window : globalThis));
 
@@ -3875,8 +3904,33 @@ PP.loadAssets=()=>Promise.all(Object.entries(PP.ASSETS).map(([key,src])=>new Pro
       if(!checking()||A.bagLifted||!A.engine.inspected.bag||!A.bagReveal?.hasScarf||A.bagReveal.burgers<1)return;
       A.bagLifted=true;const event={type:'bagLift',actor:A.engine.current.actor,item:'scarf'};A.renderer.onEvent(event);A.audio.event(event);syncBagLift();
     }
+    const accounts={};
+    for(const mode of ['timed','relaxed'])accounts[mode]=PP.household(get('pawsPlease.wg.'+mode,null));
+    function showAccount(){
+      const summary=a=>'Nacht '+a.day+'/5 · '+a.balance+' Taler';
+      text('next-pay','Mit Uhr · '+summary(accounts.timed)+' / Ohne Uhr · '+summary(accounts.relaxed));
+    }
+    showAccount();
+    function settleNight(r){
+      const active=$('household').checked;
+      show('pay-slip',active);
+      label('btn-again','NOCH EINE SCHICHT');
+      if(!active)return;
+      const slip=PP.settleNight(accounts[r.mode],r);
+      const {day,balance,wage,fines,rent,food,total,next}=slip;
+      const outcome=next?'Weiter mit Nacht '+next.day+' von 5.':total<0?'Das Geld reicht nicht. Die WG zieht aus.':'Die WG bleibt! Alle fünf Nächte sind bezahlt.';
+      $('pay-slip').innerHTML='WG · Nacht '+day+'/5 · '+total+' Taler<small>Übertrag '+balance+' · Lohn +'+wage+' · Strafen −'+fines+' · Miete −'+rent+' · Futter −'+food+'</small>'+outcome;
+      label('btn-again',next?'NACHT '+next.day+' BEGINNEN':'NEUE WOCHE');
+      if(next)next.previous=A.seed;
+      accounts[r.mode]=PP.household(next);
+      save('pawsPlease.wg.'+r.mode,next);
+      showAccount();
+    }
     function start(mode='timed',chosenSeed){
-      A.audio.clearCase();A.audio.unlock();A.seed=Number.isInteger(chosenSeed)?chosenSeed:seed();A.engine=new PP.Engine(A.seed,mode==='relaxed'?'relaxed':'timed');A.mode='play';A.paused=false;A.overlay=null;A.tab='passport';A.scrollPositions={passport:0,bag:0};A.marks.clear();A.lastCaseId=null;A.resultSaved=false;A.lastResult=null;A.bagReveal=null;A.bagLifted=false;A.feedbackDetails=false;A.endingRenderer.reset();A.lastTime=performance.now();
+      A.audio.clearCase();A.audio.unlock();
+      mode=mode==='relaxed'?'relaxed':'timed';
+      A.seed=Number.isInteger(chosenSeed)?chosenSeed:PP.nextNightSeed(seed(),$('household').checked?accounts[mode].previous:null);
+      A.engine=new PP.Engine(A.seed,mode);A.mode='play';A.paused=false;A.overlay=null;A.tab='passport';A.scrollPositions={passport:0,bag:0};A.marks.clear();A.lastCaseId=null;A.resultSaved=false;A.lastResult=null;A.bagReveal=null;A.bagLifted=false;A.feedbackDetails=false;A.endingRenderer.reset();A.lastTime=performance.now();
       closePanels();A.renderer.onEvent({type:'reset'});A.audio.startMusic();A.lastAudioPause=null;syncCase();drainEvents();syncPhase();focusPanel('briefing');
     }
     function begin(){if(!active()||A.engine.phase!=='briefing')return;A.audio.pauseMusic(false);A.lastAudioPause=false;if(A.engine.begin()){callNextCue();A.engine.inspect('passport');syncCase();drainEvents();syncPhase();$('tab-passport')?.focus();}}
@@ -4076,6 +4130,7 @@ PP.loadAssets=()=>Promise.all(Object.entries(PP.ASSETS).map(([key,src])=>new Pro
       A.audio.clearCase();
       A.resultSaved=true;A.mode='result';A.paused=false;A.overlay=null;closePanels();show('results',true);document.body.dataset.mode='result';document.body.dataset.phase='ended';
       const r=A.engine.result(),old=A.best[r.mode];A.lastResult=r;A.endingRenderer.reset();A.endingRenderer.resize();if(!old||r.score>old.score||(r.score===old.score&&(r.correct>old.correct||(r.correct===old.correct&&r.elapsed<old.elapsed)))){A.best[r.mode]={score:r.score,correct:r.correct,processed:r.processed,elapsed:r.elapsed};save('pawsPlease.best.v1',A.best);}
+      settleNight(r);
       text('result-title',r.perfect?'PERFEKTE SCHICHT.':'DIENSTSCHLUSS.');text('result-score',r.score);text('result-correct',r.correct+'/'+r.total);text('result-served',r.processed+'/'+r.total);text('result-time',clock(r.elapsed));
       text('result-detail',r.reason==='timeout'?'Die Schicht ist abgelaufen. '+(r.total-r.processed)+' Vorgänge blieben offen.':'Alle zwölf Vorgänge sind abgeschlossen. Ted legt den Stempel weg.');
       text('result-personal-title',r.badge||r.rank);text('result-admitted',r.admitted??A.engine.history.filter(h=>h.allowed).length);text('result-rejected',r.rejected??A.engine.history.filter(h=>!h.allowed).length);text('result-complaints',r.complaints??0);

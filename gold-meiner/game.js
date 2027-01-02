@@ -6,12 +6,14 @@
   const sound=GM.Sound, art=GM.art;
   const ctx=$('field').getContext('2d',{alpha:false});
   const gauge=$('gauge').getContext('2d'), shop=$('shopart').getContext('2d');
+  const day = () => Math.floor(Date.now()/86400000);
   const modes={
     classic:['Klassisch','60 Sekunden · 25 Level'],
     relaxed:['Entspannt','90 Sekunden · ruhigere Kralle'],
     hard:['Schwer','Mehr Steine · höhere Ziele'],
     practice:['Übung','Freies Graben und zwei Aufgaben'],
-    endless:['Endlos','Unbegrenzt viele Schichten']
+    endless:['Endlos','Unbegrenzt viele Schichten'],
+    daily:['Tagesmine','Gleiche Mine und Preise für alle']
   };
   const titles=GM.titles={gold1:'Goldsplitter',gold2:'Goldstück',gold3:'Goldklumpen',gold4:'Riesennugget',
     rock1:'Kiesel',rock2:'Felsbrocken',ball:'Wollknäuel',fish:'Fischli',burger:'Burger',cheese:'Schweizer Käse',
@@ -40,6 +42,7 @@
       let broken=false;
       for (const id of Object.keys(modes)){
         const slot=src.runs[id], score=src.best[id];
+        if(id==='daily' && src.dailyDate!==day())continue;
         if(score && Number.isSafeInteger(score.money) && score.money>=0 && Number.isSafeInteger(score.level) && score.level>0)
           data.best[id]={money:score.money,level:score.level};
         if(!slot || id==='practice')continue;
@@ -50,6 +53,7 @@
         } else broken=true;
       }
       if(Object.hasOwn(modes,src.mode))data.mode=src.mode;
+      data.dailyDate=src.dailyDate;
       data.endless=src.endless===true;
       data.music=src.music!==false;
       data.sound=src.sound!==false;
@@ -101,13 +105,20 @@
     }
     sound.enable(data.sound);sound.music(data.music);
   }
+  function refreshDay(){
+    if(data.dailyDate===day())return;
+    delete data.runs.daily;
+    delete data.best.daily;
+    data.dailyDate=day();
+  }
   function menu(){
+    refreshDay();
     const from=scene;
     screen('menu');
     g=null;shopping=false;
     const slot=data.runs[mode], locked=mode==='endless'&&!data.endless;
     $('mode').textContent=actName(mode);
-    $('rules').textContent=locked?'Schliesse zuerst Level 25 ab':modes[mode][1];
+    $('rules').textContent=locked?'Schliesse zuerst Level 25 ab':mode==='daily'?new Date().toISOString().slice(0,10)+' · Wechsel 00 Uhr UTC':modes[mode][1];
     $('start').classList.toggle('resume',!!slot||locked);
     $('start').innerHTML=locked?'Gesperrt':'<svg><use href="#play"/></svg>'+(slot?'Weiter · '+slot.g.level:'Spielen');
     $('start').disabled=locked;
@@ -217,12 +228,13 @@
   }
   function begin(id){
     if(id==='endless'&&!data.endless)return;
-    const seed=crypto.getRandomValues(new Uint32Array(1))[0];
+    const seed=id==='daily'?day():crypto.getRandomValues(new Uint32Array(1))[0];
     enter(GM.create(id,1,0,2,seed));
   }
   function start(){
     if(scene!=='menu'||$('start').disabled)return;
     if(mode==='practice')return exercises();
+    refreshDay();
     const run=data.runs[mode];
     if(run)enter(GM.restore(run.g),run.start);
     else begin(mode);

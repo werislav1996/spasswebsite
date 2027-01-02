@@ -11,6 +11,7 @@
     const data = {
       version: 2,
       classic: 0,
+      strict: 0,
       best: 0,
       bank: 0,
       runs: 0,
@@ -53,6 +54,7 @@
       }
       if (valid(v)) {
         data.classic = count(current ? v.classic : v.best);
+        data.strict = count(v.strict);
         data.best = current ? count(v.best) : 0;
         data.runs = count(v.runs);
         data.bank = count(v.bank);

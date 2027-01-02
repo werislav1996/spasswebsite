@@ -278,3 +278,25 @@ test('A jump onto the returning sponge stays on deck through a rewind and both l
   assert.equal(e.cats[0].state,'walk');
   assert.ok(e.cats[0].x>=730);
 });
+
+test('Sandkasten · freie Ortswahl, Schräge und zeitgesteuerter Durchbruch',()=>{
+  for(const tool of ['dig','burst','tunnel'])for(const when of [7,15]){
+    let e=new Engine(TD.workshop).start();
+    e.step(when);
+    assert.ok(e.preview(1,tool).valid);
+    assert.ok(e.assign(1,tool).ok);
+    e.step(1);
+    e=roundTrip(e);
+    if(tool==='burst'){
+      e.step(1.9);
+      assert.equal(e.terrain.filter(r=>r.removed).length,0);
+    }
+    e.step(2);
+    const removed=e.terrain.filter(r=>r.removed);
+    assert.equal(removed.length,tool==='burst'?15:6);
+    assert.equal(removed.at(-1).x-removed[0].x,tool==='tunnel'?120:tool==='dig'?40:160);
+    e.step(70);
+    assert.equal(e.saved,5);
+    assert.equal(e.phase,'won');
+  }
+});

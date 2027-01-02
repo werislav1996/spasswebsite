@@ -248,7 +248,8 @@
   }
   function move(g,k,dt,path){
     const p=g.p, h=(+!!k.right)-(+!!k.left), v=(+!!k.up)-(+!!k.down), fast=p.powers.speed?1.4:1;
-    p.buffer=k.jumpPress?.14:Math.max(0,p.buffer-dt);
+    const heavy=g.mode==="automat" && p.powers.hammer>0;
+    p.buffer=heavy?0:k.jumpPress?.14:Math.max(0,p.buffer-dt);
     p.grip=k.usePress?.18:Math.max(0,p.grip-dt);
     if(p.floor){p.coyote=.095;p.carry=beltSpeed(g,p.floor)+p.floor.dx/dt}
     else p.coyote=Math.max(0,p.coyote-dt);
@@ -259,7 +260,7 @@
     p.idle=h||v||k.jump||k.use?0:p.idle+dt;
     if(p.idle>5)say(g,"wait");
     p.duck=!!(p.floor && v<0 && !h);
-    if(!p.detach && !p.ladder && !p.rope && !p.edge && v){
+    if(!heavy && !p.detach && !p.ladder && !p.rope && !p.edge && v){
       const l=g.ladders.find(l=>ladderInReach(g,l,v));
       if(l){
         stopFlight(p);p.lastClick=null;

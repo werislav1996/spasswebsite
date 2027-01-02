@@ -192,7 +192,7 @@
   function newCare() {
     return {
       neglect: 0, treated: false, rested: false, litter: false,
-      discipline: 50, scolded: false, habits: [0, 0, 0], nature: -1,
+      discipline: 50, scolded: false, habits: [0, 0, 0], nature: -1, form: -1,
       night: 0, events: [],
     };
   }
@@ -338,11 +338,21 @@
       !subset(s.events, memories.length) || s.events.some((i) => i < 8) ||
       s.seen.some((i) => i >= 8 && !s.events.includes(i))
     ) throw new Error('Ungültige Pflegeangaben');
+    // Alte Spielstände behalten Bindung und Orden. Die Erwachsenenform bleibt dauerhaft.
+    if (s.bind < 18) s.form = -1;
+    else if (!Number.isInteger(s.form) || s.form < 0 || s.form > 3) s.form = growthForm(s);
     return s;
   }
   function note(s, text, now) {
     s.log.unshift({ time: now, text });
     s.log.length = Math.min(30, s.log.length);
+  }
+  const forms = ['Wirbelwind', 'Chefkoch', 'Kuschelkönig', 'Chefkater'];
+  const gifts = ['Eine erfolgreiche Spielrunde kostet nur 5 Energie.', 'Nach dem Essen bleibt das Zimmer sauber.',
+    'Kraulen bringt auch 4 Energie.', 'Putzen bringt zusätzlich 4 Laune.'];
+  function growthForm(s) {
+    const best = Math.max(...s.habits);
+    return best && s.habits.indexOf(best) === s.habits.lastIndexOf(best) ? s.habits.indexOf(best) : 3;
   }
   function age(s) {
     const b = s.bind;
@@ -351,10 +361,11 @@
       ? { name: 'Kätzchen', step: 0, goal: 6, medals }
       : b < 18
         ? { name: 'Halbstarker', step: 1, goal: 18, medals }
-        : { name: 'Chefkater', step: 2, goal: 30 + medals * 12, medals };
+        : { name: forms[s.form] || forms[3], step: 2, goal: 30 + medals * 12, medals };
   }
   function bond(s, now) {
     s.bind++;
+    if (s.bind === 18) s.form = growthForm(s);
     if (s.bind === 6 || s.bind === 18 || (s.bind > 18 && (s.bind - 18) % 12 === 0)) {
       const a = age(s);
       const reward = a.medals ? 'Napforden Nr. ' + a.medals + '!' : 'Ted ist jetzt ' + a.name + '!';
@@ -626,9 +637,11 @@
       : cuddle ? '«Bleib noch ein bisschen!» Laune +18.' : '';
     const needed = s.hungry[i] && s.stats[i] < 45;
     adjust(s, i, [gourmet ? 45 : 40, cuddle ? 18 : 12, 45][i]);
+    if (s.form === 2 && i === 1) adjust(s, 3, 4);
+    if (s.form === 3 && i === 2) adjust(s, 1, 4);
     if (needed && s.stats[i] >= 45 && i < 2) learn(s, i + 1, now);
     if (i === 0) {
-      adjust(s, 2, -5);
+      if (s.form !== 1) adjust(s, 2, -5);
       meal(s, now, 'Du');
     }
     note(
@@ -955,7 +968,7 @@
         weekly = progress(s, now, 0) || (mode >= 3 && progress(s, now, 2));
         s.playedRounds++;
         adjust(s, 1, 20);
-        adjust(s, 3, -8);
+        adjust(s, 3, s.form === 0 ? -5 : -8);
         const goal = games[mode].target;
         fish = 1 + Number(r.score >= goal / 2) + Number(r.score >= goal);
         s.fish += fish;
@@ -972,7 +985,7 @@
   const api = {
     key,
     v2Key,
-    traits,
+    traits, forms, gifts, growthForm,
     visit,
     health,
     manners,

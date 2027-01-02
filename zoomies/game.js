@@ -261,6 +261,7 @@
       btn('campaign', 'Kampagne', true) +
         btn('trial', 'Zeitrennen<small>Gegen deine persönliche Bestzeit</small>') +
         btn('damage', 'Schadensjagd<small>Wie teuer wird Teds Ausflug?</small>') +
+        btn('scatter', 'Endlos · Alles verlieren<small>Treffer leeren den Vorrat. Fang bis zu 16 Fischlis auf! · ' + save.scatter + ' m</small>') +
         btn('endless', 'Endlos-Zoomies<small>Bestweite · ' + save.endless + ' m</small>') +
         '<button id="rush" ' +
         (!count ? 'disabled' : '') +
@@ -273,6 +274,7 @@
         campaign: () => select('campaign'),
         trial: () => select('time'),
         damage: () => select('damage'),
+        scatter: () => start(0, 'endless', true),
         endless: () => start(0, 'endless'),
         rush: () => {
           rush = unlockedBosses().map((l) => l.id);
@@ -509,7 +511,7 @@
       nextLine = time + 5.1;
     }
   }
-  function start(id, mode = 'campaign') {
+  function start(id, mode = 'campaign', scatter = false) {
     sound.unlock();
     sound.pause(false);
     sound.barStep = 0;
@@ -517,6 +519,7 @@
     const l = id === -1 ? Z.training : Z.levels[id];
     const level = mode === 'rush' ? { ...l, score: 'B90 ! boss' } : l;
     m = new Z.Race(level, mode, event);
+    m.loseAll = scatter;
     if (m.map.table) Z.panorama(m.map.table.name);
     for (const scene of m.map.branch?.scenes || []) Z.panorama(scene.name);
     m.skin = save.skin;
@@ -530,7 +533,7 @@
     nextLine = 1.1;
     $('level').textContent =
       (id >= 0 && mode !== 'endless' ? number(id) + ' · ' : '') +
-      (mode === 'endless' ? modeNames.endless : l.name);
+      (scatter ? 'Alles verlieren' : mode === 'endless' ? modeNames.endless : l.name);
     const card = $('introCard');
     card.firstElementChild.textContent =
       mode === 'damage'
@@ -559,7 +562,7 @@
     dialog(
       'Pause',
       '<h2>' +
-        (m.mode === 'endless' ? modeNames.endless : m.level.name) +
+        (m.loseAll ? 'Alles verlieren' : m.mode === 'endless' ? modeNames.endless : m.level.name) +
         '</h2><p>' +
         challenge(m.level, m.mode) +
         '</p>' +
@@ -572,7 +575,7 @@
         btn('retry', 'Neu starten') +
         btn('config', 'Steuerung & Optionen') +
         btn('quit', 'Hauptmenü'),
-      { resume, retry: () => start(m.level.id, m.mode), config: () => options(pause), quit: home },
+      { resume, retry: () => start(m.level.id, m.mode, m.loseAll), config: () => options(pause), quit: home },
       resume,
     );
   }

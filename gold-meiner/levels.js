@@ -229,6 +229,11 @@
     const endless = mode === 'endless';
     const count = layoutVersion === 1 ? 5 : shafts.length;
     const variant = endless ? endlessVariant(level, seed, count) : 0;
+    // Same campaign difficulty, independent of the player's local timezone.
+    if (mode === 'daily') {
+      const flags = mix(seed + 113 * level);
+      return parseField(fields[level - 1].slice(2).join(' '), seed, level, !!(flags & 1), !!(flags & 2));
+    }
     const field = mode === 'practice' ? training : endless ? shafts[variant % count] : fields[level - 1];
     const entries = field.slice(mode === 'hard' ? 1 : 2).join(' ');
     return parseField(entries, seed, level, variant % (2 * count) >= count, variant >= 2 * count);

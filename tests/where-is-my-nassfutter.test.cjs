@@ -294,3 +294,19 @@ test('Identisch terminierte Gesten und Pumpenhübe bei 30, 60 und 120 Hz Anzeige
     for(const hz of [30,120])assert.deepEqual(replay(id,hz),expected,'Level '+id+' bei '+hz+' Hz');
   }
 });
+
+test('Dampfküche · Schacht staut Dampf, am Kühler wird er wieder flüssig',()=>{
+  const e=new NF.Engine(1,true);
+  const d=e.devices[0];
+  stroke(e,[[270,490],[270,150]]);
+  stroke(e,[[90,330],[90,75]]);
+  stroke(e,[[212,332],[212,250]]);
+  runTicks(e,330);
+  assert.ok(d.steam.some(n=>n>0));
+  assert.equal(e.bowl.filled,0);
+  assert.equal(e.challengeWon,false);
+  stroke(e,[[212,245],[212,142]]);
+  runTicks(e,1200);
+  assert.equal(e.status,'won');
+  assert.equal(e.challengeWon,true);
+});

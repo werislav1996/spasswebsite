@@ -71,6 +71,7 @@
     buzz: 'Kurze Vibration',
     fineTouch: 'Präzision bei langsamer Fingerbewegung',
     hover: 'Maus ohne Klicken',
+    lock: 'Maus per Klick einfangen · Esc löst',
   };
   const levels = {
     musicVolume: 'Musik',
@@ -95,6 +96,7 @@
     buzz: false,
     fineTouch: true,
     hover: true,
+    lock: false,
     sensitivity: 1.14,
   };
   const data = {
@@ -254,6 +256,7 @@
     persist();
   }
   function clear() {
+    if (document.pointerLockElement === canvas) document.exitPointerLock();
     keys.clear();
     if (touch && canvas.hasPointerCapture?.(touch.id)) canvas.releasePointerCapture(touch.id);
     touch = null;
@@ -875,11 +878,21 @@
     const k = e.target.dataset.pref;
     if (!(k in prefs)) return;
     prefs[k] = e.target.type === 'range' ? Number(e.target.value) : e.target.checked;
+    if (k === 'lock' && prefs.lock) {
+      prefs.hover = true;
+      panel.querySelector('[data-pref="hover"]').checked = true;
+    } else if (k === 'hover' && !prefs.hover) {
+      prefs.lock = false;
+      panel.querySelector('[data-pref="lock"]').checked = false;
+    }
     if (k in levels) e.target.nextElementSibling.textContent = Math.round(100 * prefs[k]) + ' %';
     sound.apply();
     persist();
   });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  document.addEventListener('pointerlockerror', () => {
+    if (mode === 'run') banner('Maus frei · ohne Klick steuern', 2);
+  });
   canvas.addEventListener('pointerdown', (e) => {
     if (mode !== 'run' || e.button !== 0 || touch) return;
     const time = inputTime(e);
@@ -887,6 +900,12 @@
     view.skipIntro?.();
     advance(time);
     e.preventDefault();
+    if (prefs.lock && prefs.hover && e.pointerType === 'mouse' && canvas.requestPointerLock) {
+      if (document.pointerLockElement !== canvas) {
+        try { canvas.requestPointerLock()?.catch(() => {}); } catch { banner('Maus frei', 2); }
+      }
+      return;
+    }
     canvas.setPointerCapture(e.pointerId);
     touch = { id: e.pointerId, x: e.clientX, y: e.clientY, time };
   });
@@ -924,6 +943,8 @@
   }
   function samples(e) {
     if (mode !== 'run') return;
+    if (document.pointerLockElement === canvas)
+      return hover(e, e.movementX, e.movementY);
     const points = e.getCoalescedEvents?.();
     if (points?.length) {
       for (const point of points) drag(point);

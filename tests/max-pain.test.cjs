@@ -139,8 +139,19 @@ console.log('Bullet time, recharge, collision, camera, limits, 26 weapons / swit
       run = new Game(0, difficulty, (t) => events.push(t));
     run.p.hp = 22;
     run.heal();
-    assert.equal(run.p.hp, 76);
+    assert.equal(run.p.hp, 22);
     assert.equal(run.p.med, 2);
+    tick(run, 1);
+    assert(Math.abs(run.p.hp - 49) < 1e-6);
+    const restored = new Game(0, difficulty, () => {}, {}, run.snapshot());
+    tick(restored, 1);
+    assert(Math.abs(restored.p.hp - 76) < 1e-6);
+    tick(run, 1);
+    assert(Math.abs(run.p.hp - 76) < 1e-6);
+    run.heal();
+    run.heal();
+    assert.equal(run.p.med, 1);
+    assert(Math.abs(run.p.healing - 24) < 1e-6);
     run.shots.push({
       x: 0,
       y: 1,

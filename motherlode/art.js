@@ -964,6 +964,34 @@ const Art = (() => {
     }
     const x = X(64.5),
       y = Y(CORE - 3.45) + sin(t * 2) * 4;
+    const boss = g.s.warden;
+    if (boss) {
+      const target = X(g.anchor + .5);
+      const red = boss.aim !== null;
+      const ink = red ? '#ff6355' : '#cb90f8';
+      for (let j = -3; j <= 3; j++) {
+        for (let k = 0; k < 14; k++) {
+          const a = k / 14;
+          dot(x + u * (j * (.2 + a * .68) + a * sin(t * 4 + j + a * 6) * .42),
+            y + u * (.3 + a * 1.25 + a * sin(t * 3 + j) * .34), u * (.22 - a * .12), ink);
+        }
+      }
+      dot(x, y, u * 1.03, '#732b78', ink, 3);
+      for (const side of [-1, 1]) {
+        dot(x + side * u * .42, y, .3 * u, '#fff9d1');
+        dot(x + side * u * .42, y + .09 * u, .15 * u, '#151421');
+      }
+      if (red) {
+        const strike = X(boss.aim);
+        box(strike - u * 1.1, base - 5 * u, 2.2 * u, 5 * u, '#fe29354d', '#ff5144');
+        const reach = (1 - boss.timer / 1.3) ** 4;
+        box(strike - u * .52, base - 5 * u, 1.04 * u, (1 + reach * 4) * u, ink);
+        text('!', strike, base - u * 2, u, '#fff2bf');
+      }
+      box(target - u * .6, base - u * .21, 1.2 * u, u * .21, '#f5ce40');
+      text('↓', target, base - u * (1.45 + .12 * sin(t * 6)), u, '#fff8a3');
+      return;
+    }
     can(x, y, u * 2.48, t);
     if (g.s.locks === 3) return;
     const press = X(g.pressX);

@@ -112,6 +112,7 @@ function hall(w) {
   return rack().map((a) => pin(s, a.x, a.z))
 }
 export function create({
+  cpu = 0,
   w,
   P,
   option,
@@ -156,7 +157,7 @@ export function create({
   tools.innerHTML =
     '<button aria-label="Links" data-d="-1">◀</button><button aria-label="Rechts" data-d="1">▶</button>'
   const adjust = (e) => {
-    if (phase === 'ready' && held === null && e.target.dataset.d)
+    if (!(cpu && who) && phase === 'ready' && held === null && e.target.dataset.d)
       start = clamp(start + Number(e.target.dataset.d) * 0.045, -0.47, 0.47)
   }
   tools.addEventListener('click', adjust)
@@ -281,7 +282,7 @@ export function create({
     b.result = r
   }
   function input(type, s) {
-    if (phase !== 'ready') return
+    if (phase !== 'ready' || (cpu && who && s.id !== 'cpu')) return
     if (type === 'down' && held === null) {
       held = s.id
       s.initial = aim
@@ -323,6 +324,15 @@ export function create({
     step(dt) {
       t += dt
       age += dt
+      if (cpu && who && phase === 'ready' && age > 1.25) {
+        const pin = pins.find(p => !p.off && p.angle < 0.4)
+        start = 0
+        aim = clamp((pin?.x || 0) + (Math.random() - 0.5) * (0.8 - 0.13 * cpu), -0.5, 0.5)
+        const move = { id: 'cpu', dx: 0, dy: 0.31, age: 0.41, back: 0.22,
+          path: [[0, -0.22, 0.16], [0, 0.31, 0.41]] }
+        input('down', move)
+        input('up', move)
+      }
       if (phase === 'release' && age > 0.22) {
         phase = 'roll'
         age = 0

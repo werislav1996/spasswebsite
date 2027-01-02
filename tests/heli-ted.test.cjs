@@ -1040,3 +1040,14 @@ test('Ted recoils, spins down and reloads on his own clock, switching guns cance
       assert.equal(p[key], 0, key);
   }
 });
+
+test('Single-life scores exclude deaths and checkpoint starts', () => {
+  const g=create(); g.win=true;
+  assert.equal(g.report().singleLife,true);
+  g.saveCheckpoint();
+  const resumed=create({checkpoint:g.checkpoint});
+  resumed.win=true;
+  assert.equal(resumed.report().singleLife,false);
+  g.stats.deaths=1;
+  assert.equal(g.report().singleLife,false);
+});

@@ -171,6 +171,13 @@
       $('#import').click();
       return;
     }
+    if ((a === 'challenge' || a === 'leaveVault') && UI.page === 'vault') {
+      if (a === 'challenge') game.awaken();
+      else game.interact();
+      UI.close();
+      drain();
+      return;
+    }
     if (a === 'rescueNow') {
       game.rescue('Angeforderte Bergung');
       drain();
@@ -196,7 +203,10 @@
     if (!running()) return;
     if (a === 'use' && !game.use(i)) UI.note('Gerät momentan nicht einsetzbar.');
     if (a === 'special' && !game.special()) UI.note('Impuls benötigt 50 Energie.');
-    if (a === 'interact') game.interact();
+    if (a === 'interact') {
+      if (game.atVault && !game.s.wardenDown) return UI.open('vault');
+      game.interact();
+    }
     drain();
     if (a === 'interact' || a === 'use') persist();
   }

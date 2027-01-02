@@ -25,7 +25,7 @@ h1{margin:0 -3% 3.7%;line-height:0;transform:rotate(-3deg)}
 .tile{height:clamp(49px,7.85vh,80px);padding:0 5% .19em;border-radius:clamp(14px,2.2vh,24px);justify-content:flex-start;gap:.7em;font-size:clamp(17px,min(1.78vw,2.99vh),29px);letter-spacing:-.035em;font-weight:950;box-shadow:inset 0 -5px #e5dabe,0 5px var(--ink),0 9px 9px #10283d40}
 .tile .art{width:1.57em;height:1.57em;stroke-width:2.1}
 .tile .go{margin-left:auto;width:.97em;height:.97em;stroke-width:3.35}
-.primary,.action.primary{background:linear-gradient(#ffe573 0%,#ffd543 32%,#ffbc28 100%);box-shadow:inset 0 -6px #ee8c19,inset 0 3px #fff29f,0 5px var(--ink),0 10px 10px #1e324431}
+.primary,.action.primary,.tile.highlight{background:linear-gradient(#ffe573 0%,#ffd543 32%,#ffbc28 100%);box-shadow:inset 0 -6px #ee8c19,inset 0 3px #fff29f,0 5px var(--ink),0 10px 10px #1e324431}
 #extras{grid-template-columns:.91fr 1.17fr;margin-top:clamp(12px,2.13vh,24px);gap:.73rem}
 #extras .tile{height:clamp(45px,6.5vh,66px);font-size:clamp(14px,min(1.37vw,2.2vh),21px);gap:.37em;border-radius:16px;justify-content:center}
 @media(hover:hover){button:not(:disabled):hover,a.control:hover{filter:brightness(1.06);transform:translateY(-2px) scale(1.023)}}
@@ -129,7 +129,7 @@ span.task b{display:block;margin-bottom:.2em;font-weight:950;color:#166866}
   #message{top:70px}#effect{top:105px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-/* Seven modes in four rows keep the animated crossing visible. */
+/* Eight modes in four rows keep the animated crossing visible. */
 #modes{grid-template-columns:1fr 1fr;gap:clamp(9px,1.65vh,18px) clamp(9px,1vw,18px)}
 #modes,#extras{width:96%}
 #extras{grid-template-columns:1fr 1fr}

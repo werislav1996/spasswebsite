@@ -26,7 +26,7 @@ button[aria-pressed=true],button[aria-pressed=true]:hover{background:#e5efff;box
 button[data-do=red][aria-pressed=true]{background:#fff1ef;box-shadow:inset 0 0 0 1.6px #ef7266}
 button[data-do=green][aria-pressed=true]{background:#e3f9ed;box-shadow:inset 0 0 0 1.6px #4fb992}
 svg{display:block;width:23px;height:23px;flex:none}
-#sheet{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNyIgaGVpZ2h0PSIyNyIgdmlld0JveD0iMCAwIDI3IDI3Ij4NCiAgPGcgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj4NCiAgICA8cGF0aCBkPSJNMTMuNSAyLjV2Nm0wIDEwdjZNMi41IDEzLjVoNm0xMCAwaDYiIHN0cm9rZT0iIzEwMWMzMCIgc3Ryb2tlLXdpZHRoPSI0LjUiLz4NCiAgICA8cGF0aCBkPSJNMTMuNSAyLjV2Nm0wIDEwdjZNMi41IDEzLjVoNm0xMCAwaDYiIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMi4xIi8+DQogIDwvZz4NCiAgPGNpcmNsZSBjeD0iMTMuNSIgY3k9IjEzLjUiIHI9IjEuOCIgZmlsbD0iI2ZmZGE2YiIgc3Ryb2tlPSIjMTAxYzMwIiBzdHJva2Utd2lkdGg9IjEuMiIvPg0KPC9zdmc+DQo=") 13 13,crosshair}
+#sheet{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNyIgaGVpZ2h0PSIyNyIgdmlld0JveD0iMCAwIDI3IDI3Ij4KICA8ZyBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiPgogICAgPHBhdGggZD0iTTEzLjUgMi41djZtMCAxMHY2TTIuNSAxMy41aDZtMTAgMGg2IiBzdHJva2U9IiMxMDFjMzAiIHN0cm9rZS13aWR0aD0iNC41Ii8+CiAgICA8cGF0aCBkPSJNMTMuNSAyLjV2Nm0wIDEwdjZNMi41IDEzLjVoNm0xMCAwaDYiIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMi4xIi8+CiAgPC9nPgogIDxjaXJjbGUgY3g9IjEzLjUiIGN5PSIxMy41IiByPSIxLjgiIGZpbGw9IiNmZmRhNmIiIHN0cm9rZT0iIzEwMWMzMCIgc3Ryb2tlLXdpZHRoPSIxLjIiLz4KPC9zdmc+Cg==") 13 13,crosshair}
 #sheet[data-tool=pan]{cursor:grab}
 #sheet[data-tool=start]{cursor:move}
 #sheet[data-tool=select],.riding #sheet{cursor:default}
@@ -2228,6 +2228,8 @@ FR.tedPhotos = {
     const world=p=>g.world(p.x,p.y);
     const screen=p=>({x:p.clientX,y:p.clientY});
     const zoom=()=>g.camera.z;
+    const hidden=type=>type==='green'?g.prefs.hideArt:g.prefs.hideRoad;
+    const locked=type=>hidden(type)||(type==='green'?g.prefs.lockArt:g.prefs.lockRoad);
     const selected=()=>e.sel.size+e.obj.size;
     const onGrip=(p,touch)=>e.bend&&distance(p,e.bend.mid)<
       Math.min((touch?19:11)/zoom(),distance(p,e.bend.a),distance(p,e.bend.b));
@@ -2235,6 +2237,7 @@ FR.tedPhotos = {
       let best=9/zoom(),hit=null;
       if(g.prefs.magnet&&!skip){
         for(const l of g.track.lines){
+          if(hidden(l.type))continue;
           const a=Math.hypot(p.x-l.x1,p.y-l.y1),b=Math.hypot(p.x-l.x2,p.y-l.y2);
           if(a<best){best=a;hit=start(l)}
           if(b<best){best=b;hit=end(l)}
@@ -2289,6 +2292,7 @@ FR.tedPhotos = {
       const list=object?t.objects:t.lines;
       if(object&&t.challenge)return -1;
       for(let i=list.length-1;i>=(object?0:min);i--){
+        if(!object&&locked(list[i].type))continue;
         const d=object?distance(p,list[i]):gap(p,list[i]);
         if(d<best){best=d;index=i}
       }
@@ -2317,7 +2321,7 @@ FR.tedPhotos = {
       }else{
         const group=t.lines[i].group;
         for(let k=F.fixed(t);k<t.lines.length;k++){
-          if(t.lines[k].group===group){
+          if(t.lines[k].group===group&&!locked(t.lines[k].type)){
             if(shift&&active)e.sel.delete(k);else e.sel.add(k);
           }
         }
@@ -2327,7 +2331,7 @@ FR.tedPhotos = {
     function moved(d,p){
       const t=g.track,dx=p.x-d.first.x,dy=p.y-d.first.y,v=d.node;
       const lines=t.lines.map((l,i)=>{
-        if(i<F.fixed(t))return l;
+        if(i<F.fixed(t)||locked(l.type))return l;
         if(v){
           const a=l.x1===v.x&&l.y1===v.y,b=l.x2===v.x&&l.y2===v.y;
           if(!a&&!b)return l;
@@ -2378,6 +2382,10 @@ FR.tedPhotos = {
       if(op==='curve'&&onGrip(p,ev.pointerType==='touch'))op='bend';
       if(op==='curve')e.bend=null;
       if(!t.challenge&&['select','pen','line','curve'].includes(op)&&Math.abs(p.x-t.start.x)<24&&p.y-t.start.y>-60&&p.y-t.start.y<4)op='ted';
+      if(['pen','line','curve','bend'].includes(op)&&locked(op==='bend'?e.bend.color:e.color)){
+        g.notice('Ebene gesperrt. Unter Einstellungen → Ebenen freigeben.');
+        return;
+      }
       const d=e.drag={op,first:p,last:p,pos,camera:{...g.camera},id:ev.pointerId};
       e.hover=p;
       if(op==='pan'||op==='bend')canvas.style.cursor='grabbing';
@@ -2458,7 +2466,7 @@ FR.tedPhotos = {
       }
       else if(d.op==='marquee'){
         const a=d.first, inside=v=>(v.x-a.x)*(v.x-p.x)<=0&&(v.y-a.y)*(v.y-p.y)<=0;
-        t.lines.forEach((l,i)=>{if(i>=F.fixed(t)&&inside(start(l))&&inside(end(l)))e.sel.add(i)});
+        t.lines.forEach((l,i)=>{if(i>=F.fixed(t)&&!locked(l.type)&&inside(start(l))&&inside(end(l)))e.sel.add(i)});
         if(!t.challenge)t.objects.forEach((o,i)=>{if(inside(o))e.obj.add(i)});
       }else if(d.op==='erase'){
         if(d.lines.size||d.objects.size)apply(g.preview);
@@ -2706,7 +2714,7 @@ FR.tedPhotos = {
         }
         let prev,acc=80;
         for(const l of t.lines){
-          if(l.type==='green')continue;
+          if(l.type==='green'||g.prefs.hideRoad)continue;
           if(l.group!==prev)acc=80;
           acc+=Math.hypot(l.x2-l.x1,l.y2-l.y1)*z;
           if(acc>=80){arrow(c,l,z,-10);acc=0}
@@ -2767,12 +2775,15 @@ FR.tedPhotos = {
       const editing=g.mode==='edit', t=editing?g.preview||g.track:g.ride.track;
       const {x,y,z}=g.camera, k=ratio*z,tx=canvas.width/2-x*k,ty=canvas.height/2-y*k;
       const mono=!editing&&g.prefs.dark;
-      const key=[x,y,z,editing,mono].join('/');
+      const {hideRoad,hideArt}=g.prefs;
+      const key=[x,y,z,editing,mono,hideRoad,hideArt].join('/');
       if(cacheKey!==key||lastLines!==t.lines){
         paper.resetTransform();F.drawPaper(paper,cache.width,cache.height,mono);
         if(editing)grid(tx,ty,z);
         paper.setTransform(k,0,0,k,tx,ty);
-        tracks(paper,t.lines,z,g.w,g.h,g.camera,mono);
+        const visible=editing&&(hideRoad||hideArt)?
+          t.lines.filter(l=>l.type==='green'?!hideArt:!hideRoad):t.lines;
+        tracks(paper,visible,z,g.w,g.h,g.camera,mono);
         cacheKey=key;lastLines=t.lines;
       }
       c.resetTransform();c.drawImage(cache,0,0);c.setTransform(k,0,0,k,tx,ty);c.lineCap=c.lineJoin='round';
@@ -2882,12 +2893,12 @@ FR.tedPhotos = {
   const F=globalThis.FR,$=selector=>document.querySelector(selector);
   const panel=$('#panel'),content=$('#content'), warning=$('#warning');
   const key='nassfutter.feline-rider.settings.v1';
-  const settings={smooth:.48,magnet:true,dark:false,sfx:.58,music:.22,solved:[],mastered:[]};
+  const settings={hideRoad:false,hideArt:false,lockRoad:false,lockArt:false,smooth:.48,magnet:true,dark:false,sfx:.58,music:.22,solved:[],mastered:[]};
   try{
     const saved=JSON.parse(localStorage.getItem(key));
     if(saved){
       for(const k of ['smooth','sfx','music'])if(Number.isFinite(saved[k])&&saved[k]>=0&&saved[k]<=1)settings[k]=saved[k];
-      for(const k of ['magnet','dark'])if(typeof saved[k]==='boolean')settings[k]=saved[k];
+      for(const k of ['magnet','dark','hideRoad','hideArt','lockRoad','lockArt'])if(typeof saved[k]==='boolean')settings[k]=saved[k];
       if(Array.isArray(saved.solved))settings.solved=saved.solved.filter(n=>Number.isInteger(n)&&n>=1&&n<=15);
       if(Array.isArray(saved.mastered))settings.mastered=[...new Set(saved.mastered.filter(n=>
         Number.isInteger(n)&&F.masteries[n]&&settings.solved.includes(n)))];
@@ -2958,6 +2969,9 @@ FR.tedPhotos = {
       const slider=(k,label)=>'<label class="row">'+label+'<input type="range" data-pref="'+k+'" min="0" max="100" value="'+Math.round(settings[k]*100)+'"></label>';
       const option=(k,label)=>'<label class="row">'+label+'<input type="checkbox" data-pref="'+k+'" '+(settings[k]?'checked':'')+'></label>';
       show('Einstellungen',slider('smooth','Glättung beim Zeichnen')+option('magnet','Linienenden einrasten')+
+        '<h3>Ebenen im Editor</h3>'+option('hideRoad','Fahrbahn ausblenden')+option('lockRoad','Fahrbahn sperren')+
+        option('hideArt','Deko ausblenden')+option('lockArt','Deko sperren')+
+        '<p>Unsichtbare Linien sind gesperrt. Bei der Fahrt sind beide Ebenen sichtbar.</p>'+
         option('dark','Dunkle Linien bei der Fahrt')+slider('sfx','Geräusche')+slider('music','Musik')+
         '<div class="row"><button data-do="full">Vollbild umschalten</button><button data-do="help">Steuerung</button><button data-do="close" class="cta">Fertig</button></div>');
     }
@@ -3092,6 +3106,7 @@ FR.tedPhotos = {
     panel.addEventListener('input',ev=>{
       const k=ev.target.dataset.pref;
       if(!k)return;
+      if(/^(lock|hide)/.test(k)){g.editor.reset();g.ui()}
       settings[k]=ev.target.type==='checkbox'?ev.target.checked:+ev.target.value/100;
       g.audio.mix(settings.sfx,settings.music);savePrefs();
     });

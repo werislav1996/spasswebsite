@@ -780,7 +780,7 @@
     text('resultScore', points(r.score));
     text('resultTime', nowTime(r.time));
     text('resultKills', r.kills);
-    text('resultRescue', r.rescued);
+    text('resultRescue', r.rescued === r.rescueChain ? r.rescued : r.rescued + ' · Serie ' + r.rescueChain);
     text('resultAccuracy', Math.round(clamp(finite(r.accuracy), 0, 100)) + '%');
     text('resultBest', points(records[game.mission.id].score));
     show('nextMission', r.won && !last);

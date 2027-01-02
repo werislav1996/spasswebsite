@@ -7,7 +7,7 @@ import {crew,profile,settle,buy,awards,achievements,unlock,blueprints,applyBluep
 import {read,write,decode,reset} from './storage.js'
 import {build,improve,repair,sell,buildingRange,placeReason,power,repairCost,improveCost} from './combat.js'
 import {spawn} from './director.js'
-import {menu,choice,hud,updateHUD,buildView,eventView,condition,buildingTab,supplyState} from './views.js'
+import {missingPartners,menu,choice,hud,updateHUD,buildView,eventView,condition,buildingTab,supplyState} from './views.js'
 import {controls} from './input.js'
 
 const $=id=>document.getElementById(id)
@@ -221,6 +221,10 @@ function dispatch(cmd){
   if(op==='yes'||op==='no'){if(decide(s,op==='yes'))sync();return}
   if(op==='ban'){v.ban=!v.ban;show('choice');return}
   if(['pick','skip','roll'].includes(op)){
+    if(op==='pick'&&!v.ban&&s.cards[i]){
+      const missing=missingPartners(s,s.cards[i])
+      if(missing.length&&!confirm('Letzter Passivplatz! Mit '+s.cards[i].name+' fehlen diese Partner für die Evolution:\n'+missing.join('\n')+'\nTrotzdem wählen?'))return
+    }
     if(choose(s,i,v.ban&&op==='pick'?'ban':op))sync()
     return
   }

@@ -368,6 +368,8 @@
   function offer() {
     const list = g.choices
       .map((o, i) => {
+        if (o.key === 'masterShield')
+          return `<button data-act="pick:${i}" class="card">${art('perk', perks.find(t=>t.key==='shield').id)}<span class="num">${i+1}</span><strong>Meisterbonus</strong><p>+30 Schild bis maximal 180.</p><small>Einmaliger Schutz</small></button>`;
         const pair = perks.find((t) => t.key === o.pair);
         return `<button data-act="pick:${i}" class="card">${art('perk', o.id)}<span class="num">${i + 1}</span><strong>${o.name}</strong><p>${o.desc}</p><small>Stufe ${g.k[o.key]} / ${o.max}${g.k[o.pair] ? ' · Kombi mit ' + pair.name : ''}</small></button>`;
       })

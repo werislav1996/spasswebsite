@@ -592,3 +592,17 @@ test('A shielded hit during either transfer invalidates the goal even if Ted rea
     assert.ok(interrupted && landed && m.stats.guards === 1 && m.done && !m.taskDone);
   }
 });
+
+test('Alles verlieren streut höchstens 16 Fischlis, Schutz blockiert weiterhin', () => {
+  const m = new Zoomies.Race(Zoomies.levels[0],'endless');
+  m.loseAll=true;
+  m.p.safe=0;
+  m.shield=true;
+  m.fish=64;
+  m.hit();
+  assert.equal(m.fish,64);
+  m.p.safe=0;
+  m.hit();
+  assert.equal(m.fish,0);
+  assert.equal(m.drops.length,16);
+});

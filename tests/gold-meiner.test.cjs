@@ -811,3 +811,12 @@ test('20 alte und 40 neue Endlos-Replays schaffen die bisherigen Ziele ohne Hilf
     }
   }
 });
+
+test('Tagesmine reproduziert alle Felder und bleibt nach Laden identisch', () => {
+  for (let i=1;i<=25;i++) {
+    const g=GM.create('daily',i,0,2,20400);
+    assert.deepEqual(GM.create('daily',i,0,2,20400).objects,g.objects);
+    assert.deepEqual(wire(GM.restore(wire(g))),wire(g));
+    assert.equal(g.time,60);
+  }
+});

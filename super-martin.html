@@ -2,6 +2,7 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
+  <link rel="icon" href="assets/studio/favicon.png">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#10293f">
   <meta name="description" content="Super Martin und die WG auf Futtertour. Acht Welten, geheime Wege und die Nachtschicht der Geschäftsleitung. Für Tastatur und Touch.">
@@ -93,7 +94,7 @@
               <div><span>Joshi rufen / absteigen</span><kbd>C</kbd></div>
               <div><span>Kiste aufnehmen / werfen</span><kbd>↓ / X</kbd></div><div><span>Laufen</span><span><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd></span></div><div><span>Springen</span><span><kbd>Leertaste</kbd> / <kbd>Z</kbd></span></div><div><span>Sprinten</span><span><kbd>Shift</kbd> halten</span></div><div><span>Feuerball / Stinkefinger</span><span><kbd>X</kbd> / Touch <kbd>B</kbd></span></div><div><span>Tür, Hebel, Röhre &amp; Ducken</span><span><kbd>S</kbd> / <kbd>↓</kbd></span></div><div><span>Pause</span><span><kbd>Esc</kbd></span></div></div><div class="help-tips">
               <p><strong>Klein und gross</strong> · Ein Pilz oder Anzug macht Martin gross. Ein Treffer macht ihn wieder klein. Der Bogen um den Schild zeigt die verbleibende Schutzzeit. Lauf klein unter niedrigen Ziegeln hindurch und drücke ↓ auf dem grünen Rohr. Beim nächsten Treffer geht es ab der Fahne oder vom Start weiter, so oft du willst.</p>
-              <p><strong>Reserve</strong> · Beim Wechsel kommt dein bisheriger Anzug ins freie Fach. Drücke R oder tippe auf das Fach, um ihn anzuziehen. 100 Münzen bringen 2000 Bonuspunkte.</p>
+              <p><strong>Reserve</strong> · Beim Wechsel kommt dein bisheriger Anzug ins freie Fach. Drücke R oder tippe auf das Fach, um ihn anzuziehen. 100 Münzen bringen 2000 Bonuspunkte. Im optionalen Lebensmodus gibt es dafür auch ein Extraleben.</p>
               <p><strong>Gegner</strong> · Spring zweimal auf die Flügelkröte, bis nur der Panzer übrig bleibt. Stacheln und Schnappblüten überspringen. Schau das Gespenst an, damit es stillsteht. Warte beim Stampfer auf den Rückweg. Geh leise am Schläfer vorbei. Sprint weckt ihn, nach dem Ausrufezeichen greift er an.</p>
               <p><strong>Weltkarte</strong> · Ziel antippen oder Pfeile und Enter. Bild auf / ab wechselt die Welt. Ein goldenes Funkeln über zwei Münzen verrät einen Block. Von unten anstossen und am Tor ↓ drücken.</p>
               <p><strong>Mit Joshi</strong> · In den neuen Abschnitten nochmals in der Luft springen. Auf Pfotenplatten federt ihr hoch. C oder RUFEN holt Joshi nach dem Treffer zurück.</p>
@@ -117,7 +118,7 @@
   </main>
   <noscript><div class="no-script">Aktiviere JavaScript, um Super Martin zu spielen.</div></noscript>
   <script src="super-martin/routes.js?v=kontakt-20261219"></script>
-  <script src="super-martin/motion.js?v=kontakt-20261219"></script>
+  <script src="super-martin/motion.js?v=leben1"></script>
   <script src="super-martin/encounters.js?v=kontakt-20261219"></script>
   <script src="super-martin/art.js?v=kontakt-20261219"></script>
   <script src="super-martin/scenery.js"></script>
@@ -469,6 +470,9 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
     resume(){if(this.state.mode==='paused')this.state.mode='playing';}
     retry(){
       const s=this.state;if(s.mode!=='dead')return;
+      if(s.lives===0){
+        this.reset(s.id);this.state.lives=3;this.start();return;
+      }
       if(s.room&&this.outside){tour.retryRoom(this);return;}
       s.player=this.newPlayer(s.checkpointX);
       s.section=s.sections.filter(area=>area.x<=s.checkpointX).length-1;
@@ -506,7 +510,8 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
     coin(amount=1){const s=this.state;const before=Math.floor(s.coins/100);s.coins+=amount;s.totalCoins=s.coins;s.score+=amount*100;
       this.popup(center(s.player),s.player.y-(s.player.mounted?62:21),'+'+(amount*100),'#ffe36a');
       const hundreds=Math.floor(s.coins/100)-before;
-      if(hundreds){this.reward(center(s.player),s.player.y-44,2000*hundreds);this.emit('bonus');this.say('Münzbonus! +'+2000*hundreds,2.4);}else this.emit('coin');}
+      if(hundreds){this.reward(center(s.player),s.player.y-44,2000*hundreds);this.emit('bonus');if(s.lives!=null)s.lives+=hundreds;
+        this.say('Münzbonus! +'+2000*hundreds+(s.lives!=null?' · +'+hundreds+' Leben':''),2.4);}else this.emit('coin');}
 
     popup(x,y,text,color='#fff4ac'){this.state.particles.push({x,y,vx:0,vy:-46,text:String(text),life:.85,maxLife:.85,color,size:0});}
     reward(x,y,points,text){this.state.score+=points;this.popup(x,y,text||points);}
@@ -619,6 +624,7 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
       s.flash=.18;this.burst(center(p),p.y+25,'#ff8877',10);this.emit('hit');
     }
     die(reason){const s=this.state;if(s.mode!=='playing')return;s.deaths++;s.deathReason=reason;this.contact('Tod',reason);
+      if(s.lives>0)s.lives--;
       s.mode='dead';s.player.vx=0;s.player.vy=0;s.flash=.2;this.emit('death');}
 
     // @SM:MOUNT
@@ -2739,6 +2745,7 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
   const number = (value) => Math.max(0, Math.floor(Number(value) || 0));
   const formatTime = (value) => { const seconds = number(value); return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0'); };
   const readStorage = (key) => { try { return window.localStorage.getItem(key); } catch (_) { return null; } };
+  let limited=readStorage('super-martin:limited')==='true';
   const writeStorage = (key, value) => {
     try { window.localStorage.setItem(key, value); return true; }
     catch { toast('Speichern blockiert. Fortschritt bleibt nur in diesem Tab.',5500);return false; }
@@ -2830,6 +2837,17 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
         function render(){b.textContent=name+' · '+(audio[prop]?'Ein':'Aus');b.setAttribute('aria-pressed',audio[prop]);}
         render();
       }
+      const livesButton=button('',()=>{
+        limited=!limited;
+        writeStorage('super-martin:limited',String(limited));
+        showLives();
+      });
+      function showLives(){
+        livesButton.textContent='Leben pro Level · '+(limited?'3':'Unbegrenzt');
+        livesButton.setAttribute('aria-pressed',String(limited));
+      }
+      showLives();
+      add('p','Ab dem nächsten Levelstart. 100 Münzen geben ein Extraleben. Ohne Leben geht es zurück zum Levelanfang.');
       button('Steuerung und Spieltipps',()=>{closeExtra();openHelp();}).id='help-open';
     }else if(kind==='arcade'){
       button('Dosenpaare · Gedächtnis',()=>openExtra('pairs'));button('Burgerregen · Reaktion',()=>openExtra('catch'));
@@ -2910,7 +2928,10 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
     helpOpen = false; ui.help.hidden = true; winRecorded = false;
     lastMounted = false; mountHintUntil = 0;
     game.reset(selected);celebrate=null;
-    if(resumeFlag!==true||!T.loadFlag(game,flags.get(slot)))game.start();
+    if(resumeFlag!==true||!T.loadFlag(game,flags.get(slot))){
+      if(limited)game.state.lives=3;
+      game.start();
+    }
     worldCard(game.state.section,true);
     syncMode(true);
     ui.canvas.focus({ preventScroll: true });
@@ -3018,9 +3039,18 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
     if (mode !== 'playing') { releaseInput(); ui.hint.hidden = true; ui.message.hidden = true; }
     if (mode === 'dead') {
       $('dead-kicker').textContent='WELT '+state.label+'  ·  '+state.name;
-      $('dead-title').textContent='Noch einmal?';
+      $('dead-title').textContent=state.lives===0?'Keine Leben mehr':state.lives?'Noch '+state.lives+' Leben':'Noch einmal?';
+      if(state.lives!=null&&flags.get(slot)?.id===state.id&&flags.get(slot).lives!=null){
+        const data=flags.get(slot);
+        if(!state.lives)rememberFlag(null);
+        else {
+          // Restoring the flag also restores its earlier coin count.
+          data.lives=Math.min(data.lives,state.lives);
+          writeStorage(slotName(slot)+'.flag',JSON.stringify(data));
+        }
+      }
       $('dead-description').textContent=state.deathReason;
-      $('retry-button').textContent=state.room?'Kammer wiederholen':state.checkpoint?'Ab Checkpoint':'Erneut versuchen';
+      $('retry-button').textContent=state.lives===0?'Level neu starten':state.room?'Kammer wiederholen':state.checkpoint?'Ab Checkpoint':'Erneut versuchen';
       $('retry-button').focus({ preventScroll: true });
     } else if (mode === 'paused') $('resume-button').focus({ preventScroll: true });
     else if (mode === 'won') { recordWin();
@@ -3033,7 +3063,7 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
   function updateHud() {
     const state = game.state, player = state.player;
     if (!player) return;
-    ui.coins.textContent = String(number(state.coins)).padStart(2, '0');
+    ui.coins.textContent = String(number(state.coins)).padStart(2, '0')+(state.lives!=null?' ♥'+state.lives:'');
     ui.time.textContent = formatTime(state.time);
     $('score').textContent=String(number(state.score)).padStart(7,'0');
     const medals=state.room&&game.outside?game.outside.medals:state.medals;

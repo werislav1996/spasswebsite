@@ -553,7 +553,7 @@ body:not([data-mode=play]) .hint-cluster,.hint-cluster:has(#btn-hint[hidden]){di
  .hint-cluster:has(#btn-hint[hidden]){display:none}
 }
 @media(orientation:portrait) and (max-height:660px){
- .menu-card .menu-facts,.menu-card .menu-footnote{display:none}
+ .menu-card .menu-facts{display:none}
  .menu-card .menu-tagline{margin:9px auto 14px;font-size:15px}
  .menu-card .menu-tagline br{display:none}
  .menu-card .menu-tagline strong:before{content:' '}
@@ -628,7 +628,7 @@ body:not([data-mode=play]) .hint-cluster,.hint-cluster:has(#btn-hint[hidden]){di
             <button id="btn-levels" class="button secondary new-menu-button" type="button"><svg aria-hidden="true"><use href="#icon-levels"/></svg><span><span>LEVELAUSWAHL</span><small id="course-summary"></small></span></button>
             <div class="menu-links-row"><button id="btn-how" class="text-button" type="button"><svg aria-hidden="true"><use href="#icon-help"/></svg>So geht’s</button></div>
             <p id="menu-best" class="menu-best"></p>
-            <p class="menu-footnote"><span>Mit Maus oder Finger.</span><span class="version-tag">v3.0</span></p>
+            <p class="menu-footnote"><label><input type="checkbox" id="hot-fries"> Express · Pommes mit Zeitlimit</label></p>
           </div>
         </div>
       </section>
@@ -1115,6 +1115,10 @@ CB.loadAssets=()=>Promise.all(Object.entries(CB.ASSETS).map(([key,src])=>new Pro
       this.w=data.w;this.h=data.h;this.level=data.meta;this.phase='ready';this.time=0;this.cutCount=0;this.ropeMotion=true;this.snapTime=-10;this.collected=0;this.failReason='';
       this.burger={x:data.burger.x,y:data.burger.y,vx:0,vy:0,r:24,angle:0,spin:0};
       this.ropes=data.ropes.map(r=>({...r,length:distance(r.ax,r.ay,this.burger.x,this.burger.y),cut:false,cutAt:null}));
+      // Express countdown starts with motion. The player can plan without losing time.
+      this.fryLimit=[3,3,4,9,10,5,7,9,6,6,10,12,5,5,4,9,5,9,15,5,
+                     6,7,5,8,12,16,4,6,8,5,7,11,7,8,6,11,5,10,12,13][this.levelIndex] ?? 15;
+      this.fryTime=this.fryLimit;
       this.boards=data.boards;this.goal=data.goal;this.ted=data.ted;this.fries=data.fries;
       this.controls=data.controls||[];this.portals=data.portals||[];this.fields=data.fields||[];
       this.gravity=1;this.visits=0;this.actions=[];this.hintStage=0;
@@ -1342,6 +1346,13 @@ CB.loadAssets=()=>Promise.all(Object.entries(CB.ASSETS).map(([key,src])=>new Pro
       this._moveBoards(dt);
       // A waiting puzzle stays in exactly the same pose until its first cut.
       if(!this.startedMotion)return;
+      if(this.express && this.fryTime>0){
+        this.fryTime=Math.max(0,this.fryTime-dt);
+        if(this.fryTime<=EPS){
+          this.fryTime=0;
+          for(const f of this.fries)if(!f.collected)f.expired=true;
+        }
+      }
       const b=this.burger,oldX=b.x,oldY=b.y;
       const live=this.ropes.filter(r=>!r.cut),carrying=this.bubbles.find(item=>item.state==='carrying'),drag=carrying?carrying.drag:live.length?this.ropeDrag:.035;
       for(const f of this.fields){
@@ -1398,7 +1409,7 @@ CB.loadAssets=()=>Promise.all(Object.entries(CB.ASSETS).map(([key,src])=>new Pro
       if(Math.abs(b.angle)>Math.PI*2)b.angle%=Math.PI*2;
       if(carrying){carrying.x=b.x;carrying.y=b.y;}
       for(const fry of this.fries){
-        if(!fry.collected&&pointSegmentDistance(fry.x,fry.y,oldX,oldY,b.x,b.y)<=b.r+fry.r){fry.collected=true;this.collected++;this._emit('fry',{id:fry.id,x:fry.x,y:fry.y,count:this.collected});}
+        if(!fry.expired&&!fry.collected&&pointSegmentDistance(fry.x,fry.y,oldX,oldY,b.x,b.y)<=b.r+fry.r){fry.collected=true;this.collected++;this._emit('fry',{id:fry.id,x:fry.x,y:fry.y,count:this.collected});}
       }
       if(!carrying){
         for(const bubble of this.bubbles){
@@ -2055,9 +2066,14 @@ CB.loadAssets=()=>Promise.all(Object.entries(CB.ASSETS).map(([key,src])=>new Pro
 
     _fries(c,e){
       for(const f of e.fries||[]){
-        if(f.collected)continue;const r=f.r||12,t=this.clock+(Number(f.id)||hash(String(f.id).length))*1.8,bob=this.reduceMotion?0:Math.sin(t*2)*2;
+        if(f.collected||f.expired)continue;const r=f.r||12,t=this.clock+(Number(f.id)||hash(String(f.id).length))*1.8,bob=this.reduceMotion?0:Math.sin(t*2)*2;
         c.save();c.globalAlpha=.15;ellipse(c,f.x,f.y,r*1.8,r*1.8,'#e8ae38');c.globalAlpha=.34;c.setLineDash([2,6]);ellipse(c,f.x,f.y,r*1.8,r*1.8,null,'#b78537',1.3);c.restore();
         fry(c,f.x,f.y+bob,r,t);
+        if(e.express){
+          c.save();c.strokeStyle=e.fryTime<2?'#b62e20':'#23765d';c.lineWidth=4;c.beginPath();
+          c.arc(f.x,f.y,r*1.9,-Math.PI/2,-Math.PI/2+2*Math.PI*e.fryTime/e.fryLimit);
+          c.stroke();c.restore();
+        }
         if(!this.reduceMotion){const q=Math.sin(t*1.7);if(q>.25){c.save();c.globalAlpha=(q-.25)*.8;sparkle(c,f.x+r*1.8,f.y-r*1.5,4,'#d5942c');c.restore();}}
       }
     }
@@ -2824,8 +2840,9 @@ CB.loadAssets=()=>Promise.all(Object.entries(CB.ASSETS).map(([key,src])=>new Pro
       {id:'left',name:'Ring links',result:'Der rechte Balg schob den Burger durch den linken Ring.',retry:'Den linken Ring versuchen'}
     ]
   };
+  let express=!!get('cutBurger.express',false);
   function readProgress(){
-    const p=get('cutBurger.progress.v3',null)||get('cutBurger.progress.v2',null)||get('cutBurger.progress.v1',{})||{};
+    const p=express?(get('cutBurger.express.v1',null)||{}):get('cutBurger.progress.v3',null)||get('cutBurger.progress.v2',null)||get('cutBurger.progress.v1',{})||{};
     const best=Array.from({length:COUNT},(_,i)=>Number.isInteger(p.best?.[i])?Math.max(0,Math.min(3,p.best[i])):0);
     const done=Array.from({length:COUNT},(_,i)=>p.done?.[i]===true||best[i]>0),bestCourses={};
     for(const c of COURSES){const v=validRecord(p.bestCourses?.[c.id]||(c.id==='klassiker'?p.bestRound:null),c.levels.length*3);if(v)bestCourses[c.id]=v;}
@@ -2855,7 +2872,15 @@ CB.loadAssets=()=>Promise.all(Object.entries(CB.ASSETS).map(([key,src])=>new Pro
     Object.assign(A,{start:startRound,startCourse,retry,next:nextLevel,pause:setPause,cut:cutRope,activate:activateAction,hint:showHint,replayLevel:startSingle,showResults,menu:goMenu,openLevels,closeLevels});
     A.audio.setMuted(!!get('cutBurger.muted',false));A.renderer.resize(A.engine);if(start)start.disabled=false;syncProgress();
     function toast(message,seconds=3){text('toast',message);show('toast',true);A.toastLeft=seconds;}
-    function syncProgress(){save('cutBurger.progress.v3',A.progress);}
+    function syncProgress(){save(express?'cutBurger.express.v1':'cutBurger.progress.v3',A.progress);}
+    $('hot-fries').checked=express;
+    $('hot-fries').onchange=ev=>{
+      express=ev.target.checked;
+      save('cutBurger.express',express);
+      A.progress=readProgress();
+      updateHUD();updatePicker();
+      toast(express?'Express · ab der ersten Bewegung. Eigene Bestwerte.':'Klassisch · ohne Zeitlimit');
+    };
     function clearInput(){
       A.input?.cancel(performance.now());
       const ids=[...A.pointers.keys()];
@@ -2881,7 +2906,7 @@ CB.loadAssets=()=>Promise.all(Object.entries(CB.ASSETS).map(([key,src])=>new Pro
     function loadLevel(index,options={}){
       A.audio.stopChewing();
       clearInput();A.levelIndex=Math.max(0,Math.min(COUNT-1,index));A.engine=new CB.Engine(A.levelIndex,layout());A.refreshAt=0;A.engine.ropeMotion=!A.reduceMotion;
-      A.engine.start();A.input=new CB.SwipeClock(A.engine,performance.now());A.countedTime=0;
+      A.engine.express=express;A.engine.start();A.input=new CB.SwipeClock(A.engine,performance.now());A.countedTime=0;
       A.mode='play';A.paused=!!options.paused;A.overlay=null;A.transition=0;A.transitionKind=null;A.successReady=false;A.lossRecorded=false;A.hintRopeIds=[];A.hintActionIds=[];A.levelIntroAge=0;
       if(!A.round)A.round=newRound([A.levelIndex],null);A.round.cursor=Math.max(0,A.round.queue.indexOf(A.levelIndex));if(options.countAttempt!==false)A.round.attempts++;
       closePanels();show('toast',false);A.toastLeft=0;show('hint-text',false);show('pause-panel',A.paused);
@@ -2978,6 +3003,7 @@ CB.loadAssets=()=>Promise.all(Object.entries(CB.ASSETS).map(([key,src])=>new Pro
         if(ev.type==='lost'){clearInput();if(!A.lossRecorded){A.round.failures[A.levelIndex]++;A.lossRecorded=true;}A.transition=.48;A.transitionKind='failure';text('fail-text',ev.reason==='ted'?'Ted nennt das Qualitätskontrolle.':ev.reason==='stalled'?'Der Burger macht Mittagspause. Noch mal mit Schwung!':['Der Boden hat schon gegessen.','Martin bestellt einen Fanghandschuh.','Das war die fliegende Untertasse.'][A.round.attempts%3]);}
       }
       if(events.length)updateHUD();
+      else if(express)text("course-label","Express · "+Math.ceil(A.engine.fryTime)+" s");
     }
     function finishTransition(){if(A.transitionKind==='success'){text('success-title',A.engine.collected===3?'PERFEKT SERVIERT!':'SERVIERT!');text('success-fries',A.engine.collected+'/3');const rating=document.createElement('span');rating.id='fry-rating';rating.setAttribute('aria-hidden','true');
       for(let i=0;i<3;i++)rating.insertAdjacentHTML('beforeend','<svg class="'+(i<A.engine.collected?'earned':'empty')+'" style="--n:'+i+'"><use href="#icon-fries"/></svg>');
@@ -3043,7 +3069,7 @@ CB.loadAssets=()=>Promise.all(Object.entries(CB.ASSETS).map(([key,src])=>new Pro
     function updateHUD(){
       const e=A.engine,playing=A.mode!=='menu'&&A.round;
       text('level-label',playing?(A.levelIndex+1)+'/'+COUNT:COUNT+' RÄTSEL');
-      text('course-label',playing?courseById(e.level.course).title:COURSES.length+' WELTEN');
+      text('course-label',playing?express?'Express · '+Math.ceil(e.fryTime)+' s':courseById(e.level.course).title:COURSES.length+' WELTEN');
       text('level-title',playing?e.level.title:'Martins Diner');text('fry-count',e.collected||0);
       const best=total(A.progress.best);
       A.renderer.gold=best===COUNT*3;

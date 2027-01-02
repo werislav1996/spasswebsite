@@ -30,6 +30,13 @@ const clone = (g) => {
   enter(copy, JSON.parse(JSON.stringify(g.s)));
   return copy;
 };
+// Sample actual landings, including a short drop below the damage threshold.
+for (const [speed, damage] of [[13, 0], [15, 9], [18, 30], [25, 79]]) {
+  const g = setup(1), p = g.s.p;
+  Object.assign(p, { ground: false, y: p.y + 0.05, vy: -speed, flash: 0 });
+  run(g, 1);
+  assert.equal(p.hp, 100 - damage, 'landing at ' + speed);
+}
 let checks = 0,
   climbs = 0,
   pools = 0;

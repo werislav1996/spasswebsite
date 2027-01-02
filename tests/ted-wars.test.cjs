@@ -439,3 +439,14 @@ console.log('14 KI-Simulationen der Kampfmissionen abgeschlossen');
     assert.throws(()=>WarWorld.decode({...map,...bad}));
 }
 console.log('Vier Teams, Kartenformat und ungültige Daten bestanden');
+
+{
+  const g=new WarGame({seed:7}).start({mode:'hotseat',rules:{limit:480,flood:360}});
+  assert.equal(g.limit,480);
+  g.time=340;step(g,1);assert.equal(g.waterY,g.startWater);
+  g.time=370;step(g,1);assert(g.waterY<g.startWater);assert(!g._finalMinute);
+  g.time=421;step(g,1);assert(g._finalMinute);
+  const mission=new WarGame({seed:7}).start({mission:2,rules:{limit:600,flood:60}});
+  assert.equal(mission.limit,mission.mission.limit||300);
+  assert.equal(mission.floodAt,180);
+}

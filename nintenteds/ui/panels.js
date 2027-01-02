@@ -1,3 +1,4 @@
+import {ranks} from '../toys/activities.js';
 import {icon,button as btn} from './icons.js';
 import {gameNames,toyNames,trickNames,missionNames} from '../toys/play.js';
 import {roomNames} from '../rooms/world.js';
@@ -15,7 +16,39 @@ export function createPanels(g){
   const sheet=document.querySelector('#sheet'),panel=document.querySelector('#panel');
   let current='',history=[],urls=[],photos=[],page=0,token=0;
   const entry=(k,l,i)=>btn('open',l,i,'',k);
-  function clean(){urls.forEach(url=>URL.revokeObjectURL(url));urls=[];token++;}
+  let listening=null;
+  function silence(){
+    const r=listening;
+    listening=null;
+    if(r)r.abort();
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)silence();});
+  window.addEventListener('pagehide',silence);
+  function listen(){
+    const status=panel.querySelector('#voice-note');
+    const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(listening){silence();status.textContent='Mikrofon aus.';return;}
+    if(!Recognition || !('processLocally' in Recognition.prototype)){
+      status.textContent='Dein Browser unterstützt keine lokale Spracherkennung. Wähle einen Trick per Taste.';return;
+    }
+    const r=new Recognition();
+    r.lang='de-DE';r.processLocally=true;
+    const end=msg=>{if(r===listening){listening=null;status.textContent=msg;}};
+    r.onerror=()=>end('Bitte Mikrofon und lokales deutsches Sprachpaket prüfen oder per Geste trainieren.');
+    r.onend=()=>end('Kein Kommando erkannt. Versuche es noch einmal.');
+    r.onresult=e=>{
+      if(r!==listening||document.hidden)return;
+      const words=e.results[0][0].transcript.toLowerCase().replace(/[.!?,]/g,'').trim().replace(/^ted +/,'');
+      const id=trickNames.findIndex(t=>t.toLowerCase()===words);
+      if(id<0||!(s.tricks[id]>=3)){end('Sag den Namen eines gelernten Tricks.');return;}
+      end('Gehört!');g.command('spoken',id);
+    };
+    audio.stopMic();
+    listening=r;
+    status.textContent='Jetzt sprechen. Erneut tippen zum Stoppen.';
+    try{r.start();}catch{r.onerror();}
+  }
+  function clean(){silence();urls.forEach(url=>URL.revokeObjectURL(url));urls=[];token++;}
   function close(){sheet.close();current='';history=[];clean();photos=[];panel.replaceChildren();}
   sheet.addEventListener('cancel',e=>{e.preventDefault();back();});
   sheet.addEventListener('click',e=>{if(e.target===sheet){const r=sheet.getBoundingClientRect();if(e.clientX<r.left||e.clientY<r.top||e.clientY>r.bottom||e.clientX>r.right)close();}});
@@ -36,7 +69,11 @@ export function createPanels(g){
       case 'play':out=btn('open','Minispiele','star','primary','games')+entry('toys','Freies Spielen','play')+entry('training','Tricks üben','paw')+entry('missions','Fotomissionen','camera')+'<p>Spiele mit Ted oder lass ihn selbst entscheiden. Mit × beendest du eine Runde.</p>';break;
       case 'games':out=list('game',gameNames)+gameNames.map((name,i)=>s.scores['game'+i]?'<small>'+name+' · Bestleistung '+s.scores['game'+i]+'</small>':'').join('');break;
       case 'toys':out=list('toy',toyNames);break;
-      case 'training':out='<p>Wähle einen Trick und zeige die Geste in der Szene. Drei Erfolge festigen ihn. Ist Ted müde, hilft eine Pause.</p>'+list('train',trickNames.map((t,i)=>t+' · '+Math.min(3,s.tricks[i]||0)+'/3'));break;
+      case 'training':{
+        const known=trickNames.filter((_,i)=>s.tricks[i]>=3);
+        out=btn('cup','Wohnzimmerpokal','star','primary')+
+          '<small>Fünf Gesten · ab drei Treffern Bronze, vier Silber, fünf Gold. Bester Rang: '+(ranks[s.scores.cup]||'–')+'</small>'+
+          (known.length?btn('speak','Ein Sprachkommando','call')+'<small id="voice-note" role="status">Nur lokal mit deutschem Sprachpaket. Sage einen Trick: '+known.join(', ')+'</small>':'<small>Nach drei Erfolgen pro Trick kannst du ihn auch per Stimme abrufen.</small>')+'<p>Wähle einen Trick und zeige die Geste in der Szene. Drei Erfolge festigen ihn. Ist Ted müde, hilft eine Pause.</p>'+list('train',trickNames.map((t,i)=>t+' · '+Math.min(3,s.tricks[i]||0)+'/3'));break;}
       case 'missions':out=list('mission',missionNames.map((n,i)=>n+(s.scores['photo'+i]?' ✓':'')));break;
       case 'food':out='<p>Eine Dose für die Geschäftsleitung. Ted hört das Öffnen auch im Nebenzimmer.</p>'+list('feed',foods,'feed')+btn('clean','Näpfchen spülen','check','','bowl')+'<small>Die Speisekarte ist Teil des Spiels.</small>';break;
       case 'care':out=btn('brush','Weiche Bürste','brush','','soft')+btn('brush','Massagebürste','brush','','massage')+
@@ -130,6 +167,7 @@ export function createPanels(g){
         const link=document.createElement('a');link.download='NINTENTEDS.json';link.href=URL.createObjectURL(await storage.exportGame(s));link.click();
         setTimeout(()=>URL.revokeObjectURL(link.href),20000);break;}
       case 'load':document.querySelector('#import').click();break;
+      case 'speak':listen();break;
       case 'mic':if(audio.micActive)audio.stopMic();else await audio.startMic(()=>g.call());show('settings',true);break;
       case 'full':if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();show('settings',true);break;
       default:return false;

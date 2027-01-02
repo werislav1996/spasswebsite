@@ -208,3 +208,13 @@ test('A cancelled series cannot catch up after a pause, death, reload, weapon sw
     assert.equal(p.shots, 2, interrupt);
   }
 });
+
+test('One credit requires a complete run starting in chapter one', () => {
+  const {g}=setup();
+  Object.assign(g,{firstChapter:0,ended:true,used:0});
+  assert.equal(g.report().oneCredit,true);
+  g.used++;
+  assert.equal(g.report().oneCredit,false);
+  Object.assign(g,{firstChapter:2,used:0});
+  assert.equal(g.report().oneCredit,false);
+});

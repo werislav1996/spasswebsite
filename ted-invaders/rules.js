@@ -59,18 +59,19 @@ const waves=[
   {name:'Flanken',cover:[72,128,192,248],drop:9},
   {name:'Raute',cover:[100,220],drop:10}
 ];
-function gameState(arcade=false,wave=0,rng=Math.random){
-  const fleet=[],pattern=arcade?waves[wave]:null;
+function gameState(arcade=false,wave=0,rng=Math.random,endless=false){
+  const patternIndex=wave%waves.length;
+  const fleet=[],pattern=arcade?waves[patternIndex]:null;
   for(let row=0;row<4;row++)for(let col=0;col<9;col++){
     const offset=Math.abs(col-4);
     let x=36+31*col,y=111+23*row;
     if(!arcade){
       if(row===0&&offset===4)continue;
-    }else if(wave===0){
+    }else if(patternIndex===0){
       // Eine tiefe Spitze hinter der mittleren Deckung.
       if(offset===4)continue;
       y+=10*(3-offset);
-    }else if(wave===1){
+    }else if(patternIndex===1){
       // Freier Mittelgang, zwei vorstehende Aussenflügel.
       if(!offset)continue;
       y+=6*(offset-1);
@@ -78,17 +79,18 @@ function gameState(arcade=false,wave=0,rng=Math.random){
       if(offset>[1,3,4,2][row])continue;
       x=160+(col-4)*29;y+=10;
     }
+    if(endless)y+=Math.min(30,wave*3);
     fleet.push({row,col,x,y});
   }
-  return {state:'ready',arcade,wave,fleet,shields:(pattern?.cover||shelters).map(makeShelter),x:160,score:0,lives:3,
+  return {state:'ready',arcade,wave,endless,fleet,shields:(pattern?.cover||shelters).map(makeShelter),x:160,score:0,lives:3,
     dx:1,march:.42,beat:0,fireIn:1.64,incoming:[],shot:null,bonus:null,
     bonusIn:5.5,invul:0,t:0,fx:[],salvo:0,warning:null,rng,tilt:0,recoil:0};
 }
 function advanceWave(g){
   if(g.mission)return advanceRoom(g);
-  if(g.state!=='between'||!g.arcade||!waves[g.wave+1])return g;
-  const next=gameState(true,g.wave+1,g.rng);
-  next.score=g.score;next.lives=Math.min(3,g.lives+1);next.t=g.t;
+  if(g.state!=='between'||!g.arcade||(!g.endless&&!waves[g.wave+1]))return g;
+  const next=gameState(true,g.wave+1,g.rng,g.endless);
+  next.score=g.score;next.lives=g.endless?g.lives:Math.min(3,g.lives+1);next.t=g.t;
   return next;
 }
 
@@ -153,7 +155,7 @@ function checkShot(g,emit,full=true){
     g.score+=points;
     burst(g,a.x,a.y,'#aaffee',.4,points,actorKinds[a.row]);
     emit('hit',a.row);
-    if(!g.mission&&!g.fleet.length)finish(g,g.arcade&&waves[g.wave+1]?'between':'won',emit);
+    if(!g.mission&&!g.fleet.length)finish(g,g.arcade&&(g.endless||waves[g.wave+1])?'between':'won',emit);
     return true;
   }
   if(g.mission){
@@ -201,7 +203,7 @@ function moveFleet(g,dx,dy,emit){
 function formation(g,emit){
   const edge=g.fleet.some(a=>a.x+g.dx*4<12||a.x+g.dx*4>308);
   if(edge)g.dx*=-1;
-  moveFleet(g,edge?0:g.dx*4,edge?(g.arcade?waves[g.wave].drop:8):0,emit);
+  moveFleet(g,edge?0:g.dx*4,edge?(g.arcade?waves[g.wave%waves.length].drop:8):0,emit);
   if(g.state!=='playing')return;
   g.march+=.061+.36*(g.fleet.length/34)**.86;
   emit('step',g.beat++);

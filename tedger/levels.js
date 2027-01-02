@@ -141,9 +141,10 @@
     if(i===16) level.task='logs';
     return level;
   }
-  function classic(round) {
+  function classic(round, arcade=false) {
     const level = build('Neun Leben', 'cF.bUm.s.Tl.1L', [-2,1,3],0,round%8,Math.min(1.55,round*.16),224+round);
-    level.goals = [-3,0,3];
+    level.goals = arcade ? [-4,-2,0,2,4] : [-3,0,3];
+    if (arcade) level.name = 'Fünf Näpfe';
     return level;
   }
   const pools = ['fcgbuld','erbpmsv','awfl12','li1234','zjre','mpstvhu','nxbcl','okyuv5'];

@@ -643,7 +643,9 @@ function storyDialog(){
  if(s.mode==='failed')dialog('failed','Martin City  /  '+s.cash+' CHF',s.failure,
  ((s.freePlay?s:game.checkpoint).oldTown?'Rückkehr zum Marktplatz':s.failure==='Festgenommen'?'Entlassung an Teds Wache':'Behandlung im Spital')+' · '+Math.min(100,(s.freePlay?s:game.checkpoint).cash)+' CHF. Danach bleiben '+Math.max(0,(s.freePlay?s:game.checkpoint).cash-100)+' CHF.',
  [...(!s.freePlay?[['Kontrollpunkt laden',()=>{game.restore();resume()}]]:[]),
- ['Zurück in die Stadt',()=>{game.recover();resume()}],['Hauptmenü',menu]])
+ ['Zurück in die Stadt',()=>{game.recover();resume()}],
+ ...(s.failure==='Festgenommen'?[['Strenge Entlassung · alle Waffen abgeben',()=>{game.recover(true);resume()}]]:[]),
+ ['Hauptmenü',menu]])
 }
 function hud(){
  if(contextHUD())return;

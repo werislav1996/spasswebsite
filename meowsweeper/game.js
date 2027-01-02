@@ -175,10 +175,10 @@
   }
 
   const descriptions = { closed:'verdeckt', flag:'Pfote', correct:'Katze mit Pfote',
-    wrong:'falsche Pfote', cat:'Katze', hit:'geweckte Katze' };
+    question:'unsicher', wrong:'falsche Pfote', cat:'Katze', hit:'geweckte Katze' };
   function paint(i, state) {
     const tile = tiles[i], n = game.shown[i];
-    state ??= n >= 0 ? 'open' : game.flags.has(i) ? 'flag' : 'closed';
+    state ??= n >= 0 ? 'open' : game.flags.has(i) ? 'flag' : game.questions.has(i) ? 'question' : 'closed';
     if (n >= 0) tile.dataset.n = n;
     else delete tile.dataset.n;
     tile.dataset.state = state;
@@ -325,7 +325,7 @@
     focusTile(i);
     clearHint();
     if (mark && game.shown[i] < 0) {
-      if (!M.mark(game, i)) return status();
+      if (!M.mark(game, i, undefined, !!data.questions)) return status();
       if (waitingForLayout()) game.since = null;
       paint(i);
       sound(game.flags.has(i) ? 'blob1' : 'blob0', .27);
@@ -582,12 +582,23 @@
     const option = (id,text) => '<label class="setting">' + text + '<input type="checkbox" id="opt-' + id +
       '"' + (data[id] ? ' checked' : '') + '></label>';
     modal('Einstellungen',option('audio','Töne und Schnurren') + option('contrast','Farbblindfreundliche Zahlen') +
+      option('questions','Markieren · Pfote → ? → leer') +
       '<label class="setting">Feldgrösse<input type="range" id="scale" aria-label="Feldgrösse" min="18" max="76" value="' +
       cell + '"></label><button class="choice" id="auto">Automatische Grösse</button>' +
       '<button class="choice" id="style">Themen <small>' + themes[data.theme] + '</small></button>' +
       '<p>' + (storageOK ? 'Spielstände und Zeiten bleiben in diesem Browser gespeichert.' :
       'Der Browser blockiert das Speichern. Spielstände gelten nur bis zum Neuladen.') + '</p>');
     $('#opt-audio').onchange = e => { data.audio = e.target.checked; volume(); save(); };
+    $('#opt-questions').onchange = e => {
+      data.questions = e.target.checked;
+      if (!data.questions) {
+        const cells = [...game.questions];
+        game.questions.clear();
+        cells.forEach(i => paint(i));
+        for (const save of Object.values(data.saves)) if (save) delete save.questions;
+      }
+      save();
+    };
     $('#opt-contrast').onchange = contrast;
     $('#scale').oninput = e => fit(+e.target.value);
     $('#auto').onclick = () => { fit(0); $('#scale').value = cell; };

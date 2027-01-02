@@ -680,6 +680,12 @@ body[data-remove-mode="true"] .board-stage{box-shadow:0 0 0 3px #e6b962,0 3px 0 
 .level-meta #levelLabel{flex:none}
 .room-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;line-height:1.1;font-weight:700;color:#fff1c6;opacity:.88}
 .treat-counter{position:relative}
+#takeFood{position:absolute;inset:0;z-index:2;border:2px solid #553117;border-radius:12px;background:#ffe173;color:#45270e;font:900 14px/1.1 var(--ui);padding:2px;cursor:pointer}
+#takeFood small{display:block;font:700 12px/1.1 var(--ui)}
+#takeFood.urgent{background:#ffa069}
+#classicOption{display:block;background:#fff2d0;border-radius:12px;padding:10px;margin:8px 0;cursor:pointer;font-weight:700}
+#classicOption input{width:20px;height:20px;vertical-align:middle;accent-color:#287156}
+#classicOption small{display:block;margin-top:4px}
 .treat-counter #incomeCountdown{font-size:14px;line-height:1;letter-spacing:-.025em;font-weight:900;white-space:nowrap}
 .income-meter{--income-progress:0%;position:absolute;left:3px;right:3px;bottom:-2px;height:4px;border-radius:3px;overflow:hidden;background:#8b652c;box-shadow:0 1px #60431e55}
 .income-meter:after{content:"";display:block;width:var(--income-progress);height:100%;border-radius:inherit;background:#d6ef8a}
@@ -1199,7 +1205,7 @@ button.entry:hover,.pick:hover,.brief-threat:hover,#areas button:hover{border-co
   <main id="gameShell" class="game-shell hidden" aria-label="Teds Futternapf verteidigen">
     <header id="hud" class="game-hud">
       <div class="level-sign"><div class="level-meta"><span id="levelLabel">LEVEL 1 / 40</span><span id="roomName" class="room-name">Wohnzimmer</span></div><strong id="levelName">Karottenalarm</strong></div>
-      <div class="treat-counter" aria-label="Nassfutter und Nachschub"><svg aria-hidden="true"><use href="#i-treat"/></svg><span class="food-label">Nassfutter</span><strong id="treatsValue">190</strong><span id="incomeCountdown">NACH START</span><div id="incomeMeter" class="income-meter" role="progressbar" aria-label="Zeit bis zum nächsten Nassfutter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div></div>
+      <div class="treat-counter" aria-label="Nassfutter und Nachschub"><svg aria-hidden="true"><use href="#i-treat"/></svg><span class="food-label">Nassfutter</span><strong id="treatsValue">190</strong><button type="button" id="takeFood" class="hidden" aria-keyshortcuts="F"><span id="takeFoodAmount"></span><small id="takeFoodTime"></small></button><span id="incomeCountdown">NACH START</span><div id="incomeMeter" class="income-meter" role="progressbar" aria-label="Zeit bis zum nächsten Nassfutter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div></div>
       <div class="courage-counter"><span class="hud-label">TEDS MUT</span><div id="livesDisplay" class="lives-display" role="img" aria-label="3 von 3 Mutpfoten"><span class="life-paw" aria-hidden="true">🐾</span><span class="life-paw" aria-hidden="true">🐾</span><span class="life-paw" aria-hidden="true">🐾</span></div></div>
       <div class="wave-counter"><strong id="waveLabel">BAUPHASE</strong><div id="waveProgress" class="wave-progress" role="progressbar" aria-label="Abgeschlossene Wellen" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0"></div></div>
       <div class="score-counter"><span class="hud-label">PUNKTE</span><strong id="scoreValue">0</strong></div>
@@ -1307,7 +1313,7 @@ button.entry:hover,.pick:hover,.brief-threat:hover,#areas button:hover{border-co
   </section>
 
   <section id="briefOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="briefTitle">
-    <div class="dialog brief-dialog"><header class="dialog-heading"><div><span class="eyebrow" id="briefFacts">EINSATZPLAN</span><h2 id="briefTitle">LEVEL 1 · KAROTTENALARM</h2></div></header><div class="dialog-scroll brief-body"><p id="briefDescription" class="brief-description">Bereite Teds Verteidigung vor.</p><div class="brief-threats-block"><span class="section-label">DAS ERWARTET DICH</span><div id="briefThreats" class="brief-threats"></div><button class="game-button secondary-button hidden" id="reroll">Neues Los ziehen</button></div><p id="threatTip" aria-live="polite"></p><section id="chooseDeck"><h3 id="deckTitle"></h3><p id="deckTip" aria-live="polite"></p><div id="deckChoices"></div><div id="formation"></div></section>
+    <div class="dialog brief-dialog"><header class="dialog-heading"><div><span class="eyebrow" id="briefFacts">EINSATZPLAN</span><h2 id="briefTitle">LEVEL 1 · KAROTTENALARM</h2></div></header><div class="dialog-scroll brief-body"><p id="briefDescription" class="brief-description">Bereite Teds Verteidigung vor.</p><label id="classicOption"><input type="checkbox" id="classic"> Klassische Kampagne · <span id="classicBest"></span><small>Gelbes Feld im Futterzähler antippen oder F drücken. Jede Portion bleibt 9 Sekunden. Nach dem Rettungsstern reicht ein Durchbruch für die Niederlage. Eigene Sterne und Rekorde.</small></label><div class="brief-threats-block"><span class="section-label">DAS ERWARTET DICH</span><div id="briefThreats" class="brief-threats"></div><button class="game-button secondary-button hidden" id="reroll">Neues Los ziehen</button></div><p id="threatTip" aria-live="polite"></p><section id="chooseDeck"><h3 id="deckTitle"></h3><p id="deckTip" aria-live="polite"></p><div id="deckChoices"></div><div id="formation"></div></section>
       <section id="pickHelper"><h3 class="helper-pick-heading">WER HILFT TED?</h3><p class="helper-pick-caption">Wähle einen Helfer. Ein erfolgreicher Einsatz pro Level.</p><div class="helper-choices" role="group" aria-label="Helfer auswählen"><button id="helperMartin" class="helper-choice" type="button" aria-pressed="false"><span class="helper-portrait"><img id="briefMartinPhoto" alt="Martin" draggable="false"></span><strong>MARTIN</strong><span class="helper-power">Stecker raus!</span><span class="helper-explainer">Stoppt schwere Maschinen.</span><span class="chosen-tag" aria-hidden="true">DABEI!</span></button><button id="helperDiana" class="helper-choice selected" type="button" aria-pressed="true"><span class="helper-portrait"><img id="briefDianaPhoto" alt="Diana" draggable="false"></span><strong>DIANA</strong><span class="helper-power">Jetzt reicht’s!</span><span class="helper-explainer">Schubst leichte Gegner zurück.</span><span class="chosen-tag" aria-hidden="true">DABEI!</span></button></div><p id="briefHelperText" class="helper-detail">Diana schubst leichte Gegner in einer Bahn zurück.</p></section><p class="brief-prep-note" id="prepNote"></p></div><footer class="dialog-actions"><button id="briefBackBtn" class="game-button secondary-button" type="button">ZURÜCK</button><button id="beginBtn" class="game-button" type="button">AUFBAU STARTEN</button></footer></div>
   </section>
 
@@ -1329,6 +1335,7 @@ button.entry:hover,.pick:hover,.brief-threat:hover,#areas button:hover{border-co
         <ol class="quick-start"><li><strong>Team wählen</strong><span>Bis zu fünf Karten und einen Helfer mitnehmen. Auf Gegner tippen, um ihre Tricks zu erfahren.</span></li><li><strong>Reihen sichern</strong><span>Karte wählen, freies Feld antippen. Fernkämpfer beim Napf, Blocker davor. Die Schaufel erstattet vor dem Start den Preis, später nichts.</span></li><li><strong>Welle starten</strong><span>Der Wellenplan zeigt Bahnen und Zeiten. Antippen pausiert den Kampf. Mit der Leertaste startest du die nächste Welle.</span></li></ol>
         <section class="help-section"><h3>Nassfutter und Aufladung</h3><p>Im normalen Spiel kommen alle vier Sekunden 10 Futter und nach jeder Welle 45 dazu. Ein Spender produziert im Kampf alle acht Sekunden 25. Überspringen zahlt den restlichen Grundnachschub der Baupause sofort aus. Nach dem Aufbau lädt jede ausgespielte Karte kurz auf. Der Balken zeigt die Restzeit.</p></section>
         <section class="help-section"><h3>Rettungssterne und Mutpfoten</h3><p>Beim ersten Durchbruch räumt der goldene Stern die ganze Bahn. Danach kostet jeder Durchbruch dort eine Mutpfote. Mit der letzten verlierst du. Ein Sieg gibt zwei Sterne plus deine übrigen Pfoten. Ein Versuch bringt einen Stern, ab der Hälfte zwei. Rätsel haben keine Rettung.</p></section>
+        <section class="help-section"><h3>Klassische Kampagne</h3><p>Im Einsatzplan kannst du die schwierigere Variante wählen. Tippe auf den gelben Futterzähler oder drücke F, um alle bereitliegenden Portionen einzusammeln. Jede verfällt nach neun Sekunden. Der Wellenbonus bleibt automatisch. Nach dem Rettungsstern führt ein Durchbruch sofort zur Niederlage. Für einen Sieg gibt es fünf Sterne in der eigenen Wertung.</p></section>
         <section class="help-section"><h3>Wer hilft Ted?</h3><p>Martin stoppt schwere Maschinen samt Bossen für sechs Sekunden. Diana wirft leichte Gegner zurück. Wähle einmal pro Einsatz den Helfer und dann die Bahn. Ein Boss kündigt vor dem Turbo seine Spezialattacke an. Danach überhitzt er und nimmt mehr Schaden.</p></section>
         <section class="help-section"><h3>Die Räume</h3><div id="roomGuide"></div></section>
         <section class="help-section"><h3>Am Computer</h3><p>1–5 wählt die Karte. Pfeiltasten bewegen den Cursor, Enter baut. H ruft Hilfe, R startet neu. Esc hebt die Auswahl auf und pausiert beim nächsten Druck. Tippe eine Figur an, um Haltbarkeit und Reichweite zu sehen.</p></section>
@@ -1663,9 +1670,10 @@ button.entry:hover,.pick:hover,.brief-threat:hover,#areas button:hover{border-co
     const helper = options?.helper === 'martin' ? 'martin' : 'diana';
     const events = [];
     let disposed = false, residual = 0, serial = 0, spawnIndex = 0, incomeTicks = 0, warningSent = false;
-    const s = { level:index,levelName:data.name,room:data.room,phase:'prep',time:0,combatTime:0,waveTime:0,
+    const classic=mode==='campaign'&&options.classic===true;
+    const s = { classic, portions:[], level:index,levelName:data.name,room:data.room,phase:'prep',time:0,combatTime:0,waveTime:0,
       waveIndex:0,completedWaves:0,totalWaves:endless?Infinity:data.waves.length,breakRemaining:0,
-      lives:3,leaks:0,currency:data.start,score:0,stars:0,helper,helperUsed:!!data.puzzle||mode==='bowling',
+      lives:classic?1:3,leaks:0,currency:data.start,score:0,stars:0,helper,helperUsed:!!data.puzzle||mode==='bowling',
       mode,deck:selected,tiles,cooldowns:{},guards:[!data.puzzle,!data.puzzle,!data.puzzle],mirror:mode==='mirror',
       dark:data.room==='bed'||data.number===37,weather:null,feed:0,placements:0,progress:0,cheerUntil:0,
       belt:[],nextBelt:3,nextShift:SHIFT_SECONDS,nextPress:6,shiftIn:SHIFT_SECONDS,nightUntil:0,slips:[{},{},{}],
@@ -1751,14 +1759,29 @@ button.entry:hover,.pick:hover,.brief-threat:hover,#areas button:hover{border-co
       s.incomeIn = (INCOME_TICKS - incomeTicks) * STEP;
       s.startBonus = getStartBonus();
     }
+    function offerFood(amount,detail){
+      if(s.classic){
+        s.portions.push({amount,until:s.combatTime+9});
+        return;
+      }
+      s.currency+=amount;s.feed+=amount;
+      emit('income',{amount,...detail});
+    }
+    function collect(){
+      if(!active()||!s.portions.length)return false;
+      const amount=s.portions.reduce((sum,p)=>sum+p.amount,0);
+      s.portions.length=0;
+      s.currency+=amount;s.feed+=amount;
+      emit('income',{amount,source:'collected'});
+      return true;
+    }
     function addIncomeTicks(ticks, source) {
       if(data.fixed)return;
       incomeTicks += ticks;
       const payments = Math.floor(incomeTicks / INCOME_TICKS);
       incomeTicks %= INCOME_TICKS;
       if (payments) {
-        const amount = payments * INCOME_AMOUNT; s.currency += amount; s.feed+=amount;
-        emit('income', { amount, source });
+        offerFood(payments*INCOME_AMOUNT,{source});
       }
     }
     function startWave() {
@@ -1844,14 +1867,13 @@ button.entry:hover,.pick:hover,.brief-threat:hover,#areas button:hover{border-co
       if (!active()) return;
       clearThrows();
       s.phase = won ? 'won' : 'lost'; s.breakRemaining = 0; s.warning = null; syncIncome();
-      s.stars = won ? s.lives + 2 : s.completedWaves >= Math.ceil(s.totalWaves / 2) ? 2 : 1;
+      s.stars = won ? (s.classic?5:s.lives+2) : s.completedWaves >= Math.ceil(s.totalWaves / 2) ? 2 : 1;
       if (won) s.score += s.lives * 250 + s.currency * 2;
       emit(won ? 'win' : 'lose', { score: s.score, stars: s.stars, amount: s.lives });
     }
     function produce(amount,unit){
       if(data.fixed)return;
-      s.currency+=amount;s.feed+=amount;
-      emit('income',{amount,row:unit.row,x:unitX(unit,s.time),source:unit.type||'press'});
+      offerFood(amount,{row:unit.row,x:unitX(unit,s.time),source:unit.type||'press'});
     }
     /* SEARCH ANCHOR: TED_DEFENSE_VOLLEY — only a released ball occupies a slot. */
     function clearThrows(){
@@ -2124,6 +2146,7 @@ button.entry:hover,.pick:hover,.brief-threat:hover,#areas button:hover{border-co
       if (s.warning && s.warning.until <= s.time + 1e-9) s.warning = null;
       if (s.phase === 'prep') return;
       s.combatTime += STEP; addIncomeTicks(1, 'supply'); syncIncome();
+      while(s.portions.length&&s.portions[0].until<=s.combatTime+1e-9)s.portions.shift();
       environment();
       if (s.phase === 'intermission') {
         s.breakRemaining = Math.max(0, s.breakRemaining - STEP);
@@ -2154,7 +2177,7 @@ button.entry:hover,.pick:hover,.brief-threat:hover,#areas button:hover{border-co
       s.units.length = 0; s.enemies.length = 0; events.length = 0; s.warning = null; s.startBonus = 0;
     }
     if(mode==='conveyor')deliver();
-    return { s, data, events, step, canPlace, place, remove, startWave, useHelper, getWavePreview, getStartBonus, currentWave, cost, dispose };
+    return { s, data, events, step, collect, canPlace, place, remove, startWave, useHelper, getWavePreview, getStartBonus, currentWave, cost, dispose };
   }
   return Object.freeze({ ROWS, COLS, START_TREATS, UNITS, ENEMIES, HELPERS, ROOMS, LEVELS, CAMPAIGN, MODES, defaultDeck, create,
     unitX, throwOrigin, projectilePosition, SECOND_PAW_DELAY });
@@ -3468,7 +3491,14 @@ button.entry:hover,.pick:hover,.brief-threat:hover,#areas button:hover{border-co
     const item=Array.isArray(value)?value[i]||{}:{},stars=Math.floor(clamp(Number(item.stars)||0,0,5)),cleared=item.cleared===true&&stars>=3;
     return{stars:cleared?stars:Math.min(stars,2),score:Math.floor(clamp(Number(item.score)||0,0,999999)),cleared};
   });
-  const progress=cleanProgress(read('progress.v1',[]));
+  const standardProgress=cleanProgress(read('progress.v1',[]));
+  const classicProgress=cleanProgress(read('progress.classic.v1',[]));
+  let progress=standardProgress;
+  $('classic').checked=false;
+  $('classic').onchange=()=>{
+    progress=$('classic').checked?classicProgress:standardProgress;
+    homeInfo();
+  };
   const coachKeys=[...Object.keys(Model.UNITS).map(t=>'card.'+t),'early.box','jam','bird','turbo'];
   const stored=read('profile.v4',{})||{},profile={};
   for(const key of ['kills','runs','won','food','built','best','coins'])profile[key]=Math.max(0,Math.floor(Number(stored[key])||0));
@@ -3478,7 +3508,7 @@ button.entry:hover,.pick:hover,.brief-threat:hover,#areas button:hover{border-co
   profile.medals=Object.keys(Model.MODES).filter(k=>Array.isArray(stored.medals)&&stored.medals.includes(k));
   const firstOpen=()=>Model.CAMPAIGN.find(id=>!progress[id].cleared)??0;
   const totalStars=()=>progress.reduce((n,p)=>n+p.stars,0);
-  const setupKey=()=>match.s.mode+':'+level;
+  const setupKey=()=>(match.s.classic?'classic':match.s.mode)+':'+level;
   const num=n=>Number.isFinite(n)?n:'∞';
   const storedCoach=read('coach.v3',[]),coachSeen=new Set(Array.isArray(storedCoach)?storedCoach.filter(key=>coachKeys.includes(key)):[]);
   const initialSetups=new Map();
@@ -3594,7 +3624,7 @@ button.entry:hover,.pick:hover,.brief-threat:hover,#areas button:hover{border-co
   }
   function homeInfo(){
     const next=Model.LEVELS[firstOpen()];
-    setText('homeStars',totalStars()+' / 200');
+    setText('homeStars',(progress===classicProgress?'Klassik · ':'')+totalStars()+' / 200');
     setText('continueText',progress.every(p=>p.cleared)?'Alle 40 geschafft!':next.number+' · '+next.name);
   }
   function library(page){
@@ -3711,6 +3741,8 @@ button.entry:hover,.pick:hover,.brief-threat:hover,#areas button:hover{border-co
     if(!ready)return;
     pendingLevel=clamp(Math.floor(Number(index)||0),0,Model.LEVELS.length-1);
     pendingMode=Object.hasOwn(Model.MODES,mode)?mode:'campaign';pendingSeed=Math.floor(Math.random()*4294967296);
+    hide('classicOption',pendingMode!=='campaign');
+    setText('classicBest',classicProgress[pendingLevel].stars+' ★ · '+classicProgress[pendingLevel].score+' Punkte');
     const preview=Model.create(pendingLevel,{mode:pendingMode,seed:pendingSeed}),data=preview.data;
     draft=Model.defaultDeck(data);preview.dispose();
     clearModes();resultWait=null;audio.unlock();
@@ -3779,7 +3811,7 @@ button.entry:hover,.pick:hover,.brief-threat:hover,#areas button:hover{border-co
     runSeed=fromBrief?pendingSeed:retry&&mode!=='lottery'?runSeed:options?.seed??Math.floor(Math.random()*4294967296);
     level=clamp(Math.floor(Number(index)||0),0,Model.LEVELS.length-1);pendingLevel=level;
     if(Model.HELPERS[helper])selectedHelper=helper;
-    match.dispose();match=Model.create(level,{helper:selectedHelper,mode,deck,seed:runSeed});
+    match.dispose();match=Model.create(level,{helper:selectedHelper,mode,deck,seed:runSeed,classic:progress===classicProgress});
     match.s.accessory=profile.wear;makeBank();canvas.classList.toggle('mirrored',match.s.mirror);
     const setup=restoreSetup?validSetup(initialSetups.get(setupKey())):null;
     resultWait=null;accumulator=0;finishedRun=false;helperMomentUntil=0;momentKind=null;laraWave=-1;pendingLara=null;coach=null;celebrationTime=0;runReport=freshReport();selectedUnit=unitIds[0]||null;clearModes();hoverCell=null;cursor={row:1,col:0};previewKey='';
@@ -3883,6 +3915,14 @@ button.entry:hover,.pick:hover,.brief-threat:hover,#areas button:hover{border-co
   function syncHUD(){
     if(!match)return;const s=match.s,data=match.data,active=screen==='play'&&!['won','lost'].includes(s.phase);
     setText('levelLabel',data.number?'LEVEL '+data.number+' / 40':s.mode==='endless'?'ENDLOS':data.puzzle?'RÄTSEL':'MINISPIEL');
+    const firstPortion=s.portions[0];
+    hide('takeFood',!active||!firstPortion);
+    if(firstPortion){
+      const seconds=Math.ceil(firstPortion.until-s.combatTime);
+      $('takeFood').classList.toggle('urgent',seconds<=3);
+      setText('takeFoodAmount','+'+s.portions.reduce((n,p)=>n+p.amount,0)+' holen');
+      setText('takeFoodTime',s.currency+' · '+seconds+' s');
+    }
     setText('levelName',s.levelName);setText('treatsValue',Math.floor(s.currency));setText('scoreValue',Math.round(s.score).toLocaleString('de-DE'));
     setText('roomName',roomLabel(data)+(s.weather==='rain'?' · Regen':s.weather==='wind'?' · Wind':''));document.body.dataset.room=data.room;
     const supplyRunning=!data.fixed&&['wave','intermission'].includes(s.phase),supplyProgress=supplyRunning?Math.round(clamp(s.incomeProgress,0,1)*100):0;
@@ -3896,7 +3936,7 @@ button.entry:hover,.pick:hover,.brief-threat:hover,#areas button:hover{border-co
     setText('wavePreviewLabel','WELLE '+(s.waveIndex+1)+' · PLAN');const wave=match.currentWave(),highlight=wave.highlight,warning=s.warning&&s.warning.until>s.time?s.warning:null;
     setText('waveCue',warning?warning.label+' · BAHN '+(warning.row+1):highlight?highlight.label+' · BAHN '+(highlight.row+1):'');$('waveCue')?.classList.toggle('is-warning',!!warning);
     $('openWavePlanBtn').disabled=!active;$('openWavePlanBtn').setAttribute('aria-label','Gesamtplan für Welle '+(s.waveIndex+1)+' öffnen. Das Spiel pausiert.');
-    const lives=$('livesDisplay');if(lives){lives.setAttribute('aria-label',s.lives+' von 3 Mutpfoten');lives.dataset.lives=String(s.lives);if(lives.children.length!==3){lives.replaceChildren();for(let i=0;i<3;i++){const p=document.createElement('span');p.className='life-paw';p.textContent='🐾';p.setAttribute('aria-hidden','true');lives.append(p);}}[...lives.children].forEach((p,i)=>p.classList.toggle('lost',i>=s.lives));}
+    const lives=$('livesDisplay');if(lives){lives.setAttribute('aria-label',s.lives+(s.classic?' von 1 Mutpfote':' von 3 Mutpfoten'));lives.dataset.lives=String(s.lives);if(lives.children.length!==(s.classic?1:3)){lives.replaceChildren();for(let i=0;i<(s.classic?1:3);i++){const p=document.createElement('span');p.className='life-paw';p.textContent='🐾';p.setAttribute('aria-hidden','true');lives.append(p);}}[...lives.children].forEach((p,i)=>p.classList.toggle('lost',i>=s.lives));}
     setText('waveLabel',s.phase==='prep'?'BAUPHASE':s.phase==='intermission'?'BAUPAUSE · '+Math.ceil(s.breakRemaining)+' s':'WELLE '+(s.waveIndex+1)+' / '+num(s.totalWaves));
     const fraction=Number.isFinite(s.totalWaves)?(s.completedWaves+(s.phase==='wave'?s.progress:0))/s.totalWaves:s.progress;
     const meter=$('waveProgress');meter.style.setProperty('--progress',fraction*100+'%');meter.setAttribute('aria-valuemin','0');meter.setAttribute('aria-valuemax','100');meter.setAttribute('aria-valuenow',Math.round(fraction*100));
@@ -3945,7 +3985,7 @@ button.entry:hover,.pick:hover,.brief-threat:hover,#areas button:hover{border-co
     if(won){profile.won++;profile.coins+=3;}
     if(s.mode==='campaign'){
       const p=progress[level];p.stars=Math.max(p.stars,s.stars);p.score=Math.max(p.score,s.score);
-      p.cleared=p.cleared||won;save('progress.v1',progress);
+      p.cleared=p.cleared||won;save(s.classic?'progress.classic.v1':'progress.v1',progress);
     }else if(s.mode==='endless')profile.best=Math.max(profile.best,s.completedWaves);
     else if(won&&!profile.medals.includes(s.mode))profile.medals.push(s.mode);
     save('profile.v4',profile);homeInfo();
@@ -3962,7 +4002,7 @@ button.entry:hover,.pick:hover,.brief-threat:hover,#areas button:hover{border-co
     setText('resultSubtitle',survival?'Rekord · '+profile.best+' Wellen geschafft':resultExplanation()+(won?' +3 Pfotenmünzen.':''));
     hide('resultStars',survival);
     const stars=$('resultStars');stars.replaceChildren();for(let i=0;i<5;i++){const star=document.createElement('span');star.className=i<s.stars?'earned':'empty';star.textContent=i<s.stars?'★':'☆';star.style.setProperty('--i',String(i));star.setAttribute('aria-hidden','true');stars.append(star);}stars.setAttribute('aria-label',s.stars+' von 5 Sternen');
-    setText('resultScore',Math.round(s.score).toLocaleString('de-DE'));setText('resultKills',s.kills+' / '+s.spawned);setText('resultLives',s.lives+' / 3');setText('resultWaves',s.completedWaves+' / '+num(s.totalWaves));
+    setText('resultScore',Math.round(s.score).toLocaleString('de-DE'));setText('resultKills',s.kills+' / '+s.spawned);setText('resultLives',s.lives+(s.classic?' / 1':' / 3'));setText('resultWaves',s.completedWaves+' / '+num(s.totalWaves));
     const campaign=s.mode==='campaign';
     hide('nextBtn',!won);setText('nextBtn',!campaign?'ZUR AUSWAHL':nextLevel()<0?'FINALE ANSEHEN':'WEITER · '+Model.LEVELS[nextLevel()].number);
     hide('retrySetupBtn',!validSetup(initialSetups.get(setupKey())));setText('retryBtn',s.mode==='lottery'?'NEU AUSLOSEN':'NOCH EINMAL');
@@ -4010,6 +4050,9 @@ button.entry:hover,.pick:hover,.brief-threat:hover,#areas button:hover{border-co
   $('clearSelectionBtn').addEventListener('click',()=>{clearModes(true);syncHUD();});$('removeBtn').addEventListener('click',toggleRemove);$('startWaveBtn').addEventListener('click',startWave);$('helperBtn').addEventListener('click',toggleHelper);
   $('dismissCoachBtn').addEventListener('click',dismissCoach);$('openWavePlanBtn').addEventListener('click',openWavePlan);$('closeWavePlanBtn').addEventListener('click',()=>closeWavePlan());$('resumeWavePlanBtn').addEventListener('click',()=>closeWavePlan(true));
   $('helperCancelBtn').addEventListener('click',()=>{clearModes();syncHUD();});for(let row=0;row<Model.ROWS;row++)$('rowChoice'+row).addEventListener('click',()=>useHelper(row));
+  $('takeFood').onclick=()=>{
+    if(screen==='play'&&match.collect()){drainEvents();syncHUD();canvas.focus({preventScroll:true});}
+  };
   $('startBtn').onclick=()=>openBrief(firstOpen());
   function openMap(index){audio.unlock();renderLevels(index);show('levels','closeLevelsBtn');$('campaignScroll').scrollTop=0;}
   $('levelsBtn').onclick=()=>openMap();$('closeLevelsBtn').onclick=menu;
@@ -4028,6 +4071,7 @@ button.entry:hover,.pick:hover,.brief-threat:hover,#areas button:hover{border-co
     if(screen!=='play'||e.repeat)return;const tag=e.target?.tagName;if(['INPUT','SELECT','TEXTAREA'].includes(tag))return;
     if((tag==='BUTTON'||tag==='A')&&(e.code==='Enter'||e.code==='Space'))return;
     const digit=Number(e.key);if(Number.isInteger(digit)&&digit>=1&&digit<=unitIds.length){e.preventDefault();chooseUnit(unitIds[digit-1]);canvas.focus();return;}
+    if(e.code==='KeyF'&&match.s.classic){e.preventDefault();$('takeFood').click();return;}
     if(e.code==='KeyH'){e.preventDefault();toggleHelper();canvas.focus();return;}if(e.code==='KeyR'){e.preventDefault();startLevel(level,selectedHelper);return;}
     if(e.code==='Space'){e.preventDefault();startWave();return;}
     if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code)){e.preventDefault();cursor.col=clamp(cursor.col+(match.s.mirror?-1:1)*(e.code==='ArrowRight'?1:e.code==='ArrowLeft'?-1:0),0,Model.COLS-1);cursor.row=clamp(cursor.row+(e.code==='ArrowDown'?1:e.code==='ArrowUp'?-1:0),0,Model.ROWS-1);hoverCell={...cursor};canvas.focus();announce('Bahn '+(cursor.row+1)+', Feld '+(cursor.col+1));return;}

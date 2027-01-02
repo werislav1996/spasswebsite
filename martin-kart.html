@@ -491,6 +491,7 @@ THE SOFTWARE.
    <div class="driver-stats" aria-label="Fahrereigenschaften"><div><span>TEMPO</span><i><b id="statSpeed"></b></i></div><div><span>ANTRITT</span><i><b id="statAcceleration"></b></i></div><div><span>LENKUNG</span><i><b id="statHandling"></b></i></div></div>
    <div class="gp-options">
     <div id="classes" role="group" aria-label="Geschwindigkeit"><button data-cc="50">50 ccm</button><button data-cc="100" aria-pressed="true">100 ccm</button><button data-cc="150">150 ccm</button></div>
+    <button id="balloons" hidden aria-pressed="false">Ballons</button>
     <button id="mirror" aria-pressed="false">⇄ Spiegel</button>
     <button id="two" aria-pressed="false">2 Spieler</button>
    </div>
@@ -545,7 +546,7 @@ THE SOFTWARE.
  <h3>FOTOFINISH</h3><p>Die Kartmitte zählt. Bei höchstens 50 Millisekunden Abstand zeigen die Punkte im Zielfoto, wo beide Karts beim ersten Übertritt waren. Bei exakt gleicher Zeit teilt ihr euch Platz und Punkte.</p>
  <p>Nach einem knappen Duell zu zweit auf dem Burgerhof-Ring oder am Zürichsee könnt ihr die letzten zwei Abschnitte üben. Hinten im Windschatten bleiben und vor der Linie ausscheren! Bei jedem Versuch tauscht ihr die Spur. Eure Rekorde bleiben unverändert.</p>
  <h3>GRAND PRIX</h3><p>Wähle die erste Strecke. Die Serie fährt danach reihum alle drei oder fünf Rennen. Es gibt 5, 3, 2 und 1 Punkt. Bei Gleichstand entscheidet das letzte Rennen. Ein Podestplatz in der Gesamtwertung schaltet für diesen Cup die Meisterprüfung frei. Gewinne ihn gespiegelt mit 150 ccm ohne Items.</p>
- <h3>SPIELMODI</h3><p>Im Zeitfahren fährst du alleine mit dem Geist deiner besten Fahrt pro Strecke, Fahrer, Klasse und Richtung. Im Battle zählt jeder Treffer gegen andere während 90 Sekunden. Bei Gleichstand gewinnen weniger erlittene Treffer, dann die Startreihenfolge. Mit dem Staubsauger lenkst du das Gerät und dein Kart gleichzeitig. Drücke die Itemtaste erneut zur Fernzündung.</p>
+ <h3>SPIELMODI</h3><p>Im Zeitfahren fährst du alleine mit dem Geist deiner besten Fahrt pro Strecke, Fahrer, Klasse und Richtung. Im Battle zählt jeder Treffer gegen andere während 90 Sekunden. Bei Gleichstand gewinnen weniger erlittene Treffer, danach teilt ihr den Platz. Bei „Ballons“ hat jeder drei Leben. Wer zuletzt übrig ist oder nach 90 Sekunden die meisten Ballons hält, gewinnt. Mit dem Staubsauger lenkst du das Gerät und dein Kart gleichzeitig. Drücke die Itemtaste erneut zur Fernzündung.</p>
  <p>Für zwei Personen an einer Tastatur im Einzelrennen oder Battle „2 Spieler“ aktivieren. Oben fährt 1P mit WASD, Leertaste und E. Unten fährt 2P mit Pfeiltasten, rechter Umschalttaste und Enter. R und Rücktaste richten das jeweilige Kart neu aus. Das Rennen endet, wenn beide im Ziel sind oder die Zeit abläuft.</p>
  <p>Am Zürichsee musst du durch den engen Hafen. Am Alpenpass führt die gelbe Linie geradeaus durch den Rösti-Tunnel. Rechts warten Kisten auf der Passstrasse. In der Nachtküche gleitet das Heck auf nassen Fliesen länger nach. Nimm den blauen Schub vor der Spüle mit. Wer baden geht, kriegt einen neuen Anlauf.</p>
  <p>Bei einem Rempler hilft Gegenlenken. Nach einem heftigen Aufprall dreht sich dein Kart kurz. Dann behutsam einlenken. Zurücksetzen geht auch über das Pausenmenü.</p><h3>DEINE ITEMS</h3><div id="itemGuide" class="item-guide"></div><h3>DEIN PERSÖNLICHES SPECIAL</h3><div id="specialGuide" class="special-guide"></div><p class="fine-print">Ein Rennen endet bei deiner Zieldurchfahrt, spätestens nach vier Minuten. Bestzeiten werden für Fahrer und Streckenversion auf diesem Gerät gespeichert.</p><button id="helpDone" class="primary">VERSTANDEN. VOLLGAS!</button></div></section>
@@ -78555,10 +78556,10 @@ exports.createCanvasElement = createCanvasElement;
    }
    this.onEvent({type,racerId:racer?racer.id:null,x:racer?racer.x:0,y:racer?racer.y:0,z:racer?racer.z:0,...extra});
   }
-  reset({trackId='burgerhof',character='martin',mode='single',cc=100,second=null,mirror=false,ghost=null,challenge=false,sprint=0}={}){
+  reset({trackId='burgerhof',character='martin',mode='single',cc=100,second=null,mirror=false,ghost=null,challenge=false,sprint=0,balloons=false}={}){
    this.track=root.KART_TRACK_BY_ID[trackId]||root.KART_TRACKS[0];
    this.character=root.KART_CAST.some(c=>c.id===character)?character:'martin';
-   this.mode=mode;this.battle=!!this.track.arena;this.trial=mode==='trial'&&!this.battle;
+   this.mode=mode;this.battle=!!this.track.arena;this.balloons=this.battle&&balloons;this.trial=mode==='trial'&&!this.battle;
    this.mirror=mirror;this.challenge=challenge;this.cc=[50,100,150].includes(cc)?cc:100;
    this.maxTime=this.battle?90:240;this.gravity=this.track.gravity||GRAVITY;
    this.finishFrame=this.photoFinish=null;this._photoUntil=null;this._arrivals=[];this._finishFrames=new Map();
@@ -78573,7 +78574,7 @@ exports.createCanvasElement = createCanvasElement;
    this.racers=order.map((cast,index)=>{
     const progress=this.trial?-10:-10-Math.floor(index/2)*8,offset=this.trial?0:index%2?3.5:-3.5,p=this.track.sample(progress,offset);
     if(this.battle){const a=index*TAU/4,d=this.track.radius*.86;Object.assign(p,{x:Math.sin(a)*d,y:0,z:Math.cos(a)*d,yaw:a+Math.PI});}
-    const racer={id:cast.id,index,isPlayer:cast.id===this.character,x:p.x,y:p.y,z:p.z,yaw:p.yaw,speed:0,steer:0,throttle:0,brake:0,engineLoad:0,
+    const racer={id:cast.id,index,balloons:this.balloons?3:0,isPlayer:cast.id===this.character,x:p.x,y:p.y,z:p.z,yaw:p.yaw,speed:0,steer:0,throttle:0,brake:0,engineLoad:0,
      progress,s:p.s,offset,lap:1,position:index+1,coins:0,item:null,itemRoll:0,driftDir:0,driftCharge:0,driftTier:0,driftState:'idle',driftSlip:0,driftProgress:0,driftBoostReady:false,yawRate:0,
      boostTime:0,boostTier:0,boostKind:'',boostStrength:0,boostSince:-1,_boostTimes:new Float64Array(BOOSTS.length),
      padAt:-1,padId:'',landedAt:-1,landingImpact:0,shieldTime:0,stunTime:0,airY:0,airVy:0,airborne:false,trickReady:false,finished:false,finishTime:null,
@@ -78691,6 +78692,7 @@ exports.createCanvasElement = createCanvasElement;
    }
    this._traffic(dt);
    for(const r of this.racers){
+    if(this.balloons&&r.finished)continue;
     const control=r.finished?this.getAIInput(r):r.isPlayer?human:r===this.second?human.second:this.getAIInput(r);
     r.remoteSteer=control.steer;
     this._drive(r,dt,control);
@@ -78701,6 +78703,10 @@ exports.createCanvasElement = createCanvasElement;
    if(this._arrivals.length)this._settleFinish(order,before);
    this._record();
    if(this.time>=this.maxTime-1e-7){this._endRace();return;}
+   if(this.balloons){
+    if(order.filter(r=>!r.finished).length<=1)this._endRace();
+    return;
+   }
    if(!this.player.finished||this.second&&!this.second.finished)return;
    // Nach einem Solosieg kann der unmittelbare Verfolger noch ins Foto fahren.
    // Nur reguläre Schritte, höchstens bis zum Ende des Fotofensters.
@@ -78774,7 +78780,7 @@ exports.createCanvasElement = createCanvasElement;
    return {s:0,x:r.x,y:0,z:r.z,yaw:r.yaw,offset:0,index:0,distance:0};
   }
   _arenaAI(r){
-   const enemies=this.racers.filter(o=>o!==r);
+   const enemies=this.racers.filter(o=>o!==r&&!o.finished);
    const targets=r.item||r.itemRoll?enemies:this.boxes.filter(b=>b.active);
    const cost=o=>distance(r,o)+(o.id===r._cast.rival?-12:0)+Math.abs(angle(Math.atan2(o.x-r.x,o.z-r.z)-r._moveYaw))*13;
    let best=Infinity,target=enemies[0];
@@ -79586,19 +79592,26 @@ exports.createCanvasElement = createCanvasElement;
    const attacker=this.racers.find(k=>k.id===owner);
    if(attacker&&attacker!==r){attacker.score++;this._emit('score',attacker,{target:r.id});}
    this._breakCombo(r);
+   if(this.balloons&&--r.balloons===0){
+    r.finished=true;r.eliminatedAt=this.time;r.speed=0;r.item=null;r.itemRoll=0;
+    this._emit('eliminated',r);
+   }
    if(item==='cloud'){r.dust=2.1;r.speed*=.74;r._invulnerable=.9;r.stats.hits++;this._emit('dust',r,{owner});return true;}
    r.speed*=.38;r.coins=Math.max(0,r.coins-3);this._startSpin(r,.78);r._recover=0;r._invulnerable=1.55;r.stats.hits++;
    this._clearDrift(r);this._emit('hit',r,{item,owner,impact:.75});return true;
   }
 
   _rank(){
-   const sorted=[...this.racers].sort(this.battle?
-    (a,b)=>b.score-a.score||a.stats.hits-b.stats.hits||a.index-b.index:
+   const battleOrder=this.balloons?
+    (a,b)=>b.balloons-a.balloons||(b.eliminatedAt||0)-(a.eliminatedAt||0):
+    (a,b)=>b.score-a.score||a.stats.hits-b.stats.hits;
+   const sorted=[...this.racers].sort(this.battle?battleOrder:
     (a,b)=>a.finished&&b.finished?a.finishTime-b.finishTime||a.id.localeCompare(b.id):
      a.finished?-1:b.finished?1:b.progress-a.progress||a.index-b.index);
    sorted.forEach((r,i)=>{
     const prev=sorted[i-1];
-    r.position=!this.battle&&r.finished&&prev?.finished&&prev.finishTime===r.finishTime?prev.position:i+1;
+    const tied=prev&&(this.battle?battleOrder(prev,r)===0:r.finished&&prev.finished&&prev.finishTime===r.finishTime);
+    r.position=tied?prev.position:i+1;
    });
    return sorted;
   }
@@ -79634,9 +79647,9 @@ exports.createCanvasElement = createCanvasElement;
    const order=this._rank(),p=this.player;
    if(this._arrivals.length)this._settleFinish(order);
    if(!this.battle)this._choosePhoto(order);
-   this.time=p.finished?Math.min(this.time,this.maxTime):this.maxTime;this.remaining=Math.max(0,this.maxTime-this.time);this.phase='finished';
+   this.time=p.finished||this.balloons?Math.min(this.time,this.maxTime):this.maxTime;this.remaining=Math.max(0,this.maxTime-this.time);this.phase='finished';
    this.result={character:p.id,trackId:this.track.id,position:p.position,time:p.finishTime??this.time,finished:this.battle||p.finished,score:p.score,mode:this.mode,
-    rankings:order.map(r=>({id:r.id,position:r.position,time:r.finishTime,finished:this.battle||r.finished,score:r.score})),
+    rankings:order.map(r=>({id:r.id,position:r.position,time:r.finishTime,finished:this.battle||r.finished,score:r.score,balloons:r.balloons})),
     coins:p.coins,drifts:p.stats.drifts,perfectExits:p.stats.perfectExits||0,bestCombo:p.stats.bestCombo||0,itemsUsed:p.stats.itemsUsed,bestLap:p.bestLap,lapTimes:p.lapTimes.slice()};
    for(const r of this.racers){r.throttle=0;r.brake=0;}this._emit('end',p,{result:this.result});
   }
@@ -83514,6 +83527,7 @@ exports.createCanvasElement = createCanvasElement;
   if(next==='menu'||next==='error'||next==='settings'||next==='help'){$('raceNotice').hidden=true;noticeTime=0;}
  }
  let mode='cup',cup=null,title=true,local=false,p2='ted',arena=KART_ARENAS[0],intro=0,photoPending=false,sceneAge=0;
+ let balloons=false;
  const modes={cup:'Grand Prix',single:'Einzelrennen',trial:'Zeitfahren',battle:'Battle',challenge:'Meisterprüfung'};
  const isCup=()=>mode==='cup'||mode==='challenge';
  const mirror=()=>mode==='challenge'||mode!=='battle'&&prefs.mirror;
@@ -83594,6 +83608,7 @@ exports.createCanvasElement = createCanvasElement;
   $('two').hidden=!['single','battle'].includes(mode);$('two').setAttribute('aria-pressed',String(local));$('secondSettings').hidden=!local;
   if(p2===prefs.character)p2=character.rival;
   $('secondDriver').replaceChildren(...cast.filter(c=>c.id!==prefs.character).map(c=>new Option(c.name,c.id,false,c.id===p2)));
+  $('balloons').hidden=!battle;$('balloons').setAttribute('aria-pressed',String(balloons));
   $('mirror').hidden=battle;$('mirror').disabled=challenge;$('mirror').setAttribute('aria-pressed',String(mirror()));
   document.querySelectorAll('[data-cc]').forEach(b=>{b.disabled=challenge;b.setAttribute('aria-pressed',String(+b.dataset.cc===cc()));});
   $('cupPicker').parentElement.hidden=battle;$('trackGrid').hidden=battle;$('arenas').hidden=!battle;
@@ -83610,11 +83625,11 @@ exports.createCanvasElement = createCanvasElement;
   $('cupRibbon').textContent=series.name.toUpperCase();
   $('heroTrackName').textContent=track.name.toUpperCase();
   $('cutHint').textContent=track.shortcut?.hint||'';
-  $('heroLine').textContent=title?'DER FEIERABEND GIBT VOLLGAS.':battle?'90 SEKUNDEN · JEDER TREFFER ZÄHLT':track.shortcut.name.toUpperCase()+' · '+((track.shortcut.side===-1)!==mirror()?'RECHTS':'LINKS');
+  $('heroLine').textContent=title?'DER FEIERABEND GIBT VOLLGAS.':battle?balloons?'3 BALLONS · LETZTES KART GEWINNT':'90 SEKUNDEN · JEDER TREFFER ZÄHLT':track.shortcut.name.toUpperCase()+' · '+((track.shortcut.side===-1)!==mirror()?'RECHTS':'LINKS');
   if(!title&&!battle&&track.id==='alpenpass')$('heroLine').textContent='RÖSTI-TUNNEL · GERADEAUS';
   $('startButton').querySelector('span').innerHTML=(isCup()?'CUP STARTEN':battle?'BATTLE STARTEN':mode==='trial'?'ZEITFAHREN STARTEN':'RENNEN STARTEN')+
-    '<small>'+(isCup()?cupOrder().length+' RENNEN · '+(challenge?'OHNE ITEMS · GESAMTSIEG':'5 / 3 / 2 / 1 PUNKTE'):battle?'90 SEKUNDEN · TREFFER SAMMELN':mode==='trial'?(readGhost()?'GEIST BEREIT':'DEINE ERSTE GEISTERFAHRT'):local?'GETEILTER BILDSCHIRM':'DU GEGEN DIE ANDEREN DREI')+'</small>';
-  $('trackDescription').textContent=battle?'Triff möglichst viele Gegner. Bei Gleichstand zählen weniger erlittene Treffer.':
+    '<small>'+(isCup()?cupOrder().length+' RENNEN · '+(challenge?'OHNE ITEMS · GESAMTSIEG':'5 / 3 / 2 / 1 PUNKTE'):battle?balloons?'3 BALLONS · 90 SEKUNDEN':'90 SEKUNDEN · TREFFER SAMMELN':mode==='trial'?(readGhost()?'GEIST BEREIT':'DEINE ERSTE GEISTERFAHRT'):local?'GETEILTER BILDSCHIRM':'DU GEGEN DIE ANDEREN DREI')+'</small>';
+  $('trackDescription').textContent=battle?balloons?'Drei Treffer und du scheidest aus. Nach 90 Sekunden zählen die übrigen Ballons.':'Triff möglichst viele Gegner. Bei Gleichstand zählen weniger erlittene Treffer.':
    isCup()?(challenge?'Gewinne ohne Items · ':'')+cupOrder().map(id=>KART_TRACK_BY_ID[id].name).join(' → '):track.description;
   $('menuBest').parentElement.hidden=battle;
   const current=prefs.bests[bestKey()]?.time,previous=prefs.bests[previousKey()]?.time;
@@ -83685,6 +83700,7 @@ exports.createCanvasElement = createCanvasElement;
   for(const ramp of track.ramps||[]){const p=point(ramp.x,ramp.z);ctx.fillStyle='#ffbf43';ctx.beginPath();ctx.moveTo(p.x,p.y-4);ctx.lineTo(p.x+4,p.y+3);ctx.lineTo(p.x-4,p.y+3);ctx.closePath();ctx.fill();}
  }
  function makeSelection(){
+  $('balloons').onclick=()=>{balloons=!balloons;uiSound('click');updateSelection();};
   for(const c of KART_CUPS){
    const b=document.createElement('button');b.id=c.id+'Cup';b.innerHTML=icon('trophy')+c.name;b.onclick=()=>chooseCup(c);$('cupPicker').append(b);
   }
@@ -83713,17 +83729,17 @@ exports.createCanvasElement = createCanvasElement;
   intro=prefs.effects&&!sprint?2.7:0;audio.setTrack(raceId);audio.setEnabled(prefs.sound);audio.setMusic(prefs.music);
   setScreen('playing');
   game.start({trackId:raceId,character:prefs.character,assist:prefs.assist,seed:mode==='trial'?1731:Math.floor(Math.random()*4294967296),
-   mode,sprint,cc:cc(),mirror:mirror(),second:local?p2:null,ghost:mode==='trial'?readGhost():null,challenge:mode==='challenge'});
+   mode,sprint,balloons,cc:cc(),mirror:mirror(),second:local?p2:null,ghost:mode==='trial'?readGhost():null,challenge:mode==='challenge'});
   game.intro=intro;game.photo=false;game.title=false;
   audio.update(0,game);$('raceModeLabel').textContent=game.track.name.toUpperCase();
   $('restartButton').textContent=sprint?'ZIELSPRINT NEU STARTEN':'RENNEN NEU STARTEN';
   $('mapCaption').textContent=sprint?'ZIELSPRINT · ÜBUNG':cup?'CUP · RENNEN '+(cup.results.length+1)+' / '+cup.order.length:
-   game.battle?'TREFFER · 90 SEK.':game.trial?game.ghost?(prefs.bests[bestKey()]?'GEIST AKTIV':'FRÜHERER GEIST'):'ZEITFAHREN':'3 RUNDEN · 4 FAHRER';
+   game.balloons?'3 BALLONS · 90 SEK.':game.battle?'TREFFER · 90 SEK.':game.trial?game.ghost?(prefs.bests[bestKey()]?'GEIST AKTIV':'FRÜHERER GEIST'):'ZEITFAHREN':'3 RUNDEN · 4 FAHRER';
   $('raceTag').innerHTML='<small>'+modes[mode].toUpperCase()+' · '+cc()+' CCM'+(mirror()?' · SPIEGEL':'')+'</small>'+game.track.name.toUpperCase();
   $('raceTag').hidden=!intro;$('skipScene').hidden=!intro;$('raceNotice').hidden=!!intro;
   app.dataset.split=String(local);$('splitHUD').hidden=!local;
   $('positionHud').hidden=game.trial;$('itemSlot').hidden=game.trial||game.challenge;$('itemButton').hidden=game.trial||game.challenge;
-  $('lapStats').querySelector('span').textContent=game.battle?'TREFFER':'RUNDE';
+  $('lapStats').querySelector('span').textContent=game.balloons?'BALLONS':game.battle?'TREFFER':'RUNDE';
   $('keyboardGuide').lastElementChild.innerHTML=game.trial||game.challenge?'<kbd>SPACE</kbd> DRIFT / TRICK · <kbd>ESC</kbd> PAUSE':'<kbd>SPACE</kbd> DRIFT / TRICK <kbd>E</kbd> ITEM <kbd>ESC</kbd> PAUSE';
   applyLayout();updateHUD();focusSoon('raceCanvas');
  }
@@ -83774,7 +83790,7 @@ exports.createCanvasElement = createCanvasElement;
  function splitHUD(){
   for(const [i,r] of [game.player,game.second].entries()){
    const pane=$('splitHUD').children[i],weapon=game.projectiles.some(p=>p.owner===r.id&&p.type==='vacuum')?'ZÜNDEN':r.itemRoll?'…':itemById[r.item]?.shortName||'—';
-   const progress=game.battle?r.score+' Treffer':r.finished?'ZIEL':game.sprint?'SPRINT '+game.sprint:r.lap+'/3';
+   const progress=game.balloons?r.balloons+' Ballons':game.battle?r.score+' Treffer':r.finished?'ZIEL':game.sprint?'SPRINT '+game.sprint:r.lap+'/3';
    pane.style.background=r.dust?'radial-gradient(transparent,#d8b896cf)':'';
    const cue=drivingCue(r),note=splitNotes.get(r.id);
    const lane=r.sectionId==='cut'?r.sectionName+' · ':r.perfectExit&&r.boostKind==='drift'?'PERFEKT! · ':r.driftCombo>1?'KOMBO ×'+r.driftCombo+' · ':'';
@@ -83967,7 +83983,7 @@ exports.createCanvasElement = createCanvasElement;
   if(game.second){if(screen==='playing')splitHUD();return;}
   $('driftButton').querySelector('strong').textContent=game._trickWindow(r)?'TRICK':'DRIFT';
   $('dust').style.opacity=screen==='playing'?Math.min(1,r.dust*2):0;
-  $('raceTime').textContent=timeString(game.battle?game.remaining:game.time||0);$('lapValue').innerHTML=game.battle?r.score:clamp(r.lap||1,1,3)+' <small>/ 3</small>';$('coinValue').textContent=String(r.coins||0).padStart(2,'0');$('positionValue').textContent=r.position||4;$('speedValue').textContent=Math.max(0,Math.round((r.speed||0)*3.6));$('wrongWay').hidden=!r.wrongWay||screen!=='playing';
+  $('raceTime').textContent=timeString(game.battle?game.remaining:game.time||0);$('lapValue').innerHTML=game.balloons?r.balloons:game.battle?r.score:clamp(r.lap||1,1,3)+' <small>/ 3</small>';$('coinValue').textContent=String(r.coins||0).padStart(2,'0');$('positionValue').textContent=r.position||4;$('speedValue').textContent=Math.max(0,Math.round((r.speed||0)*3.6));$('wrongWay').hidden=!r.wrongWay||screen!=='playing';
   // SUCHANKER: KART_ABSCHNITT_UND_UNTERGRUND_HUD
   const surface=r.airborne?'air':r.surface||'asphalt',cue=drivingCue(r);
   const roadKey=cue?[cue.style,cue.title,cue.hint].join('|'):(r.sectionName||'')+':'+surface;
@@ -83999,7 +84015,7 @@ exports.createCanvasElement = createCanvasElement;
    $('driftHint').textContent='DRANBLEIBEN';
   }
   const thresholds=window.KART_RULES?.driftThresholds||[.68,1.42,2.2];document.querySelectorAll('.drift-dashes i').forEach((bar,index)=>{const lo=index?thresholds[index-1]:0,percent=!drift&&!boost&&r.draft>.05?clamp(r.draft/.86*3-index,0,1)*100:boost&&!drift?100:100*clamp(((r.driftCharge||0)-lo)/(thresholds[index]-lo),0,1);bar.style.background='linear-gradient(90deg,currentColor '+percent+'%,#ffffff30 '+percent+'%)';});
-  const sorted=[...game.racers].sort((a,b)=>(a.position||4)-(b.position||4)),rankkey=sorted.map(x=>x.id+Number(x.finished)+':'+x.score).join('-');if(rankkey!==lastRankingKey){lastRankingKey=rankkey;$('rivals').innerHTML=sorted.map(x=>'<div class="rival-row'+(x.isPlayer?' player':'')+'"><span class="rival-rank">'+x.position+'</span><img src="'+portraitURLs[x.id]+'" alt=""><span>'+byId[x.id].name.toUpperCase()+(x.id===r._cast.rival?'<small class="duel"> ★</small>':'')+'</span>'+(game.battle?'<span class="rival-finish">'+x.score+'</span>':x.finished?'<span class="rival-finish">ZIEL</span>':x.isPlayer?'<span class="rival-finish">DU</span>':'')+'</div>').join('');}
+  const sorted=[...game.racers].sort((a,b)=>(a.position||4)-(b.position||4)),rankkey=sorted.map(x=>x.id+Number(x.finished)+':'+x.score+':'+x.balloons+':'+x.position).join('-');if(rankkey!==lastRankingKey){lastRankingKey=rankkey;$('rivals').innerHTML=sorted.map(x=>'<div class="rival-row'+(x.isPlayer?' player':'')+'"><span class="rival-rank">'+x.position+'</span><img src="'+portraitURLs[x.id]+'" alt=""><span>'+byId[x.id].name.toUpperCase()+(x.id===r._cast.rival?'<small class="duel"> ★</small>':'')+'</span>'+(game.battle?'<span class="rival-finish">'+(game.balloons?x.balloons:x.score)+'</span>':x.finished?'<span class="rival-finish">ZIEL</span>':x.isPlayer?'<span class="rival-finish">DU</span>':'')+'</div>').join('');}
   if(!layout?.hideMap)updateMinimap();
  }
  function handleGameEvent(e){
@@ -84007,9 +84023,10 @@ exports.createCanvasElement = createCanvasElement;
   if(renderer)renderer.event(e);if(audio)audio.event(e);
   const driver=game?.player?.id===e.racerId?game.player:game?.second?.id===e.racerId?game.second:null;
   if(e.type==='countdown')notice(String(e.value),e.value===1?(prefs.autoGas?'BREMSE LÖSEN!':'JETZT GAS GEBEN!'):prefs.autoGas?'BIS ZUR 1 BREMSEN':'BEI 1 GAS GEBEN',1.05);
-  else if(e.type==='go')notice('LOS!',game.sprint?'ZIELSPRINT · ÜBUNG '+game.sprint:cup?cup.name.toUpperCase()+' · '+(cup.results.length+1)+' / '+cup.order.length:game.battle?'90 SEKUNDEN · TREFFER SAMMELN':'DRIFTEN · AUSRICHTEN · LÖSEN',.66);
+  else if(e.type==='go')notice('LOS!',game.sprint?'ZIELSPRINT · ÜBUNG '+game.sprint:cup?cup.name.toUpperCase()+' · '+(cup.results.length+1)+' / '+cup.order.length:game.balloons?'SCHÜTZE DEINE 3 BALLONS':game.battle?'90 SEKUNDEN · TREFFER SAMMELN':'DRIFTEN · AUSRICHTEN · LÖSEN',.66);
+  else if(e.type==='eliminated')notice(byId[e.racerId].name.toUpperCase(),'KEINE BALLONS MEHR',1);
   else if(e.type==='end'){
-   sceneAge=0;game.photo=true;photoPending=true;notice(game.battle?'ZEIT!':e.result.finished?'ZIEL!':'ZEIT VORBEI!',e.result.position+'. PLATZ · '+(game.battle?e.result.score+' TREFFER':timeString(e.result.time)),1.2);setScreen('finish');
+   sceneAge=0;game.photo=true;photoPending=true;notice(game.balloons?'BATTLE ENDE!':game.battle?'ZEIT!':e.result.finished?'ZIEL!':'ZEIT VORBEI!',e.result.position+'. PLATZ · '+(game.balloons?game.player.balloons+' BALLONS':game.battle?e.result.score+' TREFFER':timeString(e.result.time)),1.2);setScreen('finish');
   }
   else if(driver){
    const hint=(text,seconds=1)=>{
@@ -84040,7 +84057,7 @@ exports.createCanvasElement = createCanvasElement;
    }catch(_){toast('Bestzeit gespeichert. Für den Geist fehlt Speicherplatz.',4);}
   }
   $('resultKicker').textContent=recordMessage?'NEUE PERSÖNLICHE BESTZEIT.':finished?'ZIEL ERREICHT.':'VIER MINUTEN. VOLLER EINSATZ.';$('resultTitle').textContent=result.position===1&&finished?'DER CUP IST DEIN!':result.position<=3&&finished?'AB AUFS PODIUM!':'NOCH EINE RUNDE?';$('resultFace').src=portraitURLs[result.character];$('resultFace').alt=character.name;$('resultPlace').textContent=result.position+'. PLATZ';$('resultTime').textContent=game.battle?result.score+' TREFFER':raceTime(result.time);$('resultTrack').textContent=game.track.name.toUpperCase();
-  $('resultRankings').innerHTML=result.rankings.map(r=>'<div class="result-row'+(r.id===result.character?' player':'')+'"><span>'+r.position+'.</span><img src="'+portraitURLs[r.id]+'" alt=""><span class="result-name">'+byId[r.id].name.toUpperCase()+(r.id===result.character?'<small>DU</small>':'')+'</span><strong>'+ (game.battle?r.score+' TREFFER':r.finished?raceTime(r.time):'OFFEN')+'</strong></div>').join('');
+  $('resultRankings').innerHTML=result.rankings.map(r=>'<div class="result-row'+(r.id===result.character?' player':'')+'"><span>'+r.position+'.</span><img src="'+portraitURLs[r.id]+'" alt=""><span class="result-name">'+byId[r.id].name.toUpperCase()+(r.id===result.character?'<small>DU</small>':'')+'</span><strong>'+ (game.balloons?r.balloons+' BALLONS':game.battle?r.score+' TREFFER':r.finished?raceTime(r.time):'OFFEN')+'</strong></div>').join('');
   if(cup)cup.results.push(result.rankings);
   const overall=cup?cupStandings():result.rankings,final=cup&&cup.results.length===cup.order.length;
   $('cupTable').hidden=!cup;
@@ -84063,7 +84080,7 @@ exports.createCanvasElement = createCanvasElement;
   }else if(result.position===1&&finished)$('resultTitle').textContent='RENNEN GEWONNEN!';
   if(game.sprint)$('resultKicker').textContent='ÜBUNG '+game.sprint+' · OHNE BESTZEIT';
   if(!cup&&game.photoFinish?.gap===0)$('resultTitle').textContent='GETEILTER '+game.photoFinish.position+'. PLATZ!';
-  if(game.battle)$('resultTitle').textContent=byId[overall[0].id].name.toUpperCase()+' GEWINNT DAS BATTLE!';
+  if(game.battle)$('resultTitle').textContent=winners(overall).toUpperCase()+(overall[1].position===1?' TEILEN DEN SIEG!':' GEWINNT DAS BATTLE!');
   if(game.trial)$('resultTitle').textContent=!finished?'ZEIT ABGELAUFEN':recordMessage?'NEUE BESTZEIT!':'ZEITFAHREN BEENDET';
   $('cupPodium').hidden=game.trial;
   $('cupPodium').innerHTML=[1,0,2,3].filter(i=>overall[i]?.position<=3).map(i=>{

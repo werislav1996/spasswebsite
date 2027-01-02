@@ -82,6 +82,8 @@
     const world=p=>g.world(p.x,p.y);
     const screen=p=>({x:p.clientX,y:p.clientY});
     const zoom=()=>g.camera.z;
+    const hidden=type=>type==='green'?g.prefs.hideArt:g.prefs.hideRoad;
+    const locked=type=>hidden(type)||(type==='green'?g.prefs.lockArt:g.prefs.lockRoad);
     const selected=()=>e.sel.size+e.obj.size;
     const onGrip=(p,touch)=>e.bend&&distance(p,e.bend.mid)<
       Math.min((touch?19:11)/zoom(),distance(p,e.bend.a),distance(p,e.bend.b));
@@ -89,6 +91,7 @@
       let best=9/zoom(),hit=null;
       if(g.prefs.magnet&&!skip){
         for(const l of g.track.lines){
+          if(hidden(l.type))continue;
           const a=Math.hypot(p.x-l.x1,p.y-l.y1),b=Math.hypot(p.x-l.x2,p.y-l.y2);
           if(a<best){best=a;hit=start(l)}
           if(b<best){best=b;hit=end(l)}
@@ -143,6 +146,7 @@
       const list=object?t.objects:t.lines;
       if(object&&t.challenge)return -1;
       for(let i=list.length-1;i>=(object?0:min);i--){
+        if(!object&&locked(list[i].type))continue;
         const d=object?distance(p,list[i]):gap(p,list[i]);
         if(d<best){best=d;index=i}
       }
@@ -171,7 +175,7 @@
       }else{
         const group=t.lines[i].group;
         for(let k=F.fixed(t);k<t.lines.length;k++){
-          if(t.lines[k].group===group){
+          if(t.lines[k].group===group&&!locked(t.lines[k].type)){
             if(shift&&active)e.sel.delete(k);else e.sel.add(k);
           }
         }
@@ -181,7 +185,7 @@
     function moved(d,p){
       const t=g.track,dx=p.x-d.first.x,dy=p.y-d.first.y,v=d.node;
       const lines=t.lines.map((l,i)=>{
-        if(i<F.fixed(t))return l;
+        if(i<F.fixed(t)||locked(l.type))return l;
         if(v){
           const a=l.x1===v.x&&l.y1===v.y,b=l.x2===v.x&&l.y2===v.y;
           if(!a&&!b)return l;
@@ -232,6 +236,10 @@
       if(op==='curve'&&onGrip(p,ev.pointerType==='touch'))op='bend';
       if(op==='curve')e.bend=null;
       if(!t.challenge&&['select','pen','line','curve'].includes(op)&&Math.abs(p.x-t.start.x)<24&&p.y-t.start.y>-60&&p.y-t.start.y<4)op='ted';
+      if(['pen','line','curve','bend'].includes(op)&&locked(op==='bend'?e.bend.color:e.color)){
+        g.notice('Ebene gesperrt. Unter Einstellungen → Ebenen freigeben.');
+        return;
+      }
       const d=e.drag={op,first:p,last:p,pos,camera:{...g.camera},id:ev.pointerId};
       e.hover=p;
       if(op==='pan'||op==='bend')canvas.style.cursor='grabbing';
@@ -312,7 +320,7 @@
       }
       else if(d.op==='marquee'){
         const a=d.first, inside=v=>(v.x-a.x)*(v.x-p.x)<=0&&(v.y-a.y)*(v.y-p.y)<=0;
-        t.lines.forEach((l,i)=>{if(i>=F.fixed(t)&&inside(start(l))&&inside(end(l)))e.sel.add(i)});
+        t.lines.forEach((l,i)=>{if(i>=F.fixed(t)&&!locked(l.type)&&inside(start(l))&&inside(end(l)))e.sel.add(i)});
         if(!t.challenge)t.objects.forEach((o,i)=>{if(inside(o))e.obj.add(i)});
       }else if(d.op==='erase'){
         if(d.lines.size||d.objects.size)apply(g.preview);

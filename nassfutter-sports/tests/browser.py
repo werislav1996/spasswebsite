@@ -126,6 +126,28 @@ def complete(i):
     }""",i)
     assert run("qa.state")!="play",(i,run("document.getElementById('hud').innerText"),errors)
 
+def cpu_matches():
+    # Only seat 0 receives input. All five regular games must end without player 2.
+    run("qa.freeze()")
+    click("home")
+    before = run("JSON.stringify(qa.stats)")
+    for i in range(5):
+        click("sport"+str(i), "cpu", "quick")
+        wait("play")
+        page.evaluate("""i=>{
+          for(let k=0;k<1200 && qa.state==='play';k++){
+            if(i===0){qa.stroke(0,0);qa.step(7,false)}
+            if(i===1){qa.stroke(0);qa.step(.25,false)}
+            if(i===2){qa.stroke(0,0,.19,.07);qa.step(18,false)}
+            if(i===3){qa.stroke();qa.step(3.8,false)}
+            if(i===4){qa.stroke(0,0,.25);qa.step(.46,false)}
+          }
+        }""",i)
+        assert run("qa.state")=="result", (i,errors)
+        assert run("JSON.stringify(qa.stats)")==before
+        assert run("JSON.parse(localStorage['nfs.1.cpu'])[qa.sport]") in [1,2]
+        click("home")
+
 def contacts():
     # Freeze only the rendering clock. Deliver browser keyboard and pointer events
     # between the regular 120 Hz simulation steps for repeatable contact windows.
@@ -343,6 +365,7 @@ if __name__=="__main__":
     try:
         if "long" in sys.argv: long_matches()
         elif "previews" in sys.argv: previews()
+        elif "cpu" in sys.argv: cpu_matches()
         elif "contacts" in sys.argv: contacts()
         elif "league" in sys.argv: league()
         elif "cup" in sys.argv: competition()

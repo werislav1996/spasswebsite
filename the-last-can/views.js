@@ -108,6 +108,7 @@ export function menu(v,p,s,opts){
   }).join('')}</div>`)
   if(page==='pause')return header('Einsatz angehalten',`<div class="split"><section><h3>${crew[s.char].name} · Stufe ${s.level}</h3><p>${maps[s.map].name} · ${difficulties[s.diff]} · ${clock(s.time)}</p><div class="load">${inventory(s)}</div>
     <p>${s.weapons.map(w=>(w.evolved?weapons[w.type].evo:weapons[w.type].name)+' '+w.level).join(' · ')}</p><p>${s.passives.map(w=>passives[w.type].name+' '+w.level).join(' · ')}</p>
+    ${missingPartners(s).length?'<p><b>Fehlende Evolutionspartner · '+(6-s.passives.length)+' Plätze frei</b><br>'+missingPartners(s).join('<br>')+'</p>':''}
     <p>Beute · ${Math.round(config.dropRadius*(1+(s.mods.magnet||0)))} m Radius · ${Math.round(650*(1+(s.mods.pullSpeed||0)))} m/s Einzug · ${Math.round((s.mods.scrapChance||0)*100)} % auf +1 Schrott</p>
     <p>${Math.round(speed(s))} m/s · ${s.cores} Kerne · ${s.stats.kills} Abschüsse</p>${btn('priority',svg('target')+' Ziel · '+priority[s.hero.priority])}
     <p>${crew[s.char].skill} · ${crew[s.char].desc}</p><h3>Im Feld</h3><p>Beim Laufen ab ${fieldRules.inner} m vom Kern sinkt der erlittene Schaden bis ${fieldRules.outer} m um bis zu ${Math.round(fieldRules.guard*100)} %. Ab ${fieldRules.lootRadius} m heilt eingesammelter Schrott ${fieldRules.heal} LP, frühestens alle ${fieldRules.delay} s. Diese Welle verbleiben ${fieldRules.max-(s.fieldKits||0)} Bergungen.</p><h3>Steuerung</h3><p>WASD / Pfeile oder ${opts.left?'rechts':'links'} ziehen. Zum Zielen ${opts.left?'links':'rechts'} ziehen. E Spezial, Leertaste Ausweichen, B Bauen, Esc Pause. Im Bauplan ziehst du die Karte zu den äusseren Feldern.</p><p>Schütze den Kern. Übrige Beute kommt nach jeder Welle zu dir. Für eine Evolution brauchst du Stufe 8, den passenden Gegenstand und einen Kern.</p></section><section>${damage(s.stats.damage)}</section></div>`,
@@ -124,6 +125,16 @@ function result(p,s){
     <p>Evolutionen · ${a.evolutions.map(i=>weapons[i].evo).join(', ')||'keine'}</p>
     ${s.earnedBadges.map(i=>`<p class="gold">${svg('medal')} ${achievements[i].name} +${achievements[i].prize}</p>`).join('')}
     <div class="links">${won?btn('endless','Endlos · Welle 51','main'):''}${btn('again','Erneut spielen','main')}${btn('plan','Build vormerken')}${btn('research','Forschung')}${btn('crew','Figur wechseln')}${btn('leave','Hauptmenü')}</div>${damage(a.damage)}</section></main>`
+}
+export function missingPartners(s, candidate) {
+  const present=new Set(s.passives.map(p=>p.type))
+  if(candidate) {
+    if(candidate.kind!=='passive'||present.size!==5||present.has(candidate.type))return []
+    present.add(candidate.type)
+  }
+  const needed=new Set(s.weapons.filter(w=>!w.evolved).map(w=>w.type))
+  for(const id of s.plan||[])if(!s.weapons.some(w=>w.type===id))needed.add(id)
+  return [...needed].filter(i=>weapons[i]&&!present.has(i)).map(i=>weapons[i].name+' → '+weapons[i].partner)
 }
 export function choice(s,ban){
   return `<main class="overlay"><div class="window choice"><div class="row"><h2>Stufe ${s.level}</h2><b>${ban?'Karte zum Verbannen wählen':'Ausrüstung wählen'}</b>${money(s.gold)}</div>

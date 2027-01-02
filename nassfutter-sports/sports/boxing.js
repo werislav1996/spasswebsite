@@ -57,6 +57,7 @@ export function create({
   w,
   P,
   elimination,
+  cpu = 0,
   cup,
   training,
   option,
@@ -143,10 +144,30 @@ export function create({
       [0, 1],
     )
   }
+  let decision = 0
+  function cpuTurn() {
+    if (phase === 'count' && down === 1) {
+      fighters[1].taps = Math.floor(age * (0.88 + cpu * 0.34))
+      return
+    }
+    if (phase !== 'round' || decision > t) return
+    const me = fighters[1]
+    held.delete('cpu')
+    if (me.energy < 22) {
+      decision = t + 0.85
+      return
+    }
+    const defend = fighters[0].attack && Math.random() < cpu / 7
+    const button = defend ? (Math.random() < 0.6 ? 0 : 4) : 1 + Math.floor(Math.random() * 3)
+    const move = { id: 'cpu', key: { player: 1, button }, v: Math.random(), dx: 0, dy: 0 }
+    input('down', move)
+    if (button) input('up', move)
+    decision = t + 1.28 - cpu * 0.165 + Math.random() * 0.33
+  }
   function input(type, s) {
     const i = training ? 0 : (s.key?.player ?? (s.u < 0.5 ? 0 : 1)),
       a = fighters[i]
-    if (!a) return
+    if (!a || (cpu && i === 1 && s.id !== 'cpu')) return
     if (type === 'cancel') {
       held.delete(s.id)
       a.guard = false
@@ -326,6 +347,7 @@ export function create({
     step(dt) {
       age += dt
       t += dt
+      if (cpu) cpuTurn()
       if (phase === 'end') {
         rigs.forEach((r, i) => pose(i))
         if (age > 1.5)

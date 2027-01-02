@@ -1145,9 +1145,9 @@
         const fallback = V(-sin(this.yaw), 0, -cos(this.yaw)).applyMatrix3(rotation);
         const face = abs(d.y) > 0.995 ? (abs(fallback.y) < 0.99 ? fallback : out.n) : d;
         this.yaw = angles(face)[0];
-        const limit = g.n.y === -out.n.y ? 1.564 : 0.91;
+        const limit = g.n.y === -out.n.y || (this.freeExit && !out.n.y && g.n.y) ? 1.564 : 0.91;
         this.pitch = clamp(angles(d)[1], -limit, limit);
-        if (out.n.y === 0 && g.n.y !== 0) {
+        if (!this.freeExit && out.n.y === 0 && g.n.y !== 0) {
           this.yaw = angles(out.n)[0];
           this.pitch = -0.1;
         }

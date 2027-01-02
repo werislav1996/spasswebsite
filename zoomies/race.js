@@ -231,7 +231,7 @@
         return;
       }
       const count = min(16, Math.ceil(this.fish * 0.5));
-      this.fish -= count;
+      this.fish = this.loseAll ? 0 : this.fish - count;
       for (let i = 0; i < count; i++)
         this.drops.push({
           x: p.x,

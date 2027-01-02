@@ -38,6 +38,7 @@
       unlocked: 0,
       entries: [],
       endless: 0,
+      scatter: 0,
       music: true,
       effects: true,
       reduced,
@@ -77,6 +78,7 @@
       if (Number.isInteger(data.skin) && wardrobe(save)[data.skin]?.[1]) save.skin = data.skin;
       if (Number.isInteger(data.outfit) && outfits[data.outfit]) save.outfit = data.outfit;
       if (Number.isInteger(data.unlocked)) save.unlocked = Z.clamp(data.unlocked, 0, 31);
+      if (Number.isSafeInteger(data.scatter) && data.scatter > 0) save.scatter = data.scatter;
       if (Number.isSafeInteger(data.endless) && data.endless > 0) save.endless = data.endless;
     } catch {
       try {
@@ -100,7 +102,10 @@
     let record = false,
       ghostFailed = false;
     const before = wardrobe(save);
-    if (mode === 'endless') save.endless = Math.max(save.endless, Math.floor(m.p.x / 10));
+    if (mode === 'endless') {
+      const key = m.loseAll ? 'scatter' : 'endless';
+      save[key] = Math.max(save[key], Math.floor(m.p.x / 10));
+    }
     if (mode === 'campaign' || mode === 'time' || mode === 'damage') {
       const entry = (save.entries[id] ??= { paws: 0 });
       const r = Z.rating(m);

@@ -1,6 +1,7 @@
 'use strict';
 let g=gameState(),record=0,enabled=true,mono=false,ultra=false,synth=null;
 const storageKey='ted-invaders.one-wave.v1', arcadeKey='ted-invaders.arcade.v1';
+const endlessKey='ted-invaders.endless.v1';
 const warehouseKey='ted-invaders.dosenlager.v1';
 function validBest(best){
   return Number.isSafeInteger(best)&&best>=0&&best<100000?best:0;
@@ -8,6 +9,11 @@ function validBest(best){
 function readBest(key){
   try{return validBest(JSON.parse(localStorage.getItem(key))?.best)}catch{return 0}
 }
+let endlessBest=0;
+try{
+  const value=JSON.parse(localStorage.getItem(endlessKey))?.best;
+  if(Number.isSafeInteger(value)&&value>0)endlessBest=value;
+}catch{}
 let arcadeBest=readBest(arcadeKey),warehouseBest=readBest(warehouseKey);
 try{
   // Die identische Ein-Wellen-Probe nur beim ersten Besuch übernehmen.
@@ -23,14 +29,15 @@ function save(){
   try{localStorage.setItem(storageKey,JSON.stringify({best:record,sound:enabled,mono,ultra}))}catch{}
 }
 function bestFor(game){
-  return game.mission?warehouseBest:game.arcade?arcadeBest:record;
+  return game.endless?endlessBest:game.mission?warehouseBest:game.arcade?arcadeBest:record;
 }
 function updateBest(){
   if(g.practice||g.score<=bestFor(g))return;
-  if(g.mission)warehouseBest=g.score;
+  if(g.endless)endlessBest=g.score;
+  else if(g.mission)warehouseBest=g.score;
   else if(g.arcade)arcadeBest=g.score;
   else{record=g.score;save();return}
-  try{localStorage.setItem(g.mission?warehouseKey:arcadeKey,JSON.stringify({best:g.score}))}catch{}
+  try{localStorage.setItem(g.endless?endlessKey:g.mission?warehouseKey:arcadeKey,JSON.stringify({best:g.score}))}catch{}
 }
 function displayMode(){
   document.body.classList.toggle('mono',mono);
@@ -115,14 +122,14 @@ function sync(){
   clearInput();
   document.body.dataset.mode=mode;
   $('variant').hidden=!['ready','won','lost'].includes(mode);
-  const selected=g.mission?'warehouse':g.arcade?'arcade':'classic';
+  const selected=g.endless?'endless':g.mission?'warehouse':g.arcade?'arcade':'classic';
   for(const b of $('variant').children)b.setAttribute('aria-pressed',String(b.id===selected));
   practice.hidden=mode!=='lost'||!g.mission;
   if(!practice.hidden)practice.firstElementChild.textContent='Raum '+(g.wave+1)+' üben';
   play.hidden=mode==='playing';$('pause').hidden=mode!=='playing';
   if(play.hidden){
     $('status').textContent=g.mission?(g.practice?'Übung · ':'')+g.mission.name+' · '+g.mission.hint:
-      g.arcade?'Welle '+(g.wave+1)+' · '+waves[g.wave].name:'Jagd läuft';
+      g.arcade?'Welle '+(g.wave+1)+' · '+waves[g.wave%waves.length].name:'Jagd läuft';
     return;
   }
   const txt=mode==='ready'?'SPIEL STARTEN':mode==='paused'?'WEITER':
@@ -134,7 +141,7 @@ function sync(){
   const x=68-Math.floor(txt.length*3)-14;
   for(let i=0;i<6;i++)box(c,x+i,1+i,1,11-i*2,'#211735');
   const message={
-    ready:g.mission?'Alarm im Dosenlager · vier Räume':g.arcade?'Arcade · drei Wellen':'Eine Welle. Schütze Teds Napf.',
+    ready:g.endless?'Endlos · drei Leben für alle Wellen':g.mission?'Alarm im Dosenlager · vier Räume':g.arcade?'Arcade · drei Wellen':'Eine Welle. Schütze Teds Napf.',
     between:g.mission?'Raum geschafft':'Welle geschafft',paused:'Pause',lost:'Napf verloren',
     won:g.practice?'Übung geschafft':g.mission?'Lieferung gesichert':'Napf gerettet'
   };
@@ -144,7 +151,7 @@ function play(){
   if(g.state==='playing')return;
   wake();
   if(g.state==='between')g=advanceWave(g);
-  else if(g.state==='lost'||g.state==='won')g=g.mission?missionState():gameState(g.arcade);
+  else if(g.state==='lost'||g.state==='won')g=g.mission?missionState():gameState(g.arcade,0,Math.random,g.endless);
   last=performance.now();acc=0;
   g.state='playing';sync();tone(235,510,.22);
 }
@@ -165,9 +172,9 @@ $('practice').onclick=()=>{
   if(g.state!=='lost'||!g.mission)return;
   g=missionState(g.wave,true);play();
 };
-for(const id of ['classic','arcade','warehouse'])$(id).onclick=()=>{
+for(const id of ['classic','arcade','endless','warehouse'])$(id).onclick=()=>{
   if(!['ready','won','lost'].includes(g.state))return;
-  g=id==='warehouse'?missionState():gameState(id==='arcade');
+  g=id==='warehouse'?missionState():gameState(id!=='classic',0,Math.random,id==='endless');
   sync();$('play').focus({preventScroll:true});
 };
 for(const side of ['left','right','shoot']){

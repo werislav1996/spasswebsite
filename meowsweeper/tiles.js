@@ -273,7 +273,9 @@
     const theme = document.body.dataset.theme || 'box';
     const decor = ornaments[theme];
     let art;
-    if (theme === 'pc' && state === 'open') {
+    if (state === 'question') {
+      art = '<circle cx="32" cy="32" r="24" fill="#ffe483" stroke="#362c28" stroke-width="3"/><text x="32" y="49" text-anchor="middle" font-size="46" font-weight="bold" fill="#362c28">?</text>';
+    } else if (theme === 'pc' && state === 'open') {
       art = Number(n) ? use('pc' + n) : '';
     } else if (theme === 'pc' && ['closed','flag','wrong'].includes(state)) {
       art = state === 'closed' ? '' : use('pcFlag');
