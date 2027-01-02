@@ -8,6 +8,18 @@
     nick=0x8a928f, chrome=0xb9b7ac, ash=0x585448, brass=0xd6a657, copper=0xb95e33,
     walnut=0x844828, rose=0xaf6038, bark=0x4a2d20, white=0xf1e6c7, mint=0xb5f49b
   const lengths=L.art.lengths={pistol:.179,dual:.179,uzi:.285,pump:.795,m16:.705,auto:.76,mini:.725,turret:.864}
+  // Radialer Fächer und Vorwärtsstrahl in mm. Der kürzere Kern und das
+  // auslaufende Licht haben getrennte Zeiten, unabhängig von der Bildrate.
+  const ignition=L.art.ignition={
+    pistol:{width:49,reach:95, jets:5,core:.048,glow:.101,light:.36,color:0xff9842},
+    uzi:   {width:52,reach:116,jets:4,core:.042,glow:.079,light:.32,color:0xffb553},
+    m16:   {width:78,reach:268,jets:5,core:.051,glow:.089,light:.52,color:0xff8d32},
+    mini:  {width:82,reach:225,jets:6,core:.059,glow:.115,light:.57,color:0xff9344},
+    pump:  {width:133,reach:169,jets:11,core:.078,glow:.166,light:.82,color:0xff7128},
+    auto:  {width:108,reach:193,jets:8,core:.066,glow:.136,light:.68,color:0xff862b},
+    turret:{width:96,reach:244,jets:6,core:.047,glow:.092,light:.58,color:0xffa23a}
+  }
+  ignition.dual=ignition.pistol
   const shellGun=k=>k==='auto'||k==='pump'
   const underbarrel={pistol:-42,uzi:-131,pump:-341,m16:-337,auto:-352,mini:-309,turret:-140}
   function metal(bank) {
@@ -163,6 +175,14 @@
       b.bevel(parker,0,-1,-69,50,59,281)
       b.bevel(oxide,0,30,-69,52,9,273)
       b.bevel(steel,0,-11,74,45,36,11)
+      if(detail){
+        b.bevel(black,0,-11,80,39,30,3)
+        b.bevel(oxide,0,-11,82,35,26,3)
+        b.tube(black,0,-11,84,8,2)
+        b.tube(steel,0,-11,85,6,2)
+        b.box(black,0,-11,86,9,1.6,1,0,0,-.48)
+        for(const s of sides)b.box(nick,s*15,-11,84,1.2,18,1)
+      }
       b.bevel(black,0,-34,-144,57,34,116)
       b.tube(black,0,0,-241,12.5,82)
       b.tube(steel,0,0,-219,20,22)
@@ -223,6 +243,17 @@
       }
       b.bevel(black,0,23,37,74,11,16)
       b.link(steel,21,3,-29,35,4,7,9)
+      if(detail) {
+        // Stellrad am Traggriff und Kanten der Ladehebelklinke.
+        b.rivet(black,-24,62,-13,10,6)
+        b.rivet(steel,-28,62,-13,5,2)
+        for(let j=0;j<10;j++){
+          const a=j*PI/5
+          b.rivet(parker,-27,62+8*Math.sin(a),-13+8*Math.cos(a),1.6,3,6)
+        }
+        b.bevel(steel,-28,25,42,22,4,9)
+        for(let j=0;j<4;j++)b.box(oxide,-35+j*5,24,47,2,6,2)
+      }
       return
     }
     const auto=k==='auto',mini=k==='mini', length=lengths[k]*1000
@@ -288,6 +319,12 @@
         for(let j=0;j<4;j++) {
           b.cyl(j%2?0x91362b:0x85362d,-28,-7,-64-j*23,10,54)
           b.cyl(brass,-28,15,-64-j*23,10.1,11)
+          if(detail){
+            b.cyl(nick,-28,21,-64-j*23,10.7,1.4)
+            b.cyl(bark,-28,22,-64-j*23,4.1,1)
+            b.cyl(brass,-28,22.8,-64-j*23,3.1,1)
+            b.cyl(oxide,-28,-12,-64-j*23,10.6,13)
+          }
         }
         b.box(black,-35,-9,-98,9,15,103)
       }
@@ -337,7 +374,11 @@
       b.box(wood?bark:oxide,0,-46,z,41,3,5)
       for(const s of sides)b.box(wood?bark:oxide,s*25,-19,z,3,37,5)
     }
-    if(wood) for(const s of sides)b.box(rose,s*24,3,-342,2.4,3,208)
+    if(wood) for(const s of sides){
+      b.box(rose,s*24,3,-342,2.4,3,208)
+      b.link(bark,s*24,0,-449,s*25,0,-260,1.4)
+      for(const z of [-446,-269])b.rivet(bark,s*25,-18,z,4,3,8)
+    }
   }
 
   function supplies(b,k) {
@@ -440,17 +481,24 @@
     mesh.scale.setScalar(.001)
     return mesh
   }
-  function flash(bank) {
+  function flash(bank,k) {
+    const f=ignition[k]||ignition.pistol
     const m=bank.material('flash',()=>new T.MeshBasicMaterial({
       vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false
     }))
-    return bank.mesh('flash',m,b=>{
-      b.orb(0xffdf87,0,0,-.14,.23,.21,.47)
-      for(let i=0;i<7;i++){
-        const angle=2*PI*i/7
-        b.link(i%2?0xffaa41:0xffe7b2,0,0,-.16,Math.sin(angle)*.32,Math.cos(angle)*.32,-.48-(i%3)*.16,.102,.003,5)
+    const mesh=bank.mesh('flash:'+k,m,b=>{
+      b.orb(0xfff6ca,0,0,-.23,.24,.24,.29)
+      b.link(0xffdb84,0,0,-.08,0,0,-1,.19,.009,7)
+      for(let i=0;i<f.jets;i++){
+        const angle=2*PI*i/f.jets+.13*Math.sin(i*3.76)
+        const r=i%2?.59+.11*Math.sin(i*2.7):.87+.13*Math.cos(i*4.26)
+        const x=r*Math.sin(angle),y=r*Math.cos(angle),z=-.27-.09*(i%4)
+        b.link(f.color,0,0,-.08,x,y,z,shellGun(k)?.18:.13,.004,5)
+        if(i%2===0)b.link(0xffcb64,0,0,-.05,x*.55,y*.55,z*.79,.08,.006,5)
       }
     })
+    mesh.name='flash'
+    return mesh
   }
 
   // Rechte Hand um den Griff, linke Hand quer unter dem Vorderschaft.
@@ -460,6 +508,11 @@
     b.link(seaming,side*26,-27,53,side*25,-24,48,43,43,12)
     b.orb(rubber,side*20,-1,7,37,48,46,-.35,0,side*.14,12)
     b.orb(pad,side*44,4,9,17,38,35,-.32,.08,0,10)
+    // Umbug und Verstärkung am Daumenballen. Die Naht folgt der Hand
+    // auch beim Repetieren und beim Wechsel zum Magazin.
+    b.link(black,side*50,-18,20,side*53,21,-1,9,8,9)
+    b.link(pad,side*52,-17,19,side*55,20,-2,8,7,9)
+    for(let i=0;i<5;i++)b.link(seaming,side*60,-14+i*7,16-i*4,side*60,-11+i*7,14-i*4,.92,.92,5)
     for(let i=0;i<4;i++) {
       const y=28-i*18,z=-13+i*3
       if(cradle) {
@@ -564,7 +617,8 @@
       support.hand.rotation.set(-.14,-.26,.86-.18*pull)
       grip.align();support.align()
     }
-    const blast=flash(bank)
+    const profile=ignition[k]
+    const blast=flash(bank,k)
     blast.position.z=-(lengths[k]||0)*1000;model.add(blast)
     const port=new T.Object3D()
     port.position.set(24,7,shot?-56:turret?-16:-92)
@@ -580,6 +634,7 @@
     const fromHand=vector(0,0,0),fromRot=new T.Euler()
     function pose(p,time,dt,phase,sway,aspect,shotAge,motion=true) {
       elapsed=shotAge==null?elapsed+dt:shotAge
+      if(shotAge!=null)blast.rotation.z=((p.shots||0)*2.39996+side*.58)%(2*PI)
       lift=Math.min(1,lift+dt*6.7)
       const wind=motion?1-ramp(lift,0,1):0, off=turret?0:wind*.158
       const progress=p.reload||0
@@ -601,7 +656,8 @@
       else ready=pulse(alpha,0,.22,.78,1)
       const reload=ready, grip=shells?pulse(alpha,0,.22,.81,1):pulse(alpha,.09,.3,.69,.9)
       const punch=Math.sin(PI*(p.shove||0)/.35)
-      const kick=(1-ramp(elapsed,.005,returnTime))*strength*(p.crouch?.76:1)*(motion?1:.24)
+      const rebound=motion&&!turret?.076*pulse(elapsed/returnTime,.65,.97,1.04,1.36):0
+      const kick=(1-ramp(elapsed,.005,returnTime)-rebound)*strength*(p.crouch?.76:1)*(motion?1:.24)
       const stable=turret||p.down||p.pinned!=null||!motion||p.airborne
       const age=stable||p.landedAt==null?1:time-p.landedAt
       const settle=age>=.27?0:(pulse(age,0,.05,.06,.16)-.23*pulse(age,.13,.18,.19,.27))*clamp((p.impact||0)/6)
@@ -646,6 +702,8 @@
       if(turret){
         spin=(spin+dt*42*(1-ramp(elapsed,.063,.443)))%(2*PI)
         bolt.rotation.z=spin
+        const top=spin-Math.round(spin*3/PI)*PI/3
+        blast.position.x=-57*Math.sin(top);blast.position.y=57*Math.cos(top)
       } else if(bolt){
         const travel=shot?34:k==='uzi'?91:64
         const action=k==='pump'?pulse(elapsed,.11,.29,.32,.49):pulse(elapsed/cycle,0,.24,.42,1)
@@ -692,10 +750,14 @@
         }
       }
       alignRight();if(alignLeft)alignLeft()
-      blast.visible=gun&&elapsed<(motion?.051:.031)
+      // Ein frisches Ereignis darf auch zwischen zwei langsamen Bildern
+      // eintreffen. Nur das Licht nachholen, die Mechanik bleibt zeitgenau.
+      const lightAge=motion&&shotAge!=null&&elapsed<.083?0:elapsed
+      blast.visible=gun&&lightAge<(motion?profile.core:.031)
       if(blast.visible){
-        blast.scale.setScalar((shells?204:shot?96:139)*(1-elapsed*9.3)*(motion?1:.66))
-        blast.rotation.z=Math.random()*PI
+        const fade=1-ramp(lightAge,.006,profile.core)
+        const radius=profile.width*(.24+.76*fade)*(motion?1:.59)
+        blast.scale.set(radius,radius,profile.reach*(.35+.65*fade)*(motion?1:.59))
       }
     }
     return {mount,pose,port,blast}

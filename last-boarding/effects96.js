@@ -311,8 +311,12 @@ window.boardingPlume=function(T,parent,preview=false){
     if(light.visible){
       light.scale.set(spread*(1-.54*focus+.43*shoulder),spread*(1+.14*focus+.18*shoulder),1);
       fire.scale.setScalar(size*(.98+.37*t));
-      fire.scale.x*=1+.48*shoulder;
-      fire.scale.y*=1+.17*shoulder;
+      // Keep the nozzle on the physical barrel while changing the angle
+      // of the gas jets. Only the lateral spread widens for the shotgun.
+      const wide=model.kind==='shotgun',compact=model.kind==='smg'||model.kind==='pistol';
+      fire.scale.x*=(wide?1.42:compact?.91:1)*(1+.48*shoulder);
+      fire.scale.y*=(wide?1.14:compact?.95:1)*(1+.17*shoulder);
+      fire.scale.z*=wide?.84:compact?.94:1.08;
     }
     after.visible=flame&&!quiet&&age>=life*.44&&age<life+.052;
     if(after.visible){

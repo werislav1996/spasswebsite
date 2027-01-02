@@ -1490,14 +1490,31 @@
     g.fillStyle = glow;
     g.fillRect(0, 0, 128, 128);
     g.translate(64, 64);
-    radial(id === 9 ? 11 : id === 5 ? 6 : 4, (_, __, a, i) => {
+    // Der Schockring und die geteilten Bögen der Fusion Link entstehen
+    // einmalig in der gemeinsam genutzten Textur, auch bei niedriger Qualität.
+    if (id === 4 || id === 5) {
+      const arcs = id === 4 ? 1 : 3;
+      radial(arcs, (_, __, a) => {
+        g.beginPath();
+        g.arc(0, 0, id === 4 ? 29 : 36, a, a + TAU / arcs - (arcs > 1 ? 0.51 : 0));
+        g.lineWidth = id === 4 ? 2 : 5;
+        g.strokeStyle = '#ffffffcc';
+        g.stroke();
+      });
+    }
+    radial(id === 9 ? 11 : id === 8 ? 9 : id === 5 ? 3 : 4, (_, __, a, i) => {
       g.save();
       g.rotate(a + 0.17);
-      g.fillStyle = '#ffffffaa';
+      const ray = g.createLinearGradient(0, 0, 62, 0);
+      ray.addColorStop(0, '#ffffff');
+      ray.addColorStop(0.46, '#ffffffbc');
+      ray.addColorStop(1, '#ffffff00');
+      g.fillStyle = ray;
+      const width = id === 9 ? 11 : id === 8 ? 4 : 6;
       g.beginPath();
-      g.moveTo(0, -4);
+      g.moveTo(0, -width);
       g.lineTo(i % 2 ? 39 : 61, 0);
-      g.lineTo(0, 4);
+      g.lineTo(0, width);
       g.fill();
       g.restore();
     });
@@ -1640,13 +1657,16 @@
         right.position.z = a.cluster ? 27 : 0;
         right.position.y = alt ? k * 43 : 0;
       }
-      flare.visible = k > 0.59;
+      const pulse = a.shotPulse ? 1 : k;
+      const cutoff = id === 5 ? 0.59 : id === 4 ? 0.49 : 0.41;
+      flare.visible = pulse > cutoff;
       if (flare.visible) {
         const diameter =
-          (id === 9 ? 589 : id === 8 ? 620 : id === 5 ? 316 : 427) *
-          Math.sqrt((k - 0.59) / 0.41) *
+          (id === 9 ? 774 : id === 8 ? 758 : id === 5 ? 442 : 540) *
+          Math.sqrt((pulse - cutoff) / (1 - cutoff)) *
+          (a.calm ? 0.55 : 1) *
           (alt ? 1.22 : 1);
-        flare.scale.set(diameter, diameter, 1);
+        flare.scale.set(diameter * (id === 8 && !alt ? 1.4 : 1), diameter, 1);
       }
     };
     return root;

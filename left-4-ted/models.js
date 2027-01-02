@@ -3,7 +3,7 @@
 ;(() => {
   'use strict'
   const L=globalThis.L4
-  const {T,PI,vector,clamp,ramp,resources,actor,prop,held,metal,lengths}=L.art
+  const {T,PI,vector,clamp,ramp,resources,actor,prop,held,metal,lengths,ignition}=L.art
   const portable=new Set(['kit','pills','pipe','molotov','ammo','dual','pistol','pump','m16','uzi','auto','mini'])
   function mask(bank,sharp) {
     return bank.get('mask'+sharp,()=>{
@@ -272,7 +272,11 @@
     let equipped='',hero=-1,phase=0,oldYaw=0,oldPitch=0,show=false
     const sway={x:0,y:0},muzzle=vector(0,0,0),port=vector(0,0,0)
     function reset() {
-      for(const m of sources)m.mount.removeFromParent()
+      for(const m of sources){
+        m.mount.removeFromParent()
+        m.glow?.removeFromParent()
+        m.sparks?.removeFromParent()
+      }
       for(const q of shells)q.casing.removeFromParent()
       for(const q of bursts){q.sprite.removeFromParent();q.sprite.material.dispose()}
       sources.length=shells.length=bursts.length=pending.length=0
@@ -291,15 +295,45 @@
       scene.add(casing)
       shells.push({casing,age:0,vx:side*(.92+Math.random()*.42),vy:.83+Math.random()*.63})
     }
+    // Eine Hülle und ein Funkenfächer pro Hand, auch bei Dauerfeuer.
+    // Beide bleiben beim Rückstoss am Ort der Zündung zurück.
+    function ember(m,k,side){
+      const f=ignition[k]
+      if(!f)return
+      const mat=bank.material('glow:'+side,()=>new T.SpriteMaterial({
+        map:smokeTex,blending:T.AdditiveBlending,transparent:true,depthWrite:false,toneMapped:false
+      }))
+      m.glow=new T.Sprite(mat)
+      m.sparks=bank.mesh('sparks:'+k,bank.material('spark:'+side,()=>new T.MeshBasicMaterial({
+        vertexColors:true,blending:T.AdditiveBlending,transparent:true,depthWrite:false,toneMapped:false
+      })),b=>{
+        for(let j=0;j<f.jets;j++){
+          const a=j*2.4,x=Math.sin(a),y=Math.cos(a),r=.42+.53*Math.abs(Math.sin(j*1.9))
+          b.link(j%2?0xffe098:f.color,r*x,r*y,-r,(r+.13)*x,(r+.13)*y,-r-.17,.02,.004,4)
+        }
+      })
+      m.glow.visible=m.sparks.visible=false
+      m.age=Infinity
+      scene.add(m.glow,m.sparks)
+    }
     function ignite(m,k,motion) {
+      const f=ignition[k]
       m.blast.getWorldPosition(muzzle)
+      m.age=0
+      m.glow.position.copy(muzzle)
+      m.glow.material.color.setHex(f.color)
+      m.sparks.position.copy(muzzle)
+      m.sparks.rotation.z=m.blast.rotation.z
       flare.position.copy(muzzle)
-      flare.intensity=(k==='pump'||k==='auto'?.32:.21)*(motion?1:.34)
+      // Eine einzelne Lichtquelle streift die Oberkante und die Griffhand.
+      flare.position.z+=.088;flare.position.y+=.052
+      flare.color.setHex(f.color)
+      flare.intensity=f.light*(motion?1:.19)
       if(bursts.length>4)return
       const mat=new T.SpriteMaterial({map:smokeTex,transparent:true,opacity:.2,color:0xb7c3ce,depthWrite:false})
       const sprite=new T.Sprite(mat)
       sprite.position.copy(muzzle)
-      scene.add(sprite);bursts.push({sprite,age:0})
+      scene.add(sprite);bursts.push({sprite,age:0,width:f.width*.001})
     }
     function update(p,dt,time,aspect,events,motion){
       if(!p||p.dead||!p.weapon||p.zoom){
@@ -312,7 +346,10 @@
         show=true;equipped=p.weapon;hero=p.id
         if(equipped==='dual') for(const side of [1,-1])sources.push(held(bank,'pistol',hero,side,true))
         else sources.push(held(bank,equipped,hero))
-        for(const m of sources)scene.add(m.mount)
+        for(let i=0;i<sources.length;i++){
+          scene.add(sources[i].mount)
+          ember(sources[i],equipped,i)
+        }
         oldYaw=p.yaw;oldPitch=p.pitch
       }
       const delta=Math.atan2(Math.sin(p.yaw-oldYaw),Math.cos(p.yaw-oldYaw))
@@ -322,7 +359,8 @@
       if(!weight)sway.x=sway.y=0
       oldYaw=p.yaw;oldPitch=p.pitch
       if(!p.airborne)phase+=(p.speed||0)*dt*(p.crouch?2.41:2.86)
-      flare.intensity*=Math.exp(-41*dt)
+      const f=ignition[equipped]
+      if(f)flare.intensity*=Math.exp(-3.3*dt/f.glow)
       // Bei einem langsameren Bild als Simulation kann dieselbe Nachricht
       // mehrere Schüsse enthalten. Jede Hülse bekommt ihren eigenen Zeitpunkt.
       for(const q of pending)q.remaining-=dt
@@ -344,7 +382,18 @@
       for(let i=0;i<sources.length;i++){
         const m=sources[i]
         m.pose(p,time,dt,phase,sway,aspect,ages[i],motion)
+        if(!f)continue
+        m.age+=dt
         if(ages[i]!=null&&ages[i]<.083)ignite(m,equipped,motion)
+        const t=m.age/f.glow
+        m.glow.visible=motion&&t<1
+        m.sparks.visible=motion&&t<1
+        if(m.glow.visible){
+          m.glow.scale.setScalar(f.width*.0037*(1+.38*t))
+          m.glow.material.opacity=.57*(1-t)**2
+          m.sparks.scale.setScalar(f.width*.001*(.96+1.34*t))
+          m.sparks.material.opacity=1-ramp(t,.29,1)
+        }
       }
       for(let j=pending.length-1;j>=0;j--){
         const q=pending[j]
@@ -362,7 +411,7 @@
       for(let j=bursts.length-1;j>=0;j--) {
         const q=bursts[j],o=q.sprite;q.age+=dt
         o.position.y+=dt*.23;o.position.x-=dt*.109;o.position.z-=dt*.117
-        o.scale.setScalar(.081+q.age*.364);o.material.opacity=(motion?.215:.09)*(1-q.age/.46)
+        o.scale.setScalar(q.width*1.38+q.age*.41);o.material.opacity=(motion?.26:.09)*(1-q.age/.46)
         if(q.age>.46){o.removeFromParent();o.material.dispose();bursts.splice(j,1)}
       }
     }

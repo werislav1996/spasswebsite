@@ -1145,7 +1145,7 @@ function draw(ms){
     if(Math.abs(camera.fov-fov)>.01){camera.fov=fov;camera.updateProjectionMatrix();}
     pointCamera(true);
     carryCase();
-    if(stage===8)view.reset();else view.update({weapon:p.weapon,aim:aimMix,shotAge:p.shotAge,previousShotAge:p.previousShotAge,
+    if(stage===8)view.reset();else view.update({weapon:p.weapon,aim:aimMix,shotAge:p.shotAge,previousShotAge:p.previousShotAge,dt,shots:stats.shots,
       empty:p.ammo===0,stride:p.stride,
       reload:p.reload?1-p.reload/spec.duration:0,swap:Math.sin(pi*p.swap/.46),moving:p.gait,sprint:p.sprint*p.gait,calm});
     hud();

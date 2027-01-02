@@ -197,6 +197,50 @@
       if (n) mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true;
     }
   }
+  // Hülsen in derselben Kameraperspektive wie die Hand. Nach dem Auswurf
+  // folgen sie weder dem Schlitten noch dem nächsten Waffenwechsel.
+  class Casings {
+    constructor(scene) {
+      this.pool = Array.from({ length: 16 }, () => ({ pos: new T.Vector3(), age: 1 }));
+      const profile = [[0, -1.55], [0.54, -1.55], [0.54, -1.36], [0.43, -1.36],
+        [0.43, -1.21], [0.5, -1.21], [0.5, 1.55], [0.41, 1.55], [0.41, 0.94], [0, 0.94]];
+      this.mesh = new T.InstancedMesh(
+        new T.LatheGeometry(profile.map(([x, y]) => new T.Vector2(x, y)), 10),
+        new T.MeshPhongMaterial({ color: 0xca862e, specular: 0xffebad, shininess: 26 }),
+        this.pool.length,
+      );
+      this.mesh.frustumCulled = false;
+      this.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+      this.tmp = new T.Object3D();
+      this.cursor = this.mesh.count = 0;
+      scene.add(this.mesh);
+    }
+    eject(gun, id) {
+      const o = this.pool[this.cursor++ % this.pool.length];
+      gun.userData.ejector.getWorldPosition(o.pos);
+      o.side = gun.userData.side;
+      o.size = id === 7 ? 0.019 : 0.014;
+      o.age = 0;
+      o.lift = 0.89 + (this.cursor % 5) * 0.065;
+    }
+    draw(dt, clear) {
+      let n = 0;
+      for (const o of this.pool) {
+        if (clear) o.age = 1;
+        if (o.age >= 0.49) continue;
+        const t = o.age, m = this.tmp;
+        m.position.set(o.pos.x + o.side * t * 1.2, o.pos.y + t * (o.lift - 4.9 * t), o.pos.z + 0.31 * t);
+        m.rotation.set(0.6 + t * 23, t * 12, o.side * (1 + t * 31));
+        m.scale.setScalar(o.size);
+        m.updateMatrix();
+        this.mesh.setMatrixAt(n++, m.matrix);
+        o.age += dt;
+      }
+      this.mesh.count = n;
+      this.mesh.visible = n > 0;
+      if (n) this.mesh.instanceMatrix.needsUpdate = true;
+    }
+  }
   M.compactDetail = (settings) => {
     const detail = settings.detail ?? (matchMedia('(pointer:coarse)').matches ? 0 : 1);
     return detail === 0 || (detail !== 2 && settings.resolution <= 75);
@@ -220,6 +264,7 @@
       lights(this.hand);
       this.flash = new T.PointLight(0xffffff, 0, 1.4, 1.65);
       this.hand.add(this.flash);
+      this.casings = new Casings(this.hand);
       this.streaks = new Streaks(448);
       this.fxGeo = {
         sphere: new T.SphereGeometry(1, 16, 10),
@@ -281,6 +326,7 @@
       this.beams = [];
       this.flares = [];
       this.streaks.clear();
+      this.casings.draw(0, true);
       this.lastPose = null;
       this.gloves.clear();
       this.flash.intensity = this.recoil = this.swayX = this.swayY = 0;
@@ -757,7 +803,7 @@
     }
 
     muzzleLight(dt) {
-      this.flash.intensity *= Math.exp(-dt * 28);
+      this.flash.intensity *= Math.exp(-dt * 23);
       for (const d of this.flares) {
         const p = this.muzzle(d.actor, d.weapon, d.hand);
         if (!p) continue;
@@ -768,14 +814,31 @@
           gun.userData.muzzle.getWorldPosition(this.flash.position);
           this.flash.position.y += 0.085;
           this.flash.color.set(d.color);
-          this.flash.intensity = this.settings.calmDamage ? 0.04 : heavy ? 0.28 : 0.16;
+          this.flash.intensity = this.settings.calmDamage ? 0.04 : heavy ? 0.38 : 0.22;
+          if (gun.userData.ejector && !this.settings.calmDamage) this.casings.eject(gun, d.weapon);
         }
-        const size = (first ? 0.27 : 0.86) * (heavy ? 1.5 : 1);
-        this.effect('glow', p, d.color, size, 0.088, -size * 0.35, null, heavy ? 18 : 8);
-        if (heavy && !this.compact)
+        const size = (first ? 0.32 : 0.86) * (heavy ? 1.5 : 1);
+        this.effect('glow', p, d.color, size, heavy ? 0.125 : 0.098, -size * 0.46, null, heavy ? 18 : 8);
+        const powder = d.weapon === 2 || d.weapon === 7 || d.weapon === 8 || d.weapon === 9;
+        if (first && !this.settings.calmDamage) {
+          if (d.weapon === 4 || d.weapon === 5) {
+            // Ein nachlaufender Ring löst sich von der Mündung und bleibt in
+            // der Welt stehen, auch wenn der Spieler die Waffe schon senkt.
+            const shock = d.weapon === 4;
+            const ring = this.effect('wave', p, d.color, 0.039, shock ? 0.139 : 0.089, shock ? 0.16 : 0.089);
+            if (ring) ring.quaternion.copy(this.cam.quaternion);
+          } else if (powder) {
+            const count = d.weapon === 8 ? 9 : heavy ? 6 : 3;
+            this.streaks.burst(p, null, d.color, this.compact ? Math.ceil(count * 0.6) : count, 1.8, 0.007, 0.121, 2.3, 0.41);
+          }
+        }
+        // Das sparsame Profil behält die eigenen Rauchfahnen. Für entfernte
+        // Waffen sowie sämtliche Spuren gelten weiterhin die festen Puffergrenzen.
+        if ((first && powder && !this.settings.calmDamage) || (heavy && !this.compact))
           this.effect('smoke', p, 0xa69d91, size * 0.27, 0.24, size * 0.47, new T.Vector3(0, 0.45, 0));
       }
       this.flares.length = 0;
+      this.casings.draw(dt, !this.watch || this.watch.dead || this.watch.remote || this.watch.zoom > 1 || this.settings.calmDamage);
     }
     projectiles(g, dt) {
       this.muzzleLight(dt);
@@ -1019,7 +1082,11 @@
           ry * (0.15 + 0.85 * factor),
           rz + gait.sway * 0.021 + lean * 0.044,
         );
-        m.userData.animate({ ...a, fp: true, insta: this.game.mode === 'insta' }, t, dt);
+        // Zwischen zwei Bildern können mehrere Simulationsschritte liegen.
+        // Nur die tatsächlich feuernde Hand bekommt dann den ersten Lichtimpuls.
+        const shotPulse = this.flares.some((d) =>
+          d.actor === a && d.weapon === a.weapon && (a.weapon !== 2 || !a.dual || d.hand === side));
+        m.userData.animate({ ...a, fp: true, shotPulse, calm: this.settings.calmDamage, insta: this.game.mode === 'insta' }, t, dt);
         this.gloves.pose(m.userData.gripFrame, side, a, t, gait, factor, this.settings.calmDamage);
       }
     }

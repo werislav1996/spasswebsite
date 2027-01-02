@@ -196,18 +196,20 @@
         b.orb(0x788496, x + f * 0.026, y - 0.018, z + 0.014, 0.17, 0.16, 0.2);
         b.tendon(0xa1acb8, x - f * 0.015, y + 0.033, z + 0.069, 0.071, 0.084, 0.15, -0.32, f * 0.94);
         const digits = u.part(name + 'Digits', x, y, z, joint, fur);
+        // The machine pistol has a vertical foregrip under the barrel.
+        const cradle = forward && id !== 4;
         for (let i = 0; i < 4; i++) {
           const v = i - 1.5,
-            dz = forward ? v * 0.042 : -0.067 + Math.abs(v) * 0.006;
-          const h = forward ? 0.024 - 0.007 * v * v : 0.051 - i * 0.033;
+            dz = cradle ? v * 0.042 : -0.067 + Math.abs(v) * 0.006;
+          const h = cradle ? 0.024 - 0.007 * v * v : 0.051 - i * 0.033;
           digits.orb(
             i === 0 ? 0xb2bcc3 : 0x98a4b1,
             x - f * 0.027,
             y + h,
             z + dz,
             0.09,
-            forward ? 0.079 : 0.045,
-            forward ? 0.048 : 0.071,
+            cradle ? 0.079 : 0.045,
+            cradle ? 0.048 : 0.071,
             0.08,
             f * 0.13,
             -f * 0.46,

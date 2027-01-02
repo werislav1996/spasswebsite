@@ -2596,7 +2596,16 @@ function flareArt(id,level){
   const map=tex(160,160,g=>{
     g.translate(80,80);
     const path=new Path2D(cutouts[id]||'');
-    if(!cutouts[id]){
+    if(gear[id].model==='P90'){
+      // Two lateral jets stay clear of the tall magazine bridge.
+      for(const sign of [-1,1]){
+        path.moveTo(6*sign,-10);path.lineTo(39*sign,-12);path.lineTo(68*sign,-7);
+        path.lineTo(32*sign,0);path.lineTo(56*sign,18);path.lineTo(6*sign,9);path.closePath();
+        path.moveTo(23*sign,-18);path.lineTo(42*sign,-35);
+        path.moveTo(24*sign,21);path.lineTo(34*sign,30);
+      }
+      g.fillStyle=level?boosted:'#ff942e';g.fill(path);
+    }else if(!cutouts[id]){
       const rays=4+id%7;
       for(let i=0;i<rays;i++){
         const a=tau*i/rays+id*.31+.13*Math.sin(5*i),r=43+22*Math.cos(4*i+id);
@@ -2729,6 +2738,13 @@ function propModel(camera){
     for(let j=0;j<3;j++){
       ball(root,s*.057,.048-j*.027,-.013,.016,.014,.038,rubber).rotation.y=s*.22;
       box(fore,0,.048,.026+j*.011,.072,.004,.003,leather);
+    }
+    // Stitched thumb pad, baked with the palm so no extra joints or draw
+    // calls are needed when the support hand turns over the receiver.
+    ball(root,s*.048,.047,.032,.018,.026,.038,skin).rotation.y=-s*.38;
+    for(let i=0;i<6;i++){
+      const a=i*.34-.75;
+      box(root,s*.06,.047+.02*Math.sin(a),.034+.031*Math.cos(a),.003,.004,.002,stitch).rotation.x=-a;
     }
     // Keep the fingers separate from the static sleeve and palm.
     thumb.name='thumb';thumb.removeFromParent();
@@ -3547,15 +3563,24 @@ function propModel(camera){
     }
   }
   function muzzle(flash,spark,h,a,scope){
-    flash.visible=spark.visible=h.core>0;
+    flash.visible=h.glow>0||h.core>0;
+    spark.visible=h.core>0;
     if(!flash.visible)return;
-    const family=gear[a.id].family,energy=gear[a.id].classic?([.71,.81,1,1.14,1.06][family]??1.13):1;
-    const size=(.158-.05*scope)*energy*(1+.045*a.level)*(a.special?1.09:1)*(.67+.33*h.core);
-    flash.material=fade(a.plus?boosted:'#ffae4a',.78);
-    flash.scale.set(2*size,1.52*size,1);
+    const g=gear[a.id],top=g.model==='P90';
+    const energy=g.classic?([.71,.81,1,1.14,1.06][g.family]??1.13):1;
+    const size=(.158-.05*scope)*energy*(1+.045*a.level)*(a.special?1.09:1);
+    // The world tracer still uses the exact bore. Only the luminous gas
+    // extends ahead of the short barrel. Fade the halo after the jets vanish.
+    const halo=size*Math.max(h.core,h.glow)*(top?1.38+.53*scope:1);
+    flash.material=fade(a.plus?boosted:'#ffae4a',spark.visible?.78:.38);
+    flash.scale.set(2.12*halo,(1.52-.45*scope)*halo,1);
+    if(!spark.visible)return;
     spark.material=flareArt(a.id,a.level);
-    if(gear[a.id].classic)spark.material.rotation=(motion.latest?.serial||0)*2.4;
-    spark.scale.set(size,size*.93,1);
+    const angle=(motion.latest?.serial||0)*2.4;
+    if(g.classic)spark.material.rotation=top?.18*Math.sin(angle):angle;
+    if(top)spark.position.z=flash.position.z-.073;
+    const coreSize=size*(.67+.33*h.core);
+    spark.scale.set(coreSize*(top?1.62+1.43*scope:1),coreSize*(top?1.23:.93),1);
   }
   view.motion=motion;
   view.drink=(id,t)=>{
@@ -4419,6 +4444,11 @@ class Theater{
     if(lightTip&&impulse.light>0){
       lightTip.getWorldPosition(this.flare.position);
       this.flare.position.z+=.06;
+      if(this.prop.model?.feed==='top'){
+        // Light the upper bridge from above while keeping the reticle clear.
+        this.flare.position.y+=.138;
+        this.flare.position.x-=.045;
+      }
     }
     this.handCam.aspect=cam.aspect;cam.fov=this.prop.worldFov;
     cam.updateProjectionMatrix();this.handCam.updateProjectionMatrix();

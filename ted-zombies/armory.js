@@ -166,6 +166,11 @@ function build(g,{shell,unit,cell,root,accent},{group,mesh,paint}){
         plate([163,3,170,82,188,81,210,51,215,4],10,'iron',3,39*k,[[182,22,204,22,200,43,182,43]]);
         box(128,57,110,8,9,'dark',k*39);
         box(129,4,169,12,9,'iron',k*39);
+        // The narrow highlights sit on the bridge legs and leave the top
+        // magazine's channel and the sight picture clear.
+        rod(58,14,77,77,2.4,2,'edge',k*44);
+        rod(171,52,173,78,2.4,2,'edge',k*44);
+        for(let j=0;j<5;j++)box(37,-37-j*8,19,3,3,'dark',k*36,.12);
         stud(173,25,45*k,8,'black');stud(173,25,47*k,4,'steel');
       }
       pins([[-198,-54],[-130,-18],[-60,-112],[19,-72],[141,-66]]);
@@ -174,6 +179,8 @@ function build(g,{shell,unit,cell,root,accent},{group,mesh,paint}){
       for(const k of sides){
         plate([61,73,66,99,86,116,151,116,179,101,192,71],7,'iron',2,k*28);
         stud(84,89,k*33,6,'steel');
+        stud(84,89,k*35,3,'dark');
+        casing(96,146,107,2,3,'edge',1,k*32);
       }
       barrel(191,12,43);
       break;
@@ -554,6 +561,14 @@ function build(g,{shell,unit,cell,root,accent},{group,mesh,paint}){
       m.box(-9,11,306,2,3,'brass',k*31);
     }
     m.casing(-183,-157,0,64,31,'iron',4);m.casing(143,180,0,62,33,'dark',4);
+    // The rear cap comes out with the horizontal feed, including the latch.
+    m.casing(-185,-183,0,52,21,'black',1);
+    m.casing(-187,-185,0,43,16,'ash',1);
+    for(const y of [-4,0,4])m.box(-187,y,1.6,1.6,31,'dark');
+    for(const k of sides){
+      m.box(-169,15,19,1.8,6,'edge',k*21);
+      m.casing(-149,137,9,2,2,'dark',1,k*30);
+    }
   }else if(feed==='tube'||feed==='lever'){
     m.tube(-37,37,0,11,'red');m.tube(-41,-29,0,12,'brass');
   }else if(feed==='drum'){
@@ -692,7 +707,7 @@ R.buildClassic=build;
 // Travel, lift, lateral load, roll, recovery time, action peak and core duration.
 // The first four values scale the individual drawing, times are in seconds.
 const tuning={
-  'P90':    [.83,.48, .002, .004,.118,.024,.022],
+  'P90':    [.83,.48, .002, .004,.118,.024,.032],
   'M4A1':   [1,  .66,-.004, .009,.164,.042,.026],
   'AK-47':  [1, 1.06, .023,-.043,.238,.064,.031],
   'M1911':  [.74,1.4,-.013, .057,.185,.033,.029],
@@ -710,7 +725,7 @@ const motion=R.gear.map(g=>{
 });
 function ramp(x){x=R.clamp(x,0,1);return x*x*(3-2*x)}
 function rest(h){
-  h.press=h.lift=h.side=h.roll=h.bolt=h.brace=h.follow=h.core=0;
+  h.press=h.lift=h.side=h.roll=h.bolt=h.brace=h.follow=h.core=h.glow=0;
   h.age=Infinity;
 }
 
@@ -753,8 +768,9 @@ class ShotMotion{
       const strength=weight*(e.special?1.1:1)*e.stroke.drive;
       if(!still){
         h.core=e.unseen?1:1-ramp((age/duration-.42)/.58);
-        const reflection=1-ramp(age/Math.min(.084,e.interval*.74));
-        this.light=Math.max(this.light,(e.unseen?Math.max(.47,reflection):reflection)*(.41+.45*strength));
+        const reflection=1-ramp(age/Math.min(.099,e.interval*.84));
+        h.glow=e.unseen?Math.max(.47,reflection):reflection;
+        this.light=Math.max(this.light,h.glow*(.41+.45*strength));
       }
       e.unseen=false;
       const u=age/q.settle;

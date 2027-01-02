@@ -325,27 +325,15 @@ export function combat(g) {
     for (const b of s.activity?.targets || []) if (s.t >= b.until) probe(b, 0.66, b);
     for (const v of s.vehicles)
       if (v.air && v.kind === 'foePlane' && !v.destroyed) probe(v, k.id === 'flak' ? 6 : 3, v);
-    if (!melee) {
-      const start = frame ? frame.muzzle : {
-        x: a.x + 0.23 * Math.cos(p.yaw) + 0.8 * direction.x,
-        y: a.y - 0.19 + 0.8 * direction.y,
-        z: a.z + 0.23 * Math.sin(p.yaw) + 0.8 * direction.z,
-      };
-      g.fx.line(start, hit, k.id === 'flak' ? 0xffa335 : 0xffd785);
-      g.fx.burst(start, 'smoke', 1);
-      if (def.kind !== 'rocket') {
-        const right = 0.12 + 0.085 * (1 - p.aim);
-        g.fx.burst(
-          frame ? { ...frame.eject, yaw: p.yaw } : {
-            x: a.x + 0.38 * direction.x + right * Math.cos(p.yaw),
-            y: a.y - 0.09 + 0.38 * direction.y,
-            z: a.z + 0.38 * direction.z + right * Math.sin(p.yaw),
-            yaw: p.yaw,
-          },
-          'case',
-          1
-        );
-      }
+    if (!melee && frame) {
+      g.fx.line(frame.muzzle, hit, k.id === 'flak' ? 0xffa335 : 0xffd785);
+      g.fx.burst(frame.muzzle, 'smoke');
+      if (def.kind !== 'rocket') g.fx.burst({ ...frame.eject, yaw: p.yaw }, 'case');
+    } else if (!melee) {
+      // The eye ray above resolves the hit now. The moving hand model supplies
+      // the two visual origins when the frame is drawn, including during ADS.
+      const eject = def.feed === 'strip' ? def.delay * cycle.pull : def.kind === 'rocket' ? null : .015;
+      g.fx.discharge(k, hit, eject);
     }
     if (target) {
       if (target.plate) plateHit(g, target);

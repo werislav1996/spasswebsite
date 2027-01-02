@@ -12,14 +12,29 @@
     nova: 0xbcff5c,
     swarm: 0x4bffbd,
   };
+  // All flares, their hot cores and trailing sparks share one additive draw.
+  // The falloff is baked once, including on touch devices and low detail.
+  function falloff() {
+    const n = 32, data = new Uint8Array(n * n * 4).fill(255);
+    for (let i = 0; i < n * n; i++) {
+      const x = (i % n + 0.5) / n - 0.5, y = (Math.floor(i / n) + 0.5) / n - 0.5;
+      data[i * 4 + 3] = 255 * Math.max(0, 1 - Math.hypot(x, y) * 2) ** 1.55;
+    }
+    const map = new T.DataTexture(data, n, n);
+    map.minFilter = map.magFilter = T.LinearFilter;
+    map.needsUpdate = true;
+    return map;
+  }
   function weaponEffects(scene) {
     const metal = new T.MeshPhongMaterial({ shininess: 45, specular: 0xffefc5 });
     const cases = ST.instances(scene, new T.CylinderGeometry(0.5, 0.5, 1, 10), metal, 48);
     const bases = ST.instances(scene, new T.CylinderGeometry(0.53, 0.53, 1, 10), metal, 48);
     const light = new T.PointLight(0xffb353, 0, 1.12, 1.66);
     scene.add(light);
-    const glow = new T.MeshBasicMaterial({ blending: T.AdditiveBlending, transparent: true, depthWrite: false });
-    const bursts = ST.instances(scene, new T.IcosahedronGeometry(0.5, 1), glow, 56);
+    const glow = new T.MeshBasicMaterial({ map: falloff(), blending: T.AdditiveBlending, transparent: true, depthWrite: false });
+    const bursts = ST.instances(scene, new T.PlaneGeometry(), glow, 96);
+    // Render in front of the translucent smoke, with depth testing against the gun.
+    bursts.mesh.renderOrder = 4;
     const smoke = ST.plumes(scene, 96);
     const debris = Array.from({ length: 48 }, () => ({ t: 0 })),
       haze = Array.from({ length: 96 }, () => ({ t: 0 }));
@@ -53,31 +68,41 @@
         lift: 0.181 + Math.random() * 0.22,
       });
     }
-    function flash(anchor, c, r, age, style) {
+    function flash(anchor, c, r, age, style, seed) {
       anchor.getWorldPosition(tip);
       anchor.getWorldQuaternion(quat);
       dir.set(0, 0, -1).applyQuaternion(quat);
-      const k = r * Math.max(0.14, 1 - age / 0.074);
-      light.position.copy(tip).addScaledVector(dir, -0.081);
-      light.color.setHex(c);
-      light.intensity = Math.max(0.03, k * 0.95);
+      const buck = style === 'buck', belt = style === 'belt', energy = !!fireColours[style];
+      const duration = buck ? 0.092 : belt ? 0.044 : style === 'auto' ? 0.05 : energy ? 0.079 : 0.067;
+      const fade = Math.max(0, 1 - age / duration);
+      const k = r * Math.sqrt(fade);
+      // A little light reaches back over the barrel band after the core has faded.
+      if (k > 0) {
+        light.position.copy(tip).addScaledVector(dir, -0.094);
+        light.position.y += 0.047;
+        light.color.setHex(c);
+        light.intensity = Math.max(light.intensity, k * (belt ? 1.36 : 1.14));
+      }
+      tip.addScaledVector(dir, r * (0.32 + age * 7));
       const { x, y, z } = tip;
-      bursts.put(x, y, z, k * 0.72, k * 0.72, k * 1.62, 0xfff4d9, 0, 0, 0, quat);
-      for (let i = 0; i < 6; i++) {
-        const a = i * 1.047 + age * 46,
-          d = k * (style === 'buck' ? 0.43 : 0.26);
-        bursts.put(
-          x + Math.sin(a) * d + dir.x * k * 0.65,
-          y + Math.cos(a) * d + dir.y * k * 0.65,
-          z + dir.z * k * 0.65,
-          k * 0.21,
-          k * 0.21,
-          k * (i % 2 ? 1.53 : 2.11),
-          c,
-          -Math.cos(a) * 0.43,
-          Math.sin(a) * 0.43,
-          a,
-        );
+      if (k > 0) {
+        const jets = buck ? 7 : belt ? 4 : energy ? 6 : style === 'auto' ? 3 : 5;
+        const width = buck ? 2.55 : energy ? 2.17 : 1.86;
+        bursts.put(x, y, z, k * width, k * 1.77, 1, c);
+        bursts.put(x, y, z, k * 0.96, k * 0.9, 1, 0xfff8dd);
+        // Seed the shape per shot so the same flame contracts without flicker.
+        for (let i = 0; i < jets; i++) {
+          const a = seed * 2.4 + i * (Math.PI * 2 / jets);
+          const reach = k * (0.44 + 0.13 * Math.sin(i * 13.2 + seed * 5));
+          const dx = Math.cos(a) * (buck ? 1.34 : 1), dy = Math.sin(a);
+          bursts.put(x + dx * reach, y + dy * reach, z, reach * 2.8, k * (energy ? 0.14 : 0.32), 1, c, 0, 0, a);
+        }
+      }
+      const spark = r * (1 - age / 0.127);
+      for (let i = 0; i < (buck ? 6 : 3); i++) {
+        const a = seed * 1.87 + i * 2.4, travel = r * (0.51 + age * (4 + 0.53 * i));
+        bursts.put(x + Math.cos(a) * travel, y + Math.sin(a) * travel - 1.2 * age * age, z,
+          0.37 * spark, 0.096 * spark, 1, energy ? c : 0xffc566, 0, 0, a);
       }
     }
     function tick(gun, g, dt) {
@@ -93,7 +118,7 @@
         light.intensity = 0;
         for (const a of haze) a.t = 0;
       }
-      light.intensity *= Math.exp(-dt * 34);
+      light.intensity *= Math.exp(-dt * 28);
       if (id === 16 && g.p.weapon === 16 && g.time >= exhaustAt) {
         const rpm = g.p.sawRPM || 0;
         units[0].ports[0].getWorldPosition(tip);
@@ -107,6 +132,13 @@
           u.lastRecord = rec;
           u.ejected = false;
           u.lit = 0;
+          // The six muzzle anchors use (sin(a), cos(a)). Pick the one passing
+          // the upper-left firing station, and keep it for this entire shot.
+          if (id === 6) {
+            const n = u.muzzles.length;
+            const angle = u.nodes.barrels.rotation.z - Math.PI / 4;
+            u.rotorPort = (Math.round(angle * n / (2 * Math.PI)) + n) % n;
+          }
         }
         if (id === 19 && age < 0.089) {
           u.muzzles[0].getWorldPosition(tip);
@@ -118,7 +150,7 @@
         if (style !== 'swing' && style !== 'slash' && style !== 'throw') {
           const shots = id === 2 || id === 23 || id === 24 ? len : 1;
           for (let i = 0; i < shots; i++) {
-            const j = shots === 1 ? rec.serial % len : i;
+            const j = id === 6 ? u.rotorPort : shots === 1 ? rec.serial % len : i;
             const since = age - (id === 23 ? rec.length * i * 0.055 : 0);
             if (since < 0) continue;
             const first = !(u.lit & (1 << j)),
@@ -132,9 +164,9 @@
                   : id === 2
                     ? 0.268
                     : id === 6
-                      ? 0.212
-                      : 0.112 + ST.weapons[id].kick * 0.126) * (rec.alt ? 1.25 : 1);
-            if ((first || since < 0.062) && id !== 16 && id !== 19) flash(muzzle, c, size, first ? 0 : since, style);
+                      ? 0.265
+                      : (style === 'auto' ? 0.151 : 0.112) + ST.weapons[id].kick * 0.126) * (rec.alt ? 1.25 : 1);
+            if ((first || since < 0.127) && id !== 19) flash(muzzle, c, size, first ? 0 : since, style, rec.serial + j);
             if (first) {
               u.lit |= 1 << j;
               muzzle.getWorldPosition(tip);
@@ -143,14 +175,14 @@
               else if (id === 21) puffs = 2 + Math.round(charge * 4);
               else if (id === 12 || id === 7) puffs = 6;
               else if (id === 2 || id === 18) puffs = 4;
-              else if ((id === 6 && g.p.heat > 0.51) || id === 17 || id === 25) puffs = 3;
+              else if (id === 17 || id === 25) puffs = 3;
               for (let k = 0; k < puffs; k++)
                 puff(
                   tip.x,
                   tip.y + 0.011 * k,
                   tip.z - 0.046 * k,
                   id === 12 ? 0xc3efff : k % 2 ? 0x989da2 : 0x656970,
-                  size,
+                  id === 6 ? size * (0.35 + 0.16 * (g.p.heat || 0)) : size,
                 );
             }
           }

@@ -42,6 +42,18 @@ export function renderer(g, canvas) {
   const lod = fieldLOD(scene), visible = [], flashes = [];
   const recoilLight = new T.PointLight(0xffb75a, 0, 4.5, 1.8);
   scene.add(recoilLight);
+  const handLight = new T.PointLight(0xffab58, 0, 1.48, 1.38);
+  fore.add(handLight);
+  const bore = new T.Vector3(), port = new T.Vector3();
+  // The two cameras have different fields of view, especially while aiming.
+  // Preserve depth but transfer the animated contact's screen coordinates.
+  function worldContact(node, out) {
+    node.getWorldPosition(out);
+    const depth = Math.max(.09, -out.z);
+    out.project(view);
+    out.z = tmp.set(0, 0, -depth).applyMatrix4(cam.projectionMatrix).z;
+    return out.unproject(cam);
+  }
   const barrier = new T.Group(),
     railMat = new T.MeshLambertMaterial({ color: 0x8a673f }),
     chalk = new T.MeshLambertMaterial({ color: 0xe6d6ab });
@@ -592,9 +604,8 @@ export function renderer(g, canvas) {
           pool.delete(key);
         }
       }
-    r.clear();
-    r.render(scene, cam);
     const mountWeight = s.transition || s.mount ? grip(s, s.transition?.id || s.mount) : 0;
+    handLight.intensity = 0;
     fore.visible = mountWeight < .38 && (!s.movie || (s.movie === 'intro' && s.filmTime > 66.9));
     if (fore.visible) {
       const k = p.gear[p.slot], elapsed = throwDuration - (p.throwing || 0);
@@ -644,10 +655,31 @@ export function renderer(g, canvas) {
           toss: grenade ? clamp(elapsed / releaseTime) : 0,
           released: !!grenade && grenade.held <= 0,
           heat: k.heat, ammo: k.ammo, reserve: k.reserve, wear: k.wear,
-          fire: clamp(1 - age * 22.5),
+          // Do not lose the peak to a slow first frame on a touch device.
+          flashAge: age < .16 && fx.handShots.some(e => e.gun === k && e.hit) ? 0 : age,
         });
+        if (model.port && (model.reflection || fx.handShots.length)) {
+          worldContact(model.muzzle, bore);
+          if (fx.handShots.length) {
+            worldContact(model.port, port);
+            const short = weapons[k.id].kind === 'pistol' || weapons[k.id].kind === 'smg';
+            fx.release(k, bore, port, model.powder * (1 - .47 * p.aim), short ? .42 : .86);
+          }
+          handLight.position.setFromMatrixPosition(model.muzzle.matrixWorld);
+          handLight.position.y += .09;
+          handLight.position.z += .14;
+          handLight.intensity = .57 * model.reflection;
+          if (4.6 * model.reflection > recoilLight.intensity) {
+            recoilLight.intensity = 4.6 * model.reflection;
+            recoilLight.position.copy(bore);
+          }
+        }
       }
       for (const m of hands.values()) m.visible = m === shown;
+    }
+    r.clear();
+    r.render(scene, cam);
+    if (fore.visible) {
       r.clearDepth();
       r.render(fore, view);
     }

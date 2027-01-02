@@ -13416,14 +13416,26 @@ void main() {
       }
       case 2: {
         // Prismenverschluss mit geschlitztem Kompensator.
+        if (detail) root.userData.ejector = group(actuator, 0.056, 0.134, -0.16);
         b.h(ink, 0, 0.011, -0.135, 0.107, 0.101, 0.402);
         b.h(steel, 0, -0.006, -0.268, 0.116, 0.059, 0.165);
         m.h(C, 0, 0.081, -0.153, 0.123, 0.103, 0.439);
         m.h(steel, 0, 0.126, -0.177, 0.094, 0.025, 0.36);
         m.h(ink, 0, 0.137, -0.047, 0.077, 0.022, 0.165);
+        // Die abgestufte Abschlussplatte sitzt auf dem beweglichen Schlitten.
+        m.h(steel, 0, 0.079, 0.059, 0.117, 0.098, 0.037);
+        m.h(ink, 0, 0.078, 0.074, 0.105, 0.085, 0.015);
+        m.h(rubber, 0, 0.126, 0.045, 0.102, 0.018, 0.069);
+        m.h(ink, 0, 0.029, 0.04, 0.101, 0.016, 0.08);
         pair((s) => {
-          m.h(rubber, s * 0.043, 0.145, 0.036, 0.034, 0.043, 0.049);
-          m.b(G, s * 0.043, 0.148, 0.062, 0.014, 0.011, 0.004);
+          m.h(rubber, s * 0.043, 0.146, 0.046, 0.029, 0.046, 0.065);
+          m.b(G, s * 0.043, 0.153, 0.079, 0.012, 0.009, 0.004);
+          m.h(ink, s * 0.055, 0.085, 0.045, 0.015, 0.056, 0.048);
+          if (detail) {
+            m.h(brass, s * 0.054, 0.083, 0.069, 0.006, 0.034, 0.005);
+            for (let j = 0; j < 3; j++)
+              m.b(steel, s * 0.043, 0.139 + j * 0.01, 0.079, 0.025, 0.002, 0.002);
+          }
           fins(m, s * 0.062, 0.08, 0.033, 0.015, 0.071, 6, 0.019, -0.33);
           if (detail)
             for (let i = 0; i < 4; i++) m.h(ink, s * 0.048, 0.112, -0.216 - i * 0.031, 0.034, 0.024, 0.017, 0.26);
@@ -13617,6 +13629,7 @@ void main() {
       }
       case 7: {
         // Sechs rotierende Läufe, seitliche Trommel und freiliegender Gurt.
+        if (detail) root.userData.ejector = group(frame, 0.15, 0.153, -0.283);
         b.t(steel, 0, y, -0.158, 0.284, 0.409);
         b.t(C, 0, y, -0.257, 0.298, 0.13);
         for (const z of [0.036, -0.063, -0.178, -0.348]) b.t(ink, 0, y, z, 0.303, 0.023);
@@ -13663,9 +13676,16 @@ void main() {
           PI / 6,
         );
         if (detail) turn(6, (x, v) => m.t(tin, x * 0.091, v * 0.091, -1.021, 0.027, 0.022), PI / 6);
+        let barrel = 0, previous = 0;
         move = (a, k, q, spin) => {
           actuator.rotation.z = spin;
           actuator.position.z = 0.019 * k;
+          // Das feuernde Rohr sitzt an der oberen, sichtbaren Seite der Trommel.
+          // Die Leuchtspur kommt aus derselben Öffnung, auch beim Auslaufen.
+          const step = tau / 6;
+          if (a.shotPulse || k > previous) barrel = Math.round((0.65 * PI - spin) / step) * step;
+          previous = k;
+          flare.position.set(0.082 * Math.cos(spin + barrel), y + 0.082 * Math.sin(spin + barrel), -1.107 + actuator.position.z);
         };
         break;
       }
@@ -13894,7 +13914,9 @@ void main() {
         break;
       }
     }
-    const led = group(frame),
+    // Gehäuse und Anzeige der Pistole laufen als Einheit zurück. Am starren
+    // Rahmen würde der Schlitten beide beim Schuss vollständig verdecken.
+    const led = group(pistol ? actuator : frame),
       needle = group(frame);
     if (detail) {
       if (id === 0 || id === 8) {
@@ -13975,20 +13997,29 @@ void main() {
           b.h(ink, s * 0.044, 0.111, -0.068, 0.026, 0.024, 0.103);
           b.h(G, s * 0.044, 0.125, -0.068, 0.014, 0.009, 0.078);
         });
-      const z = id === 10 ? 0.112 : pistol ? 0.067 : 0.071;
+      const panel = pistol ? m : b;
+      const z = id === 10 ? 0.112 : pistol ? 0.08 : 0.071;
       const span = pistol ? 0.072 : heavy ? 0.135 : 0.106;
-      const top = pistol ? 0.064 : heavy ? 0.082 : 0.069;
-      b.h(ink, 0, top, z - 0.023, span + 0.022, 0.071, 0.053);
-      b.h(steel, 0, top, z + 0.005, span + 0.013, 0.057, 0.015);
-      b.b(ink, 0, top, z + 0.014, span, 0.045, 0.006);
+      const top = pistol ? 0.078 : heavy ? 0.082 : 0.069;
+      panel.h(ink, 0, top, z - 0.023, span + 0.022, 0.071, 0.053);
+      panel.h(steel, 0, top, z + 0.005, span + 0.013, 0.057, 0.015);
+      panel.b(ink, 0, top, z + 0.014, span, 0.045, 0.006);
       pair((s) => {
-        b.t(tin, s * (span * 0.5 + 0.004), top, z + 0.017, 0.012, 0.011);
-        b.t(ink, s * (span * 0.5 + 0.004), top, z + 0.023, 0.007, 0.004);
+        panel.t(tin, s * (span * 0.5 + 0.004), top, z + 0.017, 0.012, 0.011);
+        panel.t(ink, s * (span * 0.5 + 0.004), top, z + 0.023, 0.007, 0.004);
       });
       led.position.set(-span * 0.43, top, z + 0.018);
       const gauge = batch(led, prefix + 'gauge');
-      for (let k = 0; k < 6; k++)
-        gauge.b(G, span * 0.142 * (k + 0.5), 0, 0, span * 0.112, 0.018 + 0.003 * k, 0.006);
+      if (pistol) {
+        // Feste Trennstege vor dem skalierbaren Füllstand. Die sechs Segmente
+        // schrumpfen so bei wenig Munition nicht zu einem weißen Fleck zusammen.
+        gauge.b(lit(0xff951d), span * 0.43, 0, 0, span * 0.86, 0.021, 0.006);
+        for (let i = 1; i < 6; i++)
+          panel.b(ink, span * 0.86 * (i / 6 - 0.5), top, z + 0.022, 0.003, 0.025, 0.003);
+      } else {
+        for (let k = 0; k < 6; k++)
+          gauge.b(G, span * 0.142 * (k + 0.5), 0, 0, span * 0.112, 0.018 + 0.003 * k, 0.006);
+      }
       gauge.done();
       if (!pistol && !tool) {
         const x = [0.135, 0.102, 0, 0.128, 0.108, 0.1, 0.112, 0.149, 0.135, 0.17, 0.064, 0.148][id];
@@ -14068,11 +14099,13 @@ void main() {
       state.set(t, k, Math.max(q, a.spin || 0), a.loaded || 0);
       readout.set(reserve, 0, Number(!!a.beacon), Number(!!a.alt));
       led.scale.x = Math.max(0.015, id === 9 && a.loaded ? a.loaded / 6 : q > 0.01 ? q : reserve);
-      flare.visible = k > 0.57 && id !== 1;
+      const pulse = a.shotPulse ? 1 : k;
+      const cutoff = id === 7 ? 0.67 : pistol ? 0.53 : 0.49;
+      flare.visible = pulse > cutoff && id !== 1;
       if (flare.visible) {
-        const power = Math.sqrt((k - 0.57) / 0.43);
-        const size = (id === 11 ? 0.84 : heavy ? 0.59 : pistol ? 0.27 : 0.4) * (0.75 + k * 0.33);
-        flare.scale.set(size * power, size * power, 1);
+        const power = Math.sqrt((pulse - cutoff) / (1 - cutoff)) * (a.calm ? 0.55 : 1);
+        const size = (id === 11 ? 0.91 : heavy ? 0.66 : pistol ? 0.37 : 0.44) * power;
+        flare.scale.set(id === 6 ? size * 1.48 : size, id === 7 ? size * 0.76 : size, 1);
       }
     };
     return root;
@@ -16702,14 +16735,31 @@ void main() {
     g.fillStyle = glow;
     g.fillRect(0, 0, 128, 128);
     g.translate(64, 64);
-    radial(id === 9 ? 11 : id === 5 ? 6 : 4, (_, __, a, i) => {
+    // Der Schockring und die geteilten Bögen der Fusion Link entstehen
+    // einmalig in der gemeinsam genutzten Textur, auch bei niedriger Qualität.
+    if (id === 4 || id === 5) {
+      const arcs = id === 4 ? 1 : 3;
+      radial(arcs, (_, __, a) => {
+        g.beginPath();
+        g.arc(0, 0, id === 4 ? 29 : 36, a, a + TAU / arcs - (arcs > 1 ? 0.51 : 0));
+        g.lineWidth = id === 4 ? 2 : 5;
+        g.strokeStyle = '#ffffffcc';
+        g.stroke();
+      });
+    }
+    radial(id === 9 ? 11 : id === 8 ? 9 : id === 5 ? 3 : 4, (_, __, a, i) => {
       g.save();
       g.rotate(a + 0.17);
-      g.fillStyle = '#ffffffaa';
+      const ray = g.createLinearGradient(0, 0, 62, 0);
+      ray.addColorStop(0, '#ffffff');
+      ray.addColorStop(0.46, '#ffffffbc');
+      ray.addColorStop(1, '#ffffff00');
+      g.fillStyle = ray;
+      const width = id === 9 ? 11 : id === 8 ? 4 : 6;
       g.beginPath();
-      g.moveTo(0, -4);
+      g.moveTo(0, -width);
       g.lineTo(i % 2 ? 39 : 61, 0);
-      g.lineTo(0, 4);
+      g.lineTo(0, width);
       g.fill();
       g.restore();
     });
@@ -16852,13 +16902,16 @@ void main() {
         right.position.z = a.cluster ? 27 : 0;
         right.position.y = alt ? k * 43 : 0;
       }
-      flare.visible = k > 0.59;
+      const pulse = a.shotPulse ? 1 : k;
+      const cutoff = id === 5 ? 0.59 : id === 4 ? 0.49 : 0.41;
+      flare.visible = pulse > cutoff;
       if (flare.visible) {
         const diameter =
-          (id === 9 ? 589 : id === 8 ? 620 : id === 5 ? 316 : 427) *
-          Math.sqrt((k - 0.59) / 0.41) *
+          (id === 9 ? 774 : id === 8 ? 758 : id === 5 ? 442 : 540) *
+          Math.sqrt((pulse - cutoff) / (1 - cutoff)) *
+          (a.calm ? 0.55 : 1) *
           (alt ? 1.22 : 1);
-        flare.scale.set(diameter, diameter, 1);
+        flare.scale.set(diameter * (id === 8 && !alt ? 1.4 : 1), diameter, 1);
       }
     };
     return root;
@@ -22620,6 +22673,50 @@ void main() {
       if (n) mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true;
     }
   }
+  // Hülsen in derselben Kameraperspektive wie die Hand. Nach dem Auswurf
+  // folgen sie weder dem Schlitten noch dem nächsten Waffenwechsel.
+  class Casings {
+    constructor(scene) {
+      this.pool = Array.from({ length: 16 }, () => ({ pos: new T.Vector3(), age: 1 }));
+      const profile = [[0, -1.55], [0.54, -1.55], [0.54, -1.36], [0.43, -1.36],
+        [0.43, -1.21], [0.5, -1.21], [0.5, 1.55], [0.41, 1.55], [0.41, 0.94], [0, 0.94]];
+      this.mesh = new T.InstancedMesh(
+        new T.LatheGeometry(profile.map(([x, y]) => new T.Vector2(x, y)), 10),
+        new T.MeshPhongMaterial({ color: 0xca862e, specular: 0xffebad, shininess: 26 }),
+        this.pool.length,
+      );
+      this.mesh.frustumCulled = false;
+      this.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+      this.tmp = new T.Object3D();
+      this.cursor = this.mesh.count = 0;
+      scene.add(this.mesh);
+    }
+    eject(gun, id) {
+      const o = this.pool[this.cursor++ % this.pool.length];
+      gun.userData.ejector.getWorldPosition(o.pos);
+      o.side = gun.userData.side;
+      o.size = id === 7 ? 0.019 : 0.014;
+      o.age = 0;
+      o.lift = 0.89 + (this.cursor % 5) * 0.065;
+    }
+    draw(dt, clear) {
+      let n = 0;
+      for (const o of this.pool) {
+        if (clear) o.age = 1;
+        if (o.age >= 0.49) continue;
+        const t = o.age, m = this.tmp;
+        m.position.set(o.pos.x + o.side * t * 1.2, o.pos.y + t * (o.lift - 4.9 * t), o.pos.z + 0.31 * t);
+        m.rotation.set(0.6 + t * 23, t * 12, o.side * (1 + t * 31));
+        m.scale.setScalar(o.size);
+        m.updateMatrix();
+        this.mesh.setMatrixAt(n++, m.matrix);
+        o.age += dt;
+      }
+      this.mesh.count = n;
+      this.mesh.visible = n > 0;
+      if (n) this.mesh.instanceMatrix.needsUpdate = true;
+    }
+  }
   M.compactDetail = (settings) => {
     const detail = settings.detail ?? (matchMedia('(pointer:coarse)').matches ? 0 : 1);
     return detail === 0 || (detail !== 2 && settings.resolution <= 75);
@@ -22643,6 +22740,7 @@ void main() {
       lights(this.hand);
       this.flash = new T.PointLight(0xffffff, 0, 1.4, 1.65);
       this.hand.add(this.flash);
+      this.casings = new Casings(this.hand);
       this.streaks = new Streaks(448);
       this.fxGeo = {
         sphere: new T.SphereGeometry(1, 16, 10),
@@ -22704,6 +22802,7 @@ void main() {
       this.beams = [];
       this.flares = [];
       this.streaks.clear();
+      this.casings.draw(0, true);
       this.lastPose = null;
       this.gloves.clear();
       this.flash.intensity = this.recoil = this.swayX = this.swayY = 0;
@@ -23180,7 +23279,7 @@ void main() {
     }
 
     muzzleLight(dt) {
-      this.flash.intensity *= Math.exp(-dt * 28);
+      this.flash.intensity *= Math.exp(-dt * 23);
       for (const d of this.flares) {
         const p = this.muzzle(d.actor, d.weapon, d.hand);
         if (!p) continue;
@@ -23191,14 +23290,31 @@ void main() {
           gun.userData.muzzle.getWorldPosition(this.flash.position);
           this.flash.position.y += 0.085;
           this.flash.color.set(d.color);
-          this.flash.intensity = this.settings.calmDamage ? 0.04 : heavy ? 0.28 : 0.16;
+          this.flash.intensity = this.settings.calmDamage ? 0.04 : heavy ? 0.38 : 0.22;
+          if (gun.userData.ejector && !this.settings.calmDamage) this.casings.eject(gun, d.weapon);
         }
-        const size = (first ? 0.27 : 0.86) * (heavy ? 1.5 : 1);
-        this.effect('glow', p, d.color, size, 0.088, -size * 0.35, null, heavy ? 18 : 8);
-        if (heavy && !this.compact)
+        const size = (first ? 0.32 : 0.86) * (heavy ? 1.5 : 1);
+        this.effect('glow', p, d.color, size, heavy ? 0.125 : 0.098, -size * 0.46, null, heavy ? 18 : 8);
+        const powder = d.weapon === 2 || d.weapon === 7 || d.weapon === 8 || d.weapon === 9;
+        if (first && !this.settings.calmDamage) {
+          if (d.weapon === 4 || d.weapon === 5) {
+            // Ein nachlaufender Ring löst sich von der Mündung und bleibt in
+            // der Welt stehen, auch wenn der Spieler die Waffe schon senkt.
+            const shock = d.weapon === 4;
+            const ring = this.effect('wave', p, d.color, 0.039, shock ? 0.139 : 0.089, shock ? 0.16 : 0.089);
+            if (ring) ring.quaternion.copy(this.cam.quaternion);
+          } else if (powder) {
+            const count = d.weapon === 8 ? 9 : heavy ? 6 : 3;
+            this.streaks.burst(p, null, d.color, this.compact ? Math.ceil(count * 0.6) : count, 1.8, 0.007, 0.121, 2.3, 0.41);
+          }
+        }
+        // Das sparsame Profil behält die eigenen Rauchfahnen. Für entfernte
+        // Waffen sowie sämtliche Spuren gelten weiterhin die festen Puffergrenzen.
+        if ((first && powder && !this.settings.calmDamage) || (heavy && !this.compact))
           this.effect('smoke', p, 0xa69d91, size * 0.27, 0.24, size * 0.47, new T.Vector3(0, 0.45, 0));
       }
       this.flares.length = 0;
+      this.casings.draw(dt, !this.watch || this.watch.dead || this.watch.remote || this.watch.zoom > 1 || this.settings.calmDamage);
     }
     projectiles(g, dt) {
       this.muzzleLight(dt);
@@ -23442,7 +23558,11 @@ void main() {
           ry * (0.15 + 0.85 * factor),
           rz + gait.sway * 0.021 + lean * 0.044,
         );
-        m.userData.animate({ ...a, fp: true, insta: this.game.mode === 'insta' }, t, dt);
+        // Zwischen zwei Bildern können mehrere Simulationsschritte liegen.
+        // Nur die tatsächlich feuernde Hand bekommt dann den ersten Lichtimpuls.
+        const shotPulse = this.flares.some((d) =>
+          d.actor === a && d.weapon === a.weapon && (a.weapon !== 2 || !a.dual || d.hand === side));
+        m.userData.animate({ ...a, fp: true, shotPulse, calm: this.settings.calmDamage, insta: this.game.mode === 'insta' }, t, dt);
         this.gloves.pose(m.userData.gripFrame, side, a, t, gait, factor, this.settings.calmDamage);
       }
     }

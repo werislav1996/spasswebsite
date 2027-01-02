@@ -3136,7 +3136,90 @@
       rounded(ctx,-w+13,h-9,w+21,5,2,'#fff1c1');ctx.restore();
     }
   }
-  const sightVisible=()=>focusMix>.05;
+  // Keep the glass clear while the bore travels behind it. In the sight
+  // picture only the outer jets and the reflection on the rim are visible.
+  function muzzleGas(small,approach,age,serial){
+    if(age>.34)return;
+    const x=small?-106*(1-approach):-174+171*approach;
+    const y=small?111-339*(1-approach):-363+470*approach;
+    const aimed=ease(.34,.92,approach);
+    const core=1-ease(.013,small?.052:.066,age),glow=1-ease(.015,small?.085:.117,age);
+    const seed=serial*2.4,scale=(small?.91:1)*(1-.18*aimed);
+    ctx.save();
+    ctx.beginPath();ctx.rect(-1400,-1300,2800,2600);
+    ctx.roundRect(small?-95:-117,small?-83:-95,small?190:234,small?166:190,small?36:26);
+    ctx.clip('evenodd');
+    ctx.translate(x,y);ctx.scale(scale,scale);
+    if(!reducedMotion&&age>.026){
+      const n=tier===0?2:4;
+      for(let i=0;i<n;i++){
+        const t=(age-.026-i*.019)/.255;
+        if(t<0||t>=1)continue;
+        const u=-aimed*205-79*t+25*Math.sin(seed+i+t*5);
+        const v=-t*246+17*i,r=33+100*t;
+        const fog=ctx.createRadialGradient(u,v,0,u,v,r);
+        fog.addColorStop(0,'#d9d6c8');fog.addColorStop(.55,'#a29d94a0');fog.addColorStop(1,'#78797900');
+        ctx.fillStyle=fog;ctx.globalAlpha=.32*Math.sin(Math.PI*Math.sqrt(t));
+        ctx.fillRect(u-r,v-r,2*r,2*r);
+      }
+    }
+    if(glow>0){
+      ctx.globalCompositeOperation='lighter';
+      const r=192+67*aimed+46*(1-core);
+      const halo=ctx.createRadialGradient(0,0,0,0,0,r);
+      halo.addColorStop(0,'#ffefae');halo.addColorStop(.36,'#ff9135b0');halo.addColorStop(1,'#ec481100');
+      ctx.fillStyle=halo;ctx.globalAlpha=glow*(reducedMotion?.15:.84);
+      ctx.fillRect(-r,-r,2*r,2*r);
+    }
+    if(!reducedMotion){
+      const count=small?4:6,flight=ease(0,.16,age);
+      for(let i=0;i<count;i++){
+        const a=i*tau/count+.23*Math.sin(seed+i)-.19;
+        ctx.save();ctx.rotate(a);
+        const jet=(small?116:140)+34*Math.sin(seed*2+i*5)+aimed*126;
+        const l=jet*(.74+.3*core),w=16+19*core;
+        if(core>0){
+          ctx.globalAlpha=core;
+          poly(ctx,[[0,-w],[l*.61,-w*.58],[l,-7],[l*1.23,0],[l*.52,w*.31],[0,w]],'#ff9834');
+          poly(ctx,[[0,-w*.61],[l*.8,0],[0,w*.61]],'#fffbd6');
+        }
+        if(flight<1&&(tier>0||i%2===0)){
+          const p=jet*.76+flight*(104+71*Math.cos(seed+i));
+          ctx.globalAlpha=1-flight;
+          ctx.fillStyle='#ffce6e';ctx.fillRect(p,-3,11+15*(1-flight),5);
+        }
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
+  // Detach at the peak of the bolt stroke. Keep the origin in viewport
+  // coordinates so lowering the rifle cannot drag a spent casing with it.
+  const spent=Array.from({length:4},()=>({time:-1}));
+  let lastEjection=0;
+  function ejectBrass(s,small,t){
+    if(reducedMotion||t<.024||t>.1||s.shots===lastEjection)return;
+    lastEjection=s.shots;
+    const p=ctx.getTransform().transformPoint({x:small?128:149,y:small?183:148});
+    const c=spent[s.shots%spent.length];
+    c.time=s.time-t+.024;c.x=p.x/W;c.y=p.y/H;c.small=small;c.spin=Math.sin(s.shots*7);
+  }
+  function drawBrass(s){
+    const unit=Math.min(W,H);
+    for(const c of spent){
+      const t=s.time-c.time;
+      if(t<0||t>.33)continue;
+      const length=unit*(c.small?.049:.072)*(1+t);
+      ctx.save();ctx.translate(c.x*W+unit*t*(1.48+c.spin*.22),c.y*H+unit*t*(6.8*t-1.62-.25*c.spin));
+      ctx.rotate(c.spin+t*24);ctx.scale(length,length);
+      ctx.globalAlpha=1-ease(.26,.33,t);
+      const gold=ctx.createLinearGradient(0,-.15,0,.15);
+      gold.addColorStop(0,'#914516');gold.addColorStop(.32,'#fff5ac');gold.addColorStop(.65,'#d69d45');gold.addColorStop(1,'#623414');
+      ctx.fillStyle=gold;ctx.fillRect(-.49,-.15,.93,.30);ctx.fillRect(.42,-.18,.08,.36);
+      ctx.fillStyle='#59310e';ctx.fillRect(-.5,-.13,.07,.26);ctx.fillRect(.34,-.15,.044,.30);
+      ctx.restore();
+    }
+  }
   function renderWeapon(time,dt) {
     const s=game.s,p=s.player,blend=1-Math.exp(-dt*12);
     const turn=Math.atan2(Math.sin(p.a-lastYaw),Math.cos(p.a-lastYaw));
@@ -3179,22 +3262,19 @@
     const light=clamp(muzzle/.088,0,1);
     ctx.save();ctx.translate(x,y);ctx.scale(zoom,zoom);ctx.imageSmoothingEnabled=true;
     ctx.rotate(tilt*.016+kick*(small?.118:.022)*(1-.6*focusMix));
+    if(t<.34)muzzleGas(small,approach,t,s.shots);
     if(small)drawCompact(approach,action);else drawRifle(approach,action,brace);
-    drawOptic(small,light);
-    if(muzzle>0&&!focusOn&&!sightVisible()){
-      ctx.save();
+    if(light>0&&!reducedMotion&&approach<.55){
+      // The metal lip catches the core even when the barrel occludes the gas.
+      ctx.save();ctx.globalCompositeOperation='lighter';
+      ctx.globalAlpha=light*(1-ease(.22,.55,approach));
       ctx.translate(small?-106*(1-approach):-174+171*approach,small?111-339*(1-approach):-363+470*approach);
-      ctx.scale(2.45,2.45);ctx.rotate((s.shots%5)*.47);
-      ctx.globalCompositeOperation='lighter';ctx.globalAlpha=light*(reducedMotion?.24:.88);
-      const glow=ctx.createRadialGradient(0,0,0,0,0,85);
-      glow.addColorStop(0,'#fffcdc');glow.addColorStop(.25,small?'#fce3bcca':'#ffb541ca');glow.addColorStop(1,'#ff873000');
-      ctx.fillStyle=glow;ctx.fillRect(-85,-85,170,170);
-      if(!reducedMotion)for(let i=0;i<(small?3:5);i++){
-        ctx.rotate(tau/(small?3:5));
-        poly(ctx,[[0,-5],[24,0],[51+14*Math.sin(i*5+s.shots),1],[13,5]],small?'#ffefc5':'#ffdc88');
-      }
-      ctx.restore();
+      const rim=ctx.createRadialGradient(0,0,3,0,0,65);
+      rim.addColorStop(0,'#ffffe3');rim.addColorStop(.38,'#ffb84dcb');rim.addColorStop(1,'#ff7a2100');
+      ctx.fillStyle=rim;ctx.fillRect(-65,-65,130,130);ctx.restore();
     }
+    drawOptic(small,light);
+    ejectBrass(s,small,t);
     ctx.restore();
   }
   function renderCrosshair() {
@@ -3290,7 +3370,7 @@
     renderFloor(p,dx,dy,px,py);renderWalls(p,dx,dy,px,py);
     if(loaded){renderSprites(p,time);renderParticles(p,dt);renderEnemyGunfire(p,dt);}
     if(screen!=='menu'){
-      dustHaze(game.s.time);renderWeapon(time,dt);renderCrosshair();
+      dustHaze(game.s.time);renderWeapon(time,dt);drawBrass(game.s);renderCrosshair();
       const vignette=ctx.createRadialGradient(W/2,H/2,H*.22,W/2,H/2,Math.max(W,H)*.65);vignette.addColorStop(0,'rgba(0,0,0,0)');vignette.addColorStop(1,'rgba(3,10,6,.5)');ctx.fillStyle=vignette;ctx.fillRect(0,0,W,H);
       renderThreats(p);
       if(hurtFlash>0){
@@ -3391,6 +3471,7 @@
     shownWeapon=game.s.weaponIndex;dropStart=lastDrop=0;
     punch=punchSpeed=roll=rollSpeed=eye=eyeSpeed=settle=0;
     recoil=muzzle=hitFlash=killFlash=hurtFlash=walkTime=stride=sway=lift=0;lastYaw=game.s.player.a;lastPitch=game.s.player.pitch||0;footstep=0;
+    lastEjection=game.s.shots;for(const c of spent)c.time=-1;
     UI.showRunning(true);UI.update(uiState());audio.unlock();processEvents();lockMouse();
   }
   function pause() {

@@ -8,6 +8,8 @@ async () => {
     rig.draw({clearDepth(){},render(scene){
       const stage=scene.children.find(o=>o.isGroup);
       result={cases:stage.children.filter(o=>o.isMesh).length,
+        cores:scene.children.filter(o=>o.name==='muzzle-core'&&o.visible),
+        embers:scene.children.filter(o=>o.name==='muzzle-embers'&&o.visible),
         light:scene.children.find(o=>o.isPointLight).intensity};
     }});
     return result;
@@ -62,15 +64,23 @@ async () => {
     check(!energy.casings.length&&!effects().cases&&effects().light>0,'energy flash without brass');
     step(.067);
     check(peak>gunPose()[0].coil+.3,'coil pulse decays between shots');
+    const mp=equip(3);g.fire(mp);
+    // The first paint may arrive after a whole automatic interval.
+    frame(.09,false);frame(0);
+    const short=effects().cores[0];
+    check(short&&short.scale.x<short.scale.y,'late SMG flash lost or too broad');
     const martin=equip(2);
     g.join();frame(0);
     const camera=world.camera.matrixWorld.clone(),lara=rig.inspect(1)[0].muzzle;
     g.fire(martin);frame(0);
     check(camera.equals(world.camera.matrixWorld)&&lara.x===rig.inspect(1)[0].muzzle.x&&
       lara.y===rig.inspect(1)[0].muzzle.y,'no recoil on the shared camera or other player');
-    const bright=effects().light;
+    const {light:bright,cores}=effects();
+    check(cores.length===1&&cores[0].scale.x>cores[0].scale.y,'wide pump flash');
+    g.fire(g.players[1]);frame(0);
+    check(effects().cores.length===2&&effects().embers.length===2,'independent co-op discharge');
     g.options.calm=true;frame(0);
-    check(effects().light>0&&effects().light<bright,'reduced muzzle flash');
+    check(effects().light>0&&effects().light<bright&&!effects().embers.length,'reduced muzzle flash');
   }finally{g.options.calm=calm;audio.shot=original;action('home');}
 
   // Use the real Foley, room responses, compressor and fan. The offline

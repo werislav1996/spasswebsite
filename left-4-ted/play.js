@@ -9,7 +9,7 @@
    const light=new T.SpotLight(0xfff3d5,0,32,.42,.65,1.6);
    const flash=new T.PointLight(0xffbc76,0,6);
    const mobile=matchMedia('(pointer:coarse)').matches;
-   let scene,map,world,models,geometry,doorState;
+   let scene,map,world,models,geometry,doorState,shotProfile;
    // Ein allgemeiner Funkspruch darf die gerade eingeblendete Gefahr nicht verdrängen.
    const priority={grab:4,help:4,warning:3,marked:2,alarm:2,fallen:2};
    let width=0,height=0,ratio=1,lastEvent=0,walk=0,hit=0,tilt=0,shotAt=-Infinity,speech=null,sayUntil=0,record=0;
@@ -136,7 +136,10 @@
            speech=e;sayUntil=until;
          }
        }
-       if(e.kind==='shot'&&e.who===p.id)shotAt=e.time??s.time;
+       if(e.kind==='shot'&&e.who===p.id){
+         shotAt=e.time??s.time;
+         shotProfile=L.art.ignition[e.weapon];
+       }
        if(e.who===hero){
          if(e.kind==='blood')hit=.16;
          if(e.kind==='hit')tilt=.05;
@@ -165,8 +168,9 @@
      flash.position.copy(camera.position).addScaledVector(temp,.7);
      // Derselbe Simulationszeitpunkt ergibt auch bei mehreren Renderbildern
      // pro Netzpaket denselben Lichtimpuls. skipEvents verwirft alte Schüsse.
-     const shotLight=Math.max(0,.061-Math.max(0,s.time-shotAt));
-     flash.intensity=shotLight*(motion?77:32);
+     const shotLight=Math.max(0,1-Math.max(0,s.time-shotAt)/(motion&&shotProfile?shotProfile.glow:.061));
+     flash.color.setHex(shotProfile?.color??0xffbc76);
+     flash.intensity=shotLight*shotLight*(motion?13*(shotProfile?.light??.36):1.95);
      world.update(s,camera,dt,!!p.light);
      models.update(s,p.id,dt,motion);
      renderer.clear();renderer.render(scene,camera);

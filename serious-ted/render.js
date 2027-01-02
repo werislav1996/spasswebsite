@@ -381,7 +381,7 @@
       viewFx.tick(gun, g, dt);
       // Match the eye camera's projected muzzle to the world lens for tracer origins.
       const unit = gun.userData.units.find((u) => u.side === p.hand) || gun.userData.units[0];
-      const out = unit.muzzles[g.shots % unit.muzzles.length];
+      const out = unit.muzzles[unit.rotorPort ?? g.shots % unit.muzzles.length];
       out.getWorldPosition(barrelPoint);
       const lens = Math.tan((cam.fov * Math.PI) / 360) / Math.tan((eye.fov * Math.PI) / 360);
       barrelPoint.x *= lens;

@@ -145,6 +145,7 @@
           root.rotation.x -= 0.156 * stroke(t, 0.13, 0.34, 0.8, 1);
           root.rotation.z -= 0.32 * open;
           root.position.y -= 0.048 * open;
+          n.topLever.rotation.y = 0.39 * stroke(t, 0.13, 0.21, 0.79, 0.89);
           n.hinge.rotation.x = -0.704 * open;
           n.shells.visible = t < 0.394 || t > 0.51;
           n.shells.position.z += t < 0.49 ? 0.065 * ease(t, 0.34, 0.4) : 0.218 * (1 - ease(t, 0.51, 0.724));

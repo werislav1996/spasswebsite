@@ -266,7 +266,7 @@ function createParts(T){
   function glassFrame(d,optic){
     const {id,short,shade,trim,pistol,tower}=d,key=id+optic;
     if(optics.has(key))return optics.get(key);
-    const {box,add,seal}=batch();
+    const {box,add,tube,seal}=batch();
     const scope=optic==='acog',open=optic==='iron',holo=optic==='holo';
     const stance=mounts[d.kind],[rail,back,correction,nose]=stations[id];
     const deck=rail*.001,rear=back*.001-(open?0:scope?.018:.033);
@@ -344,7 +344,22 @@ function createParts(T){
           box(r*Math.cos(a),r*Math.sin(a),rear-.028,.006,.009,.036,i%4?rubber:steel,.001,0,0,a);
         }
         for(const side of [-1,1])box(side*(radius+.013),0,rear-.069,.027,.042,.036,ink,.005);
-      }else add(new T.CylinderGeometry(.014,.014,.018,16),-radius-.007,0,rear-.018,steel,0,0,PI/2);
+      }else{
+        // Clamp and indexed windage dial, entirely outside the clear aperture.
+        rim(rear-.009,radius+.004,.0026,steel);
+        for(const side of [-1,1]){
+          const x=side*(radius-.005);
+          box(x,-.031,rear-.023,.017,.027,.039,rubber,.003);
+          tube(x,-.031,rear-.002,.005,.004,edge,8);
+          box(x,-.031,rear+.0005,.006,.0016,.001,ink,0,0,0,side*.53);
+        }
+        const x=-radius-.009,z=rear-.019;
+        add(new T.CylinderGeometry(.016,.016,.021,16),x,0,z,steel,0,0,PI/2);
+        for(let i=0;i<10;i++){
+          const a=i*PI/5;
+          box(x,.016*Math.cos(a),z+.016*Math.sin(a),.018,.003,.003,i===0?trim:rubber,0,a);
+        }
+      }
       foot(rear-(scope?.067:.025),scope?.123:.065,-radius+.008,pistol?.074:.091);
     }
     const frame={w,h,scope,open,geo:seal(),axis,rear,front,eye,stance};
@@ -672,7 +687,8 @@ window.createTerminalView=function createTerminalView(T,scene,camera,localLight=
           vec3 toFlash=flashOrigin+vViewPosition;
           float dist2=dot(toFlash,toFlash);
           float facing=max(0.,dot(normal,toFlash)*inversesqrt(max(dist2,.001)));
-          outgoingLight+=vec3(1.,.39,.095)*muzzleHeat*(.18+.82*facing)*(.14+diffuseColor.rgb)/(1.+2.1*dist2);
+          float grazing=1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.);
+          outgoingLight+=vec3(1.,.39,.095)*muzzleHeat*(.18+.82*facing+.34*grazing*grazing)*(.14+diffuseColor.rgb)/(1.+2.1*dist2);
         }
         #include <opaque_fragment>`);
     shader.vertexShader='varying vec3 propPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>',
@@ -761,12 +777,27 @@ window.createTerminalView=function createTerminalView(T,scene,camera,localLight=
     function seam(a,b,r0,r1,colour){
       cloth.add(new T.CylinderGeometry(r1,r0,b-a,12),0,(a+b)/2,0,colour);
     }
-    seam(-.04,.12,.077,.094,0x252928);seam(.08,1,.091,.148,0x977c53);
+    seam(-.04,.12,.077,.094,0x252928);
     seam(.014,.069,.093,.095,0x3f4436);seam(.021,.036,.095,.096,0x8b8764);
-    for(let i=0;i<6;i++){
-      const a=.09+i*.095,r=.096+i*.006;
-      seam(a,a+.019,r,r+.006,0x7b6446);
-      seam(a+.019,a+.055,r+.006,r+.002,0x977c53);
+    seam(.067,.082,.096,.093,0x363a2b);
+    // Fold the cloth diagonally from the cuff. Adjacent bands share their
+    // displaced edges, so the wrist can turn without opening a gap.
+    const folds=[[.078,.091,0],[.102,.105,.009],[.131,.108,.019],[.148,.098,.023],
+      [.174,.105,.029],[.196,.099,.03],[.224,.114,.026],[.292,.112,.004],
+      [.322,.106,-.012],[.353,.122,-.022],[.412,.118,-.038],[.451,.111,-.044],
+      [.505,.125,-.026],[.623,.127,.02],[1,.148,0]];
+    for(let i=1;i<folds.length;i++){
+      const lo=folds[i-1],hi=folds[i];
+      const band=new T.CylinderGeometry(hi[1],lo[1],1,16,1,true);
+      const p=band.attributes.position;
+      for(let j=0;j<p.count;j++){
+        const section=p.getY(j)>0?hi:lo,x=p.getX(j),z=p.getZ(j);
+        const bend=(x*(isLeft?1:-1)+.42*z)/section[1];
+        p.setY(j,section[0]+section[2]*bend);
+        p.setX(j,x*(1+.045*bend));
+      }
+      band.computeVertexNormals();
+      cloth.add(band,0,0,0,hi[1]<lo[1]?0x8c704d:0x987c55);
     }
     cloth.ell(0,0,0,.078,.055,.078,0x3f4436);cloth.seal();
     root.add(sleeve);

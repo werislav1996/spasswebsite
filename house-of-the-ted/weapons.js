@@ -21,14 +21,63 @@ House.weapons = function(g,coarse){
   const ink=glow.getContext('2d'),radial=ink.createRadialGradient(64,64,0,64,64,64);
   for(const [at,c] of [[0,'#fff'],[.21,'#fffff4ef'],[.46,'#fff7ca65'],[1,'#ffedb100']])radial.addColorStop(at,c);
   ink.fillStyle=radial;ink.fillRect(0,0,128,128);
-  const soft=glow.cloneNode();soft.getContext('2d').drawImage(glow,0,0);
-  const disc=new T.CanvasTexture(soft);
-  for(let i=0;i<18;i++){
-    const a=i*pi/9,r=i%2?13:40+(i%5)*5;
-    ink.lineTo(64+Math.sin(a)*r,64+Math.cos(a)*r);
+  const disc=new T.CanvasTexture(glow),white=new T.Color(0xffffff);
+  // Width, height, hot core time, fade time, jet count and reflected light.
+  // One cached silhouette per gun keeps the mobile pass independent of resolution.
+  const flashes=[
+    [.244,.211,.056,.109,5,.54], // service pistol
+    [.212,.174,.049,.094,4,.48], // twins
+    [.477,.337,.082,.157,11,.87], // pump
+    [.163,.238,.037,.069,3,.45], // SMG
+    [.373,.351,.077,.148,6,.81], // revolver
+    [.321,.281,.061,.093,2,.67], // arc
+    [.416,.389,.079,.138,3,.76], // rotary
+  ];
+  function pattern(n,energy,embers=false){
+    const tile=glow.cloneNode(),c=tile.getContext('2d');
+    c.translate(64,64);
+    c.fillStyle=c.strokeStyle='#fff';
+    if(energy){
+      c.lineWidth=embers?2:5;
+      for(let i=0;i<n;i++){
+        c.beginPath();c.arc(0,0,embers?48:31,.24,2*pi/n-.24);c.stroke();
+        c.rotate(2*pi/n);
+      }
+    }
+    const count=embers?9:n;
+    // Hot centre and ragged, amber tips for powder. The coils keep their
+    // clean circular arcs. All variation is local to the texture.
+    if(!energy&&!embers){
+      const flame=c.createRadialGradient(0,0,12,0,0,61);
+      flame.addColorStop(0,'#ffffef');
+      flame.addColorStop(.58,'#ffce73f0');
+      flame.addColorStop(1,'#ff742338');
+      c.fillStyle=flame;
+    }
+    for(let i=0;i<count;i++){
+      c.rotate(2*pi/count);
+      const r=60-(i*19%23),width=embers?1.8:energy?4:7+(i%3)*3;
+      c.beginPath();
+      c.moveTo(embers?r-10:4,-width);
+      if(embers||energy){
+        c.lineTo(r,0);
+        c.lineTo(embers?r-10:4,width);
+      }else{
+        const bend=8*Math.sin(i*19+n);
+        c.quadraticCurveTo(r*.61,bend-width*.85,r,bend*.35);
+        c.lineTo(r*.48,bend*.66+3);
+        c.lineTo(r*.72,width+bend);
+        c.quadraticCurveTo(r*.4,width*.67,4,width);
+      }
+      c.closePath();c.fill();
+    }
+    if(!embers){
+      c.beginPath();c.arc(0,0,energy?10:14,0,pi*2);c.fill();
+    }
+    return new T.CanvasTexture(tile);
   }
-  ink.closePath();ink.fillStyle='#fffef1';ink.fill();
-  const star=new T.CanvasTexture(glow);
+  const cores=flashes.map((profile,id)=>pattern(profile[4],id>=5));
+  const flecks=pattern(0,false,true),pulseRing=pattern(3,true,true);
   function sprite(map){
     const s=new T.Sprite(new T.SpriteMaterial({map,depthWrite:false,depthTest:false,blending:T.AdditiveBlending}));
     scene.add(s);return s;
@@ -36,7 +85,9 @@ House.weapons = function(g,coarse){
   function slot(i){
     const lamp=new T.PointLight(0xff9c36,0,.89,1.4);
     scene.add(lamp);
-    return slots[i]={lamp,flare:sprite(star),halo:sprite(disc),smoke:sprite(disc),hands:[]};
+    const flare=sprite(cores[0]),embers=sprite(flecks);
+    flare.name='muzzle-core';embers.name='muzzle-embers';
+    return slots[i]={lamp,flare,embers,halo:sprite(disc),smoke:sprite(disc),hands:[]};
   }
   const visible=()=>g.options.weapon&&(g.active()||g.mode==='clear'||
     (g.mode==='exit'||g.mode==='rail')&&g.n!==5);
@@ -204,22 +255,44 @@ House.weapons = function(g,coarse){
   function effects(p,s){
     const r=s.hands[p.hand]||s.hands[0],id=p.gun,gun=g.weapon(p);
     r.tip.getWorldPosition(tip);
-    // A single light per player is enough, even for two shots in one frame.
-    const age=.134-p.kick,flash=1-ease(age,.018,id===5?.114:.086);
-    const heat=(g.options.calm?.58:1)*flash;
-    if(flash>0){
-      const radius=[.218,.19,.41,.167,.334,.34,.414][id]*(.52+.53*flash);
-      s.flare.visible=s.halo.visible=true;
-      s.flare.material.color.set(gun.color);s.flare.material.opacity=heat;
-      s.flare.material.rotation=p.shots*2.41+age*4;
-      s.flare.position.copy(tip);s.flare.scale.setScalar(radius);
-      s.halo.material.color.set(gun.color);s.halo.material.opacity=heat*.73;
-      s.halo.scale.setScalar(radius*1.56);s.halo.position.copy(tip);
+    // Preserve the first visible impulse even if the last render took longer
+    // than the core. Each player has an independent light and an expanding wake.
+    const [width,height,duration,tail,,power]=flashes[id],calm=g.options.calm;
+    if(p.shot!==s.shown){
+      s.shown=p.shot;
+      s.start=p.shot&&g.time-p.shot.at<.134?g.time:-1;
+      s.embers.position.copy(tip);
+    }
+    const age=p.shot&&p.shot.gun===id?Math.max(0,g.time-s.start):Infinity;
+    const heat=(calm?.36:1)*(1-ease(age,.013,tail));
+    if(heat>0){
+      const core=1-ease(age,.012,duration);
+      const scale=(g.players.length>1?.73:1)*(calm?.74:1)*(.98+.09*Math.sin(p.shots*19));
+      const size=scale*(.59+.48*core);
+      const angle=id===2?.13*Math.sin(p.shots*7):id===3?.38+p.hand*pi:p.shots*2.41;
+      s.flare.visible=core>0;
+      s.flare.material.map=cores[id];
+      s.flare.material.color.set(gun.color).lerp(white,.64);
+      s.flare.material.opacity=core*(calm?.48:1);
+      s.flare.material.rotation=angle;
+      s.flare.position.copy(tip);s.flare.scale.set(width*size,height*size,1);
+      s.halo.visible=true;
+      s.halo.material.color.set(gun.color);s.halo.material.opacity=heat;
+      s.halo.scale.set(width*scale*1.75,height*scale*1.75,1);s.halo.position.copy(tip);
+      if(!calm){
+        const radius=scale*(.89+1.12*age/tail);
+        s.embers.visible=true;
+        s.embers.material.map=id>=5?pulseRing:flecks;
+        s.embers.material.rotation=angle+age*(id>=5?12:1.1);
+        s.embers.material.color.set(gun.color);
+        s.embers.material.opacity=heat*.9;
+        s.embers.scale.set(width*radius,height*radius,1);
+      }
     }
     if(heat||id>=5){
       s.lamp.color.set(gun.color);
       s.lamp.position.copy(tip);s.lamp.position.y+=.093;
-      s.lamp.intensity=heat*.54+(id===5?.054+.025*Math.sin(g.time*9):0);
+      s.lamp.intensity=heat*power+(id===5?.054+.025*Math.sin(g.time*9):0);
     }
     const after=gun.cycle-p.hands[p.hand];
     if(p.hands[p.hand]&&after>.046&&!g.options.calm){
@@ -255,7 +328,7 @@ House.weapons = function(g,coarse){
   function draw(renderer){
     stage.clear();
     for(const s of slots)if(s){
-      s.lamp.intensity=0;s.halo.visible=s.flare.visible=s.smoke.visible=false;
+      s.lamp.intensity=0;s.halo.visible=s.flare.visible=s.smoke.visible=s.embers.visible=false;
     }
     if(!visible())return;
     if(lens.aspect!==innerWidth/innerHeight){

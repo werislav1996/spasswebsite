@@ -83,6 +83,32 @@ export function handling(g) {
       check(gun.wear === fired, id + ' fire after release');
     }
   }
+  // The two render passes use different fields of view. Smoke and brass must
+  // still originate at the on-screen bore and port, even on the touch preset.
+  const { scene, cam, fore } = g.renderer, handCam = fore.children.find(c => c.isCamera);
+  const project = (o, c) => o.getWorldPosition(new THREE.Vector3()).project(c).setZ(0);
+  const effect = name => scene.children.find(o => o.name === name && o.visible);
+  const quality = g.opts.quality;
+  g.opts.quality = 0;
+  for (const id of ['garand', 'mp40']) {
+    g.fx.reset();
+    equip(id);
+    g.s.p.aim = id === 'garand' ? 1 : .42;
+    g.combat.fire();
+    if (id === 'mp40') advance(.09, 1/30);
+    g.draw();
+    const model = view(), flash = model.getObjectByName('muzzle-flash');
+    check(flash.visible && model.reflection > 0, id + ' first visible frame');
+    check(project(effect('powder'), cam).distanceTo(project(model.muzzle, handCam)) < .0001, id + ' muzzle');
+    if (id === 'garand') {
+      check(!effect('case'), 'case before action opens');
+      advance(.019, 1/60); g.draw();
+    }
+    check(project(effect('case'), cam).distanceTo(project(model.port, handCam)) < .0001, id + ' port');
+    advance(.25, 1/60); g.draw();
+    check(!flash.visible && !model.reflection, id + ' lingering discharge');
+  }
+  g.opts.quality = quality;
   const garand = equip('garand');
   garand.ammo = 1;
   g.combat.fire();

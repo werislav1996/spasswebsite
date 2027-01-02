@@ -1512,10 +1512,15 @@
         if(marker)marker.visible=show
         if(equipped!==a.weapon) {
           if(weapon)bones.chest.remove(weapon)
-          equipped=a.weapon;weapon=null
+          equipped=a.weapon;weapon=pop=null
           if(equipped&&equipped!=='turret'){
             weapon=L.art.prop(bank,equipped)
             bones.chest.add(weapon)
+            if(L.art.ignition[equipped]){
+              pop=L.art.flash(bank,equipped)
+              pop.position.z=-L.art.lengths[equipped]*1000
+              weapon.add(pop)
+            }
           }
         }
         if(weapon) {
@@ -1538,15 +1543,14 @@
               .applyQuaternion(weapon.quaternion).add(weapon.position)
             grasp(1,target)
           }
-          if(!pop) {
-            pop=L.art.flash(bank)
-            bones.chest.add(pop)
-          }
-          pop.visible=weapon.visible&&(a.flash||0)>.025
-          if(pop.visible) {
-            const dist=L.art.lengths[equipped]||.34
-            pop.position.set(-.077,.41+dist*Math.sin(tilt*.45),distance+dist*Math.cos(tilt*.45))
-            pop.scale.setScalar(.18+Math.random()*.12)
+          if(pop) {
+            const f=L.art.ignition[equipped]
+            pop.visible=weapon.visible&&(a.flash||0)>.085-f.core
+            if(pop.visible){
+              const intensity=(ctx?.motion===false?.59:1)*(1-.65*clamp((.085-a.flash)/f.core))
+              pop.scale.set(f.width*intensity,f.width*intensity,f.reach*intensity)
+              pop.rotation.z=((a.shots||0)*2.39996)%(2*PI)
+            }
           }
         } else if(pop)pop.visible=false
       }

@@ -81,6 +81,7 @@ export function effects(scene, g) {
   const sprites = [],
     traces = [],
     marks = [],
+    handShots = [],
     sun = new T.PointLight(0xffad4e, 0, 17);
   scene.add(sun);
   const profile = [[0,-.03],[.007,-.03],[.007,-.028],[.0058,-.027],[.0067,-.025],
@@ -147,6 +148,7 @@ export function effects(scene, g) {
       b.m.visible = b.b.visible = false;
       b.obj = heavy ? b.b : b.m;
       const m = b.obj;
+      m.name = type;
       m.visible = true;
       m.position.set(p.x, p.y, p.z);
       const drift = plume ? 1.2 : heavy ? 2 : 4;
@@ -163,7 +165,9 @@ export function effects(scene, g) {
       b.bounces = 0;
       b.heavy = heavy;
       b.flame = type === 'flame';
+      b.powder = type === 'powder';
       b.born = g?.s.t || 0;
+      if (heavy) m.scale.setScalar(p.scale ?? 1);
       if (type === 'foam') {
         b.dy *= 0.15;
         b.dz += 2;
@@ -203,10 +207,20 @@ export function effects(scene, g) {
         b.size = 0.41;
         b.full = b.life = 0.51;
       }
+      if (b.powder) {
+        // A small wisp at the bore, separate from smoke at the point of impact.
+        // Set the initial size here since the hand pass runs after tick().
+        b.size = p.width;
+        b.full = b.life = .32;
+        b.dx *= .09;
+        b.dy = .24 + b.dy * .06;
+        b.dz *= .09;
+        m.scale.setScalar(b.size * .45);
+      }
       if (!heavy) {
         m.material.map = b.flame ? flameTex : tex;
         m.material.color.setHex(
-          b.flame ? 0xffefe0 : fire || type === 'spark'
+          b.powder ? 0xc6bbb0 : b.flame ? 0xffefe0 : fire || type === 'spark'
             ? 0xff8d26
             : spray
               ? 0xe5eff1
@@ -217,11 +231,11 @@ export function effects(scene, g) {
                   : 0x343533
         );
         m.material.rotation = Math.random() * (b.flame ? .3 : 6.28);
-        m.material.opacity = 0.8;
+        m.material.opacity = b.powder ? .26 : .8;
       }
     }
   }
-  function line(a, b, c) {
+  function line(a, b, c, local = false) {
     const q = traces[index++ % traces.length],
       m = q.m;
     const d = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
@@ -239,14 +253,39 @@ export function effects(scene, g) {
     }
     const length = Math.min(d-end, 22);
     // Extend back along the real ray. Never draw tracers through the impact surface.
-    const f = (length / 2 + end) / d;
+    const f = local ? 1 - length / (2 * d) : (length / 2 + end) / d;
     m.position.set(b.x + (a.x-b.x)*f, b.y + (a.y-b.y)*f, b.z + (a.z-b.z)*f);
     m.lookAt(b.x, b.y, b.z);
     m.material.color.setHex(c);
-    m.scale.set(.025, .025, length);
+    const width = local ? .0035 : .025;
+    m.scale.set(width, width, length);
     m.visible = true;
-    q.life = .115;
+    q.life = local ? .046 : .115;
     q.until = (g?.s.t || 0) + q.life;
+  }
+  // A frame may contain multiple discharges. Keep each case, and detach
+  // it only when the slide (or the slower manual bolt) opens.
+  function discharge(gun, hit, delay) {
+    if (handShots.length >= 8) handShots.shift();
+    handShots.push({ gun, hit, delay, at: g.s.t });
+  }
+  function release(gun, muzzle, port, width, scale) {
+    let keep = 0;
+    for (const shot of handShots) {
+      const age = g.s.t - shot.at;
+      if (shot.gun !== gun || age > (shot.delay || 0) + .16) continue;
+      if (shot.hit) {
+        if (age < .16) {
+          line(muzzle, shot.hit, 0xffda93, true);
+          burst({ ...muzzle, width }, 'powder');
+        }
+        shot.hit = null;
+      }
+      if (shot.delay == null) continue;
+      if (age >= shot.delay) burst({ ...port, yaw: g.s.p.yaw, scale }, 'case');
+      else handShots[keep++] = shot;
+    }
+    handShots.length = keep;
   }
   function impact(p, mat) {
     const b = marks[impactId++ % marks.length];
@@ -274,7 +313,7 @@ export function effects(scene, g) {
         if (m === b.m) {
           if (b.flame) m.scale.set(b.size*(1-f*.72),b.size*(.95+f*.42),1);
           else m.scale.setScalar(b.size * (0.45 + f * 1.99));
-          m.material.opacity = clamp((1 - f) * 0.9);
+          m.material.opacity = clamp((1 - f) * (b.powder ? .26 : .9));
           m.material.rotation += dt * 0.3;
         } else {
           const floor = world.floor(m.position.x, m.position.z) + 0.014;
@@ -301,6 +340,7 @@ export function effects(scene, g) {
       }
   }
   function reset() {
+    handShots.length = 0;
     scar = 0;
     for (const m of scars) m.visible = false;
     for (const q of [...sprites, ...traces]) {
@@ -311,5 +351,5 @@ export function effects(scene, g) {
     for (const m of marks) m.visible = false;
     sun.intensity = 0;
   }
-  return { line, crater, burst, impact, tick, reset, smoke };
+  return { line, crater, burst, impact, tick, reset, smoke, discharge, handShots, release };
 }

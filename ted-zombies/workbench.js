@@ -30,9 +30,11 @@ finish.onBeforeCompile=shader=>{
     specularStrength*=gloss;
   `).replace('#include <opaque_fragment>',`
     vec3 eye=normalize(vViewPosition);
-    float rim=pow(1.-max(0.,dot(eye,normal)),3.);
+    float rim=pow(1.-clamp(dot(eye,normal),0.,1.),3.);
     float sky=pow(max(0.,dot(reflect(-eye,normal),normalize(vec3(-.25,.85,-.48)))),12.);
-    outgoingLight+=(rim*vec3(.26,.25,.24)+sky*vec3(.20,.22,.26))*gloss;
+    // Cool grazing light against the warm cinema. Keep rubber dark and
+    // brushed steel bright without applying a flat outline to the receiver.
+    outgoingLight+=(rim*vec3(.22,.31,.43)+sky*vec3(.21,.24,.31))*gloss;
     float worn=pow(max(0.,dot(reflect(-eye,normal),normalize(vec3(.47,.74,.25)))),16.);
     outgoingLight+=vec3(.31,.24,.18)*worn*gloss;
     #include <opaque_fragment>
@@ -59,7 +61,7 @@ function casting(parent){
       normal.push(n.x,n.y,n.z);
       // A narrow brushed line follows bevels rather than the UV bounds of boxes.
       const bevel=1-Math.max(Math.abs(n.x),Math.abs(n.y),Math.abs(n.z));
-      const highlight=Math.min(1,bevel*4)*paint.gloss*.037;
+      const highlight=Math.min(1,bevel*4)*paint.gloss*.056;
       color.push(paint.color.r+highlight,paint.color.g+highlight,paint.color.b+highlight);
       surface.push(paint.gloss,paint.wood);
     }

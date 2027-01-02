@@ -1001,6 +1001,80 @@ function flashGeometry() {
   return b.seal();
 }
 
+// The bore, jets and detached embers use the model's millimetre scale.
+// Duration, afterglow, radius, length, jets, reflection, powder width.
+const ignition = {
+  pistol: [.048, .099, 62,  78, 5, .54, .096],
+  smg:    [.043, .084, 82, 136, 4, .72, .114],
+  ar:     [.063, .124, 117, 206, 6, 1, .172],
+  sniper: [.074, .150, 126, 265, 5, 1.2, .197],
+  lmg:    [.037, .081, 120, 234, 3, .92, .131],
+  flak:   [.072, .152, 214, 310, 7, 1.3, .27],
+  rocket: [.094, .201, 147, 390, 9, 1.6, .32],
+};
+function gasTexture() {
+  const data = new Uint8Array(64 * 64 * 4).fill(255);
+  for (let i = 0; i < 4096; i++) {
+    const r = Math.hypot(i % 64 - 31.5, (i >> 6) - 31.5) / 32;
+    data[i * 4 + 3] = 255 * Math.max(0, 1 - r) ** 2.6;
+  }
+  const tex = new T.DataTexture(data, 64, 64);
+  tex.magFilter = tex.minFilter = T.LinearFilter;
+  tex.needsUpdate = true;
+  return tex;
+}
+function handFlash(p) {
+  const kind = weapons[p.id].kind;
+  const [duration, tail, width, length, count, power, powder] = ignition[kind];
+  const group = new T.Group();
+  const shape = baked('jets:' + kind, () => {
+    const core = new Batch(), sparks = new Batch();
+    core.tube(0, 0, length * .44, width * .34, length, 0xffe5ad, 9, 3);
+    for (let i = 0; i < count; i++) {
+      const a = i * 2 * PI / count + .17 * Math.sin(i * 8);
+      const reach = width * (i % 2 ? .63 : 1);
+      const x = reach * Math.cos(a), y = reach * Math.sin(a);
+      core.join(0, 0, 12, x, y, length * (.29 + .12 * (i % 3)), width * .18,
+        i % 2 ? 0xff822d : 0xffbe4e, 1, 6);
+      sparks.join(.98*x, .98*y, 41, 1.17*x, 1.17*y, 56, 2.7, 0xffb033, .8, 4);
+    }
+    return { core: core.seal(), sparks: sparks.seal() };
+  });
+  const core = new T.Mesh(shape.core, finish('flash').clone());
+  const sparks = new T.Mesh(shape.sparks, finish('flash').clone());
+  const glow = new T.Sprite(new T.SpriteMaterial({
+    map: baked('gas', gasTexture), depthWrite: false, blending: T.AdditiveBlending,
+    color: 0xff8a32, toneMapped: false,
+  }));
+  group.add(glow, core, sparks);
+  return {
+    group, powder,
+    pose(age, aim, calm, serial) {
+      group.visible = age < tail;
+      if (!group.visible) return 0;
+      const hot = 1 - ramp(age, duration * .26, duration);
+      const warm = (1 - ramp(age, .012, tail)) * (calm ? .31 : 1);
+      const size = (calm ? .68 : 1) * (1 - aim * .34) * (1 + .095 * Math.sin(serial * 13));
+      // Roll once per shot. Keep the sight picture open at full aim.
+      core.visible = hot > 0;
+      core.rotation.z = kind === 'lmg' ? .31 + serial * 1.73 : serial * 2.41;
+      core.scale.setScalar(size * (.57 + .48 * hot));
+      core.scale.y *= 1 - aim * .39;
+      core.material.opacity = hot * (calm ? .43 : 1);
+      glow.material.opacity = warm * .91;
+      glow.scale.setScalar(width * 4.2 * size * (.81 + .28 * warm));
+      sparks.visible = !calm && aim < .78 && age < tail * .83;
+      sparks.rotation.z = core.rotation.z + .19;
+      sparks.scale.setScalar(size * (.84 + 1.4 * age / tail));
+      sparks.material.opacity = warm;
+      return warm * power;
+    },
+    dispose() {
+      for (const m of [core, sparks, glow]) m.material.dispose();
+    },
+  };
+}
+
 // Hands are modelled around the contact point. The sleeve runs from the wrist
 // to an elbow fixed in view space, so reaching for a clip does not detach it.
 function handGeometry(side, under, stock) {
@@ -1033,6 +1107,7 @@ function handGeometry(side, under, stock) {
       const y = 27 - 20 * i,
         s = 22 - i * 3,
         reach = i === 0 ? 47 : 34;
+      b.oval(side * 32, y - 2, -6, 13, 11, 16, skin, -.16);
       b.join(side * 29, y, -6, side * 25, y, s, 10, lit, 9);
       b.oval(side * 25, y, s, 10, 10, 11, skin);
       b.join(side * 25, y, s, side * 6, y, reach, 10, skin, 9);
@@ -1040,17 +1115,31 @@ function handGeometry(side, under, stock) {
       b.oval(-side * 12, y - 2, reach - 6, 8, 8, 9, skin);
     }
     if (stock) {
+      // Let the thumb taper down around the comb, with the nail on the
+      // far side of the stock. TubeGeometry uses local Z, unlike Batch.
       const path = new T.CatmullRomCurve3([
-        new T.Vector3(35, 12, 34),
-        new T.Vector3(23, 34, 41),
-        new T.Vector3(8, 39, 43),
-        new T.Vector3(-15, 40, 38),
-        new T.Vector3(-28, 37, 17),
+        new T.Vector3(34, 6, 32),
+        new T.Vector3(28, 24, 38),
+        new T.Vector3(16, 34, 43),
+        new T.Vector3(-3, 39, 44),
+        new T.Vector3(-18, 38, 39),
+        new T.Vector3(-26, 29, 28),
       ]);
-      b.add(new T.TubeGeometry(path, 17, 10.5, 10), 0, 0, 0, lit);
-      b.oval(34, 17, -34, 14, 17, 15, skin);
-      b.oval(-28, 37, -17, 10.5, 10.5, 11, lit);
-      b.oval(-34, 42, -17, 5, 4, 8, nail);
+      const thumb = new T.TubeGeometry(path, 30, 1, 12);
+      const {position} = thumb.attributes, joint = new T.Vector3();
+      for (let i = 0; i <= 30; i++) {
+        const u = i / 30, centre = path.getPointAt(u);
+        const r = 14.2 - 6.1*u + 1.3 * pulse(u,.36,.47,.54,.62) - 1.05 * pulse(u,.59,.62,.64,.67);
+        for (let j = i * 13; j < (i+1) * 13; j++) {
+          joint.fromBufferAttribute(position,j).sub(centre).multiplyScalar(r);
+          position.setXYZ(j, centre.x+joint.x, centre.y+joint.y*.82, centre.z+joint.z);
+        }
+      }
+      thumb.computeVertexNormals();
+      b.add(thumb, 0, 0, 0, 0xc88c61);
+      b.oval(33, 9, -32, 18, 24, 18, skin, .27, 0, .14);
+      b.oval(-26, 29, -28, 8, 7, 9, lit);
+      b.oval(-32, 32, -29, 2.6, 4.8, 6.2, nail, -.29, .23, -.21);
     } else {
       b.join(side * 23, 13, -37, -side * 4, 26, -36, 15, skin, 14);
       b.oval(-side * 4, 26, -36, 13.5, 13.5, 13.5, skin);
@@ -1058,7 +1147,7 @@ function handGeometry(side, under, stock) {
       b.oval(-side * 23, 30, -8, 11, 10, 12, lit);
       b.oval(-side * 27, 36, -9, 6, 4, 8, nail);
     }
-    b.oval(side * 35, -22, -44, 24, 25, 27, skin);
+    b.oval(side * 35, -20, -39, 26, 28, 30, skin, .17);
   }
   return b.seal();
 }
@@ -1066,7 +1155,10 @@ function handGeometry(side, under, stock) {
 function sleeveGeometry(side) {
   const b = new Batch();
   // A twill cuff with crossing placket, stitching and a brass-backed button.
-  b.tube(0, 0, -19, 31, 44, 0xb87852, 12, 29);
+  b.oval(0, 0, -9, 30, 27, 38, 0xb87852, 0, 0, side * .27);
+  b.tube(0, 0, -25, 35, 16, 0x865238, 18, 29);
+  b.tube(0, 0, -27, 40, 10, green, 18, 35);
+  b.ring(0, 0, -23, 35, 2.7, olive, 0, 0, 24);
   b.tube(0, 0, -54, 44, 61, olive, 14, 38);
   b.tube(0, 0, -29, 39, 7, green, 14, 40);
   b.tube(0, 0, -36, 40, 2, khaki, 14);
@@ -1496,7 +1588,20 @@ export function weaponModel(id, hands = true, carriage = null) {
     clip.name = 'ejected-clip';
     scaled.add(clip);
   }
-  const flash = new T.Mesh(baked('flash', flashGeometry), finish('flash'));
+  const gas = hands && !carriage && p.feed !== 'throw' ? handFlash(p) : null;
+  if (gas) {
+    const port = root.port = new T.Object3D();
+    port.name = 'ejection-port';
+    if (p.pistol) {
+      port.position.set(14, 19, -112);
+      parts.bolt.add(port);
+    } else {
+      port.position.set(p.w + 2, p.belt ? -4 : 14, -p.mag);
+      scaled.add(port);
+    }
+    root.powder = gas.powder;
+  }
+  const flash = gas ? gas.group : new T.Mesh(baked('flash', flashGeometry), finish('flash'));
   flash.name = 'muzzle-flash';
   flash.renderOrder = 8;
   muzzle.add(flash);
@@ -1549,6 +1654,7 @@ export function weaponModel(id, hands = true, carriage = null) {
     contact = 0,
     calm = false,
     shotAge = Infinity,
+    flashAge = shotAge,
   } = {}) {
     const t = clamp(reload),
       shot = clamp(kick);
@@ -1558,8 +1664,9 @@ export function weaponModel(id, hands = true, carriage = null) {
       rigid.visible = still;
       moving.visible = !still;
     }
-    flash.visible = fire > 0 && p.feed !== 'throw';
-    if (flash.visible) {
+    if (gas) root.reflection = gas.pose(flashAge, aim, calm, wear);
+    else flash.visible = fire > 0 && p.feed !== 'throw';
+    if (!gas && flash.visible) {
       const strength = (p.pistol ? 0.63 : p.spade || p.aircraft || p.rocket ? 2 : 1) * (0.53 + 0.75 * fire);
       flash.scale.setScalar(strength);
       flash.rotation.z = 171 * time;
@@ -1683,6 +1790,7 @@ export function weaponModel(id, hands = true, carriage = null) {
     animateHands(p, arms, parts, manipulation, reach, translation, inverse, rest, 1, cycling);
   };
   root.dispose = () => {
+    gas?.dispose();
     if (parts.hot?.userData.heated) parts.hot.material.dispose();
   };
   root.pose();
@@ -1692,7 +1800,7 @@ export function weaponModel(id, hands = true, carriage = null) {
 /** Call after removing all instances. Per-instance heat materials use root.dispose(). */
 export function disposeWeaponModels() {
   for (const value of cache.values()) {
-    if (value.isBufferGeometry) value.dispose();
+    if (value.isBufferGeometry || value.isTexture) value.dispose();
     else for (const geo of Object.values(value)) geo?.dispose();
   }
   for (const mat of materials.values()) mat.dispose();

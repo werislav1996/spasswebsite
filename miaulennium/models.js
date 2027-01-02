@@ -640,14 +640,26 @@
       }
       case 2: {
         // Prismenverschluss mit geschlitztem Kompensator.
+        if (detail) root.userData.ejector = group(actuator, 0.056, 0.134, -0.16);
         b.h(ink, 0, 0.011, -0.135, 0.107, 0.101, 0.402);
         b.h(steel, 0, -0.006, -0.268, 0.116, 0.059, 0.165);
         m.h(C, 0, 0.081, -0.153, 0.123, 0.103, 0.439);
         m.h(steel, 0, 0.126, -0.177, 0.094, 0.025, 0.36);
         m.h(ink, 0, 0.137, -0.047, 0.077, 0.022, 0.165);
+        // Die abgestufte Abschlussplatte sitzt auf dem beweglichen Schlitten.
+        m.h(steel, 0, 0.079, 0.059, 0.117, 0.098, 0.037);
+        m.h(ink, 0, 0.078, 0.074, 0.105, 0.085, 0.015);
+        m.h(rubber, 0, 0.126, 0.045, 0.102, 0.018, 0.069);
+        m.h(ink, 0, 0.029, 0.04, 0.101, 0.016, 0.08);
         pair((s) => {
-          m.h(rubber, s * 0.043, 0.145, 0.036, 0.034, 0.043, 0.049);
-          m.b(G, s * 0.043, 0.148, 0.062, 0.014, 0.011, 0.004);
+          m.h(rubber, s * 0.043, 0.146, 0.046, 0.029, 0.046, 0.065);
+          m.b(G, s * 0.043, 0.153, 0.079, 0.012, 0.009, 0.004);
+          m.h(ink, s * 0.055, 0.085, 0.045, 0.015, 0.056, 0.048);
+          if (detail) {
+            m.h(brass, s * 0.054, 0.083, 0.069, 0.006, 0.034, 0.005);
+            for (let j = 0; j < 3; j++)
+              m.b(steel, s * 0.043, 0.139 + j * 0.01, 0.079, 0.025, 0.002, 0.002);
+          }
           fins(m, s * 0.062, 0.08, 0.033, 0.015, 0.071, 6, 0.019, -0.33);
           if (detail)
             for (let i = 0; i < 4; i++) m.h(ink, s * 0.048, 0.112, -0.216 - i * 0.031, 0.034, 0.024, 0.017, 0.26);
@@ -841,6 +853,7 @@
       }
       case 7: {
         // Sechs rotierende Läufe, seitliche Trommel und freiliegender Gurt.
+        if (detail) root.userData.ejector = group(frame, 0.15, 0.153, -0.283);
         b.t(steel, 0, y, -0.158, 0.284, 0.409);
         b.t(C, 0, y, -0.257, 0.298, 0.13);
         for (const z of [0.036, -0.063, -0.178, -0.348]) b.t(ink, 0, y, z, 0.303, 0.023);
@@ -887,9 +900,16 @@
           PI / 6,
         );
         if (detail) turn(6, (x, v) => m.t(tin, x * 0.091, v * 0.091, -1.021, 0.027, 0.022), PI / 6);
+        let barrel = 0, previous = 0;
         move = (a, k, q, spin) => {
           actuator.rotation.z = spin;
           actuator.position.z = 0.019 * k;
+          // Das feuernde Rohr sitzt an der oberen, sichtbaren Seite der Trommel.
+          // Die Leuchtspur kommt aus derselben Öffnung, auch beim Auslaufen.
+          const step = tau / 6;
+          if (a.shotPulse || k > previous) barrel = Math.round((0.65 * PI - spin) / step) * step;
+          previous = k;
+          flare.position.set(0.082 * Math.cos(spin + barrel), y + 0.082 * Math.sin(spin + barrel), -1.107 + actuator.position.z);
         };
         break;
       }
@@ -1118,7 +1138,9 @@
         break;
       }
     }
-    const led = group(frame),
+    // Gehäuse und Anzeige der Pistole laufen als Einheit zurück. Am starren
+    // Rahmen würde der Schlitten beide beim Schuss vollständig verdecken.
+    const led = group(pistol ? actuator : frame),
       needle = group(frame);
     if (detail) {
       if (id === 0 || id === 8) {
@@ -1199,20 +1221,29 @@
           b.h(ink, s * 0.044, 0.111, -0.068, 0.026, 0.024, 0.103);
           b.h(G, s * 0.044, 0.125, -0.068, 0.014, 0.009, 0.078);
         });
-      const z = id === 10 ? 0.112 : pistol ? 0.067 : 0.071;
+      const panel = pistol ? m : b;
+      const z = id === 10 ? 0.112 : pistol ? 0.08 : 0.071;
       const span = pistol ? 0.072 : heavy ? 0.135 : 0.106;
-      const top = pistol ? 0.064 : heavy ? 0.082 : 0.069;
-      b.h(ink, 0, top, z - 0.023, span + 0.022, 0.071, 0.053);
-      b.h(steel, 0, top, z + 0.005, span + 0.013, 0.057, 0.015);
-      b.b(ink, 0, top, z + 0.014, span, 0.045, 0.006);
+      const top = pistol ? 0.078 : heavy ? 0.082 : 0.069;
+      panel.h(ink, 0, top, z - 0.023, span + 0.022, 0.071, 0.053);
+      panel.h(steel, 0, top, z + 0.005, span + 0.013, 0.057, 0.015);
+      panel.b(ink, 0, top, z + 0.014, span, 0.045, 0.006);
       pair((s) => {
-        b.t(tin, s * (span * 0.5 + 0.004), top, z + 0.017, 0.012, 0.011);
-        b.t(ink, s * (span * 0.5 + 0.004), top, z + 0.023, 0.007, 0.004);
+        panel.t(tin, s * (span * 0.5 + 0.004), top, z + 0.017, 0.012, 0.011);
+        panel.t(ink, s * (span * 0.5 + 0.004), top, z + 0.023, 0.007, 0.004);
       });
       led.position.set(-span * 0.43, top, z + 0.018);
       const gauge = batch(led, prefix + 'gauge');
-      for (let k = 0; k < 6; k++)
-        gauge.b(G, span * 0.142 * (k + 0.5), 0, 0, span * 0.112, 0.018 + 0.003 * k, 0.006);
+      if (pistol) {
+        // Feste Trennstege vor dem skalierbaren Füllstand. Die sechs Segmente
+        // schrumpfen so bei wenig Munition nicht zu einem weißen Fleck zusammen.
+        gauge.b(lit(0xff951d), span * 0.43, 0, 0, span * 0.86, 0.021, 0.006);
+        for (let i = 1; i < 6; i++)
+          panel.b(ink, span * 0.86 * (i / 6 - 0.5), top, z + 0.022, 0.003, 0.025, 0.003);
+      } else {
+        for (let k = 0; k < 6; k++)
+          gauge.b(G, span * 0.142 * (k + 0.5), 0, 0, span * 0.112, 0.018 + 0.003 * k, 0.006);
+      }
       gauge.done();
       if (!pistol && !tool) {
         const x = [0.135, 0.102, 0, 0.128, 0.108, 0.1, 0.112, 0.149, 0.135, 0.17, 0.064, 0.148][id];
@@ -1292,11 +1323,13 @@
       state.set(t, k, Math.max(q, a.spin || 0), a.loaded || 0);
       readout.set(reserve, 0, Number(!!a.beacon), Number(!!a.alt));
       led.scale.x = Math.max(0.015, id === 9 && a.loaded ? a.loaded / 6 : q > 0.01 ? q : reserve);
-      flare.visible = k > 0.57 && id !== 1;
+      const pulse = a.shotPulse ? 1 : k;
+      const cutoff = id === 7 ? 0.67 : pistol ? 0.53 : 0.49;
+      flare.visible = pulse > cutoff && id !== 1;
       if (flare.visible) {
-        const power = Math.sqrt((k - 0.57) / 0.43);
-        const size = (id === 11 ? 0.84 : heavy ? 0.59 : pistol ? 0.27 : 0.4) * (0.75 + k * 0.33);
-        flare.scale.set(size * power, size * power, 1);
+        const power = Math.sqrt((pulse - cutoff) / (1 - cutoff)) * (a.calm ? 0.55 : 1);
+        const size = (id === 11 ? 0.91 : heavy ? 0.66 : pistol ? 0.37 : 0.44) * power;
+        flare.scale.set(id === 6 ? size * 1.48 : size, id === 7 ? size * 0.76 : size, 1);
       }
     };
     return root;

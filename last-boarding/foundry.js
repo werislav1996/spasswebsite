@@ -151,6 +151,16 @@ window.boardingFoundry=function(T,batch){
           tube(-471,-163,-8,41,iron);
           plate([-482,-55,-252,-55,-252,6,-336,39,-464,128],88,d,6,0,[-440,24,-436,77,-360,23]);
           pad(101,34);bar(-348,-38,214,41,107,s,7);
+          // Cheek pad, latch and recessed fixing on the player's side of
+          // the stock. These sit below the sight line even with irons.
+          bar(-371,-59,170,7,87,d,3);
+          bar(-366,-63,153,6,78,grip,2);
+          bar(-273,-60,22,6,73,iron,2);
+          for(const side of sides){
+            bar(-356,-63,141,2,3,t,0,side*42);
+            bar(-273,-63,13,2,11,steel,1,side*22);
+            bar(-273,-64,8,1.5,2,black,0,side*22);
+          }
           tube(231,630,0,58,d);ribs(268,609,0,88,51,31,0,s);
           rail(-175,570);frontSight(635);break;
         case 1:

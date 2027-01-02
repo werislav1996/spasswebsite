@@ -39,6 +39,49 @@ window.createTerminalView=function createTerminalView(T,scene,camera,reloadMarks
   };
   const glass=foreground(new T.MeshBasicMaterial({color:0x80c9c7,opacity:.075,depthWrite:false}));
   const gleam=foreground(new T.MeshBasicMaterial({color:0xffdf79,depthWrite:false,blending:T.AdditiveBlending}));
+  // One billboard at the actual bore for both guns. Mask the sight axis
+  // in screen space, even while the sight is moving towards the eye.
+  const plume=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({
+    transparent:true,depthWrite:false,
+    uniforms:{age:{value:1},focus:{value:0},seed:{value:0},compact:{value:0}},
+    vertexShader:`
+      varying vec2 p,axis;
+      void main(){
+        p=position.xy*2.;
+        vec4 eye=modelViewMatrix[3];
+        eye.xy+=position.xy*length(modelViewMatrix[0].xyz);
+        axis=eye.xy/(-eye.z);
+        gl_Position=projectionMatrix*eye;
+        gl_Position.z=.08*gl_Position.z-.919*gl_Position.w;
+      }`,
+    fragmentShader:`
+      varying vec2 p,axis;
+      uniform float age,focus,seed,compact;
+      void main(){
+        float clear=mix(1.,smoothstep(.066,.102,length(axis)),focus);
+        float t=age/(.073-.014*compact);
+        float r=length(p),a=atan(p.y,p.x+.00001);
+        float side=abs(cos(a));
+        float petals=.5+.5*cos(a*(6.-2.*compact)+seed+.52*sin(3.*a));
+        // Side vents remain visible outside the sight housing even when
+        // the random petal pattern would send both large jets vertically.
+        float vent=pow(abs(cos(a-.15*sin(seed)-.22*p.y)),46.);
+        float blade=pow(petals,9.)*(.45+side*.55);
+        float tail=.17+max(.48*blade,focus*(.57+.1*sin(seed)*p.x)*vent)+.04*sin(a*7.+seed);
+        float hot=1.-smoothstep(.16,1.,t);
+        float flame=hot*(1.-smoothstep(.52,1.,r/(tail*(1.+t*.32))));
+        float halo=(1.-smoothstep(0.,.7,r))*(1.-smoothstep(.06,1.68,t));
+        float spark=pow(.5+.5*cos(a*9.-seed),55.)*(1.-smoothstep(.008,.067,abs(r-.12-.39*t)));
+        spark*=1.-smoothstep(.55,1.8,t);
+        vec2 q=p-vec2(-.54*age,1.55*age);
+        q.x+=.04*sin(q.y*17.+seed+age*7.);
+        float haze=(1.-smoothstep(.02,.11+.78*age,length(q)))*smoothstep(.02,.09,age)*(1.-smoothstep(.09,.31,age));
+        float fire=flame+halo*.6+spark;
+        vec3 ember=mix(vec3(1.,.45,.055),vec3(1.,1.,.88),clamp(flame*(1.-.75*r)+spark,0.,1.));
+        gl_FragColor=vec4(mix(vec3(.67,.64,.59),ember,clamp(5.*fire,0.,1.)),clear*min(1.,fire+.38*haze));
+      }`
+  }));
+  plume.name='Mündungsgase';plume.renderOrder=903;plume.frustumCulled=false;
   const steel=0x404750,ink=0x14191c,edge=0x747b79,rubber=0x252928,
         olive=0x596046,glove=0x3f4436,seam=0x8b8764;
   const ring=(w,h,r)=>{
@@ -131,6 +174,15 @@ window.createTerminalView=function createTerminalView(T,scene,camera,reloadMarks
     const rear=short?moving.box:box;
     rear(0,-.141,.269,.157,.125,.107,shade,.024);
     rear(0,-.147,.315,.139,.116,.051,shell,.018);
+    if(!short){
+      rear(0,-.143,.341,.087,.061,.004,shade,.009);
+      rear(0,-.143,.343,.078,.052,.003,steel,.007);
+      for(const side of [-1,1]){
+        rear(side*.051,-.096,.323,.013,.008,.035,ink,.002);
+        rear(side*.051,-.092,.323,.011,.002,.031,edge,.001);
+        for(let i=0;i<3;i++)rear(side*.048,-.155-i*.007,.341,.014,.003,.002,rubber,0);
+      }
+    }
     // The short frame ends at the moving rear plate. Only the rifle has
     // a shoulder stock. Leave the charging handle and paw stamp exposed.
     box(0,-.29,.218,.096,.176,.109,rubber,.016,-.18);
@@ -229,9 +281,25 @@ window.createTerminalView=function createTerminalView(T,scene,camera,reloadMarks
     return {group,left,right,supportArm,gripArm,flash,magazine,spare,action};
   }
   const models=[make(false),make(true)];
+  root.add(plume);
+  // Cases leave the port along the moving bolt, then travel independently.
+  // Four slots cover the compact's 105 ms cadence through the full arc.
+  const shell=new T.Group(),brass=batch(shell);
+  shell.name='Hülse';
+  brass.tube(0,0,0,.008,.043,0xeaad49,8);
+  brass.tube(0,0,.023,.009,.003,0xffda81,8);
+  brass.tube(0,0,-.022,.006,.001,0x432b15,8);
+  brass.seal();
+  const cases=Array.from({length:4},()=>{
+    const prop=shell.clone();prop.visible=false;root.add(prop);
+    return {prop,origin:new T.Vector3(),age:1,spin:0};
+  });
   const surface=new T.Vector3(),handhold=new T.Vector3(),other=new T.Vector3();
-  let stowed=0,stowedWeapon=-1;
-  const reset=()=>{root.visible=false;stowed=0;};
+  let stowed=0,stowedWeapon=-1,lastShot=0,extracted=0;
+  const reset=()=>{
+    root.visible=plume.visible=false;stowed=lastShot=extracted=0;
+    for(const c of cases){c.prop.visible=false;c.age=1;}
+  };
   reset();
   function ease(value,from,to){
     const t=clamp((value-from)/(to-from));
@@ -283,7 +351,7 @@ window.createTerminalView=function createTerminalView(T,scene,camera,reloadMarks
     left.rotation.set(.06+.18*reach-.13*lift,-.25*arc-.21*lever,-.09-.43*reach+.27*lever);
   }
   function update({stride=0,weapon=0,aim=0,shotAge=Infinity,previousShotAge=Infinity,
-                   reload=0,empty=false,swap=0,moving=0,sprint=0,calm=false}){
+                   reload=0,empty=false,swap=0,moving=0,sprint=0,calm=false,dt=0,shots=0}){
     root.visible=true;
     const index=weapon===1?1:0,short=index===1,model=models[index];
     const {group,right,flash,action,supportArm,gripArm}=model;
@@ -321,12 +389,39 @@ window.createTerminalView=function createTerminalView(T,scene,camera,reloadMarks
     exchange(model,short,reload,empty,rise);
     inverse.copy(group.quaternion).invert();
     supportArm();gripArm();
-    const flare=calm?0:1-ease(shotAge,.009,.057);
+    // Several physics ticks can precede one mobile frame. Always show the
+    // first hot sample of a new shot, without extending later frames.
+    const age=shots!==lastShot&&shotAge<.08?Math.min(.009,shotAge):shotAge;
+    lastShot=shots;
+    const flare=calm?0:1-ease(age,.012,short?.065:.091);
     surface.set(-.072,.036,.025).applyQuaternion(group.quaternion).add(group.position);
-    reflection.value.set(surface.x,surface.y,surface.z,.285*flare);
+    reflection.value.set(surface.x,surface.y,surface.z,.43*flare);
     flash.visible=flare>0&&aim<.06&&!reload&&!drop;
-    flash.scale.set(flare*.86,flare*1.03,flare*1.73);
+    flash.scale.set(flare*.54,flare*.6,flare*1.08);
     gleam.opacity=.86*flare;
+    plume.visible=!calm&&!drop&&!reload&&age<.31;
+    if(plume.visible){
+      plume.position.copy(flash.position).applyQuaternion(group.quaternion).add(group.position);
+      plume.scale.setScalar((short?.65:.81)*(1+.5*ads));
+      const u=plume.material.uniforms;
+      u.age.value=age;u.focus.value=ads;u.seed.value=shots*2.4;u.compact.value=index;
+    }
+    for(const c of cases)c.age+=dt;
+    if(!calm&&shots!==extracted&&shotAge>=.018&&shotAge<.1&&!drop){
+      const c=cases[shots%cases.length];
+      extracted=shots;c.age=shotAge-.018;c.spin=Math.sin(7*shots);
+      c.origin.set(.104,-.124,.088+action.position.z).applyQuaternion(group.quaternion).add(group.position);
+      c.prop.scale.z=short?.68:1;
+    }
+    for(const c of cases){
+      const t=c.age;
+      c.prop.visible=!calm&&t<.34;
+      if(!c.prop.visible)continue;
+      c.prop.position.copy(c.origin);
+      c.prop.position.x+=t*(2.44+.21*c.spin);
+      c.prop.position.y+=t*(1.92+.24*c.spin-9.2*t);
+      c.prop.rotation.set(t*22,1+c.spin+t*12,t*24);
+    }
   }
   return {update,reset};
 };
