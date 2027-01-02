@@ -57,6 +57,7 @@ test('Tennis · Einstand, Vorteil, Spiel, Aufschlag und Doppelfehler', () => {
 
 import {
   courses,
+  roundCourses,
   lie,
   next,
   finishStroke,
@@ -132,7 +133,50 @@ test('Boxen · Deckung, Ausweichen, Kontakt, Anzählen und Punkte', () => {
   assert.ok(a.points > b.points)
 })
 
-import { award, places, bracket, totals } from '../core/competition.js'
+import { award, places, bracket, totals, cupGolfRotation } from '../core/competition.js'
+test('Golf · neun Cups, eine gemeinsame Bahn je Cup, danach wieder Seeblick', (t) => {
+  const storage = new Map()
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'localStorage', original)
+    else delete globalThis.localStorage
+  })
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: { getItem: (key) => storage.get(key), setItem: (key, value) => storage.set(key, value) },
+  })
+  for (const n of [2, 3, 4])
+    assert.deepEqual(bracket(n, 'golf', false), [Array.from({ length: n }, (_, i) => i)])
+  for (let i = 0; i < 9; i++) {
+    const rotation = cupGolfRotation(courses.length)
+    const cup = { cup: true, cupCourse: rotation.next }
+    assert.equal(cup.cupCourse, i)
+    assert.deepEqual(roundCourses(cup), [courses[i]])
+    assert.equal(cupGolfRotation(courses.length).next, i) // Noch kein Ergebnis
+    rotation.complete(i)
+    rotation.complete(i)
+    assert.deepEqual(roundCourses(cup), [courses[i]])
+    assert.equal(rotation.next, (i + 1) % 9)
+  }
+  assert.equal(cupGolfRotation(courses.length).next, 0)
+  for (const value of ['{', 'null', '{"nextGolf":-1}', '{"nextGolf":9}', '{"nextGolf":"3"}']) {
+    storage.set('nfs.1.cup', value)
+    assert.equal(cupGolfRotation(courses.length).next, 0)
+  }
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    get() { throw new Error('Gesperrt') },
+  })
+  const session = cupGolfRotation(courses.length)
+  session.complete(0)
+  assert.equal(session.next, 1)
+})
+test('Golf · Training und Einzelspiele behalten ihre Bahnen', () => {
+  assert.deepEqual(roundCourses({ training: true, option: 0 }), [courses[2]])
+  assert.deepEqual(roundCourses({ training: true, option: 1 }), [courses[0]])
+  assert.deepEqual(roundCourses({ option: 0 }), courses.slice(0, 3))
+  assert.deepEqual(roundCourses({ option: 1 }), courses)
+})
 test('Wertungen · geteilte Punkte und Vorrang der Disziplinsiege', () => {
   assert.deepEqual(award([9, 9, 5, 4]), [4, 4, 2, 1])
   assert.deepEqual(award([17, 13, 13]), [5, 2.5, 2.5])

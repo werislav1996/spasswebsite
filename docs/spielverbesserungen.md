@@ -2,7 +2,6 @@
 
 Hier findest du für jedes der 54 aktualisierten Spiele den Menüpunkt oder die Spielsituation, in der die Änderung sichtbar wird.
 
-
 ## Arcade und Geschick
 
 | Spiel | Einstieg | Änderung |
@@ -19,7 +18,7 @@ Hier findest du für jedes der 54 aktualisierten Spiele den Menüpunkt oder die 
 | [ZOOMIES](../zoomies/index.html) | Spielmodi → Endlos · Alles verlieren | Bei einem Treffer fallen alle Fischli aus dem Vorrat. Fang einen Teil davon wieder ein. |
 | [Tedple Run – Flucht vor dem Staubsauger](../tedple-run/index.html) | Klassik | Eine verpasste Kurve beendet den Lauf sofort. |
 | [Ted Pinball](../ted-pinball/index.html) | Kugelbonus | Zehn Prozent Bonus pro Kugel. Ein Tilt kostet den Bonus dieser Kugel. |
-| [Mac Man vs Ted](../mac-man/index.html) | Endlos | Vier Katzen auf immer schnelleren Brettern. Eine Kraftserie bringt 200, 400, 800 und 1600 Punkte. Keine Uhr. |
+| [Mac Man vs Ted](../mac-man/index.html) | Endlos | Fünf Labyrinthe wechseln sich ab. Wähle das erste Brett. Vier Katzen werden mit jeder Runde schneller. Eine Kraftserie bringt 200, 400, 800 und 1600 Punkte. Keine Uhr. |
 | [Moorhuhn: Ted Redemption](../federjagd/index.html) | Classic mit Postbonus | Ein Briefkastentreffer bringt einmalig 50 Punkte. |
 | [Stinkefinger Ninja](../stinkefinger-ninja.html) | Überleben | Ohne Uhr spielen. Eine Bombe beendet den Versuch. Alle 100 Punkte kommt ein verlorenes Herz zurück. |
 | [Bomber Ted: Die letzte Dose](../bomber-ted.html) | Gefecht → Tastatur | Bis zu vier Personen an einer Tastatur. Bots übernehmen freie Plätze. |
@@ -28,7 +27,7 @@ Hier findest du für jedes der 54 aktualisierten Spiele den Menüpunkt oder die 
 
 | Spiel | Einstieg | Änderung |
 |---|---|---|
-| [TEDOLUTION – THE LAST CRUSADE](../tedolution/index.html) | Bewegung und Deckung | Der vordere Griff erkennt schmale Türpfosten. Beim Richtungswechsel hält der belastete Fuss seine Position innerhalb der Reichweite des Beins. |
+| [TEDOLUTION – THE LAST CRUSADE](../tedolution/index.html) | Kampagne | 17 von 21 Kampfzielen liegen auf den Flanken oder in Seitenräumen. Wechsle auf der Brücke zur Halbzeit vom linken Übergang ins Stellwerk rechts. Der vordere Griff erkennt schmale Türpfosten. Beim Richtungswechsel hält der belastete Fuss seine Position innerhalb der Reichweite des Beins. |
 | [BLACK, WHITE & TED](../black-white-ted/index.html) | Zeitangriff | In derselben Kombo unterschiedliche Umgebungsaktionen einsetzen. Dafür gibt es 500 zusätzliche Basispunkte vor der Gewichtung. |
 | [Crimson Ted](../crimson-ted/index.html) | Perk-Auswahl | Wenn nur noch ein oder zwei Perks infrage kommen, lassen sie sich anstelle des Schildbonus wählen. |
 | [HELI TED](../heli-ted/index.html) | Kampagne → Highscores | Wer eine Mission von Anfang an ohne Lebensverlust gewinnt, bekommt eine separate Wertung für ein Leben. |
@@ -56,10 +55,10 @@ Hier findest du für jedes der 54 aktualisierten Spiele den Menüpunkt oder die 
 
 | Spiel | Einstieg | Änderung |
 |---|---|---|
-| [Nassfutter Sports](../nassfutter-sports/index.html) | Sportart → Du × CPU | Alle fünf Disziplinen als Einzelmatch spielen. Siege erhöhen die Computerstärke je Disziplin bis Stufe fünf. |
+| [Nassfutter Sports](../nassfutter-sports/index.html) | Meisterschaft oder Sportart → Du × CPU | In der Meisterschaft wechselt die Golfbahn nach jeder gewerteten Golfpartie. Nach neun Bahnen beginnt der Zyklus von vorn. Gegen die CPU kannst du alle fünf Disziplinen einzeln spielen. Siege erhöhen die Computerstärke je Disziplin bis Stufe fünf. |
 | [TRIALS & ERRORS](../trials-and-errors/index.html) | Geist | Zwischen Bestzeit und sauberster Fahrt wechseln. Die sauberste Fahrt hat möglichst wenige Fehler und bei Gleichstand die bessere Zeit. |
 | [Diana’s Road Rage](../dianas-road-rage/index.html) | Optionen → Gas | Im Einzelrennen selbst beschleunigen mit G, RT oder der Gas-Taste. Duell und Klassik bleiben automatisch. |
-| [Martin Kart](../martin-kart.html) | Battle → Ballons | Drei Ballons pro Fahrzeug. Im Punkte-Battle teilen Gleichplatzierte den Sieg. |
+| [Martin Kart](../martin-kart.html) | Battle → Dosenhafen | Wechsle an der Kreuzung zwischen drei Fahrgassen. Vier Containerstapel bieten Deckung. Im Ballonmodus hat jedes Fahrzeug drei Ballons. Im Punkte-Battle teilen Gleichplatzierte den Sieg. |
 | [Ted’s Pro Skater](../teds-pro-skater.html) | Laufende Kombo | Nach Ablauf der Zeit entscheidet die Landung oder der Sturz über die Wertung. |
 
 ## Strategie und Simulation
@@ -85,7 +84,7 @@ Hier findest du für jedes der 54 aktualisierten Spiele den Menüpunkt oder die 
 | [LARA – DIE VERLORENE DOSE](../lara-die-verlorene-dose/index.html) | Landung | Kurze Sprünge bleiben sicher. Sturzschaden steigt mit dem Aufpralltempo. |
 | [Grand Ted Auto: Martin City](../martin-city.html) | Nach der Festnahme | Die strenge Entlassung wählen, um zusätzlich zur Geldstrafe die Waffen abzugeben. |
 | [Super Martin](../super-martin.html) | Optionen → Leben pro Level | Mit drei Leben beginnen. Je 100 Münzen geben ein Extraleben. Sind alle verbraucht, beginnt das Level von vorn. |
-| [Untitled Ted Game](../untitled-ted-game.html) | Ohne Zeitlimit | Alle drei Hauptstreiche und den Weg in den Karton ohne Countdown spielen. Die Rekorde werden separat geführt. |
+| [Untitled Ted Game](../untitled-ted-game.html) | Frühstück oder Feierabend | Abends öffnet sich die Schiebetür zwischen Küche und Pflanzenecke. Zwei Katzenklappen bieten Abkürzungen. Morgens bleibt der bisherige Grundriss. Für beide Varianten kannst du alle drei Hauptstreiche und den Weg in den Karton ohne Zeitlimit spielen. Die Rekorde werden separat geführt. |
 
 ## Prüfstand
 
@@ -100,6 +99,14 @@ Geprüft wurde die lokale Webfassung ausgehend von `2488af1` mit Node.js 24 und 
 | Action und Abenteuer | Bestanden | Gemeinsamer Lauf mit 718 Tests sowie separate Läufe für Max Pain und Lara. Geprüft wurden unter anderem die Heilung nach Neuladen, unterschiedliche Fallgeschwindigkeiten, Schutz nach einem Schiffsverlust und die letzte Lebensenergie im Arcade-Kampf. |
 | Offline-Pakete | Bestanden | Vier ZIP-Archive auf Integrität geprüft, die eingebetteten Modelle von Mortal Tedbat und Ted vs. Staubsauger getestet und für Feline Rider die generierte Fassung mit dem Quellstand verglichen. Talking Ted entpackt über einen lokalen HTTP-Server gestartet. |
 | Geräte und Langzeittests | Nicht geprüft | Keine vollständigen Kampagnendurchläufe für alle Spiele. Echte Handys, physische Mehrspieler-Tastaturen, Mikrofon und Spracherkennung mit einem echten Sprachpaket sind offen. Der direkte Dateistart von Talking Ted war in der Testumgebung blockiert. |
+
+### Karten und Wege
+
+Für die Änderungen an den fünf Spielen lässt sich die gemeinsame Testreihe im Projektverzeichnis ausführen.
+
+```sh
+node --test --test-concurrency=2 tedolution/tests/*.test.mjs tedolution/world/geometry.test.mjs nassfutter-sports/tests/rules.mjs tests/mac-man*.test.cjs tests/untitled-ted*.test.cjs tests/martin-kart.test.cjs
+```
 
 ### Gezielte Wiederholung
 

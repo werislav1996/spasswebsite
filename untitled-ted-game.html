@@ -331,6 +331,7 @@
       <div class="modal-card help-card"><button id="help-close" class="close-button" type="button" aria-label="Anleitung schliessen">×</button><p class="eyebrow">DIE KLEINE ANLEITUNG ZUM UNFUG</p><h2 id="help-title">SO GEHT<br><em>KATZE.</em></h2><p>Du bist Ted. Erledige drei Streiche und setz dich in deinen Karton. Du hast drei Minuten. Für eine ruhige Runde wähle „Ohne Zeitlimit“.</p>
         <div class="controls-list"><div><strong>Schleichen</strong><span><kbd>Shift</kbd> halten oder Joystick leicht ziehen</span></div><div><strong>Laufen</strong><span><kbd>WASD</kbd> / Pfeiltasten</span></div><div><strong>Angezeigte Aktion ausführen</strong><span><kbd>E</kbd> / <kbd>Leertaste</kbd></span></div><div><strong>Miauen und ablenken</strong><span><kbd>M</kbd> / <kbd>X</kbd></span></div><div><strong>Streichliste / nächster Tipp</strong><span><kbd>L</kbd> / <kbd>N</kbd></span></div><div><strong>Pause</strong><span><kbd>Esc</kbd> / <kbd>P</kbd></span></div></div>
         <div class="help-notes">
+          <p><strong>Feierabend.</strong> Links steht die Schiebetür zwischen Küche und Pflanzenecke offen. Durch die beiden Klappen mit Pfoten passt nur Ted. Die zweite führt durch die Deckenburg direkt zum Karton.</p>
           <p><strong>Die Teepause.</strong> Wähle die Geschichte in der Streichliste. Hol Martins Löffel aus der Küche. Schieb ihn durch die Durchreiche und schlüpf oben hinterher oder trag ihn am Dosenstapel vorbei. Ein Miau lenkt die Wache ab. Beim Teetisch rechts oben wirfst du ihn in die Tasse.</p>
           <p>Buddel am Pflanztisch, lauf am Farn vorbei und setz drei verschiedene Abdrücke auf die helle Matte. Lara folgt der Spur. Falls du sie loswerden willst, miaue unterwegs.</p>
           <p>Lock Martin mit Radio oder Löffel und Lara mit dem Schälchen oder den Spuren am Farn. Am Handy rechts löst du den Countdown aus. Du kannst die WG auch vorher rufen. Lauf aufs Kissen und miaue, wenn noch jemand in Hörweite fehlt. Für ein neues Foto geh direkt wieder zum Handy. Nach jedem Streich merkt sich das Spiel lokal, wo du weitermachst.</p>
@@ -404,7 +405,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
   ];
   const ROUTINES = UT.ROUTINES = Object.freeze({
     breakfast: { name: 'Frühstück', description: 'Martin frühstückt, Lara pflegt die Pflanzen und Diana telefoniert im Wohnzimmer.' },
-    evening: { name: 'Feierabend', description: 'Martin räumt die Küche auf. Lara hat die Schlüssel im Wohnzimmer, Diana ihr Handy in der Küche.' }
+    evening: { name: 'Feierabend', description: 'Deckenburg und zwei Katzenklappen! Laras Schlüssel liegen im Wohnzimmer, Dianas Handy in der Küche.' }
   });
   const routineId = value => Object.hasOwn(ROUTINES, value) ? value : 'breakfast';
   const phrases = {
@@ -447,8 +448,9 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
   }
 
 
-  // @UT:WORLD — Hand-authored short routes, reachable edges and one cat-only hatch.
+  // @UT:WORLD — Sliding partitions open a loop through the kitchen in the evening.
   function makeWorld(routine = 'breakfast', plan = null, chapters = []) {
+    const evening = routine === 'evening';
     // @UT:WINTERGARTEN — two open sight lines separated by an object-only serving hatch.
     const annex = {
       divider: 1264, top: {x:1264, y:385}, shortcut: {x:1264, y:676},
@@ -461,14 +463,28 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       { id: 'east', x: C.width - 32, y: 32, w: 32, h: 836 },
       { id: 'garden-top', x: 1248, y: 32, w: 32, h: 300 },
       { id: 'serving-hatch', x: 1248, y: 438, w: 32, h: 177 },
-      { id: 'garden-bottom', x: 1248, y: 737, w: 32, h: 131 },
+      { id: 'garden-bottom', x: 1248, y: 737, w: 32, h: 131 }
+    ];
+    if (evening) walls.push(
+      { id: 'divider-top', x: 608, y: 32, w: 24, h: 190 },
+      { id: 'divider-middle', x: 608, y: 356, w: 24, h: 150 },
+      { id: 'divider-bottom', x: 608, y: 644, w: 24, h: 224 },
+      { id: 'plants-left', x: 32, y: 438, w: 98, h: 24 },
+      { id: 'plants-slider', x: 262, y: 438, w: 158, h: 24 },
+      { id: 'cat-hatch', x: 420, y: 438, w: 104, h: 24, catPass: true },
+      { id: 'plants-right', x: 524, y: 438, w: 84, h: 24 },
+      { id: 'blanket-left', x: 818, y: 590, w: 152, h: 24 },
+      { id: 'blanket-hatch', x: 970, y: 590, w: 104, h: 24, catPass: true },
+      { id: 'blanket-right', x: 1074, y: 590, w: 174, h: 24 }
+    );
+    else walls.push(
       { id: 'divider-top', x: 608, y: 32, w: 24, h: 163 },
       { id: 'divider-middle', x: 608, y: 335, w: 24, h: 275 },
       { id: 'divider-bottom', x: 608, y: 750, w: 24, h: 118 },
       { id: 'plants-left', x: 32, y: 438, w: 238, h: 24 },
       { id: 'cat-hatch', x: 270, y: 438, w: 104, h: 24, catPass: true },
       { id: 'plants-right', x: 374, y: 438, w: 234, h: 24 }
-    ];
+    );
     const furniture = [
       { id: 'kitchen-counter', type: 'counter', x: 78, y: 60, w: 220, h: 70, color: '#e69b68' },
       { id: 'kitchen-sink', type: 'sink', x: 334, y: 60, w: 180, h: 70, color: '#a8cbd0' },
@@ -492,10 +508,25 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       { id: 'potting-table', type: 'coffee', x: 1564, y: 722, w: 174, h: 81, catPass: true, color: '#dfa16e' },
       { id: 'box-rug', type: 'mat', x: 885, y: 638, w: 285, h: 185, solid: false, color: '#e8cc88' }
     ];
+    if (evening) {
+      const moved = {
+        'breakfast-table': {x:195, y:265},
+        'plant-shelf': {x:46, w:76},
+        'key-sideboard': {x:430, y:682, w:142, h:60},
+        'tall-plant': {x:292, y:608},
+        'bottom-plants': {x:272, y:795, w:91},
+        'lower-plant-shelf': {x:380, y:802},
+        'living-rug': {y:175},
+        'sofa': {y:214},
+        'coffee-table': {y:464},
+        'bookcase': {h:136},
+        'living-sideboard': {w:170}
+      };
+      for (const f of furniture) if (moved[f.id]) Object.assign(f,moved[f.id]);
+    }
     const box = { x: 1070, y: 730, r: 65, safeRadius: 100 };
     const pot = { x: 175, y: 745, r: 45 };
     const makeItem = (id, owner, x, y) => ({ id, name: ITEM_NAMES[id], owner, x, y, status: 'home', home: { x, y } });
-    const evening = routine === 'evening';
     const items = evening
       ? [makeItem('sandwich', 'martin', 520, 150), makeItem('keys', 'lara', 726, 178), makeItem('phone', 'diana', 410, 220)]
       : [makeItem('sandwich', 'martin', 305, 275), makeItem('keys', 'lara', 410, 690), makeItem('phone', 'diana', 940, 350)];
@@ -509,18 +540,19 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
         { x: 480, y: 162, face: -Math.PI / 2, wait: 3.2 },
         { x: 386, y: 161, face: -Math.PI / 2, wait: 3.5 },
         { x: 540, y: 301, face: -2.4, wait: 1.1 },
-        { x: 398, y: 356, face: Math.PI, wait: 1.7 }
+        { x: 398, y: 356, face: Math.PI, wait: 1.7 },
+        { x: 196, y: 519, face: .2, wait: 1.5 }
       ],
       lara: [
         { x: 724, y: 177, face: -Math.PI / 2, wait: 2.8 },
         { x: 683, y: 416, face: Math.PI / 2, wait: 1.4 },
-        { x: 670, y: 707, face: Math.PI, wait: 1 },
+        { x: 670, y: 558, face: Math.PI, wait: 1 },
         { x: 325, y: 746, face: Math.PI, wait: 3.6 }
       ],
       diana: [
-        { x: 544, y: 209, face: Math.PI, wait: 3.3 },
-        { x: 580, y: 274, face: Math.PI, wait: 2.2 },
-        { x: 754, y: 283, face: Math.PI, wait: 1.5 },
+        { x: 553, y: 306, face: -2.6, wait: 3.3 },
+        { x: 560, y: 213, face: Math.PI, wait: 2.2 },
+        { x: 754, y: 373, face: -.1, wait: 1.5 },
         { x: 737, y: 170, face: 0, wait: 3.1 }
       ]
     } : {
@@ -2253,7 +2285,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
     }
 
     drawStatic(state) {
-      const key = (state.worldWidth || 1280) + ':' + (state.worldHeight || 900) + ':' + (state.furniture || []).length;
+      const key = [state.routine, state.worldWidth, state.worldHeight, state.furniture?.length].join(':');
       if (key !== this.staticKey) {
         this.staticKey = key; this.staticLayer = this.makeLayer(state.worldWidth + 120, state.worldHeight + 140);
         if (this.staticLayer) {
@@ -2292,6 +2324,16 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       }
       if(state.annex) this.drawWinterGarden(state);
       for (const f of state.furniture || []) if (f.type === 'mat') this.rug(f.x, f.y, f.w, f.h, f.color || '#a4b49b', PAPER);
+      if (state.routine==='evening') {
+        const door=state.walls.find(w=>w.id==='plants-slider');
+        const start=state.walls.find(w=>w.id==='plants-left');
+        const x=start.x+start.w;
+        rect(ctx,x,door.y,door.x-x,door.h,'#e7ba84',null,0);
+        for(const dy of [5,18])line(ctx,[[x,door.y+dy],[door.x,door.y+dy]],'#af815b',2);
+        for(const w of state.walls.filter(w=>w.catPass)){
+          for(const dy of [-20,43])paw(ctx,w.x+w.w/2,w.y+dy,14,'#875861',.1);
+        }
+      }
       // Light falls onto the floors, never hiding a necessary route.
       polygon(ctx, [[110, 36], [275, 36], [490, 403], [300, 403]], 'rgba(255,255,230,.21)');
       polygon(ctx, [[850, 36], [1040, 36], [1230, 382], [1050, 382]], 'rgba(255,255,232,.23)');
@@ -2310,9 +2352,10 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       text(ctx, 'LARAS DSCHUNGEL', 74, 838, 16, '#75916a', 'left', '900');
       text(ctx, 'WOHNZIMMER', 722, 838, 17, '#a77e60', 'left', '900');
       // Small wall clock and bunting add character without new obstacles.
-      ellipse(ctx, 704, 82, 28, 28, '#fff7df', '#697c65', 4);
-      line(ctx, [[704, 64], [704, 82], [717, 88]], '#536b58', 3);
-      for (let i = 0; i < 12; i++) ellipse(ctx, 704 + Math.cos(i * TAU / 12) * 21, 82 + Math.sin(i * TAU / 12) * 21, 1.3, 1.3, '#6e826a');
+      const evening=state.routine==='evening', clockX=evening?879:704;
+      ellipse(ctx,clockX,82,28,28,'#fff7df','#697c65',4);
+      line(ctx,[[clockX,evening?100:64],[clockX,82],[clockX+(evening?-10:13),evening?92:88]],'#536b58',3);
+      for (let i = 0; i < 12; i++) ellipse(ctx,clockX+Math.cos(i*TAU/12)*21,82+Math.sin(i*TAU/12)*21,1.3,1.3,'#6e826a');
     }
 
     drawWinterGarden(state) {
@@ -2378,6 +2421,10 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
 
     drawWall(w, state) {
       const ctx = this.ctx;
+      if (w.id==='blanket-left' || w.id==='blanket-right') {
+        this.drawBlanket(w);
+        return;
+      }
       if (w.catPass) {
         // A low wooden opening instead of a misleading full-height wall.
         rect(ctx, w.x - 2, w.y - 9, w.w + 4, w.h + 16, '#bba57b', '#5e725b', 9, 2.5);
@@ -2393,11 +2440,40 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       rect(ctx, w.x, w.y - 9, w.w, w.h + 9, '#e3d7b9', '#5b7763', 3, 2);
       rect(ctx, w.x, w.y - 9, w.w, Math.max(9, w.h - 2), '#faf0d7', null, 2);
       line(ctx, [[w.x + 2, w.y + w.h], [w.x + w.w - 2, w.y + w.h]], '#76917b', 3);
+      if (w.id==='plants-slider') {
+        rect(ctx,w.x+1,w.y-5,w.w-2,w.h+3,'#d99f67','#84573d',3,2);
+        for(let x=w.x+23;x<w.x+w.w;x+=23)line(ctx,[[x,w.y-3],[x,w.y+19]],'#bd7c51',2);
+        rect(ctx,w.x+8,w.y+2,7,14,'#704f3d',null,3);
+      }
       if(w.id==='serving-hatch'){
         const x=state.annex.divider, y=state.annex.ports[0].y-24;
         rect(ctx,x-21,y-45,42,90,'#815235','#5b422a',5,3);
         rect(ctx,x-18,y-31,36,62,'#41594b','#e6c48a',4,2);
         for(const sign of [-1,1]) line(ctx,[[x+sign*4,y-9],[x+sign*12,y],[x+sign*4,y+9]],'#ffdf82',3);
+      }
+      ctx.restore();
+    }
+
+    drawBlanket({x,y,w,h}) {
+      const ctx=this.ctx;
+      ctx.save(); ctx.translate(x,y);
+      rect(ctx,3,6,w,h+5,'#68446030',null,7);
+      rect(ctx,0,-10,w,h+10,'#645984','#433952',6,2.5);
+      for(let u=8;u<w-4;u+=8) {
+        if(u%32===8)rect(ctx,u,-8,15,h+5,'#756790',null,2);
+        line(ctx,[[u,h-3],[u+3,h-3]],'#f8dcb1',1.7);
+        line(ctx,[[u,h],[u-1,h+4]],'#574769',2);
+      }
+      const cord=[];
+      for(let i=0;i<=12;i++)cord.push([7+(w-14)*i/12,-15+11*Math.sin(Math.PI*i/12)]);
+      line(ctx,cord,'#48404f',2);
+      for(let i=0;i<6;i++){
+        const [u,v]=cord[i*2+1];
+        const tint=['#ffd775','#ff947a','#85e6cb'][i%3];
+        ellipse(ctx,u,v+3,10,11,tint+'35');
+        ellipse(ctx,u,v+3,4,5,tint,'#644758',1.5);
+        ellipse(ctx,u-1,v+2,1.5,2,'#fffce3');
+        if(i%2===0)paw(ctx,u+8,11,11,'#ffe5ab',-.25+i*.13);
       }
       ctx.restore();
     }
@@ -2703,7 +2779,8 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
         for(let i=0;i<26;i++)ellipse(ctx,x+seed(i)*55-27,y+seed(i+10)*16-1,4,2,'#785739');
         const t=task('soil');
         if (t.done) {
-          ctx.save();ctx.beginPath();ctx.rect(760,210,330,400);ctx.clip();
+          const rug=s.furniture.find(f=>f.id==='living-rug');
+          ctx.save();ctx.beginPath();ctx.rect(rug.x,rug.y,rug.w,rug.h);ctx.clip();
           for (let i=0;i<48;i++)ellipse(ctx,t.spot.x+seed(i)*155-75,t.spot.y+seed(i+20)*65-30,2+seed(i+6)*6,3,i%2?'#654333':'#916041');
           for (let i=-2;i<=2;i++)paw(ctx,t.spot.x+i*29,t.spot.y+(i%2)*12,18,'#543622',1.1);
           ctx.restore();

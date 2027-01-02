@@ -165,6 +165,11 @@ export const courses = [
   const [x, z] = path.at(-1)
   return { name, par, path, water, sand, wind, hill, x, z }
 })
+export function roundCourses({ training, cup, cupCourse = 0, option }) {
+  if (training) return [courses[option ? 0 : 2]]
+  if (cup) return [courses[cupCourse] ?? courses[0]]
+  return option ? courses : courses.slice(0, 3)
+}
 export function distance(h, b) {
   return Math.hypot(h.x - b.x, h.z - b.z)
 }

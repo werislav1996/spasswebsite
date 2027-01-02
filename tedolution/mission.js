@@ -1,4 +1,5 @@
 import { supplies } from './supplies.js';
+import { rooms } from './world/terrain.js';
 export const names = [
   'Die Landung',
   'Der Kathedralenplatz',
@@ -9,11 +10,18 @@ export const names = [
   'Der letzte Kreuzzug',
 ];
 export const levels = ['Rekrut', 'Veteran', 'Elite', 'Kommandant'];
-const push = (z, title, waves, radio, x = 0) => ({ z: -z, x, title, waves, radio });
+// Keep the sequence of checkpoint indices stable. A change of position within
+// a hold belongs to the same wave schedule and uses the same checkpoint.
+const zone = (x, depth, radius = 0) => ({ x, z: -depth, radius });
+const indoor = (chapter, room) => {
+  const { x, z } = rooms(chapter)[room];
+  return { x, z, radius: 3.6 };
+};
+const push = (area, title, waves, radio) => ({ ...area, title, waves, radio });
 const use = (z, x, title, radio, action = 'activate') => ({ z: -z, x, title, radio, action });
-const hold = (z, x, title, time, waves, radio) => ({ ...push(z, title, waves, radio, x), time });
+const hold = (area, title, time, waves, radio, second) => ({ ...push(area, title, waves, radio), time, second });
 const boss = (kind, radio) => ({
-  ...push(82, 'Besiege ' + ['Gromm', 'Vorax', 'Malachor'][kind - 24], [[kind]], radio),
+  ...push(zone(0, 82), 'Besiege ' + ['Gromm', 'Vorax', 'Malachor'][kind - 24], [[kind]], radio),
   boss: kind,
 });
 const station = (z, x = 0) => use(z, x, 'Rüste den Trupp aus', 'supply', 'supply');
@@ -21,7 +29,7 @@ const exit = (radio) => use(97, 0, 'Öffne das Schott', radio, 'exit');
 export const chapters = [
   [
     push(
-      20,
+      zone(0, 20, 10),
       'Sichere die Landezone',
       [
         [0, 0, 1, 0],
@@ -31,8 +39,8 @@ export const chapters = [
     ),
     use(20, 6, 'Aktiviere das Leitfeuer', 'beacon'),
     push(
-      50,
-      'Schütze den Evakuierungsweg',
+      indoor(0, 0),
+      'Sichere das Frachtterminal rechts',
       [
         [0, 1, 1, 2, 0, 0],
         [2, 3, 1, 0, 0, 1],
@@ -40,9 +48,8 @@ export const chapters = [
       'rescue'
     ),
     hold(
-      80,
-      -1,
-      'Halte den Landeplatz',
+      zone(-8, 77, 7),
+      'Halte den linken Landeplatz',
       25,
       [
         [1, 2, 0, 0, 1],
@@ -56,8 +63,8 @@ export const chapters = [
   ],
   [
     push(
-      20,
-      'Entsetze die Vorhut',
+      zone(-8, 18, 6),
+      'Entsetze die Vorhut links',
       [
         [0, 1, 0, 2, 0, 0, 1, 0],
         [1, 3, 0, 0, 2, 1, 3, 0],
@@ -67,9 +74,8 @@ export const chapters = [
     ),
     use(20, -8, 'Schliesse die westliche Schleuse', 'west'),
     hold(
-      50,
-      0,
-      'Halte die Treppe',
+      zone(-11, 27, 5),
+      'Halte die Treppe zur Seitenkapelle',
       56,
       [
         [0, 2, 1, 4, 1, 3, 0, 1],
@@ -83,8 +89,8 @@ export const chapters = [
       'steps'
     ),
     push(
-      80,
-      'Säubere das Portal',
+      zone(10, 83, 6),
+      'Sichere das rechte Portal',
       [
         [3, 4, 4, 5, 1, 0, 1, 2],
         [6, 6, 0, 3, 1, 3, 2],
@@ -98,8 +104,8 @@ export const chapters = [
   ],
   [
     push(
-      20,
-      'Durchquere die Front',
+      zone(9, 19, 6),
+      'Durchbrich die rechte Flanke',
       [
         [0, 16, 1, 17, 5, 18, 0, 17, 2, 19, 1, 16],
         [19, 4, 0, 1, 2, 20, 21, 17, 18],
@@ -109,8 +115,8 @@ export const chapters = [
     ),
     use(20, 8, 'Sprenge die Strassensperre', 'barricade'),
     push(
-      50,
-      'Stoppe den Panzerzug',
+      zone(-11, 44, 5),
+      'Stoppe den Panzerzug an der Zollhalle',
       [
         [16, 17, 20, 18, 21, 22, 19],
         [23, 21, 17, 16, 16, 19],
@@ -125,7 +131,7 @@ export const chapters = [
   ],
   [
     push(
-      20,
+      zone(-10, 22, 6),
       'Erreiche den Brückenkopf',
       [
         [0, 0, 4, 4, 1, 3, 2, 1, 4],
@@ -135,9 +141,8 @@ export const chapters = [
     ),
     use(20, -6, 'Schliesse den Magnetanker', 'anchor'),
     hold(
-      50,
-      0,
-      'Verteidige den Übergang',
+      zone(-7, 48, 6),
+      'Verteidige den Übergang links',
       57,
       [
         [1, 2, 3, 0, 4, 4, 4, 0],
@@ -147,15 +152,16 @@ export const chapters = [
         [1, 4, 1, 6, 3, 4, 6, 2],
         [5, 4, 3, 2, 6, 1, 4],
       ],
-      'swarm'
+      'swarm',
+      { ...indoor(3, 1), title: 'Halte das Stellwerk rechts' }
     ),
     boss(25, 'vorax'),
     exit('voraxDead'),
   ],
   [
     push(
-      20,
-      'Brich den äusseren Ring',
+      zone(-11, 16, 5),
+      'Brich den Ring im Westen',
       [
         [8, 8, 9, 10, 11, 8],
         [8, 12, 8, 9, 13, 10],
@@ -166,9 +172,8 @@ export const chapters = [
     ),
     use(20, -12, 'Starte Verteiler I · Kühlung', 'power1'),
     hold(
-      50,
-      7,
-      'Schütze die Induktionsspule',
+      indoor(4, 0),
+      'Schütze die Spule im Turbinenraum',
       45,
       [
         [9, 11, 8, 12, 8, 13],
@@ -181,8 +186,8 @@ export const chapters = [
     use(50, 12, 'Starte Verteiler II · Zündung', 'power2'),
     station(50, 1),
     push(
-      80,
-      'Unterbrich die Resonanz',
+      zone(-9, 79, 6),
+      'Störe die Resonanz am Westpfeiler',
       [
         [14, 15, 9, 8, 13, 10, 11],
         [13, 11, 9, 12, 8, 14, 8],
@@ -197,8 +202,8 @@ export const chapters = [
   ],
   [
     push(
-      20,
-      'Vereinige die Verteidiger',
+      zone(8, 21, 6),
+      'Sammle die Verteidiger rechts',
       [
         [5, 4, 1, 3, 9, 12, 8, 14, 18, 22, 17, 21, 19],
         [6, 0, 4, 15, 13, 10, 23, 21, 17, 20, 22, 8],
@@ -207,9 +212,8 @@ export const chapters = [
     ),
     use(20, 5, 'Kopple die Geschützleitung', 'link'),
     hold(
-      50,
-      0,
-      'Sichere die Synchronisation',
+      zone(-8, 50, 7),
+      'Sichere das linke Relais',
       48,
       [
         [3, 6, 0, 2, 4, 1, 4, 8, 9, 12, 11, 15],
@@ -222,9 +226,8 @@ export const chapters = [
     ),
     use(50, -8, 'Überbrücke den Ausfall', 'outage'),
     hold(
-      80,
-      0,
-      'Halte die letzte Linie',
+      zone(9, 80, 6),
+      'Halte den rechten Wall',
       39,
       [
         [7, 5, 4, 6, 4, 0, 2, 22, 19, 23, 21, 20, 16],
@@ -239,8 +242,8 @@ export const chapters = [
   ],
   [
     push(
-      20,
-      'Erobere die Reaktorplattform',
+      zone(-9, 19, 6),
+      'Erobere die linke Plattform',
       [
         [9, 11, 8, 13, 10, 14, 15, 8],
         [14, 15, 9, 12, 13, 8, 8],
@@ -251,8 +254,8 @@ export const chapters = [
     ),
     use(20, -7, 'Löse die erste Verriegelung', 'seal1'),
     push(
-      50,
-      'Zerstöre die Leibgarde',
+      indoor(6, 1),
+      'Vertreibe die Garde aus der Relaiskammer',
       [
         [12, 8, 9, 11, 10, 15, 14, 13],
         [15, 15, 8, 9, 13, 10, 12],
@@ -334,7 +337,7 @@ export function startMission({
           (_, i) => ((wave + i) % 3) * 8 + ((i * 5 + wave) % Math.min(8, wave + 2))
         );
       if (wave % 5 === 0) types.push(24 + ((wave / 5 - 1) % 3));
-      current = push(50, 'Welle ' + wave, [types], 'horde');
+      current = push(zone(0, 50), 'Welle ' + wave, [types], 'horde');
       current.horde = true;
     } else current = chapters[chapter][n];
     const cleared = wave ? [] : chapters[chapter].slice(0, n);
@@ -343,7 +346,9 @@ export function startMission({
     objective.progress.phase = cleared.some((o) => o.boss === 26) ? 3 : 1;
     objective.progress.defense = !current.time && cleared.some((o) => o.time) ? 1 : 0;
     for (const [i, a] of sim.squad.slice(1).entries())
-      a.post = chapter === 5 && current.time ? { x: [-6, 3, 7][i], z: current.z + [3, -4, 6][i] } : null;
+      a.post = chapter === 5 && current.time
+        ? { x: current.x + [-4, 0, 4][i], z: current.z + [3, -3, 3][i] }
+        : null;
     dispatch('radio', current.radio);
     if ((chapter === 1 || chapter === 3 || chapter === 5) && !guards.length)
       for (const sign of [-1, 1]) guards.push(sim.spawn('guard', sign * 4, p.z - 7));
@@ -368,7 +373,7 @@ export function startMission({
     let count = sim.units.filter((u) => !u.dead && typeof u.kind === 'number').length;
     while (queue.length && count < limit) {
       const kind = queue.shift(),
-        side = serial % 2 ? 1 : -1,
+        side = (serial % 2 ? 1 : -1) * (current.x > 0 ? -1 : 1),
         row = Math.floor(serial / 2);
       let x = 0,
         z = wave && kind >= 24 ? -64 : current.z;
@@ -469,19 +474,24 @@ export function startMission({
     }
     active = active.filter((a) => !a.dead);
     if (queue.length) deploy();
-    const remaining = objective.remaining,
-      near = dist < 12;
+    const remaining = objective.remaining;
+    let near = dist < current.radius;
     if (!current.time || near) elapsed += dt;
     since += dt;
     if (current.time) {
       const previous = objective.progress.defense;
       objective.progress.defense = Math.min(1, elapsed / current.time);
-      if (previous < 0.5 && objective.progress.defense >= 0.5) dispatch('radio', current.radio + 'Half');
-      objective.title =
-        (near ? current.title : 'Zurück zur Stellung') +
-        ' · ' +
-        Math.max(0, Math.ceil(current.time - elapsed)) +
-        ' s';
+      if (previous < 0.5 && objective.progress.defense >= 0.5) {
+        dispatch('radio', current.radio + 'Half');
+        if (current.second) {
+          current = { ...current, ...current.second };
+          objective.marker = current;
+          near = Math.hypot(current.x - p.x, current.z - p.z) < current.radius;
+          dispatch('position', current.title);
+        }
+      }
+      const seconds = Math.max(0, Math.ceil(current.time - elapsed));
+      objective.title = current.title + ' · ' + seconds + ' s' + (!near && seconds ? ' · pausiert' : '');
     } else
       objective.title =
         current.title +
@@ -502,8 +512,8 @@ export function startMission({
       if (current.time) objective.title = 'Sichere die Stellung · ' + remaining;
     }
     if (!remaining && waves === current.waves.length && (!current.time || elapsed >= current.time)) {
-      if (!wave && !current.boss && dist > 14) {
-        objective.title = 'Zur Frontlinie vorrücken';
+      if (!wave && !current.boss && !current.time && !near) {
+        objective.title = 'Zum Ziel · ' + current.title;
         return;
       }
       delayed += dt;

@@ -265,6 +265,9 @@ function dispatch(type, v) {
     case 'radio':
       comms.say(v, true);
       break;
+    case 'position':
+      overlay.tip('Stellungswechsel · ' + v, 5);
+      break;
     case 'save':
       save();
       break;

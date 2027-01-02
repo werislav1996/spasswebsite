@@ -99,6 +99,38 @@ def test_tunnels(browser):
     print('Alle Drive-in-Tunnel mit Martin und drei Katzen OK')
 
 
+def test_series(browser):
+    page, errors = open_game(browser, 844, 390, True, True)
+    page.tap('#mapButton')
+    page.tap('#seriesButton')
+    in_view(page, '#mapButton', '#seriesButton', '#startButton')
+    page.tap('#startButton')
+    for board, name in enumerate(['Drive-in', 'Klassik', 'Markthalle', 'Kühlhaus', 'Nachtschalter'], 1):
+        page.evaluate('advance(1,120)')
+        assert page.inner_text('#timer') == str(board)
+        assert name in page.get_attribute('#game', 'aria-label')
+        assert name in page.text_content('#statusText')
+        assert page.is_hidden('#mission')
+        if board < 5:
+            # Die vollständige Route prüft der Modelltest. Hier den letzten
+            # Burger einsammeln und danach die neue Karte zweimal zeichnen.
+            page.evaluate("""() => {
+              const s = state()
+              s.pellets.clear()
+              s.pellets.set('8,17', 'burger')
+              advance(24,120)
+            }""")
+    page.keyboard.press('p')
+    page.tap('#resetButton')
+    page.evaluate('advance()')
+    assert page.inner_text('#timer') == '1'
+    assert 'Drive-in' in page.get_attribute('#game', 'aria-label')
+    assert page.evaluate("state().map === MacManEngine.MAPS[1] && state().score === 0")
+    assert not errors, errors
+    page.context.close()
+    print('Endlos · fünf Labyrinthe und Neustart OK')
+
+
 def in_view(page, *selectors):
     missing = page.evaluate("""selectors => selectors.filter(id => {
       const node=document.querySelector(id), r=node.getBoundingClientRect();
@@ -384,6 +416,7 @@ if __name__ == '__main__':
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel='chrome')
         print('Chrome', browser.version)
+        test_series(browser)
         test_tunnels(browser)
         test_storage_and_audio(browser)
         for config in [(1366,768,False,False), (360,800,True,True), (568,320,True,False)]:

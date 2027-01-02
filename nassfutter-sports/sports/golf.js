@@ -17,7 +17,7 @@ import {
 } from '../core/world.js'
 import { athlete } from '../characters/athlete.js'
 import {
-  courses,
+  roundCourses,
   distance,
   height,
   lie,
@@ -98,6 +98,7 @@ export function create({
   option,
   training,
   cup,
+  cupCourse = 0,
   flash,
   score,
   tools,
@@ -107,7 +108,8 @@ export function create({
   done,
 }) {
   const total = P.map(() => 0),
-    limit = training || cup ? 1 : option ? 9 : 3
+    holes = roundCourses({ training, cup, cupCourse, option }),
+    limit = holes.length
   let h,
     players,
     rigs,
@@ -137,7 +139,7 @@ export function create({
   }
   function build() {
     w.reset()
-    h = courses[training ? (option ? 0 : 2) : hole]
+    h = holes[hole]
     const old = w.scene.children.length
     resort(w, false)
     for (const obj of w.scene.children.slice(old)) {
@@ -174,7 +176,7 @@ export function create({
     score(
       [
         P[who].name,
-        h.name + ' · ' + (hole + 1) + '/' + limit + ' · Par ' + h.par,
+        h.name + ' · ' + (cup ? 'Bahn ' + (cupCourse + 1) : (hole + 1) + '/' + limit) + ' · Par ' + h.par,
         d.toFixed(1) + ' m',
         arrow + ' ' + Math.hypot(...h.wind).toFixed(1) + ' m/s',
         lie(h, b.x, b.z) + ' · Schlag ' + (players[who].shots + 1),

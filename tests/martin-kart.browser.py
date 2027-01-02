@@ -195,11 +195,13 @@ with sync_playwright() as pw:
     click("#toTitle")
     click("#battleMode")
     click("#two")
-    for arena in ["napf", "orbit"]:
+    for arena in ["napf", "orbit", "hafen"]:
         click("[data-arena=" + arena + "]")
         click("#startButton")
         frame()
         assert page.evaluate("__KART_APP__.game.track.id") == arena
+        if arena == "hafen":
+            assert page.evaluate("__KART_APP__.renderer.trackGroup.getObjectByName('harbor-cover').count") == 4
         page.keyboard.down("a")
         page.keyboard.down("ArrowRight")
         controls = page.evaluate("__KART_APP__.input")
@@ -493,6 +495,15 @@ with sync_playwright() as pw:
     mobile.goto(url)
     mobile.wait_for_function("window.__KART_APP__?.ready")
     assert mobile.evaluate("__KART_APP__.prefs.autoGas")
+    mobile.locator("#battleMode").tap()
+    mobile.locator("[data-arena=hafen]").tap()
+    mobile.locator("#balloons").tap()
+    assert mobile.evaluate("""()=>[...document.querySelectorAll('[data-arena]')].every(b=>
+      b.getBoundingClientRect().right<=innerWidth && b.scrollWidth<=b.clientWidth)""")
+    mobile.locator("#startButton").tap()
+    assert mobile.evaluate("__KART_APP__.game.balloons && __KART_APP__.game.track.id==='hafen'")
+    mobile.evaluate("__KART_APP__.menu()")
+    mobile.locator("#toTitle").tap()
     mobile.locator("#trialMode").tap()
     mobile.locator("#settingsButton").tap()
     mobile.locator("#autoGasSetting").uncheck()

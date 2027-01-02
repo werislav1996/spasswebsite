@@ -149,7 +149,30 @@ export function view(canvas, options) {
   );
   circles.frustumCulled = false;
   scene.add(circles);
-  function warnings(sim, goal) {
+  // This ring spans ramps and steps. Refit it only when the active zone
+  // changes, leaving short-lived combat warnings in their own instance pool.
+  const perimeter = new T.Mesh(
+    new T.RingGeometry(0.975, 1, 192).rotateX(-PI / 2),
+    new T.MeshBasicMaterial({ side: T.DoubleSide, transparent: true, opacity: 0.86, depthWrite: false, toneMapped: false })
+  );
+  const edge = perimeter.geometry.attributes.position;
+  const unitRing = edge.array.slice();
+  let markedZone;
+  scene.add(perimeter);
+  function markZone(goal) {
+    perimeter.visible = !!(options.markers && goal?.radius);
+    if (!perimeter.visible || markedZone === goal) return;
+    markedZone = goal;
+    perimeter.material.color.setHex(goal.time ? 0xecd383 : 0x82e6ff);
+    for (let i = 0; i < edge.count; i++) {
+      const x = goal.x + unitRing[3 * i] * goal.radius;
+      const z = goal.z + unitRing[3 * i + 2] * goal.radius;
+      edge.setXYZ(i, x, world.ground(x, z) + 0.08, z);
+    }
+    edge.needsUpdate = true;
+    perimeter.geometry.computeBoundingSphere();
+  }
+  function warnings(sim) {
     let n = 0;
     function ring(x, z, r, c, y = 0.066) {
       if (n >= 52) return;
@@ -159,7 +182,6 @@ export function view(canvas, options) {
       circles.setColorAt(n++, colour.setHex(c));
     }
     if (sim) {
-      if (goal?.time && options.markers) ring(goal.x, goal.z, 12, 0xecd383);
       for (const u of sim.units) {
         if (u.dead) continue;
         if (u.shield > 0) ring(u.x, u.z, u.radius * 1.6, 0x63d5ea);
@@ -621,7 +643,8 @@ export function view(canvas, options) {
     shadows.instanceMatrix.needsUpdate = true;
     const fxLevel = adaptive && scale < 0.89 ? min(level, 1) : level;
     physical.update(dt, sim, world, cast, fxLevel, options);
-    warnings(sim, mission?.current);
+    markZone(frame.playing && mission?.current);
+    warnings(sim);
     particles(dt, sim);
     camera.updateProjectionMatrix();
     renderer.render(scene, camera);

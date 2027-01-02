@@ -180,7 +180,7 @@ Die folgende Zählung umfasst die im Missionsskript vorgesehenen Gruppen einschl
 | Bastion | 11 | 138 | 48 s + 39 s | Synchronisation und letzte Linie |
 | Reaktorplattform | 9 | 55 | – | Zwei Verriegelungen, Malachor und Orbitalgeschütze |
 
-Eine Stellung zählt nur innerhalb von 12 m zur Haltezeit. Nach Ablauf müssen die verbliebenen Gegner der vorgesehenen Wellen fallen. Die Grafikstufen Niedrig, Mittel, Hoch und Ultra begrenzen die reguläre gleichzeitige Aufstellung auf 10, 14, 19 und 24 Feinde. Beschworene Einheiten können diesen Wert zeitweise überschreiten.
+Die Haltezeit läuft nur im goldenen Kreis. Die Radien betragen am Landeplatz 7 m, an der Kapellentreppe 5 m, auf der Brücke erst 6 m und im Stellwerk 3,6 m, im Turbinenraum 3,6 m und an der Bastion erst 7 m und dann 6 m. Der Wechsel zum Stellwerk erfolgt nach 28,5 s innerhalb derselben Verteidigung. Nach Ablauf müssen die verbliebenen Gegner der vorgesehenen Wellen fallen. Die Grafikstufen Niedrig, Mittel, Hoch und Ultra begrenzen die reguläre gleichzeitige Aufstellung auf 10, 14, 19 und 24 Feinde. Beschworene Einheiten können diesen Wert zeitweise überschreiten.
 
 Nach dem Kampagnensieg stehen Kathedralenplatz, Brücke und Reaktorplattform für die Horde zur Verfügung. Eine Welle enthält fünf reguläre Gegner plus zwei je Wellennummer, höchstens 50. Jede fünfte Welle fügt abwechselnd Gromm, Vorax und Malachor hinzu. Pro überstandener Welle steht eine von drei angebotenen Verbesserungen für den laufenden Einsatz zur Wahl.
 

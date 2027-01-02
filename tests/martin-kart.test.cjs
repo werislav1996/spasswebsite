@@ -594,11 +594,70 @@ assert.equal(race({mode:'trial',ghost:[1,2,3,NaN]}).ghost,null);
  b.update(.1,{});
  assert.equal(b.result.position,1);assert.ok(b.result.time<90);
 }
+assert.deepEqual(KART_ARENAS.map(t=>t.id),['napf','orbit','hafen']);
+function onQuay(p,pad=KART_RULES.kartRadius){
+ const {dock,islands}=KART_TRACK_BY_ID.hafen;
+ assert.ok(Math.abs(p.x)+pad<=dock.x+1e-7&&Math.abs(p.z)+pad<=dock.z+1e-7,'outside quay');
+ for(const q of islands){
+  const d=Math.hypot(Math.max(0,Math.abs(p.x-q.x)-q.hx),Math.max(0,Math.abs(p.z-q.z)-q.hz));
+  assert.ok(d>=pad-1e-7,'inside container');
+ }
+}
+{
+ const g=race({trackId:'hafen',mode:'battle',second:'ted',balloons:true}),t=g.track,p=g.player;
+ assert.ok(g.balloons&&g.second&&t.dock.x>2*t.dock.z);
+ assert.equal(t.islands.length,4);
+ assert.equal(new Set(g.boxes.map(b=>b.id)).size,11);
+ for(const b of g.boxes)onQuay(b,b.radius);
+ for(const r of g.racers){
+  onQuay(r);
+  assert.equal(r.balloons,3);
+  assert.ok(g.boxes.some(b=>Math.abs(b.x-r.x-Math.sin(r.yaw)*17)<1e-6&&b.z===r.z));
+ }
+ for(const z of [-29,0,29])assert.ok(t.clear({x:-80,z},{x:80,z},KART_RULES.kartRadius));
+ assert.ok(t.clear({x:0,z:-35},{x:0,z:35},KART_RULES.kartRadius));
+ assert.equal(t.clear({x:30,z:-35},{x:30,z:35}),false);
+ assert.ok(t.clear({x:30,z:29},t.waypoint({x:30,z:29},{x:30,z:0}),1));
+ for(const sx of [-1,1])for(const sz of [-1,1]){
+  Object.assign(p,{x:sx*90,z:sz*40,_moveYaw:Math.atan2(sx,sz),speed:15});
+  g._arenaContact(p);onQuay(p);
+  assert.ok(sx*Math.sin(p.yaw)+sz*Math.cos(p.yaw)<0);
+  for(const [a,b] of [[30,18.4],[45.4,14],[14.6,9.6],[30,14]]){
+   Object.assign(p,{x:sx*a,z:sz*b});g._arenaContact(p);onQuay(p);
+  }
+ }
+ // A wall blocks both a moving shot and a muzzle touching the side. The open lane allows a hit.
+ Object.assign(p,{x:30,z:2,yaw:0});
+ g._projectile(p,'hairball');g._updateItems(.1);
+ assert.equal(g.projectiles.length,0);
+ p.z=8;g._projectile(p,'hairball');assert.equal(g.projectiles.length,0);
+ Object.assign(p,{x:0,z:30});g._projectile(p,'hairball');g._updateItems(.1);g._updateItems(.1);
+ assert.equal(g.projectiles.length,0);
+ Object.assign(p,{x:0,z:-4});Object.assign(g.second,{x:0,z:5});
+ g._projectile(p,'hairball');g._updateItems(.1);
+ assert.equal(g.second.balloons,2);assert.equal(p.score,1);
+ Object.assign(p,{x:30,z:20,item:'burger'});g._useItem(p);
+ Object.assign(p,{x:0,z:-38,item:'cloud'});g._useItem(p);
+ assert.equal(g.hazards.length,2);
+ for(const h of g.hazards)onQuay(h,h.radius);
+}
+for(const balloons of [false,true]){
+ const g=race({trackId:'hafen',mode:'battle',balloons,seed:812}),lanes=new Set();
+ while(g.phase==='racing'){
+  g.update(.1,g.getAIInput(g.player));
+  for(const r of g.racers){
+   onQuay(r);
+   if(!r.isPlayer&&Math.abs(r.x)<12)lanes.add(r.z>10?1:r.z<-10?-1:0);
+  }
+ }
+ assert.ok(g.result.finished&&g.result.time<=90&&g.racers.some(r=>r.score>0));
+ if(!balloons)assert.equal(lanes.size,3);
+}
 for(const arena of KART_ARENAS){
  const g=race({trackId:arena.id,mode:'battle'});while(g.phase==='racing')g.update(.1,{});
  assert.ok(g.result.finished&&g.result.time===90);
  assert.ok(g.result.rankings[0].score>0);
- for(const r of g.racers)assert.ok(Math.hypot(r.x,r.z)<=arena.radius);
+ for(const r of g.racers)if(arena.dock)onQuay(r);else assert.ok(Math.hypot(r.x,r.z)<=arena.radius);
  console.log(arena.name,g.result.rankings.map(r=>r.score));
 }
 // The line, traffic, feedback and CPU drive on the same physical map.

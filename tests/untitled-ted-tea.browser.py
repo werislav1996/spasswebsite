@@ -151,10 +151,12 @@ def keyboard_episode(browser):
             page.keyboard.press(key)
             page.evaluate('n=>tickKeys(n)',frames)
 
-        walk(('x',655),('y',704),('x',315),('y',332),('x',460))
+        # Leave the blanket fort, cross the lower doorway and slip through the kitchen hatch.
+        walk(('x',1022),('y',558),('x',470),('y',332))
         press('m')
         press()
-        walk(('x',561),('y',274),('x',1085),('y',526),('x',1205))
+        assert page.evaluate("ted.carrying==='spoon'")
+        walk(('x',561),('y',274),('x',715),('y',385),('x',1085),('y',526),('x',1205))
         assert page.locator('#desktop-action').inner_text()=='DURCHREICHEN'
         press(frames=23)
         walk(('y',385),('x',1323),('y',526))

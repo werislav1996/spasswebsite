@@ -2,6 +2,8 @@
 
 Im [Spiel](../../untitled-ted-game.html) zuerst Frühstück oder Feierabend wählen, dann **Streichliste → Die Teepause**. Die Geschichte hat keine Rundenuhr. Mit WASD oder Pfeiltasten laufen, mit Shift schleichen, mit E oder Leertaste die angezeigte Aktion ausführen. M oder X lockt die WG an. Auf dem Touchscreen lassen sich Joystick, Aktion und Miau gleichzeitig bedienen.
 
+**Feierabend** verändert den Weg durch die Wohnung. Eine Schiebetür verbindet Küche und Pflanzenecke, im Wohnzimmer steht eine Deckenburg. Durch ihre Katzenklappe gelangt Ted schneller zum Karton. Auch die Bewohner nutzen die neue Tür. Beim Frühstück bleibt die bisherige Einrichtung erhalten.
+
 1. **Ein Löffel zu viel.** Den Teelöffel aus der Küche holen. An der Durchreiche die Aktion drücken, oben herumgehen und den Löffel auf der anderen Seite aufnehmen. Wer ihn unten durchträgt, lässt die Dosen klappern. Martin hört, wo der Löffel landet. Bei der Teetasse werfen oder aus der Nähe einsetzen. Unter dem Tisch ist Ted vor Blicken geschützt.
 2. **Eine sehr kleine Gartenarbeit.** Am Pflanztisch buddeln, beim Farn die erste Spur setzen und quer über die helle Matte laufen. Dort zählen drei Abdrücke an verschiedenen Stellen. Lara untersucht die Spur. Ein Miau lenkt sie ab.
 3. **Alle mal lächeln.** Martin hört Radio oder Löffel, Lara folgt dem Schälchen oder der Spur am Farn. Am Kissen hilft auch ein Miau in Hörweite. Wer schon im Bild ist, steht auf dem Zettel oben links. Am Handy rechts den Selbstauslöser drücken und auf dem Kissen anhalten. Sobald alle bereit sind, posiert Ted kurz. Fehlt jemand, nennt Diana die Namen und das Handy ist wieder bereit.
