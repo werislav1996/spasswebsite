@@ -513,7 +513,8 @@ export function hud(g) {
       '°';
     const mate = $('comrade');
     mate.hidden = true;
-    if (!movie && !s.mount && !s.activity && !fighting && !near && !(s.info?.until > s.t)) {
+    const hasNotice = s.info?.until > s.t && (s.info.from ?? 0) <= s.t;
+    if (!movie && !s.mount && !s.activity && !fighting && !near && !hasNotice) {
       const focus = s.actors.find((a) => {
         if (a.side !== 'us' || !a.hp || a.carried || (!a.core && !a.wounded) || dist(a, p) > 6) return false;
         const h = a.y + (a.down > s.t || a.wounded ? 0.48 : a.id === 'ted' ? 0.98 : 1.72);
@@ -565,7 +566,7 @@ export function hud(g) {
               ? keyHint('KeyR') + 'Nachladen'
               : '';
     const checkpoint = s.info?.text === 'Kontrollpunkt gespeichert';
-    $('notice').textContent = s.info?.until > s.t && !(checkpoint && (movie || fighting || s.dialog?.until > s.t))
+    $('notice').textContent = hasNotice && !(checkpoint && (movie || fighting || s.dialog?.until > s.t))
       ? s.info.text : '';
     if (wagon)
       $('prompt').textContent = g.touch

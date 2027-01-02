@@ -388,6 +388,8 @@ sign('←   B7   /   TED 141',-.8,6.31,-10.5,5,.74,'#0b2538','#ffcc62');
 for(let x of [-3,1.4])box(x,7.57,-10.51,.033,1.83,.033,navy);
 // The cabin has an open side door, curved outer shell and a walkable aisle.
 const jetZ=-30.1;
+// Keep the lit guide, cabin collision, pickup and radar on one deck plan.
+const deckPlan={door:8.84,caseX:11.51,limit:12.08};
 function fuselage(x,w,start,len){
   const shell=new T.CylinderGeometry(2.54,2.54,w,36,1,true,start,len);
   const mesh=new T.Mesh(shell,new T.MeshLambertMaterial({color:0xfffdf2,side:T.DoubleSide}));
@@ -431,7 +433,7 @@ sign('TED  AIRWAYS',3.8,4.96,-27.76,10,.84,'#006d79','#ffffff');
 sign('→   COCKPIT',-6,4.52,-32.14,2,.5);
 box(12.91,4.05,jetZ,.13,3.65,4.86,navy);
 box(12.5,2.61,jetZ,2,.18,3.9,0x364958);
-const flightDeck=buildFlightDeck({T,scene,box,round,lamp,sign,navy,cream,steel,teal,gold,rise,jetZ});
+const flightDeck=buildFlightDeck({T,scene,box,round,lamp,sign,navy,cream,steel,teal,gold,rise,jetZ,deckPlan});
 for(const z of [jetZ-1.22,jetZ+1.22]){
   box(12.77,4.35,z,.12,1.28,1.25,0x88c7dd);
   box(12.55,3.48,z,.62,.44,1.2,steel);
@@ -622,7 +624,7 @@ casePart(0,.45,1.2,.8,gold);casePart(0,.94,.41,.16,navy);
 for(const x of [-.4,.4])casePart(x,.46,.09,.83,navy).scale.z=1.035;
 casePart(0,.58,.29,.23,navy).scale.z=1.05;
 casePart(0,.59,.19,.092,cream).scale.z=1.07;
-caseMesh.position.set(11.51,rise,jetZ);
+caseMesh.position.set(deckPlan.caseX,rise,jetZ);
 const bagView=caseMesh.clone();camera.add(bagView);bagView.visible=false;
 bagView.traverse(m=>{
   if(!m.isMesh)return;
@@ -1382,7 +1384,7 @@ const tasks=[
   ['Ted an Gate B7 treffen',-6,-17.8,1.64],
   ['Durch die Brücke ins Flugzeug',-6,jetZ,.54],
   ['Kapitänin Diana stoppen',8,jetZ,0],
-  ['Im Cockpit den Futterkoffer sichern',11.51,jetZ,1.29],
+  ['Im Cockpit den Futterkoffer sichern',deckPlan.caseX,jetZ,1.29],
   ['Koffer zu General Ted bringen',-6.89,jetZ,1.97]
 ];
 const chapters=['Die Reserve','Alarm im Terminal','Lounge oder Café','Stromausfall','Frachthalle','Vorfeld','Letzter Aufruf','Dianas Finale'];
@@ -1610,7 +1612,7 @@ $('audio').onclick=()=>{
   muted=!muted;$('audio').textContent=muted?'Ton aus':'Ton an';
   $('audio').setAttribute('aria-pressed',!muted);if(muted)radio.cancel();else unlockAudio();remix();
 };
-const radar=createTerminalRadar($('map'),blocks);
+const radar=createTerminalRadar($('map'),blocks,deckPlan);
 const headings=['N','NO','O','SO','S','SW','W','NW'];
 const starting=book.kit;
 let preferred=book.preferred;
@@ -1823,7 +1825,7 @@ function reset(){
   player={x:0,z:17,yaw:-.11,pitch:.04,hp:100,ammo:loadout[preferred].capacity,clips:loadout.map(item=>item.capacity),weapon:preferred,series:0,actionLeft:0,recover:0,recoil:0,swap:0,next:preferred,reload:0,inspect:0,loadSpan:0,emptyReload:false,cooldown:0,moving:0,sprint:0,stride:0,stepDistance:0,lean:0,vx:0,vz:0};
   search=false;action=tedTalking=dianaTalk=returnStart=0;
   film.reset();story=newStory();fixtures.restore(story);assignFinds();beat=-1;beatTime=stampEnd=0;checkpoint=null;bonus=secondAct=false;regenDelay=chapterTime=0;
-  stats={shots:0,hits:0,retries:0};caseMesh.position.set(11.51,rise,jetZ);caseMesh.rotation.y=-1.38;caseMesh.visible=true;cabinDoor.visible=false;
+  stats={shots:0,hits:0,retries:0};caseMesh.position.set(deckPlan.caseX,rise,jetZ);caseMesh.rotation.y=-1.38;caseMesh.visible=true;cabinDoor.visible=false;
   view.reset();bagView.visible=false;aimMix=0;stage=0;clock=0;hurt=hit=noticeUntil=0;
   for(const f of foes){
     f.hp=f.maxHp;f.mesh.visible=f.shade.visible=false;f.wait=1.4;f.flash=f.shot=f.fall=0;f.arrived=0;f.reaction=-1;f.x=f.start;f.z=f.originZ;
@@ -1922,13 +1924,13 @@ function walkable(x,z,stepping=false,exclude=null){
   if((stage<2||stage===2&&!story.evacuated)&&z<4.31)return false;
   if(stage===5&&z< -28.3&&Math.abs(x+6)>1.21)return false;
   if(stage===6&&story.boarding<2&&z<-28.3&&x>2.4)return false;
-  if(stage===6&&z<-28.3&&x>8.6&&!story.lastCall)return false;
+  if(stage===6&&z<-28.3&&x>deckPlan.door-.24&&!story.lastCall)return false;
   if(stage<5&&z< -18.57)return false;
   if(stage===2&&story.chase&&!story.bypass&&Math.abs(x)<2.16&&z<5.02)return false;
   if(stage>=6&&z>-28.3&&z<-27.6)return false;
   if(z<-18.64){
     const bridge=Math.abs(x+6)<1.21&&z>=jetZ-.45;
-    const cabin=Math.abs(z-jetZ)<.56&&x>=-11.5&&x<=12.08;
+    const cabin=Math.abs(z-jetZ)<.56&&x>=-11.5&&x<=deckPlan.limit;
     if(!bridge&&!cabin)return false;
   }
   for(let i=0;i<blocks.length;i++){

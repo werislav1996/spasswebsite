@@ -61,16 +61,55 @@ input{accent-color:#e85238;width:42%}input[type=checkbox]{width:20px;height:20px
 .floorplan .here b{background:#a65325}.floorplan .open b{background:#24574f}
 .floorplan .here span{color:var(--amber);font-weight:bold}
 .floorplan strong{margin-left:auto;font-size:.86em}
-@media(max-width:700px){.floorplan{grid-template-columns:1fr;gap:6px}.floorplan ol{font-size:14px}}
 #floor{width:100%;display:block;max-height:60dvh;background:radial-gradient(ellipse,#23383d,#08151b);border:1px solid #4b6061}
 #floor .balcony{fill:none;stroke:#fcce81;stroke-width:10;stroke-dasharray:13 7;stroke-linejoin:round}
 #floor .balcony.here{stroke:#99fff0;stroke-width:15}
 #floor polygon{fill:#253136;stroke:#708183;stroke-width:1.5}
 #floor polygon.open{fill:#24574f;stroke:#78c5b1}
 #floor polygon.here{fill:#78391f;stroke:var(--amber);stroke-width:2.4}
-#floor text{font:700 35px "Segoe UI",sans-serif;fill:#fff6dc;text-anchor:middle;paint-order:stroke;stroke:#0b1b23;stroke-width:3px;stroke-linejoin:round}
-#floor line{stroke-width:19;stroke:#7c9790}
-#floor .locked{stroke:#7b615a;stroke-dasharray:4 4}
+#floor text{font:700 46px "Segoe UI",sans-serif;fill:#fff6dc;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:#0b1b23;stroke-width:6px;stroke-linejoin:round}
+.floorplan .open{--link:#83e9cf}.floorplan .price{--link:#a9aaa9}.floorplan .power{--link:#ffb65b}.floorplan .return{--link:#d9aaff}
+#floor line{stroke-width:18;stroke:var(--link)}
+#floor .locked{stroke-dasharray:8 6}
+.locks{display:flex;justify-content:space-evenly;align-items:center;gap:3px;padding:6px 0;font-size:clamp(11px,1.5vw,14px)}
+.locks span:before{content:"";display:inline-block;width:1em;margin-right:4px;vertical-align:middle;border-top:3px dashed var(--link)}
+.locks .open:before{border-top-style:solid}
+#plan{position:relative}
+#plan>.close{position:absolute;top:10px;right:15px;min-width:0;margin:0;padding:9px}
+@media(max-width:600px){
+  #plan{padding:12px}
+  #plan h2{font-size:24px;margin:14px 0 10px}
+  #plan>.close{top:3px;right:6px;font-size:13px}
+  #plan #tabs{display:grid;grid-template-columns:1fr 1fr;gap:3px 8px;margin-bottom:7px}
+  #plan #tabs button{padding:7px 0}
+  .floorplan{grid-template-columns:1fr;gap:0}
+  .floorplan ol{font-size:14px}
+  .floorplan li{padding:.12em;line-height:1.18}
+  #floor text{font-size:50px}
+}
+@media(orientation:portrait) and (max-width:600px) and (max-height:745px){
+  #plan{max-height:96dvh;padding:6px 10px}
+  #plan .eyebrow{display:none}
+  #plan h2{font-size:17px;margin:5px 0}
+  #plan #tabs{display:flex;justify-content:space-between;gap:4px;margin-bottom:4px}
+  #plan #tabs button{font-size:clamp(11px,3.48vw,14px)}
+  .floorplan ol{font-size:clamp(12px,2.1dvh,14px)}
+  .floorplan li{height:3.35dvh}
+  .floorplan li b{line-height:1.31}
+}
+@media(orientation:landscape) and (max-height:550px) and (min-width:530px){
+  #plan{padding:5px 10px;max-height:96dvh}
+  #plan h2,#plan .eyebrow{display:none}
+  #plan #tabs{display:flex;align-items:center;gap:clamp(9px,2vw,20px);margin:0 0 5px}
+  #plan #tabs button,#plan>.close{font-size:clamp(12px,1.8vw,15px);padding:8px 0}
+  #plan>.close{top:6px;right:14px}
+  .floorplan{grid-template-columns:minmax(0,1fr) minmax(203px,37%);gap:12px}
+  .floorplan ol{font-size:clamp(12px,3.55dvh,15px)}
+  .floorplan li{height:clamp(18px,5.75dvh,27px);line-height:1.15;padding:0;gap:.42em}
+  .floorplan li b{line-height:1.35}
+  .floorplan strong{font-size:.93em}
+  #floor{max-height:69dvh}
+}
 #guidebody article{display:flex;align-items:center;gap:15px;padding:8px 0;border-bottom:1px solid #fff2}
 #guidebody article b{min-width:28%;color:#f7c17b}#guidebody article span{flex:1}
 #guidebody .model{align-items:start;padding:15px 0}

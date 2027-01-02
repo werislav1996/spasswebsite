@@ -187,6 +187,19 @@ function cross(g) {
   g.p.z = c.z + c.d / 2 - 3;
   update(g, {}, 0.016);
 }
+test('Valley pickup stays in view on a new campaign and on a saved terrace-edge spawn', () => {
+  const g = game({ id: 1 });
+  const terrace = g.map.floors[0];
+  const edge = terrace.z + terrace.d / 2;
+  assert.ok(g.p.z < edge && g.p.z > edge - 0.1);
+  assert.equal(g.save.p.z, g.p.z);
+  const save = g.save;
+  save.p.z = edge;
+  assert.equal(game({ save }).p.z, g.p.z);
+  save.p.z = edge - 7;
+  assert.equal(game({ save }).p.z, edge - 7);
+});
+
 test('Every campaign script, 24 checkpoints, 16 crossings and eight extractions', () => {
   const seen = new Set();
   for (let id = 0; id < 8; id++) {

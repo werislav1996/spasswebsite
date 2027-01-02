@@ -127,7 +127,9 @@ export function newStory(ch = 0, level = 1) {
       id: 'martin',
       side: 'us',
       pitch: ch === 0 ? -0.09 : 0,
-      yaw: 0,
+      // Only a fresh chapter selection sets the initial view. A continuous
+      // beach run or restored checkpoint retains the player's aim.
+      yaw: ch === 2 ? bearing({ x, z }, chapters[ch].goals[0]) : 0,
       hp: 100,
       eye: 1.61,
       stance: 0,
@@ -279,8 +281,10 @@ export function missions(g) {
     if (s.activity) return;
     remember(s);
     if (!store(s)) g.notice('Lokaler Speicher nicht verfügbar');
-    else if (s.movie !== 'outro')
-      g.notice(effect ? effect + ' · Kontrollpunkt gespeichert' : 'Kontrollpunkt gespeichert', effect ? 3.2 : 1.65);
+    else if (s.movie !== 'outro') {
+      const delay = !effect && s.ch === 2 && !s.step ? Math.max(1.25, (s.dialog?.until ?? 0) - s.t) : 0;
+      g.notice(effect ? effect + ' · Kontrollpunkt gespeichert' : 'Kontrollpunkt gespeichert', effect ? 3.2 : 1.65, delay);
+    }
   }
   function wreck(v) {
     if (v.destroyed) return;

@@ -50,7 +50,7 @@ House.locations=function(stage,fx){
     grill:['fire','extract'],smoke:['rack','smoke'],cold:['icewall','hook'],kitchen:['hook','fire'],
     belt:['gantry','valves'],bridge:['bridge','chains'],roller:['rollers','drive'],tools:['toolboard','chains'],
     press:['stamps','gantry'],scrap:['chains','wreck'],control:['switchboard','gallery'],mill:['drive','stamps'],
-    ice:['icewall','coils'],freezer:['frozen','seal'],cargo:['freight','coils'],glacier:['frozen','icewall'],
+    ice:['icewall','coils'],freezer:['frozen','seal'],cargo:['hoist','coils'],glacier:['coldGlass','specimens'],
     fans:['coils','extract'],storage:['freight','seal'],archive:['samples','frozen'],frost:['frozen','coils'],
     sewer:['spout','grate'],pump:['valves','rotor'],drain:['grate','discharge'],boat:['hull','chains'],
     lock:['bridge','gauge'],sludge:['discharge','spout'],dock:['gauge','hull'],basin:['jetty','rotor'],
@@ -146,9 +146,113 @@ House.locations=function(stage,fx){
     block(0,4.27,-4.861,1.12,.123,1.12,ivory,'tube',pi/2);
     girder(0,4.41,-4.77,.044,.33,.07,.117,0,dark);girder(-.16,4.35,-4.77,.042,.439,.068,1.21,0,dark);
   }
+  // The failed rescue leads to freight bay 09. The hoist leaves the centre
+  // aisle clear, including the top of the enemy entrances at the far end.
+  if(has('hoist')){
+    function container(x,y,z,w,h,d,color){
+      fixture(x,y,z,w,h,d,12,color);
+      const front=z+d/2;
+      for(const a of sides){
+        block(x+a*(w/2-.08),y,front,.15,h,.14,dark);
+        for(const b of sides)
+          block(x+a*(w/2-.09),y+b*(h/2-.09),front+.06,.21,.18,.16,steel);
+        block(x,y+a*(h/2-.06),front,w,.115,.12,color);
+      }
+      const count=Math.floor(w/.24);
+      for(let i=1;i<count;i++)block(x+w*(i/count-.5),y,front+.02,.067,h-.23,.092,color);
+    }
+    container(-.79,4.04,-3.43,5.89,1.56,1.58,0xcc5019);
+    sign('FRACHT   09',-.79,4.05,-2.533,2.37,.57,'#fff2bf','#843218');
+    for(const s of sides){
+      const x=-.79+s*2.41;
+      block(x,5.52,0,.19,.21,19,steel);
+      pipe(x,5.06,-3.5,.085,.57,dark);
+      bar(x,3.37,-2.54,.39,.066,.04,amber);
+      glow(x,3.32,-2.49,1.44,.95,amber,.37);
+      // Offset the crosswise stacks so the view alternates between steel
+      // doors and the long sides of the refrigerated units.
+      for(let j=0;j<3;j++){
+        const z=-4.68+5.67*j+s*.87,wide=(s>0)===(j===1);
+        const w=wide?3.35:2.28,depth=wide?2.26:4.4,cx=s*(6.75-w/2);
+        for(const row of [0,1])container(cx,1.1+2.23*row,z,w,2.18,depth,
+          (row+j+Number(s>0))%2?0xa64221:0x416675);
+        for(const a of sides){
+          const u=cx+a*w*.216,front=z+depth*.5+.116;
+          pipe(u,1.12,front,.06,1.95,steel);
+          block(u+a*.13,1.04,front+.054,.31,.06,.07,ivory);
+        }
+        for(let i=0;i<6;i++)block(s*(Math.abs(cx)-w/2),1.08,z+depth*(i-2.5)/6,.105,2.11,.082,steel);
+      }
+      for(let j=0;j<14;j++)block(s*2.3,.012,9-j*1.21,.54,.018,.15,amber,'box',0,s*.57);
+      spill(s*2.21,.031,-2.2,2.04,6.1,amber,.28);
+    }
+  }
+  // Recessed cold store. The glass is a single transparent pane on each
+  // side. Specimens and shelves behind it have real parallax on the rail.
+  if(has('coldGlass')){
+    const glass=own(new T.MeshPhongMaterial({map:surface(13,4,1),color:0x90ffef,opacity:.24,
+      shininess:78,specular:0x7accfc,transparent:true,depthWrite:false,side:T.DoubleSide}));
+    for(const s of sides){
+      const x=s*3.63;
+      mesh(hall,'plane',glass,x,1.97,1.86,16.7,3.36,1).rotation.y=-s*pi/2;
+      for(const y of [.22,3.72]){
+        block(x,y,1.86,.38,.36,16.74,dark);
+        bar(x-s*.2,y,1.86,.027,.073,16.63,mint);
+      }
+      for(let j=0;j<5;j++){
+        const z=-6.49+j*4.17;
+        block(x,1.99,z,.27,3.48,.17,steel);
+        block(s*3.06,4.24,z,.25,1.94,.29,dark,'box',0,0,s*.84);
+        block(s*2.92,4.15,z+.14,.073,1.76,.04,mint,'box',0,0,s*.84,true);
+        if(j===4)continue;
+        const mid=z+2.08;
+        const figure=stage.specimen(hall,j+Number(s>0));
+        figure.position.set(s*4.58,.488,mid-.46);figure.rotation.set(.064,-s*.92,.06*s);
+        figure.scale.setScalar(1.1);
+        pipe(s*4.58,.229,mid-.46,1.54,.46,steel);
+        for(let h=0;h<3;h++){
+          const y=.85+h*.93;
+          block(s*5.48,y,mid,.66,.091,3.99,dark);
+          for(let j=0;j<6;j++){
+            const v=mid-1.6+j*.62;
+            pipe(s*5.31,y+.318,v,.363,.526,steel);
+            pipe(s*5.31,y+.328,v,.37,.246,(h+j)%4?0x317e83:rust);
+          }
+        }
+        bar(s*4.48,3.47,mid,.28,.072,3.84,mint);
+        glow(s*4.76,1.81,mid-.46,3.33,4.02,mint,.4);
+        spill(s*3.31,.025,mid,2.93,4.69,mint,.36);
+      }
+      for(let i=0;i<33;i++)block(s*3.45,3.52,-6.19+i*.493,.16,.33+(i%5)*.14,.19,0x9ee6f3,'cone',pi);
+    }
+  }
+  if(ice){
+    for(const s of sides){
+      if(k==='ice')for(const z of [-4.1,.93,5.96]){
+        girder(s*3.04,3.32,z,.37,3.32,.47,s*.43,0,0x78a7bd);
+        bar(s*2.1,4.78,z+.27,1.34,.084,.13,blue);
+        spill(s*2.74,.026,z,3.44,1.81,blue,.36);
+      }
+      if(k==='fans'||k==='frost'){
+        // Warm strips lead into the defrost system and the heater controls.
+        for(const x of [1.9,2.17]){
+          block(s*x,.012,1.53,.16,.022,18.4,dark);
+          bar(s*x,.027,1.53,.046,.016,18.4,0xff982e);
+        }
+        for(const z of [-4,0,4,8])spill(s*2,.043,z,1.31,4.12,0xff8731,.21);
+      }
+      if(k==='storage'&&s<0)for(let i=0;i<9;i++)
+        block(-3.95+(i%3)*.29,1.03,-5.68+i*.93,.84,2.4+(i%4)*.58,.89,0x7ab2d4,'rock',.31,i,-.18);
+      if(k==='archive')for(let i=0;i<3;i++){
+        const z=-3.16+4.25*i;
+        bar(s*3.22,.04,z,.11,.042,3.86,mint);
+        spill(s*3.03,.065,z,2,4,mint,.35);
+      }
+    }
+  }
   for(const s of sides){
     const x=s*4.25,front=s*3.66;
-    if(!roof){
+    if(!roof&&!has('coldGlass')&&!has('hoist')){
       const col=ice?blue:wet?0x84c9a3:c===5?0xf8673b:c===0?0xffd599:mint;
       beam(front,4.47,s<0?-.81:-3.24,col);
       for(let i=0;i<4;i++){

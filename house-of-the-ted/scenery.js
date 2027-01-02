@@ -6,7 +6,8 @@ House.scenery=function({T,hall,c,index,k,wet,ice,roof,mesh,group,shadow,block,ba
   const sides=[-1,1];
   // A broken revolving beacon, a trail to the exit and somebody on the other side.
   if(!roof){
-    sign(room.clue,0,3.87,-8.04,4.51,.37,'#f8dfa4','#27171a');
+    if(k==='cargo')sign(room.clue,-.79,3.56,-2.53,3.59,.25,'#f8dfa4','#27171a');
+    else sign(room.clue,0,3.87,-8.04,4.51,.37,'#f8dfa4','#27171a');
     const watcher=group(hall,0,0,-9.5);
     mesh(watcher,'ball',dark,0,1.21,0,.72,1.39,.39);
     mesh(watcher,'ball',dark,0,2,0,.45,.55,.42);

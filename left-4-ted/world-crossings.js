@@ -13,13 +13,13 @@ L4.crossing=function crossing(q,kit){
   const alpine=oneOf('barn','lodge','rocks','sawmill','lift');
   const roof=oneOf('cooling','solar');
   const village=oneOf('bakery','arcades','market','lodge','barn');
-  const shop=oneOf('bakery','market','boutique','arcades','lodge','lift');
+  const shop=oneOf('bakery','boutique','arcades','lodge','lift');
   const hospital=oneOf('isolation','firstaid');
   const industrial=oneOf('control','dynamos','cooling','fans','silos');
   const trans=oneOf('tram','bus','wash','garages','parking','luggage','freight');
-  const tint=hospital?sea:industrial?gold:alpine?wood:oneOf('tram','bakery','wash','market')?red:'#35607a';
-  const tone=alpine||village?'#ffb769':industrial?'#ffa666':'#b9e6fa';
-  const shopNames={bakery:'BÄCKEREI  /  MEIER',arcades:'GERBEREI  1897',market:'FISCHHALLE',boutique:'ATRIUM  •  WEST',lift:'SKI  /  SERVICE',lodge:'ALPENBAD'};
+  const tint=hospital||oneOf('market','wash')?sea:industrial?gold:alpine?wood:oneOf('tram','bakery')?red:'#35607a';
+  const tone=theme==='market'?'#91dfe9':alpine||village?'#ffb769':industrial?'#ffa666':'#b9e6fa';
+  const shopNames={bakery:'BÄCKEREI  /  MEIER',arcades:'GERBEREI  1897',boutique:'ATRIUM  •  WEST',lift:'SKI  /  SERVICE',lodge:'ALPENBAD'};
   const names={parking:'P  •  DECK B',bus:'RIED MOBIL',wash:'AUTOWÄSCHE',garages:'MIETBOX',tram:'LINIE  8',freight:'FRACHT',luggage:'GEPÄCK'};
   const ceiling=6.35,top=inside?ceiling:roof?1.35:alpine?2.24:3.68;
   // Die Querverbindungen haben eigene Randbebauung und Beleuchtung.
@@ -73,7 +73,7 @@ L4.crossing=function crossing(q,kit){
     const count=Math.max(1,Math.floor(length/3.45)),unit=length/count;
     for(let j=0;j<count;j++){
       const at=-length/2+(j+.5)*unit;
-      const broken=(n+j+map.level)%4===1&&!oneOf('lift','lodge','market');
+      const broken=(n+j+map.level)%4===1&&!oneOf('lift','lodge');
       B(at,1.53,.05,unit-.23,2.36,.145,broken?black:glass);
       for(const s of side){
         B(at+s*(unit*.5-.13),1.62,.15,.19,3.24,.27,ivory);
@@ -97,8 +97,6 @@ L4.crossing=function crossing(q,kit){
             B(u,1.33,.27,.15,2.04,.08,c,0,0,a);
             B(u,1.43,.34,.16,.22,.07,black,0,0,a);
             B(u+.09*Math.sin(a),1.17,.35,.16,.13,.06,ivory,0,0,a);
-          }else if(theme==='market'){
-            B(u,1.19,.26,.49,.23,.37,'#88b4b9');O(u,1.35,.26,.48,.12,.16,ivory,m*.37);
           }else if(theme==='boutique'){
             const c=[red,gold,'#987dac',sea,ivory][m+2];
             T([u,2.21,.22],[u,2.01,.23],.022,steel);
@@ -140,7 +138,19 @@ L4.crossing=function crossing(q,kit){
     for(let j=0;j<count;j++){
       const at=(j+.5)*unit-length/2;
       B(at,1.72,.06,unit-.41,3.37,.17,black);
-      if(theme==='luggage'){
+      if(theme==='wash'){
+        // Die Rollbürsten sitzen in der Torlaibung, nicht in der Fahrspur.
+        B(at,1.74,.09,unit-.76,3.13,.19,glass);
+        B(at,.49,.19,unit-.67,.79,.12,sea);
+        for(const s of side){
+          const u=at+s*(unit/2-.61);
+          C(u,1.62,.15,.055,3.12,steel);
+          for(let k=0;k<11;k++)C(u,.33+k*.245,.14,.247,.232,k%4<2?'#319ea1':ivory);
+          B(u+s*.302,1.73,.22,.101,3.28,.082,neon);
+        }
+        B(at,3.02,.19,unit-1.45,.32,.24,sea);
+        for(let k=-2;k<=2;k++)C(at+k*(unit-1.94)*.2,2.81,.19,.067,.13,steel);
+      }else if(theme==='luggage'){
         for(let i=0;i<6;i++)for(let k=0;k<3;k++){
           const a=at+(i-2.5)*(unit-.53)/6;
           B(a,.69+k,.2,(unit-.66)/6,.935,.16,(i+k)%5?tint:steel);
@@ -174,7 +184,102 @@ L4.crossing=function crossing(q,kit){
       S(u,.41,.08,2.5,.4,'SEKTOR '+(n+1)+'  /  '+(j+1),black,gold);
     }
   }
-  for(const [i,m] of b.masses.entries()){
+  // Offene Halle mit Oberlicht. Die Binder überspannen beide Laufwege,
+  // Stützen stehen nur im Kühlhaus und in den Theken.
+  function fishHall(){
+    const marine='#17495a',ice='#ccedf0',aqua='!#66e6e8',tile='#88bbc0';
+    for(const s of side){
+      B(x,y+5.84,z+s*6.1,w,.15,10.1,marine,0,s*.215);
+      B(x,y+6.84,z+s*1.22,w,.23,.19,steel);
+      B(x,y+4.78,z+s*10.89,w,.28,.28,steel);
+    }
+    for(let i=0;i<=8;i++){
+      const a=q.left+.24+(w-.48)*i/8;
+      B(a,y+4.59,z,.21,.21,d,steel);
+      for(const s of side){
+        T([a,y+4.65,z+s*10.86],[a,y+6.99,z],.112,steel);
+        for(let j=0;j<4;j++){
+          const t=j*2.4;
+          T([a,y+4.59,z+s*(t+2.4)],[a,y+6.79-t*.215,z+s*t],.062,tile);
+        }
+        if(i%2)lamp(a,y+4.44,z+s*7.73,tone,5.4);
+      }
+    }
+    const [cold,...stands]=b.masses;
+    G(cold.x,y,cold.z,0,()=>{
+      const {w,d,h}=cold;
+      shadow(0,0,w+.5,d+.5,0,.8);
+      B(0,h/2,0,w,h,d,tile);B(0,.5,0,w+.07,1,d+.07,marine);
+      B(0,h-.36,0,w+.09,.73,d+.09,sea);
+      for(const s of side){
+        G(0,0,s*d/2,s===1?0:pi,()=>{
+          S(0,h-.36,.062,3.94,.61,'KÜHLHAUS   /   −18 °C',marine,ice);
+          B(0,1.39,.065,2.43,2.78,.1,steel);
+          B(0,1.38,.139,.05,2.72,.05,dark);
+          for(const e of side){
+            B(e*.16,1.23,.161,.09,.58,.08,ivory);
+            B(e*2.67,2.27,0,.18,4.54,.17,steel);
+          }
+        });
+        G(s*w/2,0,0,s*Q,()=>{
+          B(0,1.94,.073,d-.22,.152,.107,sea);
+          for(const e of side){
+            const u=e*3.69;
+            B(u,2.25,.13,1.87,1.94,.26,marine);
+            C(u,2.25,.27,.72,.1,black,'z');
+            for(let j=0;j<3;j++)B(u,2.25,.33,1.36,.157,.052,steel,0,0,j*pi/3);
+            ring(u,2.25,.37,.72,ivory);
+          }
+          if(s===sign)S(0,2.39,.198,4.72,.87,'FISCHMARKT',marine,ice);
+        });
+      }
+    });
+    for(const [i,m] of stands.entries())G(m.x,y,m.z,0,()=>{
+      const {w,d,h}=m,accent=[sea,'#ad5032',marine,'#266791'][i];
+      const count=Math.floor(w/1.14),unit=(w-.31)/count;
+      shadow(0,0,w+.35,d+.51,0,.75);
+      B(0,.44,0,w-.1,.88,d-.1,marine);
+      B(0,.54,0,w-.06,.46,d-.06,accent);
+      B(0,.94,0,w,.24,d,steel);
+      B(0,h-.12,0,w-.1,.096,d-.13,ice);
+      for(const s of side){
+        B(0,.83,s*(d/2-.041),w,.051,.079,aqua);
+        B(s*(w/2-.13),2.74,0,.09,3.54,.09,steel);
+        B(0,h-.098,s*(d/2-.042),w,.195,.085,tile);
+        S(0,.54,s*(d/2-.019),2.09,.42,'STAND  0'+(i+1),marine,ice,s===1?0:pi);
+      }
+      // Gestreifte Markisen, Sortentafeln und Fisch auf Eis.
+      for(let j=0;j<count*2;j++){
+        const c=j%2?accent:ivory,u=(j+.5-count)*unit/2;
+        B(u,3.25,0,unit/2,.112,d+.34,c);
+        for(const s of side)B(u,3.07,s*(d/2+.13),unit/2,.33,.09,c);
+      }
+      for(const s of side){
+        const name=['FORELLEN','LACHS','ZANDER','FELCHEN'][i];
+        S(0,3.29,s*(d/2+.19),3.26,.69,name,marine,ice,s===1?0:pi);
+      }
+      lamp(0,3.11,0,tone,4.1);
+      for(let j=0;j<count;j++){
+        const u=(j+.5-count/2)*unit;
+        B(u-unit/2,h-.09,0,.048,.155,d-.13,steel);
+        for(let k=-2;k<=2;k++)G(u,1.124,k*.472,(j+k)*.12,()=>{
+          const c=i===1?'#db8d67':j%2?'#597c84':'#768e9a';
+          O(.063,0,0,.792,.11,.263,c);
+          for(const e of side)B(-.333,0,e*.069,.196,.052,.121,c,e*.68);
+          O(.28,.044,0,.044,.04,.044,black);
+        });
+      }
+    });
+    for(const s of side){
+      const a=b.crossing,v=z+s*5.35;
+      B(a,y+3.22,v,4.21,.99,.15,marine);
+      S(a,y+3.22,v+s*.084,4.05,.87,'FISCHMARKT',marine,ice,s===1?0:pi);
+      for(const e of side)B(a+e*1.88,y+4.11,v,.059,.94,.059,steel);
+      B(a,y+2.71,v,4.19,.063,.161,aqua);
+    }
+  }
+  if(theme==='market')fishHall();
+  else for(const [i,m] of b.masses.entries()){
     const h=inside?ceiling:theme==='solar'?2.18:theme==='rocks'?2.54:village?7.2+2.58*i:m.h+1;
     const c=theme==='bakery'?'#a1533a':theme==='arcades'?'#b48c73':hospital?'#b5c9c5':alpine?wood:industrial?'#56636b':'#83776e';
     shadow(m.x,m.z,m.w+.45,m.d+.52,0,.71);
@@ -258,7 +363,7 @@ L4.crossing=function crossing(q,kit){
       }
     }
   }
-  if(b.crossing!=null){
+  if(b.crossing!=null&&theme!=='market'){
     const v=b.crossing;
     B(v,y+4.07,z,5.28,.16,d-8.6,steel);
     for(const s of side){
@@ -275,7 +380,7 @@ L4.crossing=function crossing(q,kit){
     for(let j=-4;j<=4;j++)B(v,y+.025,z+j*.83,2.61,.029,.26,ivory);
   }
   // Ortsmarken über dem Dach und am Rand des Weges.
-  if(oneOf('tram','bus','arcades','market','bakery')){
+  if(oneOf('tram','bus','arcades','bakery')){
     const m=b.masses[0],u=m.x-sign*(m.w*.5-1.56),v=m.z+m.d*.5-1.58;
     G(u,y,v,-sign*Q,()=>{
       const h=village?10.7:7.3;
@@ -331,6 +436,27 @@ L4.crossing=function crossing(q,kit){
   }
   const closed=loop&&map.barrier;
   if(closed)L4.detour(q,kit);
+  // In der Umleitung eng gesetzte Pfeile auf dem offenen Ast. Ohne
+  // Sperre markieren wenige Pfeile beide Gassen und die Gegenkehren.
+  function arrows(route,lane){
+    const color=theme==='boutique'?(lane?neon:lit):closed?'!#a1f8d8':'!#a1d2be';
+    for(let i=1;i<route.length;i++){
+      const p=route[i-1],t=route[i],dx=t.x-p.x,dz=t.z-p.z;
+      const n=Math.ceil(Math.hypot(dx,dz)/(closed?2.12:6.4));
+      for(let j=0;j<n;j++){
+        const k=(j+.5)/n;
+        G(p.x+dx*k,y+.039,p.z+dz*k,Math.atan2(dx,dz),()=>{
+          for(const e of side){
+            B(e*.22,0,0,.73,.017,.259,black,e*.638);
+            B(e*.22,.014,0,.634,.017,.138,color,e*.638);
+          }
+        });
+      }
+    }
+  }
+  if(closed)arrows(b.guide.filter((p,i)=>i!==(closed.lane?1:3)),1-closed.lane);
+  else if(loop)b.lanes.forEach((path,i)=>arrows(path.slice(1,-1),i));
+  else arrows([start,...b.guide]);
   if(theme==='boutique'){
     // Aus dem Treppenhaus führt der kurze Weg geradeaus zum Gewehr.
     // Die breitere hintere Passage hat Deckung und den Verbandskasten.
@@ -369,11 +495,6 @@ L4.crossing=function crossing(q,kit){
         B(u+s*1.976,y+.023,v,.078,.021,1.763,c);
         B(u,y+.023,v+s*.854,4.01,.021,.063,c);
       }
-      if(closed?.lane===(supply?0:1))continue;
-      for(let j=0;j<6;j++){
-        const px=entry+sign*(3+j*1.81),pz=supply?front-2.81:back+2.276;
-        for(const t of side)B(px,y+.032,pz+t*.153,.491,.022,.089,c,t*sign*.63);
-      }
     }
   }
   if(loop){
@@ -398,13 +519,18 @@ L4.crossing=function crossing(q,kit){
 // Vorder- und Rückseite sind aus beiden Laufrichtungen als Sperre markiert.
 L4.detour=function(q,{map,B,O,C,T,G,S,shadow,pool,glow}){
   const {lane,form,index}=map.barrier,b=map.blocks[index],{x,y,z,h}=b;
-  const {entry,sign,guide}=q.bend,side=[-1,1],pi=Math.PI,Q=pi/2;
+  const {entry,sign,theme}=q.bend,side=[-1,1],pi=Math.PI,Q=pi/2;
   const steel='#677781',edge='#b8c0b7',dark='#28363c',black='#121d21',
     red='#ae3c2d',white='#dfd6ba',amber='#f4a53d',glowRed='!#ff543b',mint='!#a1f8d8';
   const width=b.d,depth=b.w,front=depth/2;
   const tram=form==='tram',wood=form==='timber',shutter=form==='shutter',
     seal=form==='isolation',container=form==='container';
-  const paint=tram?'#963426':wood?'#66462e':seal?'#477573':container?'#913d2c':shutter?'#455259':'#2a4e62';
+  // Auf beiden Seiten am Material und an der Kennung erkennbar.
+  const location={
+    bakery:['#864734','BACKSTUBE'],solar:['#224471','PV   /   400 V'],lift:['#9a4226','PISTE   03'],
+    market:['#1d6579','KÜHLZONE'],wash:['#217069','WASCHBOX'],boutique:['#713357','GALERIE W']
+  }[theme];
+  const paint=location?.[0]||(tram?'#963426':wood?'#66462e':seal?'#477573':'#913d2c');
   shadow(x,z,depth,width,0,.93);
   G(x,y,z,-sign*Q,()=>{
     // Ein geschlossener Kasten hinter allen Blechen, auch unter dem Wagen
@@ -473,7 +599,7 @@ L4.detour=function(q,{map,B,O,C,T,G,S,shadow,pool,glow}){
       }else if(shutter){
         const n=18,step=(h-.42)/n;
         for(let j=0;j<n;j++){
-          B(0,.123+step*(j+.5),front-.127,width-.26,step-.009,.17,j%7===0?paint:steel,0,.065);
+          B(0,.123+step*(j+.5),front-.127,width-.26,step-.009,.17,j<6||j>=12?paint:steel,0,.065);
           B(0,.123+step*(j+.785),front-.042,width-.31,.017,.019,edge);
         }
         C(0,h-.206,front-.158,.154,width-.11,dark,'x');
@@ -499,6 +625,23 @@ L4.detour=function(q,{map,B,O,C,T,G,S,shadow,pool,glow}){
           }
         }
         if(seal)S(0,h-.343,front,width*.58,.422,map.level===6?'ISOLATION   /   B':'BRANDSCHUTZ',paint,white);
+      }
+      if(location)S(0,h-.55,front+.004,2.772,.45,location[1],paint,white);
+      for(const e of side){
+        const u=e*width*.328;
+        if(theme==='isolation'){
+          B(u,2.35,front,.56,.167,.021,red);
+          B(u,2.35,front,.167,.56,.021,red);
+        }else if(theme==='control'){
+          B(u,2.31,front,.52,.68,.019,dark);
+          for(let j=0;j<4;j++)B(u,2.13+j*.118,front+.013,.33,.045,.012,j===1?glowRed:amber);
+        }else if(theme==='solar'){
+          B(u,1.16,front,.51,1.57,.021,'#15315b');
+          for(let j=0;j<6;j++)B(u,.51+j*.26,front+.013,.5,.022,.012,edge);
+          B(u,1.16,front+.013,.021,1.56,.012,edge);
+        }else if(theme==='lift'){
+          for(let j=0;j<6;j++)B(u,.384+j*.183,front,.128,.236,.022,j%2?white:red,0,0,e*.21);
+        }
       }
       const mark=tram?1.061:1.564;
       B(0,mark,front-.009,2.735,.673,.018,black);
@@ -527,16 +670,4 @@ L4.detour=function(q,{map,B,O,C,T,G,S,shadow,pool,glow}){
       T([e*1.829,3.992,0],[e*1.829,4.168,4.33],.035,steel);
     }
   });
-  // Die Spur ist in beiden Grafikstufen lesbar und hält sich exakt an
-  // die von der Navigation freigegebene Linie, einschliesslich Kurven.
-  const route=guide.filter((p,i)=>i!==(lane?1:3));
-  for(let i=1;i<route.length;i++){
-    const p=route[i-1],t=route[i],dx=t.x-p.x,dz=t.z-p.z,n=Math.ceil(Math.hypot(dx,dz)/2.12);
-    for(let j=0;j<n;j++){
-      const k=(j+.5)/n;
-      G(p.x+dx*k,y+.039,p.z+dz*k,Math.atan2(dx,dz),()=>{
-        for(const e of side)B(e*.177,0,0,.494,.016,.088,mint,e*.638);
-      });
-    }
-  }
 };

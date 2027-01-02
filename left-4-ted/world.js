@@ -311,7 +311,7 @@
         // Alle Bauteile teilen die Kollisionsmasse mit der Darstellung.
         function solid(a,c,s,t,h){
           const body={...pos((a+c)/2,(s+t)/2),w:c-a,d:t-s,h};
-          block(body.x,body.z,body.w,body.d,h,nature?'concrete':'metal');
+          block(body.x,body.z,body.w,body.d,h,nature?'concrete':'metal',h<=1.2?{low:true}:{});
           b.masses.push(body);
         }
         b.loop=b.form==='court'||b.form==='fork';
@@ -319,15 +319,28 @@
           const offset=b.form==='fork'?2:0;
           const u=L*(level%2?.58:.44);
           const gap=b.form==='fork'?2.47:0;
-          solid(5.4,u-gap,5.4+offset,d-5.2,3.65+level%3);
-          solid(u+gap,L-5.4,5.4,d-5.2-offset,3.65+(level+1)%3);
+          if(b.theme==='market'){
+            // Das Kühlhaus trennt die beiden Eingänge. Dahinter verbinden
+            // zwei Quergänge und eine Mittelgasse die vier niedrigen Theken.
+            solid(5.4,11.65,5.4,d-5.2,3.54);
+            for(const s of [5.8,d-8.6]){
+              solid(14.8,u-gap,s,s+2.8,1.16);
+              solid(u+gap,L-5.4,s,s+2.8,1.16);
+            }
+          }else{
+            solid(5.4,u-gap,5.4+offset,d-5.2,3.65+level%3);
+            solid(u+gap,L-5.4,5.4,d-5.2-offset,3.65+(level+1)%3);
+          }
           if(gap){
             b.crossing=worldX(u);
             spawns.push(pos(u,d*.5));
           }
           // Versetzte Deckung an den beiden Aussenseiten. Links und rechts
           // bleiben voneinander unabhängige Wege bis zum Zusammenfluss.
-          if(q.inside){bench(off(1.6),d*.5,Math.PI/2);pallet(off(L-1.65),d*.41);}
+          if(b.theme==='market'){
+            crate(off(2.3),d*.45);crate(off(2.3),d*.515,1);
+            pallet(off(L-1.8),d*.37);
+          }else if(q.inside){bench(off(1.6),d*.5,Math.PI/2);pallet(off(L-1.65),d*.41);}
           else if(b.theme==='rocks'||b.theme==='lodge'||b.theme==='lift'){
             tree(off(-2),d*.34,1);tree(off(L+2.8),d*.67,1);
             add('stone',off(1.9),d*.61,2.4,2.5,1.65);bench(off(L-2),d*.41,Math.PI/2);

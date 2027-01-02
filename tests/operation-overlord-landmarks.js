@@ -20,6 +20,15 @@ export function landmarkChecks(g) {
     if (!b) throw Error(label);
     report.push(label);
   }
+  start(2);
+  const {p, info, dialog, t} = g.s;
+  check(p.yaw > .5 && p.yaw < .8, 'fresh beach start faces the gap');
+  check(info.from >= Math.max(t + 1.25, dialog?.until ?? 0) && info.until > info.from,
+    'checkpoint follows the beach orders');
+  const saved = JSON.parse(g.checkpoint);
+  saved.p.yaw = -.31;
+  g.restore(saved);
+  check(g.s.p.yaw === saved.p.yaw, 'beach checkpoint retains the player view');
   start(5);
   at(-27, -386);
   let rotor = get('generator-rotor'),

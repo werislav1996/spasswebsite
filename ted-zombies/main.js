@@ -133,23 +133,42 @@ function roster(){
 const info=(k,v)=>'<article><b>'+k+'</b><span>'+v+'</span></article>';
 function floorMap(m){
   const f=R.floor,open=m?.open||new Set([7]),p=m?.player||{x:0,z:24.5,yaw:0};
-  const key=[];
+  const key=[],numbers=[];
   const links=f.corridors.map(g=>{
     const x=g.x+g.dx*g.length,z=g.z+g.dz*g.length;
-    return '<line class="'+(m?.pass(g)?'':'locked')+'" x1="'+10*g.x+'" y1="'+10*g.z+'" x2="'+10*x+'" y2="'+10*z+'"/>';
+    const lock=g.lock==='return'?'return':g.lock&&!m?.power?'power':'price';
+    return '<line class="'+(m?.pass(g)?'open':'locked '+lock)+'" x1="'+10*g.x+'" y1="'+10*g.z+'" x2="'+10*x+'" y2="'+10*z+'"/>';
   });
   const areas=f.outlines.map((poly,i)=>{
     const c=R.center(i),here=(m?.room??7)===i;
-    const label=(i===(m?.boxRoom??3)?'Box · ':'')+(open.has(i)?(i===4?(m?.power?'Strom an':'Stromhebel'):i===2?'Gondel':i===1?'Presse':'Offen'):(R.costs[i]||'Gratis'));
+    // The side doors of the auditorium are free. The door from the lobby
+    // only opens after reaching the switch from the workshop or engine room.
+    const closed=i===4&&!m?.power?'Über 4 / 6':R.costs[i]||'Gratis';
+    const label=(i===(m?.boxRoom??3)?'Box · ':'')+(open.has(i)?(i===4?(m?.power?'Strom an':'Stromhebel'):i===2?'Gondel':i===1?'Presse':'Offen'):closed);
     const state=here?'here':open.has(i)?'open':'';
     key.push('<li class="'+state+'"><b>'+(i+1)+'</b><span>'+R.rooms[i]+'</span><strong>'+label+'</strong></li>');
-    return '<polygon class="'+state+'" points="'+poly.map(([x,z])=>[x*10,z*10].join(',')).join(' ')+'"/>'+
-      '<text x="'+10*c.x+'" y="'+(10*c.z+10)+'">'+(i+1)+'</text>';
+    // Keep the marker at its actual coordinates. Move just the number on the
+    // north-up plan, including when the player is crossing a threshold.
+    const near=Math.abs(c.x-p.x)<6.2&&Math.abs(c.z-p.z)<6.2;
+    let x=c.x,z=c.z;
+    if(near){
+      const dir=p.x>=c.x?-1:1;
+      // Leave the two balcony stairs and the narrow side rooms unobstructed.
+      if(i!==4&&R.roomAt(x+dir*7.8,z)===i)x+=dir*6.2;
+      else if(i===11)z=29.5; // The toilets have no spare space inside.
+      else z+=p.z>=c.z?-6.2:6.2;
+    }
+    numbers.push('<text x="'+10*x+'" y="'+10*z+'">'+(i+1)+'</text>');
+    return '<polygon class="'+state+'" points="'+poly.map(([x,z])=>[x*10,z*10]).join(',')+'"/>';
   });
   const {inner,outer,foot,front,back}=f.gallery,stair=(inner+outer)*5;
   const deck='<path class="balcony'+(p.upper?' here':'')+'" d="M-'+stair+' '+foot*10+'V'+(front+back)*5+'H'+stair+'V'+foot*10+'"/>';
-  const dot='<path d="M0 -13L9 9L0 5L-9 9Z" fill="#fff4b9" stroke="#101e28" stroke-width="2" transform="translate('+10*p.x+' '+10*p.z+') rotate('+p.yaw*180/Math.PI+')"/>';
-  return '<div class="floorplan"><svg id="floor" role="img" aria-label="Bergkino Rex · Standort '+(p.upper?'Galerie im Kinosaal':R.rooms[m?.room??7])+'" viewBox="-560 -368 1090 716">'+links.join('')+areas.join('')+deck+dot+'</svg><ol>'+key.join('')+'</ol></div><p><strong>Gestrichelt im Saal · Galerie oben</strong> · Beide Aufgänge beginnen neben den vorderen Sitzreihen. Gestrichelte Durchgänge sind gesperrt. Rückwege öffnen sich mit Strom, sobald beide Räume zugänglich sind.</p>';
+  const dot='<path class="pointer" d="M0 -22L17 15L0 9L-17 15Z" fill="#fff4b9" stroke="#101e28" stroke-width="5" stroke-linejoin="round" transform="translate('+10*p.x+' '+10*p.z+') rotate('+p.yaw*180/Math.PI+')"/>';
+  const legend='<div class="locks"><span class="open">Offen</span><span class="price">Zu</span>'+
+    (m?.power?'':'<span class="power">Strom nötig</span>')+'<span class="return">Rückweg</span></div>';
+  return '<div class="floorplan"><div><svg id="floor" role="img" aria-label="Bergkino Rex · Standort '+(p.upper?'Galerie im Kinosaal':R.rooms[m?.room??7])+'" viewBox="-561 -342 1090 666">'+
+    links.join('')+areas.join('')+deck+numbers.join('')+dot+'</svg>'+legend+'</div><ol>'+key.join('')+'</ol></div>'+
+    '<p><strong>Galerie im Saal</strong> · Die gestrichelte U-Form markiert das Obergeschoss. Beide Aufgänge beginnen neben den vorderen Sitzreihen. Rückwege öffnen sich mit Strom, sobald beide Räume zugänglich sind.</p>';
 }
 function guide(){
   const m=state==='paused'?match:null;

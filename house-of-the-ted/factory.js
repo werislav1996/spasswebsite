@@ -119,14 +119,14 @@ House.factory = function(canvas, options) {
     const panel=surface(wet?10:open?12:ice?13:c===0?11:c===1?12:c===4?14:9,wet?5:3,wet?3:2);
     const tile=surface(open?8:ice?13:c===0?11:c===4?14:c===1?15:9,open?5:4,open?7:6);
     const chipped=surface(c===0?9:wet?7:c===4?14:6);
-    const coldLamp=k==='freezer'||k==='glacier'||k==='frost';
+    const coldLamp=k==='freezer'||k==='frost';
     const side=branch?1:-1;
     const lighting={
       key:new V(side*(index%2?3.65:5.41),7.7,ice?-.9:wet?1:3),
       lamp:new V(side*(index%2?2.2:1.16),4.2,-2.64),
-      lampColor:coldLamp?0x63a9ff:k==='diner'||k==='drive'?0xffc697:cfg.tint,
+      lampColor:k==='cargo'?0xffad58:k==='glacier'?0x79ffe5:coldLamp?0x63a9ff:k==='diner'||k==='drive'?0xffc697:cfg.tint,
       red:new V(index%2?-3.3:3.3,2.94,-5.23),
-      redColor:ice?0x567cfc:wet?0xaa512c:c===4?0x4b99b1:0xff3219,
+      redColor:k==='cargo'?0xff6925:k==='glacier'?0x33cedc:ice?0x567cfc:wet?0xaa512c:c===4?0x4b99b1:0xff3219,
       fill:ice?0xd7eaff:c===5?0xffd5b0:0xfff0dd,
       sky:roof?0x281c32:0x0a141e,
       fog:[0x142628,0x2d211d,0x223c58,0x0c2927,0x102d32,0x371919][c],
@@ -294,6 +294,15 @@ House.factory = function(canvas, options) {
       block(x,y,z+.24,2*r,2*r,.22,steel,'ring');
       const rotor=group(hall,x,y,z+.26);
       for(let i=0;i<4;i++)mesh(rotor,'box',0x97a4a1,0,0,0,r*1.75,r*.18,.1).rotation.z=i*pi/4;
+      if(k==='fans'){
+        // Fixed guards sit just in front of the moving blades.
+        for(let i=-3;i<=3;i++)
+          block(x,y+i*r*.21,z+.38,r*2*Math.sqrt(.88-i*i*.21*.21),.033,.045,steel);
+        pipe(x,y,z+.4,r*.48,.19,black,1);
+        pipe(x,y,z+.51,r*.29,.052,yellow,1);
+        for(const a of [-1,1])for(const b of [-1,1])
+          block(x+a*r*.86,y+b*r*.89,z+.24,.32,.075,.06,yellow,'box',0,0,-a*b*pi/4);
+      }
       anim.push(t=>rotor.rotation.z=t*(k==='fans'?3:1.4));
     }
     function drum(x,z,h,col){
@@ -355,9 +364,9 @@ House.factory = function(canvas, options) {
         block(x,3.65,z,2.4,.43,3.49,col);pipe(x,4.67,z,1.16,1.93,steel);
       }
     }
-    function storage(x,z,mode,j){
-      const isBox=mode==='cargo'||mode==='train',h=mode==='scrap'?1.3:isBox?2.9:1.95;
-      block(x,h*.5,z,1.93,h,3.42,isBox?(j%2?rust:0x344d63):mode==='tools'?0x9d3423:0x586165);
+    function storage(x,z,mode){
+      const h=1.95;
+      block(x,h*.5,z,1.93,h,3.42,mode==='tools'?0x9d3423:0x586165);
       for(let r=0;r<8;r++)block(x,h*.51,z-1.51+r*.42,2,.95*h,.08,steel);
       block(x,h*.72,z+1.72,1.58,.3,.04,yellow);
       if(mode==='storage'||mode==='cold'||mode==='freezer')block(x,h,z,2.16,.19,3.56,0xc7edff);
@@ -397,7 +406,8 @@ House.factory = function(canvas, options) {
     }
     for(const s of [-1,1])for(let j=0;j<4;j++){
       const x=(j===0&&(index===1||index===3)?6.26:5.24)*s,z=-5.05+j*4.28;
-      if(roof)continue;
+      // These two routes have their own full-depth bays in locations.js.
+      if(roof||k==='cargo'||k==='glacier')continue;
       shadow(hall,x,wet?.44:0,z,4.9,7);
       if(k==='diner'&&s<0){monitor(x,z);}
       else if(k==='yard'||k==='drive'||k==='train'){
@@ -416,15 +426,18 @@ House.factory = function(canvas, options) {
         if(j%2===0||k==='pump'){pipe(x,2,z,.52,4.1,steel);bar(x,3.95,z,.43,.16,.42,bright);glow(x,3.8,z,2.68,2.68,bright);}
         if(!wet||k==='dock')block(x-s*1.41,.68,z,.11,1.36,.17,yellow);
         if(k==='basin'||k==='boat')drum(x-s*.59,z,1.49,yellow);
-      }else if(['ice','glacier','frost'].includes(k)){
+      }else if(['ice','frost'].includes(k)){
         for(let i=0;i<6;i++)block(x+s*Math.sin(i)*.87,1.27,z-1.65+i*.63,1.49,2.1+((j+i)%4),1.45,i%2?0x609cc7:0xb5ddff,'rock',0,i,s*.22);
       }else if(['debris','ruin','scrap'].includes(k)){
         for(let i=0;i<7;i++)block(x,1.3,z-1.62+i*.48,1.36,1.5+(j+i)%3,1.14,[rust,black,steel][i%3],'box',i,.34,i*.21);
         glow(x,1,z,4,5,0xff480e,.74);drum(x-s*1.05,z,1.43,rust);
-      }else storage(x,z,k,j);
+      }else storage(x,z,k);
     }
     if(['fans','lock','pump','control','security','cold','cell','roller'].includes(k)){
-      for(const s of [-1,1])fan(s*5.75,3.76,-6.7,1.08);
+      for(const s of [-1,1]){
+        if(k==='fans')fan(s*3.86,3.55,-3.49,1.31);
+        else fan(s*5.75,3.76,-6.7,1.08);
+      }
     }
     if(k==='diner'||k==='grill'||k==='kitchen'||k==='drive'){
       for(const s of [-1,1]){

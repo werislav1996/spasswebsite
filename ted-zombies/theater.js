@@ -502,6 +502,39 @@ function gallery(p){
   }
 }
 function sideRooms(world,room,p,r,c){
+  if(r===3){
+    // The projectionist's repair station occupies the existing bench footprint.
+    const work=props.find(o=>o.r===r&&o.kind==='bench');
+    const desk=group(p,work.x-c.x,1.06,work.z-c.z);
+    box(desk,0,.01,0,work.w-.12,.02,work.d-.08,'#284843');
+    const machine=group(desk,-.41,0,0,-.29);
+    box(machine,0,.13,0,1.32,.26,.71,metal);
+    box(machine,0,.5,0,.98,.67,.57,'#648482');
+    for(const s of [-1,1]){
+      const spool=group(machine,s*.46,1.08,.16);
+      spool.rotation.x=pi/2;
+      drum(spool,0,0,0,.39,.09,brass);
+      drum(spool,0,0,0,.31,.11,metal);
+      drum(spool,0,0,0,.084,.19,brass);
+      for(let j=0;j<5;j++){
+        const a=j*tau/5;
+        drum(spool,Math.sin(a)*.206,0,Math.cos(a)*.206,.068,.12,'#939e98');
+      }
+    }
+    const lens=group(machine,.6,.44,0);
+    lens.rotation.z=pi/2;drum(lens,0,0,0,.18,.34,metal);
+    drum(lens,0,-.179,0,.113,.026,flat(ice));
+    for(let j=0;j<4;j++)box(machine,-.23,.41+j*.068,.29,.32,.025,.014,metal);
+    box(desk,1.07,.12,0,1.14,.23,.52,'#942e23');
+    box(desk,1.07,.25,0,1.19,.07,.56,metal);
+    box(desk,1.07,.11,.27,.24,.09,.03,brass);
+    // Cold task lighting set apart from the warm industrial ceiling strips.
+    for(const x of [-1.4,1.4])drum(desk,x,3.29,0,.024,1.26,metal);
+    box(desk,0,2.69,0,3.47,.19,.5,metal);
+    box(desk,0,2.57,0,3.28,.064,.44,flat(ice));
+    glow(desk,0,2.47,0,4,1.56,ice,.39);
+    panel(desk,0,3.13,.01,3.41,.73,plaque('Werkstatt',ice,'REX   •   35 MM'));
+  }
   if(r===7){
     for(const k of [-1,1]){
       const color=k<0?'#ffab52':'#91f3ff';
@@ -578,6 +611,37 @@ function sideRooms(world,room,p,r,c){
       panel(lockers,x,1.91,.23,.54,.23,plaque('0'+(j+4),cream));
     }
     panel(lockers,0,3.38,0,4.42,.78,plaque('Personal',gold,'DIENSTWEG   •   NUR MIT STROM'));
+    // Clocked-in cards, the late shift rota and a lit coffee urn. Keep the
+    // window, doors and floor entirely clear for the horde and players.
+    const board=group(lockers,-2.15,1.56,.28);
+    box(board,0,0,0,1.91,1.54,.075,brass);
+    box(board,0,0,.04,1.84,1.47,.027,'#613b2b');
+    panel(board,0,.51,.07,1.63,.37,plaque('Nachtschicht',cream));
+    for(let i=-2;i<=2;i++){
+      const u=i*.32,h=-.12+i%2*.064;
+      const card=group(board,u,h,.08);card.rotation.z=i*.042;
+      box(card,0,0,0,.27,.73,.03,i===1?'#ba6441':'#e1cd9e');
+      for(let j=0;j<5;j++)box(card,0,.18-j*.103,.02,.18,.023,.01,metal);
+      ball(card,0,.315,.036,.032,.032,.03,brass);
+    }
+    const clock=group(lockers,3.02,3.36,.12);
+    clock.rotation.x=pi/2;
+    drum(clock,0,0,0,.56,.12,metal);drum(clock,0,.06,0,.49,.04,flat('#ecc98f'));
+    for(let i=0;i<12;i++)box(clock,Math.cos(i*pi/6)*.42,.106,Math.sin(i*pi/6)*.42,.04,.03,.04,metal);
+    box(clock,0,.109,-.188,.039,.037,.39,metal);
+    box(clock,-.114,.11,.077,.29,.037,.042,metal).rotation.y=.59;
+    const counter=props.find(o=>o.r===r&&o.kind==='bench');
+    const cafe=group(p,counter.x-c.x,1.06,counter.z-c.z,counter.angle);
+    box(cafe,.28,.53,-.18,1.02,1.06,.82,'#903528');
+    box(cafe,.28,.43,.235,.84,.65,.04,metal);
+    box(cafe,.28,.75,.288,.86,.069,.109,brass);
+    panel(cafe,.28,.91,.246,.86,.213,plaque('Kaffee',cream));
+    for(const s of [-1,1])drum(cafe,.28+s*.21,.25,.39,.119,.21,'#ebddc2');
+    for(let i=0;i<3;i++)drum(cafe,-.71,.164+i*.21,.01,.248,.211,metal);
+    box(cafe,0,2.24,.04,2.55,.13,.41,brass);
+    for(const s of [-1,1])drum(cafe,s*1.07,3.06,0,.025,1.62,metal);
+    box(cafe,0,2.15,.06,2.44,.05,.33,flat(cream));
+    glow(cafe,0,2.05,.09,3,1.42,gold,.43);
     moviePoster(group(p,-4.81,0,3.8,pi/2),2);
   }
   if(!R.floor.outdoor(r))return;

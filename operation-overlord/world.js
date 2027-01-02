@@ -519,9 +519,20 @@ export function world(scene) {
     } else {
       for (let i = 0; i < 11; i++) item(2, 0xc89e56, u - 0.24 + i * 0.049, y + 0.33, z, 0.034, 0.21, 0.034, 0, pi / 2);
     }
-    const post = medical ? 13.52 : -3.75;
-    cube(wood, post, h(post,-90.19) + 1.77, -90.19, 0.063, 0.85, 0.063);
-    sign(medical ? 'SANITÄT' : 'MUNITION', post, -90.12, 2.06, 1.67);
+    // Mark the outside edge of each cache. The two boards face the beach
+    // and leave the view across the gap clear from behind the sandbags.
+    const post = medical ? 14.45 : -5.27, y0 = h(post,-90.2);
+    cube(wood, post, y0 + 1.71, -90.2, .083, .84, .083);
+    cube(wood, post, y0 + 1.96, -90.14, 1.54, .35, .081);
+    sign(medical ? 'SANITÄT' : 'MUNITION', post, -90.092, 1.96, 1.49);
+  }
+  // Pair the striped stakes at the shingle with those at the wire. They
+  // sit on the flanks of existing cover, outside the squad's walking lane.
+  for (const [x,z] of [[-.34,-90.2],[6.34,-90.2],[1.63,-104],[6.37,-104]]) {
+    const y=h(x,z), top=z===-104?1.78:2.22;
+    cube(wood,x,y+top/2,z,.114,top,.114);
+    for(let i=0;i<4;i++)
+      cube(i%2?0xa44028:0xf6e4b1,x,y+top-.08-i*.156,z,.121,.156,.121);
   }
   wire(-64, 2, -104);
   wire(2, 6, -104, 'breach');

@@ -609,6 +609,22 @@
       }
     }
     [farm, valley, tomb, diner, alps, jungle, factory, carrier][id]();
+    // Paint the actual threshold of every crossing, including service lanes.
+    // Dark edging keeps the inlays legible on snow and sand. Use the existing
+    // district batch and the local gradient instead of adding decal meshes.
+    for (const a of map.floors) {
+      if (!a.link) continue;
+      const z = a.z + a.d / 2 - 2;
+      const alternate = a.bypass || (a.link === 2 && map.runways[1] === a);
+      const paint = alternate ? cold : [pale, ivory, brass, amber, 0xff8036, brass, amber, 0xff7749][id];
+      for (const s of sides) {
+        for (let i = 0; i < 2; i++) {
+          const x = a.x + s * 1.75, v = z + 3 + i * 1.75;
+          seam(night, a.x, v, x, v + 1.06, 0.79, 0.112);
+          seam(paint, a.x, v, x, v + 1.06, 0.42, 0.134);
+        }
+      }
+    }
   }
   ST.passages = passages;
 })();

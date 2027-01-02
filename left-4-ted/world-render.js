@@ -655,7 +655,8 @@
           fog.material.opacity=Math.min(snow?.54:.33,(d-3)*.052);
         }
       }
-      particles.visible=!inside;
+      // Die Markthalle ist seitlich offen, aber die Laufwege sind überdacht.
+      particles.visible=!inside&&q.bend?.theme!=='market';
       if(!particles.visible)return;
       particles.position.copy(p);
       const len=(low?Math.floor(count*.32):count)*stride,step=steady?dt*.48:dt;

@@ -243,6 +243,10 @@
       if (mode === 'campaign')
         g.pending.push({ when: 3.7, who: ['martin', 'diana', 'lara'][id % 3], text: map.m.intro });
     }
+    // The valley starts exactly on a terrace edge. Some WebGL renderers
+    // stretch that floor across the view when both end vertices have w=0.
+    // Step 2 cm into the overlap, including on old first-room saves.
+    if (id === 1 && mode === 'campaign' && !g.area && g.p.z === map.floors[0].d / 2) g.p.z -= 0.02;
     enter(g, g.area, !!save);
     return g;
   }

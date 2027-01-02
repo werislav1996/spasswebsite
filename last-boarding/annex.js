@@ -107,16 +107,16 @@ window.buildStaffWing=function({T,scene,contacts,box,round,block,sign,lamp,navy,
 };
 
 // A second moving partition reveals the flight deck during the final call.
-window.buildFlightDeck=function({T,scene,box,round,lamp,sign,navy,cream,steel,teal,gold,rise,jetZ}){
-  const side=-Math.PI/2,wood=0x9c6652;
+window.buildFlightDeck=function({T,scene,box,round,lamp,sign,navy,cream,steel,teal,gold,rise,jetZ,deckPlan}){
+  const side=-Math.PI/2,wood=0x9c6652,door=deckPlan.door;
   const metal=new T.MeshLambertMaterial({color:0x264456});
   const doors=[];
   for(const dir of [-1,1]){
-    box(8.84,4.08,jetZ+1.68*dir,.24,2.86,1.44,navy);
-    box(8.68,4.08,jetZ+1.46*dir,.085,2.86,.038,gold);
-    box(8.71,4.08,jetZ+.99*dir,.09,2.86,.072,steel);
+    box(door,4.08,jetZ+1.68*dir,.24,2.86,1.44,navy);
+    box(door-.16,4.08,jetZ+1.46*dir,.085,2.86,.038,gold);
+    box(door-.13,4.08,jetZ+.99*dir,.09,2.86,.072,steel);
     const m=new T.Mesh(new T.BoxGeometry(.12,2.64,.99),metal);
-    m.position.set(8.86,4.06,jetZ+dir*.49);
+    m.position.set(door+.02,4.06,jetZ+dir*.49);
     scene.add(m);doors.push(m);
     // Wider, high-backed seats and walnut trim for the forward cabin.
     for(let i=0;i<4;i++){
@@ -136,21 +136,26 @@ window.buildFlightDeck=function({T,scene,box,round,lamp,sign,navy,cream,steel,te
     lamp(11.7,4.84,z,.24,.66);
     for(let i=0;i<7;i++)box(12.15,3.26,z-.56+i*.16,.14,.06,.09,i%3===0?gold:teal);
   }
-  box(8.84,5.34,jetZ,.38,.66,3.02,navy);
-  sign('01   /   COCKPIT',8.61,5.1,jetZ,1.8,.34,'#132133','#ffcc61',side);
-  sign('KABINE   /   03',9.066,5.1,jetZ,1.8,.34,'#132133','#ffcc61',-side);
+  box(door,5.34,jetZ,.38,.66,3.02,navy);
+  sign('01   /   COCKPIT',door-.23,5.1,jetZ,1.8,.34,'#132133','#ffcc61',side);
+  sign('KABINE   /   03',door+.226,5.1,jetZ,1.8,.34,'#132133','#ffcc61',-side);
   for(const dir of [-1,1]){
-    box(8.616,4.027,jetZ+dir*1.105,.071,2.671,.115,0x839593);
-    box(8.566,4.721,jetZ+dir*1.105,.025,.616,.068,0xffdb86,0,0,0,false);
-    for(let j=0;j<4;j++)box(8.616,3.006+.081*j,jetZ+dir*1.56,.062,.034,.483,0x132332);
+    box(door-.224,4.027,jetZ+dir*1.105,.071,2.671,.115,0x839593);
+    box(door-.274,4.721,jetZ+dir*1.105,.025,.616,.068,0xffdb86,0,0,0,false);
+    for(let j=0;j<4;j++)box(door-.224,3.006+.081*j,jetZ+dir*1.56,.062,.034,.483,0x132332);
   }
-  sign('BUSINESS    /    TED AIRWAYS',8.65,4.26,jetZ+1.38,.74,.25,'#063748','#ffde85',side);
-  const go=sign('↑   BOARDING',8.74,4.3,jetZ,1.52,.36,'#392231','#ffbd64',side);
+  sign('BUSINESS    /    TED AIRWAYS',door-.19,4.26,jetZ+1.38,.74,.25,'#063748','#ffde85',side);
+  const go=sign('↑   BOARDING',door-.1,4.3,jetZ,1.52,.36,'#392231','#ffbd64',side);
   const path=new T.MeshBasicMaterial({color:0xe8b741});
-  const lights=new T.InstancedMesh(new T.BoxGeometry(.3,.026,.05),path,36);
+  // Run the guide all the way to the suitcase. The last section is hidden
+  // until the cockpit opens, so it never points through the locked door.
+  const start=-5.6,spacing=.9;
+  const marks=1+Math.floor((deckPlan.caseX-start)/spacing);
+  const cabinMarks=1+Math.floor((door-.24-start)/spacing);
+  const lights=new T.InstancedMesh(new T.BoxGeometry(.3,.026,.05),path,marks*2);
   const o=new T.Object3D();let k=0;
-  for(let i=0;i<18;i++)for(const dir of [-1,1]){
-    o.position.set(-5.6+i*.9,rise+.068,jetZ+dir*.54);o.updateMatrix();
+  for(let i=0;i<marks;i++)for(const dir of [-1,1]){
+    o.position.set(start+i*spacing,rise+.068,jetZ+dir*.54);o.updateMatrix();
     lights.setMatrixAt(k++,o.matrix);
   }
   scene.add(lights);lights.visible=false;
@@ -163,6 +168,7 @@ window.buildFlightDeck=function({T,scene,box,round,lamp,sign,navy,cream,steel,te
       m.position.z+=(z-m.position.z)*(calm?1:Math.min(1,dt*6.8));
     }
     lights.visible=stage>=6;
+    lights.count=2*(open?marks:cabinMarks);
     if(lights.visible)path.color.setHex(stage===8?0x76fff1:open?0xff702b:0xffcd64).multiplyScalar(calm?1:.8+.2*Math.cos(clock*4));
   };
 };

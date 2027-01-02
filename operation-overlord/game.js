@@ -31,7 +31,10 @@ const g = {
   spread: boardingSpread(),
 };
 g.audio = sound(g);
-g.notice = (text, duration = 2.4) => (g.s.info = { text, until: g.s.t + duration });
+g.notice = (text, duration = 2.4, delay = 0) => {
+  const from = g.s.t + delay;
+  g.s.info = { text, from, until: from + duration };
+};
 g.say = (line) => {
   g.audio.speak(line);
   const [who, text] = line.split('|');

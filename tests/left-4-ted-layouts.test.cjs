@@ -113,6 +113,25 @@ for(const level of [2,6,8,0,1,3,4,5,7,9,10,11]){
     });
   }
 }
+test('Fischmarkt · beide Quergänge und die Mittelgasse zwischen den Kühltheken',()=>{
+  for(const lane of [null,0,1]){
+    const m=L4.map(1,campaign(1,lane)),nav=L4.nav(m,{open:{},stage:m.tasks.length});
+    const q=m.zones.find(q=>q.bend?.theme==='market'),{entry,sign,crossing,masses}=q.bend;
+    const at=u=>entry+u*sign;
+    for(const x of [at(13.2),crossing]){
+      assert.ok(walk(nav,{x,z:q.front-2.55},[{x,z:q.back+2.6}]));
+    }
+    assert.ok(walk(nav,{x:at(13.2),z:q.z},[{x:at(33.5),z:q.z}]));
+    const counters=masses.filter(b=>b.h<1.2);
+    assert.equal(counters.length,4);
+    for(const {x,z,d} of counters){
+      const a={x,z:z-d/2-.7},b={x,z:z+d/2+.7};
+      assert.ok(!walk(nav,a,[b]));
+      assert.ok(nav.sight(a,b));
+      assert.ok(!nav.sight({...a,eye:.86},{...b,eye:.86}));
+    }
+  }
+});
 test('Ungültige Kennungen lassen die Grundkarte und alle Gegenstands-IDs unverändert',()=>{
   const invalid=Object.freeze({lane:2,cache:'ammo',incident:'fremd'});
   for(let level=0;level<12;level++){

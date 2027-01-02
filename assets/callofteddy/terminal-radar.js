@@ -1,6 +1,6 @@
 /* Heading-up map of the public halls, connecting stairs, jet bridge and cabin.
    Player coordinates and obstacle half-extents come from the mission model. */
-window.createTerminalRadar=function createTerminalRadar(canvas,blocks){
+window.createTerminalRadar=function createTerminalRadar(canvas,blocks,sorter){
   'use strict';
   canvas.width=canvas.height=240;
   const g=canvas.getContext('2d'),tau=2*Math.PI,pixels=10,center=120;
@@ -11,12 +11,15 @@ window.createTerminalRadar=function createTerminalRadar(canvas,blocks){
   const fill=(x,z,w,d,c)=>{b.fillStyle=c;b.fillRect(x,z,w,d);};
   b.lineWidth=.18;b.strokeStyle='#b6c9bf';b.lineJoin='round';
   // One continuous perimeter leaves the three connecting doors visibly open.
-  const perimeter=[[-16,20],[16,20],[16,4],[2.14,4],[2.14,-5],[28,-5],[28,-19],
+  const l=sorter.x-sorter.half,r=sorter.x+sorter.half;
+  const perimeter=[[-16,20],[16,20],[16,4],[r,4],[r,-5],[28,-5],[28,-19],
     [-4.55,-19],[-4.55,-28], [10.8,-28],[10.8,-32.2],[-11.85,-32.2],[-11.85,-28],
     [-7.45,-28],[-7.45,-19],[-16,-19],[-16,-5],[-2.14,-5],[-2.14,4],[-16,4]];
   b.beginPath();
   for(const [x,z] of perimeter)b.lineTo(x,z);
-  b.closePath();b.fillStyle='#273e41';b.fill();b.stroke();
+  b.closePath();
+  b.moveTo(2.14,4);b.lineTo(2.14,-5);b.lineTo(l,-5);b.lineTo(l,4);b.closePath();
+  b.fillStyle='#273e41';b.fill();b.stroke();
   b.save();b.clip();
   fill(-16,-19,32,14,'#304748');fill(16,-19,12,14,'#464135');
   fill(-7.45,-28,2.9,9,'#3c5552');
@@ -24,6 +27,11 @@ window.createTerminalRadar=function createTerminalRadar(canvas,blocks){
   for(let z=-32;z<=20;z+=2)fill(-16,z,44,.045,'#bde0dc1a');
   for(let z=-4.6;z<4;z+=.66)fill(-2,z,4,.145,'#c9d29e98');
   fill(-.15,-5,.3,9,'#071a22');
+  fill(l,-5,r-l,9,'#716143');
+  for(let z=-4;z<4;z+=2){
+    b.beginPath();b.moveTo(l+.58,z+.5);b.lineTo(sorter.x,z-.32);b.lineTo(r-.58,z+.5);
+    b.lineWidth=.22;b.strokeStyle='#ffdb75';b.stroke();
+  }
   for(let x=-11;x<9;x+=1.28){
     if(x>-8.5&&x<-4.1)continue;
     fill(x-.4,-31.94,.87,1.06,'#78948e');

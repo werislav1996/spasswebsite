@@ -875,13 +875,14 @@
       ['guard',2.5,9.5,5.5,11.5],['scout',6.5,2.5,7.5,5.5],
       ['flanker',11.5,8.5,12.5,11.5],['guard',16.5,5.5,18.5,6.5],
       ['heavy',17.5,11.5,19.5,13.5],['scout',26.5,2.5,28.5,3.5],
-      ['flanker',24.5,10.5,25.5,12.5],['guard',17.5,16.5,18.5,17.5],
+      ['flanker',24.5,10.5,25.5,12.5],['guard',17.5,15.95,18.5,17.5],
       ['guard',26.5,16.5,28.5,18.5],['boss',22.5,15.5,20.5,17.5]
     ];
     const patrolRoutes=patrols.map(([,x,y,u,v])=>[[x,y],[u,y],[u,v],[x,v]]);
     const [ex,ey]=route[route.length-1],extraction={x:ex,y:ey};
     const s={
-      player:{...extraction,a:-.91,pitch:.11,hp:100},
+      // Keep the south patrol between the briefing and the touch controls.
+      player:{...extraction,a:-.68,pitch:.08,hp:100},
       enemies:patrols.map(([role,x,y],id)=>createEnemy(id,x,y,role)),
       pickups:[{x:4.5,y:14.5,type:'ammo',active:true},{x:2.5,y:5.5,type:'health',active:true},
         {x:12.5,y:14.5,type:'health',active:true},{x:16.5,y:9.5,type:'ammo',active:true},
@@ -2575,14 +2576,14 @@
     g.bezierCurveTo(278,206,258,253,217,262);
     g.bezierCurveTo(190,283,148,269,142,218);g.lineTo(136,196);g.closePath();
     g.clip();g.drawImage(images.ted,0,0,480,640);
-    return {canvas,face,x:7.82,y:16.98,lastFrame:-1};
+    return {canvas,face,x:8.46,y:16.98,lastFrame:-1};
   }
   function generalFrame(p){
     const ted=sprites.ted,s=game.s,t=s.time,frame=Math.floor(t*(tier===0?12:24));
     const returning=s.objective.collected;
     // A short patrol along the left of the briefing area keeps the route open.
     const phase=t*.84,travel=reducedMotion?0:(1-Math.cos(phase))*.5;
-    ted.x=7.82-travel*.29;ted.y=16.98+travel*.66;
+    ted.x=8.46-travel*.29;ted.y=16.98+travel*.66;
     if(returning){
       ted.greetAt??=t;
       const greet=reducedMotion?1:ease(0,1.2,t-ted.greetAt);

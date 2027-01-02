@@ -113,6 +113,24 @@ House.director = function(world,cast,audio,options) {
       new V((turn?1.46:.82)*side,h+(turn?-.14:.07),7.36),end];
     const gaze=[new V(0,h,-3.6),new V((turn?4.45:2.1)*side,h+.26,1.13),
       new V(-1.23*side,n===5?2.44:1.39,-2.42),new V(0,n===5?1.8:1.18,-3.6)];
+    if(c===2&&n===2){
+      // Approach the hanging container from the right, or track the
+      // specimens along the gallery. Keep the rescue and the gun in frame.
+      end.x=branch?-.89:1.07;
+      gaze[3].x=branch?.38:-.36;
+      if(options.calm){
+        // Follow the same line of sight without sweeping across the aisle.
+        for(const i of [1,2]){
+          path[i].x=end.x*i/3;
+          path[i].y=h;
+          gaze[i].x=gaze[3].x*i/3;
+        }
+      }else{
+        path[2].set(end.x*1.22,branch?1.64:1.39,7.36);
+        gaze[1].set(branch?3.54:-2.38,branch?1.89:2.83,1.47);
+        gaze[2].set(branch?2.15:-1.28,branch?1.54:2.22,-1.79);
+      }
+    }
     if(c===3&&n===1&&branch){
       // Hold the latch through the first legal shot, then follow the deck.
       gaze[1].set(-1.6,1.13,-1.36);gaze[2].set(...chapters[c].lowWater.room.lockAt);

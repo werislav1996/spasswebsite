@@ -122,6 +122,9 @@ function board(){
 // Two connected floors. The sloped walkway and the player use the same height function.
 const rise=2.7,grade=rise/9,angle=Math.atan(grade);
 function floorAt(z){return clamp((4-z)*grade,0,rise);}
+// Public stairs and the sorting gallery share a grade. The walkway between
+// the baggage rails is the eastern opening in the divider and radar.
+const sorter={x:11.54,half:1.46};
 box(0,-.16,12,32,.32,16,0xb2c0be);
 box(0,rise-.16,-12,32,.32,14,0xc1ceca);
 for(const [a,b,y] of [[4,20,0],[-19,-5,rise]]){
@@ -154,18 +157,21 @@ for(const x of [-16,16]){
   for(let z=x>0?-4:-19;z<=20;z+=3)box(x,4.4,z,.22,8.8,.18,steel);
   for(const y of [1,4.5,7])box(x,y,mid,.17,.14,length,steel);
   for(const z of [14,5,-7,-16]){
-    round(.82*x,4.3,z,.85,8.6,.85,cream);round(.82*x,4.5,z,.88,.4,.88,teal);
-    blocks.push({x:.82*x,z,w:.42,d:.42});
+    // Free the sightline between the flight board and the sorting entrance.
+    const u=x>0&&(z===5||z===-7)?15.48:.82*x;
+    round(u,4.3,z,.85,8.6,.85,cream);round(u,4.5,z,.88,.4,.88,teal);
+    blocks.push({x:u,z,w:.42,d:.42});
   }
 }
 box(0,4.35,20.1,32,8.7,.2,teal);
 sign('←   ANKUNFT    /    ARRIVALS',0,3,19.97,7,.83,'#102d46','#ffd16e',pi);
-for(const x of [-9.15,9.15]){
-  box(x,1,-.5,13.7,2,9,0x526170);
-  box(x,2.38,-.48,13.7,.64,9,0xc7bca2);
-  box(x,1.43,4.04,13.7,2.86,.13,navy);
-  box(x,3.26,-5,13.7,.12,.14,steel);
-  windowWall(x,3,-5,13.7,.6);
+for(const [start,end] of [[-16,-2.3],[2.3,sorter.x-sorter.half]]){
+  const x=(start+end)/2,w=end-start;
+  box(x,1,-.5,w,2,9,0x526170);
+  box(x,2.38,-.48,w,.64,9,0xc7bca2);
+  box(x,1.43,4.04,w,2.86,.13,navy);
+  box(x,3.26,-5,w,.12,.14,steel);
+  windowWall(x,3,-5,w,.6);
 }
 for(const x of [-2.24,2.24,0]){
   box(x,2,-.5,.13,1.25,Math.hypot(9,rise),steel,angle);
@@ -203,10 +209,10 @@ for(let i=0;i<4;i++){
 sign('✈    TED AIRWAYS',-8.6,2.04,4.14,7.3,1.24,'#004952','#ffdc7d');
 sign('GEPÄCK   /   BAGGAGE',-9,.72,4.14,5,.62);
 block(7,4.34,5.7,.72,4.2,navy);const updateBoard=board();
-seats(9,0,10,6);seats(9,0,13,6);seats(9,0,16,6);
-for(const [x,z] of [[-13,11.8],[-3,7],[11,6],[5,15],[-10,-8],[3,-15],[11,-16]])plant(x,floorAt(z),z);
+seats(5.6,0,16.6,4);
+for(const [x,z] of [[-13,11.8],[-3,7],[14.6,16.5],[3.2,15.4],[-10,-8],[3,-15],[11,-16]])plant(x,floorAt(z),z);
 // Gate level and glazed boarding bridge.
-for(let z of [-9,-12,-15])seats(6,rise,z,6);
+seats(6,rise,-16.5,5);
 seats(-11,rise,-12,4);
 sign('SHOPPING   →',2.65,5.85,-8.8,3.7,.68,'#18354a','#ffc453');
 for(const x of [1.2,4])box(x,7.44,-8.85,.032,2.56,.032,steel);
@@ -294,7 +300,7 @@ for(let i=0;i<25;i++){
   orb(Math.cos(a)*73,0,Math.sin(a)*73-8,39,12+(i*73)%23,38,0x788c9d);
   orb(60*Math.cos(a),18+(i%6)*3,60*Math.sin(a),24,2.2,13,0xf2f6fa);
 }
-const facilities={T,scene,box,round,orb,block,sign,picture,paper,shadow,lamp,plant,windowWall,steel,cream,navy,teal,gold,rise,jetZ};
+const facilities={T,scene,box,round,orb,block,sign,picture,paper,shadow,lamp,plant,windowWall,steel,cream,navy,teal,gold,rise,jetZ,sorter,floorAt};
 const lobby=buildLobby(facilities),apron=buildApron(facilities),shops=buildConcourse(facilities);
 bake();
 // Keep aim assistance independent of cosmetic impacts. Actors, decals and
@@ -355,12 +361,17 @@ function carryCase(){
 const general=createGeneralTed({T,scene,shadow,paper,calm});
 let search=false,action=0,gateTime=0,tedTalking=0,returnStart=0,searchStart=0;
 const baggage=['Gelben Koffer an Band 01 prüfen',0,0,2.33];
-const currentTask=()=>search?baggage:tasks[stage];
+const stairExit=[-1.1,1.1].map(x=>['Rolltreppe bis zum Ausgang',x,-6.52,1.13]);
+function currentTask(){
+  if(search)return baggage;
+  if(stage===3&&player.x<5)return stairExit[player.x<0?0:1];
+  return tasks[stage];
+}
 const tasks=[
   ['Gepäckschein an Schalter 03',-6.15,10.73,1.75],
   ['Flug TED 141 auf der Tafel suchen',7,5.7,1.95],
-  ['Über die Rolltreppe zu Gate B7',1.1,4.3,1.24],
-  ['Oben aussteigen',1.1,-5.65,1.44],
+  ['Über die Gepäcksortierung zu B7',sorter.x,3.16,.94],
+  ['Dem Förderband nach oben folgen',sorter.x,-6.49,1.14],
   ['Bordpass bei Ted an Gate B7 scannen',-6,-17.8,1.64],
   ['Durch die Brücke ins Flugzeug',-6,jetZ,.54],
   ['Kapitänin Diana stoppen',8,jetZ,0],
@@ -373,7 +384,7 @@ const calls=[
   'General Ted · Martin! Hol meinen Gepäckschein an Schalter 03.',
   'General Ted · Bordpass gefunden! Schau auf der Tafel nach dem Gate.',
   'Abflug · TED 141 nach Mallorca. Neues Gate B7.',
-  'General Ted · Nimm die Rolltreppe nach oben.',
+  'General Ted · Oben geht’s nach links zu B7.',
   'General Ted · Links zum Gate. Rechts gibt’s bei Martin Burger einen Bonus.',
   'General Ted · Gate offen. Ich folge dir an Bord.',
   'General Ted · Nach rechts! Diana hat schon zwei Dosen geöffnet.',
@@ -441,7 +452,7 @@ $('audio').onclick=()=>{
   $('audio').setAttribute('aria-pressed',!muted);if(muted)speech?.cancel();
   if(output)output.gain.setTargetAtTime(muted?0:1,context.currentTime,.004);
 };
-const radar=createTerminalRadar($('map'),blocks);
+const radar=createTerminalRadar($('map'),blocks,sorter);
 const headings=['N','NO','O','SO','S','SW','W','NW'];
 const shapes=['M1 9h20V6h29V3h10v3h11l5 3 21-4v12H77l-5-4H60l-2 9h-7l1-10h-8l3 10h-9l-4-10H1z','M15 9h11V5h18V2h12v3h15v4h15v4H68l-5 3-2 6H52l1-9H42v8h-6l-4-8H15z'];
 function label(id,value){
@@ -518,7 +529,9 @@ function chapterCue(){
   chapterTime=clock;
   const i=chapterAt[stage];
   $('ribbon').textContent='0'+(i+1)+'   /   '+chapters[i];
-  $('ribbon').hidden=false;chime();
+  // The departures board reveals the flight number right beneath the
+  // central banner. Keep this chapter cue inside the objective instead.
+  $('ribbon').hidden=i===2;chime();
 }
 // Chapter progress belongs to this tab. Validate the spawn against the
 // checkpoint's own stage before using it, including the boarding gate.
@@ -578,7 +591,8 @@ function updateObjective(){
   const carrying=stage===8;
   $('hud').classList.toggle('carry',carrying);$('touch').classList.toggle('carry',carrying);
   $('action').hidden=true;
-  $('objective').querySelector('b').textContent='TED 141   /   '+(search?'GEPÄCKBAND':['CHECK-IN','ABFLUG','AUFGANG','AUFGANG','GATE B7','BOARDING','KABINE','KABINE','ÜBERGABE'][stage]);
+  const area=search?'GEPÄCKBAND':['CHECK-IN','ABFLUG','GATE B7','AUFGANG','GATE B7','BOARDING','KABINE','KABINE','ÜBERGABE'][stage];
+  $('objective').querySelector('b').textContent=(stage===2?'03':'TED 141')+'   /   '+area;
   $('objective').querySelector('span').textContent=currentTask()[0];
 }
 function advance(){
@@ -611,7 +625,10 @@ function advance(){
 function walkable(x,z,atStage=stage){
   if(z>19.62||x< -15.6||x>27.6)return false;
   if(x>15.6&&(z< -18.64||z> -5.35))return false;
-  if(z<4.31&&z>-5.32&&(Math.abs(x)>1.86||Math.abs(x)<.31))return false;
+  if(z<4.31&&z>-5.32){
+    const stairs=Math.abs(x)<=1.86&&Math.abs(x)>=.31;
+    if(!stairs&&Math.abs(x-sorter.x)>sorter.half-.36)return false;
+  }
   if(atStage<5&&z< -18.57)return false;
   if(atStage>=6&&z>-28.3&&z<-27.6)return false;
   if(z<-18.64){
@@ -689,7 +706,7 @@ function move(dt){
     if(metal)sound(520,180,.042,.009);
     if(stage===8)sound(610,320,.04,.009);
   }
-  if(p.z<4.31&&p.z>-5.35&&walkable(p.x,p.z-dt*1.7))p.z-=dt*1.7;
+  if(Math.abs(p.x)<2&&p.z<4.31&&p.z>-5.35&&walkable(p.x,p.z-dt*1.7))p.z-=dt*1.7;
   pointCamera();
 }
 function cancelBuffer(){
@@ -960,7 +977,7 @@ function step(dt){
   }
   const [,x,z,r]=currentTask();
   const near=Math.hypot(player.x-x,player.z-z)<r;
-  const onLift=(stage===2&&player.z<4.25)||(stage===3&&player.z<=-5.26);
+  const onLift=(stage===2&&player.z<4.25)||(stage===3&&player.z<=-5.34);
   const inAisle=stage===5&&Math.abs(player.z-jetZ)<.54&&Math.abs(player.x+6)<1.4;
   const scan=search||stage===4||stage===8;
   if(scan){
@@ -1129,7 +1146,7 @@ function draw(ms){
   if(mode==='play')measure(elapsed);
   const dt=Math.min(.065,elapsed);last=ms;
   if(mode==='play'){
-    $('ribbon').hidden=clock-chapterTime>2.2;
+    $('ribbon').hidden=chapterAt[stage]===2||clock-chapterTime>2.2;
     ticket.visible=stage===0&&!search;bonusLabel.visible=!bonus;
     if(!calm)ticket.position.y=1.56+.065*Math.sin(clock*3);
     cabinDoor.visible=stage>=6;

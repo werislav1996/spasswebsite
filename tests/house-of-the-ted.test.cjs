@@ -34,6 +34,27 @@ function setup(gun = 3, variant = false) {
   return {g, p, w, sounds, cues};
 }
 
+test('Freight and ice gallery use opposite sides of a clear central aisle', () => {
+  const {g} = setup();
+  for (const branch of [false, true]) {
+    g.options.calm = false;
+    const normal = g.railFor(2, 2, branch);
+    g.options.calm = true;
+    const calm = g.railFor(2, 2, branch);
+    assert.ok(branch ? normal.end.x < -.6 : normal.end.x > .6);
+    assert.deepEqual(calm.end, normal.end);
+    close(calm.gaze.getPoint(1).distanceTo(normal.gaze.getPoint(1)), 0);
+    let prev = 0;
+    for (let i = 0; i <= 30; i++) {
+      const u = i / 30;
+      const x = Math.abs(calm.path.getPoint(u).x);
+      assert.ok(x >= prev && x < 1.2);
+      assert.ok(Math.abs(normal.path.getPoint(u).x) < 1.6);
+      prev = x;
+    }
+  }
+});
+
 const steps = [30, 60, 90, 120, 144].map(hz => [hz + ' Hz', [1/hz]]);
 steps.push(['8/17/33/100 ms', [.008, .017, .033, .100]]);
 const automatic = [1, 3, 5, 6];

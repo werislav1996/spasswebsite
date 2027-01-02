@@ -18920,6 +18920,143 @@ void main() {
       }
       batch.add(g, tint, 0, 0, 0, 1, 1, 1, 'sunbeam');
     }
+    // The two bases share the same cover and 2.3 m opening. Build the relief
+    // outwards from each jamb, mirrored across both the lane and the arena.
+    // Everything goes into the existing static batches, also on touch devices.
+    function portal(x, z, w, h, d, team) {
+      const side = Math.sign(z), edge = Math.abs(z) - d / 2, tc = teams[team];
+      const at = (u) => (edge + u) * side;
+      const brass = 0xd69d4c, ink = 0x17202b, frost = 0xccecff;
+      const jamb = [white, brass, 0xdd7021, 0xff4fcd, frost, 0x629779, accent, 0xfbb952][id];
+      // Covers remain rectangular. The inside reveals identify the exit even
+      // when the camera starts beside the wall and cannot see its front.
+      box(ink, x, h / 2, at(0), w + 0.05, h, 0.08);
+      box(jamb, x, h / 2, at(-0.041), 0.56, h - 0.18, 0.034, id === 5 || id === 7 ? 'stone' : 'lit');
+      for (const y of [0.28, h - 0.28]) box(tc, x, y, at(0.18), w + 0.16, 0.2, 0.52, 'lit');
+      // Short, high returns only. Keep the central view along the range clear.
+      if (id === 0 || id === 3 || id === 4) {
+        const y = h - (id === 4 ? 0.54 : 0.84);
+        beam(iron, [x, y, at(0.1)], [x, h - 0.08, at(-0.74)], 0.22);
+        beam(jamb, [x, y - 0.1, at(0.07)], [x, h - 0.2, at(-0.77)], 0.069, 'lit');
+      }
+      for (const face of S) {
+        const plane = x + face * w * 0.5;
+        const panel = (c, u, y, span, height, depth, style = 'mat', tilt = 0) =>
+          box(c, plane + face * (depth - 0.035), y, at(u), 0.07, height, span, style, side * tilt);
+        const rail = (c, u, y, v, top, radius, depth, style = 'mat') =>
+          panel(c, (u + v) / 2, (y + top) / 2, Math.hypot(v - u, top - y), radius,
+            depth, style, -Math.atan2(top - y, v - u));
+        // Both sight lines retain the team colour and the outside team sign.
+        panel(tc, 4.24, 1.65, 4.67, 1.94, 0.04, stone ? 'stone' : 'plates');
+        panel(tc, 4.24, 2.67, 4.67, 0.088, 0.058, 'lit');
+        if (face === -Math.sign(x))
+          sign(plane + face * 0.108, 1.65, at(4.24), team ? 'B  02' : 'R  01',
+            3.7, PI / 2, team ? '#173275' : '#761922', '#fff1d9');
+        switch (id) {
+          case 0: // Orbital Divide – sealed white pressure frame and cyan guidance lights.
+            panel(ink, 0.79, h / 2, 1.58, h, 0.034);
+            panel(white, 0.58, 1.97, 0.84, 3.54, 0.072, 'plates');
+            panel(accent, 0.18, 2.02, 0.1, 3.18, 0.097, 'lit');
+            for (const y of [0.76, 1.06, 2.95, 3.25]) panel(ink, 0.74, y, 0.46, 0.106, 0.11);
+            rail(white, 0.45, 3.52, 1.88, 4.64, 0.6, 0.081);
+            rail(accent, 1.16, 3.38, 2.13, 4.14, 0.11, 0.1, 'lit');
+            panel(white, 4.4, 4.58, 5.36, 0.41, 0.076);
+            for (let i = 0; i < 3; i++) panel(tc, 2.72 + i * 0.7, 3.5, 0.46, 0.19, 0.071, 'lit');
+            break;
+          case 1: // Iron Cathedral – twin lancets with leaded glass.
+            for (const u of [0.81, 6.66]) {
+              panel(0x30283b, u, 3.31, 1.6, 6.62, 0.032, 'stone');
+              panel(0xffffff, u, 2.54, 1.14, 3.14, 0.052, 'rose');
+              panel(ink, u, 2.6, 0.08, 3.28, 0.084);
+              for (const s of S) {
+                panel(brass, u + s * 0.64, 2.19, 0.14, 4.38, 0.126);
+                rail(brass, u + s * 0.64, 4.36, u, 5.66, 0.16, 0.124);
+              }
+              panel(accent, u, 4.55, 0.42, 0.42, 0.095, 'lit', PI / 4);
+              panel(brass, u, 0.78, 1.59, 0.23, 0.151);
+            }
+            for (const s of S) rail(brass, 3.75, 6.81, 3.75 + s * 2.11, 4.48, 0.24, 0.07, 'stone');
+            break;
+          case 2: // Magma Foundry – molten channels recessed behind steel clamps.
+            panel(ink, 0.83, 3, 1.64, 6, 0.039, 'plates');
+            for (const u of [0.39, 1.18]) {
+              panel(0xf7440b, u, 3, 0.49, 5.79, 0.069, 'lit');
+              panel(0xffd061, u, 3, 0.18, 5.73, 0.09, 'lit');
+            }
+            for (let i = 0; i < 5; i++) {
+              panel(iron, 0.83, 0.38 + i * 1.31, 1.67, 0.35, 0.13, 'plates');
+              panel(0xdf9753, 0.83, 0.48 + i * 1.31, 1.68, 0.07, 0.147);
+            }
+            panel(white, 4.56, 0.32, 5.51, 0.46, 0.068, 'hazard');
+            for (let i = 0; i < 6; i++) rail(accent, i * 0.6 + 2, 3.44, i * 0.6 + 2.43, 4.26, 0.23, 0.104, 'lit');
+            break;
+          case 3: // Skyline 2099 – luminous stepped skyscrapers on midnight glass.
+            panel(0x0f132f, 0.87, h / 2, 1.74, h, 0.03);
+            for (let j = 0; j < 4; j++) {
+              const u = 0.26 + j * 0.4, y = 3.97 - j * 0.33;
+              panel(j % 2 ? accent : jamb, u, y / 2, 0.14, y, 0.062, 'lit');
+              panel(j % 2 ? accent : jamb, u + 0.14, y, 0.42, 0.092, 0.072, 'lit');
+            }
+            for (let j = 0; j < 10; j++) {
+              const span = 0.24 + 0.55 * Math.sin(j * 1.3) ** 2;
+              panel(j % 2 ? 0xf077ee : accent, 2.1 + j * 0.52, 3.1 + span / 2, 0.32, span, 0.051, 'lit');
+            }
+            panel(0xf568da, 3.75, 0.2, 7.5, 0.1, 0.08, 'lit');
+            break;
+          case 4: // Polar Front – frost-rimmed blast door, rescue stripes and icicles.
+            panel(0xd4edff, 0.95, 2, 1.87, 4, 0.04, 'snow');
+            panel(0x377aab, 0.66, 2, 0.69, 4, 0.073);
+            for (let j = 0; j < 4; j++)
+              rail(white, 0.3, 0.66 + j * 0.62, 1.03, 0.97 + j * 0.62, 0.23, 0.099, 'lit');
+            panel(frost, 3.75, 3.78, 7.5, 0.44, 0.142, 'snow');
+            for (let i = 0; i < 12; i++) {
+              const length = 0.21 + 0.63 * Math.cos(i * 2.1) ** 2;
+              cone(frost, plane + face * 0.086, 3.63 - length / 2, at(0.37 + i * 0.6),
+                0.16, length, 0.33, 'mat', PI);
+            }
+            break;
+          case 5: // Sunken Temple – mossy stepped jambs and jade inlays.
+            for (let j = 0; j < 7; j++) {
+              const span = j % 2 ? 1.42 : 1.67, y = 0.44 + j * 0.84;
+              panel(j % 2 ? 0x65917b : 0x8e9e74, span / 2, y, span, 0.78, 0.11, 'stone');
+              panel(dark, 0.69, y, 0.51, 0.51, 0.13, 'mat', PI / 4);
+              panel(accent, 0.69, y, 0.29, 0.29, 0.155, 'lit', PI / 4);
+            }
+            for (let j = 0; j < 4; j++) {
+              const span = 4.8 - 0.92 * j, y = 5.8 - 0.64 * j;
+              panel(dark, 4, y, span, 0.61, 0.071, 'stone');
+              panel(0x52cea1, 4, y - 0.21, span, 0.128, 0.097, 'lit');
+            }
+            break;
+          case 6: // Reactor Nine – split conductor behind ceramic insulators.
+            panel(ink, 0.93, h / 2, 1.85, h, 0.04);
+            for (const u of [0.53, 1.18]) {
+              panel(0x4562fa, u, h / 2, 0.45, h, 0.065, 'lit');
+              panel(accent, u, h / 2, 0.15, h, 0.078, 'lit');
+            }
+            for (let j = 0; j < 11; j++) {
+              const span = 1.24 + Math.cos(j * PI / 5) * 0.49;
+              panel(0x536387, 0.87, 0.22 + j * 0.4, span, 0.17, 0.13, 'plates');
+              panel(j % 5 ? accent : white, 0.87, 0.27 + j * 0.4, span, 0.031, 0.151, 'lit');
+            }
+            panel(accent, 4.42, 3.92, 5.96, 0.09, 0.067, 'lit');
+            break;
+          case 7: // Desert Citadel – stepped stonework and a gilded solar standard.
+            panel(0xb65a35, 0.98, h / 2, 1.96, h, 0.041, 'stone');
+            panel(tc, 0.96, 4.44, 1.43, 5.12, 0.057);
+            panel(tc, 0.96, 1.87, 1.01, 1.01, 0.058, 'mat', PI / 4);
+            for (const u of [0.31, 1.61]) panel(brass, u, 4.47, 0.081, 5.05, 0.091);
+            panel(jamb, 0.96, 2.85, 0.51, 0.51, 0.1, 'lit', PI / 4);
+            for (let i = 0; i < 8; i++) {
+              const a = i * PI / 4;
+              panel(brass, 0.96 + Math.sin(a) * 0.53, 2.85 + Math.cos(a) * 0.53, 0.092, 0.27, 0.12, 'mat', a);
+            }
+            for (let i = 0; i < 4; i++)
+              panel(i % 2 ? metal : 0xbc7b49, 4.45, 4.61 + i * 0.67, 2.1 + i * 0.98, 0.59, 0.125, 'stone');
+            break;
+        }
+      }
+    }
     function deck({ x, y, z, w, h, d, style: k, team }) {
       if (k === 'support') return;
       const top = y + h / 2,
@@ -18971,8 +19108,9 @@ void main() {
       else if (w > 2 && d > 2 && !['towers', 'glass', 'pillar', 'column', 'rock'].includes(k))
         floor(tint, key, x, y, z, w, h, d);
       else box(tint, x, y, z, w, h, d, key);
+      if (k === 'gate') return portal(x, z, w, h, d, team);
       if (k === 'towers') box(metal, x, top - 0.09, z, w + 0.01, 0.2, d + 0.01, 'deck');
-      if (['wall', 'back', 'gate', 'screen', 'vent', 'apse'].includes(k)) {
+      if (['wall', 'back', 'screen', 'vent', 'apse'].includes(k)) {
         for (const j of S) {
           // Sichtbare Füllungen zwischen den Eckprofilen.
           for (const sign of S) {
@@ -19007,10 +19145,10 @@ void main() {
           }
           // Die Sichtflächen der beiden Basen bekommen abgestufte Portalprofile.
           // Alle Verkleidungen sitzen in oder unmittelbar auf der Kollisionswand.
-          if (k === 'gate' || k === 'back') {
+          if (k === 'back') {
             const dir = -Math.sign(x),
               face = x + dir * (w / 2 + 0.041),
-              offset = k === 'gate' ? 2.84 : 6.51;
+              offset = 6.51;
             const antique = stone || id === 1,
               tone = antique ? 0xc69052 : 0x849cb1,
               faceMat = antique ? 'stone' : 'plates';
@@ -19042,46 +19180,23 @@ void main() {
                     i === 1 ? 'lit' : 'plates',
                   );
               }
-              if (k === 'back') {
-                box(tone, face, y, z + j * 3.38, 0.11, h - 0.83, 0.21, faceMat);
-                box(tc, face + dir * 0.058, y, z + j * 3.38, 0.08, h * 0.56, 0.067, 'lit');
-                for (let n = 0; n < 6; n++)
-                  box(
-                    antique ? tone : iron,
-                    face,
-                    bottom + 0.63 + n * 0.26,
-                    z + j * 4.91,
-                    0.18,
-                    0.14,
-                    1.88,
-                    faceMat,
-                    0.0,
-                    0.0,
-                    dir * 0.34,
-                  );
-              }
+              box(tone, face, y, z + j * 3.38, 0.11, h - 0.83, 0.21, faceMat);
+              box(tc, face + dir * 0.058, y, z + j * 3.38, 0.08, h * 0.56, 0.067, 'lit');
+              for (let n = 0; n < 6; n++)
+                box(
+                  antique ? tone : iron,
+                  face,
+                  bottom + 0.63 + n * 0.26,
+                  z + j * 4.91,
+                  0.18,
+                  0.14,
+                  1.88,
+                  faceMat,
+                  0.0,
+                  0.0,
+                  dir * 0.34,
+                );
             }
-            if (k === 'gate') {
-              const cy = top - h * 0.26;
-              box(dark, face + dir * 0.016, cy, z, 0.162, 0.94, 0.94, 'mat', PI / 4);
-              box(tc, face + dir * 0.098, cy, z, 0.071, 0.69, 0.69, 'lit', PI / 4);
-              box(iron, face + dir * 0.142, cy, z, 0.073, 0.37, 0.37, 'mat', PI / 4);
-            }
-          }
-          if (k === 'gate') {
-            for (const j of S) box(tc, x + j * (w / 2 + 0.04), bottom + 1.7, z, 0.09, 2.2, d * 0.66, 'plates');
-            sign(
-              x - Math.sign(x) * (w * 0.5 + 0.1),
-              bottom + 1.65,
-              z,
-              team ? 'B  02' : 'R  01',
-              3.7,
-              PI / 2,
-              team ? '#173275' : '#761922',
-              '#fff1d9',
-            );
-          }
-          if (k === 'back') {
             sign(
               x - Math.sign(x) * 0.29,
               2.45,
@@ -19139,12 +19254,7 @@ void main() {
         }
       }
       if (k === 'base') {
-        const dist = map.distance,
-          dir = Math.sign(x);
-        for (const s of S) {
-          box(tc, x, top + 0.022, z + s * 1.6, 10, 0.026, 0.12, 'lit');
-          box(tc, x - dir * 4.8, top + 3.6, z + s * 2, 0.24, 0.18, 4.1, 'lit');
-        }
+        for (const s of S) box(tc, x, top + 0.022, z + s * 1.6, 10, 0.026, 0.12, 'lit');
         tube(iron, x, top + 0.04, z, 2.55, 0.08, 2.55);
         ring(tc, x, top + 0.09, z, 2.3, 2.3, 0.15, 'lit', PI / 2);
       }

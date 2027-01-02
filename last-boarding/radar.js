@@ -1,6 +1,6 @@
 /* Heading-up map of the public halls, connecting stairs, jet bridge and cabin.
    Player coordinates and obstacle half-extents come from the mission model. */
-window.createTerminalRadar=function createTerminalRadar(canvas,blocks){
+window.createTerminalRadar=function createTerminalRadar(canvas,blocks,deck){
   'use strict';
   canvas.width=canvas.height=240;
   const g=canvas.getContext('2d'),tau=2*Math.PI,pixels=10,center=120;
@@ -12,7 +12,7 @@ window.createTerminalRadar=function createTerminalRadar(canvas,blocks){
   b.lineWidth=.18;b.strokeStyle='#b6c9bf';b.lineJoin='round';
   // One continuous perimeter leaves the three connecting doors visibly open.
   const perimeter=[[-16,20],[16,20],[16,4],[2.14,4],[2.14,-5],[28,-5],[28,-19],
-    [-4.55,-19],[-4.55,-28], [10.8,-28],[10.8,-32.2],[-11.85,-32.2],[-11.85,-28],
+    [-4.55,-19],[-4.55,-28], [deck.limit,-28],[deck.limit,-32.2],[-11.85,-32.2],[-11.85,-28],
     [-7.45,-28],[-7.45,-19],[-16,-19],[-16,-12.3],[-16.3,-12.3],[-16.3,-18],[-29,-18],[-29,-6],[-16.3,-6],[-16.3,-8.55],[-16,-8.55],[-16,-5],[-2.14,-5],[-2.14,4],[-16,4]];
   b.beginPath();
   for(const [x,z] of perimeter)b.lineTo(x,z);
@@ -25,7 +25,13 @@ window.createTerminalRadar=function createTerminalRadar(canvas,blocks){
   for(let z=-32;z<=20;z+=2)fill(-16,z,44,.045,'#bde0dc1a');
   for(let z=-4.6;z<4;z+=.66)fill(-2,z,4,.145,'#c9d29e98');
   fill(-.15,-5,.3,9,'#071a22');
-  for(let x=-11;x<9;x+=1.28){
+  // The narrower destination colour begins at the actual flight deck door.
+  fill(deck.door,-32.2,deck.limit-deck.door,4.2,'#755328');
+  for(const z of [-32.12,-29.24]){
+    fill(deck.door,z,.24,1.16,'#ffd273');
+    fill(deck.door+.83,z,.9,.98,'#ab925b');
+  }
+  for(let x=-11;x<deck.door-.4;x+=1.28){
     if(x>-8.5&&x<-4.1)continue;
     fill(x-.4,-31.94,.87,1.06,'#78948e');
     fill(x-.4,-29.32,.87,1.06,'#78948e');
@@ -116,6 +122,13 @@ window.createTerminalRadar=function createTerminalRadar(canvas,blocks){
       if(d>(task[3]===0?83:87)){
         g.rotate(Math.atan2(x,-z));g.beginPath();
         g.moveTo(0,-94);g.lineTo(13,-69);g.lineTo(0,-75);g.lineTo(-13,-69);finish('#ffdc68');
+      }else if(!sector&&task[1]===deck.caseX&&task[2]<-28){
+        // Keep the diamond inside the nose even as the radar turns.
+        // Its short axis follows the aisle, its centre is the actual pickup.
+        const reach=(deck.limit-deck.caseX)*pixels-1.5;
+        g.translate(x,z);g.rotate(-player.yaw);
+        g.beginPath();g.moveTo(reach,0);g.lineTo(0,12);g.lineTo(-reach,0);g.lineTo(0,-12);
+        finish('#ffdc68',2.4);circle(0,0,2.1,'#fffde4');
       }else{
         const radius=task[3]===0?16:12;
         g.translate(x,z);g.rotate(Math.PI/4);

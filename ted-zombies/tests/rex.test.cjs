@@ -20,6 +20,32 @@ function match(){
 function place(m,s,d){
   Object.assign(m.player,{x:s.x-s.dx*d,z:s.z-s.dz*d,yaw:Math.atan2(s.dx,-s.dz),upper:false})
 }
+test('Pause map follows the live gates and separates every room number from the player',()=>{
+  const src=require('node:fs').readFileSync(require.resolve('../main.js'),'utf8');
+  const floorMap=require('node:vm').runInNewContext('('+src.match(/^function floorMap\(m\)\{.*?^\}/ms)[0]+')',{R});
+  const m=new R.Match(()=>.32);
+  const links=()=>Array.from(floorMap(m).matchAll(/<line class="([^"]+)"/g),l=>l[1]);
+  assert.equal(links().filter(s=>s==='locked power').length,4);
+  assert.equal(links().filter(s=>s==='locked return').length,5);
+  assert.match(floorMap(m),/Über 4 \/ 6/);
+  m.open=new Set([7,6,3,4,9]);
+  assert.equal(links()[6],'locked power');
+  assert.equal(links()[13],'locked return');
+  m.power=true;
+  assert.equal(links()[6],'open');
+  assert.equal(links()[13],'open');
+  assert.equal(links()[10],'locked return');
+  m.open=new Set(R.rooms.keys());
+  assert.deepEqual(links(),F.corridors.map(()=>'open'));
+  for(const i of R.rooms.keys()){
+    const {x,z}=Object.assign(m.player,R.center(i)),map=floorMap(m);
+    const labels=Array.from(map.matchAll(/<text x="([-.\d]+)" y="([-.\d]+)">(\d+)<\/text>/g));
+    assert.equal(labels.length,R.rooms.length);
+    const [,u,v]=labels.find(l=>Number(l[3])===i+1);
+    assert.ok(Math.hypot(u-10*x,v-10*z)>=50,R.rooms[i]);
+    assert.ok(map.includes('translate('+10*x+' '+10*z+')'));
+  }
+});
 const expected=['7/6','6/3','3/4','7/8','8/5','5/4','7/4','4/1','1/0','1/2','0/3','2/5','6/9','9/3','9/10','10/0','8/11','11/12','12/5'];
 test('19 physical thresholds have reversible blends, continuous height and two directed gates',()=>{
   const m=match();

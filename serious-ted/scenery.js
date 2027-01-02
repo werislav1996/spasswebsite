@@ -745,14 +745,9 @@
     ST.district(scene, map, b, mat, animate, rand, { chalet, tower, statue, column, fires });
     ST.landmarks(scene, map, b, mat, animate, rand);
     if (map.campaign && !menu) ST.passages(scene, map, b, mat, animate, rand);
-    const pickups = map.items
-      .filter((a) => a.g >= 0)
-      .map((a) => {
-        const gun = ST.weaponModel(a.g, false);
-        gun.scale.setScalar(1.62);
-        scene.add(gun);
-        return [gun, a];
-      });
+    // Survival and Boss Rush keep the distant sectors as scenery. Build
+    // each articulated pickup once when it first comes into view.
+    const pickups = menu ? [] : map.items.filter((a) => a.g >= 0).map((a) => ({ item: a, gun: null }));
     flush();
     const points = new Float32Array(630 * 3);
     for (let i = 0; i < points.length; i += 3) {
@@ -789,8 +784,19 @@
         sky.material.uniforms.clock.value = t;
         dust.position.set(Math.sin(t * 0.3) * 16, id === 4 ? -((t * 2) % 12) : Math.sin(t) * 2, cam.position.z - 25);
         for (const f of movers) f(t);
-        for (const [gun, a] of pickups) {
-          gun.visible = !a.taken && !menu && Math.hypot(cam.position.x - a.x, cam.position.z - a.z) < 112;
+        for (const entry of pickups) {
+          const a = entry.item;
+          if (a.taken || Math.hypot(cam.position.x - a.x, cam.position.z - a.z) >= 112) {
+            if (entry.gun) entry.gun.visible = false;
+            continue;
+          }
+          if (!entry.gun) {
+            entry.gun = ST.weaponModel(a.g, false);
+            entry.gun.scale.setScalar(1.62);
+            scene.add(entry.gun);
+          }
+          const gun = entry.gun;
+          gun.visible = true;
           gun.position.set(a.x, map.height(a.x, a.z) + 1.05 + 0.14 * Math.sin(t * 3), a.z);
           gun.rotation.y = t * 1.38;
         }
