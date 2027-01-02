@@ -42,6 +42,60 @@ function session(routine, plan = null) {
 const checks=UT.checkWG();
 assert.equal(checks.length,25);
 console.log(checks.length+' WG checks passed, including all single pranks and timed games.');
+
+// The evening layout has two loops for residents and two shortcuts for Ted.
+// Check actual collision and route data rather than the artwork or wall count.
+for (const routine of Object.keys(ROUTINES)) {
+  const evening=routine==='evening';
+  const {g,s}=session(routine);
+  assert.equal(g.walkable(196,450,20,false),evening,'sliding door');
+  assert.equal(g.walkable(620,565),evening,'plant room entrance');
+  assert.equal(g.walkable(620,707),!evening,'old plant room entrance');
+  assert.equal(g.walkable(322,450),!evening,'morning hatch');
+  assert.equal(g.walkable(472,450),evening,'evening hatch');
+  assert.equal(g.walkable(865,600),!evening,'blanket beside the hatch');
+  assert.equal(g.walkable(900,266),!evening,'sofa blocks the opposite side of the rug');
+  assert.equal(g.walkable(900,482),evening,'coffee table hides Ted');
+  if(evening)for(const cat of [true,false]){
+    // A stray free cell behind furniture would make an unreachable investigation target.
+    const nav=g.makeNav(cat), start=g.nearestNode(cat?s.player:s.npcs[0],nav);
+    const seen=new Set([start]);
+    for(const i of seen)for(const next of [i-1,i+1,i-nav.cols,i+nav.cols]){
+      if(nav.free[next])seen.add(next);
+    }
+    assert.equal(seen.size,nav.free.filter(Boolean).length,cat?'cat routes':'resident routes');
+  }
+  for (const hatch of s.walls.filter(w=>w.catPass)) {
+    const x=hatch.x+hatch.w/2, y=hatch.y+hatch.h/2;
+    const north={x,y:y-42}, south={x,y:y+42};
+    assert.ok(g.clearLine(north,south,true,18),hatch.id);
+    assert.ok(!g.clearLine(north,south,false,20),hatch.id);
+    assert.ok(!g.clearLine(north,south,false,0,true),'no sight through '+hatch.id);
+    for(const sign of [1,-1]){
+      const ted={x,y:y-42*sign,r:18}, human={x,y:ted.y,r:20};
+      g.moveActor(ted,0,84*sign,true);
+      g.moveActor(human,0,84*sign,false);
+      assert.ok((ted.y-y)*sign>40 && (human.y-y)*sign<0,routine+' '+hatch.id);
+    }
+  }
+  for(const plan of [null,'free','tea']){
+    const {g,s,p}=session(routine,plan);
+    const targets=[s.box,...s.items,...s.pranks,...s.annex.ports];
+    if(s.props)targets.push(...Object.values(s.props),...DISTRACTORS);
+    if(s.tea)targets.push(s.tea.table,s.tea.fern,s.tea.pillow,s.tea.timer);
+    for(const point of targets) {
+      const path=g.findPath(p,point);
+      // Items on the edge of furniture need a reachable pickup, not room to stand on them.
+      assert.ok(path.length && distance(path.at(-1),point)<=CONFIG.reach && g.clearLine(path.at(-1),point),
+        routine+' target '+JSON.stringify(point));
+    }
+    for(const n of s.npcs)for(const [i,point] of n.route.entries()){
+      const path=g.findPath(n.route.at(i-1),point,false);
+      assert.ok(g.walkable(point.x,point.y,n.r,false) && path.length && distance(path.at(-1),point)<10,
+        [routine,plan,n.id,i,'patrol'].join(' '));
+    }
+  }
+}
 function beginThrow(routine, plan='cup') {
   const run=session(routine,plan);
   const {g,s,p,go,press,tick}=run, cup=g.item('cup');
@@ -78,7 +132,8 @@ for(const routine of Object.keys(ROUTINES)){
     press();
     assert.equal(s.mode,'won');
     assert.equal(s.catches,0);
-    assert.ok(Math.abs(s.elapsed-(lastTick?180:routine==='breakfast'?19.6:28.4))<1e-6);
+    const routeFrames=routine==='breakfast'?1176:1670;
+    assert.ok(Math.abs(s.elapsed-(lastTick?180:routeFrames*CONFIG.step))<1e-6);
     if(!lastTick) console.log(routine,'classic route',s.elapsed.toFixed(1),'s, no catches');
   }
   const run=beginThrow(routine);
@@ -188,6 +243,8 @@ for (const routine of Object.keys(ROUTINES)) {
   for(const id of ['slipper','cup']){
     go(g.item(id));press('meowPressed');press();
     assert.equal(p.carrying,id);
+    // Lara now comes through the lower doorway. Take the open kitchen door behind her.
+    if(routine==='evening' && id==='slipper') go({x:192,y:400});
     go(g.goalFor(id));press();
     if(id==='cup') contact(g.item(id));
   }
