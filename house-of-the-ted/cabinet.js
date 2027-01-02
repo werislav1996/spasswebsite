@@ -142,7 +142,7 @@
  }
  function highScores(note=''){
    box('scores','High Scores','<small>'+(options.campaign?'Kampagne':'Arcade')+' · Stufe '+House.difficulties[options.level].name+'</small>'+btn('board',rushScores?'Boss-Rush　/　Zur Story wechseln':'Story　/　Zum Boss-Rush wechseln')+
-     (scores().slice(0,10).map((r,i)=>row((i+1)+'.　'+esc(r.name)+'　·　'+esc(r.grade),Number(r.score))).join('')||
+     (scores().slice(0,10).map((r,i)=>row((i+1)+'.　'+esc(r.name)+'　·　'+esc(r.grade)+(r.oneCredit?' ★':''),Number(r.score))).join('')||
      '<p>Noch keine Einträge. Der erste Einsatz gehört dir.</p>')+note);
  }
  function selection(){
@@ -197,6 +197,7 @@
      row('Gerettete Personen',g.rescues+' / 6')+row('Akten',g.files.length+' / 6'))+
      g.grades.map(s=>row('0'+(s.chapter+1)+'　'+House.chapters[s.chapter].title,
        s.score+' P · '+s.headshots+' Kopf · '+s.accuracy+' % '+(s.saved?'✚ ':'')+'　Rang '+s.grade)).join('')+row('Maximalcombo',r.combo)+row('Continues',g.used)+
+     (r.oneCredit?'<p class="goal">★ Durchgespielt ohne Continue</p>':'')+
      '<label>Highscore-Name<input type="text" id="initials" maxlength="10" autocomplete="off" value="'+
      (g.players.length===2?'DUO':'MARTIN')+'"></label>'+btn('save','Eintragen','primary')+btn('home','Hauptmenü'),false);
  }

@@ -531,7 +531,8 @@ function locomotion(g, i, dt) {
   const b = floor(l, p.x, p.z, Math.max(oldY, p.y), 0.315);
   if (b && p.vy <= 0 && p.y <= b.top + (p.ground && b.slope ? 0.11 : 0.035)) {
     if (!p.ground && p.vy < -5 && !p.swim) {
-      if (p.vy < -14) hurt(g, 28);
+      // Keep short drops safe. A hard landing at 18 costs 28 HP.
+      if (p.vy < -14) hurt(g, Math.min(100, Math.ceil((-p.vy - 14) * 7)));
       land(g, i.run);
     }
     p.y = b.top;

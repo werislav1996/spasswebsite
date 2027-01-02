@@ -666,7 +666,7 @@
     node.innerHTML = `<div class="record"><div><h3>Bewegung</h3>
        <p>WASD bewegen · Umschalt sprinten · Alt gehen · C ducken · Q Schulter wechseln · V halten für den Blick zurück</p>
        <p>Maus zielen · Linksklick feuern · R nachladen · Mausrad oder Zahlen für Waffen</p>
-       <p>E untersuchen · F Espresso · X Optik · B Waffen · Tab Fallakte · Esc Pause</p></div>
+       <p>E untersuchen · F Espresso (+54 in 2 s) · X Optik · B Waffen · Tab Fallakte · Esc Pause</p></div>
        <div><h3>Zeit und Deckung</h3><p>${bindings().time} · rechte Maustaste zusätzlich halten. Treffer laden die Uhr auf.</p>
        <p>${bindings().dive} + Richtung zum Hechten · ${bindings().jump} springen · Y/Z oder C und ${bindings().dive} rollen.</p>
        <p>Gelbe Kanten und gesicherte Flachpaletten im Hecht überqueren. Vom gelben Bodenstrich abspringen und Platz zum Rutschen lassen.</p>
@@ -1006,7 +1006,7 @@
       near = g.nearest;
     $('hp').textContent = Math.ceil(p.hp);
     $('health').setAttribute('height', (92 * p.hp) / 100);
-    $('med').textContent = g.challenge === 'dry' ? '×' : '✚ ' + p.med;
+    $('med').textContent = g.challenge === 'dry' ? '×' : '✚ ' + p.med + (p.healing > 0 ? ' ↑' : '');
     $('scope').hidden = !p.focus || g.inspect;
     $('scope').classList.toggle('prism', w.id === 17);
     $('hud').classList.toggle('cinematic', !!g.footage);

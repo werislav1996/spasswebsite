@@ -203,14 +203,24 @@
       this.event('save')
       return true
     }
+    heartHint() {
+      if (total(this.save, 'heart') % 2 === 0) return 'Herzpaar komplett · mehr Lebensenergie!'
+      const missing = this.save.visited.filter(id => quota(id, 'heart') && !this.save.records[id].heart0)
+      return missing.length
+        ? 'Passendes Herz · ' + missing.map(id => worlds[id].title).join(' oder ')
+        : 'Ein halbes Herz · such in einer neuen Welt weiter!'
+    }
     award(k, n) {
       if (!Number.isInteger(n) || n < 0 || !(n < quota(this.id, k))) return false
       const key = k + n
       if (this.record[key]) return false
       this.record[key] = true
-      if (k === 'heart' && total(this.save, 'heart') % 2 === 0) {
-        this.maxHp++
-        this.hp = this.maxHp
+      if (k === 'heart') {
+        if (total(this.save, 'heart') % 2 === 0) {
+          this.maxHp++
+          this.hp = this.maxHp
+        }
+        this.hint(this.heartHint())
       }
       this.event('collect', k, n)
       this.event('save')

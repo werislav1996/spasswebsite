@@ -382,11 +382,12 @@
       case 'guest':
         a.award('portrait', 2)
         a.award('can', 12)
-        a.award(j.reward, 0)
+        const foundHeart = a.award(j.reward, 0) && j.reward === 'heart'
         a.say(
           [j.guest, j.greeting],
           ['Ted', 'Das kommt in meinen Rucksack. Martin, halt dich gerade!'],
           [j.guest, j.prize + ' für euch. Der Tunnel führt nach ' + worlds[j.to].entry + '.'],
+          ...(foundHeart ? [['Ted', a.heartHint()]] : []),
         )
         break
       case 'shortcut':

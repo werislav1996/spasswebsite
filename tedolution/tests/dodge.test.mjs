@@ -375,3 +375,18 @@ test('Stützhand bleibt bei freier Kamera an der Metallkante, beide Stiefel komm
     near(j.base.quaternion.angleTo(new T.Quaternion()), 0);
   }
 });
+
+test('The supporting boot stays planted during a quick change of direction', () => {
+  const model=createTed();
+  const s={id:41, x:0, z:0, yaw:0, speed:3, stride:.395, vx:0, vz:-3};
+  pose(model,s,0,.5);
+  const foot=model.userData.contacts[1], scale=model.userData.body.scale.y;
+  const start={x:foot.x*scale,z:foot.z*scale};
+  s.stride+=.05; s.x+=.05; s.vx=3; s.vz=0;
+  pose(model,s,1/60,1/60);
+  near(foot.x*scale+s.x,start.x);
+  near(foot.z*scale+s.z,start.z);
+  s.dodge=.5;
+  pose(model,s,2/60,1/60);
+  assert.equal(foot.anchor,null);
+});

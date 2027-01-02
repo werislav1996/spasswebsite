@@ -218,13 +218,17 @@ class Game{
    if(reason==='Festgenommen'&&s.player.inCar)this.exitCar(true);
    s.mode='failed';s.failure=reason;s.outro=0;this.emit('fail',{reason})
  }
- recover(){
+ recover(confiscate=false){
    const s=this.s,reason=s.failure;
    if(!s.freePlay)this.restore();
    const parked=this.currentCar();if(parked)Driving.reset(parked);
    const r=this.s,spot=r.oldTown?{...MC.Altstadt.places.market,label:'Altstadt'}:loc(reason==='Festgenommen'?'police':'shelter');
    r.returnedFrom=reason;r.mode='playing';r.player.inCar=null;Object.assign(r.player,{x:spot.x,y:spot.y,safe:4});
    r.camera={x:spot.x,y:spot.y};r.health=100;r.armor=0;r.cash=Math.max(0,r.cash-100);
+   if(confiscate&&reason==='Festgenommen'){
+     r.ammo.fill(-1,1);r.selected=0;
+     r.favorites.fill(null);r.recent.fill(null);
+   }
    if(r.call)MC.Calls.abort(this,false);
    MC.Encounters.clear(this);r.cars=r.cars.filter(v=>v.directed!=='service');MC.Streets.reset(this);MC.Spectacle.init(r);r.wrecks=[];this.setWanted(0);r.criminals=[];if(r.contract)r.passenger=null;r.job=null;r.contract=null;r.outing=null;r.work=null;r.pin=null;r.shots=[];r.pressure=0;r.outro=0;r.failure=null;r.entry=null;r.player.stumble=0;
    this.msg(spot.label+' · Wieder auf den Beinen')

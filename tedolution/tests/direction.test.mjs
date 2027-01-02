@@ -112,3 +112,11 @@ test('Jeder Boss kommt auf seiner Kampfposition an und alle Tonmarken liegen im 
     }
   }
 });
+
+test('A thin doorpost between body and barrel blocks the correct side', () => {
+  for(const hand of [-1,1]){
+    const space=createSpace([{x:hand*.345,z:-.78,w:.09,d:.15,h:2.5}]);
+    assert.ok(clearance(space,p,hand)<.7);
+    assert.equal(clearance(space,p,-hand),2.1);
+  }
+});

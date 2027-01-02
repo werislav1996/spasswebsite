@@ -660,3 +660,20 @@ test('Ersatzverbände warten auf freie Plätze. Die Bosszeit bleibt bei Sekunde 
     assert.equal(g.enemies.filter(e=>e.kind==='boss' && !e.dead).length,1);
   }
 });
+
+test('Ersatzschiffe absorbieren genau einen Treffer unabhängig von der Stärke',()=>{
+  const g=new TedGame({seed:23});
+  g.reset('mission','fleet');
+  const p=g.player;
+  p.shield=0;
+  for(const ships of [2,1,0]){
+    p.invulnerable=0;
+    g._hurtPlayer(3);
+    assert.equal(p.hp,ships);
+    if(ships){
+      g._hurtPlayer(1);
+      assert.equal(p.hp,ships);
+    }
+  }
+  assert.equal(g.status,'lost');
+});

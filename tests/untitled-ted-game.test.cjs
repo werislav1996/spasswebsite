@@ -305,3 +305,13 @@ for(const routine of Object.keys(ROUTINES)){
   }
   console.log(routine,'both gates and hides, patrol, alert and return, five items both ways, safe drops',drops);
 }
+
+for(const routine of Object.keys(ROUTINES)){
+  const g=new Game({routine,untimed:true}),s=g.start();
+  s.elapsed=CONFIG.duration;
+  g.update(CONFIG.step,{moveX:1});
+  assert.equal(s.timeLeft,null);
+  assert.equal(s.mode,'playing');
+  assert.equal(s.tasks.length,3);
+  assert(!s.practice && !s.plan);
+}

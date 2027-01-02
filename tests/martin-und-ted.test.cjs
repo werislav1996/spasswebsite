@@ -1076,3 +1076,13 @@ for (let id = 1; id <= 8; id++) {
 assert.equal(layouts.size, 8)
 console.log('8 distinct ascents at 30/60/120 FPS from spawn, six fish and summit tin each, 752 trail fish clear')
 if (process.argv.includes('--save')) console.log(JSON.stringify(save))
+
+{
+  const data=fresh(),tips=[]
+  data.visited.push(3)
+  const adventure=new Adventure(data,(type,message)=>{if(type==='toast')tips.push(message)})
+  adventure.enter(1)
+  assert.ok(adventure.award('heart',0))
+  assert.ok(tips.at(-1).includes(worlds[3].title))
+  assert.ok(!adventure.award('heart',0))
+}

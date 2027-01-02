@@ -271,3 +271,14 @@ test('Millimeterarbeit pays once for driving the Nachtbus into the bay and holdi
  assert.equal(s.call,null);assert.equal(payouts,1);
  assert.equal(s.cash,cash+MC.Calls.jobs[5].pay);assert.equal(s.assets.cityLife.runs[5],1)
 });
+
+test('Strict release confiscates equipment only on arrest',()=>{
+ for(const reason of ['Festgenommen','Im Spital']){
+  const g=fresh(true),s=g.s;
+  s.ammo[1]=10;s.selected=1;
+  g.fail(reason);g.recover(true);
+  assert.equal(s.ammo[1],reason==='Festgenommen'?-1:10);
+  assert.equal(s.selected,reason==='Festgenommen'?0:1);
+  assert.equal(g.s.ammo[0],0);
+ }
+});

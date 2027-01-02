@@ -480,3 +480,16 @@ test('1–1 · Letzter Schritt vor der neuen Fahne, Wiederbelebung und alte Fahn
     assert.equal(h.state.checkpoints.find(cp=>cp.x===5700).active,x>5700);
   }
 });
+
+test('Lebensmodus · Münzen, Fahne und Neustart ohne Restleben',()=>{
+  const g=newGame('1-4'),s=g.state;
+  s.lives=3;
+  g.coin(99);assert.equal(s.lives,3);
+  g.coin(1);assert.equal(s.lives,4);
+  s.checkpoint=1;
+  const saved=T.saveFlag(s), restored=newGame(s.id);
+  assert(T.loadFlag(restored,saved));
+  assert.equal(restored.state.lives,4);
+  for(let i=0;i<4;i++){g.die('Test');g.retry();}
+  assert.equal(g.state.lives,3);assert.equal(g.state.coins,0);assert.equal(g.state.checkpoint,0);
+});

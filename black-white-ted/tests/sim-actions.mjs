@@ -145,3 +145,14 @@ test('Alle acht Hochflächen tragen neu auftretende Gegner, Fallen und Waffen',(
       assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>1.9);
   }
 });
+
+import {award,settle} from '../combat/scoring.js';
+test('Changing environmental moves earns one time-attack bonus within a combo',()=>{
+  const g=new Game({mode:'time',hero:0,level:0});
+  award(g,'prop:1',10,500);
+  award(g,'prop:2',10,500);
+  assert.equal(g.bill.creativity,590);
+  settle(g);
+  award(g,'prop:3',10,500);
+  assert.equal(g.bill.creativity,0);
+});

@@ -63,6 +63,11 @@ export function award(g,kind,value,env=0,bonus=0,routeMove=null) {
     bonus+=2000;g.creative=true;g.stats.creative++;g.emit('creative',{kind});
   }
   if(!continuation&&g.combo && g.comboTime>2.25 && same===0) bonus+=90;
+  // Time attack rewards different environmental moves within the same combo.
+  if(g.mode==='time' && env>0 && !continuation){
+    if(g.lastEnvironment && g.lastEnvironment!==kind)bonus+=500;
+    g.lastEnvironment=kind;
+  }
   if(kind==='counter'||kind.startsWith('counter:'))bonus+=120;
   if(g.player.perfectUntil>g.time){bonus+=150;g.player.perfectUntil=0;}
   const gain=continuation?.25:same>3?-.05:same?.65*weight:1.5+.25*variety+(env?.7:0);
@@ -98,5 +103,5 @@ export function settle(g) {
   const b=g.bill;
   if(g.combo)g.emit('breakdown',{...b,multiplier:+(b.total/(b.base+b.environment+b.creativity)).toFixed(2)});
   g.bill={base:0,environment:0,creativity:0,total:0};
-  g.creative=false;g.combo=0;g.comboTime=0;g.multiplier=1;g.history=[];
+  g.lastEnvironment=null;g.creative=false;g.combo=0;g.comboTime=0;g.multiplier=1;g.history=[];
 }

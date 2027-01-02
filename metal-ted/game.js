@@ -768,6 +768,7 @@
       this.score = 0;
       this.kills = 0;
       this.rescued = 0;
+      this.rescueChain = 0;
       this.shots = 0;
       this.hits = 0;
       this.damageTaken = 0;
@@ -915,7 +916,10 @@
       const { data, random } = this._checkpointData,
         view = this.baseWidth,
         assist = this.assist;
+      const lostLife = this.state === 'defeat';
       Object.assign(this, structuredClone(data));
+      // Crew stay free, but only an unbroken rescue run counts towards rank.
+      if (lostLife) this.rescueChain = 0;
       this.assist = assist;
       this._rand = rng(random);
       this._input = {};
@@ -3449,6 +3453,7 @@
       }
       if (type === 'cage') {
         this.rescued++;
+        this.rescueChain++;
         this._bonus(800, x, y - 50, 'RETTUNG');
         this.player.nova = clamp(this.player.nova + 0.15, 0, 1);
         const crew = prop.crew ? WORLD.freeCrew(this.world) : 0;
@@ -3745,7 +3750,7 @@
       if (this.mission.id === 'chefetage') this.flags.challenge = !this.flags.alarm;
       const merit =
         45 +
-        this.rescued * 5 +
+        this.rescueChain * 5 +
         this.flags.secrets.length * 5 +
         Math.min(14, this.stats.maxCombo * 2) +
         Math.max(0, 20 - this.damageTaken * 2) +
@@ -3758,6 +3763,7 @@
         score: this.score,
         kills: this.kills,
         rescued: this.rescued,
+        rescueChain: this.rescueChain,
         accuracy,
         rank: !won ? '—' : merit >= 96 ? 'S' : merit >= 84 ? 'A' : merit >= 73 ? 'B' : merit >= 62 ? 'C' : 'D',
         damageTaken: this.damageTaken,

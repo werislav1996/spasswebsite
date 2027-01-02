@@ -864,3 +864,16 @@ test('Wurfduell retries misses and late grabs, replays the windup and preserves 
   m.setCounterDrill('off');tick(m);
   assert.ok(m.s.fighters[1].blocking&&m.s.fighters[1].crouching);
 });
+
+test('Only in arcade can a late guard lose the last point to a special',()=>{
+  for(const mode of ['local','arcade']){
+    const m=duel('diana','martin',260,{mode});
+    const [b,a]=m.s.fighters;
+    a.hp=1;b.meter=100;
+    a.ai.think=a.ai.blockTime=3;
+    for(let i=0;i<24;i++)tick(m,{},{block:true});
+    for(let i=0;i<150&&!list(m,'block').length;i++)tick(m,{special1:i===0},{block:true});
+    assert.equal(list(m,'block').length,1,mode);
+    assert.equal(a.hp,mode==='arcade'?0:1,mode);
+  }
+});

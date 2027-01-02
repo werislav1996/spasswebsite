@@ -40,7 +40,7 @@ House.director = function(world,cast,audio,options) {
     world.general.hide();cast.clear();muteRadio();audio.silence();
     g.loadout=guns.map((gun,i)=>g.equipped?.(i)?House.mods[i]:gun);
     g.awaitGrade=false;g.unlocked=null;
-    Object.assign(g,{c,n:0,duo,warnedEmpty:false,players:duo?[player(0),player(1)]:[player(0)],rescues:0,pumpWorker:null,files:[],stops:0,credits:9,used:0,
+    Object.assign(g,{c,firstChapter:c,n:0,duo,warnedEmpty:false,players:duo?[player(0),player(1)]:[player(0)],rescues:0,pumpWorker:null,files:[],stops:0,credits:9,used:0,
       rush,difficulty:House.difficulties[options.level]||House.difficulties[1],grades:[],survivors:[],
       campaign:options.campaign,paused:false,ended:false,ending:-1,slow:0,damage:0,noticeTime:0,labels:[],routeLog:[],time:0});
     chapter(c,true);
@@ -940,7 +940,7 @@ House.director = function(world,cast,audio,options) {
     const sum=name=>g.players.reduce((s,p)=>s+p[name],0);
     const accuracy=Math.round(100*sum('hits')/Math.max(1,sum('shots'))),combo=Math.max(...g.players.map(p=>p.top));
     const rank=clamp(Math.floor(accuracy/33)+Number(g.rush?g.grades.length===6:g.rescues>=3)+Number(g.ended)+Number(combo>=18)-Math.min(2,g.used),0,g.ended?4:3);
-    return {accuracy,combo,headshots:sum('headshots'),marks:sum('marks'),kills:sum('kills'),grade:'DCBAS'[rank],score:sum('score')};
+    return {oneCredit:g.ended && g.firstChapter===0 && g.used===0,accuracy,combo,headshots:sum('headshots'),marks:sum('marks'),kills:sum('kills'),grade:'DCBAS'[rank],score:sum('score')};
   }
   if(new URLSearchParams(location.search).has('test')){
     g.inspectRoom=(c,n,branch=false)=>{

@@ -346,6 +346,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
      <span>SCHWIERIGKEIT</span>
      <button class="selected" data-difficulty="normal" aria-pressed="true">Arcade</button>
      <button data-difficulty="easy" aria-pressed="false">Entspannt</button>
+     <button data-difficulty="fleet" aria-pressed="false" title="Ein Treffer pro Schiff, zwei Reserven">3 Schiffe</button>
     </div>
     <p id="loadStatus" class="load-status" role="status">Crew wird bereitgemacht …</p>
     <div class="mini-controls"><span><kbd>WASD</kbd> bewegen</span><span><kbd>Q</kbd> Waffe</span><span><kbd>SPACE</kbd> Nova</span><span><kbd>R</kbd> Ausrasten</span></div>
@@ -535,6 +536,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
   const DIFFICULTIES = {
     easy: {hp: 7, speed: .82, health: .84, interval: 1.18},
     normal: {hp: 5, speed: 1, health: 1, interval: 1},
+    fleet: {hp: 3, speed: 1, health: 1, interval: 1},
     hard: {hp: 4, speed: 1.12, health: 1.2, interval: .91}
   };
   const DROP_LABELS = {
@@ -2015,7 +2017,9 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
         this._emit('explosion', {x: p.x, y: p.y + 52, color: '#83e9ff', size: 27});
         return;
       }
-      p.hp = Math.max(0, p.hp - damage);
+      // In fleet mode the health bar counts ships, regardless of shot strength.
+      const fleet = this.difficulty === 'fleet';
+      p.hp = Math.max(0, p.hp - (fleet ? 1 : damage));
       p.invulnerable = 1.15;
       p.energy = Math.min(100, p.energy + 10);
       this._lastDamageAt = this.time;
@@ -2028,6 +2032,16 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
       if (p.hp) this._comment(p.hp <= 2 ? 'danger' : 'hurt', p.hp === 1);
       this._emit('playerhit', {direction, x: p.x, y: p.y + 52, hp: p.hp, damage});
       if (p.hp <= 0) { this._lose('treffer'); return; }
+      if (fleet) {
+        this._emit('explosion', {x: p.x, y: p.y, color: '#ffe3a1', size: 52});
+        const b = this.bounds;
+        p.x = clamp(this.world.width * .15, b.xMin, b.xMax);
+        p.y = clamp(this.world.height * .5, b.yMin, b.yMax);
+        p.vx = p.vy = p.dashTime = 0;
+        p.invulnerable = 2;
+        this._radio('Ersatzschiff bereit · Reserve: ' + (p.hp - 1), 'lara', true);
+        return;
+      }
       if (p.hp <= 2) {
         this._radio('Ted! Ich habe nicht gesagt, dass du das mit dem Kopf abfangen sollst.', 'lara', true);
         if (this.time - this._lastPityAt > 22) {
@@ -4375,7 +4389,8 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(storageKey) || '{}') || {}; } catch (_) {}
   let best = Math.max(0, Number(saved.best) || 0);
-  let difficulty = saved.difficulty === 'easy' ? 'easy' : 'normal';
+  let fleetBest = Math.max(0, Number(saved.fleetBest) || 0);
+  let difficulty = ['easy','fleet'].includes(saved.difficulty) ? saved.difficulty : 'normal';
   let soundEnabled = saved.sound !== false;
   let musicEnabled = saved.music !== false;
   let ultra = saved.ultra === true;
@@ -4400,7 +4415,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
   const timeText = n => `${Math.floor(n / 60).toString().padStart(2,'0')}:${Math.floor(n % 60).toString().padStart(2,'0')}`;
   $('missionDuration').textContent = 'BIS ZU '+MISSION_SECONDS/60+' MIN';
   $('missionDeadline').textContent = timeText(MISSION_SECONDS);
-  const save = () => { try { localStorage.setItem(storageKey, JSON.stringify({best,difficulty,sound:soundEnabled,music:musicEnabled,ultra,reducedFx:saved.reducedFx===true,weapon:selectedWeapon})); } catch (_) {} };
+  const save = () => { try { localStorage.setItem(storageKey, JSON.stringify({best,fleetBest,difficulty,sound:soundEnabled,music:musicEnabled,ultra,reducedFx:saved.reducedFx===true,weapon:selectedWeapon})); } catch (_) {} };
   const radio = text => {
     if (!text) return;
     radioMessage = text;
@@ -4492,7 +4507,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
     $('musicSetting').checked = musicEnabled;
     $('ultraSetting').checked = ultra;
     $('effectsSetting').checked = !reducedFx;
-    $('highScore').textContent = padScore(best);
+    $('highScore').textContent = padScore(difficulty === 'fleet' ? fleetBest : best);
     document.querySelectorAll('[data-difficulty]').forEach(b => {
       b.classList.toggle('selected', b.dataset.difficulty === difficulty);
       b.setAttribute('aria-pressed', String(b.dataset.difficulty === difficulty));
@@ -4545,7 +4560,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
     if (resultStored) return;
     resultStored = true;
     audio.setPlaying(false);
-    const newRecord = game.score > best;
+    const newRecord = game.score > (difficulty === 'fleet' ? fleetBest : best);
     const tableKey='ted.arcade.'+game.mode+'.'+difficulty;
     let ranks=[];
     try{ranks=JSON.parse(localStorage.getItem(tableKey)||'[]').filter(Number.isFinite)}catch(_){}
@@ -4555,9 +4570,10 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
     table.setAttribute('aria-label','Lokale Rangliste für diesen Modus und Schwierigkeitsgrad');
     table.replaceChildren(...[0,1,2].map(i=>{const cell=document.createElement('span');cell.textContent='#'+(i+1)+' '+(ranks[i]==null?'------':padScore(ranks[i]));return cell;}));
     $('resultSubtitle').after(table);
-    best = Math.max(best, game.score);
+    if (difficulty === 'fleet') fleetBest = Math.max(fleetBest, game.score);
+    else best = Math.max(best, game.score);
     save();
-    $('highScore').textContent = padScore(best);
+    $('highScore').textContent = padScore(difficulty === 'fleet' ? fleetBest : best);
     setScreen('result');
     $('announce').classList.remove('visible');
     $('resultEyebrow').textContent = won ? 'AUFTRAG ERLEDIGT' : (game.mode === 'endless' ? 'DAS WAR EINE LANGE SCHICHT' : 'LARA BESTEHT AUF EINEM NEUSTART');
@@ -4636,8 +4652,8 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
     }
     [...$('health').children].forEach((el,i) => el.classList.toggle('empty', i >= p.hp));
     $('health').classList.toggle('low', p.hp <= 2);
-    $('health').setAttribute('aria-label', `${p.hp} von ${p.maxHp} Lebenspunkten`);
-    $('shieldLabel').textContent = p.shield > 0 ? `SCHILD ${Math.ceil(p.shield)}s` : p.overdrive > 0 ? `OVERDRIVE ${Math.ceil(p.overdrive)}s` : difficulty === 'easy' ? 'ENTSPANNT' : 'IM EINSATZ';
+    $('health').setAttribute('aria-label', difficulty === 'fleet' ? p.hp+' Schiffe' : `${p.hp} von ${p.maxHp} Lebenspunkten`);
+    $('shieldLabel').textContent = p.shield > 0 ? `SCHILD ${Math.ceil(p.shield)}s` : p.overdrive > 0 ? `OVERDRIVE ${Math.ceil(p.overdrive)}s` : difficulty === 'fleet' ? p.hp+' SCHIFFE' : difficulty === 'easy' ? 'ENTSPANNT' : 'IM EINSATZ';
     $('weaponLevel').textContent = 'LV. ' + String(p.level).padStart(2,'0');
     const families=window.TedGame.WEAPON_FAMILIES||[];
     const family=families[p.weaponIndex];

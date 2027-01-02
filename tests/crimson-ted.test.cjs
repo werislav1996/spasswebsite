@@ -688,3 +688,17 @@ test('Giesskannenorgel nutzt weiterhin den Stick, unabhängig von der Laufpose',
   });
   assert.deepEqual(volleys[0], volleys[1]);
 });
+
+test('The last eligible perk competes with a shield refill', () => {
+  for(const choice of [0,1]){
+    const g=arena();
+    g.eligible=o=>o.key==='power';
+    g.p.shield=0;
+    g.offer();
+    assert.deepEqual(g.choices.map(o=>o.key),['power','masterShield']);
+    g.select(choice);
+    assert.equal(g.k.power,choice===0?1:0);
+    assert.equal(g.p.shield,choice===0?0:30);
+    assert.equal(g.state,'play');
+  }
+});

@@ -272,6 +272,7 @@
       }
       this.equip(weapon);
       if (checkpoint && mode === 'campaign' && level === checkpoint.level) {
+        this.fromCheckpoint = true;
         this.progress = clamp(checkpoint.progress, 0, this.map.goal);
         this.score = checkpoint.score || 0;
         Object.assign(this.stats, checkpoint.stats);
@@ -2122,6 +2123,7 @@
       return {
         accuracy,
         medal,
+        singleLife: !!(this.win && this.mode === 'campaign' && !s.deaths && !this.fromCheckpoint),
         rank: 'DCBAS'[rank],
         favorite: guns[s.usage.indexOf(Math.max(...s.usage))].name,
       };

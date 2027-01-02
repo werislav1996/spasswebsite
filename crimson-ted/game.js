@@ -421,23 +421,30 @@
       if (this.daily?.rule === 2) for (const key of ['free', 'mag', 'load', 'roll']) avoid.add(key);
       if (this.locked && this.gun.spread === 0) avoid.add('aim');
       let list = perks.filter((o) => k[o.key] < o.max && !avoid.has(o.key) && this.eligible(o));
-      if (list.length < 3) {
+      if (!list.length) {
         this.addShield(30);
         this.message('Meisterbonus  +30 Schild');
         return;
       }
       this.choices = [];
-      this.drawCards(list, 3 + k.board);
+      if (list.length < 3) {
+        this.choices = [...list, { key: 'masterShield', name: 'Meisterbonus' }];
+      } else this.drawCards(list, 3 + k.board);
       this.state = 'perk';
       this.emit('level', this.p);
     }
     select(i) {
       const o = this.choices[i];
       if (this.state !== 'perk' || !o) return;
-      this.grant(o);
+      if (o.key === 'masterShield') {
+        this.addShield(30);
+        this.message('Meisterbonus  +30 Schild');
+      } else {
+        this.grant(o);
+        this.message(o.name + '  ·  Stufe ' + this.k[o.key]);
+      }
       this.choices = [];
       this.state = 'play';
-      this.message(o.name + '  ·  Stufe ' + this.k[o.key]);
     }
     heal(n) {
       this.p.hp = min(this.p.max, this.p.hp + n * (this.mode === 5 || this.daily?.rule === 3 ? 0.5 : 1));

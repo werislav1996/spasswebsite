@@ -540,3 +540,13 @@ test('All 44 live campaign checkpoints resume through the proper ending', () => 
   }
   assert.equal(count, 44);
 });
+
+test('A lost life ends the rescue chain without locking up the crew', () => {
+  const g = fresh();
+  g.rescued = g.rescueChain = 2;
+  g._saveCheckpoint('crew');
+  g._finish(false);
+  g.retryCheckpoint();
+  assert.equal(g.rescued, 2);
+  assert.equal(g.rescueChain, 0);
+});

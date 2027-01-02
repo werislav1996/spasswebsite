@@ -76,8 +76,13 @@ export function clearance(space, p, hand = 1) {
   const reach = 2.1;
   const side = space.wall(from, offset, 0.69, 0.105);
   const middle = space.wall(from, dir, reach, 0.1);
-  from.x += offset.x * side;
-  from.z += offset.z * side;
+  // Cover the space between the torso and barrel, including narrow doorposts
+  // that both outer probes can pass during a shoulder switch.
+  from.x += offset.x * side * 0.5;
+  from.z += offset.z * side * 0.5;
+  const grip = space.wall(from, dir, reach, 0.18);
+  from.x += offset.x * side * 0.5;
+  from.z += offset.z * side * 0.5;
   const barrel = space.wall(from, dir, reach, 0.13);
-  return min(middle, barrel, side < 0.69 ? 0.52 : reach);
+  return min(middle, grip, barrel, side < 0.69 ? 0.52 : reach);
 }

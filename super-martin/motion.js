@@ -225,7 +225,7 @@
   T.saveFlag=s=>{
     const cp=s.checkpoints[s.checkpoint-1];
     return {id:s.id,coinLayout:2,flag:cp.id,gift:cp.gift,reserve:cp.reserve,score:s.score,time:s.time,
-      coins:s.coins,secretUsed:s.secretUsed,medals:s.medals.map(a=>a.collected),
+      coins:s.coins,lives:s.lives,secretUsed:s.secretUsed,medals:s.medals.map(a=>a.collected),
       taken:s.coinsList.flatMap((a,i)=>a.collected?[i]:[])};
   };
   const oldArcCount={
@@ -244,6 +244,7 @@
         power:data.gift.power===2?2:1,mounted:!!(s.mount&&data.gift.mounted)};
       cp.reserve=Object.hasOwn(T.powers,data.reserve)?data.reserve:null;
     }
+    if(Number.isSafeInteger(data.lives)&&data.lives>0)s.lives=data.lives;
     s.mode='dead';s.time=data.time;s.coins=s.totalCoins=data.coins;
     s.score=data.score;s.secretUsed=!!data.secretUsed;
     s.medals.forEach((a,i)=>a.collected=data.medals[i]===true);
@@ -289,9 +290,10 @@
     if(s.chase&&s.checkpointX>s.chase.start)s.chase.start=s.checkpointX+90;
   };
   T.retryRoom=g=>{
-    const {time,deaths,room}=g.state;
+    const {time,deaths,room,lives}=g.state;
     g.state=g.outside;
     Object.assign(g.state,{time,deaths});
+    if(lives!=null)g.state.lives=Math.min(g.state.lives-1,lives);
     g._mountCooldown=0;g._fireCooldown=0;enter(g,room);
   };
   function enter(g,kind=g.state.hatch.power){
@@ -337,7 +339,7 @@
     if(s.room==='cellar'){
       if(input.downPressed&&p.grounded&&(mid(p)<164||mid(p)>786)){
         const out=g.state=g.outside;g.outside=null;
-        out.time=s.time;out.cellarUsed=true;out.score=s.score;out.coins=out.totalCoins=s.coins;
+        out.time=s.time;out.cellarUsed=true;if(s.lives!=null)out.lives=s.lives;out.score=s.score;out.coins=out.totalCoins=s.coins;
         out.warpTime=.36;g.downHeld=true;g.say('Münzkeller geplündert!',1.6);g.emit('warp');
       }
       return true;
