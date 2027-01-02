@@ -197,9 +197,15 @@ House.weapons = function(g,coarse){
   }
   function pose(p,s,hand,shot){
     const id=p.gun,gun=g.weapon(p),dual=id===1,two=g.players.length===2;
-    const side=(two&&!p.i?-1:1)*(hand?-1:1),key=p.i+'/'+id+'/'+side+'/'+!!gun.variant;
-    if(!models.has(key))models.set(key,build(id,side,p.i,gun.variant));
-    const r=models.get(key),{root}=r,aspect=lens.aspect,portrait=aspect<1;
+    const side=(two&&!p.i?-1:1)*(hand?-1:1),gold=g.gilded(id);
+    // Keep just one finish per model and hand across successive runs.
+    const key=p.i+'/'+id+'/'+side;
+    let r=models.get(key);
+    if(!r||r.variant!==!!gun.variant||r.gilded!==gold){
+      if(r)for(const part of [r.root,r.arm])part.traverse(o=>{if(o.isMesh)o.geometry.dispose();});
+      r=build(id,side,p.i,gun.variant,gold);models.set(key,r);
+    }
+    const {root}=r,aspect=lens.aspect,portrait=aspect<1;
     // Reconstruct the muzzle at discharge even when a second shot or a new
     // pointer position arrived before the renderer saw this frame.
     if(shot)p={...p,x:shot.x,y:shot.y,kick:.134,load:0,hands:[gun.cycle,gun.cycle]};
@@ -351,10 +357,11 @@ House.weapons = function(g,coarse){
     }finally{renderer.autoClear=clear;}
     return true;
   }
-  const samples=new Map();
-  function preview(id){
-    if(!samples.has(id)){
-      const r=build(id,1,0,true),mount=new T.Group(),stand=new T.Group();
+  const samples=[];
+  function preview(id,variant,gold){
+    const cached=samples[id];
+    if(!cached||cached.variant!==variant||cached.gold!==gold){
+      const r=build(id,1,0,variant,gold),mount=new T.Group(),stand=new T.Group();
       stand.add(mount);mount.add(r.root);
       r.palm.visible=false;
       if(r.support)r.support.parent.visible=false;
@@ -363,15 +370,15 @@ House.weapons = function(g,coarse){
       if(id>=5)r.cell.position.set(0,.39,-1.59);
       r.root.rotation.set(.08,1.34,-.04);
       mount.scale.setScalar(.22);
-      samples.set(id,g.world.portrait(mount,true));
+      samples[id]={variant,gold,canvas:g.world.portrait(mount,true)};
       mount.traverse(o=>{if(o.isMesh)o.geometry.dispose();});
     }
-    return samples.get(id);
+    return samples[id].canvas;
   }
   return {tick,draw,preview,tracer:(i,shot=g.players[i]?.shot)=>origins.get(shot),
     inspect(i){
       const s=slots[i];if(!s?.owner||!visible())return [];
-      return s.hands.map(r=>({id:r.id,variant:r.variant,grip:onScreen(r.root.getWorldPosition(tip)),
+      return s.hands.map(r=>({id:r.id,variant:r.variant,gilded:r.gilded,grip:onScreen(r.root.getWorldPosition(tip)),
         muzzle:onScreen(r.tip.getWorldPosition(tip)),angle:r.root.quaternion.toArray(),
         slide:r.slide?.position.z,pump:r.pump?.position.z,mag:r.mag?.position.y,
         drum:r.drum?.rotation.z,crane:r.crane?.rotation.z,hammer:r.hammer?.rotation.x,

@@ -218,3 +218,57 @@ test('One credit requires a complete run starting in chapter one', () => {
   Object.assign(g,{firstChapter:2,used:0});
   assert.equal(g.report().oneCredit,false);
 });
+
+test('All weapons can be drawn on first use and retain their own magazine, including zero', () => {
+  for (const variant of [false, true]) {
+    const {g,p} = setup(0, variant);
+    for (let id = 0; id < House.guns.length; id++) {
+      g.switchGun(p,id);
+      assert.equal(p.gun,id);
+      assert.equal(p.ammo,g.loadout[id].cap);
+      p.ammo = id;
+    }
+    for (let id = 0; id < House.guns.length; id++) {
+      g.switchGun(p,id);
+      assert.equal(p.ammo,id);
+    }
+  }
+});
+
+test('Switches stop the previous burst and reload without resetting the shot delay', () => {
+  const {g,p,w,sounds} = setup();
+  g.fire(p);
+  g.switchGun(p,2);
+  assert.equal(p.nextShot,null);
+  assert.equal(p.held,false);
+  assert.equal(p.shot,null);
+  assert.equal(p.casings.length,0);
+  g.fire(p);
+  assert.equal(sounds.length,1);
+  g.tick(.1);
+  g.switchGun(p,3);
+  assert.equal(p.ammo,w.cap-1);
+  g.reload(p);
+  assert.ok(p.load);
+  g.switchGun(p,6);
+  assert.equal(p.load,0);
+  g.switchGun(p,3);
+  assert.equal(p.ammo,w.cap-1);
+  g.pause(true);g.switchGun(p,1);
+  assert.equal(p.gun,3);
+  g.pause(false);p.lives=0;g.switchGun(p,2);
+  assert.equal(p.gun,3);
+});
+
+test('A joining player draws the chosen starting weapon and carries separate magazines', () => {
+  const {g,p} = setup(4,true);
+  g.startGun=4;g.join();
+  const q=g.players[1];
+  assert.equal(q.gun,4);
+  assert.equal(q.ammo,House.mods[4].cap);
+  p.ammo=1;q.ammo=3;
+  for(const player of [p,q])g.switchGun(player,6);
+  g.players=JSON.parse(JSON.stringify(g.players));
+  for(const player of g.players)g.switchGun(player,4);
+  assert.deepEqual(g.players.map(player=>player.ammo),[1,3]);
+});

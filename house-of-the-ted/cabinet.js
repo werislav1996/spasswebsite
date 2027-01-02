@@ -29,14 +29,22 @@
    }
    return portraits.get(key);
  }
- const locker=read('arsenal',{}),permanent=new Set(Array.isArray(locker?.found)?locker.found:[]);
- const equipped=new Set(Array.isArray(locker?.equipped)?locker.equipped.filter(id=>permanent.has(id)):[]);
- function storeLocker(){return save('arsenal',{found:[...permanent],equipped:[...equipped]});}
+ // Old discoveries now own the gold finish. Mechanical variants are always
+ // available, including on a new profile with no discoveries.
+ const locker=read('arsenal',{}),slot=id=>Number.isInteger(id)&&!!House.guns[id];
+ const ids=values=>Array.isArray(values)?values.filter(slot):[];
+ const permanent=new Set(ids(locker.found)),equipped=new Set(ids(locker.equipped));
+ const gold=new Set(ids(locker.gold).filter(id=>permanent.has(id)));
+ g.startGun=slot(locker.startGun)?locker.startGun:0;
+ function storeLocker(){
+   return save('arsenal',{found:[...permanent],equipped:[...equipped],gold:[...gold],startGun:g.startGun});
+ }
  g.discover=id=>{
    if(permanent.has(id))return false;
    permanent.add(id);g.lockerSaved=storeLocker();return true;
  };
  g.equipped=id=>equipped.has(id);
+ g.gilded=id=>gold.has(id);
  const display=House.display(g,$('hud'),coarse,scores);
  const storm=$('storm'),rain=storm.getContext('2d'),cursor=$('cursor'),sheet=$('sheet');
  const drops=Array.from({length:226},()=>[Math.random(),Math.random(),.32+Math.random()]);
@@ -120,21 +128,27 @@
      (options[id]?'checked ':'')+(id==='campaign'&&g.paused?'disabled':'')+'></label>').join('')+
      '<p>Maus oder Touch zum Schiessen. Rechtsklick oder R lädt nach. Die Leertaste löst einmal pro Kapitel einen Zeitimpuls aus. Esc pausiert.</p>'+
      '<p>Gamepad für Lara mit Start oder A verbinden. Linker Stick zielt, RT schiesst, X lädt, Y löst den Impuls aus. Mit zwei Pads steuert das erste Martin.</p>'+
+     '<p>Alle Waffen sind sofort spielbar. Im Arsenal wählst du deine Startwaffe. Im Einsatz wechselst du mit 1–7, Q, dem Mausrad, den Schultertasten oder der Taste „Waffe“ auf dem Touchscreen.</p>'+
      '<p>Grüne Markierungen schützen. Gelbe Ziele für Waffen, Schlösser und Abzweige treffen. Bei Bossen zuerst orange Steuerungen und Heizelemente treffen. Rote Ziele sind Schwachstellen. Holzkisten verbergen Goldkonserven.</p>'+
-     '<p>Kopftreffer bringen 150 Zusatzpunkte vor dem Multiplikator. Jeder fünfte Treffer erhöht ihn bis ×5. Fehlschüsse, Verletzungen und Treffer auf die Belegschaft beenden die Serie. Funkelnde Geräte verbergen Werksmarken für das Arsenal.</p>');
+     '<p>Kopftreffer bringen 150 Zusatzpunkte vor dem Multiplikator. Jeder fünfte Treffer erhöht ihn bis ×5. Fehlschüsse, Verletzungen und Treffer auf die Belegschaft beenden die Serie. Werksmarken in funkelnden Geräten schalten goldene Waffen frei.</p>');
  }
- let selected=0,lockerNote='';
+ let selected=g.startGun,lockerNote='';
  function arsenal(){
-   const mod=House.mods[selected],gun=House.guns[selected],open=permanent.has(selected);
-   const on=equipped.has(selected);
-   const list=House.mods.map((v,i)=>btn('mod'+i,'<span>'+House.guns[i].name+'</span><small>'+
-     (equipped.has(i)?'AKTIV':permanent.has(i)?'FREI':'0'+(i+1))+'</small>',(selected===i?'chosen ':'')+(permanent.has(i)?'known':''))).join('');
-   box('arsenal','Arsenal','<div class="locker"><div class="loadout"><small>VARIANTE 0'+(selected+1)+'   /   '+gun.name+'</small>'+
-     '<div id="sample"></div><h3>'+mod.name+'</h3><p>'+mod.detail+'</p>'+
-     (open?btn('equip',on?'Standard wählen':'Variante ausrüsten','primary'):'<p class="goal">Gesperrt · '+mod.goal+'</p>')+
-     '</div><div class="weapons">'+list+'</div></div><p>'+lockerNote+
-     'Die Auswahl gilt ab dem nächsten Start für beide Spieler. Sie ersetzt die jeweilige Standardwaffe. In jedem Kapitel verbirgt ein funkelndes Gerät eine Werksmarke.</p>');
-   $('sample').append(display.weapons.preview(selected));
+   const mod=House.mods[selected],gun=House.guns[selected],on=equipped.has(selected),shiny=gold.has(selected);
+   const list=House.guns.map((v,i)=>btn('mod'+i,'<small>0'+(i+1)+'</small><span>'+v.name+'</span>'+
+     (gold.has(i)?'<b aria-label="Gold">★</b>':'')+(g.startGun===i?'<small>START</small>':''),i===selected?'chosen':'')).join('');
+   const metal=permanent.has(selected)?
+     btn('gold',shiny?'★ Gold ablegen':'★ Gold anlegen',shiny?'gilded':''):
+     '<div class="goal">★ Gold · '+mod.goal+'</div>';
+   const choice=(key,text,active)=>'<button data-do="'+key+'" aria-pressed="'+active+'">'+text+'</button>';
+   box('arsenal','Arsenal','<div class="locker"><div class="loadout">'+
+     '<div id="sample"><small>0'+(selected+1)+'　/　'+gun.name+(shiny?'　★ GOLD':'')+'</small></div>'+
+     '<div class="models">'+choice('standard','Standard',!on)+choice('equip',mod.name,on)+'</div>'+
+     '<p>'+(on?mod.detail:gun.cap+' Schuss · '+(gun.auto?'Dauerfeuer':'Einzelfeuer'))+'</p>'+
+     (g.startGun===selected?'<div class="current">✓ Deine Startwaffe</div>':btn('startGun','Als Startwaffe wählen','primary'))+
+     metal+'</div><div class="weapons">'+list+'</div></div><p class="lockerHint">'+lockerNote+
+     'Alle Waffen und Varianten sind frei. Gold ändert nur das Aussehen. '+(coarse?'Wechsel im Spiel mit „Waffe ›“.':'Wechsel im Spiel mit 1–7, Mausrad oder LB/RB.')+'</p>');
+   $('sample').append(display.weapons.preview(selected,on,shiny));
  }
  function best(){
    const s=scores();$('high').textContent='HI-SCORE　'+String(s[0]?.score||0).padStart(7,'0');
@@ -209,10 +223,13 @@
    g.idles=0;
    if(key==='solo'||key==='duo'){start(0,key==='duo');return;}
    if(key.startsWith('ch')){start(Number(key.slice(2)),$('two').checked);return;}
-   if(key==='arsenal'){lockerNote='';arsenal();}
+   if(key==='arsenal'){selected=g.startGun;lockerNote='';arsenal();}
    if(/^mod[0-6]$/.test(key)){selected=Number(key.slice(3));arsenal();}
-   if(key==='equip'&&permanent.has(selected)){
-     if(equipped.has(selected))equipped.delete(selected);else equipped.add(selected);
+   if(key==='standard'||key==='equip'||key==='startGun'||key==='gold'&&permanent.has(selected)){
+     if(key==='standard')equipped.delete(selected);
+     if(key==='equip')equipped.add(selected);
+     if(key==='startGun')g.startGun=selected;
+     if(key==='gold'){if(gold.has(selected))gold.delete(selected);else gold.add(selected);}
      lockerNote=storeLocker()?'':'Nur für diese Sitzung gespeichert. ';arsenal();
    }
    if(key==='options')showOptions();
@@ -231,6 +248,7 @@
    if(key==='continue'||key==='repeat'){g.revive(key==='repeat');close();}
    if(['resume','join','continue','repeat'].includes(key))sampleButtons();
    if(key==='reload')reload(g.players[0]);
+   if(key==='swap')cycle(g.players[0]);
    if(key==='special')g.special(g.players[0]);
    if(key==='skip')g.skip();
    if(key==='save'){
@@ -313,6 +331,15 @@
  function reload(p){
    g.reload(p);clearInactive();
  }
+ function cycle(p,dir=1){
+   if(!p)return;
+   g.switchGun(p,(p.gun+dir+House.guns.length)%House.guns.length);clearInactive();
+ }
+ let lastWheel=-Infinity;
+ surface.addEventListener('wheel',e=>{
+   if(panel||!focused||e.ctrlKey||!e.deltaY||e.timeStamp-lastWheel<100)return;
+   lastWheel=e.timeStamp;cycle(g.players[0],Math.sign(e.deltaY));
+ },{passive:true});
  function pointer(e){
    if(pointerId!==null&&e.pointerId!==pointerId)return;
    g.idles=0;mouseX=e.clientX/innerWidth;mouseY=e.clientY/innerHeight;
@@ -360,6 +387,11 @@
      return;
    }
    if(panel==='report'&&e.code==='Enter'&&e.target.id==='initials'){action('save');return;}
+   // A tap on the HUD can leave a button focused on hybrid devices.
+   if(!panel&&g.players.length&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
+     if(/^Digit[1-7]$/.test(e.code)){g.switchGun(g.players[0],Number(e.code.slice(-1))-1);clearInactive();return;}
+     if(e.code==='KeyQ'){cycle(g.players[0]);return;}
+   }
    if(panel||e.target.closest('button,a,input,select'))return;
    if(g.mode==='title'&&e.code==='Digit2'){start(0,true);return;}
    if(g.mode==='title'&&['Enter','Digit1'].includes(e.code)){start(0,false);return;}
@@ -411,6 +443,7 @@
        p.y=THREE.MathUtils.clamp(p.y+axis(pad.axes[1])*dt*1.11,.01,.99);
      }
      if(edge(2))reload(p);if(edge(3))g.special(p);
+     if(same&&(edge(4)||edge(5)))cycle(p,edge(4)?-1:1);
      if(!same||!ready(p))return;
      const keys=triggers.filter(edge).map(n=>index+':'+n);
      if(!keys.length)return;

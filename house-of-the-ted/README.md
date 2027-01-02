@@ -10,6 +10,7 @@ Ein deutschsprachiger 3D-Rail-Shooter für ein oder zwei Personen. Das Spiel sta
 | --- | --- | --- | --- |
 | Zielen | Mausposition | Linker Stick | Ziel antippen und mit demselben Finger nachführen |
 | Feuern | Linksklick | RT oder A | Tippen, bei Automatik halten |
+| Waffenwechsel | 1–7, Q oder Mausrad | LB/RB | Waffe › |
 | Nachladen | Rechtsklick oder R | X | Nachladen |
 | Zeitimpuls | Leertaste | Y | Impuls |
 | Pause | Esc | Start | Ⅱ |
@@ -48,13 +49,17 @@ Die Kapitelabrechnung zählt Trefferpunkte, Kopfbonus, Abschüsse, Aktionen und 
 
 Der Kapitelrang berücksichtigt die Trefferquote, die Zahl der Treffer und die Rettung im Kapitel. Im Boss-Rush zählt anstelle der Rettung eine besonders hohe Trefferquote. Der **Gesamtrang** berücksichtigt die Trefferquote über den Lauf, Rettungen bzw. besiegte Bosse, den Abschluss, die beste Combo und verbrauchte Continues. Abspann, Einsatzbericht und Highscore beziehen diesen Rang gemeinsam aus `report()`. In den Kapitelzeilen des Berichts bleibt der jeweilige Einzelrang sichtbar.
 
-## Werksmarken und Arsenal
+## Arsenal und goldene Waffen
 
-Suche in den normalen Kampfräumen nach Schaltkästen, Sicherungen, vereisten Geräten und Druckmessern. Die Abdeckung zerbricht für 180 Punkte. Ein goldener Lichtreflex verrät ein Geheimfach. Triff die freigelegte Werksmarke mit einem **zweiten Schuss** für 2’500 Punkte und die Variante des Kapitels. Auf beiden Routen kannst du alle sechs Marken sammeln. Sie verändern die Bedingungen für die drei Enden nicht.
+Alle sieben Waffen und ihre sieben Varianten sind von Anfang an spielbar. Wähle im **Arsenal** eine Waffe, tippe auf **Standard** oder den Namen der Variante und dann auf **Als Startwaffe wählen**. Diese Auswahl gilt für beide Personen, auch bei der Kapitelwahl und im Boss-Rush.
 
-Im **Arsenal** siehst du jedes Modell, seine Freischaltbedingung und die geänderten Eigenschaften. Die Auswahl gilt ab dem nächsten Einsatz für beide Personen. Die betreffende Waffenkiste liefert dann die gewählte Variante. Mit **Standard wählen** wechselst du zurück.
+Im Einsatz wählst du mit **1–7** direkt eine Waffe. **Q** oder die Touch-Taste **Waffe ›** wechselt zur nächsten. Auf dem Gamepad schaltest du mit **LB/RB** zurück und vor. Jede Person behält den Magazinstand jeder Waffe. Beim Wechsel enden die Schussserie und ein laufender Nachladevorgang. Eine gelbe Waffenkiste gibt dir weiterhin die angezeigte Waffe mit vollem Magazin.
 
-| Freischaltung | Variante | Basiswaffe | Besonderheit |
+Für zehn Treffer in Folge erhältst du Gold für die Dienstpistole. Die anderen sechs Goldversionen verdienst du mit Werksmarken. Ein goldener Reflex am Gerät verrät ein Geheimfach. Die Abdeckung zerbricht für 180 Punkte. Triff die freigelegte Werksmarke mit einem **zweiten Schuss** für 2’500 Punkte und die Goldversion des Kapitels. Auf beiden Routen kannst du alle sechs Marken sammeln. Sie verändern die Bedingungen für die drei Enden nicht.
+
+Mit **Gold anlegen** oder **Gold ablegen** änderst du im Arsenal die Oberfläche. Gold funktioniert für beide Ausführungen einer Waffe und lässt ihre Werte unverändert.
+
+| Gold freischalten | Variante | Basiswaffe | Besonderheit der Variante |
 | --- | --- | --- | --- |
 | 10 Treffer in Folge | Wachposten | Dienstpistole | 10 Patronen, längere Schusspause |
 | Marke in Kapitel 1 | Zwillinge | Doppelpistolen | Höhere Kadenz, 12 Patronen |
@@ -64,7 +69,7 @@ Im **Arsenal** siehst du jedes Modell, seine Freischaltbedingung und die geände
 | Marke in Kapitel 5 | Hochspannung | Energiestrahler | Höherer Schaden, längerer Zellentausch |
 | Marke in Kapitel 6 | Schredder | Teds Dosenöffner | Fünf Projektile, längere Schusspause |
 
-Das Profil speichert freigeschaltete und ausgerüstete Nummern getrennt unter `house.ted.arsenal` in `found` und `equipped`. Die bisherigen Speicherschlüssel bleiben gültig. Die Freischaltung übersteht einen Neustart des Raums. Dabei kehren Werksmarken und Punkte dieses Laufs zum Checkpoint zurück. Bei gesperrtem Browserspeicher bleibt die Auswahl bis zum Neuladen der Seite erhalten.
+Das Profil unter `house.ted.arsenal` übernimmt frühere Freischaltungen in `found` als Goldbesitz. Die gewählten Varianten in `equipped` bleiben erhalten. `gold` speichert die Waffen mit angelegtem Gold und `startGun` die Startwaffe. Die Freischaltung übersteht einen Neustart des Raums. Dabei kehren Werksmarken und Punkte dieses Laufs zum Checkpoint zurück. Bei gesperrtem Browserspeicher bleibt die Auswahl bis zum Neuladen der Seite erhalten.
 
 ## Wege und Enden
 

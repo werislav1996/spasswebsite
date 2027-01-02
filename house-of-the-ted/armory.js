@@ -5,6 +5,7 @@
 House.armory = function(world){
   const {T,group}=world,pi=Math.PI;
   const black=0x141922,grip=0x292729,blue=0x354453,iron=0x57636a,nickel=0xb0b4b2,
+    receiver=0x39414a,alloy=0x617784,bronze=0xa47438,
     gold=0xd3a14d,brass=0xf1c869,copper=0xad582b,red=0xd93723,cyan=0x59faff,lime=0xcfff49;
   const finishes=[
     new T.MeshPhongMaterial({vertexColors:true,specular:0x757d85,shininess:39}),
@@ -26,6 +27,13 @@ House.armory = function(world){
   }
   const grain=new T.CanvasTexture(tile);grain.colorSpace=T.SRGBColorSpace;
   finishes[0].map=grain;finishes[0].bumpMap=grain;finishes[0].bumpScale=.045;
+  // Plate only the metalwork. The grips, wood, sights, glowing cells, shells
+  // and both players' gloves keep their original colours and materials.
+  const plate=new Map([[blue,0xc48119],[iron,0xefad2d],[nickel,0xffdc79],
+    [receiver,0xe7a124],[alloy,0xfaba36],[bronze,0xfaba36]]);
+  const polished=finishes[0].clone();
+  polished.specular.set(0xffdc88);polished.shininess=62;
+  let gilded=false;
   const profile=new T.Shape();
   profile.moveTo(-.34,-.5);
   for(const [x,y] of [[.34,-.5],[.5,-.34],[.5,.34],[.34,.5],[-.34,.5],[-.5,.34],[-.5,-.34]])
@@ -40,7 +48,7 @@ House.armory = function(world){
     if(!batches.has(key))batches.set(key,{parent,finish,position:[],color:[],normals:[],uv:[]});
     const batch=batches.get(key),a=shape.attributes;
     matrix.makeRotationFromEuler(new T.Euler(rx,ry,rz)).scale(point.set(w,h,d)).setPosition(x,y,z);
-    normal.getNormalMatrix(matrix);paint.set(color);
+    normal.getNormalMatrix(matrix);paint.set(gilded&&!finish?plate.get(color)??color:color);
     for(let i=0;i<a.position.count;i++){
       point.fromBufferAttribute(a.position,i);
       if(shape===block)batch.uv.push(point.z+.5,point.x*.46+point.y*.5+.5);
@@ -60,9 +68,9 @@ House.armory = function(world){
       const geo=new T.BufferGeometry();
       for(const [name,array,size] of [['position',b.position,3],['normal',b.normals,3],['uv',b.uv,2],['color',b.color,3]])
         geo.setAttribute(name,new T.Float32BufferAttribute(array,size));
-      b.parent.add(new T.Mesh(geo,finishes[b.finish]));
+      b.parent.add(new T.Mesh(geo,gilded&&!b.finish?polished:finishes[b.finish]));
     }
-    batches.clear();
+    batches.clear();gilded=false;
   }
   function screw(p,x,y,z,r=.48){
     tube(p,black,x,y,z,r,r,.2);box(p,nickel,x,y,z+.11,r*.64,.073,.07,0,0,.74);
@@ -173,7 +181,7 @@ House.armory = function(world){
   }
   function pumpGun(r){
     const {root,side}=r,pump=r.pump=group(root);
-    box(root,0x39414a,0,-.92,-6,6.9,7.2,21);
+    box(root,receiver,0,-.92,-6,6.9,7.2,21);
     box(root,black,0,2.42,-5.81,4.9,.91,20.8);
     box(root,0x78412c,0,-2.55,4.04,6.65,5.39,3,.2);
     box(root,black,0,-.43,5.73,5.33,4.15,.55);
@@ -252,9 +260,9 @@ House.armory = function(world){
     r.tip=group(root,0,1.64,-29);
   }
   function experimental(r,ted){
-    const {root,side}=r,alloy=ted?0xa47438:0x617784,tint=ted?lime:cyan;
+    const {root,side}=r,metal=ted?bronze:alloy,tint=ted?lime:cyan;
     box(root,black,0,-.27,-9.8,9.6,8.81,28);
-    box(root,alloy,0,.2,4.76,9.35,8,1.61);
+    box(root,metal,0,.2,4.76,9.35,8,1.61);
     box(root,blue,0,.25,5.62,8.21,6.71,.7);
     for(const s of [-1,1])for(const h of [-1,1])screw(root,3.38*s,2.69*h,6.02,.73);
     box(root,black,0,3.7,-8,5.01,2.67,22);
@@ -272,7 +280,7 @@ House.armory = function(world){
     for(const s of [-1,1]){
       const rail=group(root,s*5,0,-9);
       r.rails.push(rail);
-      box(rail,alloy,0,.41,-1,3.57,7.44,24);
+      box(rail,metal,0,.41,-1,3.57,7.44,24);
       box(rail,black,0,.63,10.81,3.72,6.92,1.61);
       light(rail,tint,0,1.66,11.68,1.37,2.81,.24);
       for(let j=0;j<7;j++){
@@ -299,7 +307,7 @@ House.armory = function(world){
         tube(root,brass,x,y,-7,2,2,8);tube(root,red,x,y,-4.75,2.15,2.15,.9);
       }
       r.gear=group(root,-side*6.31,1,3.64);
-      tube(r.gear,alloy,0,0,0,5.56,5.56,2.31);
+      tube(r.gear,metal,0,0,0,5.56,5.56,2.31);
       for(let i=0;i<6;i++)box(r.gear,black,0,0,.51,1.08,6.35,1.6,0,0,i*pi/6);
       tube(r.gear,iron,0,0,1.61,3.51,3.51,.66);screw(r.gear,0,0,2.08,1.55);
     }else{
@@ -353,9 +361,10 @@ House.armory = function(world){
       if(id===6)for(const s of [-1,1])bore(r.slide,s*5.2,-.61,-22,-37,3.91,copper);
     }
   }
-  function build(id,side,player,variant=false){
-    const root=new T.Group(),r={root,side,id,...hand(root,side,player?0xff4c29:0x2ba6c6)};
-    r.variant=variant;gripFrame(root,side);
+  function build(id,side,player,variant=false,plated=false){
+    gilded=plated;
+    const root=new T.Group(),r={root,side,id,variant,gilded,...hand(root,side,player?0xff4c29:0x2ba6c6)};
+    gripFrame(root,side);
     if(id<2)pistol(r,id===1);
     if(id===2)pumpGun(r);
     if(id===3)smg(r);

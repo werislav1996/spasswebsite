@@ -564,12 +564,54 @@ def discharge_checks(page):
     print('Crate, co-op phase boundary, civilian scatter protection and attack interruptions passed', flush=True)
 
 
+def arsenal_checks(page):
+    """A fresh touch profile can start with any model before finding a single token."""
+    page.tap('nav [data-do=arsenal]')
+    page.tap('[data-do=mod6]')
+    page.tap('[data-do=equip]')
+    page.tap('[data-do=startGun]')
+    page.reload()
+    page.evaluate(HARNESS)
+    page.tap('nav [data-do=duo]')
+    page.evaluate('g.skip();g.skip();step(3.62)')
+    assert page.evaluate('g.players.every(p=>p.gun===6&&g.weapon(p)===House.mods[6]&&!g.gilded(6))')
+    page.tap('[data-do=swap]')
+    assert page.evaluate('g.players[0].gun===0&&g.players[1].gun===6')
+    for i in range(7):
+        page.keyboard.press(str(i+1))
+        assert page.evaluate('i=>g.players[0].gun===i', i)
+    assert page.evaluate("""()=>{
+      pads=[pad(0)];frame(.05,false);pads[0].buttons[4].pressed=true;frame(.05,false);
+      return g.players[0].gun===6&&g.players[1].gun===5;
+    }""")
+    # Existing discoveries grant gold. Previously equipped variants keep their stats.
+    page.evaluate("localStorage.setItem('house.ted.arsenal',JSON.stringify({found:[2],equipped:[2]}))")
+    page.reload()
+    page.evaluate(HARNESS)
+    page.tap('nav [data-do=arsenal]')
+    page.tap('[data-do=mod2]')
+    page.tap('[data-do=gold]')
+    page.tap('[data-do=startGun]')
+    page.tap('[data-do=back]')
+    page.tap('nav [data-do=rush]')
+    page.tap('[data-do=fight]')
+    assert page.evaluate("g.rush&&g.gilded(2)&&g.weapon(g.players[0])===House.mods[2]")
+    print('Fresh arsenal, restored rewards, touch, key slots, gamepad and Boss Rush passed', flush=True)
+
+
 def arcade_checks(page, shot):
     """Exercise shots, rewards, the local profile and real decoded announcer cues."""
     page.click('nav [data-do=arsenal]')
     assert page.locator('#sample canvas').bounding_box()['height'] > 95
-    assert page.locator('[data-do=equip]').count() == 0
-    shot('arcade-arsenal-locked')
+    assert page.locator('[data-do=gold]').count() == 0
+    assert '10 Treffer' in page.inner_text('.goal')
+    shot('arcade-arsenal-new')
+    for i in range(7):
+        page.click(f'[data-do=mod{i}]')
+        page.click('[data-do=equip]')
+        assert page.evaluate('i=>g.equipped(i)&&!g.gilded(i)', i)
+        assert page.locator('[data-do=gold]').count() == 0
+        page.click('[data-do=standard]')
     page.keyboard.press('Escape')
     page.evaluate("""()=>{
       window.single=(count=0,id='shift')=>{
@@ -663,6 +705,8 @@ def arcade_checks(page, shot):
     for i in range(7):
         page.click(f'[data-do=mod{i}]')
         page.click('[data-do=equip]')
+        page.click('[data-do=gold]')
+        assert page.evaluate('i=>g.gilded(i)', i)
         assert page.locator('#sample canvas').bounding_box()['width'] > 220
         shot(f'arcade-variant-{i+1}')
     resize_view(page, 390, 844)
@@ -681,7 +725,7 @@ def arcade_checks(page, shot):
           g.inspectRoom(0,0);step(3.19,false);
           const p=g.players[0],mod=House.mods[i];Object.assign(p,{gun:i,ammo:mod.cap,x:.43,y:.32});
           step(.29);const hands=display.weapons.inspect(0);
-          if(!hands.length||hands.some(h=>!h.variant||h.id!==i)||g.weapon(p)!==mod)return false;
+          if(!hands.length||hands.some(h=>!h.variant||!h.gilded||h.id!==i)||g.weapon(p)!==mod)return false;
           g.fire(p);if(p.ammo!==mod.cap-1||p.delay!==mod.rate)return false;
           g.reload(p);if(p.load!==mod.load)return false;
           step(mod.load+.1,false);return p.ammo===mod.cap&&!p.load;
@@ -689,10 +733,10 @@ def arcade_checks(page, shot):
     page.evaluate("action('home')")
     page.click('nav [data-do=arsenal]')
     page.click('[data-do=mod0]')
-    page.click('[data-do=equip]')
+    page.click('[data-do=standard]')
     page.reload()
     page.evaluate(HARNESS)
-    assert page.evaluate("()=>{g.start();return !g.equipped(0)&&g.equipped(1)&&g.players[0].ammo===8}")
+    assert page.evaluate("()=>{g.start();return g.gilded(0)&&!g.equipped(0)&&g.equipped(1)&&g.players[0].ammo===8}")
     page.evaluate("action('home')")
     page.evaluate("""()=>{
       window.announcementsPlayed=0;window.decoded=[];
@@ -895,7 +939,7 @@ def trigger_checks(page):
         stopped()
     assert results[0] == results[1]
 
-    for end in ('cancel', 'capture', 'outside', 'reload', 'pause', 'blur'):
+    for end in ('cancel', 'capture', 'outside', 'reload', 'swap', 'pause', 'blur'):
         hold()
         if end == 'cancel':
             touch('touchCancel')
@@ -913,6 +957,8 @@ def trigger_checks(page):
             if end == 'pause':
                 assert page.evaluate('g.paused')
                 page.evaluate("action('resume')")
+            elif end == 'swap':
+                assert page.evaluate('g.players[0].gun===4&&g.players[0].magazines[3]===27')
             else:
                 assert page.evaluate('g.players[0].load>0')
         if end in ('capture', 'outside'):
@@ -921,7 +967,7 @@ def trigger_checks(page):
         if end != 'cancel':
             touch('touchEnd')
     cdp.detach()
-    print('Multi-touch control / second finger', results, 'and six trigger interruptions passed', flush=True)
+    print('Multi-touch control / second finger', results, 'and seven trigger interruptions passed', flush=True)
 
 
 def pad_checks(page):
@@ -1045,6 +1091,9 @@ def run(browser, base):
     page.close()
     page = open_page()
     arcade_checks(page, shot)
+    page.close()
+    page = open_page(mobile=True)
+    arsenal_checks(page)
     page.close()
     page = open_page()
     passage_checks(page, shot)

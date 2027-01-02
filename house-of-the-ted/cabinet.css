@@ -178,17 +178,27 @@ nav>:is(a,button):is(:hover,:focus-visible){color:#fff586;background:linear-grad
 }
 @media(prefers-reduced-motion:reduce){#mast h1,#sheet .count,#outside>*,#start{animation:none}#storm{display:none}}
 
-#sheet[data-panel=arsenal]{width:min(880px,96vw);border-color:#ffa444}
-.locker{display:grid;grid-template-columns:1.35fr 1fr;gap:clamp(14px,3vw,34px)}
-#sample{margin:10px 0;border-block:1px solid #dfa65580;position:relative}
-#sample canvas{position:relative;width:100%;height:auto;display:block}
+#sheet[data-panel=arsenal]{width:min(880px,96vw);border-color:#ffa444;padding:clamp(14px,3vmin,28px)}
+.locker{display:grid;grid-template-columns:1.25fr 1fr;gap:clamp(12px,2.6vw,28px)}
+.locker>*{min-width:0}
+#sample{border-block:1px solid #dfa65580;position:relative;background:#0a1116;padding-top:19px}
+#sample small{position:absolute;top:8px;left:9px;z-index:1;text-transform:uppercase}
+#sample canvas{position:relative;width:100%;height:auto;max-height:30vh;object-fit:contain;display:block}
 #sample:after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(#1111 0 1px,transparent 1px 4px)}
-.loadout h3{font:italic clamp(28px,4vw,44px)/1 Block;margin:.18em 0;color:#ffda72;text-transform:uppercase}
-.loadout p{margin:9px 0 14px}
-.loadout .goal{color:#ffcc88;border-top:1px solid #fbb45966;padding-top:12px}
-#sheet .weapons button{font-size:clamp(15px,1.7vw,21px)}
+.loadout p,.lockerHint{margin:8px 0;font-size:clamp(13px,1.7vmin,16px)}
+.models{display:flex;gap:3px}
+#sheet .models button,#sheet .weapons button{padding:7px 9px;font-size:clamp(15px,1.7vw,20px)}
+#sheet .models button{justify-content:center}
+#sheet .models [aria-pressed=true]{color:#fff1c0;background:#60452b;box-shadow:inset 0 -2px var(--gold)}
+#sheet .models button:before,#sheet .weapons button:before{display:none}
+#sheet .weapons button{min-height:clamp(44px,7.8vh,59px)}
+#sheet .weapons span{flex:1}
+#sheet .weapons b,#sheet [data-do=gold]{color:var(--gold)}
+.loadout .goal,.loadout .current{display:flex;align-items:center;min-height:44px;border-top:1px solid #fbb45966;color:var(--gold);padding:5px 9px;font-size:14px}
+.loadout .current{color:#91f7d4;background:#17433a88;font:bold 17px Block,sans-serif;text-transform:uppercase}
+#sheet [data-do=gold].gilded{background:linear-gradient(110deg,#784019,#f7c767 28%,#fff0af 50%,#d49c41 74%,#8b4b24);color:#291706}
 #sheet .weapons .chosen{background:linear-gradient(95deg,#843021,#37191f);color:#ffe987;border-left:3px solid #ffbd5c}
-#sheet .weapons .known small{color:#7effd1}
+#sheet[data-panel=arsenal] .back{position:absolute;right:12px;top:10px;width:auto;margin:0;font-size:17px}
 @media(orientation:landscape){nav>*{font-size:clamp(11px,min(1.66vw,3.4vh),36px);padding-inline:.45vw}}
 @media(orientation:portrait){
   nav a{grid-column:1/-1}
@@ -196,9 +206,32 @@ nav>:is(a,button):is(:hover,:focus-visible){color:#fff586;background:linear-grad
 }
 @media(max-width:665px){
   .locker{grid-template-columns:1fr}
-  .weapons{display:grid;grid-template-columns:1fr 1fr;gap:2px}
-  #sheet .weapons button{padding:6px;font-size:15px;gap:4px}
-  #sheet .weapons button:before{display:none}
+  .weapons{display:grid;grid-template-columns:1fr 1fr;gap:3px}
+  #sheet .weapons button{padding:6px;font-size:15px;gap:4px;min-height:44px;overflow-wrap:anywhere}
   #sheet .weapons small{font-size:13px}
-  #sample canvas{max-height:22vh;object-fit:contain;background:#0a1116}
+  #sheet .weapons small:last-child{position:absolute;bottom:1px;right:6px}
+  #sheet .weapons b{position:absolute;top:0;right:6px;font-size:11px}
+  #sheet[data-panel=arsenal] .back{top:30px}
+  #sample canvas{max-height:18vh}
+  #sheet .loadout>button{font-size:17px}
+}
+@media(max-height:510px) and (min-width:666px){
+  #sheet[data-panel=arsenal]{padding:10px 15px}
+  #sheet[data-panel=arsenal] .label{display:none}
+  #sheet[data-panel=arsenal] h2{font-size:28px;margin:0 0 7px}
+  #sheet[data-panel=arsenal] .back{top:0}
+  #sheet .locker button,.loadout .goal,.loadout .current{min-height:36px;padding-block:5px;font-size:15px}
+  #sample canvas{max-height:24vh}
+  .loadout p,.lockerHint{margin:4px 0}
+}
+@media(max-width:580px) and (max-height:500px){
+  #touch{gap:4px}
+  #touch button{padding-inline:7px}
+}
+@media(max-width:374px){
+  #sheet .weapons button{font-size:14px;letter-spacing:.015em}
+  #sheet .weapons small:first-child{display:none}
+}
+@media(min-height:511px) and (orientation:landscape){
+  #touch{right:50%;transform:translateX(50%)}
 }

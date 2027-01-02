@@ -17,12 +17,28 @@ House.director = function(world,cast,audio,options) {
   const shotsPerStep=Math.ceil(House.maxStep/fastest);
   const employees=['service','repair','cold','security','lab','foreman'];
   function player(i){
-    return {i,x:i?.62:.5,y:.5,gun:0,ammo:weapon({gun:0}).cap,lives:5,score:0,shots:0,hits:0,combo:0,top:0,delay:0,load:0,
+    const gun=g.startGun??0;
+    return {i,x:i?.62:.5,y:.5,gun,ammo:weapon({gun}).cap,magazines:[],lives:5,score:0,shots:0,hits:0,combo:0,top:0,delay:0,load:0,
       points:arcade.summary(),headshots:0,kills:0,bestHere:0,marks:0,lastHit:-5,streakAt:-5,
       kick:0,hand:0,shot:null,recentShots:[],nextShot:null,hands:[0,0],casings:[],hit:0,inv:0,held:false,power:1,color:i?'#ff7947':'#50e7ff',name:i?'Lara':'Martin'};
   }
   // A new press must still respect the previous shot's lockout.
   function release(p){p.held=false;p.nextShot=null;}
+  function drawGun(p,gun,refill=false){
+    release(p);
+    // Stow each player's magazine, even when empty. Only crates grant a fresh
+    // load. Keep the previous shot's delay so rapid swaps cannot bypass it.
+    p.magazines[p.gun]=p.ammo;
+    const cap=g.loadout[gun].cap;
+    Object.assign(p,{gun,ammo:refill?cap:p.magazines[gun]??cap,load:0,hand:0,hands:[0,0],
+      casings:[],kick:0,shot:null,recentShots:[]});
+    audio.clip('keys');
+  }
+  function switchGun(p,gun){
+    if(!p?.lives||g.paused||!['rail','live','boss','clear'].includes(g.mode)||
+       !Number.isInteger(gun)||!guns[gun]||gun===p.gun)return;
+    drawGun(p,gun);
+  }
   function mode(name){g.mode=name;g.t=0;if(name!=='live')g.players.forEach(release);}
   function notify(text,seconds=2){g.notice=text;g.noticeTime=seconds;}
   function say(...lines){g.dialog.push(...lines.filter(Boolean));}
@@ -613,9 +629,7 @@ House.director = function(world,cast,audio,options) {
       }else if(a.id==='file'){
         g.files.push(g.c);notify(g.cfg.file,4.8);audio.clip('paper');credit(p,'actions',1250);
       }else if(a.id==='crate'){
-        release(p);
-        Object.assign(p,{gun:a.gun,ammo:g.loadout[a.gun].cap,load:0,hand:0,hands:[0,0],casings:[],kick:0,shot:null,recentShots:[]});
-        audio.clip('keys');notify(weapon(p).name+' erhalten');
+        drawGun(p,a.gun,true);notify(weapon(p).name+' erhalten');
       }else if(a.id==='lock'){g.event.lock=false;g.event.person.rail.visible=false;notify('Offen! Jetzt Deckung geben.');}
       else resolve(true,p);
       remove(a);burst(point,0xffdb5a);return;
@@ -949,5 +963,5 @@ House.director = function(world,cast,audio,options) {
       loadRoom(n,true);
     };
   }
-  return Object.assign(g,{start,home,join,revive,done,pause,skip,tick,fire,release,reload,special,intersect,report,railFor});
+  return Object.assign(g,{start,home,join,revive,done,pause,skip,tick,fire,release,reload,switchGun,special,intersect,report,railFor});
 };

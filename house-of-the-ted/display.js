@@ -139,8 +139,8 @@ House.display = function(g,canvas,coarse,scores){
       const t=g.time-badge.at,card=Math.min(w*.92,420*u),x=(w-card)/2,y=portrait?h*.59:h*.76;
       ctx.save();ctx.globalAlpha=Math.min(1,(2.65-t)*3);
       rect(x,y,card,41*u,'#100f13ee');rect(x,y,4,41*u,gold);
-      label(g.lockerSaved?'ARSENAL  /  FREIGESCHALTET':'ARSENAL  /  NUR DIESE SITZUNG',w/2,y+10*u,12*u,gold,'center',card*.94,true);
-      arcade(House.mods[badge.id].name.toUpperCase(),w/2,y+28*u,22*u,cream,'center',card*.86);
+      label(g.lockerSaved?'GOLD IM ARSENAL FREIGESCHALTET':'GOLD  /  NUR DIESE SITZUNG',w/2,y+10*u,12*u,gold,'center',card*.94,true);
+      arcade(House.guns[badge.id].name.toUpperCase(),w/2,y+28*u,22*u,cream,'center',card*.86);
       ctx.restore();
     }
   }
@@ -228,7 +228,9 @@ House.display = function(g,canvas,coarse,scores){
       ctx.fillStyle=full?p.gun>4?weapon.color:'#f89850':'#413535';ctx.fill();ctx.restore();
     }
     arcade(String(p.ammo).padStart(2,'0'),217,45,28,cream,'left',23,true);
-    gun(18,56,p.gun,color,.61);arcade(weapon.name.toUpperCase(),45,65,13,cream,'left',166);
+    const plated=g.gilded(p.gun);
+    gun(18,56,p.gun,plated?gold:color,.61);
+    arcade(weapon.name.toUpperCase()+(plated?' · GOLD':''),45,65,13,plated?gold:cream,'left',166);
     chain(p);
     if(p.load>0)rect(45,57,170*(1-p.load/weapon.load),3,gold);
     if(!p.lives)arcade('DOWN',127,29,46,red);
