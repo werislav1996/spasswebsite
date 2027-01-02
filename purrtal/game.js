@@ -894,6 +894,7 @@
         range('voice', 'Diana', 0, 1, 0.05) +
         toggle('subtitles', 'Untertitel') +
         toggle('assist', 'Zielhilfe') +
+        toggle('freeExit', 'Blick beim Wandaustritt beibehalten') +
         toggle('stopwatch', 'Stoppuhr anzeigen') +
         toggle('alternate', 'Klappen abwechselnd setzen') +
         toggle('reduced', 'Weniger Bewegung') +
@@ -1015,6 +1016,7 @@
     frameCounter = previous = 0;
     lastGoal = '';
     if (!world) world = new PurrWorld(renderer);
+    run.freeExit = !!options.freeExit;
     run.reducedMotion = options.reduced;
     world.load(run);
     app.classList.toggle('orchid', !!run.gear.colors);
@@ -1663,6 +1665,7 @@
     if (el.type === 'range') el.nextElementSibling.textContent = optLabel(id);
     for (const state of [run, parentRun?.run]) {
       if (!state) continue;
+      state.freeExit = !!options.freeExit;
       state.assist = options.assist;
       state.reducedMotion = options.reduced;
       if (state.reducedMotion) state.practiceTin = null;

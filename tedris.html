@@ -465,7 +465,8 @@ function prepareJob(){
  });
 }
 const savedMode=read('mode',0);
-let mode=[1,2].includes(savedMode)?savedMode:0,state='menu',grid=blank(),active,queue=[],hold=null,swapOK=true;
+let rotated=false,difficult=false;
+let mode=[1,2,3].includes(savedMode)?savedMode:0,state='menu',grid=blank(),active,queue=[],hold=null,swapOK=true;
 let levelAt=-5000,bestChain=0;
 let pieceSerial=0,swipe=null,turnLight=null;
 let points=0,lines=0,level=1,caught=0,fish=null,fishAge=0,streak=0,elapsed=0,gravity=0,ground=0,resets=0,clear=null,bonus=0,high=0,finishText='',record=false;
@@ -497,7 +498,7 @@ function below(p){return legal({...p,y:p.y+1})}
 function landing(p){let q={...p};while(below(q))q.y++;return q}
 function make(id){return {id,r:0,x:Math.floor((W-shapes[id].turns[0].w)/2),y:0}}
 function spawn(id){
- swipe=turnLight=null;pieceSerial++;
+ rotated=false;swipe=turnLight=null;pieceSerial++;
  supply();active=make(id??queue.shift());supply();gravity=ground=resets=0;
  if(!legal(active)){active=null;finish('Kein Platz mehr!');return false}return true
 }
@@ -518,7 +519,7 @@ function aimFish(){
 function start(){
  stopEffects();resetInput();state='play';grid=blank();queue=mode===2?[]:shuffled();hold=null;swapOK=true;particles=[];
  finishText='';levelAt=-5000;bestChain=0;snack=clear=pop=flash=fallTrail=turnLight=null;high=best();record=false;points=lines=caught=streak=elapsed=gameTime=bonus=0;level=1;
- fulfilled=false;if(mode===2)prepareJob();
+ difficult=false;fulfilled=false;if(mode===2)prepareJob();
  spawn();aimFish();lastInput=performance.now();react(0,mode===2?'Räum die goldenen Reihen!':'Der Fisch gehört mir.','nod',2500);sfx('start');syncMusic(true);refreshUI()
 }
 function finish(reason){
@@ -548,23 +549,56 @@ function accept(p){
 function shift(dx,quiet=false){
  if(!canAct())return false;
  let q={...active,x:active.x+dx};if(!legal(q))return false;
- accept(q);if(!quiet)sfx('tick');return true
+ rotated=false;accept(q);if(!quiet)sfx('tick');return true
+}
+// Offsets refer to the bounding box of each rotation in shapes.turns.
+function pivot(p){
+ if(p.id===2)return [[1,0],[1,1],[1,1],[0,1]][p.r];
+ if(p.id===0)return [[1.5,.5],[-.5,1.5],[1.5,-.5],[.5,1.5]][p.r];
+ return [[1,1],[0,1],[1,0],[1,1]][p.r]
+}
+function spinPocket(p){
+ if(mode!==3||!rotated||p.id!==2)return false;
+ const [x,y]=pivot(p);
+ let corners=0;
+ for(const dx of [-1,1])for(const dy of [-1,1]){
+  const i=p.x+x+dx,j=p.y+y+dy;
+  if(i<0||i>=W||j<0||j>=H||grid[j][i])corners++;
+ }
+ return corners>=3
+}
+function modernOffsets(p,q,dir){
+ if(p.id===1)return [[0,0]];
+ const [a,b]=pivot(p),[x,y]=pivot(q);
+ q.x+=a-x;q.y+=b-y;
+ const side=q.r===1?-1:q.r===3?1:p.r===1?1:-1;
+ const flip=q.r%2?-1:1;
+ if(p.id===0){
+  const d=(p.r===0||p.r===3?1:-1)*dir;
+  return [[0,0],[-2*d,0],[d,0],[-2*d,flip],[d,-2*flip],[0,-1],[0,1],[0,2],[0,-2]]
+ }
+ return [[0,0],[side,0],[side,flip],[0,-2*flip],[side,-2*flip],[0,-1],[0,1]]
 }
 function spin(dir){
  if(!canAct())return;
  let prev=shape(active),q={...active,r:(active.r+dir+4)%4},now=shape(q);
- q.x+=Math.floor((prev.w-1)/2)-Math.floor((now.w-1)/2);
- q.y+=Math.floor((prev.h-1)/2)-Math.floor((now.h-1)/2);
- for(let [dx,dy] of [[0,0],[-1,0],[1,0],[0,-1],[0,1],[-2,0],[2,0],[-1,-1],[1,-1],[0,-2],[0,2]]){
+ let offsets;
+ if(mode===3)offsets=modernOffsets(active,q,dir);
+ else{
+  q.x+=Math.floor((prev.w-1)/2)-Math.floor((now.w-1)/2);
+  q.y+=Math.floor((prev.h-1)/2)-Math.floor((now.h-1)/2);
+  offsets=[[0,0],[-1,0],[1,0],[0,-1],[0,1],[-2,0],[2,0],[-1,-1],[1,-1],[0,-2],[0,2]]
+ }
+ for(let [dx,dy] of offsets){
   let a={...q,x:q.x+dx,y:q.y+dy};
   if(legal(a)){
-   accept(a);turnLight={dir,t:gameTime};sfx('rotate');return
+   rotated=true;accept(a);turnLight={dir,t:gameTime};sfx('rotate');return
   }
  }
 }
 function down(manual=false){
  if(!canAct()||!below(active))return false;
- active.y++;ground=0;if(manual){points++;lastInput=performance.now();gravity=0}return true
+ rotated=false;active.y++;ground=0;if(manual){points++;lastInput=performance.now();gravity=0}return true
 }
 function slam(){
  if(!canAct())return;
@@ -582,7 +616,7 @@ function fourLineCheer(extra){return extra?'VIER! SCHNURRR!':'VIER! MIAAAU!'}
 function lock(distance=0){
  swipe=turnLight=null;
  sfx('land',distance);
- let before=points,p=active;storePiece(p);active=null;swapOK=true;
+ let before=points,p=active;const twist=!distance&&spinPocket(p);storePiece(p);active=null;swapOK=true;
  if(mode===2)remaining--;
  let rows=[];for(let y=0;y<H;y++)if(grid[y].every(Boolean))rows.push(y);
  let got=fish&&grid[fish.y][fish.x],special=false;
@@ -591,6 +625,13 @@ function lock(distance=0){
   fish=null;
  }else if(++fishAge>=5)fish=null;
  let n=rows.length;
+ const hard=mode===3&&(n===4||twist&&n>0),chain=hard&&difficult;
+ if(mode===3){
+  if(twist)points+=level*([160,500,850,1200][n]||0);
+  if(chain)points+=level*450;
+  if(n)difficult=hard;
+  if(twist&&!n)react(0,'T-Spin! +'+160*level,'love',1800)
+ }
  if(special){let extra=H-1;while(rows.includes(extra))extra--;if(extra>=0&&grid[extra].some(Boolean))rows.push(extra)}
  let center=p.x+shape(p).w/2;
  flash={p,t:gameTime};burst(center,p.y+shape(p).h,'#fff0c2',6);
@@ -604,6 +645,8 @@ function lock(distance=0){
  clear={rows,cut,shiftBy,left:clearDuration,bonusRow:rows.length>n?rows[n]:-1};
  for(let y of rows)burst(W/2,y+.5,'#fff1b9',12,15);
  let label=n===4?'TEDRIS!':n===1?'1 REIHE':n?n+' REIHEN':'SCHNURRBONUS';
+  if(twist)label='T-SPIN ×'+n;
+  if(chain)label+=' · KETTE';
  if(special&&n)label+=' + BONUS';
  pop={label,t:gameTime,n,extra:special,gain:points-before,chain:n?streak:0};
  let msg=n===4?fourLineCheer(special):special?'Das war lecker!':streak>1?'Weiter so!':n>=2?quip('Alle für mich?','Samtpfoten!'):quip('Schnurrr!','Noch so eine!','Purrfekt!');
@@ -1056,7 +1099,7 @@ function finale(t){
 
 // SUCHANKER LAYOUT • alle Tasten werden auf die gezeichneten Flächen gelegt
 let help=false,uiDirty=true,hitAreas={},held={};
-const labels={fx:'Klangeffekte',music:'Musik',full:'Vollbild',help:'Anleitung',pause:'Pause',hold:'Ted tauschen',left:'Links',right:'Rechts',soft:'Schneller',drop:'Sofort ablegen',rot:'Rechts drehen',ccw:'Links drehen',pet:'Ted streicheln',play:'Spielen',again:'Neue Runde',resume:'Weiter',menu:'Hauptmenü',back:'Zurück',short:'3 Minuten',endless:'Endlos',contract:'Auftragsmodus',job:'Nächster Auftrag'};
+const labels={fx:'Klangeffekte',music:'Musik',full:'Vollbild',help:'Anleitung',pause:'Pause',hold:'Ted tauschen',left:'Links',right:'Rechts',soft:'Schneller',drop:'Sofort ablegen',rot:'Rechts drehen',ccw:'Links drehen',pet:'Ted streicheln',play:'Spielen',again:'Neue Runde',resume:'Weiter',menu:'Hauptmenü',back:'Zurück',short:'3 Minuten',endless:'Endlos',contract:'Auftragsmodus',modern:'Modern, drei Minuten',job:'Nächster Auftrag'};
 function refreshUI(){uiDirty=true}
 function resize(){
  resetInput();
@@ -1131,15 +1174,16 @@ function menuCard(){
  function mk(k,x,y,b,d,opts){key(k,x,y,b,d,opts);zone(k,cx+(x-w/2)*u,cy+(y-h/2)*u,b*u,d*u)}
  panel(0,0,w,h,24);
  if(state==='menu'){
-  text(mode===2?jobs[jobIndex].name:'Fischfang bei Nacht',203,41,32,cream,'center',362);
-  text(mode===2?'Räume alle goldenen Reihen.':'Fülle Reihen und fang Fische für Ted.',203,80,20,lilac);
-  text(mode===2?jobs[jobIndex].limit+' Steine · 60 Sekunden · Tausch erlaubt':'3 Fische räumen eine Reihe ab.',203,108,19,gold,'center',368);
+  text(mode===2?jobs[jobIndex].name:mode===3?'Modern · 3 Minuten':'Fischfang bei Nacht',203,41,32,cream,'center',362);
+  text(mode===2?'Räume alle goldenen Reihen.':mode===3?'Dreh das T in eine enge Lücke.':'Fülle Reihen und fang Fische für Ted.',203,80,20,lilac);
+  text(mode===2?jobs[jobIndex].limit+' Steine · 60 Sekunden · Tausch erlaubt':mode===3?'T-Spins und Vierer in Serie geben Bonus.':'3 Fische räumen eine Reihe ab.',203,108,19,gold,'center',368);
   mk('short',24,137,172,56,{label:'3 Minuten',on:!mode,sz:21});mk('endless',210,137,172,56,{label:'Endlos',on:mode===1,sz:21});
-  mk('contract',24,207,mode===2?172:358,56,{label:'Aufträge',on:mode===2,sz:21});
+  mk('contract',24,207,172,56,{label:'Aufträge',on:mode===2,sz:21});
   if(mode===2)mk('job',210,207,172,56,{label:'Auftrag '+(jobIndex+1)+'/'+jobs.length+'  ›',sz:19});
+  else mk('modern',210,207,172,56,{label:'Modern',on:mode===3,sz:21});
   mk('play',24,288,358,76,{fancy:true,label:'Spielen',sz:29})
  }else if(state==='pause'){
-  text('Pause',203,52,40,cream);text(mode===2?jobs[jobIndex].name:mode?'Endlos':'3 Minuten',203,100,21,lilac);
+  text('Pause',203,52,40,cream);text(mode===2?jobs[jobIndex].name:mode===3?'Modern':mode?'Endlos':'3 Minuten',203,100,21,lilac);
   mk('resume',24,137,358,72,{fancy:true,label:'Weiter',sz:25});mk('menu',24,236,358,64,{label:'Hauptmenü'})
  }else{
   text(record?'Neuer Rekord!':finishText,203,record?34:46,record?32:35,record?gold:cream);
@@ -1229,9 +1273,9 @@ function use(k,continuous=false){
  else if(k==='menu')home();
  else if(k==='play'&&state==='menu'||k==='again'&&state==='end')start();
  else if(k==='pause'||k==='resume'){if(state==='pause')resume();else pause()}
- else if(state==='menu'&&['short','endless','contract','job'].includes(k)){
+ else if(state==='menu'&&['short','endless','contract','job','modern'].includes(k)){
   if(k==='job'){jobIndex=(jobIndex+1)%jobs.length;storePref('job',jobIndex)}
-  mode=k==='short'?0:k==='endless'?1:2;storePref('mode',mode);
+  mode=k==='short'?0:k==='endless'?1:k==='modern'?3:2;storePref('mode',mode);
   high=best();demo();sfx('rotate');refreshUI()
  }
  else if(state==='play'){
@@ -1279,7 +1323,7 @@ function syncButtons(){
  b.disabled=['left','right','rot','ccw','drop','soft','hold'].includes(k)&&state!=='play';
  Object.assign(b.style,{left:x/VW*100+'%',top:y/VH*100+'%',width:w/VW*100+'%',height:h/VH*100+'%'})
  }
- $('live').textContent=help?'Anleitung':state==='play'?'Runde läuft':state==='pause'?'Pause':state==='end'?finishText+' '+points+' Punkte':'Tedris. Drei Minuten, Endlos oder Aufträge.'
+ $('live').textContent=help?'Anleitung':state==='play'?'Runde läuft':state==='pause'?'Pause':state==='end'?finishText+' '+points+' Punkte':'Tedris. Drei Minuten, Endlos, Aufträge oder Modern.'
 }
 // Alle Wege in Zellen. Auch die letzte Strecke bis zum Loslassen zählt.
 function fieldPoint(e,r){

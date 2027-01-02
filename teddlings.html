@@ -2,6 +2,7 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
+  <link rel="icon" href="assets/studio/favicon.png">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0c1d29">
   <meta name="description" content="Teddlings – Rette die Katzen in 30 handgebauten Rätseln durch sechs Welten. Mit Pfötchenschule, Rücksprung und neun Befehlen.">
@@ -708,6 +709,7 @@ body:not([data-mode=menu]) #app :is(.topbar,.scene-navigation,.command-deck){bac
           <section class="atlas">
             <h2 id="world-name"></h2>
             <div id="flat" role="group" aria-label="Level wählen"></div>
+            <button id="btn-workshop" type="button" class="text-button">Bonus · Sandkasten</button>
             <button id="btn-stage-shortcut" class="text-button" type="button" disabled>Fortsetzen</button>
           </section>
           <section class="postcard">
@@ -1354,6 +1356,17 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
       }
       if (f<1) return;
       if (cat.state==='dig') {
+        if(this.level.workshop){
+          for(const cell of this.terrain){
+            if(cell.kind!=='soft'||cell.workerId!==null||cell.removed)continue;
+            const row=(cell.y-part.y)/part.h;
+            const col=cat.dir*(cell.x-part.x)/part.w;
+            const offset=j.tool==='tunnel'?row:0;
+            // Two cells of clearance for following cats. Leave other jobs intact.
+            if(row>=0 && (j.tool==='burst'?Math.abs(col)<=2:
+                col>=offset && col<=offset+1))cell.removed=true;
+          }
+        }
         part.removed=true; part.workerId=null;
         this._refreshSolids();
         this._catEvent('dug',cat);
@@ -1706,10 +1719,10 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
         result.reason='Leckerli hinter Ted ablegen. Nahe Läufer drehen für diesen Duft einmal um.';
         return result;
       }
-      if (skill==='dig'||skill==='climb') {
-        const dig=skill==='dig';
+      if (skill==='dig'||skill==='climb'||skill==='tunnel'||skill==='burst') {
+        const dig=skill!=='climb';
         const target=this.terrain.find(r=>{
-          if (dig) return r.kind==='soft' && !r.removed && Math.abs(r.y-cat.y)<2 && cat.x>=r.x+6 && cat.x<=r.x+r.w-6;
+          if (dig) return r.kind==='soft' && !r.removed && Math.abs(r.y-cat.y)<2 && (this.level.workshop ? cat.x>=r.x && cat.x<r.x+r.w : cat.x>=r.x+6 && cat.x<=r.x+r.w-6);
           const distance=cat.dir===1?r.x-cat.x:cat.x-r.x-r.w;
           return r.kind==='sisal' && distance>=RADIUS-1 && distance<=90 && cat.y>r.y+6 && cat.y<=r.y+r.h+1;
         });
@@ -1718,6 +1731,11 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
         result.target={...target};
         if (target.workerId) return fail('Hier wird bereits gebuddelt.');
         result.valid=true;
+        if(this.level.workshop){
+          result.reason=skill==='burst'?'Nach drei Sekunden bricht ein breiter Schacht auf.':
+            skill==='tunnel'?'Schräg in Laufrichtung durch die Streu graben.':'Senkrecht durch die Streu graben.';
+          return result;
+        }
         result.reason=dig?'Dieses Bodenstück für alle öffnen.':'An der gestreiften Seite nach oben klettern.';
         return result;
       }
@@ -1760,7 +1778,7 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
 
     preview(id, skill) {
       const plan=this._inspect(id,skill);
-      if(plan.valid && ['jump','glide','dig'].includes(skill)){
+      if(plan.valid && ['jump','glide','dig','tunnel','burst'].includes(skill)){
         this._flightPath(plan);
         if(plan.unsafe)plan.reason='Ted geht vor der ersten Landung verloren.';
         else if(plan.outcome==='open')plan.reason='Noch kein Kontakt in Sicht. Der Ausgang bleibt offen.';
@@ -1792,13 +1810,22 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
         }
         cat.job = null;
         cat.jobProgress = 0;
-      } else if (['climb','dig','jump','glide','lure'].includes(skill)) {
+      } else if (['climb','dig','jump','glide','lure','tunnel','burst'].includes(skill)) {
         this.inventory[skill]--;
         if (skill==='jump') this._launch(cat,JUMP_SPEED,JUMP_UP);
         if (skill==='glide') cat.glider=true;
         if (skill==='lure') this.treats.push({...plan.treat,id:++this.lureSerial,until:this.time+4});
-        if (skill==='dig'||skill==='climb') {
+        if (skill==='dig'||skill==='climb'||skill==='tunnel'||skill==='burst') {
           const r=this.terrain[plan.index];
+          if(this.level.workshop){
+            const tool=skill;
+            r.workerId=cat.id;
+            cat.job={kind:'dig',tool,index:plan.index,x:cat.x,y:cat.y,elapsed:0,
+              duration:tool==='burst'?3:tool==='tunnel'?2.2:1.4};
+            cat.jobProgress=0;
+            this._setState(cat,'dig');
+            return {ok:true,reason:plan.reason};
+          }
           if (skill==='dig') r.workerId=cat.id;
           cat.job={kind:skill,index:plan.index,x:cat.x,y:cat.y,elapsed:0,duration:skill==='dig'?1.4:1+(cat.y-r.y)/75};
           cat.jobProgress=0;
@@ -3421,9 +3448,12 @@ const SKILLS={
   glide:{name:'GLEITEN',hint:'Vor der Kante oder im Fall aktivieren. Der Schirm trägt einen Ted bis zur Landung.',icon:'M1 11a11 10 0 0 1 22 0h-2l-7 8v4h-4v-4l-7-8zm5 0 5 6v-6zm7 0v6l5-6z'},
   dig:{name:'BUDDELN',hint:'Steht Ted auf einem orangefarbenen Riss, öffnet er den Boden für die ganze Gruppe.',icon:'M2 5 7 0l5 5-2 4 7 7 3-3 3 10-10-3 2-2-7-7-3 1zm4 0 1 3 2-2-2-2z'},
   jump:{name:'SPRINGEN',hint:'Ein Satz in Laufrichtung, bis zu 80 Pixel hoch. Die Vorschau zeigt die Flugbahn.',icon:'M1 20Q4 1 17 6l2-4 4 10-11 1 3-4Q7 6 4 21z'},
+  tunnel:{name:'STOLLEN',hint:'Öffne einen Weg schräg nach unten in Laufrichtung.',icon:'M2 2h7v5h6v6h5V9l4 10-10 4v-4H9v-6H2z'},
+  burst:{name:'KNALL',hint:'Nach drei Sekunden zerplatzt die Streu unter Ted und zwei Felder zu jeder Seite.',icon:'M12 0l3 7 7-3-3 7 5 4-8 1-1 8-5-7-8 4 4-8-6-5 9 1z'},
   lure:{name:'LOCKEN',hint:'Hinter Ted liegt vier Sekunden ein Leckerli. Nahe Läufer auf gleicher Höhe wenden sich einmal dorthin.',icon:'M1 6 7 10Q16 1 23 12 16 23 7 14L1 19zM16 10v3h3v-3z'}
 };
-const {LEVELS,LESSONS,STAGES,WORLDS,Campaign}=TD;
+const {LEVELS,LESSONS,WORLDS,Campaign}=TD,STAGES=TD.STAGES.concat(TD.workshop);
+const toolKeys=['bridge','stop','scratch','climb','glide','dig','jump','lure','tunnel','burst'];
 const paws=n=>'<span class="paws" aria-label="'+n+' von 3 Pfoten">'+[1,2,3].map(i=>'<svg aria-hidden="true" class="'+(i<=n?'lit':'')+'"><use href="#icon-paw"/></svg>').join('')+'</span>';
 const safeGet=(key,fallback)=>{try{const v=localStorage.getItem(key);return v===null?fallback:JSON.parse(v);}catch{return fallback;}};
 const safeSet=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));}catch{}};
@@ -3443,7 +3473,7 @@ async function init(){
   for(const [index,[id,spec]] of Object.entries(SKILLS).entries()){
     if(spec.icon){
       const b=document.createElement('button');b.className='skill-button';b.type='button';b.dataset.skill=id;
-      b.innerHTML='<span class="keycap">'+(index+1)+'</span><svg class="skill-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="'+spec.icon+'"/></svg><span class="skill-copy"><strong>'+spec.name+'</strong></span><span class="skill-stock"><b id="skill-'+id+'-count"></b></span>';
+      b.innerHTML='<span class="keycap">'+((toolKeys.indexOf(id)+1)%10)+'</span><svg class="skill-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="'+spec.icon+'"/></svg><span class="skill-copy"><strong>'+spec.name+'</strong></span><span class="skill-stock"><b id="skill-'+id+'-count"></b></span>';
       rack.append(b);
     }
     const button=rack.querySelector('[data-skill="'+id+'"]');
@@ -3676,6 +3706,7 @@ async function init(){
   new ResizeObserver(previewLevel).observe($('postcard'));
   function syncCampaignMenu(){
     const current=STAGES[selected],w=current.world;
+    show('btn-workshop',!current.workshop);
     const finished=LEVELS.filter(l=>campaign.best[l.id]?.saved>=l.target);
     const earned=finished.reduce((n,l)=>n+TD.rating(l,campaign.best[l.id].saved),0);
     text('campaign-intro',finished.length+' / 30 Level   ·   '+earned+' / 90 Pfoten');
@@ -3700,7 +3731,7 @@ async function init(){
     text('world-name',(w?'Welt '+w+' · ':'')+WORLDS[w][0]);
     const flat=$('flat');flat.replaceChildren();
     STAGES.forEach((l,i)=>{
-      if(l.world!==w)return;
+      if(l.workshop||l.world!==w)return;
       const b=document.createElement('button'),open=Campaign.unlocked(campaign,l),best=campaign.best[l.id];
       const n=best?TD.rating(l,best.saved):!w&&i<campaign.learned?3:0;
       b.type='button';b.className='route';b.dataset.stage=i;
@@ -3743,7 +3774,7 @@ async function init(){
     for(const id of ['menu','results','pause-panel','help-panel','command','failure-panel','btn-show-results','lesson-instruction','toast'])show(id,false);
     document.body.dataset.mode='play';document.body.toggleAttribute('data-lesson',!!item);
     A.renderer.resize();A.renderer.fitWorld();
-    text('stage-index',item?'TUTORIAL '+(stage+1)+' / 3':'LEVEL '+(LEVELS.indexOf(level)+1)+' / '+LEVELS.length);
+    text('stage-index',level.workshop?'BONUS':item?'TUTORIAL '+(stage+1)+' / 3':'LEVEL '+(LEVELS.indexOf(level)+1)+' / '+LEVELS.length);
     text('stage-name',level.name.toUpperCase());
     document.querySelectorAll('[data-room]').forEach(b=>{
       if(b.dataset.room==='all')return;
@@ -3994,7 +4025,7 @@ async function init(){
     const best=Campaign.complete(campaign,e.level,e);
     persist();
     document.body.dataset.mode='result';show('results',false);A.resultAt=performance.now()+900;
-    const next=win&&STAGES[A.stage+1];
+    const next=win&&!e.level.finale&&STAGES[A.stage+1];
     const final=e.level.finale && win;
     text('result-title',final?'DAS FEST KANN BEGINNEN!':e.saved===e.total?'ALLE TEDS SATT!':win?'ZIEL ERREICHT!':'NOCH EIN VERSUCH?');
     text('result-again-label',next?(item&&!LESSONS[A.stage+1]?'ZUR KAMPAGNE':'WEITER · '+next.name.toUpperCase()):final?'FINALE WIEDERHOLEN':'NOCH EIN VERSUCH');
@@ -4161,6 +4192,7 @@ async function init(){
     requestAnimationFrame(frame);
   }
   const bind=(id,fn)=>$(id)?.addEventListener('click',fn);
+  bind('btn-workshop',()=>startGame(STAGES.indexOf(TD.workshop)));
   bind('btn-start',()=>startGame(selected));
   bind('btn-stage-shortcut',()=>{
     if(selected!==resumeStage())return startGame(resumeStage());
@@ -4173,7 +4205,7 @@ async function init(){
     A.renderer.room='free';freeCamera();
     A.renderer.focusPoint((ev.clientX-b.left)*TD.W/b.width,(ev.clientY-b.top)*TD.H/b.height,true);
   });
-  bind('btn-again',()=>startGame(A.engine.phase==='won'&&STAGES[A.stage+1]?A.stage+1:A.stage));
+  bind('btn-again',()=>startGame(A.engine.phase==='won'&&!A.engine.level.finale&&STAGES[A.stage+1]?A.stage+1:A.stage));
   bind('btn-restart',()=>startGame());bind('btn-campaign-menu',returnToCampaign);bind('btn-pause-menu',returnToCampaign);
   bind('btn-pause',()=>setPause(!A.paused));bind('btn-resume',()=>setPause(false));
   bind('btn-plan',()=>{show('pause-panel',false);toast('Planungspause. Du kannst jetzt Aufträge vergeben.',3);canvas.focus({preventScroll:true});});
@@ -4257,7 +4289,7 @@ async function init(){
     if(ev.key.toLowerCase()==='v'&&A.mode==='play'){ev.preventDefault();if(!ev.repeat)toggleAdvance();return;}
     if(ev.key==='Enter'&&A.pending){ev.preventDefault();confirmCommand();return;}
     if(ev.key===' '&&A.mode==='play'){ev.preventDefault();if(!ev.repeat)setPause(!A.paused);return;}
-    if(A.mode==='play'&&/^[1-8]$/.test(ev.key)){ev.preventDefault();selectSkill(Object.keys(SKILLS)[Number(ev.key)-1]);}
+    if(A.mode==='play'&&/^[0-9]$/.test(ev.key)){ev.preventDefault();selectSkill(toolKeys[(Number(ev.key)+9)%10]);}
     if(A.mode==='play'&&!ev.repeat&&ev.key.toLowerCase()==='r'){ev.preventDefault();startGame();}
     if(canMoveCamera()&&!ev.repeat){if(ev.key==='+'||ev.key==='='){ev.preventDefault();adjustZoom(1.3);}else if(ev.key==='-'){ev.preventDefault();adjustZoom(1/1.3);}else if(ev.key==='0'){ev.preventDefault();fitWorld();}}
     if(A.mode==='play'&&!lesson()&&!ev.repeat){const key=ev.key.toLowerCase();if(key==='n'){ev.preventDefault();followNext();}else if(key==='z'){ev.preventDefault();rewind();}else if(key==='f'){ev.preventDefault();setFollow(!A.follow);}else if(key==='b'){ev.preventDefault();findBlocker();}}

@@ -2,7 +2,7 @@
    completed lessons. "wohnung" was directly accessible in that version. */
 (function(TD){
   'use strict';
-  const {LESSONS,LEVELS,STAGES}=TD;
+  const {LESSONS,LEVELS}=TD, STAGES=TD.STAGES.concat(TD.workshop);
   function record(l,r) {
     if (!r || !Number.isInteger(r.saved) || r.saved<0 || r.saved>l.total ||
         !Number.isFinite(r.time) || r.time<0 || r.time>l.duration) return null;
@@ -10,7 +10,7 @@
   }
   function unlocked(save,l) {
     if (!l) return false;
-    if (!l.world || l===LEVELS[0] || l.apartment && save.legacy) return true;
+    if (l.workshop || !l.world || l===LEVELS[0] || l.apartment && save.legacy) return true;
     const prev=LEVELS[LEVELS.indexOf(l)-1];
     return save.best[prev.id]?.saved>=prev.target;
   }

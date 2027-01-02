@@ -37,8 +37,9 @@ function input(e, id) {
   }
 }
 
-function play(index, layout, route, frameTicks) {
+function play(index, layout, route, frameTicks, express = false) {
   const e = new CB.Engine(index, layout).start();
+  e.express = express;
   const events = [];
   let time = 0;
   function advance(until) {
@@ -630,4 +631,14 @@ test('decoded bites skip encoder silence and stop on retry or mute', async () =>
   audio.event({type:'bite',bite:0,collected:3});audio.setMuted(true);
   assert.equal(stops.length,2);assert.equal(audio._chews.size,0);
   audio.event({type:'bite',bite:1,collected:3});assert.equal(starts.length,2);
+});
+
+test('Express · die Uhr wartet auf Bewegung, alle 40 Menüs bleiben in beiden Ausrichtungen lösbar',()=>{
+  for (const [i,level] of CB.LEVELS.entries()) for(const [j,layout] of ['portrait','landscape'].entries()){
+    play(i,layout,routes[level.id][j]||routes[level.id][0],6,true);
+  }
+  const e=new CB.Engine(0,'portrait').start();e.express=true;e.step(5);
+  assert.equal(e.fryTime,e.fryLimit);
+  input(e,'a');e.fryTime=.001;e.step(2);
+  assert.ok(e.fries.every(f=>f.expired));assert.equal(e.collected,0);
 });

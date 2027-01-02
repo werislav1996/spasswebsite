@@ -234,3 +234,28 @@ test('Partikel und Teds Reaktionen ändern keine spätere Steinfolge', () => {
   }
   assert.deepEqual(sequence(true), sequence(false));
 });
+
+test('Modern hat eigene Rekorde, T-Spin und Serienbonus für schwere Reihen',()=>{
+  const g=load({api:`{
+    use, start, recordKey, spin, spinPocket,
+    mode:()=>mode,
+    trapped(){
+      grid=blank();active={id:2,x:3,y:8,r:0};rotated=true;
+      for(const [x,y] of [[3,7],[5,7],[3,9]])grid[y][x]={id:0};
+      return spinPocket(active)
+    },
+    clearFour(){
+      grid=blank();active={id:0,r:1,x:4,y:H-4};fish=null;
+      for(let y=H-4;y<H;y++)for(let x=0;x<W;x++)if(x!==4)grid[y][x]={id:1};
+      let before=points;lock();removeRows();return points-before
+    },
+    roundTrip(id){
+      active={id,r:0,x:3,y:4};grid=blank();
+      for(let k=0;k<4;k++)spin(1);
+      return [active.r,active.x,active.y];
+    }
+  }`});
+  g.use('modern');g.start();assert.equal(g.mode(),3);assert.equal(g.recordKey(),'high3');
+  for(let id=0;id<7;id++)assert.deepEqual(g.roundTrip(id),[0,3,4]);
+  assert.ok(g.trapped());assert.equal(g.clearFour(),900);assert.equal(g.clearFour(),1405);
+});

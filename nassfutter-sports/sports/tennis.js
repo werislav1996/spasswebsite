@@ -45,7 +45,7 @@ function court(w) {
   batch(p)
   stands(w, 0, -10.1, 32)
 }
-export function create({ w, P, option, cup, training, tools, score, flash, sound, say, done }) {
+export function create({ cpu = 0, w, P, option, cup, training, tools, score, flash, sound, say, done }) {
   court(w)
   const doubles = P.length === 4,
     s = match(option + 1),
@@ -122,7 +122,9 @@ export function create({ w, P, option, cup, training, tools, score, flash, sound
       hint ? next : -1,
     )
   }
+  let cpuAt = 0, cpuMiss = false
   function setup() {
+    cpuAt = t + 1
     shot = 0
     attempt++
     wasReady = false
@@ -262,6 +264,7 @@ export function create({ w, P, option, cup, training, tools, score, flash, sound
     bounces = 0
     receiver = 1 - (i % 2)
     next = receiver + (doubles && goalZ > 0 ? 2 : 0)
+    if (cpu && next === 1) cpuMiss = Math.random() < 0.37 - cpu * 0.066
     if (players[next]) players[next].split = t
     mode = 'flight'
     cross = d
@@ -286,7 +289,7 @@ export function create({ w, P, option, cup, training, tools, score, flash, sound
     if (type === 'up' && armed?.g === g) armed.released = true
     if (mode === 'break' || armed || g.rally !== attempt || g.dist < 0.035) return
     const i = training ? 0 : (g.key?.player ?? (g.u < 0.5 ? 0 : 1) + (doubles && g.v > 0.5 ? 2 : 0))
-    if (i !== next || !players[i]) return
+    if ((cpu && i === 1) || i !== next || !players[i]) return
     if (mode === 'serve') {
       if (type === 'up') armed = { i, g, released: true, until: t + 0.2 }
       return
@@ -322,6 +325,12 @@ export function create({ w, P, option, cup, training, tools, score, flash, sound
           setup()
         }
         return
+      }
+      if (cpu && next === 1 && !armed && (mode === 'serve' ? t >= cpuAt :
+          !serve && !cpuMiss && distanceToRacket(1) < 0.45 + cpu * 0.15 && inWindow(1))) {
+        const dx = (Math.random() - 0.5) * (serve ? 0.24 : 0.19 + 0.07 * cpu)
+        armed = { i: 1, g: { dx, dy: 0.3 + cpu * 0.03, age: 0.32 - 0.04 * cpu },
+          released: true, until: t + 0.16 }
       }
       if (armed) {
         const commit = armed.released || t >= armed.sampleUntil || distanceToRacket(armed.i) < -0.35

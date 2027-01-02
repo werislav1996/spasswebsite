@@ -511,3 +511,16 @@ test('material audio selects one cue per material in 80 ms and cancels pending s
   assert.equal(timers.size,0);
   assert.equal(samples.length,3);
 });
+
+test('Punktewertung · Sieg, Punkteschwellen und separate Schusswertung', () => {
+  const source = html.slice(html.indexOf('  function classicGoals('), html.indexOf('  function recordResult('));
+  const stars = new Function('Model', source + 'return classicStars;')(model);
+  const s = {phase:'won', targetsTotal:2, par:1, stars:5};
+  for (const [score, expected] of [[1000,1],[1120,2],[1419,2],[1420,3]]) {
+    s.score = score;
+    assert.equal(stars(s), expected);
+    assert.equal(s.stars, 5);
+  }
+  s.phase = 'lost';
+  assert.equal(stars(s), 0);
+});

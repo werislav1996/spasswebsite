@@ -115,6 +115,7 @@ function runner(w, c, gloved = false) {
   }
 }
 export function create({
+  cpu = 0,
   w,
   P,
   option,
@@ -229,12 +230,14 @@ export function create({
     aim.visible = true
     zonePaint.color.setHex(0xffde3c)
     cross.visible = !training
-    tools.hidden = training
+    tools.hidden = training || (cpu && !side)
     if (select) select.disabled = false
     b.set(0.35, 1.96, -11.7)
-    show(training ? 'Rechts zum Schlag wischen' : 'Links werfen · Rechts schlagen')
+    show(training ? 'Rechts zum Schlag wischen' : cpu ? (side ? 'Links werfen' : 'Rechts schlagen') : 'Links werfen · Rechts schlagen')
   }
+  let cpuSwing = 0
   function launch(strength) {
+    cpuSwing = 1 + (Math.random() - 0.5) * (0.68 - 0.084 * cpu)
     phase = 'windup'
     timer = 0
     cross.visible = false
@@ -284,6 +287,7 @@ export function create({
   }
   function input(type, g) {
     const batting = training || (g.key ? g.key.player === 1 : g.u >= 0.5)
+    if (cpu && !g.cpu && phase !== 'replay' && batting === !!side) return
     if (type === 'cancel' && gesture === g) gesture = null
     if (phase === 'pitch' && batting && !swung && !gesture && type === 'down') {
       gesture = g
@@ -424,6 +428,17 @@ export function create({
     step(dt) {
       t += dt
       timer += dt
+      if (cpu && phase === 'ready' && !side && timer > 1.3) {
+        tx = (Math.random() - 0.5) * (0.64 + 0.11 * cpu)
+        ty = (Math.random() - 0.5) * (0.8 + 0.09 * cpu)
+        select.selectedIndex = Math.floor(Math.random() * Math.min(cpu + 1, 4))
+        launch(0.86 + cpu * 0.06)
+      }
+      if (cpu && side && phase === 'pitch' && !swung && timer >= flight * cpuSwing - 0.055 &&
+          Math.abs(tx) < 0.72 - cpu * 0.035 && Math.abs(ty) < 0.83 - cpu * 0.04) {
+        input('up', { cpu: true, u: 0.75, dx: (Math.random() - 0.5) * 0.36,
+          dy: 0.23 + Math.random() * 0.46, age: 0.24, dist: 0.4 })
+      }
       if (phase === 'ready' && training && timer > 1.05) launch(1)
       if (phase === 'windup' && timer > 0.34) {
         phase = 'pitch'

@@ -3212,7 +3212,7 @@ body[data-screen=play] .toast {
   const tedData=type=>Model.TED_TYPES?.[type]||{name:'Pfoten-Ted',short:'PFOTE',label:'PFOTENSTOSS',description:'Einmal im freien Flug für extra Schub antippen.'};
   const cleanProgress=value=>Array.from({length:Model.LEVELS.length},(_,i)=>{
     const entry=value?.[i]||{},stars=Math.floor(clamp(Number(entry.stars)||0,0,5)),cleared=entry.cleared===true&&stars>=3;
-    return {stars:cleared?stars:Math.min(stars,2),score:Math.floor(clamp(Number(entry.score)||0,0,999999)),cleared};
+    return {classic:Math.floor(clamp(Number(entry.classic)||0,0,3)),stars:cleared?stars:Math.min(stars,2),score:Math.floor(clamp(Number(entry.score)||0,0,999999)),cleared};
   });
   const prior=read('progress.v3',[]);
   const progress=cleanProgress(read(PROGRESS_KEY,Array.isArray(prior)?prior.slice(0,3):[]));
@@ -3393,7 +3393,7 @@ body[data-screen=play] .toast {
       const b=document.createElement('button');b.type='button';b.className='level-card';b.dataset.level=String(i);
       b.classList.toggle('completed',progress[i].cleared);b.classList.toggle('attempted',progress[i].stars>0&&!progress[i].cleared);b.classList.toggle('current',i===(current<0?level:current));
       const preview=levelPreview(i),count=targetCounts[i];
-      b.setAttribute('aria-label','Level '+(i+1)+': '+data.name+'. '+count+' Laras. '+progress[i].stars+' von 5 Sternen, '+(progress[i].cleared?'geschafft. ':'noch offen. ')+'Teds: '+shotTypes(i).map(type=>tedData(type).name).join(', ')+'. '+(data.hint||data.subtitle));
+      b.setAttribute('aria-label','Level '+(i+1)+': '+data.name+'. '+count+' Laras. '+progress[i].stars+' von 5 Sternen, '+(progress[i].cleared?'geschafft. ':'noch offen. ')+'Punktewertung '+progress[i].classic+' von 3 Sternen. Teds: '+shotTypes(i).map(type=>tedData(type).name).join(', ')+'. '+(data.hint||data.subtitle));
       const label=document.createElement('strong');label.className='level-number';label.textContent=String(i+1);
       const difficulty=document.createElement('small');difficulty.className='level-difficulty';difficulty.textContent=['LEICHT','MITTEL','KNIFFLIG'][(data.difficulty||1)-1]||'MITTEL';
       const name=document.createElement('span');name.className='level-title';name.textContent=data.name;
@@ -3404,7 +3404,7 @@ body[data-screen=play] .toast {
       const tactic=document.createElement('span');tactic.className='level-tactic';tactic.textContent=data.subtitle;
       const stars=document.createElement('span');stars.className='level-stars';stars.textContent='★'.repeat(progress[i].stars)+'☆'.repeat(5-progress[i].stars);stars.setAttribute('aria-hidden','true');
       const population=document.createElement('span');population.className='level-population';
-      population.textContent=count+' Laras';
+      population.textContent=count+' Laras · '+progress[i].classic+'/3 ★';
       b.append(label,preview,population,name,meta,loadout,tactic,stars);b.addEventListener('click',()=>startLevel(i));grid.append(b);
     });
   }
@@ -3437,7 +3437,15 @@ body[data-screen=play] .toast {
       token.classList.toggle('current',canFire&&i===s.shotsUsed);
     }
   }
-  function recordResult(){const s=match.s;progress[level].stars=Math.max(progress[level].stars,s.stars);progress[level].score=Math.max(progress[level].score,s.score);progress[level].cleared=progress[level].cleared||s.phase==='won';save(PROGRESS_KEY,progress);renderLevels();}
+  // The separate points challenge rewards debris, pouches and unused shots.
+  function classicGoals(s){
+    const base=600+200*s.targetsTotal;
+    return [base+120,base+180*(Model.MAX_SHOTS-s.par)+60];
+  }
+  function classicStars(s){
+    return s.phase==='won'?1+classicGoals(s).filter(goal=>s.score>=goal).length:0;
+  }
+  function recordResult(){const s=match.s;progress[level].classic=Math.max(progress[level].classic,classicStars(s));progress[level].stars=Math.max(progress[level].stars,s.stars);progress[level].score=Math.max(progress[level].score,s.score);progress[level].cleared=progress[level].cleared||s.phase==='won';save(PROGRESS_KEY,progress);renderLevels();}
   function nextLevel(){return level<Model.LEVELS.length-1?level+1:progress.findIndex(entry=>!entry.cleared);}
   function result(){
     const s=match.s,won=s.phase==='won';cancelDrag();recordResult();
@@ -3447,7 +3455,8 @@ body[data-screen=play] .toast {
     setText('resultScore',s.score.toLocaleString('de-DE'));setText('resultPouches',s.pouchesCollected+' / '+s.pouchesTotal);setText('resultShots',s.shotsUsed+' / '+Model.MAX_SHOTS);
     setText('resultLaras',s.targetsDown+' / '+s.targetsTotal);
     $('resultTed').src=renderer.tedPortrait(s.currentTedType,won?'won':'lost');
-    setText('resultGoals','5 ★ bis '+s.par+' Schuss · '+(s.par===1?'4 ★ mit 2 · 3 ★ mit 3':'4 ★ mit 3 Schüssen')+' · Beutel zählen als Bonus.');
+    const [two,three]=classicGoals(s);
+    setText('resultGoals','Punktewertung '+classicStars(s)+'/3 ★ · Sieg für 1 ★ · '+two+' für 2 ★ · '+three+' für 3 ★ · Trümmer, Beutel und 180 pro übrigem Ted');
     hide('story',!won||level!==23);
     if(won&&level===23){$('lastLara').src=photos.lara;$('lastTed').src=$('resultTed').src;}
     hide('nextBtn',!won);setText('nextBtn',nextLevel()<0?'FINALE ANSEHEN':level===Model.LEVELS.length-1?'WEITER MIT LEVEL '+(nextLevel()+1):'NÄCHSTES LEVEL');

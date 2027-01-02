@@ -507,15 +507,21 @@ NF.LEVELS=[{"id":1,"chapter":1,"title":"Die Dose ist offen","subtitle":"Ein gute
     return x===col*S&&col>0?[row+col-1,row+col]:[row+col];
   }
   NF.CHALLENGES={
+    1:{title:'Dampfküche',note:'Führe die Sauce zur Herdplatte. Grabe einen Kamin für den Dampf nach oben zum blauen Kühlrohr und leite die Tropfen in den Napf.'},
     6:{title:'Erst stauen, dann öffnen',note:'Grabe seitlich zum Napf. Staue 60 Einheiten im Rohr. Öffne den Steg und hole alle drei Fische.'},
     38:{title:'In einem Zug',note:'Grabe vom Napf bis zur Dose. Hole alle drei Fische, ohne abzusetzen.'}
   };
   class Engine{
     constructor(level=1,challenge=false){this.reset(level,challenge);}
     reset(which=this.level?.id||1,challenge=false){
-      const source=typeof which==='object'?which:(NF.LEVELS||[]).find(l=>l.id===which);
+      let source=typeof which==='object'?which:(NF.LEVELS||[]).find(l=>l.id===which);
       if(!source)throw new Error('Unbekanntes Level: '+which);
-      this.challenge=challenge&&NF.CHALLENGES[source.id]?{phase:source.id===6?'dig':'start'}:null;
+      if(challenge&&source.id===1){
+        source={...NF.LEVELS[15],id:1,chapter:1,title:'Dampfküche',subtitle:NF.CHALLENGES[1].note,
+          devices:[{id:'boiler',type:'boiler',x:65,y:320,w:50,h:35,
+            out:{x:270,y:150},label:'HERD',rate:1,steam:Array(39).fill(0)}]};
+      }
+      this.challenge=challenge&&NF.CHALLENGES[source.id]?{phase:source.id===1?'steam':source.id===6?'dig':'start'}:null;
       this.level=clone(source);this.terrain=new Uint8Array(N);this.fluid=[new Float32Array(N),new Float32Array(N),new Float32Array(N)];
       this.time=0;this.started=false;this.status='playing';this.tick=0;this.accumulator=0;this.events=[];
       this.stats={dug:0,spilled:0,rejected:0,mixed:0,pumps:0,actions:0,delivered:0};
@@ -591,7 +597,7 @@ NF.LEVELS=[{"id":1,"chapter":1,"title":"Die Dose ist offen","subtitle":"Ein gute
       }
       if(removed&&this.challenge){
         if(this.level.id===6)this._checkChannel();
-        else if(this.challenge.phase!=='drawing')this.challenge.phase='failed';
+        else if(this.level.id===38&&this.challenge.phase!=='drawing')this.challenge.phase='failed';
       }
       if(removed){this.started=true;this.stats.dug+=removed;this.stats.actions++;this._event('dig',x2,y2,{amount:removed});}
       return removed;
@@ -762,10 +768,32 @@ NF.LEVELS=[{"id":1,"chapter":1,"title":"Die Dose ist offen","subtitle":"Ein gute
       }
       if(this.level.ordered&&this.sides.every(b=>b.done))this._unlock('order');
     }
+    // One slot per five-pixel chimney cell. The stored mass includes the vapour
+    // until it reaches the condenser, so blocked shafts and undo conserve sauce.
+    _boil(d){
+      for(const i of d.cells)if(!this.terrain[i])this._take(i,this._total(i),d.stored);
+      const column=d.steam;
+      const open=row=>!this.terrain[(66-row)*C+42];
+      const top=column.length-1;
+      if(column[top]>0){
+        d.buffer[0]+=column[top];
+        d.stored[0]=Math.max(0,d.stored[0]-column[top]);
+        column[top]=0;
+        if(this.challenge)this.challenge.phase='released';
+      }
+      for(let row=top;row>0;row--){
+        if(!open(row))continue;
+        const rise=Math.min(column[row-1],1-column[row]);
+        column[row]+=rise;column[row-1]-=rise;
+      }
+      if(open(0))column[0]+=Math.max(0,Math.min(1-column[0],d.stored[0]-column.reduce((a,n)=>a+n,0),.62));
+      this._emit(d);
+    }
     _devices(){
       for(const d of this.devices){
         if(d.pulse>0)d.pulse=Math.max(0,d.pulse-DT*1.8);
         if(['station','control','stone'].includes(d.type)){if(this.factoryPass)this._factory(d);continue;}
+        if(d.type==='boiler'){if(this.factoryPass)this._boil(d);continue;}
         if(d.type==='pipe'){
           for(const i of d.cells)if(!this.terrain[i])this._take(i,this._total(i),d.buffer);
           this._emit(d);continue;
@@ -921,6 +949,13 @@ globalThis.NF.routes=[[[{"path":[[180,490],[180,110]]},{"path":[[180.0,110],[180
       return {key,spot,other,words:[key===0?clue:later,why,how],path,device:device?.id,wait};
     }
     const c=e.challenge;
+    if(c&&id===1){
+      const paths=[[[270,490],[270,150]],[[212,332],[212,142]],[[90,330],[90,75]]];
+      const tips=['Ziehe vom Napf zum rechten Ende des Kühlrohrs.','Öffne den senkrechten Kamin zwischen rotem Rohr und blauem Kühler.','Verbinde die Herdplatte mit der Dose.'];
+      for(const [i,path] of paths.entries())if(needed(e,path))
+        return step('steam'+i,path[0],path[1],tips[i],tips[i],path);
+      return step('condense',[212,142],[270,150],'Der Dampf steigt auf.','Warte, bis die kalte Fläche die Sauce zurückgewinnt.',null,null,true);
+    }
     if(c&&c.phase!=='failed'){
       if(c.phase==='start'){
         const path=actions[0].path.concat(actions[1].path.slice(1));
@@ -1249,7 +1284,7 @@ globalThis.NF.routes=[[[{"path":[[180,490],[180,110]]},{"path":[[180.0,110],[180
           if(g.pulse&&!this.reduced){c.setLineDash([12,700]);c.lineDashOffset=-(1-g.pulse)*500;c.strokeStyle='#fff799';c.lineWidth=3;c.stroke();}
           c.restore();
         }
-        if(!d.out||d.target)continue;
+        if(!d.out||d.target||d.type==='boiler')continue;
         const first=d.outlet[0],u=(first%COLS+d.outlet.length/2)*CELL,v=Math.floor(first/COLS)*CELL;
         const run=flowing(d,e),fade=run?1-(e.time-d.flowAt)/.24:0;
         const wet=run||d.blocked,ink=wet?inkFor(d.blocked?dominant(d.buffer):d.flowKind,e):'#4a7177';
@@ -1574,6 +1609,22 @@ globalThis.NF.routes=[[[{"path":[[180,490],[180,110]]},{"path":[[180.0,110],[180
     _device(c,d,e){
       if(['stone','control','station'].includes(d.type))return this._machine(c,d,e);
       const {x,y,w,h}=d,cx=x+w/2,cy=y+h/2,p=this.reduced?0:d.pulse,metal='#335357';
+      if(d.type==='boiler'){
+        const u=212.5;
+        line(c,[[cx,cy],[u,cy],[u,332]],metal,11);
+        line(c,[[cx,cy],[u,cy],[u,332]],'#ff9550',6);
+        box(c,x,y,w,h,7,'#ca4926','#5a291f',2);
+        for(let i=0;i<3;i++)line(c,[[x+8,y+9+i*8],[x+w-8,y+9+i*8]],'#ffe79d',3);
+        c.save();c.setLineDash([2,6]);line(c,[[u,332],[u,142]],'#fff9d5',2);c.restore();
+        box(c,u-11,124,78,16,5,'#78def1','#164359',2);
+        for(let i=0;i<5;i++)line(c,[[u+i*12,127],[u+i*12,137]],'#dbffff',3);
+        this._port(c,d.out.x,d.out.y,flowing(d,e),d,e);
+        d.steam.forEach((n,row)=>{
+          if(n>.001)ellipse(c,u+(this.reduced?0:Math.sin(row*.68+e.time*5)*3),332.5-row*5,
+            3+4*n,4,'#efffffd9','#83c6d8',.8);
+        });
+        return;
+      }
       if(d.type==='pipe')this._port(c,cx,cy,flowing(d,e));
       if(d.type==='sponge')this._sponge(c,x,y,w,h,amount(d.stored)/d.capacity);
       if(d.type==='cup'){this._stored(c,d,e);this._lamp(c,x+w,y+4,d.latched);}
@@ -2145,7 +2196,7 @@ globalThis.NF.routes=[[[{"path":[[180,490],[180,110]]},{"path":[[180.0,110],[180
       for(let i=1;i<=50;i++){const n=raw.completed[i];if(Number.isInteger(n)&&n>=0&&n<=3)completed[i]=n;}
     }
     const challenges={};
-    for(const id of Object.keys(NF.CHALLENGES))if(completed[id]===3&&raw?.challenges?.[id]===true)challenges[id]=true;
+    for(const id of Object.keys(NF.CHALLENGES))if((completed[id]===3||(id==="1"&&completed[id]!==undefined))&&raw?.challenges?.[id]===true)challenges[id]=true;
     return{version:1,completed,challenges,lastLevel:Number.isInteger(raw?.lastLevel)?clamp(raw.lastLevel,1,50):1};
   }
   function volume(value,fallback){return Number.isFinite(value)?clamp(value,0,1):fallback;}
@@ -2279,7 +2330,7 @@ globalThis.NF.routes=[[[{"path":[[180,490],[180,110]]},{"path":[[180.0,110],[180
       const e=A.engine,l=e.level,chapter=chapterInfo(),fish=e.fish.filter(f=>f.got).length;
       const number=String(l.id).padStart(2,'0'),stage=e.challenge?.phase;
       const task=stage==='store'?'Stau · '+Math.floor(e.devices[0].buffer[0])+' / 60':
-        stage==='drawing'&&e.status==='won'?'Loslassen':({dig:'Rinne graben',ready:'Jetzt öffnen!',start:'In einem Zug',drawing:'Weiterziehen',released:'3 Fische holen',failed:'Extra verpasst'})[stage];
+        stage==='drawing'&&e.status==='won'?'Loslassen':({steam:'Kamin öffnen',dig:'Rinne graben',ready:'Jetzt öffnen!',start:'In einem Zug',drawing:'Weiterziehen',released:'3 Fische holen',failed:'Extra verpasst'})[stage];
       text('level-number',stage?'Extra · '+number:number+' / 50'+(l.id===50?' · Runde '+(e.round+1)+'/4':''));
       text('level-title',task||l.title);text('chapter-name',stage?NF.CHALLENGES[l.id].title:chapter.name);
       disabled('btn-undo',!isRunning()||!e.started);disabled('btn-speed',!isRunning());
@@ -2307,7 +2358,7 @@ globalThis.NF.routes=[[[{"path":[[180,490],[180,110]]},{"path":[[180.0,110],[180
       unlockSound();A.audio.stop();history=[];speed=1;A.engine=new NF.Engine(id,challenge);A.paused=false;A.overlay=null;A.helpReturn=null;A.mapReturn=null;
       A.hintStage=0;A.feedback=null;A.result=null;A.toastLeft=0;show('toast',false);A.progress.lastLevel=id;saveProgress();
       A.renderer.reset?.();A.audio.setPaused(false);A.audio.start(A.engine.level.chapter);setScreen('play');
-      processEvents();syncHUD();canvas.focus?.({preventScroll:true});return true;
+      processEvents();syncHUD();if(challenge&&id===1)notify('Kamin vom roten Rohr zum blauen Kühler graben.',5);canvas.focus?.({preventScroll:true});return true;
     }
     function goMenu(){
       A.audio.stop();A.paused=false;A.overlay=null;A.helpReturn=null;A.mapReturn=null;A.result=null;A.hintStage=0;
@@ -2429,7 +2480,8 @@ globalThis.NF.routes=[[[{"path":[[180,490],[180,110]]},{"path":[[180.0,110],[180
       const previous=fishTotal(),first=A.progress.completed[id]===undefined,challengeWon=A.engine.challengeWon;
       A.result={won,fish,id,challengeWon};clearInput();A.paused=false;A.overlay=null;A.audio.stop();A.audio.setPaused(false);
       if(challengeWon)A.progress.challenges[id]=true;
-      if(won){A.progress.completed[id]=Math.max(A.progress.completed[id]??-1,fish);A.progress.lastLevel=Math.min(50,id+1);saveProgress();}
+      if(won&&id===1&&A.engine.challenge)saveProgress();
+      else if(won){A.progress.completed[id]=Math.max(A.progress.completed[id]??-1,fish);A.progress.lastLevel=Math.min(50,id+1);saveProgress();}
       text('result-title',won?(id===50?'Abendessen gerettet!':'Napf voll!'):'Da fehlt noch Sauce.');
       text('result-note',won?(id===50?'Ted: „Gut. Und jetzt der Hauptgang.“':fish===3?'Drei Fische und ein zufriedener Kater.':'Ted ist zufrieden. Für alle Fische gibt es noch einen eleganteren Weg.'):'Zu viel gutes Futter ging verloren. Mit einem neuen Versuch ist die Dose sofort wieder voll.');
       text('result-fish-label',fish+' / 3 Fischmarken');$('result-fish')?.setAttribute('aria-label',fish+' von 3 Fischmarken in diesem Versuch');

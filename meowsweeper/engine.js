@@ -60,7 +60,7 @@
 
   function round(b, start = null) {
     if (start !== null && !b.near[start]) throw RangeError('Ungültiger Start');
-    return { b, start, layout: null, shown: Array(b.w * b.h).fill(-1), flags: new Set(),
+    return { b, start, layout: null, shown: Array(b.w * b.h).fill(-1), flags: new Set(), questions: new Set(),
       status: 'ready', hit: null, opened: 0, elapsed: 0, since: null };
   }
 
@@ -82,10 +82,12 @@
     if (g.status === 'playing' && g.since === null) g.since = now;
   }
 
-  function mark(g, i, now) {
+  function mark(g, i, now, questions = false) {
     if (!playable(g, i) || g.shown[i] >= 0 || (g.start === i && !g.layout)) return false;
     begin(g, now);
-    if (!g.flags.delete(i)) g.flags.add(i);
+    if (g.flags.delete(i)) {
+      if (questions) g.questions.add(i);
+    } else if (!g.questions.delete(i) || !questions) g.flags.add(i);
     return true;
   }
 
@@ -113,6 +115,7 @@
     const reveal = makeReveal(b, g.layout), changed = [];
     for (const j of queue) {
       if (shown[j] >= 0 || flags.has(j)) continue;
+      g.questions.delete(j);
       const n = reveal(j);
       if (n === 9) {
         g.hit = j;
@@ -126,6 +129,7 @@
     }
     if (g.status !== 'lost' && g.opened === b.cells.length - b.count) {
       g.status = 'won';
+      g.questions.clear();
       g.flags = new Set(g.layout);
     }
     if (g.status !== 'playing') pause(g, now);
@@ -133,7 +137,7 @@
   }
 
   function snapshot(g, now) {
-    return { flags: [...g.flags], layout: g.layout, open: g.b.cells.filter(i => g.shown[i] >= 0),
+    return { flags: [...g.flags], questions: [...g.questions], layout: g.layout, open: g.b.cells.filter(i => g.shown[i] >= 0),
       elapsed: elapsed(g, now) };
   }
 
@@ -156,6 +160,10 @@
       for (const i of save.flags) {
         if (!b.near[i] || g.shown[i] >= 0 || start === i) throw Error();
         g.flags.add(i);
+      }
+      for (const i of save.questions || []) {
+        if (!Number.isInteger(i) || !b.near[i] || g.shown[i] >= 0 || start === i || g.flags.has(i)) throw Error();
+        g.questions.add(i);
       }
       g.elapsed = save.elapsed;
       begin(g, now);

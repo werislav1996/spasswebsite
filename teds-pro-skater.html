@@ -821,7 +821,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div class="flow-examples"><strong>OLLIE + FLIP · LANDEN · OLLIE + GRAB</strong><strong>FLIP · RAIL · BOARDSLIDE · MANUAL · OLLIE</strong></div>
   <h3>Das Trickbuch</h3><div id="trickCatalog" class="trick-catalog"></div><p class="modal-note">Zu wenig Höhe für einen vorgemerkten Folgetrick? Er wird verworfen. Ein bereits aktiv begonnener, noch unfertiger Trick kann trotzdem einen Sturz auslösen.</p>
   <h3>Dein Special · F</h3><div id="helpCast" class="help-cast"></div><p>Gesicherte Kombos laden die Special-Taste. Bei voller Anzeige löst du damit in der Luft deinen eigenen Trick aus.</p>
-  <h3>Drei Minuten für deinen besten Run</h3><p>Unterschiedliche Tricks erhöhen den Multiplikator bis ×8. Wiederholungen werden weniger wert. Eine laufende letzte Kombo erhält höchstens vier Sekunden Nachspielzeit. Freies Fahren und Training haben keine Zeitgrenze.</p><p class="modal-note">Bestwerte, Tricksets und WG-Tasten bleiben für jede Figur gespeichert.</p>
+  <h3>Drei Minuten für deinen besten Run</h3><p>Unterschiedliche Tricks erhöhen den Multiplikator bis ×8. Wiederholungen werden weniger wert. Die letzte Kombo läuft weiter, bis du sie sicher landest oder stürzt. Freies Fahren und Training haben keine Zeitgrenze.</p><p class="modal-note">Bestwerte, Tricksets und WG-Tasten bleiben für jede Figur gespeichert.</p>
   <div class="settings"><label><input id="musicSetting" type="checkbox" checked> Musik</label><label><input id="effectsSetting" type="checkbox" checked> Effekte & Kamerabewegung</label></div><button id="helpDone" class="main-button">AB AUFS BRETT</button></div></section>
  <noscript><div class="no-script">Bitte aktiviere JavaScript und öffne diese HTML-Datei in einem Browser.</div></noscript>
 </main>
@@ -861,7 +861,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   const GRIND_STYLES=[{id:'50-50',name:'50–50 Grind'},{id:'boardslide',name:'Boardslide'},{id:'nosegrind',name:'Nosegrind'}];
   const MANUAL_STYLES=[{id:'manual',name:'Manual'},{id:'nosemanual',name:'Nosemanual'}];
   // SKATE_REGELN — movement is identical for all four skaters and all devices.
-  const RULES=Object.freeze({seconds:180,maxOvertime:4,countdown:3,fixedStep:1/120,gravity:920,airGravity:460,pushSpeed:420,maxSpeed:540,pushAcceleration:660,brakeAcceleration:900,airAcceleration:175,jumpSpeed:340,maxJumpSpeed:450,jumpChargeSeconds:.36,coyote:.12,jumpBuffer:.20,preTrickBuffer:.20,lineBuffer:1.22,grindMinDistance:24,railManualWindow:.08,manualSeconds:2.6,comboGrace:.55,bailSeconds:.78,hardImpact:1080,turnEnd:.68,frontCatch:.78,deckCatch:.88,landingTolerance:.065,landingMomentum:.85,revertDuration:.26,revertWindow:.38,perfectBonus:20,bronze:2000,silver:6000,gold:12000});
+  const RULES=Object.freeze({seconds:180,countdown:3,fixedStep:1/120,gravity:920,airGravity:460,pushSpeed:420,maxSpeed:540,pushAcceleration:660,brakeAcceleration:900,airAcceleration:175,jumpSpeed:340,maxJumpSpeed:450,jumpChargeSeconds:.36,coyote:.12,jumpBuffer:.20,preTrickBuffer:.20,lineBuffer:1.22,grindMinDistance:24,railManualWindow:.08,manualSeconds:2.6,comboGrace:.55,bailSeconds:.78,hardImpact:1080,turnEnd:.68,frontCatch:.78,deckCatch:.88,landingTolerance:.065,landingMomentum:.85,revertDuration:.26,revertWindow:.38,perfectBonus:20,bronze:2000,silver:6000,gold:12000});
   const EPS=1e-7,STEP=RULES.fixedStep;
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   const approach=(v,t,d)=>v<t?Math.min(t,v+d):Math.max(t,v-d);
@@ -1009,7 +1009,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         if(this.countdown===0){this.phase='playing';this._emit('start',{mode:this.mode});}return;
       }
       if(!this._canAct())return;const p=this.player;
-      if(this.phase==='overtime')this.overtime=Math.min(RULES.maxOvertime,this.overtime+dt);
+      if(this.phase==='overtime')this.overtime+=dt;
       else if(this.mode==='session')this.time=Math.min(RULES.seconds,this.time+dt);else this.time+=dt;
       this.remaining=this.mode==='session'?Math.max(0,RULES.seconds-this.time):0;
       p.animTime+=dt;p.popTime=Math.max(0,p.popTime-dt);p.catchOffset=Math.max(0,p.catchOffset-dt);p.landTimer=Math.max(0,p.landTimer-dt);p.crouch=Math.max(0,p.crouch-dt*5);p.catchTimer=Math.max(0,p.catchTimer-dt);
@@ -1663,19 +1663,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       this.message='Zurück zum Checkpoint.';this._emit('checkpointRestore',{checkpoint:this.checkpoint,surfaceId:p.surfaceId});return true;
     });}
 
-    // SESSION_ENDE — one bounded last combo and one result event, never an extra run.
+    // SESSION_ENDE — one last combo and one result event, never an extra run.
     _checkSessionEnd(){
       if(this.mode!=='session'||this.phase==='finished')return;
       if(this.phase==='playing'&&this.time>=RULES.seconds-EPS){
         this.time=RULES.seconds;this.remaining=0;
-        if(this.combo.raw>0||this.player.trick){this.phase='overtime';this.overtime=0;this._emit('overtime',{max:RULES.maxOvertime});}else this._finish();
+        if(this.combo.raw>0||this.player.trick){this.phase='overtime';this.overtime=0;this._emit('overtime',{});}else this._finish();
       }else if(this.phase==='overtime'){
         if(this.combo.raw<=0&&!this.player.trick){this._finish();return;}
-        if(this.overtime>=RULES.maxOvertime-EPS){
-          this.overtime=RULES.maxOvertime;
-          if(['roll','manual','grind'].includes(this.player.state)&&!this.player.trick)this._bankCombo();else this._resetCombo();
-          this._finish();
-        }
       }
     }
     _finish(){

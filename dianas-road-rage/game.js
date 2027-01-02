@@ -134,6 +134,8 @@ const defaults = {
   gestures: 0,
   fury: 0,
   longest: 0,
+  manual: false,
+  manualTour: { records: {}, ghost: {}, longest: 0 },
   grades: [0, 0, 0, 0],
   horn: 0,
   helmet: 0,
@@ -428,7 +430,7 @@ function brief(mode, index) {
       (friendly
         ? '<p class="pink">👍 Ted fährt mit! Beide Hände zeigen nur Daumen hoch. Applaus füllt den Turbo.</p>'
         : '') +
-      '<p>Automatisch Gas · ← → lenken · ↓ bremsen · Q/E ' +
+      '<p>' + (save.manual ? 'G halten · Gas' : 'Automatisch Gas') + ' · ← → lenken · ↓ bremsen · Q/E ' +
       (friendly ? 'loben' : 'gestikulieren') +
       ' · Leertaste für Turbo</p>' +
       button('Losfahren  ▶', "start('" + mode + "'," + index + ')', 'primary') +
@@ -488,6 +490,9 @@ function options() {
         'Grafik · ' + (!save.high ? 'Retro · Sparmodus' : save.use3D ? '3D' : 'Retro Arcade'),
         'cycleGraphics()',
       ) +
+      button('Gas · ' + (save.manual ? 'Manuell (G / RT)' : 'Automatisch'),
+        'save.manual=!save.manual;persist();options()') +
+      '<small>Gilt ab dem nächsten Einzelrennen. Duell und Klassik bleiben automatisch.</small>' +
       button('Tipps · ' + (save.help ? 'An' : 'Aus'), 'save.help=!save.help;persist();options()') +
       (document.fullscreenEnabled ? button('Vollbild umschalten', 'screenToggle()') : '') +
       (navigator.vibrate ? button('Vibration · ' + (save.haptics ? 'An' : 'Aus'),
@@ -511,7 +516,7 @@ function how() {
     opened = !$('modal').hidden;
   dialog(
     'So spielst du',
-    '<p>Dein Motorrad beschleunigt von selbst. Fahre knapp an Autos vorbei oder bleib in ihrem Windschatten, um Wut zu sammeln.</p><h2>Tastatur · Gamepad</h2><p>← → oder A/D · linker Stick zum Lenken<br>↓ oder S · B zum Bremsen<br>Q / E · LB / RB für die linke oder rechte Hand<br>V halten · Schulterblick (im Duell M für Spieler 2)<br>H · X für die Hupe<br>W oder ↑ · Y für einen Wheelie<br>Leertaste · A für den Diana-Modus<br>P oder Esc · Start für Pause</p><p>Halte beide Gesten gleichzeitig für die doppelte Ansage. Die Hupe bittet um Platz, wenn die Nachbarspur frei ist. Jeder neu provozierte Fahrer erhöht die Combo. Fährt Ted mit, zeigst du ausschliesslich Daumen hoch. Das gibt Turboenergie und bremst niemanden. Bei 100 % Wut macht der Turbo kurz unverwundbar.</p><p>Weiche den Streckenhindernissen aus (+8) oder fahre mit angehobenem Vorderrad darüber (+25). Sammle drei Snacks für einen Bonus.</p>' +
+    '<p>Dein Motorrad beschleunigt automatisch. Im manuellen Modus G, RT oder Gas gedrückt halten. Fahre knapp an Autos vorbei oder bleib in ihrem Windschatten, um Wut zu sammeln.</p><h2>Tastatur · Gamepad</h2><p>← → oder A/D · linker Stick zum Lenken<br>↓ oder S · B zum Bremsen<br>Q / E · LB / RB für die linke oder rechte Hand<br>V halten · Schulterblick (im Duell M für Spieler 2)<br>H · X für die Hupe<br>W oder ↑ · Y für einen Wheelie<br>Leertaste · A für den Diana-Modus<br>P oder Esc · Start für Pause</p><p>Halte beide Gesten gleichzeitig für die doppelte Ansage. Die Hupe bittet um Platz, wenn die Nachbarspur frei ist. Jeder neu provozierte Fahrer erhöht die Combo. Fährt Ted mit, zeigst du ausschliesslich Daumen hoch. Das gibt Turboenergie und bremst niemanden. Bei 100 % Wut macht der Turbo kurz unverwundbar.</p><p>Weiche den Streckenhindernissen aus (+8) oder fahre mit angehobenem Vorderrad darüber (+25). Sammle drei Snacks für einen Bonus.</p>' +
     '<p>Fahre mit mindestens 36 km/h über die weisse Kante der gelben Rampe (+14). Je schneller du ankommst, desto weiter fliegst du. Hohe Fahrzeuge brauchen mehr Platz. Wähle die Spur vorher, denn in der Luft kannst du nur leicht korrigieren. Wenn die Federung nachgibt, hast du wieder Bodenhaftung. Drücke für den nächsten Wheelie erneut.</p><p>Türkise Pfeile führen auf die schnelle Spur, grüne Tankstellen beheben Schäden. Regen und Schnee ändern die Lenkung. Mit R wechselst du den Radiosender.</p><p>Gelbe Pfeile kündigen Spurwechsel an. Bei roten Bremslichtern Abstand lassen und mit ↓, S oder der Bremstaste auf dem Bildschirm bremsen. Kratzer, kaputte Leuchten und Rauch verschwinden an der grünen Reparaturstation. Im Ergebnis zeigt U oder „Unfall ansehen“ den letzten Treffer in Zeitlupe. Mit Esc oder ▶▶ zurück.</p><p>Auf dem Handy mit dem linken Daumen weiterlenken und rechts einmal auf das Doppelsymbol tippen. Der Leuchtbalken zeigt, wann die Geste wieder bereit ist.</p>',
     opened
       ? () => {
@@ -641,15 +646,16 @@ function stats() {
       ' Siege · ' +
       (save.distance / 1000).toFixed(1) +
       ' km<br>Endlos-Rekord · ' +
-      save.longest +
-      ' m</p><h2>Zeitrennen</h2>' +
+      save.longest + ' m · Manuell ' + save.manualTour.longest +
+      ' m</p><h2>Zeitrennen · Auto / Manuell</h2>' +
       tracks
         .map(
           ([t], i) =>
             '<div class="row">' +
             t +
             '<span>' +
-            (save.records[i] ? displayTime(save.records[i]) : '–') +
+            (save.records[i] ? displayTime(save.records[i]) : '–') + ' / ' +
+            (save.manualTour.records[i] ? displayTime(save.manualTour.records[i]) : '–') +
             '</span></div>',
         )
         .join('') +
@@ -696,7 +702,7 @@ function stats() {
         [save.photoWins, 'Auf der Ziellinie'],
         [save.bestCombo >= 3, 'Dreiercombo'],
         [save.fury, 'Jetzt langts!'],
-        [save.longest >= 3000, '3 km ohne Feierabend'],
+        [Math.max(save.longest, save.manualTour.longest) >= 3000, '3 km ohne Feierabend'],
         [save.medals === allMedals, 'Königin der Strasse'],
       ]
         .map(([ok, s]) => '<div>' + (ok ? '🏆' : '○') + ' ' + s + '</div>')
@@ -1137,8 +1143,9 @@ function start(mode, i, roadVersion=2) {
   back = null;
   $('home').hidden = $('modal').hidden = true;
   $('race').hidden = false;
+  const manual = !!save.manual && roadVersion !== 1 && mode !== 'duel';
   g = {
-    mode, roadVersion,
+    mode, roadVersion, manual,
     difficulty: assistedModes.includes(mode) ? save.difficulty : 2,
     i,
     z: 0,
@@ -1178,7 +1185,7 @@ function start(mode, i, roadVersion=2) {
     note: '',
     until: 0,
     trail: [],
-    ghost: mode === 'time' ? (roadVersion===1 ? save.classicTour : save).ghost[i] : null,
+    ghost: mode === 'time' ? (roadVersion===1 ? save.classicTour : manual ? save.manualTour : save).ghost[i] : null,
     help: 0,
     tips: {},
     passes: 0,
@@ -1250,6 +1257,7 @@ function start(mode, i, roadVersion=2) {
     }));
   }
   $('race').dataset.mode = mode;
+  $('gas').hidden = !manual;
   $('race').dataset.friendly = String(g.friendly);
   labelHands($('touch'), g.friendly);
   $('stage').textContent = (roadVersion===1 ? 'Klassik · ' : '')+tracks[i][0];
@@ -1304,7 +1312,7 @@ function finish() {
     return (a.finish ?? Infinity) - (b.finish ?? Infinity);
   });
   if (mode === 'chase' && g.caught) order.sort((a, b) => Number(a.id === 'diana') - Number(b.id === 'diana'));
-  const board = g.roadVersion===1 ? save.classicTour : save;
+  const board = g.roadVersion===1 ? save.classicTour : g.manual ? save.manualTour : save;
   const won = g.npc.length > 0 && order[0].id === 'diana',
     best = mode === 'time' && (!board.records[i] || board.records[i] > t);
   state = 'result';
@@ -1317,7 +1325,7 @@ function finish() {
   recordFrame(true);
   const prize = Math.floor(z / 24) + g.passes * 5 + g.bestCombo * 8 + (won ? 300 : best ? 100 : 60);
   save.coins += prize;
-  if (mode === 'endless') save.longest = Math.max(save.longest, Math.floor(z));
+  if (mode === 'endless') board.longest = Math.max(board.longest, Math.floor(z));
   if (best) {
     board.records[i] = t;
     board.ghost[i] = g.trail;
@@ -2005,6 +2013,8 @@ function simulate(dt) {
       dt *
         (braking
           ? -(31 + save.grades[2] * 5)
+          : g.manual && !held('KeyG') && !g.boost && !g.friendTime && !g.shortcut
+            ? -4.8 - g.speed * .069
           : g.speed > vmax
             ? -20
             : 14.4 + save.bike * 1.36 + g.rage * 0.042 + (g.boost || g.friendTime || g.shortcut ? 38 : 0)),
@@ -2247,6 +2257,7 @@ function poll() {
     ArrowLeft: 14,
     ArrowRight: 15,
     ArrowDown: 1,
+    KeyG: 7,
     KeyH: 2,
     KeyW: 3,
     KeyQ: 4,

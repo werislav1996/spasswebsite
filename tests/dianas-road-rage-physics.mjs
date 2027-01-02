@@ -762,3 +762,18 @@ test('The real frame accumulator finishes identically at 30, 60 and 120 Hz', t =
   const { ticks, time, jumps, end: [x, z, , damage, side] } = baseline;
   t.diagnostic(JSON.stringify({ ticks, time, x, z, jumps, damage, side }));
 });
+
+if(!measuring)test('Manuelles Gas · stehen, beschleunigen, ausrollen, separater Zeitrekord',()=>{
+  const game=session();
+  game.save.manual=true;
+  game.start('time',0);
+  Object.assign(game.r,{t:1,next:10000,traffic:[],npc:[]});
+  game.step(60);
+  assert.equal(game.r.speed,0);
+  game.press('KeyG',true);game.step(120);
+  const fast=game.r.speed;assert.ok(fast>10);
+  game.press('KeyG',false);game.step(60);assert.ok(game.r.speed<fast);
+  game.finish();
+  assert.equal(game.save.records[0],undefined);
+  assert.ok(game.save.manualTour.records[0]>0);
+});

@@ -582,6 +582,18 @@ for(let i=0;i<50;i++)solo.update(.1,{throttle:1});
 const ghost=race({mode:'trial',trackId:'minze',ghost:solo.run});
 assert.ok(Number.isFinite(ghost.ghostAt(1.52).yaw));assert.equal(ghost.ghostAt(10),null);
 assert.equal(race({mode:'trial',ghost:[1,2,3,NaN]}).ghost,null);
+{
+ const g=race({trackId:KART_ARENAS[0].id,mode:'battle'});
+ for(const r of g.racers){r.score=1;r.stats.hits=1;}
+ assert.ok(g._rank().every(r=>r.position===1));
+ const b=race({trackId:KART_ARENAS[0].id,mode:'battle',balloons:true});
+ for(const r of b.racers.filter(r=>r!==b.player)){
+  for(let i=0;i<3;i++){r._invulnerable=0;b._hit(r,'burger',b.player.id);}
+  assert.equal(r.balloons,0);assert.ok(r.finished);
+ }
+ b.update(.1,{});
+ assert.equal(b.result.position,1);assert.ok(b.result.time<90);
+}
 for(const arena of KART_ARENAS){
  const g=race({trackId:arena.id,mode:'battle'});while(g.phase==='racing')g.update(.1,{});
  assert.ok(g.result.finished&&g.result.time===90);

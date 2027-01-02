@@ -145,13 +145,16 @@ function sheet(title, body) {
 // Das Solotraining hat eine eigene Besetzung und verändert das Team nicht.
 const group = [0, 1, 2, 3].map((id) => ({ id, name: '' }))
 const solo = [{ id: 0, name: '' }]
+const levels = load('cpu')
+let computer = false
+const difficulty = () => Math.max(1, Math.min(5, Math.floor(Number(levels[sport.key])) || 1))
 let teamSize = 2,
   choosing = -1
 function roster() {
   return training() ? solo : group
 }
 function lineup() {
-  count = training() ? 1 : teamSize
+  count = training() ? 1 : computer ? 2 : teamSize
   P = roster()
     .slice(0, count)
     .map(({ id, name }) => ({ id, name: name || cast[id].name, color: cast[id].color }))
@@ -163,6 +166,7 @@ function home() {
   if (endPractice) audio.announcer.after('finale', 'training', 0.24)
 }
 function select(page = 'sports') {
+  computer = false
   if (mode === 'cup') mode = 'play'
   cup = playoff = null
   lineup()
@@ -191,6 +195,7 @@ const face = (id) =>
   `<img src="../assets/cast/${cast[id].face.toLowerCase()}.webp" alt="" draggable="false">`
 function options() {
   lineup()
+  if (computer) P[1].name = 'CPU ' + difficulty()
   const league = mode === 'cup'
   const modes = league ? [] : training() ? sport.training : sport.options
   const tennis = !league && sport.key === 'tennis' && count === 4
@@ -198,7 +203,7 @@ function options() {
     ({ id }, i) => `<div class="slot" style="--c:${cast[id].color}">
     <button data-do="seat${i}" aria-label="Figur ${i + 1} ändern, ${cast[id].name}" aria-expanded="${choosing === i}">
     <span>${face(id)}</span><b>${cast[id].name}</b></button>
-    <input type="text" autocomplete="off" maxlength="12" data-seat="${i}" aria-label="Name Spieler ${i + 1}" placeholder="Eigener Name" value="${roster()[i].name}">
+    ${computer && i === 1 ? '<b>CPU · Stufe ' + difficulty() + '/5</b>' : `<input type="text" autocomplete="off" maxlength="12" data-seat="${i}" aria-label="Name Spieler ${i + 1}" placeholder="Eigener Name" value="${roster()[i].name}">`}
     ${tennis && doubles ? '<small>' + ['↖ Links oben', '↗ Rechts oben', '↙ Links unten', '↘ Rechts unten'][i] + '</small>' : ''}
     </div>`,
   ).join('')
@@ -214,7 +219,7 @@ function options() {
           .join('')}</div>`
   const size = training()
     ? '<b>Solo</b>'
-    : `<div class="row sizes" aria-label="Spielerzahl">${[2, 3, 4].map((i) => button('count' + i, i + (i === count ? ' Spieler' : ''), i === count ? 'active' : '')).join('')}</div>`
+    : `<div class="row sizes" aria-label="Spielerzahl">${league ? '' : button('cpu', 'Du × CPU', computer ? 'active' : '')}${[2, 3, 4].map((i) => button('count' + i, i + (!computer && i === count ? ' Spieler' : ''), !computer && i === count ? 'active' : '')).join('')}</div>`
   show(
     'options',
     `<section class="lineup">
@@ -285,6 +290,7 @@ function begin() {
   intro()
 }
 function intro() {
+  if (computer) P[1].name = 'CPU ' + difficulty()
   active = pairs[roundIndex].map((i) => P[i])
   const title = playoff ? 'Bowling-Stechen' : training() ? sport.training[option] : sport.name
   matchTitle = active.map(short).join(' · ')
@@ -362,6 +368,7 @@ async function start() {
     game = module.create({
       w,
       P: active,
+      cpu: computer ? difficulty() : 0,
       elimination: count === 4,
       option,
       training: training(),
@@ -379,7 +386,7 @@ async function start() {
       },
       say: (event, options) => audio.announcer.say(sport.key, event, options),
       stat: (i, k, n) => {
-        if (!training() && !playoff) stat(active[i].id, k, n)
+        if (!training() && !playoff && !computer) stat(active[i].id, k, n)
       },
       done: (v, description) => {
         if (mine === token) finish(v, description)
@@ -462,6 +469,13 @@ function finish(v, description) {
       )
     }
     return finalCup(winners[0])
+  }
+  if (computer) {
+    const level = difficulty()
+    levels[sport.key] = Math.min(5, level + Number(v[0] > v[1]))
+    save('cpu', levels)
+    return result(v, v.map(x => number(Math.abs(x))),
+      sport.name + ' · CPU ' + level + (difficulty() > level ? ' → ' + difficulty() : ''))
   }
   ids.forEach((id, i) => {
     const player = P[id].id,
@@ -617,6 +631,12 @@ const actions = {
     mode = training() ? 'play' : 'training'
     select('home')
   },
+  cpu: () => {
+    computer = true
+    doubles = false
+    choosing = -1
+    options()
+  },
   quick: () => {
     actions.begin()
     start()
@@ -707,6 +727,7 @@ document.addEventListener('click', (e) => {
   if (actions[id]) return actions[id]()
   const i = Number(id.at(-1))
   if (id.startsWith('count')) {
+    computer = false
     teamSize = i
     doubles = mode !== 'cup' && sport.key === 'tennis' && i === 4
     choosing = -1

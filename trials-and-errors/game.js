@@ -67,6 +67,7 @@
     migrate('settings', {})
   );
   const records = load('times', {}),
+    clean = load('clean', {}),
     scores = load('skills', {}),
     career = migrate('career', {}),
     custom = migrate('custom', []),
@@ -397,7 +398,7 @@
         back() +
         '<h1>Optionen</h1>' +
         opt('sound', 'Ton', prefs.sound ? 'An' : 'Aus') +
-        opt('ghost', 'Bestzeit-Geist', prefs.ghost ? 'An' : 'Aus') +
+        opt('ghost', prefs.clean ? 'Sauberste Fahrt' : 'Bestzeit-Geist', prefs.ghost ? 'An' : 'Aus') +
         opt('touch', 'Touch-Tasten', prefs.touch ? 'Immer' : 'Automatisch') +
         opt('quality', 'Grafik', prefs.quality === 1 ? 'Hoch' : 'Sparsam') +
         opt('full', 'Vollbild', icon('full')) +
@@ -521,6 +522,7 @@
   function trackSelect() {
     const t = tracks[index],
       r = records[t.id],
+      tidy = clean[t.id] || r,
       lock = !unlocked(index),
       pre = mode === 'career' ? 'home' : mode === 'local' ? 'multi' : 'quick';
     show(
@@ -586,6 +588,8 @@
         '</b></span><span>Fehler &nbsp; <b>' +
         (r?.faults ?? '—') +
         '</b></span></div>' +
+        (tidy ? '<div class="spread">Sauberste Fahrt · ' + tidy.faults + ' Fehler · ' +
+          fmt(tidy.time) + btn('ghostRule', 'Geist · ' + (prefs.clean ? 'Sauberste Fahrt' : 'Bestzeit'), 'option') + '</div>' : '') +
         '<div class="medals">' +
         t.limits
           .map(
@@ -723,7 +727,8 @@
     notice = 0;
   }
   function initRun() {
-    best = typeof active.id === 'number' ? records[active.id] : null;
+    best = typeof active.id === 'number'
+      ? (prefs.clean && clean[active.id]) || records[active.id] : null;
     replay = null;
     sim = P.create(active, (active.classic ? ClassicTrialData : D).bikes[prefs.bike]);
     S.clearPeak(peak);
@@ -839,7 +844,7 @@
     if ($('points').textContent !== points) $('points').innerHTML = icon('race') + points;
     const split = best?.splits?.[s.cp - 1],
       delta = split == null ? null : s.splits[s.cp - 1] - split;
-    $('delta').textContent = delta == null ? (best ? 'PB ' + fmt(best.time) : '') : diff(delta);
+    $('delta').textContent = delta == null ? (best ? (prefs.clean ? 'Sauber ' : 'PB ') + fmt(best.time) : '') : diff(delta);
     if (active.goal) {
       const count = s.hits.toString(2).split('1').length - 1;
       const rule = active.rule,
@@ -912,10 +917,17 @@
     isRecord = false;
     if (active.limits) {
       rank = P.medal(sim);
-      isRecord = !best || sim.time < best.time;
-      const medal = Math.max(rank, best?.medal ?? -1);
+      const fastest = records[active.id], tidy = clean[active.id] || fastest;
+      isRecord = !fastest || sim.time < fastest.time;
+      const medal = Math.max(rank, fastest?.medal ?? -1);
+      const cleaner = !tidy || sim.faults < tidy.faults ||
+        (sim.faults === tidy.faults && sim.time < tidy.time);
+      // Preserve the previous ghost when a speed record costs extra faults.
+      if (cleaner || !clean[active.id]) {
+        clean[active.id] = cleaner ? prevRun : tidy;
+      }
       const was = stars(active.world);
-      records[active.id] = { ...(isRecord ? prevRun : best), medal, star: !!(sim.reward || best?.star) };
+      records[active.id] = { ...(isRecord ? prevRun : fastest), medal, star: !!(sim.reward || fastest?.star) };
       const now = stars(active.world);
       if (was !== now)
         unlock =
@@ -924,7 +936,11 @@
             : now === 6
               ? 'Neuer Lack in der Garage'
               : '';
+      // Equal records can share the stored speed ghost, saving browser quota.
+      if (clean[active.id].time === records[active.id].time &&
+          clean[active.id].faults === records[active.id].faults) delete clean[active.id];
       save('times', records);
+      save('clean', clean);
       if (mode === 'career') {
         career[active.id] = true;
         save('career', career);
@@ -998,7 +1014,7 @@
           ? '<p>Bestzeit ' +
             fmt(records[active.id].time) +
             ' &nbsp; ' +
-            (best ? diff(prevRun.time - best.time) : 'Erste Fahrt') +
+            (best ? (prefs.clean ? 'Δ Sauberste Fahrt ' : '') + diff(prevRun.time - best.time) : 'Erste Fahrt') +
             '</p>'
           : '') +
         (skill || mode === 'trick'
@@ -1204,6 +1220,12 @@
         V.resize(prefs.quality);
         persist();
         options();
+        break;
+      case 'ghostRule':
+        prefs.clean = !prefs.clean;
+        prefs.ghost = true;
+        persist();
+        trackSelect();
         break;
       case 'touch':
       case 'ghost':
@@ -1472,7 +1494,7 @@
     if (
       !hintShown &&
       active.goal &&
-      !best?.star &&
+      !records[active.id]?.star &&
       s.time > 1 &&
       !s.wreck &&
       s.x >= active.zones[0].x - Math.max(10, s.vx * 1.45)
