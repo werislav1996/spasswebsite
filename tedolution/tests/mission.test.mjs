@@ -41,6 +41,9 @@ test('Stehenbleiben am Start schaltet keine Schleuse frei', () => {
   assert.equal(m.index, 0);
   p.z = -20;
   advance(m, 12);
+  assert.equal(m.index, 0, 'Die Mittelachse liegt ausserhalb der linken Flanke');
+  p.x = -4;
+  advance(m, 12);
   assert.equal(m.index, 1);
   m.step(0.1, { interact: true });
   assert.equal(m.index, 1);
@@ -56,6 +59,9 @@ test('Verteidigungszeit läuft nur in der Stellung', () => {
   advance(m, 30);
   assert.equal(m.elapsed, 0);
   p.z = -50;
+  advance(m, 10);
+  assert.equal(m.elapsed, 0, 'Eine Stellung links vom Weg verlangt einen Flankenwechsel');
+  p.x = m.current.x;
   advance(m, 35);
   assert.ok(m.elapsed > 3.4);
   const t = m.elapsed;
@@ -104,6 +110,8 @@ test('Alle sieben Auftragsketten verlangen die letzte manuelle Aktion', () => {
         m.step(0.1, { interact: true });
       } else {
         for (let f = 0; f < 1000 && m.index === i; f++) {
+          p.x = m.current.x;
+          p.z = m.current.z;
           for (const u of sim.units) if (u.spec) u.dead = true;
           advance(m);
         }
@@ -191,7 +199,8 @@ test('Beschädigter Speicher und gesperrtes localStorage stören den Start nicht
 
 test('Brückenkämpfer klettern auf beiden Seiten über die offenen Kanten und landen', () => {
   const { sim, m, p } = create(3, 2);
-  p.z = -50;
+  p.x = m.current.x;
+  p.z = m.current.z;
   advance(m);
   for (const u of sim.units) if (u.spec) u.dead = true;
   advance(m, 97);
@@ -201,6 +210,41 @@ test('Brückenkämpfer klettern auf beiden Seiten über die offenen Kanten und l
   assert.equal(Math.sign(arrivals[0].x), -Math.sign(arrivals[1].x));
   for (let i = 0; i < 82; i++) sim.step(1 / 60, {});
   assert.ok(arrivals.every((a) => a.climb === 0 && a.y === sim.ground(a.x, a.z)));
+});
+
+test('Nur die Landung und die drei Bosse bleiben zentral. Die übrigen Zonen verlangen einen Seitenweg.', () => {
+  const fights = chapters.flat().filter((o) => o.waves);
+  assert.equal(fights.length, 21);
+  assert.deepEqual(fights.filter((o) => !o.x).map((o) => o.radio), ['landing', 'gromm', 'vorax', 'malachor']);
+  for (const goal of fights.filter((o) => o.x)) {
+    assert.ok(goal.radius > 0 && goal.radius < Math.abs(goal.x), goal.title);
+  }
+});
+
+test('Stellungswechsel auf der Brücke pausiert die Uhr bis zum Stellwerk und bewahrt den Kontrollpunkt', () => {
+  const { sim, m, p, events } = create(3, 2);
+  const start = m.current;
+  p.x = start.x;
+  p.z = start.z;
+  for (let n = 0; n < 300 && m.current === start; n++) {
+    for (const u of sim.units) if (u.spec) u.dead = true;
+    advance(m);
+  }
+  assert.equal(m.index, 2);
+  assert.equal(m.marker, m.current);
+  assert.match(m.title, /Stellwerk.*pausiert/);
+  assert.ok(m.current.x > 0 && m.current.z < start.z);
+  const halfway = m.elapsed;
+  assert.ok(Math.abs(halfway - start.time / 2) < 0.11);
+  advance(m, 50);
+  assert.equal(m.elapsed, halfway);
+  p.x = m.current.x;
+  p.z = m.current.z;
+  advance(m, 10);
+  assert.ok(m.elapsed > halfway);
+  assert.equal(events.filter(([type]) => type === 'position').length, 1);
+  assert.equal(events.filter(([type]) => type === 'save').length, 0);
+  assert.equal(create(3, 2).m.current, start);
 });
 
 test('Bank enthält zu jeder Funkzeile einen eigenen lückenlosen MP3-Bereich', async () => {

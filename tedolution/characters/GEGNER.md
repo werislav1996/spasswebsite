@@ -61,4 +61,4 @@ node --test --test-isolation=none tests/invaders.test.mjs
 
 Der Test prüft für alle 27 Rollen die Knochenmatrizen an 21 Zeitpunkten, das erneute Belegen eines Modells und die Ablösung der Panzerteile. Er projiziert die bewegten Geometrien der 24 regulären Gegner aus zehn und zwanzig Metern frontal über die Schulter und von der Seite. Weitere Fälle vergleichen Treffer links und rechts, geschlossene und geöffnete Schwachstellen, Fräsenhöhe, Klauen, Nimbus und abgespreizte Stützen. Die Projektion prüft Bildgrenzen. Beleuchtung und Verdeckung durch die Umgebung müssen im Spiel beurteilt werden.
 
-Für den Bildvergleich eignen sich «Halte die Treppe» auf dem Kathedralenplatz, «Unterbrich die Resonanz» im Maschinendom und «Stoppe den Panzerzug» auf der Avenue. An der letzten Bastion treffen alle drei Fraktionen aufeinander.
+Für den Bildvergleich eignen sich «Halte die Treppe zur Seitenkapelle» auf dem Kathedralenplatz, «Störe die Resonanz am Westpfeiler» im Maschinendom und «Stoppe den Panzerzug an der Zollhalle» auf der Avenue. An der letzten Bastion treffen alle drei Fraktionen aufeinander.

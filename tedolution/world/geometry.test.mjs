@@ -28,8 +28,13 @@ test('seven deterministic districts have numeric collision data and bends in the
 test('all mission objectives are accessible and bosses have a clear approach', () => {
   chapters.forEach((chapter, i) => {
     assert.ok(chapter.length > 0);
-    for (const goal of chapter) {
+    for (const goal of chapter.flatMap((o) => (o.second ? [o, o.second] : [o]))) {
       for (const box of maps[i]) {
+        if (box.overhead && !goal.boss) {
+          // A roof over an indoor rally point must clear the whole squad.
+          if (distance(goal, box) < 1) assert.ok(box.base - ground(i, goal.x, goal.z) > 3, goal.title);
+          continue;
+        }
         assert.ok(distance(goal, box) >= (goal.boss ? 14 : 1), goal.title + ' / ' + JSON.stringify(box));
       }
       // The complete path from the middle out to each action stays clear.
@@ -41,6 +46,24 @@ test('all mission objectives are accessible and bosses have a clear approach', (
             goal.title
           );
         }
+    }
+  });
+});
+
+test('Every field objective can be reached on foot from the previous one with all cover intact', () => {
+  chapters.forEach((chapter, i) => {
+    const floor = (x, z) => ground(i, x, z);
+    const space = createSpace(maps[i], floor);
+    const u = { x: 0, z: 0, radius: 0.56, get y() { return floor(this.x, this.z); } };
+    for (const goal of chapter.flatMap((o) => (o.second ? [o, o.second] : [o]))) {
+      const gap = () => Math.hypot(u.x - goal.x, u.z - goal.z);
+      for (let n = 0; n < 400 && gap() > 1.4; n++) {
+        const target = space.route(u, goal);
+        const dx = target.x - u.x, dz = target.z - u.z;
+        const k = 0.2 / Math.max(0.2, Math.hypot(dx, dz));
+        space.move(u, k * dx, k * dz);
+      }
+      assert.ok(gap() <= 1.4, goal.title + ' / ' + u.x + ', ' + u.z);
     }
   });
 });
