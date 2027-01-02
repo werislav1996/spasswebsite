@@ -24,7 +24,7 @@
   }
 
   function settings() {
-    const values = { voice: .9, cat: .7, room: .45, fx: .75, subtitles: true, reduce: false };
+    const values = { voice: .9, cat: .7, room: .45, fx: .75, subtitles: true, reduce: false, tedEcho: false };
     try {
       const stored = JSON.parse(localStorage.getItem(key));
       for (const name in values) {

@@ -377,3 +377,18 @@ test('training and a new age preserve the old troops and the installed weapon',(
   assert.equal(s.turrets[0].era,0);assert.equal(s.turrets[1].era,1);
   assert.ok(e.buyTurret(0,0,1));assert.equal(s.turrets[0].era,1);
 });
+
+test('Nur wartende Aufträge lassen sich einmalig zum Kaufpreis stornieren',()=>{
+  const e=battle(),p=e.sides[0],gold=p.gold;
+  for(const kind of [0,1,2])assert.ok(e.recruit(kind));
+  const [active,waiting,last]=p.queue;
+  assert.equal(e.cancelWaiting(active.id),false);
+  assert.equal(e.cancelWaiting(waiting.id),waiting);
+  assert.equal(e.cancelWaiting(waiting.id),false);
+  near(p.gold,gold-active.cost-last.cost);
+  near(p.stats.goldSpent,active.cost+last.cost);
+  assert.equal(p.stats.orders,2);
+  assert.equal(p.stats.production[1].count,0);
+  assert.ok(e.express(0,active.id));
+  assert.equal(e.cancelWaiting(last.id),false);
+});

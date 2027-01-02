@@ -294,7 +294,7 @@ const UI = (() => {
           ),
         )
         .join('') +
-      `<h2>Tresor · X 64 · 1’798 m</h2><p>Aktivierte Antriebe ${s.locks} / 3. Bohre die Siegel in der Reihenfolge links, rechts, Mitte frei und aktiviere jedes mit E. Danach die Dose in der Mitte bergen.</p>` +
+      `<h2>Tresor · X 64 · 1’798 m</h2><p>Aktivierte Antriebe ${s.locks} / 3. Bohre die Siegel in der Reihenfolge links, rechts, Mitte frei und aktiviere jedes mit E. Danach in der Mitte die Dose bergen. ${s.wardenDown ? 'Die Dosenkrake ist besiegt.' : s.warden ? 'Die Krake ist wach. Bohre bei X ' + g.anchor + ' nach unten.' : 'Vor dem Aufstieg kannst du die Dosenkrake für 18’000 CHF herausfordern.'}</p>` +
       tasks
         .map(
           ([name, k, n, cash], i) =>
@@ -394,6 +394,13 @@ const UI = (() => {
         break;
       case 'map':
         map(g);
+        break;
+      case 'vault':
+        show(id, 'Die Dosenkrake',
+          '<p>Du kannst sofort aufsteigen. Oder wecke die Krake und sichere dir einmalig 18’000 CHF.</p>' +
+          '<p>Fahre zum leuchtenden Anker und halte ↓ zum Bohren. Bei roter Markierung seitlich ausweichen! Jeder gelöste Anker beschleunigt die Angriffe. Dein Bohrfortschritt bleibt beim Ausweichen erhalten.</p>' +
+          '<p>Turbo, Schild und Reparatur helfen. Bei Abbruch oder Bergung beginnt der Kampf von vorn. Nach dem Sieg die Dose in der Mitte abholen.</p>' +
+          actions(btn('challenge', 'Krake wecken'), btn('leaveVault', 'Direkt aufsteigen', 'primary')));
         break;
       case 'rescueAsk':
         show(id, 'Bergung anfordern?', quote(g), btn('rescueNow', 'Abschleppen', 'primary'));
@@ -938,7 +945,10 @@ const UI = (() => {
     const shaftTip = shaft && (s.y < shaft.top ? 'Ostschacht · Decke bis ' + shaft.top + ' m' :
       s.y < shaft.y - 3 ? 'Schacht · Fall bremsen ↑ · ' + shaft.y + ' m' :
       (shaft.side < 0 ? '←' : '→') + ' Erzader · X ' + shaft.vein);
-    $('#guide').textContent = s.escape
+    $('#guide').textContent = s.warden
+      ? (s.warden.aim !== null ? 'AUSWEICHEN! ' : '↓ Bohren · ') + 'X ' + g.anchor + ' · ' +
+        (s.warden.phase + 1) + '/3 · ' + Math.floor(s.warden.drilled * 100) + '%'
+      : s.escape
       ? touch
         ? 'EXPRESSLIFT · Seitlich ausweichen'
         : 'EXPRESSLIFT · A/D ausweichen'

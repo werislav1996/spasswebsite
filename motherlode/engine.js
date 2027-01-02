@@ -155,6 +155,20 @@ const Mining = (() => {
     get zone() {
       return region(this.s.y);
     }
+    get atVault() {
+      const s = this.s;
+      return s.locks === 3 && !s.won && !s.escape && !s.report && !s.warden &&
+        s.y >= CORE - 1.2 && Math.abs(s.x - 64.5) <= 1.6;
+    }
+    get anchor() {
+      return this.s.warden ? [64, 59, 69][this.s.warden.phase] : null;
+    }
+    awaken() {
+      if (!this.atVault || this.s.wardenDown) return false;
+      this.s.warden = { phase: 0, drilled: 0, timer: 4, aim: null };
+      this.emit('info', 'Dosenkrake · Anker unter dir aufbohren ↓');
+      return true;
+    }
     get pressX() {
       return 64.5 + Math.sin(this.s.clock * 1.4) * 7;
     }
@@ -460,6 +474,7 @@ const Mining = (() => {
         run: 0,
         heat: 20,
         escape: false,
+        warden: null,
         events: [],
         docked: false,
       });
@@ -638,6 +653,24 @@ const Mining = (() => {
       r.contact = null;
       if (x !== previous?.x || y !== previous?.y) r.fraction = 0;
       const tile = this.world.at(x, y);
+      const boss = this.s.warden;
+      if (boss && y === CORE && x === this.anchor && !side) {
+        r.contact = { axis: 'y', dir: 1, x, y, tile, hard: 2, px: this.s.x, py: y };
+        boss.drilled += dt * this.power / (340 + boss.phase * 80);
+        r.fraction = boss.drilled;
+        if (boss.drilled >= 1) {
+          r.broken = r.contact;
+          r.contact = null;
+          boss.drilled = 0;
+          if (++boss.phase === 3) {
+            this.s.warden = null;
+            this.s.wardenDown = true;
+            this.credit(18000);
+            this.emit('reward', { name: 'Dosenkrake besiegt', cash: 18000 });
+          } else this.emit('info', 'Anker gelöst! Weiter zu X ' + this.anchor);
+        }
+        return;
+      }
       if (tile === AIR || tile === WALL || this.s.report) return;
       if (tile === SEAL && x !== gears[this.s.locks]) {
         if (this.alert <= 0) {
@@ -661,6 +694,7 @@ const Mining = (() => {
     }
     hint() {
       const s = this.s;
+      if (s.warden) return 'Kampf abbrechen';
       if (s.escape) return 'Aufstieg · A/D weicht den Pressen aus';
       if (this.station >= 0) return stations[this.station][1];
       if (s.y > CORE - 7 && !s.won) {
@@ -682,6 +716,11 @@ const Mining = (() => {
     }
     interact() {
       const s = this.s;
+      if (s.warden) {
+        s.warden = null;
+        this.emit('info', 'Krake schläft wieder. Die Dose ist frei.');
+        return;
+      }
       if (s.escape || s.report) return;
       if (this.station >= 0) {
         this.emit('station', this.station);

@@ -863,3 +863,39 @@ test('Expedition 07 signals persist across an interrupted lift and pay once on c
   assert.equal(g.s.money - other.s.money, 12000);
   reload(g);
 });
+
+test('Dosenkrake: Bohren, Spielstand, Schild, Rückzug und einmalige Prämie',()=>{
+  let g=new Game(77);
+  assert.equal(g.awaken(),false);
+  for(const x of M.gears){
+    g.s.x=x+.5;g.s.y=CORE;
+    assert(g.mine(x,CORE-1));g.interact();
+  }
+  assert(g.awaken());g.interact();assert.equal(g.s.warden,null);
+  assert(g.awaken());
+  g.s.levels[0]=6;g.s.bag[7]++;g.s.bag[8]++;
+  assert(g.use(7));assert(g.use(8));
+  step(g,12,{down:true});
+  assert(g.s.warden.drilled>.5);
+  g=new Game(0,Saves.decode(Saves.encode(g.s)));
+  assert(g.s.warden.drilled>.5);
+  const phases=new Set(),before=g.s.money;
+  for(let i=0;i<1500&&g.s.warden;i++){
+    phases.add(g.s.warden.phase);
+    const dx=g.anchor+.5-g.s.x;
+    step(g,1,Math.abs(dx)<.43?{down:true}:dx>0?{right:true}:{left:true});
+  }
+  assert.equal(phases.size,3);
+  assert(g.s.wardenDown);assert(g.s.money>=before+18000);
+  for(let i=0;i<400&&g.s.x>65;i++)step(g,1,{left:true});
+  assert(!g.awaken());g.interact();assert(g.s.escape);
+  assert(Saves.decode(Saves.encode(g.s)).wardenDown);
+});
+test('Dosenkrake: Warnung, Treffer, Bergung und neuer Versuch',()=>{
+  const g=new Game(42),s=g.s;
+  Object.assign(s,{locks:3,y:CORE,hp:1});
+  assert(g.awaken());step(g,270);assert.equal(s.warden.aim,s.x);
+  step(g,110);assert(s.report);assert.equal(s.warden,null);
+  Object.assign(s,{report:null,y:CORE,hp:100,fuel:50});
+  assert(g.awaken());assert.equal(s.warden.phase,0);
+});

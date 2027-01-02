@@ -418,7 +418,11 @@ body[data-mode=finishing] .topbar{top:auto;bottom:calc(10px + var(--safe-bottom)
 .training-line{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px 10px;max-width:100%}
 #queue-list{width:184px;max-width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 7px;font-size:14px;text-shadow:0 1px 2px #fff6cd,0 0 5px #fff9}
 #queue-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#queue-count{display:flex;gap:3px}
+#queue-count{display:flex;gap:3px;align-items:center}
+#queue-count button{font:700 12px/1 system-ui;cursor:pointer;padding:4px 3px;min-height:28px;min-width:30px;background:#73311d;color:#fff3cf;border:1px solid #491b0e;border-radius:6px}
+#queue-count button:hover{background:#923714}
+#queue-list:has(#queue-count button){grid-template-columns:minmax(0,1fr) auto}
+#queue-list #queue-count:has(button){display:flex}
 #queue-count i{background:#46342252;box-shadow:inset 0 0 0 1px #ffe5ab;width:16px;height:16px;border:2px solid #48351f;border-radius:50%}
 #queue-count i.full{background:#eda839}
 #queue-progress{width:100%;height:10px;grid-column:1/-1;border-radius:8px;background:#284942;border:2px solid #332716;box-shadow:0 1px #fff1bf;--meter-color:#ffc957}
@@ -832,7 +836,7 @@ body[data-mode=play] .topbar{position:absolute;bottom:calc(7px + var(--safe-bott
         <ol class="quick-guide"><li><span class="guide-number" aria-hidden="true">1</span><div><strong>Eine kleine Armee losschicken.</strong><p>Martin hält die Front, Diana kämpft aus der Distanz, Lara knackt schwere Ziele. Tippe unter „Trupps“ auf ein Porträt. Ted füllt Lücken, Blitz jagt Schützen, Titan bricht die Front und Hilfe heilt Verletzte. Bis zu drei Aufträge warten in der Ausbildung.</p></div></li><li><span class="guide-number" aria-hidden="true">2</span><div><strong>Gold ausgeben. Erfahrung sammeln.</strong><p>Gold wächst mit der Zeit und durch besiegte Gegner. Kämpfe bringen EP. Tippe auf das Plus am Lager und wähle eine Besatzung für deinen ersten Turm. Öffne „Forschung“ direkt neben „Trupps“. Tippe auf ein Porträt, um neue Rekruten zu stärken. Auf demselben Schild verbesserst du die Futterküche und die Feldstudien. <strong>Die Schlacht läuft dabei weiter.</strong></p></div></li><li><span class="guide-number" aria-hidden="true">3</span><div><strong>Die nächste Epoche erreichen.</strong><p>Entwicklung, Spezialfähigkeit und Eilauftrag kosten EP. Mit „Sofort“ schickst du die erste bezahlte Einheit direkt ins Feld. Spare für neue Technik oder rette die Front mit einem Spezialangriff. Danach muss er sich wieder aufladen.</p></div></li></ol>
         <div class="help-tip"><svg aria-hidden="true"><use href="#i-shield"/></svg><p><strong>Ein guter Anfang:</strong> Martin vorausschicken, Diana dahinter ausbilden. Halte Gold für Verstärkung bereit und schaue gelegentlich nach deinem Lager.</p></div>
         <details class="help-details"><summary>Die sieben Epochen<span aria-hidden="true">+</span></summary><div class="era-guide"><article><span class="era-index">I</span><div><h3>Steinzeit</h3><p>Keulen, Steine und ein <strong>Meteorburger</strong>, der beim Einschlag Schaden macht.</p></div></article><article><span class="era-index">II</span><div><h3>Sparta</h3><p>Martin erhält Schutz gegen den ersten Treffer. Ein <strong>Speerhagel</strong> trifft die gegnerische Front.</p></div></article><article><span class="era-index">III</span><div><h3>Ägypten</h3><p>Goldene Rüstungen und neue Waffen. Der <strong>Sonnenstrahl</strong> brennt auf die Gegner nieder.</p></div></article><article><span class="era-index">IV</span><div><h3>Mittelalter</h3><p>Lara erreicht ein hinteres Ziel. Mit <strong>Kesselregen</strong> kommt die Gefahr auch von oben.</p></div></article><article><span class="era-index">V</span><div><h3>Renaissance</h3><p>Schießpulver auf dem Schlachtfeld. <strong>Salvenfeuer</strong> schlägt in den gegnerischen Reihen ein.</p></div></article><article><span class="era-index">VI</span><div><h3>Moderne</h3><p>Laras Einschläge treffen eine Fläche. Der <strong>Burgerbomber</strong> liefert eine schwere Ladung.</p></div></article><article><span class="era-index">VII</span><div><h3>Zukunft</h3><p>Dianas Strahl durchdringt bis zu zwei Gegner. Der <strong>Finger-Orbitalstrahl</strong> trifft aus dem All.</p></div></article></div><p class="help-footnote">Eine neue Epoche heilt dein Lager nicht. Bereits gekaufte Einheiten behalten ihre Epoche und Werte. Bestehende Türme kannst du durch Antippen und „Modernisieren“ auf die aktuelle Epoche bringen.</p></details>
-        <details class="help-details"><summary>Kamera, Türme &amp; Tasten<span aria-hidden="true">+</span></summary><div class="control-guide"><p><strong>Alles im Blick:</strong> „Lager“, „Front“, „Ted“ und „Alles“ zeigen jeden wichtigen Ort. Mit den Lupen zoomst du. Ein Tipp auf die kleine Übersicht setzt die Kamera dorthin. Du kannst das Schlachtfeld auch ziehen, mit zwei Fingern zoomen oder das Mausrad benutzen. Ein kurzes Antippen eines eigenen Turms öffnet direkt seinen Bauplatz und zeigt seine Reichweite.</p><p><strong>Türme bauen.</strong> Tippe an der Basis auf ein freies Plus, dann auf Martin, Diana oder Lara. Alternativ wählst du „Türme“, ein Geschütz und den Bauplatz im Feld oder über seine Nummer. Die gestrichelte Linie zeigt die Reichweite. Martin bremst, Diana feuert schnell und Lara trifft Gruppen. Mit „+ Platz“ kaufst du nacheinander die drei weiteren Plätze. Das Geschütz kostet extra.</p><p><strong>Eigene Türme.</strong> Tippe den Turm an, um ihn bis Stufe 3 zu verstärken, zu modernisieren, zu ersetzen oder zu verkaufen. Beim Wechsel startet die neue Besatzung auf Stufe 1. Der halbe Turmwert wird abgerundet und direkt angerechnet. Zum Verkauf wählst du den Turm und bestätigst den Erlös. Die Schlacht läuft weiter.</p><p><strong>Forschung im Gefecht.</strong> Jede Klasse hat zwei dauerhafte Trainingsstufen. Sie verbessern Leben und Schaden neuer Rekruten, auch in späteren Epochen. Laufende Aufträge und bereits ausgesandte Einheiten behalten ihre Werte.</p><p><strong>Teds vier Pläne</strong> setzen auf Sturm, Verteidigung, Geld oder Forschung. Ted reagiert auf sichtbare Truppen und zahlt dieselben Preise. Die Gegnerstärke beeinflusst seine Reaktionszeit und Konterwahl. Im Überleben erhält jede Welle ihren eigenen Nachschub.</p><p>Halte auf dem Touchscreen einen Befehl gedrückt, um seine Werte zu sehen. Mit Pfeiltasten und Enter wählst du Befehle und Bauplätze. Die Futterküche erhöht dein Einkommen und verkürzt die Ausbildung. Feldstudien bringen zusätzliche EP. Bei Rückstand helfen mehr Gold und mehr EP für Verluste. Halte den Mauszeiger über einen Befehl oder schlage im Lexikon nach.</p><dl class="key-guide"><div><dt><kbd>1</kbd> bis <kbd>7</kbd></dt><dd>Einheiten kaufen</dd></div><div><dt><kbd>E</kbd></dt><dd>Epoche entwickeln</dd></div><div><dt><kbd>S</kbd></dt><dd>Spezialfähigkeit</dd></div><div><dt><kbd>D</kbd></dt><dd>Türme öffnen</dd></div><div><dt><kbd>Leertaste</kbd></dt><dd>Pause</dd></div><div><dt><kbd>Esc</kbd></dt><dd>Auswahl abbrechen, zurück oder pausieren</dd></div></dl></div></details>
+        <details class="help-details"><summary>Kamera, Türme &amp; Tasten<span aria-hidden="true">+</span></summary><div class="control-guide"><p><strong>Stornieren</strong> Über 2 × und 3 × kannst du wartende Aufträge stornieren. Das Gold fliesst zurück. Der erste Auftrag läuft bereits.</p><p><strong>Alles im Blick:</strong> „Lager“, „Front“, „Ted“ und „Alles“ zeigen jeden wichtigen Ort. Mit den Lupen zoomst du. Ein Tipp auf die kleine Übersicht setzt die Kamera dorthin. Du kannst das Schlachtfeld auch ziehen, mit zwei Fingern zoomen oder das Mausrad benutzen. Ein kurzes Antippen eines eigenen Turms öffnet direkt seinen Bauplatz und zeigt seine Reichweite.</p><p><strong>Türme bauen.</strong> Tippe an der Basis auf ein freies Plus, dann auf Martin, Diana oder Lara. Alternativ wählst du „Türme“, ein Geschütz und den Bauplatz im Feld oder über seine Nummer. Die gestrichelte Linie zeigt die Reichweite. Martin bremst, Diana feuert schnell und Lara trifft Gruppen. Mit „+ Platz“ kaufst du nacheinander die drei weiteren Plätze. Das Geschütz kostet extra.</p><p><strong>Eigene Türme.</strong> Tippe den Turm an, um ihn bis Stufe 3 zu verstärken, zu modernisieren, zu ersetzen oder zu verkaufen. Beim Wechsel startet die neue Besatzung auf Stufe 1. Der halbe Turmwert wird abgerundet und direkt angerechnet. Zum Verkauf wählst du den Turm und bestätigst den Erlös. Die Schlacht läuft weiter.</p><p><strong>Forschung im Gefecht.</strong> Jede Klasse hat zwei dauerhafte Trainingsstufen. Sie verbessern Leben und Schaden neuer Rekruten, auch in späteren Epochen. Laufende Aufträge und bereits ausgesandte Einheiten behalten ihre Werte.</p><p><strong>Teds vier Pläne</strong> setzen auf Sturm, Verteidigung, Geld oder Forschung. Ted reagiert auf sichtbare Truppen und zahlt dieselben Preise. Die Gegnerstärke beeinflusst seine Reaktionszeit und Konterwahl. Im Überleben erhält jede Welle ihren eigenen Nachschub.</p><p>Halte auf dem Touchscreen einen Befehl gedrückt, um seine Werte zu sehen. Mit Pfeiltasten und Enter wählst du Befehle und Bauplätze. Die Futterküche erhöht dein Einkommen und verkürzt die Ausbildung. Feldstudien bringen zusätzliche EP. Bei Rückstand helfen mehr Gold und mehr EP für Verluste. Halte den Mauszeiger über einen Befehl oder schlage im Lexikon nach.</p><dl class="key-guide"><div><dt><kbd>1</kbd> bis <kbd>7</kbd></dt><dd>Einheiten kaufen</dd></div><div><dt><kbd>E</kbd></dt><dd>Epoche entwickeln</dd></div><div><dt><kbd>S</kbd></dt><dd>Spezialfähigkeit</dd></div><div><dt><kbd>D</kbd></dt><dd>Türme öffnen</dd></div><div><dt><kbd>Leertaste</kbd></dt><dd>Pause</dd></div><div><dt><kbd>Esc</kbd></dt><dd>Auswahl abbrechen, zurück oder pausieren</dd></div></dl></div></details>
       </div>
     </section>
 
@@ -1279,6 +1283,22 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       s.queue.push({ id: this._id++, kind, era: s.era, level: s.upgrades[kind], cost: info.cost, remaining: info.training, total: info.training });
       this._event('queue', { side, kind, era: s.era, remaining: s.queue.length });
       return true;
+    }
+
+    cancelWaiting(id, side = 0) {
+      if (this.phase !== 'playing' || !validSide(side)) return false;
+      const s = this.sides[side];
+      const index = s.queue.findIndex(order => order.id === id);
+      // Der erste Auftrag ist schon in Ausbildung, auch wenn der Klick früher begann.
+      if (index < 1) return false;
+      const [order] = s.queue.splice(index, 1);
+      const record = s.stats.production[order.kind];
+      record.count--;
+      record.cost -= order.cost;
+      s.stats.orders--;
+      s.stats.goldSpent -= order.cost;
+      s.gold += order.cost;
+      return order;
     }
 
     expressInfo(side = 0) {
@@ -5809,7 +5829,28 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       for(const which of ['music','sfx']){const input=$(which+'-volume');if(input&&document.activeElement!==input)input.value=Math.round(A.volumes[which]*100);text(which+'-value',Math.round(A.volumes[which]*100)+' %');}
       syncMusicControls();
       const first=p.queue[0],count=$('queue-count');
-      if(!count.childElementCount)count.innerHTML='<i></i><i></i><i></i>';
+      if(count.engine!==e){delete count.dataset.orders;count.engine=e;}
+      const signature=p.queue.map(q=>q.id).join(',');
+      if(count.dataset.orders!==signature){
+        count.dataset.orders=signature;
+        count.replaceChildren();
+        if(p.queue.length<2)count.innerHTML='<i></i><i></i><i></i>';
+        else p.queue.slice(1).forEach((q,index)=>{
+          const button=document.createElement('button');
+          button.type='button';
+          button.textContent=(index+2)+' ×';
+          button.title=AT.ERAS[q.era].unitNames[q.kind]+' stornieren · +'+q.cost+' Gold';
+          button.setAttribute('aria-label',button.title);
+          button.onclick=()=>{
+            if(!active())return;
+            if(!e.cancelWaiting(q.id))return reject({reason:'Die Ausbildung hat bereits begonnen.'});
+            notify(person(q.kind)+' storniert · +'+q.cost+' Gold');
+            sound({type:'purchase',side:0,kind:q.kind});
+            syncHUD();
+          };
+          count.append(button);
+        });
+      }
       [...count.children].forEach((dot,i)=>dot.classList.toggle('full',i<p.queue.length));
       count.setAttribute('aria-label',p.queue.length+' von 3 Aufträgen');
       text('queue-name',first?person(first.kind)+' · '+first.remaining.toFixed(1).replace('.',',')+' s':'Ausbildung');

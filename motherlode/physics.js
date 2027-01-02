@@ -155,6 +155,25 @@
     },
     hazards(dt) {
       const s = this.s;
+      const boss = s.warden;
+      if (boss) {
+        if (s.y < CORE - 6 || Math.abs(s.x - 64.5) > 10) {
+          s.warden = null;
+          this.emit('info', 'Die Krake zieht sich zurück.');
+        } else {
+          boss.timer -= dt;
+          if (boss.timer <= 1.3 && boss.aim === null) {
+            boss.aim = s.x;
+            this.emit('siren');
+          }
+          if (boss.timer <= 0) {
+            if (Math.abs(s.x - boss.aim) < 1.1) this.damage(42 + boss.phase * 12, 'Tentakel');
+            if (s.report) return;
+            boss.timer = 4 - boss.phase * .55;
+            boss.aim = null;
+          }
+        }
+      }
       for (const e of s.events) {
         e.age += dt;
         const enemy = pursuers.includes(e.r);

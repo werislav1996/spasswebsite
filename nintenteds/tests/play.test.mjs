@@ -303,3 +303,20 @@ test('Eine Feder zählt bei echtem Pfotenkontakt während des Ausholens und des 
     assert.equal(r.rewards.length,0);
   }
 });
+
+test('Wohnzimmerpokal und gelernte Kommandos bleiben vom normalen Trainingsrekord getrennt',()=>{
+  const r=rig();
+  r.play.spoken(0);
+  assert.equal(r.play.active,false);
+  r.play.cup();r.tick(.25);
+  for(let i=0;i<5;i++){
+    const dir=r.play.status.split(' ').at(-1);
+    r.swipe(...({'↓':[0,50],'↓↓':[0,120],'←':[-70,0],'→':[70,0],'↑':[0,-80]})[dir]);
+    r.tick(1.45);
+  }
+  assert.equal(r.state.scores.cup,3);
+  assert.equal(r.state.scores.game6,undefined);
+  r.state.tricks[0]=3;
+  r.play.spoken(0);r.tick(2.5);
+  assert.equal(r.state.tricks[0],4);
+});

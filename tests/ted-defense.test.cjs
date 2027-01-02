@@ -355,3 +355,18 @@ for(const [intro,final,spaces] of [[26,30,15],[31,35,13]]){
     assert.equal(g.s.feed,40);
   }
 }
+
+// Separate Klassikregeln, ohne die normalen Rätsel zu verändern.
+{
+  const g=M.create(0,{classic:true}),cash=g.s.currency;
+  g.startWave();advance(g,4.25);
+  assert.equal(g.s.currency,cash);
+  assert.equal(g.s.portions.length,1);
+  assert(g.collect());assert(!g.collect());
+  assert.equal(g.s.currency,cash+10);
+  advance(g,4);const oldest=g.s.portions[0];advance(g,10);
+  assert(!g.s.portions.includes(oldest));
+  advance(g,80);
+  assert.equal(g.s.phase,'lost');assert.equal(g.s.leaks,1);
+  assert.equal(M.create(0,{mode:'puzzle1',classic:true}).s.classic,false);
+}

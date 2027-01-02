@@ -403,3 +403,25 @@ test('Vorgeladenes Holz und Papier starten im selben Aufruf trotz eines Audiotak
   audio.clearCase();
   assert.equal(audio._voices.size, 0);
 });
+
+test('Haushalt übernimmt den Kontostand und endet nach fünf Nächten oder bei Schulden',()=>{
+  const first=PP.settleNight(PP.household(null),{correct:10,mistakes:2});
+  assert.equal(first.total,39);
+  const second=PP.settleNight(PP.household(JSON.parse(JSON.stringify(first.next))),{correct:8,mistakes:4});
+  assert.equal(second.balance,first.total);
+  assert.equal(second.day,2);
+  assert.equal(second.total,36);
+  assert.equal(PP.settleNight({day:5,balance:50},{correct:12,mistakes:0}).next,null);
+  assert.equal(PP.settleNight(first.next,{correct:0,mistakes:12}).next,null);
+  assert.equal(PP.household({day:'bad'}).day,1);
+});
+
+test('Neue Nachtschicht wählt andere Akten, selbst wenn der Zufall dieselbe Zahl liefert',()=>{
+  for(let seed=0;seed<50;seed++){
+    const ids=new Set(PP.makeShift(seed).map(c=>c.id));
+    const next=PP.makeShift(PP.nextNightSeed(seed,seed));
+    assert.equal(next.length,12);
+    assert(next.filter(c=>ids.has(c.id)).length<=4);
+    for(const stage of [1,2,3])assert.equal(next.filter(c=>c.stage===stage).length,4);
+  }
+});

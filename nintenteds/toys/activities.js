@@ -248,6 +248,37 @@ export function bubbles(s){
 }
 
 
+export const ranks=['Teilnahme','Bronze','Silber','Gold'];
+export function showcase(s){
+  const poses=['sit','lie','paw','otherPaw',null,'rear'];
+  const order=[0,1,2,3,5];
+  for(let i=4;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [order[i],order[j]]=[order[j],order[i]];
+  }
+  s.stage({...at(s,0,-.25),yaw:0},()=>{
+    let round=0,hits=0;
+    const hint=()=>s.say((round+1)+'/5 · '+trickNames[order[round]]+' · '+gestureHelp[order[round]]+' '+gestures[order[round]]);
+    hint();
+    s.input=({type,points})=>{
+      if(type!=='up')return;
+      const id=order[round];
+      const correct=matchesGesture(id,points)&&(id!==0||!matchesGesture(1,points));
+      s.locked=true;
+      if(correct)hits++;
+      s.say((correct?'Bravo!':'Daneben')+' · '+hits+' Treffer');
+      s.act(correct?poses[id]:'tilt',1.3);
+      s.play(correct?'reply':'query');
+      s.after(1.35,()=>{
+        if(++round<order.length){s.locked=false;hint();return;}
+        const rank=Math.max(0,hits-2);
+        s.state.scores.cup=Math.max(s.state.scores.cup||0,rank);
+        s.finish(hits,'Wohnzimmerpokal · '+ranks[rank]+' · '+hits+'/5',hits*2);
+      });
+    };
+  });
+}
+
 export function training(s){
   const {option:id,cat,state}=s;
   const start=at(s,0,-.68);
@@ -263,7 +294,12 @@ export function training(s){
     const previous=state.tricks[id]||0;
     const instruction=gestureHelp[id]+' '+gestures[id];
     const hint=()=>s.say(instruction+' · '+Math.min(previous,3)+'/3');
-    hint();
+    if(s.variant==='spoken'&&previous>=3){
+      s.locked=true;
+      s.say(trickNames[id]+' …');
+      s.play('reply');
+      perform();
+    }else hint();
     s.tick=()=>fetch?.update();
     function passed(){
       const count=state.tricks[id]=previous+1;

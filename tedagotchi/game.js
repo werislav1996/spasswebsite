@@ -710,6 +710,9 @@
         ' / ' +
         a.goal +
         ' Bindung</span></div>' +
+        (a.step === 2 ? '<p>' + M.gifts[s.form] + '</p>' :
+          '<p>Bei 18 Bindung bestimmt die häufigste Pflegeart die bleibende Form. Spiel, Futter und Trost führen zu Wirbelwind, Chefkoch oder Kuschelkönig. Bei Gleichstand wird Ted Chefkater.</p><p>Ausblick · <strong>' +
+          M.forms[M.growthForm(s)] + '</strong> · ' + M.gifts[M.growthForm(s)] + '</p>') +
         '<h4>Fütterungsbuch</h4>' +
         (s.meals.length
           ? '<ul class="journal meals">' + s.meals.map(mealLine).join('') + '</ul>'

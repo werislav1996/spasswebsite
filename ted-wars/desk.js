@@ -32,10 +32,10 @@
   const bounded=n=>Number.isSafeInteger(n)&&n>=0?n:0;
   const seed=()=>Math.floor(Math.random()*4294967296);
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-  const rulesDefault={count:2,hp:140,turn:15,wind:1,rise:1,best:1,disabled:[]};
+  const rulesDefault={count:2,hp:140,turn:15,limit:300,flood:180,wind:1,rise:1,best:1,disabled:[]};
   function validRules(r){
     const a={...rulesDefault};
-    for(const [k,list] of Object.entries({count:[2,3,4],turn:[10,15,20,30,45,60],hp:[60,100,140,200,250],wind:[0,.5,1,1.5],rise:[0,.5,1,2],best:[1,3,5]}))
+    for(const [k,list] of Object.entries({count:[2,3,4],turn:[10,15,20,30,45,60],limit:[180,300,480,600],flood:[60,120,180,240,360,480],hp:[60,100,140,200,250],wind:[0,.5,1,1.5],rise:[0,.5,1,2],best:[1,3,5]}))
       a[k]=pick(r?.[k],list,a[k]);
     a.disabled=WAR_WEAPONS.filter(w=>Array.isArray(r?.disabled)&&r.disabled.includes(w.id)).map(w=>w.id);
     if(!WAR_WEAPONS.some(w=>w.owner==='all'&&w.damage&&w.ammo===Infinity&&!a.disabled.includes(w.id)))a.disabled=[];
@@ -176,7 +176,9 @@
       for(const [key,title,values] of [
         ['count','Lokale Teams',[2,3,4]],['turn','Sekunden pro Zug',[10,15,20,30,45,60]],['hp','Leben pro Figur',[60,100,140,200,250]],
         ['wind','Wind',[[0,'Windstill'],[.5,'Brise'],[1,'Normal'],[1.5,'Sturm']]],
-        ['rise','Wasser ab 3:00',[[0,'Bleibt gleich'],[.5,'Langsam'],[1,'Normal'],[2,'Flut']]],
+        ['limit','Spieldauer',[[180,'3 min'],[300,'5 min'],[480,'8 min'],[600,'10 min']]],
+        ['flood','Flutbeginn',[[60,'1:00'],[120,'2:00'],[180,'3:00'],[240,'4:00'],[360,'6:00'],[480,'8:00']]],
+        ['rise','Wasseranstieg',[[0,'Bleibt gleich'],[.5,'Langsam'],[1,'Normal'],[2,'Flut']]],
         ['best','Lokale Serie',[[1,'Einzelspiel'],[3,'Best of 3'],[5,'Best of 5']]]]){
         const s=field(opts,title,select(r[key],values));s.onchange=()=>r[key]=+s.value;
       }
@@ -190,6 +192,7 @@
       const error=this.note('');
       this.accept('REGELN & KARTE ÜBERNEHMEN',()=>{
         if(!/^\d{1,10}$/.test(num.value)||+num.value>4294967295){error.textContent='Gib einen Seed zwischen 0 und 4294967295 ein.';return;}
+        if(r.rise&&r.flood>=r.limit){error.textContent='Wähle den Flutbeginn vor Spielende oder schalte den Wasseranstieg aus.';return;}
         if(!guns.some(([w,b])=>b.checked&&w.owner==='all'&&w.damage&&w.ammo===Infinity)){
           error.textContent='Mindestens Bazooka, Handgranate oder Handfeuerwaffe aktivieren.';return;
         }

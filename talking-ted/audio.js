@@ -625,10 +625,10 @@
       if (this.micMode !== 'echo' || !this.phrase.length) return;
       const dt = this.phrase[0].length / this.ctx.sampleRate;
       const trim = Math.floor(Math.max(0, this.quietSeconds - .13) / dt);
-      this.playRecording(this.phrase.slice(0, Math.max(1, this.phrase.length - trim)));
+      this.playRecording(this.phrase.slice(0, Math.max(1, this.phrase.length - trim)), this.tedEcho);
     }
 
-    playRecording(parts) {
+    playRecording(parts, higher = false) {
       const c = this.ctx;
       this.release();
       const buffer = c.createBuffer(1, parts.length * parts[0].length, c.sampleRate);
@@ -646,6 +646,7 @@
       v.spectrum = new Uint8Array(v.meter.frequencyBinCount);
       const source = c.createBufferSource();
       source.buffer = buffer;
+      if (higher) source.playbackRate.value = 1.28;
       source.connect(v.meter).connect(v.out);
       v.nodes.push(v.meter);
       v.sources.push(source);

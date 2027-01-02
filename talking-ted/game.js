@@ -52,6 +52,7 @@
   life=new TedLife(audio,ui,ball);
   let quality=1,frames=0,sample=0,last=0,id=0;
   function settings(){
+    audio.tedEcho = ui.settings.tedEcho;
     for(const key of ['voice','cat','room','fx'])audio.volume(key,ui.settings[key]);
   }
   function resize(){

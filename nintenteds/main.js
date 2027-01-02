@@ -174,13 +174,15 @@ async function init(){
     if(cmd==='open')return;
     if(cmd==='game'&&+val>=6){panels.show(+val===6?'training':'missions');return;}
     stop();mode('follow');
-    if(['game','train','mission','toy'].includes(cmd)){
+    if(['game','train','mission','toy','cup','spoken'].includes(cmd)){
       clearTimeout(notify.timer);$('toast').hidden=true;
     }
     switch(cmd){
       case 'pet':notify('Kinn, Wange oder Rücken? Streiche über das Fell.');break;
       case 'toy':play.toy(+val);break;
       case 'game':play.game(+val);break;
+      case 'cup':play.cup();break;
+      case 'spoken':play.spoken(+val);break;
       case 'train':play.game(6,+val);break;
       case 'mission':play.game(7,+val);mode('photo');break;
       case 'feed':actor.feed(+val);break;

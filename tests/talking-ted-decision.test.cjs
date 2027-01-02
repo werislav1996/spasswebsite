@@ -77,3 +77,17 @@ test('Jedes Futter hat eigene Geräusche, die sieben Zungenschläge beginnen ers
     else assert.ok(effects.at(-2)[1]>3.5 && effects.find(([name])=>['kibble','wetFood'].includes(name))[1]>=1.02);
   }
 });
+
+test('Höhere Stimme nur im Echo, der Mikrofontest bleibt neutral',()=>{
+  const audio=Object.create(TedAudio.prototype),rates=[];
+  audio.release=()=>{};audio.start=()=>({nodes:[],sources:[]});audio.mic=()=>{};
+  audio.ctx={
+    sampleRate:48000,createBuffer:()=>({copyToChannel(){}}),createAnalyser:()=>({}),
+    createBufferSource(){return {playbackRate:{value:1},connect(){return this;},start(){rates.push(this.playbackRate.value);}};}
+  };
+  audio.phrase=[new Float32Array([.5,.2])];audio.quietSeconds=0;
+  audio.micMode='echo';audio.tedEcho=true;audio.finishEcho();
+  audio.playRecording(audio.phrase);
+  audio.tedEcho=false;audio.finishEcho();
+  assert.deepEqual(rates,[1.28,1,1]);
+});

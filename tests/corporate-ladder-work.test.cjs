@@ -418,3 +418,15 @@ test('Career, the next workday and Feierabend preserve the ledgers and redeem co
   assert.ok(E.startRun(s));
   assert.equal(s.runTasks + s.runOrders, 0);
 });
+
+test('Kurz den Tab wechseln erhält Fokus und zieht nur die Abwesenheit ab',()=>{
+  const s=office(5);
+  E.spawnEvent(s);
+  s.focus=80;s.sinceTask=0;s.buffs.coffee=12;s.deepTimers=[.2,4];
+  const remaining=s.event.remaining;
+  E.applyOffline(s,.5);
+  near(s.focus,80);near(s.buffs.coffee,11.5);near(s.event.remaining,remaining-.5);
+  assert.deepEqual([...s.deepTimers],[3.5]);
+  E.applyOffline(s,100);
+  assert.equal(s.event,null);near(s.buffs.coffee,0);near(s.focus,0);
+});
