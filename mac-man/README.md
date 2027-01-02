@@ -4,6 +4,8 @@
 
 **Klassik und Drive-in** bleiben über die Kartentaste und den gelben Startknopf erreichbar. Eine Richtungstaste startet die gewählte Karte direkt. Für die **Spätschicht** im selben Startbild die Schicht und bei Bedarf die Katzenroute wählen. Die erste Schicht ist sofort offen. Ein Sieg schaltet die nächste frei. Abgeschlossene Schichten lassen sich einzeln wiederholen.
 
+**Endlos** beginnt auf deiner gewählten Karte. Auf Brett zwei spielst du die jeweils andere Karte, also Drive-in nach Klassik oder Klassik nach Drive-in. Es folgen Markthalle, Kühlhaus und Nachtschalter als reine Sammellabyrinthe. Die Schichtaufträge und verschlossenen Tore bleiben in der Spätschicht. Nach dem fünften Brett beginnt die Reihenfolge von vorn. Punkte und übrige Leben bleiben erhalten.
+
 Lenke mit den Pfeiltasten, WASD, dem Joystick oder durch Wischen auf der Karte. Eine frühe Eingabe bleibt bis zur nächsten passenden Kreuzung gespeichert. Der zweite, mintfarbene Pfeil zeigt den nächsten erreichbaren Abzweig. Die Gegenrichtung kehrt Martin sofort um. P oder Leertaste pausiert, M schaltet den Ton um, F wechselt ins Vollbild. Alle Aufträge lösen beim Betreten des Feldes aus.
 
 | Schicht | Auftrag | Freiwilliger Bonus |

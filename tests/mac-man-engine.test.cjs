@@ -334,9 +334,59 @@ test('Endlos – vier Katzen, Verdopplung und Weitergabe von Leben und Punkten',
     assert.equal(next.board, 2);
     assert.equal(next.lives, 2);
     assert.equal(next.score, 3000 + M.CONFIG.burgerPoints);
+    assert.equal(next.bestCombo, 4);
+    assert.equal(next.catsBonked, 4);
+    assert.equal(next.map, M.MAPS[1 - mapIndex]);
     assert.equal(next.mode,'playing');
     assert.equal(next.pellets.size,next.burgersTotal);
     assert.equal(next.cats.length,4);
     assert.equal(g.reset().board,1);
+    assert.equal(g.getState().map,M.MAPS[mapIndex]);
+  }
+});
+
+test('Endlos – beide Startkarten führen über fünf vollständig räumbare Labyrinthe zurück zum Start', () => {
+  for (const mapIndex of [0, 1]) {
+    const {g,events} = setup({series:true,mapIndex});
+    const order = [mapIndex,1-mapIndex,2,3,4];
+    const layouts = new Set();
+    let score = 0;
+    for (const [i,index] of order.entries()) {
+      const s = g.getState();
+      assert.equal(s.board,i+1);
+      assert.equal(s.map,M.SERIES_MAPS[index]);
+      assert.equal(s.task,null);
+      assert.equal(s.remaining,Infinity);
+      assert.equal(s.cats.length,4);
+      layouts.add(s.map.join('').replace(/[^#]/g,'.'));
+      const distances = g.distancesFrom(...home);
+      assert.equal(distances.size,s.map.join('').replaceAll('#','').length);
+      for (const cat of s.cats) {
+        assert.ok(distances.has(key(cat.x,cat.y)));
+        cat.respawnLeft = Infinity; // Only movement and scoring are under test here.
+      }
+      let tunnels = 0;
+      for (let n=0;n<19;n++) for (const [x,y,u,v] of [[0,n,18,n],[n,0,n,18]]) {
+        assert.equal(g.isWalkable(x,y),g.isWalkable(u,v));
+        if (!g.isWalkable(x,y)) continue;
+        tunnels++;
+        assert.equal(g.distancesFrom(x,y).get(key(u,v)),1);
+        assert.equal(g.distancesFrom(u,v).get(key(x,y)),1);
+      }
+      assert.equal(tunnels,[0,3,0,1,2][index]);
+      assert.equal(s.burgersTotal,distances.size-4);
+      while (s.pellets.size) {
+        const target=s.pellets.keys().next().value;
+        walk({g,s,p:s.player},target.split(',').map(Number));
+        assert.ok(!s.pellets.has(target));
+      }
+      assert.equal(s.powersEaten,4);
+      score += 4*M.CONFIG.powerPoints + (s.burgersTotal-4)*M.CONFIG.burgerPoints;
+      assert.equal(g.getState().score,score);
+      assert.equal(g.getState().lives,3);
+    }
+    assert.equal(layouts.size,5);
+    assert.equal(g.getState().map,M.MAPS[mapIndex]);
+    assert.deepEqual(events.filter(e=>e.type==='board').map(e=>e.mapIndex),[...order.slice(1),mapIndex]);
   }
 });
