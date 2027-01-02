@@ -277,6 +277,9 @@ def competition():
     run("qa.freeze()");click("home");select(2,"cup")
     for i in range(5):
         click("start");wait("play")
+        if i == 2:
+            assert "Seeblick · Bahn 1" in page.locator("#score").inner_text()
+            assert run("localStorage.getItem('nfs.1.cup')") is None
         complete(i)
         print("Disziplin",i,run("qa.state"),run("qa.points"),flush=True)
         assert run("qa.state")== "standing"
@@ -284,12 +287,29 @@ def competition():
     if run("qa.state")=="intro":
         click("start");wait("play");complete(0)
     wait("result");step(0);shot("meisterschaft")
-    click("again");wait("intro");click("home")
+    assert run("JSON.parse(localStorage['nfs.1.cup']).nextGolf") == 1
+    click("again");wait("intro")
+    for i in range(2):
+        click("start");wait("play");complete(i);click("advance")
+    assert "Apfelhain" in page.locator("#menu h2").text_content()
+    click("start");wait("play")
+    assert "Apfelhain · Bahn 2" in page.locator("#score").inner_text()
+    run("qa.stroke(0,0,.19,.07);qa.step(18,false)")
+    assert "Diana" in page.locator("#score").inner_text()
+    assert "Apfelhain · Bahn 2" in page.locator("#score").inner_text()
+    click("pause","home")
+    # Ein abgebrochener Cup verbraucht die Bahn auch nach Neuladen nicht.
+    page.reload(wait_until="domcontentloaded", timeout=60000)
+    page.wait_for_selector(".hero", timeout=60000)
+    run("qa.freeze()");click("home","cup")
+    assert "Apfelhain" in page.locator(".choices").inner_text()
+    click("back")
     for i in range(5):
         select();click("sport"+str(i),"opt0","begin","start");wait("play")
         complete(i);wait("result");step(.1);shot("ergebnis-"+str(i))
         click("again");wait("intro");click("start");wait("play");click("pause","home")
         print("Revanche",i,run("qa.memory"),flush=True)
+    assert run("JSON.parse(localStorage['nfs.1.cup']).nextGolf") == 1
     click("stats");assert run("qa.stats[0].played>=10")
     click("confirm","stats");assert run("qa.stats[0].played>=10")
     click("confirm","clear");assert run("Object.keys(qa.stats).length===0")

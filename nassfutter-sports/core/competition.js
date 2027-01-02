@@ -34,6 +34,22 @@ export function save(key, value) {
     return false
   }
 }
+// Only a scored golf match consumes a course. Keep rotating in memory if
+// storage is blocked, and never advance twice on a repeated result.
+export function cupGolfRotation(length) {
+  const { nextGolf } = load('cup')
+  let next = Number.isInteger(nextGolf) && nextGolf >= 0 && nextGolf < length ? nextGolf : 0
+  return {
+    get next() {
+      return next
+    },
+    complete(index) {
+      if (index !== next) return
+      next = (index + 1) % length
+      save('cup', { nextGolf: next })
+    },
+  }
+}
 export const labels = {
   played: 'Matches',
   wins: 'Siege',

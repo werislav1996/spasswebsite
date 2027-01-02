@@ -4,7 +4,8 @@ import { input } from './core/input.js'
 import { cast } from './characters/athlete.js'
 import { stage } from './ui/stage.js'
 import { sports, icon, logo } from './ui/data.js'
-import { places, award, totals, bracket, save, load, labels } from './core/competition.js'
+import { places, award, totals, bracket, save, load, labels, cupGolfRotation } from './core/competition.js'
+import { courses } from './sports/golf-rules.js'
 const $ = (s) => document.getElementById(s),
   menu = $('menu'),
   hud = $('hud'),
@@ -146,6 +147,7 @@ function sheet(title, body) {
 const group = [0, 1, 2, 3].map((id) => ({ id, name: '' }))
 const solo = [{ id: 0, name: '' }]
 const levels = load('cpu')
+const golfRotation = cupGolfRotation(courses.length)
 let computer = false
 const difficulty = () => Math.max(1, Math.min(5, Math.floor(Number(levels[sport.key])) || 1))
 let teamSize = 2,
@@ -225,7 +227,7 @@ function options() {
     `<section class="lineup">
     <header><h2>${league ? 'Meisterschaft' : sport.name}</h2>${size}</header>
     <div class="seats">${slots}</div>
-    ${picker || `<div class="choices">${league ? '<b>Fünf Sportarten · Eine Gesamtwertung</b>' : modes.map((v, i) => button('opt' + i, v, i === option ? 'active' : '')).join('')}${tennis ? button('double', 'Doppel', doubles ? 'active' : '') + button('single', 'Einzelturnier', !doubles ? 'active' : '') : ''}</div>`}
+    ${picker || `<div class="choices">${league ? '<b>Fünf Sportarten · Golfbahn «' + courses[golfRotation.next].name + '»</b>' : modes.map((v, i) => button('opt' + i, v, i === option ? 'active' : '')).join('')}${tennis ? button('double', 'Doppel', doubles ? 'active' : '') + button('single', 'Einzelturnier', !doubles ? 'active' : '') : ''}</div>`}
     <div class="row startRow">${button('begin', icon('play') + (training() ? 'Zur Übung' : 'Weiter'), 'primary')}${button('quick', 'Direkt starten')}</div>
   </section>`,
   )
@@ -289,10 +291,13 @@ function begin() {
   duels = []
   intro()
 }
+function sportTitle() {
+  return cup && sport.key === 'golf' ? 'Golf · ' + courses[cup.golf].name : sport.name
+}
 function intro() {
   if (computer) P[1].name = 'CPU ' + difficulty()
   active = pairs[roundIndex].map((i) => P[i])
-  const title = playoff ? 'Bowling-Stechen' : training() ? sport.training[option] : sport.name
+  const title = playoff ? 'Bowling-Stechen' : training() ? sport.training[option] : sportTitle()
   matchTitle = active.map(short).join(' · ')
   if (sport.key === 'boxing' && count === 4)
     matchTitle = ['Halbfinal 1', 'Halbfinal 2', 'Platz 3', 'Final'][roundIndex] + ' · ' + matchTitle
@@ -373,6 +378,7 @@ async function start() {
       option,
       training: training(),
       cup: !!cup,
+      cupCourse: cup?.golf,
       tie: !!playoff,
       flash,
       score,
@@ -512,7 +518,8 @@ function finish(v, description) {
       cup.points[i] += v
       if (!ranks[i]) cup.wins[i]++
     })
-    cup.history.push({ sport: sport.name, points })
+    if (sport.key === 'golf') golfRotation.complete(cup.golf)
+    cup.history.push({ sport: sportTitle(), points })
     cup.index++
     const next = sports[cup.index]
     const results = ranking(
@@ -588,7 +595,7 @@ function advance() {
 function championship() {
   mode = 'cup'
   playoff = null
-  cup = { index: 0, history: [], points: P.map(() => 0), wins: P.map(() => 0) }
+  cup = { index: 0, golf: golfRotation.next, history: [], points: P.map(() => 0), wins: P.map(() => 0) }
   advance()
 }
 function goBack() {
